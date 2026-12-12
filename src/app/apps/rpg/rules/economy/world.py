@@ -49,9 +49,14 @@ from app.apps.rpg.rules.economy import caravans, figures as F, quotes
 from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
-from app.apps.rpg.rules.economy.markets import MAKER, RETAIL, economy_of
+from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
+from app.apps.rpg.rules.politics import state as _politics
 
 MINUTES_PER_DAY = 24 * 60
+
+
+# Politics' obligations the economy executes, in the order it runs them (politics.md, section 13).
+OBLIGATION_KINDS = ("payroll", "transfer", "purchase", "requisition", "forage")
 
 
 def _int(value: Any) -> int:
@@ -63,8 +68,9 @@ class _Day:
 
     def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any],
                  conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
-                 activity_k: int = 100) -> None:
+                 activity_k: int = 100, obligations: Mapping[str, Any] | None = None) -> None:
         self.model = model
+        self.obligations = _d(obligations)  # what politics asked of the economy (politics.md, section 13)
         self.conditions = _d(conditions)
         self.pressures = list(pressures or ())  # as they stood at the turn's start (section 11)
         self.activity_k = activity_k  # the Economy activity setting, in hundredths (section 22)
@@ -249,6 +255,7 @@ class _Day:
             tax = _laws.tax_on(price, tax_k)
             self.pay(buyer, seller, price + tax)  # the buyer pays the gross; the seller passes the tax on
             self.pay(seller, _book.treasury_of(market), tax)
+            self.tally(market, tax)
             spendable -= price + tax
             self.counts(seller, market)[definition] = stock - most
             if _s(self.profiles.get(seller, {}).get("business")):  # a business tells its owner what it sold (Q-234)
@@ -259,6 +266,12 @@ class _Day:
                 mine[definition] = _int(mine.get(definition)) + most
             bought += most
         return bought
+
+    def tally(self, market: str, tax: int) -> None:
+        """The market tax counted toward dues, only where the treasury keeps the tally (politics.md, section 13)."""
+        row = self._row(_book.treasury_of(market))
+        if _book.TAX_TODAY in row:
+            row[_book.TAX_TODAY] = _int(row.get(_book.TAX_TODAY)) + tax
 
     @staticmethod
     def _gross(price: int, tax_k: int) -> int:
@@ -525,6 +538,8 @@ class _Day:
         """A faction's treasury (customs) spends all it holds on its markets: paid to their households by their size,
         the remainder to the first; one with no market keeps it."""
         for treasury in _laws.faction_treasuries(self.model):
+            if self._row(treasury).get(_book.POLITY):
+                continue  # a polity's treasury keeps what it holds for its obligations (politics.md, section 13)
             faction = treasury.removeprefix(_laws.FACTION_TREASURY)
             markets = [sid for sid in sorted(self.places) if _s(_d(self.places[sid]).get("faction")) == faction]
             cash = self.cash(treasury)
@@ -536,6 +551,108 @@ class _Day:
             parts[markets[0]] += cash - sum(parts.values())
             for sid in markets:
                 self.pay(treasury, _book.households_of(sid), parts[sid])
+
+    # -- what politics asks of the economy (politics.md, section 13) -------------------------------------------------
+    def escrow(self, market: str, staffed: Mapping[str, tuple[int, int]]) -> None:
+        """The sovereign's share of the day's net tax receipts (the tally less the day's wages of the watch and clerks)
+        set apart in the settlement's dues escrow, where no later payer reaches it; what the treasury can't cover is
+        owed and moved first next time. Nothing where no dues are owed."""
+        treasury = _book.treasury_of(market)
+        row = self._row(treasury)
+        if _book.TAX_TODAY not in row:
+            return
+        net = max(0, _int(row.get(_book.TAX_TODAY)) - staffed.get(treasury, (0, 0))[1])
+        row[_book.TAX_TODAY] = 0
+        account = _book.dues_of(market)
+        escrow = self._row(account)
+        if not escrow and not _book.part_of(self.book, account):
+            return
+        due = net * _int(_d(row.get(_book.DUES)).get("share_k")) // F.K + _int(row.get(_book.DUES_OWED))
+        moved = min(due, self.cash(treasury))
+        self.pay(treasury, account, moved)
+        escrow[_book.ACCRUED_DUES] = _int(escrow.get(_book.ACCRUED_DUES)) + moved
+        if due > moved:
+            row[_book.DUES_OWED] = due - moved
+        else:
+            row.pop(_book.DUES_OWED, None)
+
+    def pay_dues(self, day: int, markets: list[str]) -> None:
+        """On the world week's last day, each escrow paid to whoever its dues go to; ``short`` when less is there than
+        was set apart (an occupier's requisition took some)."""
+        if (day + 1) % F.week(self.model):
+            return
+        for market in markets:
+            account = _book.dues_of(market)
+            if not _book.part_of(self.book, account):
+                continue
+            escrow = self._row(account)
+            payee = _s(_d(self._row(_book.treasury_of(market)).get(_book.DUES)).get("to"))
+            held, accrued = self.cash(account), _int(escrow.get(_book.ACCRUED_DUES))
+            if not payee or not _book.part_of(self.book, payee):
+                self.result(day, f"dues:{market}", "dues", "refused", 0)
+                continue
+            self.pay(account, payee, held)
+            escrow[_book.ACCRUED_DUES] = 0
+            self.result(day, f"dues:{market}", "dues", "paid" if held >= accrued else "short", held)
+
+    def result(self, day: int, name: str, kind: str, outcome: str, paid: int,
+               taken: Mapping[str, int] | None = None) -> None:
+        """An obligation's result in the ledger, by ``<day>:<name>`` (politics reads it the same day)."""
+        rows = _d(self.book.setdefault(_book.LEDGER, {}).get(_book.OBLIGATIONS))
+        rows[f"{day}:{name}"] = {"day": day, "id": name, "kind": kind, "result": outcome, "paid": paid,
+                                 **({"taken": dict(sorted(taken.items()))} if taken else {})}
+        self.book[_book.LEDGER][_book.OBLIGATIONS] = rows
+
+    def take_goods(self, market: str, goods: Mapping[str, Any]) -> dict[str, int]:
+        """Units of each group taken from what the market's sellers hold here, sellers by id (stock lost to the
+        market). The units taken, by group."""
+        accept = _d(_d(self.places.get(market)).get("accept"))
+        taken: dict[str, int] = {}
+        for group, units in sorted(goods.items()):
+            want = _int(units)
+            for definition in (_s(key) for key in _l(accept.get(group))):
+                for holder in self.retail.get((market, definition), ()):
+                    if want <= 0:
+                        break
+                    counts = self.counts(holder, market)
+                    took = min(want, _int(counts.get(definition)))
+                    if took > 0:
+                        counts[definition] = _int(counts.get(definition)) - took
+                        want -= took
+            taken[group] = _int(units) - want
+        return taken
+
+    def due(self, day: int) -> list[tuple[str, dict[str, Any]]]:
+        """The obligations due on ``day``, in kind order, then by id: a one-off on its day, a standing one on its day
+        and every ``every`` days after, until ``until``."""
+        rows = []
+        for oid, row in sorted(self.obligations.items()):
+            row = _d(row)
+            start, kind = _int(row.get("day")), _s(row.get("kind"))
+            if kind not in OBLIGATION_KINDS or day < start or (row.get("until") is not None and day > _int(row.get("until"))):
+                continue
+            if day == start or (row.get("standing") and (day - start) % max(1, _int(row.get("every")) or 1) == 0):
+                rows.append((OBLIGATION_KINDS.index(kind), oid, row))
+        return [(oid, row) for _, oid, row in sorted(rows, key=lambda item: item[:2])]
+
+    def settle(self, day: int) -> None:
+        """Politics' obligations due today executed, each result recorded: ``paid``, ``short`` (part paid, with what
+        was) or ``refused`` (no such account). Coin only moves between accounts: nothing is made."""
+        for oid, row in self.due(day):
+            kind, payer, payee = _s(row.get("kind")), _s(row.get("payer")), _s(row.get("payee"))
+            amount, market = _int(row.get("amount")), _s(row.get("market"))
+            goods = _d(row.get("goods"))
+            coin = kind != "forage" and amount > 0
+            if (coin and not (_book.part_of(self.book, payer) and _book.part_of(self.book, payee))) or (
+                    goods and market not in self.places):
+                self.result(day, oid, kind, "refused", 0)
+                continue
+            paid = min(amount, self.cash(payer)) if coin else 0
+            if paid:
+                self.pay(payer, payee, paid)
+            taken = self.take_goods(market, goods) if goods and kind in ("requisition", "forage") else {}
+            whole = (paid == amount or not coin) and all(taken.get(group, 0) >= _int(units) for group, units in goods.items())
+            self.result(day, oid, kind, "paid" if whole else "short", paid, taken)
 
     def count(self, market: str, day: int, met: Mapping[str, tuple[int, int]], over: list[str],
               notable: list[dict[str, Any]]) -> None:
@@ -675,6 +792,10 @@ class _Day:
         met = {market: self.demand(market) for market in markets}
         for market in markets:
             self.business_costs(market, stocked[market])
+        for market in markets:  # politics' point in the day (politics.md, section 13): dues, then obligations
+            self.escrow(market, staffed[market])
+        self.pay_dues(day, markets)
+        self.settle(day)
         caravans.depart(self, day, notable)
         for market in markets:
             self.draws(market)
@@ -688,6 +809,9 @@ class _Day:
                      "out": self.out_today, "shortages": sum(1 for market in markets for units, bought in met[market].values()
                                                 if units and bought * F.K < units * F.SHORTAGE_MET_K)})
         ledger[_book.DAYS] = rows
+        if _book.OBLIGATIONS in ledger:  # results kept as long as the days are
+            ledger[_book.OBLIGATIONS] = {key: row for key, row in sorted(_d(ledger[_book.OBLIGATIONS]).items())
+                                         if _int(_d(row).get("day")) > day - F.LEDGER_DAYS}
         trips = _d(ledger.get(caravans.TRIPS))  # every caravan's fate so far, and departures by route
         for row in notable:
             kind = _s(row.get("kind"))
@@ -715,11 +839,11 @@ class _Day:
 
 def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to_day: int,
             conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
-            activity_k: int = 100) -> dict[str, Any]:
+            activity_k: int = 100, obligations: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The book after the days ``from_day`` to ``to_day``, one at a time, the routes standing as ``conditions`` say
     and the pressures as ``pressures`` (section 11) throughout, the Economy activity at ``activity_k`` hundredths
     (pure: ``book`` is not changed)."""
-    run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k)
+    run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k, obligations=obligations)
     for day in range(from_day, to_day + 1):
         run.day(day)
     return run.book
@@ -734,9 +858,10 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     """The economy's days from the day after its last one up to the clock's (``after``), as one change; nothing for a
     campaign without an economy or a day already run (idempotent: the reducer refuses a day out of turn)."""
     book = _d(_sections.world_economy_of(simulation))
-    from app.apps.rpg.rules.economy.market_trade import with_margins
 
-    model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+    from app.apps.rpg.rules.economy.market_trade import model_of
+
+    model = model_of(simulation)  # the profile with today's laws over it (politics.md, section 8)
     last = book.get(_book.LAST_DAY)
     today = after // MINUTES_PER_DAY
     if not book or not model or not isinstance(last, int) or today <= last:
@@ -745,7 +870,8 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     from app.apps.rpg.rules.settings import amount
 
     moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model),
-                    pressures=_events.pressures_of(simulation), activity_k=amount(simulation, "economy_activity"))
+                    pressures=_events.pressures_of(simulation), activity_k=amount(simulation, "economy_activity"),
+                    obligations=_politics.part(simulation, _politics.OBLIGATIONS))
     convoys = _d(moved.get(_book.CARAVANS))
     kept = _d(moved.get(_book.EVENTS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),

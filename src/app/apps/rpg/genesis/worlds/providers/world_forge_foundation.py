@@ -10,6 +10,7 @@ from app.providers.structured import StructuredCapabilities, StructuredContract
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_dossiers import dossier_prompt_contract
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.forge.world_forge_polities import polity_contract
 from app.prompts import prompt_template
 from collections.abc import Sequence
 
@@ -450,6 +451,8 @@ def _payload(
             "collections": list(_COLLECTIONS),
             "entity_dossier": dossier_prompt_contract(node.topic_id),
             "provenance": {},
+            # a governing faction's polity block (politics.md, section 23), a proposal publication cleans
+            **({"entity_polity": polity_contract()} if node.topic_id == "factions" else {}),
         },
     }
     if batch_index is not None and batch_count is not None:

@@ -312,5 +312,478 @@
         }
       ]
     }
+  },
+  "amend": {
+    "groups": {
+      "entities": [
+        {
+          "id": "ent:groups:civic-continuity-authority",
+          "polity": {
+            "kit": "civic",
+            "form": "council",
+            "name": "the Civic Continuity Authority",
+            "ground": [
+              "ent:regions:crown-spires",
+              "ent:regions:forge-quarter",
+              "ent:regions:drowned-ward",
+              "ent:regions:sump-levels",
+              "ent:regions:glassline-corridor"
+            ],
+            "seat": "ent:places:saint-voltage-market",
+            "treasury": 5000,
+            "offices": {
+              "office:inspector": {
+                "kind": "officer",
+                "title": "inspector of identity crimes",
+                "holder": "ent:actors:nadi-vale",
+                "succession": "appointed",
+                "eligibility": "member",
+                "bloc": "bloc:public-advocates"
+              }
+            },
+            "blocs": {
+              "ent:groups:helix-meridian": {
+                "name": "Helix Meridian",
+                "influence": 25,
+                "stances": {
+                  "trade": 2,
+                  "treasury": 1,
+                  "crime": 1,
+                  "order": 1
+                },
+                "public": {
+                  "trade": 2,
+                  "treasury": 1,
+                  "crime": 1,
+                  "order": 1
+                },
+                "leanings": {
+                  "privatise": 2,
+                  "pardon": -1
+                }
+              },
+              "ent:groups:kestrel-dynamics": {
+                "name": "Kestrel Dynamics",
+                "influence": 20,
+                "stances": {
+                  "crime": 2,
+                  "order": 2,
+                  "security": 2,
+                  "treasury": 1
+                },
+                "public": {
+                  "crime": 2,
+                  "order": 2,
+                  "security": 2,
+                  "treasury": 1
+                },
+                "leanings": {
+                  "watch_up": 2,
+                  "crackdown": 2,
+                  "watch_down": -2
+                }
+              },
+              "ent:groups:orison-cloudworks": {
+                "name": "Orison Cloudworks",
+                "influence": 20,
+                "stances": {
+                  "trade": 2,
+                  "order": 1,
+                  "treasury": 0,
+                  "crime": 0
+                },
+                "public": {
+                  "trade": 2,
+                  "order": 1,
+                  "treasury": 0,
+                  "crime": 0
+                },
+                "leanings": {
+                  "embargo": -2,
+                  "customs_down": 1
+                }
+              },
+              "bloc:continuity-council": {
+                "name": "the Continuity Council",
+                "influence": 15,
+                "stances": {
+                  "order": 2,
+                  "treasury": 2,
+                  "loyalty": 1,
+                  "trade": 1
+                },
+                "public": {
+                  "order": 2,
+                  "treasury": 2,
+                  "loyalty": 1,
+                  "trade": 1
+                },
+                "leanings": {}
+              },
+              "bloc:public-advocates": {
+                "name": "the Public Advocates",
+                "influence": 10,
+                "stances": {
+                  "scarcity": 2,
+                  "crime": 1,
+                  "order": -1,
+                  "trade": -1
+                },
+                "public": {
+                  "scarcity": 2,
+                  "crime": 1,
+                  "order": -1,
+                  "trade": -1
+                },
+                "leanings": {
+                  "relief": 2,
+                  "crackdown": -2,
+                  "pardon": 1
+                }
+              },
+              "bloc:automated-compliance": {
+                "name": "Automated Compliance",
+                "influence": 10,
+                "stances": {
+                  "order": 2,
+                  "crime": 2,
+                  "scarcity": 0,
+                  "trade": 0
+                },
+                "public": {
+                  "order": 2,
+                  "crime": 2,
+                  "scarcity": 0,
+                  "trade": 0
+                },
+                "leanings": {
+                  "crackdown": 1
+                }
+              }
+            },
+            "words": {
+              "council": "the Continuity Council",
+              "sitting": "a session of the Continuity Council"
+            }
+          }
+        },
+        {
+          "id": "ent:groups:helix-meridian",
+          "polity": {
+            "kit": "corporate",
+            "form": "ruler_and_council",
+            "name": "Helix Meridian",
+            "ground": [
+              "ent:places:meridian-stack-77"
+            ],
+            "seat": "ent:places:meridian-stack-77",
+            "treasury": 8000,
+            "liege": "ent:groups:civic-continuity-authority",
+            "blocs_in": [
+              "ent:groups:civic-continuity-authority"
+            ],
+            "board": 7,
+            "offices": {
+              "office:ethics-seat": {
+                "kind": "seat",
+                "title": "director for the Ethics Bloc",
+                "holder": "ent:actors:selene-kade",
+                "succession": "chosen",
+                "eligibility": "member",
+                "bloc": "bloc:ethics"
+              }
+            },
+            "blocs": {
+              "bloc:continuity-board": {
+                "name": "the Continuity Board",
+                "influence": 50,
+                "stances": {
+                  "trade": 2,
+                  "treasury": 2,
+                  "ambition": 2,
+                  "order": 1
+                },
+                "public": {
+                  "trade": 2,
+                  "treasury": 1,
+                  "ambition": 0,
+                  "order": 1
+                },
+                "leanings": {}
+              },
+              "bloc:acquisition-office": {
+                "name": "the Acquisition Office",
+                "influence": 30,
+                "stances": {
+                  "ambition": 2,
+                  "trade": 1,
+                  "treasury": 1,
+                  "loyalty": 0
+                },
+                "public": {
+                  "ambition": 2,
+                  "trade": 1,
+                  "treasury": 1,
+                  "loyalty": 0
+                },
+                "leanings": {
+                  "sovereignty_sale": 2,
+                  "privatise": 2
+                }
+              },
+              "bloc:ethics": {
+                "name": "the Ethics Bloc",
+                "influence": 20,
+                "stances": {
+                  "scarcity": 1,
+                  "order": 1,
+                  "ambition": -2,
+                  "crime": 1
+                },
+                "public": {
+                  "scarcity": 1,
+                  "order": 1,
+                  "ambition": -2,
+                  "crime": 1
+                },
+                "leanings": {
+                  "relief": 2,
+                  "sovereignty_sale": -2
+                }
+              }
+            },
+            "shares": {
+              "bloc:continuity-board": 55,
+              "bloc:acquisition-office": 30,
+              "bloc:ethics": 15
+            }
+          }
+        },
+        {
+          "id": "ent:groups:kestrel-dynamics",
+          "polity": {
+            "kit": "corporate",
+            "form": "ruler_and_council",
+            "name": "Kestrel Dynamics",
+            "treasury": 6000,
+            "blocs_in": [
+              "ent:groups:civic-continuity-authority"
+            ],
+            "board": 7,
+            "blocs": {
+              "bloc:civic-protection": {
+                "name": "Civic Protection",
+                "influence": 50,
+                "stances": {
+                  "crime": 2,
+                  "order": 2,
+                  "security": 1,
+                  "treasury": 1
+                },
+                "public": {
+                  "crime": 2,
+                  "order": 2,
+                  "security": 1,
+                  "treasury": 1
+                },
+                "leanings": {}
+              },
+              "bloc:black-operations": {
+                "name": "Black Operations",
+                "influence": 30,
+                "stances": {
+                  "security": 2,
+                  "ambition": 2,
+                  "order": 1,
+                  "crime": 0
+                },
+                "public": {
+                  "security": 2,
+                  "ambition": 0,
+                  "order": 1,
+                  "crime": 1
+                },
+                "leanings": {}
+              },
+              "bloc:veterans-mutual": {
+                "name": "the Veterans Mutual",
+                "influence": 20,
+                "stances": {
+                  "scarcity": 1,
+                  "treasury": -1,
+                  "security": 1,
+                  "loyalty": 2
+                },
+                "public": {
+                  "scarcity": 1,
+                  "treasury": -1,
+                  "security": 1,
+                  "loyalty": 2
+                },
+                "leanings": {
+                  "relief": 1
+                }
+              }
+            },
+            "shares": {
+              "bloc:civic-protection": 50,
+              "bloc:black-operations": 35,
+              "bloc:veterans-mutual": 15
+            }
+          }
+        },
+        {
+          "id": "ent:groups:orison-cloudworks",
+          "polity": {
+            "kit": "corporate",
+            "form": "ruler_and_council",
+            "name": "Orison Cloudworks",
+            "treasury": 6000,
+            "blocs_in": [
+              "ent:groups:civic-continuity-authority"
+            ],
+            "board": 7,
+            "blocs": {
+              "bloc:civic-systems": {
+                "name": "Civic Systems",
+                "influence": 45,
+                "stances": {
+                  "order": 2,
+                  "trade": 1,
+                  "treasury": 1,
+                  "crime": 1
+                },
+                "public": {
+                  "order": 2,
+                  "trade": 1,
+                  "treasury": 1,
+                  "crime": 1
+                },
+                "leanings": {}
+              },
+              "bloc:dream-products": {
+                "name": "Dream Products",
+                "influence": 35,
+                "stances": {
+                  "trade": 2,
+                  "ambition": 1,
+                  "treasury": 1,
+                  "order": 0
+                },
+                "public": {
+                  "trade": 2,
+                  "ambition": 1,
+                  "treasury": 1,
+                  "order": 0
+                },
+                "leanings": {}
+              },
+              "bloc:emergence-containment": {
+                "name": "Emergence Containment",
+                "influence": 20,
+                "stances": {
+                  "security": 2,
+                  "order": 2,
+                  "crime": 1,
+                  "trade": -1
+                },
+                "public": {
+                  "security": 1,
+                  "order": 2,
+                  "crime": 1,
+                  "trade": 0
+                },
+                "leanings": {}
+              }
+            },
+            "shares": {
+              "bloc:civic-systems": 40,
+              "bloc:dream-products": 45,
+              "bloc:emergence-containment": 15
+            }
+          }
+        },
+        {
+          "id": "ent:groups:red-knives-union",
+          "polity": {
+            "kit": "syndicate",
+            "form": "ruler",
+            "name": "the Red Knives Union",
+            "treasury": 800,
+            "offices": {
+              "office:ruler": {
+                "kind": "ruler",
+                "title": "strike coordinator",
+                "holder": "ent:actors:juno-rask",
+                "succession": "elected",
+                "eligibility": "member",
+                "bloc": "bloc:strike-committee"
+              }
+            },
+            "blocs": {
+              "bloc:strike-committee": {
+                "name": "the Strike Committee",
+                "influence": 45,
+                "stances": {
+                  "scarcity": 2,
+                  "treasury": -2,
+                  "order": -1,
+                  "trade": 0
+                },
+                "public": {
+                  "scarcity": 2,
+                  "treasury": -2,
+                  "order": -1,
+                  "trade": 0
+                },
+                "leanings": {
+                  "relief": 2,
+                  "crackdown": -2,
+                  "tax_up": -2
+                }
+              },
+              "bloc:old-guard": {
+                "name": "the Old Guard",
+                "influence": 35,
+                "stances": {
+                  "security": 2,
+                  "loyalty": 2,
+                  "crime": 0,
+                  "order": 1
+                },
+                "public": {
+                  "security": 2,
+                  "loyalty": 2,
+                  "crime": 0,
+                  "order": 1
+                },
+                "leanings": {}
+              },
+              "bloc:night-cargo": {
+                "name": "Night Cargo",
+                "influence": 20,
+                "stances": {
+                  "trade": 2,
+                  "crime": -2,
+                  "order": -1,
+                  "security": 0
+                },
+                "public": {
+                  "trade": 1,
+                  "crime": 0,
+                  "order": 0,
+                  "security": 0
+                },
+                "leanings": {
+                  "embargo": -2,
+                  "watch_up": -2,
+                  "customs_up": -2
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

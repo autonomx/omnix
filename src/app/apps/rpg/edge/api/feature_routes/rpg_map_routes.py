@@ -543,7 +543,53 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
     payload = merge_dynamic_overlay_payload(_payload(overlay), dynamic)
     markers = project_living_map_markers(session, definition)
     living = project_living_map_state(session, definition)
-    return {**merge_living_overlay_payload(payload, markers.markers, living), "lines": _map_lines(session)}
+    politics = _map_politics(session)
+    return {**merge_living_overlay_payload(payload, markers.markers, living), "lines": _map_lines(session),
+            **({"politics": politics} if politics else {})}
+
+
+def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
+    """Who governs each place (politics.md, section 21): its sovereign and colour, occupied places in the occupier's,
+    the fronts (the places under siege), embargoes, and the forces the hero knows of (where they
+    stand, or of a polity they rule). {} in a world without politics."""
+    from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.politics import authority as A
+    from app.apps.rpg.rules.politics import government
+    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.rules.politics import war
+
+    simulation = simulation_state_of(session) or {}
+    if not S.has_politics(simulation):
+        return {}
+    world = world_model_of(simulation) or {}
+    polities = S.polities(simulation)
+    colour = {pid: index for index, pid in enumerate(sorted(polities))}
+    name = {pid: str(row.get("name") or pid) for pid, row in polities.items()}
+    scopes = sorted({*(world.get("locations") or {}), *(str(row.get("region_id") or "") for row in
+                                                        (world.get("locations") or {}).values() if row)} - {""})
+    sovereigns, occupied = {}, {}
+    for scope in scopes:
+        pid, by = A.sovereign_of(simulation, scope), A.occupier_of(simulation, scope)
+        if pid in colour:
+            sovereigns[scope] = {"polity": name[pid], "colour": colour[pid]}
+        if by in colour:
+            occupied[scope] = {"by": name[by], "colour": colour[by]}
+    forces = war.forces(simulation)
+    fronts = sorted({str(row.get("place") or "") for row in S.part(simulation, S.SIEGES).values()} - {""})
+    location = routines.hero_location(simulation)
+    here = A.settlement_of(world, location) or location
+    ruled = {pid for pid, _ in government.rules(simulation)}
+    known = [{"place": str(row.get("at") or ""), "side": name.get(str(row.get("polity")), ""),
+              "colour": colour.get(str(row.get("polity")), 0), "strength": int(row.get("strength") or 0)}
+             for _, row in sorted(forces.items())
+             if row.get("at") and (row.get("polity") in ruled or row.get("at") == here)]
+    embargoes = sorted(" and ".join(sorted(name.get(pid, pid) for pid in str(key).split("|")))
+                       for key, row in S.part(simulation, S.RELATIONS).items()
+                       if isinstance(row, dict) and row.get("state") == "embargo")
+    return {"sovereigns": sovereigns, **({"occupied": occupied} if occupied else {}),
+            **({"fronts": fronts} if fronts else {}), **({"forces": known} if known else {}),
+            **({"embargoes": embargoes} if embargoes else {})}
 
 
 def _map_lines(session: dict[str, Any]) -> list[dict[str, Any]]:

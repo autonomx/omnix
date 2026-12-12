@@ -1,6 +1,57 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
-Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); not built.** The owner asked for it on
+Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
+to 10 built on branch `rpg-politics` (2026-12-12); agent code review SATISFIED in three rounds.** Step 5 carries the issues and proposals
+that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
+`levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
+rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
+`no_confidence` challenges, allegiance and secession, the Politics setting, and the petition, favour, bribe and
+backing; `claimant`, `rebellion` and `schism`, a failed uprising's crackdown, a coup's captives and the old ruler's
+fate, a cession's or sack's allegiance, and the exposure, expose, stir and calm moves wait for war and the hero's
+government (steps 7 to 9). Three simplifications of step 6 for review: an office the world authored without a holder
+stays empty (its seat votes with its bloc) until it falls vacant; a favour is called in from a holder who trusts the
+hero 50 or more, spending 10 of it, since people's memory keeps no debts yet; and office pay, which nothing keeps
+yet, is a prosperous position's wage in meals a day. Step 7 brings relations, offers answered by code at the
+receiver's sitting, vassal loyalty, embargo, lift, tribute, vassalage, `sovereignty_sale`, revocation, appeasement,
+the `grant` move, and a corporation's board, weighted votes, control, share purchases and dividends; `war`, levies,
+allies called to a war and `marriage` wait for step 8. Until forces exist, a polity's power is its levy's capacity
+(its ground's households ÷ 4), and `security` presses when a rival neighbour's power is above its own. Step 8 brings war without the hero's
+scenes (`rules/politics/war.py`): declarations at the setting's threshold, levies with upkeep, supply, morale and
+desertion, marches on the economy's routes, battles by the sum, sieges whose blockade closes the routes, occupation
+with its watch and resistance, risings, captives and ransom, and peace by score or a white peace. Its first values,
+for the balance suites to tune: a levy is a band for every ten households; a force's commander is its ruler in the
+feudal, imperial, warlord and clan kits, else none; a walled place is a town or a city; a peace is refused while the
+loser's bands outnumber the winner's. Deferred to step 9 with the hero's presentation: battle scenes and tactics,
+siege acts, hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate after a coup and
+fallen people's deaths; allies called to a war and `marriage` wait with them. Step 9 brings the hero at war and in
+power (`rules/politics/government.py`, offered through the `politics` acts): a battle scene of three checks, each
+±10% to their side's power that night; tactics for a host they command (a ruler of a kit that leads its host commands
+it, is never captured, and fights at their level); scouting, a sally and an opened gate at a siege, the gate a
+`sabotage` offence; taking an office from a trusting ruler, standing for a chosen or elected one with a bloc behind
+them; the court's choice, standing orders and the steward at their sitting, their veto and their seat (which abstains
+unattended); founding a rule of their own (the hold, the sworn, local support and eight weeks of office pay as
+capital); and word by messenger to a ruler away. Runtime polities open their treasury when founded. Still deferred:
+hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate, fallen people's deaths, allies
+in a war, `marriage`, and a bribe's exposure. Step 10 brings the Forge and the interface: the faction stage may
+write a `polity` block, cleaned at publication to what the world holds (`genesis/forge/world_forge_polities.py`);
+runtime polities named by the world's `naming` templates; the polity, court and war cards on the World panel's
+Politics tab; the map's sovereign colours, occupations, sieges and known forces; the editor's Polities page; and
+proclamations and battle tellings as checked proposals (`rules/politics/tellings.py`). Two simplifications for review:
+the map draws a ring per place rather than filled region borders, and the Polities page edits offices and blocs as
+JSON. Review round 1 fixed: the close reads its sittings' and its week's changes before the war's day (a peace
+accepted at a sitting held), sieges lifted when their force or war ends, one levy a war, a new sovereign taking the
+law and watch its kit `takes`, a petition kept until the next announcement, the hero's fief (`politics:grant`), board
+votes by the hero's will and a controlling hero as chief executive, one office a person a day, and the court card's
+week of payments. Round 2: each sitting folds before the next reads (mirrored tribute offers owe one
+tribute; one liege and one sale a settlement an answer), a polity announces `min(3, sits − 1)` days ahead (a ruler
+every sitting), a sitting that found its own matter spends the petition, a liberated town won in play has its
+sovereign's law back, an occupation ends when no force of the occupier stands there, and the close copies the
+campaign once. The owner decided (2026-12-12) that the hero's backing is weighed against the others, "or else the
+game becomes too predictable": it adds the hero's standing with the polity × 8 (`succession.backing`), at most 800
+against blocs' support of up to about 1,300, and nothing without standing. The three bundles' polities (step 4) are
+content written by Claude for the owner's review. Two departures found while building step 3: the
+causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
+`warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on
 2026-12-11: "now I'm thinking of political system for rpg. how would that look like?" This plan answers with one
 mechanic, the **polity**, and covers:
 
@@ -792,6 +843,9 @@ is restated on the world's clock:
   - **A segment ticks** at each of its day's ticking hours that it crosses, and each tick is keyed by its day and
     hour, not the turn (`world_tick.py:152`).
   - **The rate:** a first value of 4 a day, with 2 a day the fallback if the latency gate fails on 30-day jumps.
+    *(Built: 24 a day, every hour, today's pace for an ordinary turn. At 4, the starter world's reasonable player
+    completed 2 quests in 500 turns instead of 9, because the pressures' side quests came six times slower. A 30-day
+    jump ticks 720 times, about 3.6 s for the whole world tick on Aurelia.)*
     A 30-day turn then runs 120 ticks (60 at the fallback), against 12 today and 720 at one an hour. Below 2 a
     day, Q-369 narrows instead of reintroducing a per-turn cap.
   - **Applied keys:** today the causal runtime stores the keys it applied, at most 256, in `runtime_state`, to stop

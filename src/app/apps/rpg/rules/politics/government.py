@@ -1,0 +1,421 @@
+"""The hero at war and in power (politics.md, sections 16, 18 and 19; Q-338, Q-357, Q-364). Pure: ``offers`` lists
+what is open where the hero stands, ``act`` resolves one; ``acts`` carries both as the ``politics`` mechanic.
+
+**At war:**
+
+- **Fight for a side** ``politics:side:<polity>`` where forces at war stand at the hero's settlement: a battle scene
+  of three fights (the vanguard, an officer, the line), each a check, d20 + half the hero's level against 11
+  (``war:scene:<turn>:<n>``): each won +10% to the side's power in that night's battle, each lost −10%.
+- **Command** ``politics:tactic:<force>:<tactic>`` a force the hero commands (they rule a kit that leads its host):
+  ``hold`` (+20% holding the place), ``charge`` (+20% attacking, losses doubled), ``flank`` (+25%, after the place
+  was scouted), ``feint`` (+15% on a check against the enemy commander's level).
+- **At a siege:** outside, ``scout`` (a check: the place scouted for a flank); inside, ``sally`` (a battle scene on
+  the defenders' side) or ``gate`` (opened for the besiegers: the place falls that night, a ``sabotage`` offence
+  against the defender's law).
+
+**In power:**
+
+- **Serve** ``politics:serve:<polity>:<office>``: a vacant officer's or seat's office, offered by a ruler present who
+  trusts the hero 50 or more.
+- **A fief** ``politics:grant:<polity>:<settlement>``: holding an office in a polity whose kit may ``grant``, the hero
+  asks its ruler, present and trusting them 50 or more, for a settlement of its ground other than its seat; the ruler
+  grants it (``relations.granted``) and the hero rules it as a vassal polity, under a vassalage owing dues. One fief:
+  a hero who rules a polity already isn't offered it.
+- **Stand** ``politics:stand:<polity>:<office>``: for a vacant chosen or elected office in the ground the hero is in,
+  where a bloc of 15 or more backs them (a person of it trusts the hero 25 or more): the hero is a candidate, their
+  support the backing blocs' influence and their own backing.
+- **The court:** ruling a polity with a matter announced and in its ground, the hero decides it
+  (``politics:decide:<polity>:<proposal>``, the proposal, the alternative or neither) or sets a standing order for
+  its issue (``politics:order:<polity>:<issue>:<proposal>``). Absent, the steward follows the standing orders, else
+  decides as any ruler would (``sitting``). A seat the hero holds votes only when they attend.
+- **Found** ``politics:found:<settlement>:<kit>``, at an ungoverned settlement, when all hold (Q-364): the hero's
+  band has held it 7 days with no hostile force or occupier; 5 sworn (the party and people present who trust the
+  hero 50 or more); local support, a third of its people (at least 5) who know the hero trusting them 20 or more; and
+  capital, eight weeks of the new polity's office pay from the hero's purse into its treasury. The hero rules it in
+  the kit chosen among those the world's era suggests.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    HeroPoliticsMoved,
+    OfficeFilled,
+    PolityFounded,
+    PoliticalActDone,
+    PurseChanged,
+    StateChange,
+    TreasuryRequested,
+    WarMoved,
+)
+from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules.politics import succession as U
+
+HERO = "hero"
+SERVE_TRUST, STAND_TRUST, STAND_BLOC = 50, 25, 15
+SCENE_FIGHTS, SCENE_STEP_K = 3, 100
+TACTICS = {"hold": 200, "charge": 200, "flank": 250, "feint": 150}
+HOLD_DAYS, SWORN, SWORN_EMPTY, SUPPORT_TRUST, CAPITAL_WEEKS = 7, 5, 10, 20, 8
+
+
+def _int(value: Any, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_sections.world_model_of(simulation))
+
+
+def _trust(simulation: Mapping[str, Any], npc: str) -> int:
+    relation = _d(_d(simulation.get("relationship_state")).get(npc))
+    return _int(relation.get("trust"), _int(relation.get("score")))
+
+
+def _here(simulation: Mapping[str, Any]) -> str:
+    from app.apps.rpg.rules import routines
+
+    location = routines.hero_location(simulation)
+    return A.settlement_of(_world(simulation), location) or location
+
+
+def hero_record(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return S.part(simulation, S.HERO)
+
+
+def rules(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The polities whose rule the hero holds: (polity, office), the ruler's office first, else the chair."""
+    out = []
+    for pid, row in sorted(S.polities(simulation).items()):
+        for kind in ("ruler", "chair"):
+            office = next((oid for oid, item in sorted(_d(_d(row).get("offices")).items())
+                           if _s(_d(item).get("kind")) == kind and _s(_d(item).get("holder")) == HERO), "")
+            if office:
+                out.append((pid, office))
+                break
+    return out
+
+
+def backing_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """The polity's blocs of 15 or more with a person of theirs (a named member, or a holder of their office) who
+    trusts the hero 25 or more."""
+    row = S.polity(simulation, polity_id)
+    holders = {}
+    for office in _d(row.get("offices")).values():
+        holders.setdefault(_s(_d(office).get("bloc")), set()).add(_s(_d(office).get("holder")))
+    return [bid for bid, bloc in sorted(_d(row.get("blocs")).items())
+            if _int(_d(bloc).get("influence")) >= STAND_BLOC
+            and any(_trust(simulation, person) >= STAND_TRUST
+                    for person in {*(_s(npc) for npc in _l(_d(bloc).get("members"))), *holders.get(bid, set())} - {""})]
+
+
+# -- what is offered -------------------------------------------------------------------------------------------
+
+
+def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str, str, dict[str, str]]]:
+    """The acts of war and government open now: (id, name, what the act needs)."""
+    from app.apps.rpg.rules.politics import war
+    from app.apps.rpg.rules.politics.day import PROPOSAL_WORDS
+
+    out: list[tuple[str, str, dict[str, str]]] = []
+    here = _here(simulation)
+    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
+    held = {pid for pid, row in S.polities(simulation).items()
+            if any(_s(_d(office).get("holder")) == HERO for office in _d(_d(row).get("offices")).values())}
+    ruling = bool(rules(simulation))
+    for pid, row in sorted(S.polities(simulation).items()):
+        row = _d(row)
+        ruler = next((_s(_d(item).get("holder")) for _, item in sorted(_d(row.get("offices")).items())
+                      if _s(_d(item).get("kind")) in ("ruler", "chair") and _s(_d(item).get("holder"))), "")
+        for office_id in U.vacancies(simulation, pid):
+            office = _d(_d(row.get("offices")).get(office_id))
+            title = _s(office.get("title")) or office_id
+            if pid in held:
+                break
+            if _s(office.get("kind")) in ("officer", "seat") and ruler in present and \
+                    _trust(simulation, ruler) >= SERVE_TRUST:
+                out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
+                            {"kind": "serve", "polity": pid, "office": office_id}))
+            if _s(office.get("succession")) in ("chosen", "elected") and A.sovereign_of(simulation, here) == pid \
+                    and backing_blocs(simulation, pid):
+                out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
+                            {"kind": "stand", "polity": pid, "office": office_id}))
+        fief = _fief(simulation, pid) if pid in held and ruler in present and not ruling else ""
+        if fief and _trust(simulation, ruler) >= SERVE_TRUST:
+            place = _s(_d(_d(_world(simulation).get("locations")).get(fief)).get("name")) or fief
+            who = _s(_d(_d(_world(simulation).get("npcs")).get(ruler)).get("name")) or "the ruler"
+            out.append((f"politics:grant:{pid}:{fief}", f"Ask {who} for {place} as a fief",
+                        {"kind": "grant", "polity": pid, "place": fief, "ruler": ruler}))
+    from app.apps.rpg.rules.politics import corporate
+
+    ruled = [pid for pid, _ in rules(simulation)]
+    boards = [pid for pid, row in sorted(S.polities(simulation).items()) if pid not in ruled
+              and corporate.is_corporate(_d(row)) and HERO in corporate.seats(_d(row), pid)]
+    for pid in [*ruled, *boards]:  # the hero's court, and their board seats' votes (section 17)
+        row = S.polity(simulation, pid)
+        matter = _d(row.get("matter"))
+        if not matter or A.sovereign_of(simulation, here) != pid:
+            continue
+        issue = _s(matter.get("issue"))
+        brought = [name for name in dict.fromkeys((_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
+        for proposal in [*brought, ""] if brought else []:  # a matter with no means to answer has nothing to decide
+            words = PROPOSAL_WORDS.get(proposal, proposal) if proposal else "none of it"
+            out.append((f"politics:decide:{pid}:{proposal or 'none'}", f"Decide on {words} at court",
+                        {"kind": "decide", "polity": pid, "issue": issue, "proposal": proposal}))
+            if proposal:
+                out.append((f"politics:order:{pid}:{issue}:{proposal}",
+                            f"Order your steward to choose {words} whenever this comes up",
+                            {"kind": "order", "polity": pid, "issue": issue, "proposal": proposal}))
+    at_war = {}
+    for fid, force in sorted(war.forces(simulation).items()):
+        if _s(force.get("at")) == here:
+            at_war.setdefault(_s(force.get("polity")), []).append(fid)
+    for side in sorted(at_war):
+        if any(war.enemies(simulation, side, other) for other in at_war if other != side):
+            out.append((f"politics:side:{side}", f"Fight for {names.get(side, side)} in the coming battle",
+                        {"kind": "side", "polity": side}))
+        for fid in at_war[side]:
+            if _s(war.forces(simulation)[fid].get("commander")) == HERO:
+                for tactic in sorted(TACTICS):
+                    out.append((f"politics:tactic:{fid}:{tactic}", f"Order your host to {tactic}",
+                                {"kind": "tactic", "force": fid, "tactic": tactic, "polity": side}))
+    for siege in sorted(S.part(simulation, S.SIEGES).values(), key=lambda row: _s(_d(row).get("place"))):
+        siege = _d(siege)
+        if _s(siege.get("place")) != here:
+            continue
+        besieger = _s(_d(war.forces(simulation).get(_s(siege.get("by")))).get("polity"))
+        defender = A.sovereign_of(simulation, here)
+        for act, words in (("scout", "Scout the walls"), ("sally", "Join a sally from the walls"),
+                           ("gate", "Open a gate to the besiegers")):
+            out.append((f"politics:siege:{here}:{act}", words,
+                        {"kind": "siege", "act": act, "place": here, "besieger": besieger, "defender": defender}))
+    if here and not A.sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements")):
+        for kit in founding_kits(simulation):
+            out.append((f"politics:found:{here}:{kit}", f"Found your own {kit} rule here",
+                        {"kind": "found", "place": here, "kit": kit}))
+    return out
+
+
+def _fief(simulation: Mapping[str, Any], polity_id: str) -> str:
+    """The settlement a polity's ruler may grant as a fief: the first of its ground, by id, other than its seat; ""
+    where its kit may not grant or the world keeps as many new polities as it may."""
+    from app.apps.rpg.rules.politics import polities as P
+    from app.apps.rpg.rules.politics import war
+
+    row = S.polity(simulation, polity_id)
+    if "grant" not in (K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")).moves or not P.may_make(simulation):
+        return ""
+    seat = war.seat_of(simulation, polity_id)
+    return next((sid for sid in sorted(G.ground_settlements(simulation, polity_id)) if sid != seat), "")
+
+
+def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.rules.economy.markets import economy_of
+
+    return economy_of(_world(simulation))
+
+
+def founding_kits(simulation: Mapping[str, Any]) -> list[str]:
+    """The kits a founding may choose: the one the world's era suggests, then the frontier's and a warlord's."""
+    era = _s(_d(_world(simulation).get("travel")).get("era"))
+    first = K.ERA_KITS.get(era, "frontier")
+    return list(dict.fromkeys((first, "frontier", "warlord")))
+
+
+# -- the acts --------------------------------------------------------------------------------------------------
+
+
+def _check(simulation: Mapping[str, Any], purpose: str, bonus: int, against: int = 11) -> tuple[bool, dict[str, Any]]:
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    die = deterministic_roll(purpose, 1, 20)
+    return die + bonus >= against, {"purpose": purpose, "die": die, "bonus": bonus, "against": against}
+
+
+def _level(simulation: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.ecology import hero_level
+
+    return hero_level(simulation)
+
+
+def _scene(simulation: Mapping[str, Any], turn_key: str) -> tuple[int, list[dict[str, Any]]]:
+    """A battle scene of three fights: the power it adds to the hero's side, in thousandths."""
+    bonus, rolls = 0, []
+    for fight in range(SCENE_FIGHTS):
+        won, roll = _check(simulation, f"war:scene:{turn_key}:{fight}", _level(simulation) // 2)
+        bonus += SCENE_STEP_K if won else -SCENE_STEP_K
+        rolls.append(roll)
+    return bonus, rolls
+
+
+def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> list[str]:
+    """What still stands between the hero and founding a polity at ``place`` ([] when nothing does)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy.trade import purse
+    from app.apps.rpg.rules.politics import war
+
+    out = []
+    holding = _d(hero_record(simulation).get("holding"))
+    if _s(holding.get("place")) != place or day - _int(holding.get("since"), day) < HOLD_DAYS:
+        out.append("your band must hold the place a week")
+    if A.occupier_of(simulation, place) or any(_s(row.get("at")) == place for row in war.forces(simulation).values()):
+        out.append("no other force may stand here")
+    people = [npc for npc, row in sorted(_d(_world(simulation).get("npcs")).items())
+              if A.settlement_of(_world(simulation), _s(_d(row).get("home_location_id") or _d(row).get("location_id")))
+              == place and _d(row).get("dead") is not True]
+    sworn = len(routines.with_hero(simulation)) + sum(1 for npc in people if _trust(simulation, npc) >= SERVE_TRUST)
+    if sworn < (SWORN if people else SWORN_EMPTY):
+        out.append(f"you need {SWORN if people else SWORN_EMPTY} sworn to you")
+    if people and sum(1 for npc in people if _trust(simulation, npc) >= SUPPORT_TRUST) < max(SWORN, len(people) // 3):
+        out.append("too few of its people stand with you")
+    if purse(simulation) < capital(simulation):
+        out.append("you lack the capital for eight weeks of its offices")
+    return out
+
+
+def capital(simulation: Mapping[str, Any]) -> int:
+    """Eight weeks of a new polity's office pay: a ruler's daily pay, as the political bribe prices it."""
+    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    daily = max(1, median_meal(_world(simulation))) * 3 * F.WAGE_K["prosperous"] // F.K
+    return daily * 2 * 7 * CAPITAL_WEEKS
+
+
+def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str, day: int
+        ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
+    """One act of war or government: (changes, lines, rolls, refused)."""
+    from app.apps.rpg.rules.politics import war
+
+    kind, pid = need.get("kind", ""), need.get("polity", "")
+    row = S.polity(simulation, pid) if pid else {}
+    record = dict(hero_record(simulation))
+    if kind == "serve":
+        office = _d(_d(row.get("offices")).get(need["office"]))
+        return [OfficeFilled(polity_id=pid, office_id=need["office"], holder=HERO, how="appointed", day=day)], \
+            [f"You take the office of {_s(office.get('title')) or need['office']}."], (), False
+    if kind == "grant":
+        from app.apps.rpg.rules.politics.relations import granted
+
+        changes = granted(simulation, pid, HERO, need["place"], day)
+        if not changes:
+            return [], ["Not now: that ground is not the ruler's to give."], (), True
+        place = _s(_d(_d(_world(simulation).get("locations")).get(need["place"])).get("name")) or need["place"]
+        return changes, [f"You kneel and rise lord of {place}: yours to rule, as a vassal owing dues."], (), False
+    if kind == "stand":
+        return [PoliticalActDone(polity_id=pid, act="back", subject=need["office"], value=HERO, day=day)], \
+            ["You stand for the office, and your backers spread the word."], (), False
+    if kind == "decide":
+        return [PoliticalActDone(polity_id=pid, act="decide", subject=need["issue"], value=need["proposal"], day=day)], \
+            ["Your court has its answer; it is announced at the sitting."], (), False
+    if kind == "order":
+        return [PoliticalActDone(polity_id=pid, act="order", subject=need["issue"], value=need["proposal"], day=day)], \
+            ["Your steward will follow that order while you are away."], (), False
+    if kind == "side":
+        bonus, rolls = _scene(simulation, turn_key)
+        record["battle"] = {"place": _here(simulation), "side": pid, "bonus_k": bonus, "day": day}
+        said = "You fight in the vanguard, at the officers and in the line"
+        return [HeroPoliticsMoved(hero=record)], [f"{said}: your side is {'stronger' if bonus > 0 else 'weaker'} "
+                                                  "for it."], tuple(rolls), False
+    if kind == "tactic":
+        fid, tactic = need["force"], need["tactic"]
+        force = dict(war.forces(simulation)[fid])
+        rolls: tuple[dict[str, Any], ...] = ()
+        if tactic == "flank" and _s(_d(record.get("scouted")).get("place")) != _s(force.get("at")):
+            return [], ["A flank needs the ground scouted first."], (), True
+        if tactic == "feint":
+            enemy = max((_int(_d(_d(_world(simulation).get("npcs")).get(_s(row.get("commander")))).get("level"), 1)
+                         for row in war.forces(simulation).values() if war.enemies(simulation, pid, _s(row.get("polity")))),
+                        default=1)
+            won, roll = _check(simulation, f"war:feint:{turn_key}", _level(simulation), 10 + enemy)
+            rolls = (roll,)
+            if not won:
+                tactic = "hold"
+        return [WarMoved(polity_id=pid, day=day, forces={fid: {**force, "tactic": tactic, "tactic_day": day}})], \
+            [f"Your host is ordered to {tactic}."], rolls, False
+    if kind == "siege":
+        return _siege(simulation, need, record, turn_key=turn_key, day=day)
+    if kind == "found":
+        return _found(simulation, need, turn_key=turn_key, day=day)
+    return [], ["That isn't open to you here and now."], (), True
+
+
+def _siege(simulation: Mapping[str, Any], need: Mapping[str, str], record: dict[str, Any], *, turn_key: str,
+           day: int) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.rules.crime import record as R
+
+    place, act_kind = need["place"], need["act"]
+    if act_kind == "scout":
+        won, roll = _check(simulation, f"war:scout:{turn_key}", _level(simulation) // 2)
+        if won:
+            record["scouted"] = {"place": place, "day": day}
+        return ([HeroPoliticsMoved(hero=record)] if won else []), \
+            ["You learn the lie of the walls." if won else "You find nothing you can use."], (roll,), False
+    if act_kind == "sally":
+        bonus, rolls = _scene(simulation, turn_key)
+        record["battle"] = {"place": place, "side": need["defender"], "bonus_k": bonus, "day": day}
+        return [HeroPoliticsMoved(hero=record)], ["You ride out with the sally."], tuple(rolls), False
+    record["gate"] = {"place": place, "for": need["besieger"], "day": day}
+    out: list[StateChange] = [HeroPoliticsMoved(hero=record)]
+    law_id = L.law_at(simulation, routines.hero_location(simulation))
+    if law_id:
+        offence = ActCommitted(act_id=f"act:{turn_key}:sabotage", law_id=law_id, kind="sabotage",
+                               place_id=routines.hero_location(simulation), victim_id="",
+                               companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
+                               minute=L.now(simulation))
+        out += [offence, *R.reported(simulation, offence.model_dump(), how="seen")]
+    return out, ["You slip the bar from a postern gate; the besiegers will be in tonight."], (), False
+
+
+def _found(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str, day: int
+           ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
+    from app.apps.rpg.rules.politics import polities as P
+
+    place, kit_id = need["place"], need["kit"]
+    blockers = founding_blockers(simulation, place, day)
+    if not P.may_make(simulation):
+        blockers.append("the world keeps as many new polities as it may")
+    if blockers:
+        return [], [f"Not yet: {'; '.join(blockers)}."], (), True
+    kit = K.KITS[kit_id]
+    name = _s(_d(_d(_world(simulation).get("locations")).get(place)).get("name")) or place
+    new_id = P.runtime_id("founded", place, day)
+    hero_name = _s(_d(_sections.player_state_of(simulation)).get("name")) or "your"
+    record = P.authored({"name": P.runtime_name(kit, name, hero_name, P.naming(simulation)), "leader": HERO, "polity": {
+        "kit": kit.id, "ground": [place], "form": next((f for f in kit.forms if f != K.COUNCIL), kit.forms[0])}})
+    record = {**record, "origin": {"kind": "runtime", "cause": "founded", "founder": HERO, "day": day},
+              "next_sitting": day + _int(record.get("sits"), 7)}
+    cost = capital(simulation)
+    return [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
+            *A.won(simulation, place, new_id, kit.takes, day),
+            PurseChanged(delta_copper=-cost, reason="founding", counterparty=A.treasury_of_polity(new_id))], \
+        [f"You found {record['name']}, and rule it."], (), False
+
+
+def held(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The close's record of the ungoverned settlement the hero's band holds, kept while they stay there."""
+    here = _here(simulation)
+    record = dict(hero_record(simulation))
+    holding = _d(record.get("holding"))
+    ungoverned = bool(here) and not A.sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements"))
+    if ungoverned and _s(holding.get("place")) == here:
+        return []
+    if not ungoverned and not holding:
+        return []
+    if ungoverned:
+        record["holding"] = {"place": here, "since": day}
+    else:
+        record.pop("holding", None)
+    return [HeroPoliticsMoved(hero=record)]
+
+
+__all__ = ["HERO", "TACTICS", "act", "backing_blocs", "capital", "founding_blockers", "founding_kits", "held",
+           "hero_record", "offers", "rules"]

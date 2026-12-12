@@ -396,6 +396,42 @@ NODES = [
          "bounties and hunters, wanted people, stolen goods, the law's tick.",
          [A + "rules/crime/"], key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py"],
          tests=["src/tests/unit/rpg/test_crime_law.py"], docs=["docs/rpg/design/crime-and-law.md"]),
+    node("politics", "Politics", "rules",
+         "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > "
+         "location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and "
+         "policies laid over the economy's derived laws; the political kits as data, polities authored from a world's "
+         "polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the "
+         "polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made "
+         "proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges "
+         "below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and "
+         "backing (the politics mechanic); relations, offers, vassalage and grants between polities, and "
+         "corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, "
+         "sieges whose blockade closes the economy's routes, occupation, risings, captives and peace.",
+         [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
+                                             A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
+                                             A + "rules/politics/day.py", A + "rules/politics/issues.py",
+                                             A + "rules/politics/legitimacy.py", A + "rules/politics/sitting.py",
+                                             A + "rules/politics/succession.py", A + "rules/politics/challenges.py",
+                                             A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
+                                             A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
+                                             A + "rules/politics/war.py", A + "rules/politics/government.py",
+                                             A + "rules/politics/tellings.py",
+                                             A + "genesis/forge/world_forge_polities.py",
+                                             A + "narration/game_master/telling_call.py"],
+         invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
+                     "effective_model returns the stored profile itself.",
+                     "An authored polity changes no law, market or customs reading of its world; only the sovereign "
+                     "reading is new.",
+                     "Runtime polities are capped (RUNTIME_POLITIES_MOST) and only they dissolve; the reducer refuses "
+                     "the rest."],
+         tests=["src/tests/unit/rpg/test_politics_authority.py", "src/tests/unit/rpg/test_politics_polities.py",
+                "src/tests/rpg/worlds/test_world_polities.py", "src/tests/rpg/playthrough/test_politics_launch.py",
+                "src/tests/unit/rpg/test_politics_day.py", "src/tests/unit/rpg/test_politics_influence.py",
+                "src/tests/unit/rpg/test_politics_diplomacy.py", "src/tests/unit/rpg/test_politics_war.py",
+                "src/tests/unit/rpg/test_politics_government.py", "src/tests/unit/rpg/test_politics_forge.py",
+                "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
+                "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
+         docs=["docs/rpg/design/politics.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's "
@@ -640,6 +676,9 @@ EDGE_ROWS = [
     ("combat", "state", "uses", "StateChange values"),
     ("economy", "state", "uses", "StateChange values"),
     ("crime", "state", "uses", "StateChange values"),
+    ("politics", "state", "uses", "the politics section"),
+    ("economy", "politics", "uses", "effective laws over the derived profile"),
+    ("crime", "politics", "uses", "watch rows"),
     ("people_rules", "state", "uses", "StateChange values"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
@@ -688,11 +727,13 @@ FLOWS = [
            files=[T + "resolution.py", T + "resolvers.py", A + "rules/contracts.py"]),
          S("state", "Step 5: reduce(document, changes), the only mutation", frm="turn_pipeline",
            files=[A + "foundation/state/reducer.py", A + "foundation/state/changes.py"]),
-         S("environment", "Step 6: the body step, then the world tick: the clock and weather advance by the turn's minutes",
+         S("environment", "Step 6: the body step, then the world tick, a day scheduler: the turn cut at each midnight, the "
+                          "clock and weather advanced a segment at a time on a working copy",
            frm="turn_pipeline", files=[T + "body.py", T + "world_tick.py", A + "world/environment_time.py"]),
          S("people_rules", "People go where their day takes them; who is present follows", frm="turn_pipeline",
            files=[A + "rules/routines.py"]),
-         S("world_state", "causal_tick: pressures and what they push on", frm="turn_pipeline",
+         S("world_state", "causal_tick at the calendar's hours (4 a day, keyed by the hour, a high-water mark): "
+                          "pressures and what they push on", frm="turn_pipeline",
            files=[A + "session/causal_turn_runtime.py", A + "world/causal_runtime.py"]),
          S("maps", "The local map the hero stands on; the world map projected from where they now are", frm="turn_pipeline",
            files=[T + "local_map.py", A + "world/map_world_integration.py"]),
@@ -766,7 +807,8 @@ FLOWS = [
      ]},
     {"id": "world_tick", "name": "Coming back after time away", "trigger": "The play screen opens a campaign the player left",
      "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve. The world's clock, "
-                "people, party, economy, story clocks and causal runtime move on as changes, and the recap lists only "
+                "people, party, economy, story clocks and causal runtime move on as changes, a day at a time behind "
+                "DayBegan (the day scheduler), and the recap lists only "
                 "what happened.",
      "steps": [
          S("web_turn", "useRpgResumeAfterAway measures the time away", files=[W + "useRpgResumeAfterAway.ts"]),
@@ -777,8 +819,9 @@ FLOWS = [
          S("turn_pipeline", "run_world_tick_turn: the elapsed ticks", files=[T + "run.py", T + "world_tick.py"]),
          S("environment", "The clock and the weather", frm="turn_pipeline"),
          S("people_rules", "Routines: where everyone is now", frm="turn_pipeline"),
-         S("party", "party_upkeep for each day crossed", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
-         S("economy", "economy_day for each day crossed", frm="turn_pipeline", files=[A + "rules/economy/world.py"]),
+         S("party", "party_upkeep at each day's turn-over", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
+         S("economy", "economy_day at each day's turn-over, one EconomyAdvanced a day", frm="turn_pipeline",
+           files=[A + "rules/economy/world.py"]),
          S("quests", "arc_day: the story threads' clocks", frm="turn_pipeline", files=[A + "rules/arc/clock.py"]),
          S("world_state", "causal_tick", frm="turn_pipeline"),
          S("state", "reduce, then the recap of what changed", frm="turn_pipeline"),

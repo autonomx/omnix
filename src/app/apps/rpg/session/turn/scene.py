@@ -215,6 +215,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for request_id, name in broker_choices(state):  # what the hero can ask of a broker (guilds-and-fixers.md, 8)
         add(request_id, "broker", (name,), True)
+    from app.apps.rpg.rules.politics.acts import choices as political_choices
+
+    for act_id, name in political_choices(state):  # the hero's work on a polity (politics.md, 18)
+        add(act_id, "politics", (name,), True)
     from app.apps.rpg.rules.crime import places as crime_places
 
     if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)

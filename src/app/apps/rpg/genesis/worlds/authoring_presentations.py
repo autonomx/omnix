@@ -33,6 +33,8 @@ SYSTEM_SECTIONS: tuple[dict[str, Any], ...] = (
     {"id": "generation", "label": "World Generation", "group": "workspace", "page_kind": "document"},
     {"id": "images", "label": "Images", "group": "workspace", "page_kind": "collection"},
     {"id": "map", "label": "Map", "group": "world", "page_kind": "document"},
+    # Who governs: the factions' polity blocks, edited with a form (politics.md, section 23).
+    {"id": "polities", "label": "Polities", "group": "world", "page_kind": "document"},
     {"id": "scenarios", "label": "Scenarios", "group": "game-master", "page_kind": "collection"},
     {"id": "play", "label": "How It Plays", "group": "game-master", "page_kind": "document"},
     # The world's growth tree: its paths, skills, abilities and augments (ability-trees.md, Q-41).

@@ -148,6 +148,7 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     # The author's own additions (lore-additions.json: people and things the catalogue lacks) and how the world plays
     # (play-sections.json: the world editor's draft, written into the revision when the world is published).
     additions = _read_json(source_dir / "lore-additions.json").get("topics", {})
+    amend = _read_json(source_dir / "lore-additions.json").get("amend", {})
     sections = _read_json(source_dir / "play-sections.json")
     # What the world's facts change (fact-effects.json), the main story's epic fact among them (main-story.md, 2b).
     effects = _read_json(source_dir / "fact-effects.json").get("fact_effects", [])
@@ -170,6 +171,10 @@ def _payload(source_dir: Path) -> dict[str, Any]:
         for key in ("entities", "facts"):
             known = {row.get("id") for row in content.get(key) or ()}
             content[key] = [*(content.get(key) or ()), *(row for row in added.get(key, ()) if row.get("id") not in known)]
+        # ``amend``: fields the author set on rows the catalogue holds (a group's polity, politics.md, section 23), by id.
+        for key, rows in amend.get(topic_id, {}).items():
+            fields = {row["id"]: {name: value for name, value in row.items() if name != "id"} for row in rows}
+            content[key] = [{**row, **fields.get(row.get("id"), {})} for row in content.get(key) or ()]
         for key, visibility in known_at_start.get(topic_id, {}).items():
             content[key] = [row if row.get("visibility") else {**row, "visibility": visibility} for row in content.get(key) or ()]
         dependencies = {dependency: "embedded-canon" for dependency in spec[2]}

@@ -559,6 +559,41 @@ def _apply_published_opening_state(
         _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
+    _politics(simulation, _record(getattr(revision, "canon", None)),
+              day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
+    # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
+    session["runtime_state"] = {**_record(session.get("runtime_state")),
+                                "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
+
+
+def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:
+    """The world's polities (politics.md, sections 5 and 13): its canon factions with a ``polity`` block, their
+    vassalages, and each one's treasury opened with its authored subsidy, minted once at the campaign's start. A world
+    with none keeps no section, and every reading resolves as it did before politics (Q-340)."""
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
+    from app.apps.rpg.rules.politics.polities import from_factions, vassalages_from
+
+    factions = polity_rows(canon)
+    era = str(_record(_record(simulation.get("world_model")).get("travel")).get("era") or "")
+    polities = from_factions(factions, era=era)
+    if not polities:
+        return
+    # each sits first a full interval after the world's first day (politics.md, section 11)
+    polities = {pid: {**row, "next_sitting": day + int(row.get("sits") or 7)} for pid, row in polities.items()}
+    vassalages = vassalages_from(factions)
+    simulation["politics"] = {"polities": polities, **({"vassalages": vassalages} if vassalages else {})}
+    book = simulation.get("world_economy")
+    if not isinstance(book, dict):
+        return
+    for polity_id, row in polities.items():
+        account = coin_book.treasury_of(polity_id)
+        book = coin_book.opened(book, coin_book.TREASURIES, account)
+        book = coin_book.with_record(book, coin_book.TREASURIES, account,
+                                     {**coin_book.record(book, account), coin_book.POLITY: True})
+        if int(row.get("treasury") or 0):
+            book = coin_book.transfer(book, coin_book.WORLD_START, account, int(row["treasury"]))
+    simulation["world_economy"] = book
 
 
 def _seed(new_game: Mapping[str, Any] | None, world: Mapping[str, Any]) -> int:

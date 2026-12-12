@@ -11,6 +11,7 @@ import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGea
 import { coins } from './rpgCoins';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
+import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -32,6 +33,8 @@ export interface RpgWorkspaceState {
   inventoryItems: RpgInventoryItemPreview[];
   hotbarAbilities: RpgHotbarAbilityPreview[];
   worldStateRows: RpgWorldStateRowPreview[];
+  /** Who governs here, a ruler's court and the wars (politics.md, section 21); undefined without politics. */
+  politics?: RpgPoliticsPreview;
   npcRelationships: RpgNpcRelationshipPreview[];
   sessionSummaries: RpgSessionSummaryPreview[];
   selectedSessionSummary: RpgSessionSummaryPreview;
@@ -120,6 +123,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     inventoryItems: buildInventoryItems(selectedSession),
     hotbarAbilities: buildHotbarAbilities(selectedSession),
     worldStateRows,
+    politics: buildPolitics(selectedSession),
     npcRelationships: buildNpcRelationships(selectedSession),
     sessionSummaries,
     selectedSessionSummary,

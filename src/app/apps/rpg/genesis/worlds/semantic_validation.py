@@ -149,7 +149,25 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
         canon,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
-    ) + lines
+    ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
+                                regions)
+
+
+def _politics_findings(canon: Mapping[str, Any], locations: Mapping[str, str], regions: set[str]) -> tuple[str, ...]:
+    """Its polities (politics.md, section 23): kits and forms, blocs and shares summing to 100, ground that exists, no
+    two sovereigns over one scope or one inside another's region but liege and vassal, offices held by its people, no
+    vassalage cycle."""
+    from app.apps.rpg.rules.politics.polities import checks, from_factions, vassalages_from
+
+    from .lore_sections import lore_rows, polity_rows
+
+    rows = polity_rows(canon)
+    polities = from_factions(rows)
+    if not polities:
+        return ()
+    people = {str(row.get("id") or "") for row in lore_rows(canon, "characters")} - {""}
+    return tuple(f"politics:{line}" for line in checks(polities, vassalages_from(rows), places=set(locations) | regions,
+                                                        people=people, regions=locations))
 
 
 def certify_world_release(

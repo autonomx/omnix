@@ -23,7 +23,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.economy import figures as F
 
-KINDS = ("market_tax", "customs", "licence", "ban", "embargo", "monopoly")
+KINDS = ("market_tax", "customs", "licence", "ban", "embargo", "monopoly", "export_ban")
 WORLD_LAWS = "economy_laws"  # the world model's authored rows
 FACTION_TREASURY = "treasury:"  # a faction's treasury is ``treasury:<faction id>``, as a settlement's is
 
@@ -65,7 +65,7 @@ def checked(row: Mapping[str, Any], places: Mapping[str, Any]) -> tuple[dict[str
         out["price"] = max(0, _int(row.get("price")))
         if not out["place"] or not out["price"]:
             return {}, "a licence is a market's, with a price"
-    if kind in ("ban", "monopoly") and not (out.get("group") or out.get("definition")):
+    if kind in ("ban", "monopoly", "export_ban") and not (out.get("group") or out.get("definition")):
         return {}, f"a {kind} names a group or a definition"
     if kind == "monopoly" and not (out["place"] and out.get("holder")):
         return {}, "a monopoly is a market's, for one holder"
@@ -135,6 +135,20 @@ def is_banned(model: Mapping[str, Any], market: str, group: str, definition: str
     return any(_names(row, group, definition) for row in here(model, market, "ban"))
 
 
+def export_banned(model: Mapping[str, Any], origin: str, destination: str, group: str, definition: str) -> bool:
+    """Whether a law where ``origin`` is bars ``definition`` from leaving for ``destination``: an export ban holds
+    at the origin and not at the destination (it leaves the ground the ban covers; politics.md, section 8)."""
+    return any(_names(row, group, definition) and not _holds(row, destination, _d(model.get("settlements")))
+               for row in here(model, origin, "export_ban"))
+
+
+def carried_off(model: Mapping[str, Any], origin: str, destination: str, group: str, definition: str) -> bool:
+    """Whether a caravan may not carry ``definition`` from ``origin`` to ``destination``: banned where it goes (a
+    ban made at run time; derived bans already left the goods lists), or barred from leaving where it is."""
+    return is_banned(model, destination, group, definition) or export_banned(model, origin, destination, group,
+                                                                              definition)
+
+
 def monopolist(model: Mapping[str, Any], market: str, group: str, definition: str) -> str:
     """The one holder who may sell ``definition`` here, or ""."""
     return next((_s(row.get("holder")) for row in here(model, market, "monopoly") if _names(row, group, definition)),
@@ -182,5 +196,5 @@ def hero_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, 
 
 
 __all__ = ["FACTION_TREASURY", "KINDS", "WORLD_LAWS", "checked", "customs_on", "derive", "embargoed",
-           "faction_of", "faction_treasuries", "here", "hero_customs", "is_banned", "licence_price", "monopolist",
+           "carried_off", "export_banned", "faction_of", "faction_treasuries", "here", "hero_customs", "is_banned", "licence_price", "monopolist",
            "tax_k", "tax_on", "treasury_of_faction"]

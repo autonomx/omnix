@@ -54,7 +54,42 @@ def player_session_view(session: Any) -> Any:
     view["bestiary"] = _bestiary(simulation, style)
     view["gear_sheet"] = _gear_sheet(simulation)
     view["purse"] = _purse(simulation)
+    politics = _politics(simulation)
+    if politics:
+        view["politics"] = politics
     return view
+
+
+def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """Who governs where the hero stands, and for a hero who rules or is at war, the court and war cards
+    (politics.md, section 21); {} in a world that keeps no politics."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.law import today
+    from app.apps.rpg.rules.politics import authority as A
+    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
+
+    if not S.has_politics(simulation):
+        return {}
+    world = _mapping(simulation.get("world_model"))
+    npcs = _mapping(world.get("npcs"))
+    relations = _mapping(simulation.get("relationship_state"))
+    met = {str(npc): str(_mapping(npcs.get(npc)).get("name") or npc) for npc in relations if npc in npcs}
+    location = routines.hero_location(simulation)
+    here = A.settlement_of(world, location) or location
+    groups = {str(row.get("id") or ""): str(row.get("name") or "")
+              for row in (*(world.get("factions") or ()), *(world.get("groups") or ())) if isinstance(row, Mapping)}
+    card = polity_card(simulation, here, met=met, names=groups)
+    courts = court_cards(simulation, day=today(simulation))
+    wars = war_cards(simulation, met=met, here=here)
+    heard = [str(row.get("text") or "") for row in reversed(S.part(simulation, S.HERO).get("tellings") or ())
+             if isinstance(row, Mapping) and row.get("text")][:3]  # proclamations and tellings, newest first
+    return {**({"here": card} if card and card.get("sovereign") else {}), **({"courts": courts} if courts else {}),
+            **({"wars": wars} if wars else {}), **({"heard": heard} if heard else {})}
+
+
+def _mapping(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
 
 
 def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:

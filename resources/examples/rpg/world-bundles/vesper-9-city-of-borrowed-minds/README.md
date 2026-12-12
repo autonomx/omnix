@@ -57,6 +57,8 @@ Three files beside the catalogue are applied when the bundle is built (`material
   laws as public, networks and threats as partially known, and the places' overview page. People, quests, crises,
   encounters and openings stay game-master canon until play reveals them; hidden truths are never shown either way.
 
+Its groups that govern are polities (politics.md, section 23; `lore-additions.json`'s `amend`, applied by `materialize.py` to the catalogue's rows): the Civic Continuity Authority (civic, over every district, its blocs the corporations and its own Continuity Council, Public Advocates and Automated Compliance), Helix Meridian (corporate, sovereign over Meridian Stack 77 under the Authority's licence), Kestrel Dynamics and Orison Cloudworks (corporate, blocs in the Authority with no ground of their own) and the Red Knives Union (a syndicate, its strike coordinator Juno Rask). Their offices, blocs, shares and stances are Claude's, and wait for the owner's review.
+
 ## Included content
 
 The bundle contains all 18 Cyberpunk profile topics shown by the World Profile Preview:

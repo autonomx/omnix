@@ -12,6 +12,7 @@ import {
   RpgMapLabelLayer,
   RpgMapLayerControls,
   RpgMapLineLayer,
+  RpgMapPoliticsLayer,
   RpgMapMarkerLayer,
   RpgMapRouteLayer,
   type RpgMapLayerVisibility,
@@ -297,6 +298,7 @@ export function RpgMapViewportSurface({
             <RpgMapEnvironmentLayer definition={definition} environment={overlay.environment} />
             {layers.routes ? <RpgMapRouteLayer definition={definition} overlay={overlay} /> : null}
             {layers.routes && overlay.lines?.length ? <RpgMapLineLayer definition={definition} lines={overlay.lines} /> : null}
+            {layers.markers && overlay.politics ? <RpgMapPoliticsLayer definition={definition} politics={overlay.politics} /> : null}
             {layers.structures ? (
               <RpgMapObjectLayer
                 activeObjectId={activeObjectId}

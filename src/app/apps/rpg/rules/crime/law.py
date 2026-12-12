@@ -36,7 +36,11 @@ def _int(value: Any) -> int:
 
 
 def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
+    """The world model as the law reads it: its watch rows as they hold today (politics.md, section 4: an
+    occupier's rows in place of the authored ones, a suppressed law's rows left out; unchanged without politics)."""
+    from app.apps.rpg.rules.politics.authority import world_with_watch
+
+    return world_with_watch(simulation, _d(_sections.world_model_of(simulation)))
 
 
 def state(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -222,7 +226,20 @@ def scale(simulation: Mapping[str, Any], law_id: str) -> float:
     from app.apps.rpg.rules.settings import amount
 
     setting = LAW_SETTING_SCALE.get(amount(simulation, "law"), "normal")
-    return SCALE[setting] * SCALE[strictness(world_of(simulation), law_id)] if law_id else SCALE[setting]
+    if not law_id:
+        return SCALE[setting]
+    world = world_of(simulation)
+    level = strictness(world, law_id)
+    from app.apps.rpg.rules.politics import state as _politics
+
+    if _politics.policies(simulation):  # a crackdown steps its law up (politics.md, section 8)
+        from app.apps.rpg.rules.politics.effective import watch_policy
+
+        step = watch_policy(simulation, [_s(row.get("location_id")) for row in rows(world)
+                                         if law_of_row(row) == law_id])["strictness"]
+        index = STRICTNESS.index(level) + (1 if step == "up" else -1 if step == "down" else 0)
+        level = STRICTNESS[max(0, min(len(STRICTNESS) - 1, index))]
+    return SCALE[setting] * SCALE[level]
 
 
 # -- what the law knows -----------------------------------------------------------------------------------------------

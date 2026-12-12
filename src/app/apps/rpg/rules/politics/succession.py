@@ -1,0 +1,189 @@
+"""Offices and succession (politics.md, sections 6 and 12). Pure.
+
+**An office falls vacant** when its holder dies (``dead`` on their row) or is removed by a challenge. On the next
+political day succession fills it:
+
+- **Candidates** are the people eligible for it (``eligibility``): ``member``, anyone tied to the polity (its office
+  holders, its watch, its blocs' named members, the world's members of its group); ``seat_holder``, its seats'
+  holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's kin
+  named on their row. The hero's backed candidate counts among them where eligible; the hero counts for a ``chosen``
+  or ``elected`` office they stand for (``government``), their support the backing blocs' (each its influence × 5).
+- **``chosen`` and ``elected``:** support is each candidate's closeness to the blocs' private stances, weighed by
+  their influence, plus the hero's backing. The highest wins, ties by id.
+- **``contest``** and **``seized``:** candidates fight, by level and a seeded roll (``politics:succession``, keyed by
+  the day and the office).
+- **``heir``** and **``appointed``:** the first eligible by id (an heir is kin), else as ``chosen``.
+- **No one eligible:** the liege's ruler names one of the liege's members; else the strongest bloc names one of its
+  members; else a **regency**: the seats govern without the office.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import OfficeFilled, StateChange
+from app.apps.rpg.rules.politics import state as S
+
+BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
+HERO = "hero"
+
+
+def _int(value: Any, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+
+
+def alive(simulation: Mapping[str, Any], person: str) -> bool:
+    return bool(person) and (person == "hero" or (person in _people(simulation)
+                                                  and _d(_people(simulation)[person]).get("dead") is not True))
+
+
+def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """Everyone tied to the polity, by id: its holders, its watch, its blocs' named members, its group's members."""
+    from app.apps.rpg.rules.politics.authority import watch_rows
+
+    row = S.polity(simulation, polity_id)
+    found = {_s(_d(office).get("holder")) for office in _d(row.get("offices")).values()}
+    for watch in watch_rows(simulation):
+        if _s(_d(watch).get("group_id")) == polity_id:
+            found |= {_s(npc) for npc in _l(_d(watch).get("npc_ids"))}
+    for bloc in _d(row.get("blocs")).values():
+        found |= {_s(npc) for npc in _l(_d(bloc).get("members"))}
+    for group in _l(_d(_sections.world_model_of(simulation)).get("group_members")):
+        if _s(_d(group).get("group_id")) == polity_id:
+            found |= {_s(npc) for npc in (*_l(_d(group).get("npc_ids")), *_l(_d(group).get("members")))}
+    return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
+
+
+def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any]) -> list[str]:
+    """Who may hold the office, by id (the hero where they stand for it is added by the caller)."""
+    row = S.polity(simulation, polity_id)
+    rule = _s(office.get("eligibility"))
+    if rule == "seat_holder":
+        found = {_s(_d(item).get("holder")) for item in _d(row.get("offices")).values()
+                 if _s(_d(item).get("kind")) in ("seat", "chair")}
+    elif rule == "bloc_backed":
+        found = {_s(npc) for bloc in _d(row.get("blocs")).values() for npc in _l(_d(bloc).get("members"))}
+    elif rule == "kin":
+        last = _s(office.get("last_holder"))
+        found = {_s(npc) for npc in _l(_d(_people(simulation).get(last)).get("kin"))}
+    else:
+        found = set(members(simulation, polity_id))
+    if rule != "seat_holder":  # one office each, but a ruler may come from the seats
+        found -= {_s(_d(item).get("holder")) for item in _d(row.get("offices")).values()}
+    return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
+
+
+def backing(simulation: Mapping[str, Any], polity_id: str) -> int:
+    """What the hero's backing is worth (section 18): their standing with the polity × ``BACKING``, nothing at 0 or
+    below. Weighed against the blocs' support, never above it by rule: a strong rival still wins (owner, 2026-12-12)."""
+    return BACKING * max(0, _int(_d(_sections.group_standing_of(simulation)).get(polity_id)))
+
+
+def support(simulation: Mapping[str, Any], polity_id: str, candidate: str, backed: str = "") -> int:
+    """A candidate's support: closeness to each bloc's private stances (2 a point of agreement on each issue both
+    hold), weighed by the bloc's influence, plus the hero's backing."""
+    row = S.polity(simulation, polity_id)
+    if candidate == HERO:
+        from app.apps.rpg.rules.politics.government import backing_blocs
+
+        blocs = _d(row.get("blocs"))
+        total = sum(5 * _int(_d(blocs.get(bid)).get("influence")) for bid in backing_blocs(simulation, polity_id))
+        return total + (backing(simulation, polity_id) if backed == HERO else 0)
+    stances = _d(_d(_d(_sections.npc_profiles_of(simulation)).get(candidate)).get("stances"))
+    total = 0
+    for bloc in _d(row.get("blocs")).values():
+        theirs = _d(_d(bloc).get("stances"))
+        agree = sum(2 - abs(_int(stances.get(issue)) - _int(value)) // 2 for issue, value in theirs.items()
+                    if issue in stances)
+        total += agree * _int(_d(bloc).get("influence"))
+        if candidate in {_s(npc) for npc in _l(_d(bloc).get("members"))}:
+            total += _int(_d(bloc).get("influence"))  # its own bloc behind it
+    return total + (backing(simulation, polity_id) if backed and candidate == backed else 0)
+
+
+def _level(simulation: Mapping[str, Any], person: str) -> int:
+    return _int(_d(_people(simulation).get(person)).get("level"), 1)
+
+
+def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: int,
+           taken: frozenset[str] = frozenset()) -> tuple[str, str]:
+    """Who fills the vacant office and how: (holder, how); ("", "regency") when no one may. ``taken`` are those given
+    another office the same day: one office each."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+
+    from app.apps.rpg.rules.politics import corporate
+
+    row = S.polity(simulation, polity_id)
+    office = _d(_d(row.get("offices")).get(office_id))
+    if corporate.is_corporate(row) and _s(office.get("kind")) == "ruler":  # the controller names the chief (17)
+        named = corporate.named_chief(simulation, row, polity_id)
+        if named:
+            return named, "appointed"
+    backed = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate"))
+    candidates = [person for person in eligible(simulation, polity_id, office) if person not in taken]
+    how = _s(office.get("succession"))
+    if backed == HERO and how in ("chosen", "elected") and HERO not in candidates:
+        from app.apps.rpg.rules.politics.government import backing_blocs
+
+        if backing_blocs(simulation, polity_id):  # the hero stands (section 19)
+            candidates = [*candidates, HERO]
+    if candidates:
+        if how in ("contest", "seized"):
+            seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
+            rng = rng_for(seed, day, "politics:succession", stable_sub_index(f"{polity_id}:{office_id}"))
+            scored = sorted(((-(_level(simulation, person) * 10 + rng.randrange(20)), person) for person in candidates))
+            return scored[0][1], how
+        if how in ("heir", "appointed") and not backed:
+            return candidates[0], how
+        best = max(candidates, key=lambda person: (support(simulation, polity_id, person, backed), [-ord(char) for char in person]))
+        return best, how or "chosen"
+    liege = next((_s(_d(item).get("liege")) for item in S.part(simulation, S.VASSALAGES).values()
+                  if _s(_d(item).get("vassal")) == polity_id and _s(_d(item).get("state")) == "active"), "")
+    if liege and members(simulation, liege):
+        return members(simulation, liege)[0], "appointed"
+    blocs = _d(row.get("blocs"))
+    for bid in sorted(blocs, key=lambda key: (-_int(_d(blocs[key]).get("influence")), key)):
+        named = [person for person in sorted(_s(npc) for npc in _l(_d(blocs[bid]).get("members")))
+                 if alive(simulation, person)]
+        if named:
+            return named[0], "named"
+    return "", "regency"
+
+
+def vacancies(simulation: Mapping[str, Any], polity_id: str, day: int | None = None) -> list[str]:
+    """The offices fallen vacant: a holder dead, an office a challenge emptied, or a regency (which stays so until
+    someone may hold it). An office the world authored without a holder is left as authored: its seat votes with its
+    bloc (section 11). With ``day``, a holder held captive more than 14 days leaves it vacant too (section 16)."""
+    row = S.polity(simulation, polity_id)
+    out = []
+    for oid, office in sorted(_d(row.get("offices")).items()):
+        office, holder = _d(office), _s(_d(office).get("holder"))
+        from app.apps.rpg.rules.politics.war import captive_vacant
+
+        if (holder and not alive(simulation, holder)) or office.get("vacant") is True or office.get("regency") is True \
+                or (holder and day is not None and captive_vacant(simulation, holder, day)):
+            out.append(oid)
+    return out
+
+
+def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateChange]:
+    """Succession for every vacant office of the polity: ``OfficeFilled`` for each that changes."""
+    out: list[StateChange] = []
+    taken: set[str] = set()
+    for office_id in vacancies(simulation, polity_id, day):
+        holder, how = choose(simulation, polity_id, office_id, day, frozenset(taken))
+        office = _d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id))
+        if holder == _s(office.get("holder")) and (holder or office.get("regency") is True):
+            continue
+        taken.add(holder)
+        out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=how, day=day))
+    return out
+
+
+__all__ = ["BACKING", "alive", "backing", "choose", "eligible", "fill", "members", "support", "vacancies"]

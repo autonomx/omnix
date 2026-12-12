@@ -98,12 +98,34 @@ def _events(runtime: Mapping[str, Any]) -> tuple[CausalWorldEvent, ...]:
     )
 
 
+def _stability_drift(state: Mapping[str, Any], targets: Mapping[str, float], tick: int) -> list[WorldStateDelta]:
+    """Each governed region's ``political_stability`` a step of at most 1 toward its target (politics.md, section 9;
+    Q-344: the causal runtime owns the dimension, politics only gives the target)."""
+    cells = state.get("cells") if isinstance(state.get("cells"), Mapping) else {}
+    deltas = []
+    for region, target in sorted(targets.items()):
+        cell = cells.get(region)
+        if not isinstance(cell, Mapping) or str(cell.get("target_kind") or "") != "region":
+            continue
+        values = cell.get("values") if isinstance(cell.get("values"), Mapping) else {}
+        before = float(values.get("political_stability", 60.0))
+        step = max(-1.0, min(1.0, float(target) - before))
+        if step:
+            deltas.append(WorldStateDelta(
+                delta_id=f"politics:stability:{tick}:{region}", tick=tick, target_id=region,
+                dimension_id="political_stability", operation="increase" if step > 0 else "decrease",
+                value=abs(step), source_kind="politics"))
+    return deltas
+
+
 def advance_causal_runtime(
     runtime: Mapping[str, Any],
     *,
     tick: int,
+    stability_targets: Mapping[str, float] | None = None,
 ) -> tuple[dict[str, Any], tuple[CausalWorldEvent, ...]]:
-    """Advance one monotonic tick and emit a replayable aggregate event chain."""
+    """Advance one monotonic tick and emit a replayable aggregate event chain. ``stability_targets`` (a governed
+    region's political target, politics.md section 9) draw its stability a step before the pressures tick."""
 
     current = copy.deepcopy(dict(runtime))
     existing = _events(current)
@@ -124,6 +146,9 @@ def advance_causal_runtime(
     if issues:
         raise ValueError("invalid_causal_runtime_state:" + ",".join(issues))
     before_hash = str(state.get("state_hash") or causal_state_hash(state))
+    drift = _stability_drift(state, stability_targets or {}, tick)
+    if drift:
+        state, _ = reduce_world_state(state, drift)
     statuses = {
         str(key): str(value)
         for key, value in dict(current.get("pressure_statuses") or {}).items()
@@ -142,7 +167,7 @@ def advance_causal_runtime(
         tick=tick,
         sequence=0,
         event_type="pressure_tick",
-        deltas=pressure_result.deltas,
+        deltas=(*drift, *pressure_result.deltas),
         before_state_hash=before_hash,
         after_state_hash=next_state["state_hash"],
         payload={
@@ -344,9 +369,10 @@ def advance_installed_causal_runtime(
     working: dict[str, Any],
     *,
     tick: int,
+    stability_targets: Mapping[str, float] | None = None,
 ) -> tuple[dict[str, Any], tuple[CausalWorldEvent, ...]]:
     runtime = ensure_causal_runtime_installed(working)
-    next_runtime, emitted = advance_causal_runtime(runtime, tick=tick)
+    next_runtime, emitted = advance_causal_runtime(runtime, tick=tick, stability_targets=stability_targets)
     working["causal_world_runtime"] = next_runtime
     for event in emitted:
         add_world_event(

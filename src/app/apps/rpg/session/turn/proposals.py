@@ -53,6 +53,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",
     # A region's wayside encounters, cast ahead (docs/rpg/design/encounters.md, Q-86 to Q-90).
     "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",
+    # A herald's proclamation or a battle's telling, its claims checked by subject (politics.md, section 24).
+    "politics_telling": "app.apps.rpg.rules.politics.tellings:fold_telling",
     # Story threads (docs/rpg/design/main-story.md): an act, a force move, a sequel, a premise's first call, and a
     # thread grown from a finished story.
     "gm_arc_act": "app.apps.rpg.rules.arc.acts:fold_act",

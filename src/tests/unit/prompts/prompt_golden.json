@@ -495,6 +495,10 @@
     "sha256": "c396fe5493d496a0ae7d42b656aa871a2aa04bfa61c2e412821f0806177142f4",
     "version": "1"
   },
+  "rpg.game_master.political_telling": {
+    "sha256": "242433ab5545d05d48903b4576c4cecdd25c87f9508b035d22c71f22f0175703",
+    "version": "1"
+  },
   "rpg.game_master.story": {
     "sha256": "e978b2d38cf1c62e138e2bb6e22c23ec1a79328e768a25ae2e0de7296f8f6b98",
     "version": "8"

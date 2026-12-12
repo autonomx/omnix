@@ -59,6 +59,7 @@ MECHANIC_OWNERS = {
     "law": "app.apps.rpg.rules.crime.dealings",  # paying, turning oneself in, the cells (crime-and-law.md, 9, 10)
     # a broker of paid work: joining, leaving, taking, reporting, collecting (guilds-and-fixers.md, 9)
     "broker": "app.apps.rpg.rules.brokers.dealings",
+    "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -110,6 +111,7 @@ FOLD_IN_OWNERS = {
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",  # what came of a player's direction
     "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",  # a region's wayside encounters (encounters.md)
+    "politics_telling": "app.apps.rpg.rules.politics.tellings:fold_telling",  # a proclamation or a battle told (24)
     "gm_arc_act": "app.apps.rpg.rules.arc.acts:fold_act",  # story threads (main-story.md)
     "gm_arc_move": "app.apps.rpg.rules.arc.clock:fold_move",
     "gm_arc_sequel": "app.apps.rpg.rules.arc.choices:fold_sequel",
@@ -285,6 +287,37 @@ def _examples(doc: dict) -> list:
         (c.HoldingChanged(holding_id="holding:room:x", record={"kind": "room", "state": "held"}), doc),
         (c.LawRecorded(scope="faction:x", record={"offences": 1}), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
+        (c.TreasuryRequested(polity_id="faction:x", funded_by="mint:world_start", amount=5), doc),  # politics.md, 13
+        (c.DuesOpened(settlement_id=town, payee=f"treasury:{town}"), doc),
+        (c.DuesClosed(settlement_id=town, payee=f"treasury:{town}"),
+         reduce(doc, [c.DuesOpened(settlement_id=town, payee=f"treasury:{town}")])[0]),
+        (c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}}), doc),
+        (c.PolityDissolved(polity_id="polity:founded:x:1"),
+         reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}})])[0]),
+        *((change, reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}})])[0])
+          for change in (
+              c.LegitimacyMoved(polity_id="polity:founded:x:1", legitimacy=55, causes={"day": 3}),
+              c.SittingAnnounced(polity_id="polity:founded:x:1", matter={"issue": "scarcity", "sitting": 6}),
+              c.PolicyDecided(polity_id="polity:founded:x:1", day=6, decision={"outcome": "passed"},
+                              policies={"settlement:x": {"tax": "light"}}, legitimacy=58, next_sitting=13),
+              c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13),
+              c.PoliticalActDone(polity_id="polity:founded:x:1", act="back", subject="office:ruler", value="npc:x",
+                                 day=6),
+              c.DiplomacyMoved(polity_id="polity:founded:x:1", day=6, relations={"a|b": {"state": "rival"}}),
+              c.WarMoved(polity_id="polity:founded:x:1", day=6, forces={"force:x": {
+                  "polity": "polity:founded:x:1", "strength": 2}}),
+              c.HeroPoliticsMoved(hero={"holding": {"place": "settlement:x", "since": 6}}))),
+        (c.BoardMoved(polity_id="polity:founded:x:1", shares={"hero": 60, "npc:x": 40}, controller="hero"),
+         reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
+             "origin": {"kind": "runtime"}, "kit": "corporate", "shares": {"npc:y": 60, "npc:x": 40}})])[0]),
+        *((change, reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
+            "origin": {"kind": "runtime"}, "offices": {"office:ruler": {"kind": "ruler", "holder": "npc:x"}}})])[0])
+          for change in (
+              c.OfficeFilled(polity_id="polity:founded:x:1", office_id="office:ruler", holder="", how="regency", day=6),
+              c.ChallengeResolved(polity_id="polity:founded:x:1", challenge="coup", success=True, day=6,
+                                  installed={"office:ruler": "npc:y"}, legitimacy=30))),
+        (c.AllegianceMoved(settlement_id=town, value=45), doc),
+        (c.AuthorityChanged(scope=town, authority={"sovereign": "polity:founded:x:1"}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
         (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),
@@ -299,7 +332,7 @@ def _examples(doc: dict) -> list:
         (c.SkillProgressed(skill_id="swordsmanship", level=1, xp=5, xp_to_next=100), doc),
         (c.LocationChanged(location_id="location:aurelia:starfall-village", location_name="Starfall Village"), doc),
         (c.PresenceChanged(location_id=here, present_npc_ids=(npc,)), doc), (c.TimeAdvanced(ticks=1, minutes=10), doc),
-        (c.TurnCounted(turn_count=9), doc), (c.NeedsChanged(hunger=1), doc),
+        (c.TurnCounted(turn_count=9), doc), (c.DayBegan(day=doc["runtime_state"]["day_turned"] + 1), doc), (c.NeedsChanged(hunger=1), doc),
         (c.NeedsSet(hunger_at_most=0), doc), (c.BodyClocked(awake_minutes=60), doc),
         (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
         (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),

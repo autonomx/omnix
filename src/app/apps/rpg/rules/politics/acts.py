@@ -1,0 +1,284 @@
+"""The hero's political acts (politics.md, section 18): petition, a favour called in, a political bribe, backing a
+candidate. Pure: ``choices`` lists the ``politics`` entities on offer where the hero stands, ``act`` resolves one.
+
+Each works on a holder of a polity's office who is present:
+
+- **Petition** ``politics:petition:<polity>:<npc>:<issue>``, on an issue pressing in the polity's ground other than its
+  announced matter: heard on ``politics:petition:<turn>:<npc>``, d20 + 2 x the holder's trust points, against 11.
+  Heard: +20 pressure on that issue at the next sitting. Not heard: nothing comes of it.
+- **Call in a favour** ``politics:favour:<polity>:<npc>``, with an announced matter and a holder who trusts the hero
+  50 or more: their vote +2 toward the proposal brought, for that sitting; 10 trust spent (the debt). One sway a
+  holder a sitting.
+- **Bribe a vote** ``politics:bribe:<polity>:<npc>``, with an announced matter and a holder whose greed is 3 or more:
+  the price a season of office pay (x2 for a ruler); ``politics:bribe:<turn>:<npc>``, d20 + 2 x (greed - candour),
+  against 11. Taken: the price paid to them and their vote +3. Refused: a ``bribery`` offence with the law where the
+  hero stands, and -15 trust. (Its exposure and shared secret come with the hero's government, step 9.)
+- **Back a candidate** ``politics:back:<polity>:<office>:<npc>``, for a vacant office and a present person eligible
+  for it: their support at the succession gains ``succession.backing``, the hero's standing with the polity ×
+  ``BACKING``, weighed against the blocs' support (owner, 2026-12-12).
+- **Buy shares** ``politics:shares:<polity>:<npc>``, from a present person holding a corporation's shares: all of
+  them, at their asking price (``corporate.asking``); control moves with them (section 17).
+
+The acts of war and government (serve, stand, the court, battle, siege, founding) are ``government``'s, offered and
+resolved through here.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    PoliticalActDone,
+    PurseChanged,
+    RegardChanged,
+    StateChange,
+)
+from app.apps.rpg.rules.politics import issues as I
+from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules.politics import succession as U
+
+PREFIX = "politics:"
+AGAINST = 11
+FAVOUR_TRUST, FAVOUR_COST, FAVOUR_SWAY = 50, 10, 2
+GREEDY, BRIBE_SWAY, REFUSED_TRUST = 3, 3, -15
+PETITIONS_SHOWN = 3
+MINUTES = 30
+
+
+@dataclass(frozen=True)
+class Acted:
+    changes: list[StateChange] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
+    minutes: int = 0
+    refused: bool = False
+    rolls: tuple[dict[str, Any], ...] = ()
+
+
+def _int(value: Any, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_sections.world_model_of(simulation))
+
+
+def _name(simulation: Mapping[str, Any], npc: str) -> str:
+    return _s(_d(_d(_world(simulation).get("npcs")).get(npc)).get("name")) or npc
+
+
+def _present(simulation: Mapping[str, Any]) -> list[str]:
+    return sorted(_s(npc) for npc in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")) if _s(npc))
+
+
+def _trait(simulation: Mapping[str, Any], npc: str, name: str) -> int:
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
+
+    return profile_of(simulation, npc).trait(name)
+
+
+def _trust(simulation: Mapping[str, Any], npc: str) -> int:
+    relation = _d(_d(simulation.get("relationship_state")).get(npc))
+    return _int(relation.get("trust"), _int(relation.get("score")))
+
+
+def holders_here(simulation: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """The office holders present: (polity, office, person), by polity then office."""
+    present = set(_present(simulation))
+    return [(pid, oid, _s(_d(office).get("holder")))
+            for pid, row in sorted(S.polities(simulation).items())
+            for oid, office in sorted(_d(_d(row).get("offices")).items())
+            if _s(_d(office).get("holder")) in present]
+
+
+def _sitting_open(row: Mapping[str, Any]) -> str:
+    """The proposal an announced matter brings, "" for none."""
+    return _s(_d(row.get("matter")).get("proposal"))
+
+
+def price(simulation: Mapping[str, Any], polity_id: str, office_id: str) -> int:
+    """A season of the office's pay: a prosperous position's daily wage (in meals) for a season, x2 for a ruler."""
+    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules.economy.events import season_length
+    from app.apps.rpg.rules.economy.markets import economy_of
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    world = _world(simulation)
+    daily = max(1, median_meal(world)) * 3 * F.WAGE_K["prosperous"] // F.K
+    kind = _s(_d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id)).get("kind"))
+    return daily * max(1, season_length(economy_of(world))) * (2 if kind == "ruler" else 1)
+
+
+@dataclass(frozen=True)
+class Offer:
+    id: str
+    name: str
+    kind: str
+    polity: str
+    person: str
+    office: str = ""
+    issue: str = ""
+    need: tuple[tuple[str, str], ...] = ()  # an act of war or government: what ``government.act`` reads
+
+
+def offers(simulation: Mapping[str, Any]) -> list[Offer]:
+    """The acts on offer now."""
+    if not S.has_politics(simulation):
+        return []
+    from app.apps.rpg.rules.crime.law import today
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+
+    day = today(simulation)
+    out: list[Offer] = []
+    seen: set[tuple[str, str]] = set()
+    for pid, office_id, npc in holders_here(simulation):
+        if (pid, npc) in seen:
+            continue
+        seen.add((pid, npc))
+        row = S.polity(simulation, pid)
+        name, polity_name = _name(simulation, npc), _s(row.get("name")) or pid
+        matter = _s(_d(row.get("matter")).get("issue"))
+        pressing = I.signals(simulation, pid, day)
+        for issue in sorted((issue for issue, value in pressing.items() if value > 0 and issue != matter),
+                            key=lambda issue: (-pressing[issue], issue))[:PETITIONS_SHOWN]:
+            out.append(Offer(f"{PREFIX}petition:{pid}:{npc}:{issue}",
+                             f"Petition {name} on {ISSUE_WORDS.get(issue, issue)}", "petition", pid, npc,
+                             office_id, issue))
+        proposal = _sitting_open(row)
+        if proposal and npc not in _d(row.get("swayed")):
+            words = PROPOSAL_WORDS.get(proposal, proposal)
+            if _trust(simulation, npc) >= FAVOUR_TRUST:
+                out.append(Offer(f"{PREFIX}favour:{pid}:{npc}", f"Call in {name}'s favour for {words}", "favour",
+                                 pid, npc, office_id))
+            if _trait(simulation, npc, "greed") >= GREEDY:
+                out.append(Offer(f"{PREFIX}bribe:{pid}:{npc}", f"Bribe {name} to vote for {words} in {polity_name}",
+                                 "bribe", pid, npc, office_id))
+    present = _present(simulation)
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.politics import corporate
+
+    for pid in sorted(S.polities(simulation)):
+        row = S.polity(simulation, pid)
+        if corporate.is_corporate(row):
+            for npc, count in corporate.voting(row, pid).items():
+                if npc in present:
+                    cost = corporate.asking(simulation, pid, npc) * count
+                    out.append(Offer(f"{PREFIX}shares:{pid}:{npc}",
+                                     f"Buy {_name(simulation, npc)}'s {count} shares of {_s(row.get('name')) or pid} "
+                                     f"for {coins(cost, simulation)}", "shares", pid, npc))
+        for office_id in U.vacancies(simulation, pid):
+            office = _d(_d(row.get("offices")).get(office_id))
+            for npc in (person for person in U.eligible(simulation, pid, office) if person in present):
+                out.append(Offer(f"{PREFIX}back:{pid}:{office_id}:{npc}",
+                                 f"Back {_name(simulation, npc)} for {_s(office.get('title')) or office_id}", "back",
+                                 pid, npc, office_id))
+    from app.apps.rpg.rules.politics import government
+
+    for offer_id, offer_name, need in government.offers(simulation, present):
+        out.append(Offer(offer_id, offer_name, "government", need.get("polity", ""), "",
+                         need=tuple(sorted(need.items()))))
+    return out
+
+
+def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The ``politics`` entities on offer now: (id, name)."""
+    return [(offer.id, offer.name) for offer in offers(simulation)]
+
+
+def _roll(simulation: Mapping[str, Any], purpose: str, bonus: int) -> tuple[bool, dict[str, Any]]:
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    die = deterministic_roll(purpose, 1, 20)
+    return die + bonus >= AGAINST, {"purpose": purpose, "die": die, "bonus": bonus, "against": AGAINST}
+
+
+def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: int) -> Acted:
+    """The ``politics`` mechanic's turn: the chosen act on offer, refused when it isn't."""
+    offer = next((offer for offer in offers(simulation) if offer.id == target_id), None)
+    if offer is None:
+        return Acted(lines=["That isn't open to you here and now."], refused=True)
+    kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
+    if kind == "government":
+        from app.apps.rpg.rules.politics import government
+
+        changes, lines, rolls, refused = government.act(simulation, dict(offer.need), turn_key=turn_key, day=day)
+        return Acted(changes, lines, minutes=0 if refused else MINUTES, refused=refused, rolls=rolls)
+    row = S.polity(simulation, pid)
+    name, until = _name(simulation, npc), _int(row.get("next_sitting"), day)
+    if kind == "shares":
+        from app.apps.rpg.rules.economy.trade import purse
+        from app.apps.rpg.rules.politics import corporate
+
+        moved = corporate.bought(simulation, pid, npc)
+        cost = -moved[0].delta_copper if moved else 0
+        if not moved or purse(simulation) < cost:
+            return Acted(lines=[f"{name}'s shares cost more than you carry."], refused=True)
+        control = moved[1].controller == corporate.HERO
+        return Acted(moved, [f"{name} signs the shares over to you."
+                             + (f" You control {_s(row.get('name')) or pid}'s board." if control else "")],
+                     minutes=MINUTES)
+    if kind == "back":
+        title = _s(_d(_d(row.get("offices")).get(office_id)).get("title")) or office_id
+        return Acted([PoliticalActDone(polity_id=pid, act="back", subject=office_id, value=npc, day=day)],
+                     [f"You let it be known you stand behind {name} for {title}."], minutes=MINUTES)
+    if kind == "petition":
+        issue = offer.issue
+        heard, roll = _roll(simulation, f"politics:petition:{turn_key}:{npc}", 2 * _trust_points(simulation, npc))
+        if not heard:
+            return Acted(lines=[f"{name} hears you out and promises nothing."], minutes=MINUTES, rolls=(roll,))
+        return Acted([PoliticalActDone(polity_id=pid, act="petition", subject=issue, day=day, until=until)],
+                     [f"{name} agrees to put it before {_s(row.get('name')) or pid}."], minutes=MINUTES, rolls=(roll,))
+    proposal = _sitting_open(row)
+    if kind == "favour":
+        return Acted([RegardChanged(npc_id=npc, name=name, delta=-FAVOUR_COST, reason="politics:favour"),
+                      PoliticalActDone(polity_id=pid, act="favour", subject=npc, value=proposal, amount=FAVOUR_SWAY,
+                                       day=day, until=until)],
+                     [f"{name} owes you, and says so: their vote is yours this once."], minutes=MINUTES)
+    return _bribe(simulation, pid, npc, office_id, proposal, turn_key=turn_key, day=day, until=until)
+
+
+def _trust_points(simulation: Mapping[str, Any], npc: str) -> int:
+    from app.apps.rpg.rules.dialogue.disposition import trust_points
+
+    return trust_points(_trust(simulation, npc))
+
+
+def _bribe(simulation: Mapping[str, Any], pid: str, npc: str, office_id: str, proposal: str, *, turn_key: str,
+           day: int, until: int) -> Acted:
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.rules.crime import record as R
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.trade import coins, purse
+
+    cost = price(simulation, pid, office_id)
+    name = _name(simulation, npc)
+    if purse(simulation) < cost:
+        return Acted(lines=[f"{name}'s vote would take {coins(cost, simulation)}, more than you carry."], refused=True)
+    taken, roll = _roll(simulation, f"politics:bribe:{turn_key}:{npc}",
+                        2 * (_trait(simulation, npc, "greed") - _trait(simulation, npc, "candour")))
+    if taken:
+        account = (market_trade.household_of_person(simulation, npc, "sink:bribes")
+                   if market_trade.active(simulation) else "sink:bribes")
+        return Acted([PurseChanged(delta_copper=-cost, reason="bribe", counterparty=account),
+                      PoliticalActDone(polity_id=pid, act="bribe", subject=npc, value=proposal, amount=BRIBE_SWAY,
+                                       day=day, until=until)],
+                     [f"{name} pockets {coins(cost, simulation)}. Their vote will go your way."], minutes=MINUTES,
+                     rolls=(roll,))
+    place = routines.hero_location(simulation)
+    changes: list[StateChange] = [RegardChanged(npc_id=npc, name=name, delta=REFUSED_TRUST,
+                                                reason="politics:bribe_refused")]
+    law_id = L.law_at(simulation, place)
+    if law_id:
+        offence = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery", place_id=place,
+                               victim_id=npc, companions=routines.with_hero(simulation), outcome="done",
+                               day=L.today(simulation), minute=L.now(simulation))
+        changes = [offence, *R.reported(simulation, offence.model_dump(), how="caught"), *changes]
+    return Acted(changes, [f"{name} refuses the coin, and makes sure people hear of it."], minutes=MINUTES,
+                 rolls=(roll,))
+
+
+__all__ = ["PREFIX", "Acted", "Offer", "act", "choices", "holders_here", "offers", "price"]

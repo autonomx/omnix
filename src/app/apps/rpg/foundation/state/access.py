@@ -63,6 +63,12 @@ def world_economy_of(simulation: Any) -> Any:
     return _kept(simulation, "world_economy")
 
 
+def politics_of(simulation: Any) -> Any:
+    """The world's politics as it runs (docs/rpg/design/politics.md, section 22): polities, the authority overlay,
+    the occupiers' watch rows, policies, forces and the rest. Absent in a world without politics."""
+    return _kept(simulation, "politics")
+
+
 def travel_state_of(simulation: Any) -> Any:
     return _kept(simulation, "travel_state")
 
@@ -80,7 +86,8 @@ ACCESSORS = {
     "simulation_state": simulation_state_of, "runtime_state": runtime_state_of, "player_state": player_state_of,
     "world_model": world_model_of, "npc_index": npc_index_of, "present_npc_state": present_npc_state_of,
     "quest_state": quest_state_of, "combat_state": combat_state_of, "survival": survival_of,
-    "economy_state": economy_state_of, "world_economy": world_economy_of, "travel_state": travel_state_of, "inventory_state": inventory_state_of,
+    "economy_state": economy_state_of, "world_economy": world_economy_of, "politics": politics_of,
+    "travel_state": travel_state_of, "inventory_state": inventory_state_of,
     "party_state": party_state_of,
 }
 
@@ -274,6 +281,16 @@ def causal_applied_turn_keys_of(runtime: Any) -> Any:
     return _kept(runtime, "causal_applied_turn_keys")
 
 
+def causal_applied_hour_of(runtime: Any) -> Any:
+    """The causal runtime's high-water mark: the last absolute hour of the calendar it ticked (politics.md, 10)."""
+    return _kept(runtime, "causal_applied_hour")
+
+
+def day_turned_of(runtime: Any) -> Any:
+    """The last day whose turn-over ran (politics.md, section 10), written by ``DayBegan`` alone."""
+    return _kept(runtime, "day_turned")
+
+
 def performance_of(runtime: Any) -> Any:
     return _kept(runtime, "performance")
 
@@ -306,15 +323,16 @@ FIELD_ACCESSORS = {
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
+    "causal_applied_hour": causal_applied_hour_of, "day_turned": day_turned_of,
     "performance": performance_of,
 }
 
 __all__ = [
     "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
-    "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
+    "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "passage_of", "memory_state_of", "needs_of",
-    "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
+    "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
     "world_facts_of", "world_model_of",

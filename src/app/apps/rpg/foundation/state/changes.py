@@ -155,6 +155,14 @@ class TurnCounted(_Change):
     turn_count: int = Field(ge=0)
 
 
+class DayBegan(_Change):
+    """The world's day ``day`` begins (politics.md, section 10): the changes after it, up to the next, are that day's.
+    It guards the day's turn-over: ``runtime_state.day_turned`` is set to ``day``, refused unless it is the next."""
+
+    type: Literal["day_began"] = "day_began"
+    day: int = Field(ge=0)
+
+
 class NeedsChanged(_Change):
     """Hunger, thirst and fatigue, each kept at zero or above."""
 
@@ -1057,6 +1065,7 @@ WORLD_TICK_SECTIONS = frozenset({
 })
 WORLD_TICK_RUNTIME_KEYS = frozenset({
     "causal_applied_turn_keys", "causal_last_applied_turn_key", "causal_last_applied_tick",
+    "causal_applied_hour",  # the high-water mark: the last hour of the world's calendar ticked (politics.md, 10)
 })
 
 
@@ -1148,6 +1157,12 @@ class EconomyAdvanced(_Change):
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)
 
+    def reported(self) -> "EconomyAdvanced":
+        """As a turn outcome reports it: its days and how much moved, not the ledgers (the turn's patch has them)."""
+        return EconomyAdvanced(from_day=self.from_day, to_day=self.to_day, counters={"reported": {
+            "holders": len(self.holders), "households": len(self.households), "treasuries": len(self.treasuries),
+            "contracts": len(self.contracts), "notable": len(self.notable)}})
+
     @model_validator(mode="after")
     def _ordered(self) -> "EconomyAdvanced":
         if self.to_day < self.from_day:
@@ -1164,6 +1179,220 @@ class HolderOpened(_Change):
     holder: dict[str, Any] = Field(default_factory=dict)
     funded_by: str = ""
     amount: int = Field(default=0, ge=0)
+
+
+class TreasuryRequested(_Change):
+    """A polity's treasury opened by the economy at politics' request (politics.md, section 13): ``treasury:<polity>``,
+    marked a polity's so ``factions_spend`` never spends it, funded by ``amount`` from ``funded_by`` (an account, or
+    ``mint:world_start`` for an authored polity's subsidy at the campaign's start: the one mint). An authored faction's
+    customs treasury already open becomes the polity's, keeping its cash. Refused for a polity's treasury already open."""
+
+    type: Literal["treasury_requested"] = "treasury_requested"
+    polity_id: str = Field(min_length=1)
+    funded_by: str = ""
+    amount: int = Field(default=0, ge=0)
+
+
+RUNTIME_POLITIES_MOST = 12  # runtime polities a campaign keeps at most (politics.md, section 5; Q-365)
+
+
+class PolityFounded(_Change):
+    """A polity made in play (politics.md, section 5): its record kept under ``polity_id``, a runtime one's id stable
+    and campaign-local. Refused for an id already kept, or a runtime polity past the campaign's cap."""
+
+    type: Literal["polity_founded"] = "polity_founded"
+    polity_id: str = Field(min_length=1)
+    polity: dict[str, Any] = Field(default_factory=dict)
+
+
+class PolityDissolved(_Change):
+    """A runtime polity left empty for its days dissolves (politics.md, section 5); an authored one never does."""
+
+    type: Literal["polity_dissolved"] = "polity_dissolved"
+    polity_id: str = Field(min_length=1)
+
+
+class LegitimacyMoved(_Change):
+    """A polity's legitimacy after a day (politics.md, section 9), with its ``causes`` record: the day's kinds, its
+    one-off cooldowns, its last negative day and its treasury's cash at the week's start."""
+
+    type: Literal["legitimacy_moved"] = "legitimacy_moved"
+    polity_id: str = Field(min_length=1)
+    legitimacy: int = Field(ge=0, le=100)
+    causes: dict[str, Any] = Field(default_factory=dict)
+
+
+class SittingAnnounced(_Change):
+    """A polity's next sitting announced, three days before it (politics.md, section 11): its matter, the proposal
+    brought and the alternative, and the day it sits."""
+
+    type: Literal["sitting_announced"] = "sitting_announced"
+    polity_id: str = Field(min_length=1)
+    matter: dict[str, Any] = Field(default_factory=dict)
+
+
+class PolicyDecided(_Change):
+    """A sitting's decision (politics.md, section 11), in effect from the next day: the policies it sets at each scope
+    (a value of None ends one, restoring the derived baseline), the obligations it requests, the decision with its
+    public vote kept 60 days, the polity's legitimacy after it and its next sitting."""
+
+    type: Literal["policy_decided"] = "policy_decided"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    decision: dict[str, Any] = Field(default_factory=dict)
+    policies: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    legitimacy: int = Field(ge=0, le=100)
+    next_sitting: int = Field(ge=0)
+
+
+class PolicyVetoed(_Change):
+    """The ruler vetoed what the council passed (politics.md, section 11): the proposal returns at the next sitting,
+    where it can't be vetoed again."""
+
+    type: Literal["policy_vetoed"] = "policy_vetoed"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    proposal: str = Field(min_length=1)
+    votes: dict[str, str] = Field(default_factory=dict)
+    next_sitting: int = Field(ge=0)
+
+
+class OfficeFilled(_Change):
+    """Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
+    holder is a regency, the seats governing without the office. The hero's backing for it is spent."""
+
+    type: Literal["office_filled"] = "office_filled"
+    polity_id: str = Field(min_length=1)
+    office_id: str = Field(min_length=1)
+    holder: str = ""
+    how: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class AllegianceMoved(_Change):
+    """A settlement's allegiance to its sovereign after a week (politics.md, section 12), −100 to 100, with the day it
+    fell below −50 (None above it)."""
+
+    type: Literal["allegiance_moved"] = "allegiance_moved"
+    settlement_id: str = Field(min_length=1)
+    value: int = Field(ge=-100, le=100)
+    low_since: int | None = None
+
+
+class AuthorityChanged(_Change):
+    """Who holds an authority over a scope changes (politics.md, section 4): each kind named is set in the scope's
+    overlay row, a None removing it (the authored ground's answer returns)."""
+
+    type: Literal["authority_changed"] = "authority_changed"
+    scope: str = Field(min_length=1)
+    authority: dict[str, str | None] = Field(default_factory=dict)
+
+
+class ChallengeResolved(_Change):
+    """A challenge to a polity's government settled (politics.md, section 12): on success the offices it names are
+    vacated (their holders kept as ``last_holder``), or given to ``installed``; the polity's legitimacy after it and
+    the influence its blocs keep. Kept among the decisions."""
+
+    type: Literal["challenge_resolved"] = "challenge_resolved"
+    polity_id: str = Field(min_length=1)
+    challenge: str = Field(min_length=1)
+    success: bool
+    day: int = Field(ge=0)
+    by: str = ""  # the bloc or person behind it
+    vacated: list[str] = Field(default_factory=list)
+    installed: dict[str, str] = Field(default_factory=dict)  # office id -> new holder
+    legitimacy: int = Field(ge=0, le=100)
+    blocs: dict[str, int] = Field(default_factory=dict)  # bloc id -> influence after
+
+
+class PoliticalActDone(_Change):
+    """The hero works on a polity (politics.md, sections 18 and 19): a petition put to its next sitting, a vote swayed
+    by a favour or a bribe until a day, a candidate backed for a vacant or coming office (the hero standing is the
+    hero backed); and, holding its rule, the court's decision on the matter (``decide``: the issue and the proposal,
+    "" to reject it) or a standing order for an issue (``order``)."""
+
+    type: Literal["political_act_done"] = "political_act_done"
+    polity_id: str = Field(min_length=1)
+    act: Literal["petition", "favour", "bribe", "back", "decide", "order"]
+    subject: str = Field(min_length=1)  # the issue, the person swayed or the office backed
+    value: str = ""  # the proposal sought, the leaning or the candidate
+    amount: int = 0
+    day: int = Field(ge=0)
+    until: int = Field(default=0, ge=0)
+
+
+class HeroPoliticsMoved(_Change):
+    """The hero's own political record (politics.md, sections 16 and 19), set whole: the ungoverned place their band
+    holds and since when (founding), their part in the day's battle (its place, side and the power their fights
+    added, in thousandths), and the siege acts of the day (a place scouted, a gate opened)."""
+
+    type: Literal["hero_politics_moved"] = "hero_politics_moved"
+    hero: dict[str, Any] = Field(default_factory=dict)
+
+
+class DiplomacyMoved(_Change):
+    """Between polities (politics.md, section 15): relations by ``a|b``, vassalage contracts by ``liege>vassal`` and
+    offers by id, each row set or, as None, removed; and the obligations an accepted offer or a decision requests
+    (tribute, an appeasement, a sale's price). ``polity_id`` names the polity whose day it is."""
+
+    type: Literal["diplomacy_moved"] = "diplomacy_moved"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    relations: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    vassalages: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    offers: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class BoardMoved(_Change):
+    """A corporation's shares and control (politics.md, section 17): the holders' shares after a purchase with the
+    controller they make ("" for none), or the week's dividend as obligations to its holders (``shares`` None: they
+    stay). Refused for a polity that keeps no shares, or shares that don't add up to what it had."""
+
+    type: Literal["board_moved"] = "board_moved"
+    polity_id: str = Field(min_length=1)
+    shares: dict[str, int] | None = None
+    controller: str = ""
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class WarMoved(_Change):
+    """A day of war (politics.md, sections 14 to 16): wars, forces, sieges and captives by id, the watch rows an
+    occupier puts in place and relations, each row set or, as None, removed; and the obligations it requests (upkeep,
+    ransom, indemnity). ``polity_id`` names the polity acting, or the first at war."""
+
+    type: Literal["war_moved"] = "war_moved"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    wars: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    forces: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    sieges: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    captives: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    watch_overlay: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    relations: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    obligations_ended: list[str] = Field(default_factory=list)  # a disbanded force's upkeep, by obligation id
+
+
+class DuesOpened(_Change):
+    """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
+    market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
+    apart each day and paid weekly to ``payee``."""
+
+    type: Literal["dues_opened"] = "dues_opened"
+    settlement_id: str = Field(min_length=1)
+    payee: str = Field(min_length=1)
+    share_k: int = Field(default=200, ge=0, le=1000)
+
+
+class DuesClosed(_Change):
+    """A settlement no longer owes dues (politics.md, section 13): its tally and terms removed, and what its escrow
+    holds paid at once to ``payee`` (whoever is sovereign that day) before the escrow closes."""
+
+    type: Literal["dues_closed"] = "dues_closed"
+    settlement_id: str = Field(min_length=1)
+    payee: str = Field(min_length=1)
 
 
 class CaravanSpared(_Change):
@@ -2586,7 +2815,11 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
+    | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
+    | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
+    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | DiplomacyMoved
+    | BoardMoved | WarMoved | HeroPoliticsMoved
+    | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
     | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened

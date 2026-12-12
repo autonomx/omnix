@@ -9,7 +9,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.session.turn import PlannedAction, TurnRequest, plan_action, run_planned_turn
 from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
-from app.apps.rpg.session.turn.world_tick import world_tick
+from app.apps.rpg.session.turn.world_tick import causal_hours, world_tick
 
 
 def _run(campaign, text, reading):
@@ -159,13 +159,17 @@ def test_word_of_a_pressure_turning_reaches_the_hero() -> None:
         "causal_world_runtime": runtime, "world_model": {"locations": {"loc:here": {"region_id": "region:a"}}},
         "player_state": {"location_id": "loc:here"}}}
     _, _, seen = world_tick(campaign, minutes=10, turn_key="turn:4")
-    assert seen == []  # 09:00 to 09:10: no hour crossed, so the pressures did not move
-    changes, receipt, seen = world_tick(campaign, minutes=3 * 60, turn_key="turn:4")
-    # The hero's region first, at most two: it grew worse, and the world held it in check the next hour (Q-10); the
+    assert seen == []  # 09:00 to 09:10: no hour of the calendar crossed, so the pressures did not move
+    # The pressures tick at the calendar's hours of each day (politics.md section 10, Q-375), keyed by the day.
+    hours = [hour for hour in causal_hours(campaign["simulation_state"], 0) if hour > 9]
+    hours += [24] if 0 in causal_hours(campaign["simulation_state"], 1) else []  # the midnight it ends on
+    changes, receipt, seen = world_tick(campaign, minutes=15 * 60, turn_key="turn:4")  # to midnight
+    # The hero's region first, at most two: it grew worse, and the world held it in check the next tick (Q-10); the
     # word is where it ended, not both. Then the next of the others.
+    assert len(hours) >= 2
     assert seen == ["Word comes: Danger in region:a is held in check.", "Word comes: Danger in region:b is held in check."]
-    [ticked] = [change for change in changes if change.type == "world_ticked"]
-    assert ticked.simulation["causal_world_runtime"]["last_tick"] == 3  # three hours: three moves
+    ticked = [change for change in changes if change.type == "world_ticked" and "causal_world_runtime" in change.simulation]
+    assert ticked[-1].simulation["causal_world_runtime"]["last_tick"] == len(hours)  # one move an hour of the calendar
 
 
 def test_a_close_look_tells_what_the_world_says_of_the_thing() -> None:
