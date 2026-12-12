@@ -43,7 +43,11 @@ def week(simulation: Mapping[str, Any]) -> int:
 
 
 def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+    """The economy's model as it holds today: the profile, the Trade margins setting, and today's laws over it
+    (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it)."""
+    from app.apps.rpg.rules.politics.effective import effective_model
+
+    return effective_model(simulation, with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation)))))
 
 
 def with_margins(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:

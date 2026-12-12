@@ -49,7 +49,7 @@ from app.apps.rpg.rules.economy import caravans, figures as F, quotes
 from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
-from app.apps.rpg.rules.economy.markets import MAKER, RETAIL, economy_of
+from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 
 MINUTES_PER_DAY = 24 * 60
 
@@ -730,9 +730,10 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     """The economy's days from the day after its last one up to the clock's (``after``), as one change; nothing for a
     campaign without an economy or a day already run (idempotent: the reducer refuses a day out of turn)."""
     book = _d(_sections.world_economy_of(simulation))
-    from app.apps.rpg.rules.economy.market_trade import with_margins
 
-    model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+    from app.apps.rpg.rules.economy.market_trade import model_of
+
+    model = model_of(simulation)  # the profile with today's laws over it (politics.md, section 8)
     last = book.get(_book.LAST_DAY)
     today = after // MINUTES_PER_DAY
     if not book or not model or not isinstance(last, int) or today <= last:

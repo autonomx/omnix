@@ -306,6 +306,8 @@ def _surplus(run: "_Day", origin: str, destination: str) -> dict[str, list[tuple
         for definition in sorted(_s(key) for key in _l(accept[group])):
             if _laws.monopolist(run.model, destination, group, definition) not in ("", owner):
                 continue
+            if _laws.carried_off(run.model, origin, destination, group, definition):
+                continue  # banned where it goes, or barred from leaving where it is (politics.md, section 8)
             if (run.reference(destination, definition, run.held(destination, definition))
                     <= run.reference(origin, definition, run.held(origin, definition))):
                 continue  # worth no more in the town than at home: no seller carries it at a loss
@@ -330,6 +332,8 @@ def _wanted(run: "_Day", origin: str, destination: str) -> dict[str, list[tuple[
         for definition in sorted(_s(key) for key in _l(accept[group])):
             if _laws.monopolist(run.model, destination, group, definition) not in ("", owner):
                 continue  # sold there by one holder only
+            if _laws.carried_off(run.model, origin, destination, group, definition):
+                continue  # banned where it goes, or barred from leaving where it is (politics.md, section 8)
             surplus_at = _target(run, origin, definition)
             have = stored(run, origin, definition)
             if have * F.K <= surplus_at * F.SURPLUS_K:

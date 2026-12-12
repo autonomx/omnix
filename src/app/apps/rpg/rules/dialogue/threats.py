@@ -40,9 +40,11 @@ def watch_row(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.survival import land_of
 
+    from app.apps.rpg.rules.politics.authority import watch_rows
+
     world = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
-    rows = [_d(row) for row in _l(world.get("watch")) if _s(_d(row).get("location_id"))]
+    rows = [_d(row) for row in watch_rows(simulation, world) if _s(_d(row).get("location_id"))]
     settlement = _s(land_of(_d(_d(world.get("locations")).get(here))).get("settlement"))
     return next((row for row in rows if _s(row.get("location_id")) == here), None) or next(
         (row for row in rows if settlement and _s(row.get("location_id")) == settlement), {})

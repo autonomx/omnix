@@ -396,6 +396,14 @@ NODES = [
          "bounties and hunters, wanted people, stolen goods, the law's tick.",
          [A + "rules/crime/"], key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py"],
          tests=["src/tests/unit/rpg/test_crime_law.py"], docs=["docs/rpg/design/crime-and-law.md"]),
+    node("politics", "Politics", "rules",
+         "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > "
+         "location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and "
+         "policies laid over the economy's derived laws.",
+         [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py"],
+         invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
+                     "effective_model returns the stored profile itself."],
+         tests=["src/tests/unit/rpg/test_politics_authority.py"], docs=["docs/rpg/design/politics.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's "
@@ -640,6 +648,9 @@ EDGE_ROWS = [
     ("combat", "state", "uses", "StateChange values"),
     ("economy", "state", "uses", "StateChange values"),
     ("crime", "state", "uses", "StateChange values"),
+    ("politics", "state", "uses", "the politics section"),
+    ("economy", "politics", "uses", "effective laws over the derived profile"),
+    ("crime", "politics", "uses", "watch rows"),
     ("people_rules", "state", "uses", "StateChange values"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),

@@ -1,0 +1,136 @@
+"""The laws as they hold today: ``effective_laws`` over the economy's derived profile (politics.md, section 8). Pure.
+
+The economy never reads the world's law rows at run time: they were derived once into the stored profile, whose
+``laws`` list and each settlement's ``tax_k``, ``faction`` and ``guards`` are what every reader reads. So the
+overlay goes on those fields, and the stored profile is never re-derived or rewritten:
+
+- **Rates** (tax, customs) replace the field, by steps over the derived rate.
+- **Guards** don't follow the tax: ``guards`` moves only by the sovereign's ``guards`` policy (up by half, down by
+  half), paid by the town.
+- **Bans, monopolies, export bans, embargoes and licences** made at run time are laws rows added to the list, so they
+  act only where the economy checks a law (a sale, a caravan); derived goods lists and holders never change.
+- **``faction``** is replaced only where a market authority was explicitly set; else it keeps its derived value.
+
+A policy held over a region holds in its settlements, and one held over a settlement overrides it (section 4).
+With no policies and no market authority set, the model comes back as it was (the same object).
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules.politics import state as S
+
+TAX_STEPS = {"none": 0, "light": 500, "usual": 1000, "heavy": 1500, "crushing": 2000}  # thousandths of the derived
+GUARD_STEPS = ("down", "usual", "up")
+RULE_POLICIES = ("ban", "monopoly", "export_ban", "embargo")  # rows added to the laws list
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+@dataclass(frozen=True)
+class EffectiveLaws:
+    """The fields of the profile the economy reads, as they hold today."""
+
+    laws: list[dict[str, Any]] = field(default_factory=list)
+    settlements: dict[str, dict[str, Any]] = field(default_factory=dict)  # {sid: {tax_k, faction, guards}}
+
+
+def _nearest(simulation: Mapping[str, Any], place: str, policy: str) -> Any:
+    table = S.policies(simulation)
+    for scope in A.chain(simulation, place):
+        row = _d(table.get(scope))
+        if policy in row:
+            return row[policy]
+    return None
+
+
+def _stepped(base: int, step: Any, *, floor_base: int) -> int:
+    factor = TAX_STEPS.get(_s(step))
+    if factor is None:
+        return base
+    return min(F.LAW_RATE_MOST_K, F.half_up((base or floor_base) * factor, F.K))
+
+
+def _guards(derived: int, step: Any) -> int:
+    if _s(step) == "up":
+        return derived + (derived + 1) // 2
+    if _s(step) == "down":
+        return derived // 2
+    return derived
+
+
+def _rule_rows(scope: str, scope_kind: str, policy: str, values: Any) -> list[dict[str, Any]]:
+    out = []
+    for item in _l(values):
+        row = _d(item) if isinstance(item, Mapping) else {"faction": _s(item)} if policy == "embargo" else {}
+        named = _s(row.get("definition")) or _s(row.get("group")) or _s(row.get("faction"))
+        if not named:
+            continue
+        law = {"kind": policy, "place": scope if scope_kind == "place" else "",
+               "region": scope if scope_kind == "region" else "",
+               **{key: _s(row.get(key)) for key in ("group", "definition", "faction", "holder") if _s(row.get(key))}}
+        if policy == "monopoly" and not (law["place"] and law.get("holder")):
+            continue
+        law["id"] = f"law:politics:{policy}:{scope}:{named}"
+        out.append(law)
+    return out
+
+
+def effective_laws(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> EffectiveLaws:
+    places = _d(model.get("settlements"))
+    regions = {_s(_d(row).get("region")) for row in places.values()} - {""}
+    table = S.policies(simulation)
+    laws = [dict(_d(row)) for row in _l(model.get("laws"))]
+    customs_steps = {region: _d(table.get(region)).get("customs") for region in regions
+                     if "customs" in _d(table.get(region))}
+    for row in laws:
+        if _s(row.get("kind")) == "customs" and _s(row.get("region")) in customs_steps:
+            row["rate_k"] = _stepped(_int(row.get("rate_k")), customs_steps[_s(row.get("region"))],
+                                     floor_base=F.MARKET_TAX_K)
+    for scope, row in sorted(table.items()):
+        kind = "place" if scope in places else "region" if scope in regions else ""
+        if not kind:
+            continue
+        for policy in RULE_POLICIES:
+            laws += _rule_rows(scope, kind, policy, _d(row).get(policy))
+        price = _int(_d(row).get("licence"))
+        if kind == "place" and price > 0:
+            laws = [law for law in laws if not (_s(law.get("kind")) == "licence" and _s(law.get("place")) == scope)]
+            laws.append({"id": f"law:politics:licence:{scope}", "kind": "licence", "place": scope, "region": "",
+                         "price": price})
+    settlements: dict[str, dict[str, Any]] = {}
+    for sid, place in sorted(places.items()):
+        place = _d(place)
+        tax = _nearest(simulation, sid, "tax")
+        guards = _nearest(simulation, sid, "guards")
+        market = A.market_authority_set(simulation, sid)
+        settlements[sid] = {
+            "tax_k": _int(place.get("tax_k")) if tax is None else _stepped(_int(place.get("tax_k")), tax,
+                                                                           floor_base=F.MARKET_TAX_K),
+            "faction": market or _s(place.get("faction")),
+            "guards": _int(place.get("guards")) if guards is None else _guards(_int(place.get("guards")), guards),
+        }
+    return EffectiveLaws(laws=sorted(laws, key=lambda row: _s(row.get("id"))), settlements=settlements)
+
+
+def _touched(simulation: Mapping[str, Any]) -> bool:
+    return bool(S.policies(simulation)) or any(A.MARKET in _d(row) for row in S.authority(simulation).values())
+
+
+def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
+    """The economy's model with today's laws over it (section 8); ``model`` itself where nothing overlays it."""
+    if not model or not _touched(simulation):
+        return model
+    laws = effective_laws(simulation, model)
+    places = {sid: {**_d(row), **laws.settlements.get(sid, {})} for sid, row in _d(model.get("settlements")).items()}
+    return {**model, "laws": laws.laws, "settlements": places}
+
+
+__all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "effective_laws", "effective_model"]

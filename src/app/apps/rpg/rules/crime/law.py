@@ -36,7 +36,11 @@ def _int(value: Any) -> int:
 
 
 def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
+    """The world model as the law reads it: its watch rows as they hold today (politics.md, section 4: an
+    occupier's rows in place of the authored ones, a suppressed law's rows left out; unchanged without politics)."""
+    from app.apps.rpg.rules.politics.authority import world_with_watch
+
+    return world_with_watch(simulation, _d(_sections.world_model_of(simulation)))
 
 
 def state(simulation: Mapping[str, Any]) -> dict[str, Any]:
