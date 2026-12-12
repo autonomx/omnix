@@ -57,6 +57,7 @@ MECHANIC_OWNERS = {
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
     "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
     "law": "app.apps.rpg.rules.crime.dealings",  # paying, turning oneself in, the cells (crime-and-law.md, 9, 10)
+    "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing (politics.md, 18)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -290,7 +291,17 @@ def _examples(doc: dict) -> list:
               c.SittingAnnounced(polity_id="polity:founded:x:1", matter={"issue": "scarcity", "sitting": 6}),
               c.PolicyDecided(polity_id="polity:founded:x:1", day=6, decision={"outcome": "passed"},
                               policies={"settlement:x": {"tax": "light"}}, legitimacy=58, next_sitting=13),
-              c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13))),
+              c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13),
+              c.PoliticalActDone(polity_id="polity:founded:x:1", act="back", subject="office:ruler", value="npc:x",
+                                 day=6))),
+        *((change, reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
+            "origin": {"kind": "runtime"}, "offices": {"office:ruler": {"kind": "ruler", "holder": "npc:x"}}})])[0])
+          for change in (
+              c.OfficeFilled(polity_id="polity:founded:x:1", office_id="office:ruler", holder="", how="regency", day=6),
+              c.ChallengeResolved(polity_id="polity:founded:x:1", challenge="coup", success=True, day=6,
+                                  installed={"office:ruler": "npc:y"}, legitimacy=30))),
+        (c.AllegianceMoved(settlement_id=town, value=45), doc),
+        (c.AuthorityChanged(scope=town, authority={"sovereign": "polity:founded:x:1"}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
         (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),

@@ -1257,6 +1257,68 @@ class PolicyVetoed(_Change):
     next_sitting: int = Field(ge=0)
 
 
+class OfficeFilled(_Change):
+    """Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
+    holder is a regency, the seats governing without the office. The hero's backing for it is spent."""
+
+    type: Literal["office_filled"] = "office_filled"
+    polity_id: str = Field(min_length=1)
+    office_id: str = Field(min_length=1)
+    holder: str = ""
+    how: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class AllegianceMoved(_Change):
+    """A settlement's allegiance to its sovereign after a week (politics.md, section 12), −100 to 100, with the day it
+    fell below −50 (None above it)."""
+
+    type: Literal["allegiance_moved"] = "allegiance_moved"
+    settlement_id: str = Field(min_length=1)
+    value: int = Field(ge=-100, le=100)
+    low_since: int | None = None
+
+
+class AuthorityChanged(_Change):
+    """Who holds an authority over a scope changes (politics.md, section 4): each kind named is set in the scope's
+    overlay row, a None removing it (the authored ground's answer returns)."""
+
+    type: Literal["authority_changed"] = "authority_changed"
+    scope: str = Field(min_length=1)
+    authority: dict[str, str | None] = Field(default_factory=dict)
+
+
+class ChallengeResolved(_Change):
+    """A challenge to a polity's government settled (politics.md, section 12): on success the offices it names are
+    vacated (their holders kept as ``last_holder``), or given to ``installed``; the polity's legitimacy after it and
+    the influence its blocs keep. Kept among the decisions."""
+
+    type: Literal["challenge_resolved"] = "challenge_resolved"
+    polity_id: str = Field(min_length=1)
+    challenge: str = Field(min_length=1)
+    success: bool
+    day: int = Field(ge=0)
+    by: str = ""  # the bloc or person behind it
+    vacated: list[str] = Field(default_factory=list)
+    installed: dict[str, str] = Field(default_factory=dict)  # office id -> new holder
+    legitimacy: int = Field(ge=0, le=100)
+    blocs: dict[str, int] = Field(default_factory=dict)  # bloc id -> influence after
+
+
+class PoliticalActDone(_Change):
+    """The hero works on a polity (politics.md, section 18): a petition put to its next sitting, a vote swayed by a
+    favour or a bribe until a day, or a candidate backed for a vacant or coming office."""
+
+    type: Literal["political_act_done"] = "political_act_done"
+    polity_id: str = Field(min_length=1)
+    act: Literal["petition", "favour", "bribe", "back"]
+    subject: str = Field(min_length=1)  # the issue, the person swayed or the office backed
+    value: str = ""  # the proposal sought, the leaning or the candidate
+    amount: int = 0
+    day: int = Field(ge=0)
+    until: int = Field(default=0, ge=0)
+
+
 class DuesOpened(_Change):
     """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
@@ -2407,6 +2469,7 @@ StateChange = Annotated[
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
+    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

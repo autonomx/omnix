@@ -92,6 +92,11 @@ from .changes import (
     SittingAnnounced,
     PolicyDecided,
     PolicyVetoed,
+    OfficeFilled,
+    AllegianceMoved,
+    AuthorityChanged,
+    ChallengeResolved,
+    PoliticalActDone,
     RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
@@ -645,6 +650,8 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                   {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
         held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
         row["next_sitting"] = change.next_sitting
+        row.pop("petition", None)  # the hero's petition and swayed votes last one sitting
+        row.pop("swayed", None)
         if isinstance(change, PolicyVetoed):
             row["vetoed"] = change.proposal
         else:
@@ -672,6 +679,108 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                 held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
     polities[change.polity_id] = row
     writer.set(_POLITICS, {**held, "polities": polities})
+
+
+def _office_filled(row: dict[str, Any], change: OfficeFilled) -> None:
+    offices = dict(row.get("offices") or {})
+    office = offices.get(change.office_id)
+    if not isinstance(office, dict):
+        raise ChangeRejected(f"{change.polity_id} has no office {change.office_id}")
+    office = copy_state(office)
+    if office.get("holder"):
+        office["last_holder"] = office["holder"]
+    office.update(holder=change.holder, how=change.how, since=change.day)
+    office.pop("vacant", None)
+    if change.holder:
+        office.pop("regency", None)
+    else:
+        office["regency"] = True
+    offices[change.office_id] = dict(sorted(office.items()))
+    row["offices"] = offices
+    backed = dict(row.get("backed") or {})
+    if backed.pop(change.office_id, None) is not None:
+        if backed:
+            row["backed"] = backed
+        else:
+            row.pop("backed", None)
+
+
+def _challenge_resolved(held: dict[str, Any], row: dict[str, Any], change: ChallengeResolved) -> None:
+    offices = dict(row.get("offices") or {})
+    for office_id in [*change.vacated, *change.installed]:
+        if not isinstance(offices.get(office_id), dict):
+            raise ChangeRejected(f"{change.polity_id} has no office {office_id}")
+    for office_id in change.vacated:
+        office = copy_state(offices[office_id])
+        office.update(last_holder=office.get("holder") or office.get("last_holder") or "", holder="", vacant=True)
+        offices[office_id] = dict(sorted(office.items()))
+    for office_id, holder in sorted(change.installed.items()):
+        office = copy_state(offices[office_id])
+        office.update(last_holder=office.get("holder") or "", holder=holder, how=change.challenge, since=change.day)
+        office.pop("vacant", None)
+        office.pop("regency", None)
+        offices[office_id] = dict(sorted(office.items()))
+    blocs = dict(row.get("blocs") or {})
+    for bloc_id, influence in sorted(change.blocs.items()):
+        if isinstance(blocs.get(bloc_id), dict):
+            blocs[bloc_id] = {**blocs[bloc_id], "influence": max(0, min(100, influence))}
+    row.update(offices=offices, blocs=blocs, legitimacy=change.legitimacy)
+    decisions = {key: value for key, value in dict(held.get("decisions") or {}).items()
+                 if isinstance(value, dict) and change.day - int(value.get("day") or 0) < DECISIONS_KEPT_DAYS}
+    decisions[f"{change.day}:{change.polity_id}:{change.challenge}"] = {
+        "day": change.day, "polity": change.polity_id, "challenge": change.challenge, "success": change.success,
+        "by": change.by}
+    held["decisions"] = dict(sorted(decisions.items()))
+
+
+def _political_act(row: dict[str, Any], change: PoliticalActDone) -> None:
+    if change.act == "petition":
+        row["petition"] = {"issue": change.subject, "proposal": change.value, "day": change.day}
+    elif change.act == "back":
+        row["backed"] = dict(sorted({**dict(row.get("backed") or {}),
+                                     change.subject: {"candidate": change.value, "day": change.day}}.items()))
+    else:
+        swayed = {key: value for key, value in dict(row.get("swayed") or {}).items()
+                  if isinstance(value, dict) and int(value.get("until") or 0) >= change.day}
+        swayed[change.subject] = {"by": change.act, "toward": change.value, "amount": change.amount,
+                                  "until": change.until}
+        row["swayed"] = dict(sorted(swayed.items()))
+
+
+def _politics_moved(writer: _Writer,
+                    change: OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone
+                    ) -> None:
+    """Offices, allegiance, authority, challenges and the hero's acts (politics.md, sections 4, 12 and 18). A change
+    naming a polity the campaign doesn't keep is refused."""
+    held = dict(writer.get(_POLITICS) or {})
+    if isinstance(change, AllegianceMoved):
+        table = dict(held.get("allegiance") or {})
+        table[change.settlement_id] = {"value": change.value, "low_since": change.low_since}
+        held["allegiance"] = dict(sorted(table.items()))
+    elif isinstance(change, AuthorityChanged):
+        table = dict(held.get("authority") or {})
+        here = {**dict(table.get(change.scope) or {}), **change.authority}
+        here = {kind: value for kind, value in sorted(here.items()) if value is not None}
+        if here:
+            table[change.scope] = here
+        else:
+            table.pop(change.scope, None)
+        held["authority"] = dict(sorted(table.items()))
+    else:
+        polities = dict(held.get("polities") or {})
+        row = polities.get(change.polity_id)
+        if not isinstance(row, dict):
+            raise ChangeRejected(f"{change.polity_id} is no polity")
+        row = copy_state(row)
+        if isinstance(change, OfficeFilled):
+            _office_filled(row, change)
+        elif isinstance(change, ChallengeResolved):
+            _challenge_resolved(held, row, change)
+        else:
+            _political_act(row, change)
+        polities[change.polity_id] = dict(sorted(row.items()))
+        held["polities"] = polities
+    writer.set(_POLITICS, held)
 
 
 def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
@@ -1039,6 +1148,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _political_day(writer, change)
     elif isinstance(change, (PolityFounded, PolityDissolved)):
         _polity(writer, change)
+    elif isinstance(change, (OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone)):
+        _politics_moved(writer, change)
     elif isinstance(change, TreasuryRequested):
         _book_moved(writer, lambda book: _treasury_requested(book, change))
     elif isinstance(change, DuesOpened):

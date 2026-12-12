@@ -10,6 +10,9 @@ For each polity, by id:
 3. **The sitting**, when due: the decision (``sitting.decide``) and what it sets from the next day: its policies at
    each settlement of its ground where it holds their authority, and a week's relief paid from its treasury to the
    households. A matter with nothing to answer it costs the opposite of ``answered``.
+4. **Succession** for its vacant offices (``succession.fill``).
+5. At the world week's end, **a challenge** if its legitimacy is below 25 (``challenges.weekly``), and its
+   settlements' **allegiance** and **secession** (``allegiance``).
 
 A world without politics does nothing here.
 """
@@ -22,18 +25,22 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
+    ChallengeResolved,
     LegitimacyMoved,
     PolicyDecided,
     PolicyVetoed,
     SittingAnnounced,
     StateChange,
 )
+from app.apps.rpg.rules.politics import allegiance as L
 from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules.politics import challenges as C
 from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules.politics import succession as U
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
                "its treasury", "trade": "its trade", "order": "the unrest"}
@@ -42,6 +49,8 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "watch_up": "a larger watch", "crackdown": "a crackdown and a curfew", "ignore": "leaving it be",
                   "tax_up": "a heavier market tax", "watch_down": "a smaller watch", "customs_up": "heavier customs",
                   "customs_down": "lighter customs"}
+CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
+                   "no_confidence": "votes no confidence in its ruler"}
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -138,11 +147,13 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     week_end = (day + 1) % max(1, week(simulation)) == 0
     changes: list[StateChange] = []
     lines: list[str] = []
+    days = max(1, week(simulation))
     for polity_id, row in sorted(S.polities(simulation).items()):
         row = _d(row)
         legitimacy, causes = G.moved(simulation, polity_id, day, week_end=week_end)
         if legitimacy != _int(row.get("legitimacy"), -1) or causes != _d(row.get("causes")):
             changes.append(LegitimacyMoved(polity_id=polity_id, legitimacy=legitimacy, causes=causes))
+        changes += U.fill(simulation, polity_id, day)
         sitting = _int(row.get("next_sitting"), -1)
         here = _here(simulation, polity_id)
         if sitting - day == I.ANNOUNCE_DAYS:
@@ -160,7 +171,15 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             changes.append(change)
             if here and line:
                 lines.append(line)
+        if week_end:
+            challenge, kind = C.weekly(simulation, polity_id, day, days, legitimacy, _kit(row).challenges)
+            changes += challenge
+            if here and challenge and isinstance(challenge[0], ChallengeResolved):
+                outcome = "" if challenge[0].success else ", and fails"
+                lines.append(f"{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
+            changes += L.weekly(simulation, polity_id, day, days)
+            changes += L.secession(simulation, polity_id, day, days)
     return changes, lines
 
 
-__all__ = ["ISSUE_WORDS", "PROPOSAL_WORDS", "close"]
+__all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close"]

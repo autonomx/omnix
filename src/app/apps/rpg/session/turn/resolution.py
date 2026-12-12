@@ -442,6 +442,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, dealt.changes, dealt.minutes), dealt.lines, minutes=dealt.minutes,
                           needs=None if planned.reason in {"wait_day", "serve"} else "standard_turn",
                           rolls=dealt.rolls)
+    if mechanic == "politics":  # petitions, favours, bribes, backing (politics.md, 18)
+        from app.apps.rpg.rules.crime.law import today
+        from app.apps.rpg.rules.politics.acts import act
+
+        simulation = _d(_sections.simulation_state_of(session))
+        acted = act(simulation, planned.target_id, turn_key=str(next_turn(session).turn_count), day=today(simulation))
+        if acted.refused:
+            return Resolution([next_turn(session)], acted.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, acted.changes, acted.minutes), acted.lines, minutes=acted.minutes,
+                          rolls=acted.rolls)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask

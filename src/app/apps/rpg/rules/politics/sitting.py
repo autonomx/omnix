@@ -66,6 +66,9 @@ def member_sum(simulation: Mapping[str, Any], polity: Mapping[str, Any], *, pers
     total += _bloc_term(_d(_d(polity.get("blocs")).get(bloc)), proposal, issue) if bloc else 0
     if _int(polity.get("legitimacy"), 60) < LEAN_TO_ACT_BELOW and proposal != "ignore":
         total += 1000
+    swayed = _d(_d(polity.get("swayed")).get(person)) if person else {}
+    if swayed and _s(swayed.get("toward")) == proposal:  # a favour (+2) or a bribe (+3) the hero's way, one sitting
+        total += _int(swayed.get("amount")) * 2000
     return total
 
 

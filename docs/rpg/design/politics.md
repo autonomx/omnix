@@ -1,10 +1,17 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 5 built on branch `rpg-politics` (2026-12-12), steps 6 to 10 next.** Step 5 carries the issues and proposals
+to 6 built on branch `rpg-politics` (2026-12-12), steps 7 to 10 next.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
-rows' danger `source`, and its law cases for step 6. The three bundles' polities (step 4) are
+rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
+`no_confidence` challenges, allegiance and secession, the Politics setting, and the petition, favour, bribe and
+backing; `claimant`, `rebellion` and `schism`, a failed uprising's crackdown, a coup's captives and the old ruler's
+fate, a cession's or sack's allegiance, and the exposure, expose, stir and calm moves wait for war and the hero's
+government (steps 7 to 9). Three simplifications of step 6 for review: an office the world authored without a holder
+stays empty (its seat votes with its bloc) until it falls vacant; a favour is called in from a holder who trusts the
+hero 50 or more, spending 10 of it, since people's memory keeps no debts yet; and office pay, which nothing keeps
+yet, is a prosperous position's wage in meals a day. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

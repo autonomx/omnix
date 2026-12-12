@@ -123,6 +123,13 @@ SETTINGS: tuple[Setting, ...] = (
             "How hard customs men and the watch look: how hard it is to slip contraband or undeclared goods past a "
             "customs post.",
             (Option("lax", "Lax", 50), Option("normal", "Normal", 100), Option("strict", "Strict", 150))),
+    # Politics.md, Q-362: how restless the world's polities are. Calm rolls no challenge or secession; Turbulent
+    # rolls them half as often again and rests legitimacy at 50, not 60.
+    Setting("politics", "world", "Politics",
+            "How restless the world's rulers and their people are: Calm, no coups, uprisings or breakaways; Usual; "
+            "Turbulent, more of them, and rulers' standing rests lower.",
+            (Option("calm", "Calm", 0), Option("usual", "Usual", 100), Option("turbulent", "Turbulent", 150)),
+            default="usual", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
     # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
     # wizard's difficulty (``preset``).

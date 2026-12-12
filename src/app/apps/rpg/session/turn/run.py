@@ -39,7 +39,8 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride"}
+                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
+                "politics": "politics"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -50,7 +51,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
-           "ride": "travel"}
+           "ride": "travel", "politics": "politics"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a

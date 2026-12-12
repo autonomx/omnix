@@ -45,6 +45,13 @@ def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(economy_of(_d(_sections.world_model_of(simulation))))
 
 
+def resting(simulation: Mapping[str, Any]) -> int:
+    """Where a quiet week draws legitimacy: 60, or 50 when the Politics setting is Turbulent (Q-362)."""
+    from app.apps.rpg.rules.settings import amount
+
+    return RESTING_LEGITIMACY - 10 if amount(simulation, "politics") > 100 else RESTING_LEGITIMACY
+
+
 def ground_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """The economy's settlements whose sovereign is the polity, by id."""
     return [sid for sid in sorted(_d(_model(simulation).get("settlements"))) if A.sovereign_of(simulation, sid) == polity_id]
@@ -118,9 +125,9 @@ def moved(simulation: Mapping[str, Any], polity_id: str, day: int, *, extra: Map
     if week_end:
         if cash > week_cash:
             effects["surplus"] = effect(kit, "surplus", 1)
-        resting = RESTING_LEGITIMACY
-        if day - last_negative >= 7 and legitimacy != resting:
-            effects["quiet"] = 1 if legitimacy < resting else -1
+        rest = resting(simulation)
+        if day - last_negative >= 7 and legitimacy != rest:
+            effects["quiet"] = 1 if legitimacy < rest else -1
         week_cash = cash
     negative = max(DAY_FLOOR, sum(value for value in effects.values() if value < 0))
     positive = min(DAY_CEILING, sum(value for value in effects.values() if value > 0))
@@ -145,11 +152,11 @@ def stability_targets(simulation: Mapping[str, Any]) -> dict[str, float]:
         legitimacy = _int(S.polity(simulation, sovereign).get("legitimacy"), RESTING_LEGITIMACY)
         running = sum(1 for row in unrest.values()
                       if _s(row.get("place")) == region or A.region_of(world, _s(row.get("place"))) == region)
-        targets[region] = (0.5 * legitimacy + 0.5 * RESTING_LEGITIMACY
+        targets[region] = (0.5 * legitimacy + 0.5 * RESTING_LEGITIMACY  # the section's 0.5 × 60
                            - (OCCUPIED_PENALTY if A.occupier_of(simulation, region) else 0)
                            - UNREST_PENALTY * min(UNREST_MOST, running))
     return targets
 
 
 __all__ = ["BREADTH_K", "COOLDOWN_DAYS", "DAY_CEILING", "DAY_FLOOR", "causes_today", "effect", "ground_settlements",
-           "moved", "short_staples", "stability_targets", "unpaid_today", "unrest_at"]
+           "moved", "resting", "short_staples", "stability_targets", "unpaid_today", "unrest_at"]

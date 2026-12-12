@@ -191,10 +191,16 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, issue: str) -> bool:
     return any(issue in PROPOSALS[name].effects and may_bring(simulation, polity_id, PROPOSALS[name]) for name in ORDER)
 
 
+PETITION_PRESSURE = 20
+
+
 def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str, Any]:
     """The matter of the polity's next sitting: the highest eligible issue at 30 or more, the proposal brought and the
     alternative ("" for none available: "no means to answer"); {} when nothing presses."""
     pressing = signals(simulation, polity_id, day)
+    petition = _d(S.polity(simulation, polity_id).get("petition"))  # a petition heard: +20 on its issue (section 13)
+    if _s(petition.get("issue")) in ISSUES:
+        pressing[_s(petition["issue"])] = min(100, pressing.get(_s(petition["issue"]), 0) + PETITION_PRESSURE)
     best = max((issue for issue in ISSUES if issue in pressing and pressing[issue] >= MATTER_AT
                 and eligible(simulation, polity_id, issue)),
                key=lambda issue: (pressing[issue], -ISSUES.index(issue)), default="")
@@ -205,6 +211,6 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
             "alternative": names[1] if len(names) > 1 else ""}
 
 
-__all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
+__all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PETITION_PRESSURE", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
            "affordable", "eligible", "law_places", "matter", "may_bring", "ranked", "relief_daily", "signals",
            "weekly_obligations"]

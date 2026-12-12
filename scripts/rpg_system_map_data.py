@@ -402,11 +402,15 @@ NODES = [
          "policies laid over the economy's derived laws; the political kits as data, polities authored from a world's "
          "polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the "
          "polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made "
-         "proposals, sittings and votes, decisions in effect the next day.",
+         "proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges "
+         "below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and "
+         "backing (the politics mechanic).",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
-                                             A + "rules/politics/legitimacy.py", A + "rules/politics/sitting.py"],
+                                             A + "rules/politics/legitimacy.py", A + "rules/politics/sitting.py",
+                                             A + "rules/politics/succession.py", A + "rules/politics/challenges.py",
+                                             A + "rules/politics/allegiance.py", A + "rules/politics/acts.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
                      "effective_model returns the stored profile itself.",
                      "An authored polity changes no law, market or customs reading of its world; only the sovereign "
@@ -415,7 +419,7 @@ NODES = [
                      "the rest."],
          tests=["src/tests/unit/rpg/test_politics_authority.py", "src/tests/unit/rpg/test_politics_polities.py",
                 "src/tests/rpg/worlds/test_world_polities.py", "src/tests/rpg/playthrough/test_politics_launch.py",
-                "src/tests/unit/rpg/test_politics_day.py"],
+                "src/tests/unit/rpg/test_politics_day.py", "src/tests/unit/rpg/test_politics_influence.py"],
          docs=["docs/rpg/design/politics.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
