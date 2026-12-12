@@ -21,7 +21,7 @@ EXPECTED_COUNTS = {
     "places": 7,
     "groups": 6,
     "cultures": 4,
-    "actors": 11,  # with the three Black Rain Station people of lore-additions.json
+    "actors": 12,  # with the three Black Rain Station people and the fixer of lore-additions.json
     "networks": 4,
     "technology_augmentations": 6,
     "equipment_vehicles": 11,  # with the Stim Patch, the Ration Bar and the Clean Licence Frame
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 102  # 91 of the catalogue, 11 of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 103  # 91 of the catalogue, 12 of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]

@@ -86,6 +86,7 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         from app.apps.rpg.session.world_voices import queue_automatic
 
         queue_automatic(session_id, document)
+        queue_brokers(session_id, document, revision)  # last: a failure here is logged below and skips nothing
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
 
@@ -128,6 +129,17 @@ def queue_arcs(session_id: str, document: Mapping[str, Any], revision: int) -> N
                                 key=f"{JOB_TYPE}:arc:{session_id}:{key}", priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_arc_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_brokers(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """A broker's writing (guilds-and-fixers.md, 7): a story for each pending brief, keyed by the brief, and words for
+    a broker's listings due, keyed by broker and attempt day, each run once. Rules queue nothing: this reads the
+    committed campaign. Called last by ``after_commit``, whose guard logs a failure."""
+    from app.apps.rpg.narration.game_master.broker_call import jobs_wanted
+
+    for why, key in jobs_wanted(document):
+        enqueue_game_master(session_id, revision, why, key=f"{JOB_TYPE}:broker:{session_id}:{key}",
+                            priority=STORY_PRIORITY)
 
 
 def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -320,6 +332,15 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             # day later (main-story.md, 3).
             thread_id, job, asked_at = request.why.removeprefix("arc:").rsplit(":", 2)
             report = write(request.session_id, document, thread_id, job, int(asked_at or 0))
+        elif document and request.why.startswith(("broker_story:", "job_words:")):
+            from app.apps.rpg.narration.game_master.broker_call import write_story, write_words
+
+            # One attempt each: a brief or words that come to nothing are tried again on a later day (section 7).
+            if request.why.startswith("broker_story:"):
+                report = write_story(request.session_id, document, request.why.removeprefix("broker_story:"))
+            else:
+                broker_id, _, day = request.why.removeprefix("job_words:").rpartition(":")
+                report = write_words(request.session_id, document, broker_id, int(day or 0))
         elif document and request.why.startswith(("story:", "chapter:")):
             from app.apps.rpg.narration.game_master.story_call import write_chapter, write_story
 
@@ -342,5 +363,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
 
 __all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_arcs", "queue_deepening", "queue_people",
-           "queue_profiles", "queue_stories", "queue_wayside", "run_game_master_job",
+           "queue_brokers", "queue_profiles", "queue_stories", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

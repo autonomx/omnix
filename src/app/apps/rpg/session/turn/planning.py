@@ -16,13 +16,13 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal", "law"]
+                           "lend", "own", "steal", "law", "broker"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal",
-                             "party", "talk", "ask", "look", "inspect"})
+                             "party", "talk", "ask", "look", "inspect", "broker"})
 
 
 class PlannedAction(BaseModel):
@@ -47,10 +47,20 @@ class PlannedAction(BaseModel):
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
     """The plan for a reading (``_plan``), carrying the reading's slots to the rule that resolves it (EV-9)."""
-    planned = _plan(reading, fighting=fighting)
+    planned = (_broker(reading.target_id, fighting) if reading.family == "broker" and reading.target_id.startswith("broker:")
+               else _plan(reading, fighting=fighting))
     if planned is None or reading.slots == NO_SLOTS:
         return planned
     return planned.model_copy(update={"slots": reading.slots})
+
+
+def _broker(target_id: str, fighting: bool) -> PlannedAction:
+    """The hero's dealings with a broker of paid work (guilds-and-fixers.md, 6 and 8): the board, joining, leaving,
+    taking, reporting, collecting. Not in a fight."""
+    if fighting:
+        return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+    return PlannedAction(mechanic="broker", target_id=target_id, ticks=0,
+                         reason=target_id.removeprefix("broker:").partition(":")[0])
 
 
 def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:

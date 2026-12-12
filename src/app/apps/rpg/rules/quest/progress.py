@@ -54,6 +54,18 @@ def giver_thanks(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> lis
                           reason=f"completed:{quest_id}")]
 
 
+def giver_failed(simulation: Mapping[str, Any], quest: Mapping[str, Any], why: str) -> list[RegardChanged]:
+    """The regard a quest ended unfinished costs whoever gave it (``FAILED_REGARD``), when they are one of the world's
+    people: failed, abandoned, or withdrawn by a broker (guilds-and-fixers.md, 6). Each ending calls it once."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+    if giver not in people:
+        return []
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))
+    return [RegardChanged(npc_id=giver, name=_s(_d(people[giver]).get("name")) or giver, delta=FAILED_REGARD,
+                          reason=f"{why}:{quest_id}")]
+
+
 def victories(applied: Sequence[StateChange]) -> dict[str, int]:
     """The creatures this turn's won fight felled, by their bestiary id."""
     felled: dict[str, int] = {}
@@ -117,6 +129,15 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
     if condition.get("regard"):  # the person thinks at least this well of the hero
         relation = _d(_d(simulation.get("relationship_state")).get(_s(condition["regard"])))
         return int(relation.get("trust") or relation.get("score") or 0) >= int(condition.get("at_least") or 0)
+    if condition.get("report"):  # reported to a broker this turn, for this job (guilds-and-fixers.md, 8)
+        return any(getattr(change, "type", "") == "broker_report_requested"
+                   and getattr(change, "broker_id", "") == _s(condition["report"])
+                   and (not _s(condition.get("job")) or getattr(change, "job_id", "") == _s(condition["job"]))
+                   for change in applied)
+    if condition.get("member"):  # a member of a broker, at a grade or above (guilds-and-fixers.md, 14)
+        from app.apps.rpg.rules.brokers.ladder import member_at
+
+        return member_at(simulation, _s(condition["member"]), _s(condition.get("grade")))
     return False
 
 
@@ -151,7 +172,6 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
     lines: list[str] = []
     felled = victories(applied)
     now = routines.clock(simulation)
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     facts = _story_facts(simulation)
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
@@ -168,10 +188,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
             lines.append(f"{title} has failed: {failed}.")
-            giver = _s(quest.get("giver_id") or quest.get("offered_by"))
-            if giver in people:
-                changes.append(RegardChanged(npc_id=giver, name=_s(_d(people[giver]).get("name")) or giver,
-                                             delta=FAILED_REGARD, reason=f"failed:{quest_id}"))
+            changes.extend(giver_failed(simulation, quest, "failed"))
             continue
         if waiting:  # its next chapter is being written: only its deadlines and failure run (section 5)
             continue
@@ -381,5 +398,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "giver_failed", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
            "step_address", "step_ways", "victories"]

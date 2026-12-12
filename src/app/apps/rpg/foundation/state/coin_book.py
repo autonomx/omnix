@@ -39,7 +39,11 @@ HOLDINGS = "holdings"  # the hero's rented and owned property and stakes (sectio
 LAW = "law"  # the hero's offences and the bounties on them, by the law's scope (section 15): records, not accounts
 BOUNTY_RESERVES = "bounty_reserves"  # a posted bounty's reserve, ``bounty:<id>`` (crime-and-law.md, 0c)
 STRONGBOXES = "strongboxes"  # a strongbox's coin, ``strongbox:<place>`` (crime-and-law.md, 0c and 6)
-ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS, BOUNTY_RESERVES, STRONGBOXES)
+# A broker's reserve, ``reserve:<broker id>`` (guilds-and-fixers.md, 10): its cuts and joining fees, never a faction's
+# treasury, so ``factions_spend`` and the markets' days never reach it.
+BROKER_RESERVES = "broker_reserves"
+RESERVE_PREFIX = "reserve:"
+ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS, BOUNTY_RESERVES, STRONGBOXES, BROKER_RESERVES)
 BOUNTY_PREFIX = "bounty:"
 STRONGBOX_PREFIX = "strongbox:"
 HOUSEHOLDS_PREFIX = "households:"
@@ -203,7 +207,7 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
     return world_coin(book, purse) == expected_coin(book)
 
 
-__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF",
+__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "BROKER_RESERVES", "RESERVE_PREFIX", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF",
            "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
            "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
            "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of", "closed", "opened",

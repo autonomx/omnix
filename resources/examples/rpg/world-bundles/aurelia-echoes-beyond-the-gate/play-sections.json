@@ -1373,18 +1373,8 @@
             {
               "conditions": [
                 {
-                  "kind": "talk",
-                  "subject": "npc:miri-kestrel",
-                  "about": [
-                    "register",
-                    "registry",
-                    "sign",
-                    "join",
-                    "enrol",
-                    "enroll",
-                    "guild",
-                    "wayfarer"
-                  ]
+                  "kind": "member",
+                  "subject": "broker:aurelia:wayfarers-guild"
                 }
               ]
             }
@@ -2498,6 +2488,121 @@
       ],
       "group_id": "faction:meridian-crown",
       "jail_id": "location:aurelia:starfall-village"
+    }
+  ],
+  "brokers": [
+    {
+      "id": "broker:aurelia:wayfarers-guild",
+      "name": "the Wayfarers' Guild",
+      "group_id": "faction:wayfarers-guild",
+      "keeper_ids": [
+        "npc:miri-kestrel"
+      ],
+      "location_ids": [
+        "location:aurelia:wayfarer-guild"
+      ],
+      "channel": "board",
+      "ladder": {
+        "kind": "certified",
+        "story_from": "C",
+        "grades": [
+          {
+            "id": "F",
+            "label": "rank F",
+            "renown": 0,
+            "level": 1,
+            "test": false
+          },
+          {
+            "id": "E",
+            "label": "rank E",
+            "renown": 10,
+            "level": 3,
+            "test": false
+          },
+          {
+            "id": "D",
+            "label": "rank D",
+            "renown": 25,
+            "level": 5,
+            "test": true
+          },
+          {
+            "id": "C",
+            "label": "rank C",
+            "renown": 45,
+            "level": 7,
+            "test": false
+          },
+          {
+            "id": "B",
+            "label": "rank B",
+            "renown": 70,
+            "level": 9,
+            "test": true
+          },
+          {
+            "id": "A",
+            "label": "rank A",
+            "renown": 100,
+            "level": 12,
+            "test": false
+          },
+          {
+            "id": "S",
+            "label": "rank S",
+            "renown": 140,
+            "level": 15,
+            "test": true
+          }
+        ]
+      },
+      "joining": {},
+      "cut": 10,
+      "perks": [
+        {
+          "kind": "intel",
+          "grade": "C"
+        }
+      ],
+      "words": {
+        "broker": "guild",
+        "keeper": "guild registrar",
+        "job": "request",
+        "jobs": "requests",
+        "board": "request board",
+        "grade": "rank",
+        "renown": "merit",
+        "join": "register with",
+        "member": "registered",
+        "report": "report"
+      },
+      "sources": {
+        "authored": 3,
+        "pressure": 3,
+        "master": 1,
+        "shortage": 2,
+        "haul": 2,
+        "wanted": 1,
+        "person": 2,
+        "story": 2
+      },
+      "jobs": [
+        {
+          "id": "echo-wolves",
+          "title": "Echo wolves on the grove road",
+          "notice": "Two echo wolves have been shadowing travellers between the Arrival Grove and the village. Drive them off, then report to the registrar.",
+          "grade": "F",
+          "conditions": [
+            {
+              "kind": "defeat",
+              "subject": "creature:echo-wolf",
+              "count": 2
+            }
+          ],
+          "lapse_days": 10
+        }
+      ]
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
+import { RpgBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
@@ -22,6 +23,9 @@ interface RpgNarrativeTabsProps {
   /** After a story thread's choice was taken (a turn). */
   onStoryChanged?: () => void;
   quests?: RpgQuestPreview[];
+  /** The brokers of paid work the hero knows (guilds-and-fixers.md, 17), shown above the quests; their requests are
+   * turns played as the quest log's actions are. */
+  brokers?: RpgBrokerCard[];
   /** The story threads the hero knows of (main-story.md, 4), shown above the quests. */
   stories?: RpgStoryCard[];
   recentEvents: string[];
@@ -63,7 +67,7 @@ const emptyTurnRow: RpgJournalEntryPreview = {
 };
 
 export function RpgNarrativeTabs({
-  bestiary = [], initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
+  bestiary = [], brokers = [], initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
   recentEvents, sessionId, stories = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
@@ -102,6 +106,7 @@ export function RpgNarrativeTabs({
       {activeTab === 'quests' ? (
         <>
           <RpgStoryCards cards={stories} onChanged={onStoryChanged} sessionId={sessionId} />
+          <RpgBrokerCards cards={brokers} onRequest={onQuestAction} />
           <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} />
         </>
       ) : null}

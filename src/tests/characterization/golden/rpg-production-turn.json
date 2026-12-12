@@ -30,6 +30,7 @@
           "survival",
           "npcs",
           "world",
+          "brokers",
           "narrative"
         ],
         "llm_purpose": "canonical_dialogue_generation",
@@ -51,6 +52,7 @@
           "survival",
           "npcs",
           "world",
+          "brokers",
           "narrative"
         ],
         "revision": 1
@@ -276,6 +278,7 @@
           "npcs",
           "player",
           "world",
+          "brokers",
           "knowledge",
           "narrative"
         ],
@@ -300,6 +303,7 @@
           "npcs",
           "player",
           "world",
+          "brokers",
           "knowledge",
           "narrative"
         ],

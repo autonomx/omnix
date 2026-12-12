@@ -4563,7 +4563,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "fact" | "way" | "recruit";
+            kind: "fact" | "way" | "recruit" | "introduce";
             /**
              * Made At
              * @default 0
@@ -4755,6 +4755,58 @@ export interface components {
             location: string;
         };
         /**
+         * BoardLapsed
+         * @description Listings gone from a board (their opportunities ``gone`` when no other board or door still has them).
+         */
+        BoardLapsed: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Gone */
+            gone?: string[];
+            /** Job Ids */
+            job_ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "board_lapsed";
+        };
+        /**
+         * BoardPosted
+         * @description A broker's board on a day: the jobs it lists (each with its opportunity, grade and facts), the locked previews,
+         *     and the opportunities it found that the registry lacked.
+         */
+        BoardPosted: {
+            /** Broker Id */
+            broker_id: string;
+            /** Day */
+            day: number;
+            /** Jobs */
+            jobs?: {
+                [key: string]: unknown;
+            }[];
+            /** Opportunities */
+            opportunities?: {
+                [key: string]: unknown;
+            }[];
+            /** Preview Titles */
+            preview_titles?: {
+                [key: string]: string;
+            };
+            /** Previews */
+            previews?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "board_posted";
+        };
+        /**
          * BodyClocked
          * @description The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it
          *     has been eased below warning since, and the minutes the hero has been awake.
@@ -4856,6 +4908,425 @@ export interface components {
              * @enum {string}
              */
             type: "bribe_taken";
+        };
+        /** BriefLapsed */
+        BriefLapsed: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_lapsed";
+        };
+        /** BriefPending */
+        BriefPending: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /**
+             * Size
+             * @default standard
+             * @enum {string}
+             */
+            size: "standard" | "long";
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_pending";
+        };
+        /** BriefRefused */
+        BriefRefused: {
+            /** Brief Id */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief_refused";
+        };
+        /**
+         * Broker
+         * @description A world's broker of paid work (section 4): its group, keepers and workers, where its board is, the settlements
+         *     it serves, how jobs reach the hero (``board``, ``keeper`` or ``message``), its ladder, what joining asks, its cut,
+         *     open jobs, rivals, perks, the world's words for it, the sources it lists and its authored jobs.
+         */
+        Broker: {
+            /**
+             * Channel
+             * @default board
+             * @enum {string}
+             */
+            channel: "board" | "keeper" | "message";
+            /**
+             * Cut
+             * @default 10
+             */
+            cut: number;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: components["schemas"]["BrokerJob"][];
+            /**
+             * @default {
+             *       "fee": 0,
+             *       "introduction": false,
+             *       "level": 0,
+             *       "standing": false,
+             *       "test": false
+             *     }
+             */
+            joining: components["schemas"]["BrokerJoining"];
+            /** Keeper Ids */
+            keeper_ids: string[];
+            ladder: components["schemas"]["BrokerLadder"];
+            /**
+             * Location Ids
+             * @default []
+             */
+            location_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Open Jobs
+             * @default true
+             */
+            open_jobs: boolean;
+            /**
+             * Perks
+             * @default []
+             */
+            perks: components["schemas"]["BrokerPerk"][];
+            /**
+             * Rivals
+             * @default []
+             */
+            rivals: string[];
+            /**
+             * Serves
+             * @default []
+             */
+            serves: string[];
+            /** Sources */
+            sources?: {
+                [key: string]: number;
+            };
+            /** Words */
+            words?: {
+                [key: string]: string;
+            };
+            /**
+             * Worker Ids
+             * @default []
+             */
+            worker_ids: string[];
+        };
+        /**
+         * BrokerFaded
+         * @description A reputed broker's idle week: renown faded, never below the grade's floor by fading (Q-317).
+         */
+        BrokerFaded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Renown */
+            renown: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_faded";
+        };
+        /**
+         * BrokerGrade
+         * @description One grade of a broker's ladder: its id and the world's label, the renown it starts at, the hero level its work
+         *     is made for, and (certified only) whether promotion to it asks a test job.
+         */
+        BrokerGrade: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /** Renown */
+            renown: number;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+        };
+        /**
+         * BrokerJob
+         * @description An authored job template (section 7): its grade, its conditions (a step each, then the report unless
+         *     ``report`` is false), its pay in meals (0: the pay formula) and payer (a treasury, or a person who holds an
+         *     account; none: the mint), the days a listing lasts, and whether it is quiet or a promotion's test.
+         */
+        BrokerJob: {
+            /** Conditions */
+            conditions: components["schemas"]["QuestCondition"][];
+            /** Deadline Hours */
+            deadline_hours?: number | null;
+            /** Grade */
+            grade: string;
+            /** Id */
+            id: string;
+            /**
+             * Lapse Days
+             * @default 7
+             */
+            lapse_days: number;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
+             * Pay
+             * @default 0
+             */
+            pay: number;
+            /**
+             * Payer
+             * @default
+             */
+            payer: string;
+            /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
+             * Report
+             * @default true
+             */
+            report: boolean;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /** Title */
+            title: string;
+        };
+        /**
+         * BrokerJoining
+         * @description What joining asks, every one listed required (section 6): a ``fee`` in meals, a ``test`` job, an
+         *     ``introduction`` by a member who trusts the hero, ``standing`` neutral or better with the group, a ``level``.
+         */
+        BrokerJoining: {
+            /**
+             * Fee
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Introduction
+             * @default false
+             */
+            introduction: boolean;
+            /**
+             * Level
+             * @default 0
+             */
+            level: number;
+            /**
+             * Standing
+             * @default false
+             */
+            standing: boolean;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+        };
+        /**
+         * BrokerKeeperSet
+         * @description A default broker's keeper, given once its settlement is peopled (section 15).
+         */
+        BrokerKeeperSet: {
+            /** Broker Id */
+            broker_id: string;
+            /** Group Id */
+            group_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_keeper_set";
+        };
+        /**
+         * BrokerLadder
+         * @description ``certified``: the grade is stored, and promotions are offered and taken; ``reputed``: the grade is read from
+         *     renown. 3 to 10 grades, lowest first, floors from 0 and levels strictly rising; ``story_from``, the grade story
+         *     jobs begin at ("" none).
+         */
+        BrokerLadder: {
+            /** Grades */
+            grades: components["schemas"]["BrokerGrade"][];
+            /**
+             * Kind
+             * @default certified
+             * @enum {string}
+             */
+            kind: "certified" | "reputed";
+            /**
+             * Story From
+             * @default
+             */
+            story_from: string;
+        };
+        /**
+         * BrokerMembershipChanged
+         * @description The hero joined a broker or is no longer its member (``why``: joined, left, expelled, rejoined). ``grade`` is
+         *     the stored grade a certified broker sets on joining; ``renown`` the record's renown after it; ``until`` the day an
+         *     expulsion ends (none: for good).
+         */
+        BrokerMembershipChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * For Good
+             * @default false
+             */
+            for_good: boolean;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /** Member */
+            member: boolean;
+            /** Renown */
+            renown?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_membership_changed";
+            /** Until */
+            until?: number | null;
+            /**
+             * Why
+             * @default joined
+             * @enum {string}
+             */
+            why: "joined" | "left" | "expelled" | "rejoined";
+        };
+        /**
+         * BrokerPerk
+         * @description A perk at a grade and above (section 12): a shop's ``discount`` (``percent``, at most 20), ``access`` to the
+         *     broker's restricted places, or ``intel`` in a job's notice.
+         */
+        BrokerPerk: {
+            /** Grade */
+            grade: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discount" | "access" | "intel";
+            /**
+             * Location Ids
+             * @default []
+             */
+            location_ids: string[];
+            /**
+             * Percent
+             * @default 10
+             */
+            percent: number;
+            /**
+             * Shop Id
+             * @default
+             */
+            shop_id: string;
+        };
+        /**
+         * BrokerReportRequested
+         * @description The hero reported a job done (section 8): read by the quest's ``report`` condition on the turn it is made.
+         */
+        BrokerReportRequested: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_report_requested";
+        };
+        /**
+         * BrokerTestRecorded
+         * @description A promotion's test job ended: passed, or failed on a day (retried three days after).
+         */
+        BrokerTestRecorded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Grade */
+            grade: string;
+            /** Passed */
+            passed: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "broker_test_recorded";
         };
         /** BuyBack */
         BuyBack: {
@@ -6568,8 +7039,62 @@ export interface components {
                 [key: string]: boolean | number | string;
             };
         };
+        /**
+         * GoalHire
+         * @description A goal the person will pay someone to see done (guilds-and-fixers.md, 7, Q-320): ``pay`` in the world's meals,
+         *     ``done_when`` one quest condition (``defeat``, ``hold``, ``fact``, ``reach`` or ``check``), and the ``level`` its
+         *     work is made for (none: read from the condition).
+         */
+        GoalHire: {
+            done_when: components["schemas"]["QuestCondition"];
+            /** Level */
+            level?: number | null;
+            /** Pay */
+            pay: number;
+        };
         /** GpuResidencyPolicy */
         GpuResidencyPolicy: core["schemas"]["GpuResidencyPolicy"];
+        /**
+         * GradeChanged
+         * @description A certified broker's stored grade moved (``promoted`` one at a time, ``fell`` however far, ``rejoined``).
+         */
+        GradeChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /** Grade */
+            grade: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "grade_changed";
+            /**
+             * Why
+             * @default promoted
+             * @enum {string}
+             */
+            why: "promoted" | "fell" | "rejoined";
+        };
+        /**
+         * GroupMemberAdded
+         * @description A person joins a group in the world model (a broker's worker or its keeper), and the group row when it is
+         *     new (``group``: its name and summary).
+         */
+        GroupMemberAdded: {
+            /** Group */
+            group?: {
+                [key: string]: unknown;
+            };
+            /** Group Id */
+            group_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "group_member_added";
+        };
         /**
          * GroupMembers
          * @description Who answers for a group in conversation, where the lore does not say (EV-1).
@@ -7999,6 +8524,55 @@ export interface components {
              */
             went_quietly: boolean;
         };
+        /** JobCompleted */
+        JobCompleted: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Cut
+             * @default 0
+             */
+            cut: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Owed
+             * @default 0
+             */
+            owed: number;
+            /**
+             * Paid
+             * @default 0
+             */
+            paid: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_completed";
+        };
+        /** JobEnded */
+        JobEnded: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Ended At Minute
+             * @default 0
+             */
+            ended_at_minute: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "completed" | "failed" | "expired" | "abandoned" | "withdrawn";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_ended";
+        };
         /** JobError */
         JobError: core["schemas"]["JobError"];
         /** JobError */
@@ -8010,6 +8584,20 @@ export interface components {
          * @description A page of jobs, newest first (WP-5.5).
          */
         JobListResponse: core["schemas"]["JobListResponse"];
+        /** JobLoud */
+        JobLoud: {
+            /** Broker Id */
+            broker_id: string;
+            /** Incident Id */
+            incident_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_loud";
+        };
         /** JobProgress */
         JobProgress: core["schemas"]["JobProgress"];
         /** JobProgress */
@@ -8025,6 +8613,126 @@ export interface components {
          * @enum {string}
          */
         JobStatus: core["schemas"]["JobStatus"];
+        /** JobTaken */
+        JobTaken: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Hero Grade
+             * @default
+             */
+            hero_grade: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_taken";
+        };
+        /** JobTakenByOthers */
+        JobTakenByOthers: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Opportunity Id
+             * @default
+             */
+            opportunity_id: string;
+            /**
+             * Pressure Id
+             * @default
+             */
+            pressure_id: string;
+            /**
+             * Push
+             * @default 0
+             */
+            push: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_taken_by_others";
+        };
+        /** JobWithdrawn */
+        JobWithdrawn: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_withdrawn";
+            /**
+             * Why
+             * @default fell
+             * @enum {string}
+             */
+            why: "fell" | "expelled";
+        };
+        /** JobWordsWritten */
+        JobWordsWritten: {
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /** Title */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "job_words_written";
+        };
         /**
          * JournalWritten
          * @description The turn in the player's journal and on the campaign calendar, as the journal keeper left them.
@@ -8812,6 +9520,7 @@ export interface components {
             beats: components["schemas"]["GoalBeat"][];
             /** Goal Id */
             goal_id: string;
+            hire?: components["schemas"]["GoalHire"] | null;
             /**
              * Location Id
              * @default
@@ -8922,6 +9631,79 @@ export interface components {
              */
             type: "offence_settled";
         };
+        /** OpportunitiesCompacted */
+        OpportunitiesCompacted: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Ids */
+            ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunities_compacted";
+        };
+        /** OpportunityClaimed */
+        OpportunityClaimed: {
+            /**
+             * Broker Id
+             * @default
+             */
+            broker_id: string;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Route
+             * @default broker
+             * @enum {string}
+             */
+            route: "broker" | "trader";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_claimed";
+        };
+        /** OpportunityEnded */
+        OpportunityEnded: {
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "gone";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_ended";
+        };
+        /**
+         * OpportunityRegistered
+         * @description An opportunity a trader offers in person (its other door, section 7), with the row it was offered as.
+         */
+        OpportunityRegistered: {
+            /** Opportunity */
+            opportunity?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "opportunity_registered";
+        };
         /** OutcomeFact */
         OutcomeFact: {
             /**
@@ -8937,6 +9719,20 @@ export interface components {
              * @enum {string}
              */
             tone: "gain" | "loss" | "neutral";
+        };
+        /** OwedCollected */
+        OwedCollected: {
+            /** Amount */
+            amount: number;
+            /** Broker Id */
+            broker_id: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "owed_collected";
         };
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
@@ -9176,6 +9972,8 @@ export interface components {
              * @default []
              */
             bestiary: components["schemas"]["CreaturePlay"][];
+            /** Brokers */
+            brokers?: components["schemas"]["Broker"][] | null;
             /**
              * Budgets
              * @default []
@@ -9564,6 +10362,33 @@ export interface components {
              */
             type: "profile_extended";
         };
+        /** PromotionOffered */
+        PromotionOffered: {
+            /** Broker Id */
+            broker_id: string;
+            /** Grade */
+            grade: string;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "promotion_offered";
+        };
+        /** PromotionWithdrawn */
+        PromotionWithdrawn: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "promotion_withdrawn";
+        };
         /** PromptRenderRequest */
         PromptRenderRequest: core["schemas"]["PromptRenderRequest"];
         /** PromptTemplate */
@@ -9638,6 +10463,11 @@ export interface components {
             /** Delta Copper */
             delta_copper: number;
             /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /**
              * Reason
              * @default
              */
@@ -9647,6 +10477,16 @@ export interface components {
              * @enum {string}
              */
             type: "purse_changed";
+        };
+        /** PushApplied */
+        PushApplied: {
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "push_applied";
         };
         /**
          * QuestAdded
@@ -9728,10 +10568,15 @@ export interface components {
              */
             count: number;
             /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
              * Kind
              * @enum {string}
              */
-            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion" | "give" | "fact" | "regard";
+            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion" | "give" | "fact" | "regard" | "member";
             /** Subject */
             subject: string;
             /**
@@ -10012,6 +10857,38 @@ export interface components {
         };
         /** RenderedPrompt */
         RenderedPrompt: core["schemas"]["RenderedPrompt"];
+        /**
+         * RenownChanged
+         * @description The hero's renown at a broker moved (or a worker's, ``npc_id``); clamped to the ladder's span.
+         */
+        RenownChanged: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Ceiling
+             * @default 0
+             */
+            ceiling: number;
+            /** Day */
+            day?: number | null;
+            /** Delta */
+            delta: number;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "renown_changed";
+        };
         /** ReplayPrimitive */
         ReplayPrimitive: core["schemas"]["ReplayPrimitive"];
         /** ReplayPrimitiveList */
@@ -16145,6 +17022,45 @@ export interface components {
             type: "stop_made";
         };
         /**
+         * StoryPrepared
+         * @description A story job's checked draft package, kept on its opportunity until a claim folds it (section 7).
+         */
+        StoryPrepared: {
+            /**
+             * Brief Id
+             * @default
+             */
+            brief_id: string;
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Draft */
+            draft?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Grade
+             * @default
+             */
+            grade: string;
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /** Opportunity Id */
+            opportunity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "story_prepared";
+        };
+        /**
          * StrongboxRolled
          * @description A strongbox filled for the week (section 6): its things, and its coin moved from the owner's account into
          *     ``strongbox:<place>``.
@@ -16196,6 +17112,21 @@ export interface components {
              * @enum {string}
              */
             type: "strongbox_taken";
+        };
+        /** SubjectClosed */
+        SubjectClosed: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Subject */
+            subject: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "subject_closed";
         };
         /**
          * Suggestion
@@ -16354,7 +17285,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -16703,6 +17634,48 @@ export interface components {
             npc: string;
         };
         /**
+         * WordsDue
+         * @description Listings still waiting for their words: the attempt moves to ``day`` (section 7).
+         */
+        WordsDue: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Ids */
+            job_ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words_due";
+        };
+        /** WordsRefused */
+        WordsRefused: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words_refused";
+        };
+        /**
          * WorkDone
          * @description Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the
          *     ``PurseChanged`` beside it, paid from the employer's account.
@@ -16728,6 +17701,27 @@ export interface components {
         WorkerHealthSummary: core["schemas"]["WorkerHealthSummary"];
         /** WorkerPayloadPolicy */
         WorkerPayloadPolicy: core["schemas"]["WorkerPayloadPolicy"];
+        /** WorkersNamed */
+        WorkersNamed: {
+            /** Broker Id */
+            broker_id: string;
+            /**
+             * Settlement Id
+             * @default
+             */
+            settlement_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workers_named";
+            /** Workers */
+            workers?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
         /**
          * WorldCurrency
          * @description What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;

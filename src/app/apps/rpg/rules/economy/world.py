@@ -135,8 +135,12 @@ class _Day:
             rows = self.book[part] = {}
         return rows
 
+    def _parts(self) -> tuple[str, ...]:
+        """The book's account parts; a broker's reserves only once one is opened (guilds-and-fixers.md, 10)."""
+        return tuple(part for part in _book.ACCOUNT_PARTS if part != _book.BROKER_RESERVES or part in self.book)
+
     def _row(self, account: str) -> dict[str, Any]:
-        for part in _book.ACCOUNT_PARTS:
+        for part in self._parts():
             rows = self._accounts(part)
             if account in rows:
                 if not isinstance(rows[account], dict):
@@ -647,7 +651,7 @@ class _Day:
         self.out_today += amount
 
     def coin(self) -> int:
-        return sum(_int(_d(row).get(_book.CASH)) for part in _book.ACCOUNT_PARTS for row in self._accounts(part).values())
+        return sum(_int(_d(row).get(_book.CASH)) for part in self._parts() for row in self._accounts(part).values())
 
     def day(self, day: int) -> None:
         before = self.coin()

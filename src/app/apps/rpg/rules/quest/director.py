@@ -42,7 +42,7 @@ BINDING_THRESHOLD = 0.6  # provisional: the eval sets it (director-quests.md, Bi
 MAX_ENDING_FACTS = 4  # the story facts one ending may read (the ending search's bound)
 SHORT_POINT = 4  # a sentence with fewer meaning words is joined to the one before
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\s*\n+\s*")
-DIRECTORS = ("player", "author")
+DIRECTORS = ("player", "author", "broker")  # a broker's prepared story (guilds-and-fixers.md, 7)
 # Why a draft was refused, as a sealed draft's director may see it: never the checker's own words (they can name what
 # the game master added).
 CATEGORIES = ("brief", "size", "binding", "cannot", "secret", "story", "limit")
@@ -376,7 +376,10 @@ class Checked:
 
 
 def quest_id_of(document: Mapping[str, Any], director: str, draft_id: str) -> str:
-    """A player's ``gm:<campaign>:director-<draft>``; an author's story ``gm:<campaign>:story-<its key>``."""
+    """A player's ``gm:<campaign>:director-<draft>``; an author's story ``gm:<campaign>:story-<its key>``; a broker's
+    story ``broker:<opportunity id>``, its draft id the opportunity's (guilds-and-fixers.md, 8)."""
+    if director == "broker":
+        return f"broker:{draft_id}"
     return f"gm:{_story._campaign(document)}:{'director' if director == 'player' else 'story'}-{_story._slug(draft_id)}"
 
 

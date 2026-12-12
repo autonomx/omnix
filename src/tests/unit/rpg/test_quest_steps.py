@@ -147,7 +147,8 @@ def test_give_fact_and_regard_steps_each_complete_a_stage() -> None:
 
 
 def test_the_editor_writes_give_fact_and_regard_conditions_as_the_quest_rule_reads_them() -> None:
-    from app.apps.rpg.genesis.worlds.world_play_sections import QuestPlay, quest_canon_fields, quest_play_of
+    from app.apps.rpg.genesis.worlds.quest_play_fields import quest_canon_fields, quest_play_of
+    from app.apps.rpg.genesis.worlds.world_play_sections import QuestPlay
 
     play = QuestPlay(id="quest:errand", steps=[{"summary": "s", "ways": [{"conditions": [
         {"kind": "give", "subject": "item:key", "target": "npc:bran"},

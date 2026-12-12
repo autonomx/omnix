@@ -63,6 +63,9 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
     # the fields a profile was written without, its leanings (party.md, State)
     "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",
+    # A broker's prepared story, checked and kept as a draft, and its listings' words (guilds-and-fixers.md, 7).
+    "broker_story": "app.apps.rpg.rules.brokers.stories:fold_broker_story",
+    "job_words": "app.apps.rpg.rules.brokers.words:fold_job_words",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.

@@ -196,3 +196,27 @@ def test_a_publication_stops_at_a_draft_naming_what_the_world_lacks() -> None:
     world = {"metadata": {PLAY_SECTIONS_KEY: {"document": {"routines": [{"npc_id": "npc:nobody"}]}}}}
     with pytest.raises(ValueError, match="world_play_sections_invalid:play_section_unknown_person:routines:npc:nobody"):
         merge_authored_play_sections(revision, release, authored_play_sections(world))
+
+
+def test_world_forge_drafts_its_genres_broker_kept_by_someone_of_a_group_the_world_has() -> None:
+    import json
+    from pathlib import Path
+
+    # a world grounding no one in a group gets no broker drafted (the checker never assumes a group; launch gives
+    # the genre's broker then)
+    assert generate_play_sections(_revision(), genre="cyberpunk")["brokers"] == []
+    source = json.loads((Path(__file__).resolve().parents[3].parent / "resources/examples/rpg/world-bundles"
+                         / "the-market-road/world.source.json").read_text(encoding="utf-8"))["revision"]
+    canon = {key: value for key, value in source["canon"].items() if key not in {"brokers", "group_members"}}
+    revision = SimpleNamespace(canon=canon, topology=source["topology"], world_id="world:road", revision=1,
+                               entity_manifest={})
+    draft = generate_play_sections(revision, genre="fantasy")
+    [broker] = draft["brokers"]
+    # its keeper the lore's own: the Northern Watch's leader, at their place
+    assert broker["group_id"] == "faction:market-road:northern-watch" and broker["keeper_ids"] == ["npc:bryn"]
+    assert broker["ladder"]["kind"] == "certified" and broker["channel"] == "board"  # the fantasy kit's guild
+    assert draft["group_members"] == [{"group_id": broker["group_id"], "members": ["npc:bryn"]}]
+    published = with_play_sections(canon, PlaySectionsDraft.model_validate(draft))
+    assert not [finding for finding in parse_play_sections(published)[1] if "broker" in finding]
+    written = generate_play_sections(SimpleNamespace(**{**vars(revision), "canon": source["canon"]}), genre="fantasy")
+    assert [row["id"] for row in written["brokers"]] == ["broker:market-road:notice-board"]  # as the world wrote it

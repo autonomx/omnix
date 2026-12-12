@@ -39,7 +39,8 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law"}
+                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law",
+                "broker": "broker"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -49,7 +50,8 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
-           "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime"}
+           "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
+           "broker": "quest"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -161,6 +163,8 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
     from app.apps.rpg.rules.economy.story import shortage_offers
+    from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
+    from app.apps.rpg.rules.brokers.visits import visits as broker_visits
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
@@ -189,8 +193,10 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
+                 # the hero's deeds, after the hunts others took from a broker's board (guilds-and-fixers.md, 7)
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
-                                                pull=lambda runtime, pulls: pull_levers(runtime, pulls, cause="hero")),
+                                                pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
+                                                                                               cause=cause)),
                  # a ``pressure`` fact effect come to hold, with its package's source (main-story.md, State section)
                  lambda simulation: fact_effect_pulls(simulation, [*applied, *changes],
                                                       pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
@@ -201,6 +207,9 @@ def turn_consequences(document: dict[str, Any],
                  haul_offers,
                  # goods asked for where a market runs short (world-economy.md, 17)
                  shortage_offers,
+                 # brokers of paid work where the hero is: a first board, a keeper, workers, a promotion taken
+                 # (guilds-and-fixers.md, 9)
+                 lambda simulation: broker_visits(simulation, [*applied, *changes]),
                  # loans' interest, notices and seizures, and the hero's loans repaid (world-economy.md, 18)
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
@@ -223,7 +232,10 @@ def turn_consequences(document: dict[str, Any],
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
-                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision)):
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
+                 # the brokers' answers to every quest ended and offence identified this turn, last of all
+                 # (guilds-and-fixers.md, 9)
+                 lambda simulation: broker_outcomes(simulation, [*applied, *changes])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)

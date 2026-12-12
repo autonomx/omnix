@@ -42,7 +42,8 @@ def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], 
     section 4); ``spent``, what the step's other rewards took from each account."""
     from app.apps.rpg.rules.economy.market_trade import reward_paid
 
-    return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account)
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))  # named, for a broker's cut (guilds-and-fixers.md, 10)
+    return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account, quest_id=quest_id)
             for account, amount in reward_paid(simulation_state, quest, copper, spent)]
 
 

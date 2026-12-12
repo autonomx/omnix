@@ -305,6 +305,10 @@ def _apply_published_opening_state(
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
     _ground(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
+    from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
+
+    # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
+    world_model = with_default_broker(world_model, str(world.get("genre") or ""), households_of(world_model))
     from app.apps.rpg.rules.ecology import kind_habitats, with_bands
 
     if with_bands(world_model):  # each region's danger band, its author's or derived once (enemies.md, 7)

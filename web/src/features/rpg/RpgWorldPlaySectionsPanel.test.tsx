@@ -186,3 +186,32 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(switched).toEqual([false]);
   });
 });
+
+describe('RpgWorldPlaySectionsPanel brokers', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fills an empty Brokers page from World Forge's draft with its keeper's membership (guilds-and-fixers.md, 16)", async () => {
+    const broker = { id: 'broker:guild', name: 'the Guild', group_id: 'faction:guild', keeper_ids: ['npc:mara'],
+      location_ids: ['loc:inn'], channel: 'board', cut: 10, open_jobs: true,
+      ladder: { kind: 'certified', grades: [
+        { id: 'f', label: 'F', renown: 0, level: 1 }, { id: 'e', label: 'E', renown: 10, level: 2 },
+        { id: 'd', label: 'D', renown: 25, level: 4 }] } };
+    const members = [{ group_id: 'faction:guild', members: ['npc:mara'] }];
+    const calls = renderPanel((url, init) => {
+      if (url.endsWith('/draft-from-lore')) return jsonResponse({ ok: true, world_id: 'world:aurelia',
+        document: { ...EMPTY, brokers: [broker], group_members: members } });
+      if (init?.method === 'PUT') return jsonResponse(view({ saved: true }));
+      return jsonResponse(view());
+    });
+    expect(await screen.findByRole('heading', { name: 'How It Plays' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft empty sections from lore' }));
+    expect(await screen.findByText(/World Forge drafted 1 empty section from the lore/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Brokers/ }));
+    expect(screen.getByDisplayValue('the Guild')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const put = JSON.parse(String(calls.find((call) => call.init?.method === 'PUT')?.init?.body));
+    expect(put.document.brokers).toEqual([broker]);
+    expect(put.document.group_members).toEqual(members);
+  });
+});

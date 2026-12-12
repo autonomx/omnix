@@ -62,6 +62,7 @@ PROMPT_MODULES: tuple[str, ...] = (
     "app.apps.rpg.narration.game_master.arc_call",
     "app.apps.rpg.narration.game_master.wayside_call",
     "app.apps.rpg.narration.game_master.director_call",
+    "app.apps.rpg.narration.game_master.broker_call",
     "app.apps.rpg.session.lore_review",
     "app.apps.rpg.narration.ai.conversation_prompt_builder",
     "app.apps.rpg.narration.ai.grounding_soft_audit",

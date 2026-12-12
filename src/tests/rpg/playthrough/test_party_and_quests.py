@@ -72,7 +72,7 @@ def test_quest_from_offer_to_reward(launch, world) -> None:
             in play.model.told())
 
     play.turn("go to Wayfarers' Guild")
-    play.turn("I ask Miri Kestrel to register me with the guild.")
+    play.turn("I register with the Wayfarers' Guild.")  # joining the guild, its broker's request (guilds-and-fixers.md, 6)
     assert play.quests()["First Night in Aurelia"]["objective"] == "Choose a first companion"
     play.turn("I ask Miri Kestrel to join my party.")  # the registrar asks a wage (party.md, 1)
     assert play.quests()["First Night in Aurelia"]["status"] == "active"

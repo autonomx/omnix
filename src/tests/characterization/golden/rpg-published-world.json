@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:1a0cb45fbf037c3d7baff6803dc719e5bdd42ec5cfd655eb3383e9cbb72b7379",
+    "document_hash": "sha256:bd24314f825039a1826723f4e308e852d31a7e063b10326e3bf1b7483dd0d749",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:54300ed6674153ca6ee74f7d0a082162b95ade6500abcd00ae1b4787bb255c35",
+      "document_hash": "sha256:d1ff5edbc1d349d1b8ff943a59a5e074ce0f28b48cee0214fe3ef72d981ce87a",
       "facts": {
         "combat": {
           "active": false,
@@ -238,7 +238,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:8e2b26013b0bb3e474f9e63470082fd5daa7a38c0e90745bafebaf31308cd58f",
+      "document_hash": "sha256:33371970dfef909166af0637396023a7fbcce561d564d11d43c1dd2804a00113",
       "facts": {
         "combat": {
           "active": false,
@@ -398,7 +398,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:ce9130c022b5698e4d87ef4880abffc0ef8347ed94204daedd5473753528ba9d",
+      "document_hash": "sha256:c22fca8a41d16aa817d34286c0699cab7913cea2b1719d3cf01b325b0c82a1b1",
       "facts": {
         "combat": {
           "active": false,
@@ -550,7 +550,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:f87fe34e1a3e2b4b6b77089d4b2d34205fa43171b3ff1629cdc7312f69242559",
+      "document_hash": "sha256:cf3a588fc245b728586cafb9c7920c91edf05185cc2c63bbce732991117cccbf",
       "facts": {
         "combat": {
           "active": false,
@@ -692,7 +692,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:d045cf5055a0fe15a3cfdcf503eff7375d63864291147747ba3ba1170fa7c154",
+      "document_hash": "sha256:79272bdb626463372f737d3a31faffdf14dca87bdf8d252c5f052cded848fe2d",
       "facts": {
         "combat": {
           "active": false,
@@ -865,16 +865,13 @@
           ],
           "removed": []
         },
-        "quests": {
-          "Echo beasts on the March roads": "available"
-        },
         "survival": {
           "fatigue": 1,
           "hunger": 1,
           "thirst": 2
         }
       },
-      "document_hash": "sha256:7f2c8b8a67aa7dff93a086fe16ee2a17ed7713587e89c429aedde91ce3b0a9f5",
+      "document_hash": "sha256:f9e8d7a1a4fa95ed7bf5277663928f6ecd1be44b3a9fe931a7077efd4ba468d9",
       "facts": {
         "combat": {
           "active": false,
@@ -905,7 +902,6 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -983,6 +979,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/brokers",
         "simulation_state/current_location",
         "simulation_state/current_location_id",
         "simulation_state/current_location_name",
@@ -1002,6 +999,7 @@
         "simulation_state/tick",
         "simulation_state/travel_state",
         "simulation_state/visited_locations",
+        "simulation_state/world_model",
         "state/current_location",
         "state/current_location_id",
         "state/current_location_name",
@@ -1026,6 +1024,7 @@
           "player",
           "world",
           "quests",
+          "brokers",
           "knowledge",
           "direction",
           "narrative"
@@ -1042,6 +1041,7 @@
             "player",
             "world",
             "quests",
+            "brokers",
             "knowledge",
             "direction",
             "narrative"
@@ -1067,7 +1067,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f7e2ef76b307af8452c538e9619d176a547a04ec6f09c5ca8038b86a8637c43f",
+      "document_hash": "sha256:9d1a4a4707258d46e744fb8c0609d19f9409ff293fdf834130d836928eebee96",
       "facts": {
         "combat": {
           "active": false,
@@ -1098,7 +1098,6 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -1233,7 +1232,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:dfb258ba44671766fee8335db11abff39a89a72caf13784a9a6a05c6d340bc41",
+      "document_hash": "sha256:11bd6afa71409ff309184ac87760361ea2f7dbe543c6d31ea12827d8bb958a38",
       "facts": {
         "combat": {
           "active": false,
@@ -1264,7 +1263,6 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -1398,7 +1396,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:9c7c7d20804f1a00507b8d1a0821931f0f6a91b41084ac52485f14aaf6e0dd38",
+      "document_hash": "sha256:910677ffcd2651fbe8d49dccba255381c8ee5ebcf44cef131d0dc8a89beab4af",
       "facts": {
         "combat": {
           "active": false,
@@ -1429,7 +1427,6 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -1560,7 +1557,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:e3e43a6882cefba0aa230bb915085a385757743bf385e44635be0d4317b17316",
+      "document_hash": "sha256:70b56cc6314a3e5db8a9611ebfc7ee7606678dcef9ccf6e4367b220b8cbbd0f0",
       "facts": {
         "combat": {
           "active": false,
@@ -1592,7 +1589,6 @@
         ],
         "purse_copper": 124,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -1730,7 +1726,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:4b7f68ed7a7e6478cfe1cbe8e2419691c0e7d24975f9def0d65309c406c0b4fb",
+      "document_hash": "sha256:47edc22493d0710843c31e2b06584f77f017021de95c22241c4f048e454a7371",
       "facts": {
         "combat": {
           "active": false,
@@ -1760,7 +1756,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -1885,7 +1880,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:bdd54c0acd3c8bc2a37c8925a5059bcd082c167c658ac65d44921c4c009b9f7a",
+      "document_hash": "sha256:052d31dfe17b1252e069e90e7a7237f4ff751e8456ec2ffb4f8f49baa232e8ae",
       "facts": {
         "combat": {
           "active": false,
@@ -1915,7 +1910,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2045,7 +2039,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:9d5559702a43f86d7e79ef40154cc8aa438e2aeb02d94b02bdbd59189ef421be",
+      "document_hash": "sha256:7b7a3b2a31a960e5e0a50f30c0f98410651931e05368582b82f43e4f86273d2a",
       "facts": {
         "combat": {
           "active": false,
@@ -2074,7 +2068,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2152,6 +2145,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/brokers",
         "simulation_state/current_location",
         "simulation_state/current_location_id",
         "simulation_state/current_location_name",
@@ -2191,6 +2185,7 @@
           "npcs",
           "player",
           "world",
+          "brokers",
           "knowledge",
           "narrative"
         ],
@@ -2205,6 +2200,7 @@
             "npcs",
             "player",
             "world",
+            "brokers",
             "knowledge",
             "narrative"
           ],
@@ -2228,7 +2224,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:717de780320289d15dcc6146bb8be0e5b16bd1b9655aec9358ca925db4f80e91",
+      "document_hash": "sha256:794516e1b71898690aa2f9fc3887fae4ef5f7621dfaca17e6288690df9a606ed",
       "facts": {
         "combat": {
           "active": false,
@@ -2257,7 +2253,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2392,7 +2387,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:02c0668d3fa2eca3a8641840e7223ca10d130fd9b8ca4698bf31567271dc8132",
+      "document_hash": "sha256:eaeed47d5cd7f5114772b294bdab02ee44e336eb58e7f87ae213c95f8dd8e598",
       "facts": {
         "combat": {
           "active": false,
@@ -2422,7 +2417,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2569,7 +2563,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:058435d2bd0e370d4c1dea7bfe79bbce662cd973bf31eaccbeefc19a1bacd830",
+      "document_hash": "sha256:3ba9ec609f367e0a1d86442559e5be2383e763b44cf3b7d7129fcf0324396890",
       "facts": {
         "combat": {
           "active": false,
@@ -2599,7 +2593,6 @@
         ],
         "purse_copper": 164,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2717,7 +2710,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:2eeb267fe5f567524eed5a50c46aa4f6ddcaf147a46b7ae7c44c3d65b5a56382",
+      "document_hash": "sha256:ffc471195432ed30c9e8144d597c489d2b528d8211b1284af6c11d8e33c15f20",
       "facts": {
         "combat": {
           "active": false,
@@ -2747,7 +2740,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -2880,7 +2872,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:b2a5555712a246e92df23bbb726359e4ed300cd93a274f2ea64110abd0b439b4",
+      "document_hash": "sha256:148ace1b36706a0263efd4addf6c8bb588046f5e1c255936f72144928e89564b",
       "facts": {
         "combat": {
           "active": false,
@@ -2910,7 +2902,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3049,7 +3040,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:c65bfdc46dc9d730e077e86c668ceb6ec5e64ee2b25699116fdc68be51f9c97f",
+      "document_hash": "sha256:117008231cc5a48ca46b5f70662e71aae62a3703233ca2372c10e6983adff7da",
       "facts": {
         "combat": {
           "active": false,
@@ -3078,7 +3069,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3223,7 +3213,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:78eab6975426d3d2191b24252ff1da9fa444b56c2a03d125e72cd8ca3e9da255",
+      "document_hash": "sha256:ba6755ced494728afa13ec4b1859f219e5f6090b6f4b9c926c6d3bb90ee1d722",
       "facts": {
         "combat": {
           "active": false,
@@ -3252,7 +3242,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3392,7 +3381,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:54ee75b5375da39cf0b9a77a5ada0cda469c30ff0becfb4e7bd96ee0ea4be2a1",
+      "document_hash": "sha256:6b63290167161fda49bbc68901f1a8a9eef630bc790580d7cf691de0b205d762",
       "facts": {
         "combat": {
           "active": true,
@@ -3423,7 +3412,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3504,6 +3492,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/active_rumors",
+        "simulation_state/brokers",
         "simulation_state/causal_runtime_projection",
         "simulation_state/causal_world_runtime",
         "simulation_state/combat_state",
@@ -3557,6 +3546,7 @@
           "world",
           "facts",
           "economy",
+          "brokers",
           "knowledge",
           "direction",
           "narrative"
@@ -3575,8 +3565,8 @@
             "world",
             "facts",
             "economy",
-            "knowledge",
-            "direction"
+            "brokers",
+            "knowledge"
           ],
           "revision": 21
         }
@@ -3603,7 +3593,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:18e76a892d8d46d6461b6955b34649f787667fb974931b9e829cb464ff8b7bba",
+      "document_hash": "sha256:21cabd5d409f53c51208e2fa453436298350734fb5b366f84c57d5fc3ba8c564",
       "facts": {
         "combat": {
           "active": true,
@@ -3634,7 +3624,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3762,7 +3751,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:a89c9c59b1c294c0129263cb10d8c5899a776ac8729fe21a5e8c3ea48e12d9cc",
+      "document_hash": "sha256:b29914350ce839947baf23a719066fd827f8d5a08e3241b64f5def77add84dca",
       "facts": {
         "combat": {
           "active": true,
@@ -3793,7 +3782,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -3900,7 +3888,7 @@
           }
         }
       },
-      "document_hash": "sha256:9b6eb30bd3b5589d635df2474cff8fcbc6a0b2bd27b35920d4ef73aa4d164b27",
+      "document_hash": "sha256:0fbe81d6c53bbcbfe3fb87a5a76491b79b7a8bc2b98d47c894e3ad0ed79e4c4d",
       "facts": {
         "combat": {
           "active": true,
@@ -3931,7 +3919,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4071,7 +4058,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:3ea3ee9d30755c8e2730acbbbed8db013dfa0cc967b73ab08c43d0630f0ad23e",
+      "document_hash": "sha256:42086f3cf9441b2f9bc431b5eadb38407cefe5cf1917795bcc9c252b0ac7e372",
       "facts": {
         "combat": {
           "active": true,
@@ -4102,7 +4089,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4228,7 +4214,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:c8eb3e22c4b8977ea2fe004826ce2436aa3d74065fbcc322eeab6bd488be1b79",
+      "document_hash": "sha256:0ff4003c654ae8c5e88c69b7c340021cbf85fcbbaf7e456e0799b4e2113314dd",
       "facts": {
         "combat": {
           "active": false,
@@ -4259,7 +4245,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4385,7 +4370,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:3aac726a8d6a6a14de259d3f81554c4aa784be57020c55aa28c133dda1a4d8f9",
+      "document_hash": "sha256:4880c004db86ef52a44a890692a7092c3e387740b63c261c8b17001667b499ea",
       "facts": {
         "combat": {
           "active": false,
@@ -4415,7 +4400,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4533,7 +4517,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:25e802ef208b59d9b999953257d91c47c6169c191f7449996f9bd4bffb99ea61",
+      "document_hash": "sha256:5b4189868a081ef4d65aa6608c6067642aa58f3764b71a927e453832539d6cb9",
       "facts": {
         "combat": {
           "active": false,
@@ -4563,7 +4547,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4685,7 +4668,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:f3c16e1beaa01acea8df64a0dfcc2000622817101fa4a218006a96d9fca9d532",
+      "document_hash": "sha256:40c05851281118f5bef2f3b133fe50babf319f5f7f1dad1cd010133bc8883add",
       "facts": {
         "combat": {
           "active": false,
@@ -4718,7 +4701,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -4885,7 +4867,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:b44ac94d414a226880321f0c5db4b37f376be87534f6b6c802c9c20b566b7178",
+      "document_hash": "sha256:0f4f86e0eb729fb0e2fce36ab44f45e7cc47f678d851812ee1037c7ed2bcb8dc",
       "facts": {
         "combat": {
           "active": false,
@@ -4915,7 +4897,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {
@@ -5073,7 +5054,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9e35607417fca1db4a22db0baac5e1df8cb26e88b594de9234bd5d0d094f975b",
+      "document_hash": "sha256:6f524b6b9a296a87b0fc36912664b430b02df33d90c8eba1a4ab3a874bb41242",
       "facts": {
         "combat": {
           "active": false,
@@ -5103,7 +5084,6 @@
         ],
         "purse_copper": 154,
         "quests": {
-          "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
         },
         "skills": {

@@ -30,16 +30,22 @@ PENDING: dict[str, dict[str, str]] = {
     # met at their levels, so the reasonable player wins 0.27 of its fights after 100 turns and 0.41 after 500 (each
     # lane alone stayed inside: gear's against the older creatures, enemies' with the older dagger). A balance
     # question for the owner: the kit's weapon, the pass's levels, or the band.
+    # With the guild (2026-12-11) the purse its requests bring buys the next piece: later gear left the list. The first
+    # hundred turns go to the hall and its first request, two fights, both won: above the band now, not below.
     "aurelia": {"after 500 turns, purse": "the pass alone holds creatures: the drafts wait on the owner",
-                "after 100 turns, win_rate": "the merged kit dagger against the pass's levelled creatures",
+                "after 100 turns, win_rate": "two fights in the first hundred turns: the pass's few creatures",
                 "after 500 turns, win_rate": "the merged kit dagger against the pass's levelled creatures",
-                # fewer wins, less loot: the purse never reaches the next piece (EV-5's later-gear band)
-                "later gear": "the merged kit dagger against the pass's levelled creatures",
                 # weather-and-seasons.md (2026-12-11): a new game plays at Weather Normal. Muddy roads take longer
                 # and need more rations (133 bought against 51 at Off), so the player starts half the fights (17
                 # against 34) and is level 4 after 500 turns (5 at Off). A balance question for the owner: the
                 # weather's road and needs figures, or the band.
-                "after 500 turns, level": "weather at Normal: longer roads, more provisions, fewer fights"},
+                "after 500 turns, level": "weather at Normal: longer roads, more provisions, fewer fights",
+                # guilds-and-fixers.md (2026-12-11): Starfall March's pressure hunt is the Wayfarers' Guild's request
+                # now, taken at its hall and reported to its registrar rather than brought by Captain Rhea, and the
+                # guild's own wolf requests want the same Echo Wolves, met rarely and only at the pass: 2 quests after
+                # 500 turns (4 before). A balance question for the owner: the guild's jobs, the pass's creatures (the
+                # drafts), or the band.
+                "after 500 turns, quests_completed": "the guild's hunts and the pass's few wolves"},
     # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
     # level 3 meets fewer elders.
 }

@@ -214,3 +214,26 @@ def test_the_area_fill_leaves_a_town_peopled_on_arrival_to_the_town(monkeypatch)
     kept, dropped = checked(document, region, rows, townsfolk_at=frozenset({TOWN, GUILD}))
     assert kept == [] and dropped == ["person: the town there is peopled on arrival"]
     assert checked(document, region, rows)[0] == rows
+
+
+def test_a_made_person_may_carry_a_hire_a_broker_can_list() -> None:
+    from app.apps.rpg.rules.brokers.opportunities import hireable_goals
+
+    inputs = {**_inputs(), "creatures": [{"id": "creature:echo-wolf", "name": "Echo Wolf"}]}
+    answer = _answer()
+    answer["people"][0]["hire"] = {"summary": "Wolves take her hens; she wants them gone.", "pay": 12,
+                                   "creature": "creature:echo-wolf", "count": 2}
+    answer["people"][1]["hire"] = {"summary": "A dragon.", "pay": 12, "creature": "creature:dragon"}  # not the world's
+    answer["people"][2]["hire"] = {"summary": "Too dear.", "pay": 9000, "creature": "creature:echo-wolf"}
+    package, dropped, failure = pop.checked_package(answer, inputs, WORLD)
+    assert failure == "" and dropped == []  # a hire that fails is dropped alone; its person stays
+    hired = {person["name"]: person.get("hire") for person in package["people"]}
+    assert hired["Ada Brook"] == {"summary": "Wolves take her hens; she wants them gone.", "pay": 12,
+                                  "done_when": {"kind": "defeat", "subject": "creature:echo-wolf", "count": 2}}
+    assert hired["Cole Brook"] is None and hired["Dara Vell"] is None
+    without = pop.checked_package(_answer(), inputs, WORLD)[0]
+    assert without["digest"] != package["digest"]  # the hire is part of the package the world keeps
+    after = _folded(_document(), package)
+    [(npc_id, goal)] = [(npc, goal) for npc, goal in hireable_goals(after["simulation_state"])
+                        if npc == pop.person_id(TOWN, "Ada Brook")]
+    assert goal["goal_id"] == f"goal:{npc_id}:hire" and goal["hire"]["pay"] == 12

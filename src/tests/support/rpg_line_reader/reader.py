@@ -85,6 +85,25 @@ def _family(reading: IntentCandidate, planned: PlannedAction) -> str:
     return _FAMILY.get(planned.mechanic, "")
 
 
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"(?i)^\s*i\s+|[.!]+\s*$", "", text)).strip().casefold()
+
+
+def broker_choice(document: Mapping[str, Any], text: str) -> str:
+    """A line asking a broker for one of its choices (guilds-and-fixers.md, 6 and 8): the choice's own words, as its card
+    sends them, or "accept the quest <title>" for a job still on a board, which the intent call reads as taking it."""
+    from app.apps.rpg.rules.brokers.dealings import choices, parsed
+
+    line = _plain(text)
+    accept = re.match(r"^accept (the )?(quest|job) ", line)
+    accepted = line[accept.end():] if accept else ""
+    for target_id, name in choices(_d(sections.simulation_state_of(document))):
+        label = _plain(name)
+        if line == label or (accepted and parsed(target_id)[0] == "take" and label.endswith(f": {accepted}")):
+            return target_id
+    return ""
+
+
 def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     """The intent call's answer to ``text`` in the campaign ``document``: the grammar's planned reading, with its slots;
     its question; or no reading, where the game would have asked the model."""
@@ -97,6 +116,10 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     if provision:
         return {"readings": [{"family": "provision", "target_id": "", "second_target_id": "", "confidence": 0.95,
                               "slots": {"provision": provision}}]}
+    broker = broker_choice(document, text)
+    if broker:
+        return {"readings": [{"family": "broker", "target_id": broker, "second_target_id": "", "confidence": 0.95,
+                              "slots": {}}]}
     reading, planned, question = grammar_plan(document, text)
     if question:
         about = {"give_without_item": "give", "attack_without_target": "attack",

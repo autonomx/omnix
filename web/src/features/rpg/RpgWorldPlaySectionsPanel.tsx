@@ -45,12 +45,25 @@ function sourceLabel(source: string | undefined): string {
   return source === 'authored' ? 'Written' : 'From lore';
 }
 
+/** A broker filled from the lore keeps the memberships World Forge drafted with it: its keeper answers for its group
+ * (guilds-and-fixers.md, 16), which the checker asks of the world's group members. */
+function withDraftedMembers(current: RpgPlaySectionsDraft, drafted: RpgPlaySectionsDraft): RpgPlaySectionsDraft {
+  const held = [...(current.group_members ?? [])];
+  for (const row of drafted.group_members ?? []) {
+    const found = held.findIndex((candidate) => candidate.group_id === row.group_id);
+    if (found < 0) held.push(row);
+    else held[found] = { ...held[found], members: [...new Set([...held[found].members ?? [], ...row.members ?? []])] };
+  }
+  return { ...current, group_members: held };
+}
+
 function filledFromLore(current: RpgPlaySectionsDraft, drafted: RpgPlaySectionsDraft): [RpgPlaySectionsDraft, number] {
   let next = current;
   let filled = 0;
   for (const section of PLAY_SECTIONS) {
     if (!section.read(next).length && section.read(drafted).length) {
       next = section.write(next, section.read(drafted));
+      if (section.id === 'brokers') next = withDraftedMembers(next, drafted);
       filled += 1;
     }
   }

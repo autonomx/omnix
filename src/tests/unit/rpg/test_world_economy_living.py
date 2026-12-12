@@ -212,8 +212,9 @@ def test_a_shortage_raises_a_quest_with_its_limits_and_bringing_the_goods_pays_f
     doc = _short_of_grain(_at(CITY))
     assert story.shortage_offers(_short_of_grain(_at(CITY), days=1)["simulation_state"]) == ([], [])  # not yet
     changes, lines = story.shortage_offers(doc["simulation_state"])
-    assert [change.type for change in changes] == ["quest_offered"] and "Bryn" in lines[0]
-    quest = changes[0].quest
+    # the shortage is also an open opportunity a broker's board may list (guilds-and-fixers.md, 5)
+    assert [change.type for change in changes] == ["opportunity_registered", "quest_offered"] and "Bryn" in lines[0]
+    quest = changes[1].quest
     asked = quest[story.SOURCE]
     assert quest["giver_id"] == "npc:baker" and asked["group"] == "food" and 0 < asked["units"] <= F.SHORT_QUEST_MOST
     doc, _ = reduce(doc, changes)

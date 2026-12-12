@@ -5,7 +5,8 @@ planned and resolved as the turn route does, its changes reduced, the world tick
 pressures; no persistence, no narration, no model call). The policy rests when hurt, eats or buys food when hungry,
 buys a better weapon or armour when it has coin to spare and wears it, has its gear improved where it carries the
 materials (EV-5), takes every quest offered and does it (walks to its places, or its stage's first way: the creature,
-the person, the place), fights what the world holds, breaks away when losing (from a finale, which has no breaking
+the person, the place, the broker to report to), registers with a broker of paid work and takes a job from its board
+when it holds none (guilds-and-fixers.md), fights what the world holds, breaks away when losing (from a finale, which has no breaking
 away, it drinks a potion instead, if it has one), and otherwise wanders. ``simulate`` returns the
 measures the bands are judged on after each checkpoint.
 """
@@ -137,7 +138,7 @@ def _food_offer(session: Mapping[str, Any], place_id: str) -> tuple[str, str]:
     """Food to buy at ``place_id`` and its seller: where the hero stands, the most calories for the coin among all
     who sell here (a provisions stall's rations among them, needs.md); elsewhere, a meal from someone there."""
     if place_id == _here(session):
-        from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
+        from app.apps.rpg.rules.economy.trade import offers_of, price_of, sellers_here
 
         simulation = _d(session.get("simulation_state"))
         best: tuple[float, str, str] | None = None
@@ -147,8 +148,8 @@ def _food_offer(session: Mapping[str, Any], place_id: str) -> tuple[str, str]:
                 added = [_d(row) for row in _l(_d(offer.get("effects")).get("items_added"))]
                 food = kind in {"meal", "food", "drink_meal"} or (
                     kind == "staples" and bool(added) and bool(added[0].get("kcal")))  # a ration, a snack
-                price = _copper(_d(offer.get("price")))
-                if not food or price <= 0:
+                price = price_of(simulation, provider, offer)[0] if food else 0  # the market's price today
+                if not food or price <= 0 or price > _purse(session):  # what the purse can't pay is not asked for
                     continue
                 kcal = int(offer.get("kcal") or (added[0].get("kcal") if added else 0) or 800)
                 if best is None or kcal / price > best[0]:
@@ -283,6 +284,52 @@ def _copper(price: Mapping[str, Any]) -> int:
     return int(price.get("gold") or 0) * 100 + int(price.get("silver") or 0) * 10 + int(price.get("copper") or 0)
 
 
+# The jobs the reasonable player takes from a board: those whose steps it knows how to do (a creature, a person, a
+# place, the report); a haul, a shortage or a wanted person asks for more than it does.
+_BROKER_SOURCES = frozenset({"pressure", "master", "person", "authored"})
+
+
+def _broker_posts(simulation: Mapping[str, Any], broker_id: str = "") -> set[str]:
+    from app.apps.rpg.rules.brokers import world as brokers_world
+
+    return {_s(place) for row in brokers_world.brokers(simulation) if brokers_world.kept(row)
+            and (not broker_id or row.get("id") == broker_id) for place in _l(row.get("location_ids"))}
+
+
+def _broker_step(session: Mapping[str, Any], quests: list[dict[str, Any]]) -> tuple[str, set[str]]:
+    """At a broker's post: a report owed, registering, or a job taken when none is held; else the posts with work.
+    Each request is asked only when the broker's own rule would grant it (``deal``), so none is refused over and over."""
+    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.rules.brokers.dealings import choices, deal, parsed
+
+    simulation = _d(session.get("simulation_state"))
+    granted = [(target, label) for target, label in choices(simulation) if not deal(session, target).refused]
+    for target, label in granted:
+        if parsed(target)[0] == "report":
+            return f"I {label[0].lower()}{label[1:]}.", set()
+    if any(parsed(target)[0] == "report" for target, _ in choices(simulation)):
+        return "I wait for an hour.", set()  # the keeper is out: back within their hours
+    if any(quest.get("status") == "active" and _d(quest.get("broker")) for quest in quests):
+        return "", set()  # one job from a broker at a time, beside whatever else it is doing
+    for target, label in granted:
+        if parsed(target)[0] == "join":
+            return f"I {label[0].lower()}{label[1:]}.", set()
+    for target, label in granted:
+        job_id = parsed(target)[1]
+        broker_id = job_id.partition("|")[0]
+        job = _d(brokers_state.listings(simulation, broker_id).get(job_id))
+        if parsed(target)[0] == "take" and _s(job.get("source")) in _BROKER_SOURCES:
+            return f"I {label[0].lower()}{label[1:]}.", set()
+    from app.apps.rpg.rules.brokers import world as brokers_world
+
+    posts = set()
+    for row in brokers_world.brokers(simulation):
+        if any(not job.get("taken") and _s(job.get("source")) in _BROKER_SOURCES
+               for job in brokers_state.listings(simulation, _s(row.get("id"))).values()):
+            posts |= _broker_posts(simulation, _s(row.get("id")))
+    return "", posts - {_here(session)}
+
+
 def _command(session: Mapping[str, Any], turn: int) -> str:
     """The reasonable player's next command."""
     simulation = _d(session.get("simulation_state"))
@@ -366,7 +413,10 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     offered = next((quest for quest in quests if quest.get("status") == "available"), None)
     if offered:
         return f"I accept the quest {_s(offered.get('title'))}."
-    goals = {_s(place) for quest in quests if quest.get("status") == "active" and not _l(quest.get("steps"))
+    broker, posts = _broker_step(session, quests)
+    if broker:
+        return broker
+    goals = posts | {_s(place) for quest in quests if quest.get("status") == "active" and not _l(quest.get("steps"))
              for place in _l(quest.get("locations")) if _s(place) not in _l(quest.get("visited_locations"))}
     for quest in quests:  # a quest of steps: its stage's first way (quests.md)
         steps, stage = _l(quest.get("steps")), int(_d(quest.get("progress")).get("stage") or 0)
@@ -398,6 +448,8 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
             goals.add(at)
         elif condition.get("reach"):
             goals.add(_s(condition["reach"]))
+        elif condition.get("report"):  # back to the broker to report (guilds-and-fixers.md, 8)
+            goals.update(_broker_posts(simulation, _s(condition["report"])))
         elif condition.get("companion"):  # someone met along the way, asked to come
             from app.apps.rpg.rules.routines import clock, companions, present_at
 

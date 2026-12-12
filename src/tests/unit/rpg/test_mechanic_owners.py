@@ -56,6 +56,8 @@ MECHANIC_OWNERS = {
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
     "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
     "law": "app.apps.rpg.rules.crime.dealings",  # paying, turning oneself in, the cells (crime-and-law.md, 9, 10)
+    # a broker of paid work: joining, leaving, taking, reporting, collecting (guilds-and-fixers.md, 9)
+    "broker": "app.apps.rpg.rules.brokers.dealings",
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -63,7 +65,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.party.upkeep",  # the party's day: hirelings' wages (party.md, 4)
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
-               "app.apps.rpg.rules.crime.tick")  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.crime.tick",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.brokers.board")  # boards refilled each day crossed (guilds-and-fixers.md, 7)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -81,7 +84,10 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.economy.credit",  # loans' notices and seizures (world-economy.md, 18)
                       "app.apps.rpg.rules.economy.property",  # rent and upkeep (world-economy.md, 19)
                       "app.apps.rpg.rules.economy.crime",  # the watch collects what is owed (world-economy.md, 15)
-                      "app.apps.rpg.rules.crime.consequences")  # memories and regard of crimes (crime-and-law.md, 7)
+                      "app.apps.rpg.rules.crime.consequences",  # memories and regard of crimes (crime-and-law.md, 7)
+                      # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
+                      # its answers to the quests ended (guilds-and-fixers.md, 9)
+                      "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes")
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -109,6 +115,8 @@ FOLD_IN_OWNERS = {
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
     "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",  # party.md, State
+    "broker_story": "app.apps.rpg.rules.brokers.stories:fold_broker_story",  # guilds-and-fixers.md, 7
+    "job_words": "app.apps.rpg.rules.brokers.words:fold_job_words",
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -413,6 +421,75 @@ def _examples(doc: dict) -> list:
         *_arc_examples(doc),
         *_people_examples(doc, npc),
         *_law_examples(doc, npc, bread, market),
+        *_broker_examples(doc, npc),
+    ]
+
+
+def _broker_examples(doc: dict, npc: str) -> list:
+    """Brokers of paid work (guilds-and-fixers.md, 15): membership and the ladder, the registry and boards, taken
+    jobs and their ends, stories and words, workers, a default broker's keeper."""
+    broker, opportunity = "broker:test", "authored:broker:test:rats:1"
+    job = f"{broker}|{opportunity}"
+    row = {"id": opportunity, "source": "authored", "subject": "authored:broker:test:rats", "number": 1, "level": 1,
+           "settlement": "", "day": 1, "lapses": 8, "facts": {"template": "rats", "grade": "F"}}
+    joined, _ = reduce(doc, [c.BrokerMembershipChanged(broker_id=broker, member=True, why="joined", grade="F", day=1)])
+    registered, _ = reduce(doc, [c.OpportunityRegistered(opportunity=row)])
+    posted, _ = reduce(doc, [c.BoardPosted(broker_id=broker, day=1, previews=[], opportunities=[row], jobs=[
+        {"job_id": job, "opportunity_id": opportunity, "grade": "F", "source": "authored", "posted": 1, "lapses": 8,
+         "words_due": 1}])])
+    claimed, _ = reduce(posted, [c.OpportunityClaimed(opportunity_id=opportunity, route="broker", broker_id=broker,
+                                                      quest_id=f"broker:{opportunity}")])
+    taken, _ = reduce(claimed, [c.JobTaken(broker_id=broker, job_id=job, opportunity_id=opportunity,
+                                           quest_id=f"broker:{opportunity}", grade="F", source="authored", minute=60)])
+    pressure = {**row, "id": "pressure:p:1", "source": "pressure", "subject": "pressure:p",
+                "facts": {"pressure_id": "p", "ease": 4}}
+    hunted, _ = reduce(doc, [c.BoardPosted(broker_id=broker, day=1, previews=[], opportunities=[pressure], jobs=[
+        {"job_id": f"{broker}|pressure:p:1", "opportunity_id": "pressure:p:1", "grade": "F", "source": "pressure",
+         "posted": 1, "lapses": 8}])])
+    others = c.JobTakenByOthers(broker_id=broker, job_id=f"{broker}|pressure:p:1", opportunity_id="pressure:p:1",
+                                pressure_id="p", push=2, day=2)
+    pushed, _ = reduce(hunted, [others])
+    pending = c.BriefPending(broker_id=broker, brief_id=f"brief:{broker}:2", subject="pressure:p", grade="C", day=2)
+    briefed, _ = reduce(doc, [pending])
+    world = doc["simulation_state"]["world_model"]
+    kept = {**doc, "simulation_state": {**doc["simulation_state"], "world_model": {
+        **world, "brokers": [{"id": broker, "name": "the guild", "group_id": "group:x", "keeper_ids": []}]}}}
+    return [
+        (c.BrokerMembershipChanged(broker_id=broker, member=True, why="joined", grade="F", day=1), doc),
+        (c.RenownChanged(broker_id=broker, delta=3, source="completed", ceiling=140, day=1), joined),
+        (c.PromotionOffered(broker_id=broker, grade="E", test=True), joined),
+        (c.PromotionWithdrawn(broker_id=broker), joined),
+        (c.GradeChanged(broker_id=broker, grade="E", why="promoted"), joined),
+        (c.BrokerTestRecorded(broker_id=broker, grade="E", passed=True, day=1), joined),
+        (c.BrokerFaded(broker_id=broker, renown=9, day=30), joined),
+        (c.OpportunityRegistered(opportunity=row), doc),
+        (c.OpportunityClaimed(opportunity_id=opportunity, route="trader", quest_id="quest:x"), registered),
+        (c.OpportunitiesCompacted(ids=[opportunity], day=7), registered),
+        (c.BoardPosted(broker_id=broker, day=1, jobs=[], previews=[opportunity], opportunities=[row]), doc),
+        (c.BoardLapsed(broker_id=broker, job_ids=[job], day=8, gone=[opportunity]), posted),
+        (c.JobTaken(broker_id=broker, job_id=job, opportunity_id=opportunity, quest_id=f"broker:{opportunity}",
+                    grade="F", source="authored", minute=60), claimed),
+        (others, hunted),
+        (c.PushApplied(opportunity_id="pressure:p:1"), pushed),
+        (c.BrokerReportRequested(broker_id=broker, job_id=job), taken),
+        (c.JobEnded(broker_id=broker, job_id=job, outcome="completed", ended_at_minute=120), taken),
+        (c.JobCompleted(broker_id=broker, job_id=job, paid=100, owed=20, cut=10), taken),
+        (c.JobWithdrawn(broker_id=broker, job_id=job, why="fell"), taken),
+        (c.JobLoud(broker_id=broker, job_id=job, incident_id="inc:1"), taken),
+        (c.OwedCollected(broker_id=broker, job_id=job, amount=20), taken),
+        (c.OpportunityEnded(opportunity_id=opportunity, state="done", minute=120), claimed),
+        (c.JobWordsWritten(broker_id=broker, job_id=job, title="Rats in the cellar", notice="Clear them."), posted),
+        (c.WordsRefused(broker_id=broker, job_id=job, reason="a name not in the job", day=2), posted),
+        (c.WordsDue(broker_id=broker, job_ids=[job], day=3), posted),
+        (c.StoryPrepared(opportunity_id=f"story:{broker}:1", broker_id=broker, brief_id=f"brief:{broker}:2",
+                         grade="C", level=7, draft={"package": {}}, day=2), briefed),
+        (pending, doc),
+        (c.BriefLapsed(broker_id=broker, brief_id=f"brief:{broker}:2"), briefed),
+        (c.BriefRefused(broker_id=broker, brief_id=f"brief:{broker}:2", reason="story: too thin"), briefed),
+        (c.WorkersNamed(broker_id=broker, workers={npc: {"renown": 10, "floor_from": 18, "floor_until": 21}}), doc),
+        (c.SubjectClosed(subject="goal:npc:x:g", day=3), doc),
+        (c.GroupMemberAdded(group_id="group:x", npc_id=npc, group={"name": "The guild"}), doc),
+        (c.BrokerKeeperSet(broker_id=broker, npc_id=npc, group_id="group:x"), kept),
     ]
 
 

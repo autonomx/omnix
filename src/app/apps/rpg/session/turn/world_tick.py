@@ -139,6 +139,12 @@ def world_tick(
         market_days, told = economy_day(_d(_sections.simulation_state_of(document)), before=before, after=after)
         changes.extend(market_days)
         seen = [*seen, *told]
+        # and the brokers' boards, each day crossed, on the economy as the turn began (guilds-and-fixers.md, 7)
+        from app.apps.rpg.rules.brokers.board import brokers_day
+
+        boards, told = brokers_day(_d(_sections.simulation_state_of(document)), before=before, after=after)
+        changes.extend(boards)
+        seen = [*seen, *told]
         if market_days:
             first = int(getattr(market_days[0], "from_day", 0))
             kept, told = carrying.daily(_d(_sections.simulation_state_of(document)), from_day=first,
