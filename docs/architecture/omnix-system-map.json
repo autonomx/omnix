@@ -614,7 +614,7 @@
       "id": "rpg",
       "label": "RPG engine",
       "layer": "apps",
-      "summary": "Deterministic RPG. Every state change is a turn through session/turn/run.py: rules are pure and return StateChange; only the reducer mutates; only the turn commit saves. Narrator phrases the committed outcome.",
+      "summary": "Deterministic RPG. Every state change is a turn through session/turn/run.py: rules are pure and return StateChange; only the reducer mutates; only the turn commit saves. Narrator phrases the committed outcome. Opened up, context by context, in its own map: python scripts/system_map.py --map rpg (docs/architecture/rpg-system-map.html).",
       "paths": [
         "src/app/apps/rpg/"
       ],

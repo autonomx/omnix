@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Omnix system map</title>
+<title>__MAP_TITLE__</title>
 <style>
 :root{
   --bg:#f5f7fb;--panel:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--edge:#94a3b8;
@@ -47,7 +47,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
 .edge.k-mounts{stroke-dasharray:1 4}
 .edge.k-sse{stroke-dasharray:7 3}
 .edge.k-websocket{stroke-width:2}
-.edge.k-spawns,.edge.k-loads,.edge.k-hosts{stroke-dasharray:3 2}
+.edge.k-spawns,.edge.k-loads,.edge.k-hosts,.edge.k-enqueues,.edge.k-runs{stroke-dasharray:3 2}
 .edge-hit{fill:none;stroke:transparent;stroke-width:11;cursor:help}
 .dimmed .edge{opacity:.06}
 .edge.hover{opacity:.95;stroke:var(--accent)}
@@ -142,7 +142,7 @@ kbd{font-family:var(--mono);font-size:10.5px;padding:0 4px;border:1px solid var(
 <body>
 <div class="app">
   <header>
-    <div class="brand">Omnix system map<small id="meta"></small></div>
+    <div class="brand">__MAP_TITLE__<small id="meta"></small></div>
     <input id="search" type="search" placeholder="Search nodes, files, paths…  ( / )" aria-label="Search nodes">
     <div class="kinds" id="kinds" aria-label="Edge kinds"></div>
     <div class="tools">
@@ -153,7 +153,7 @@ kbd{font-family:var(--mono);font-size:10.5px;padding:0 4px;border:1px solid var(
   </header>
   <main>
     <section class="stage" id="stage">
-      <svg id="map" role="img" aria-label="Omnix architecture diagram"></svg>
+      <svg id="map" role="img" aria-label="__MAP_TITLE__ diagram"></svg>
       <div class="legend" id="legend"></div>
       <div class="zoom">
         <button class="btn" id="zin" title="Zoom in">+</button>
@@ -290,7 +290,7 @@ const m = DATA.meta;
 $('#meta').textContent = `${m.counts.nodes} nodes · ${m.counts.edges} edges · ${m.counts.flows} flows`;
 const S = { sel: null, flow: null, step: -1, q: '', hidden: new Set(['mounts']), timer: null };
 const kindCount = {}; edges.forEach((e) => { kindCount[e.kind] = (kindCount[e.kind] || 0) + 1; });
-const dashFor = { depends_on: '5 3', uses: '2 3', mounts: '1 4', sse: '7 3', spawns: '3 2', loads: '3 2', hosts: '3 2' };
+const dashFor = { depends_on: '5 3', uses: '2 3', mounts: '1 4', sse: '7 3', spawns: '3 2', loads: '3 2', hosts: '3 2', enqueues: '3 2', runs: '3 2' };
 $('#kinds').innerHTML = Object.keys(kinds).filter((k) => kindCount[k]).map((k) =>
   `<button class="kchip${S.hidden.has(k) ? ' off' : ''}" data-kind="${k}" title="${esc(kinds[k])}"><svg viewBox="0 0 20 6"><line x1="0" y1="3" x2="20" y2="3" stroke="currentColor" stroke-width="${k === 'websocket' ? 2.4 : 1.5}" stroke-dasharray="${dashFor[k] || ''}"/></svg>${k}<b>${kindCount[k]}</b></button>`).join('');
 $('#kinds').addEventListener('click', (ev) => {
@@ -548,7 +548,7 @@ setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' :
 $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#dl').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'omnix-system-map.json' });
+  const a = Object.assign(document.createElement('a'), { href: url, download: '__MAP_SLUG__.json' });
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 document.addEventListener('keydown', (ev) => {

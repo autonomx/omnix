@@ -1,4 +1,5 @@
-"""Build, check and query the Omnix system map (docs/architecture/omnix-system-map.{json,html}).
+"""Build, check and query the Omnix system map (docs/architecture/omnix-system-map.{json,html}) and the RPG's own
+map (docs/architecture/rpg-system-map.{json,html}).
 
 Agents: ask this script instead of reading the JSON (about 100 KB). Each answer is a few hundred tokens.
 
@@ -9,11 +10,15 @@ Agents: ask this script instead of reading the JSON (about 100 KB). Each answer 
   python scripts/system_map.py nodes                every node, by layer
   python scripts/system_map.py search portrait      nodes and flows that mention a word
 
-  python scripts/system_map.py build                rewrite the JSON and HTML after changing system_map_data.py
-  python scripts/system_map.py check                exit 1 when the committed map is stale or cites a missing path
+  python scripts/system_map.py build                rewrite both maps' JSON and HTML after changing their data
+  python scripts/system_map.py check                exit 1 when a committed map is stale or cites a missing path
 
-The content is written by hand in system_map_data.py. Feature mount and dependency edges are read from the
-feature catalog and each feature.py, so they always match the code.
+  python scripts/system_map.py --map rpg owner src/app/apps/rpg/session/turn/run.py   the RPG map: same queries,
+  python scripts/system_map.py --map rpg flow player_turn                             one level down
+
+The content is written by hand in system_map_data.py (Omnix) and rpg_system_map_data.py (RPG). The Omnix map's
+feature mount and dependency edges are read from the feature catalog and each feature.py, so they always match
+the code. The RPG map must name an owner for every Python file under src/app/apps/rpg (its COVERAGE).
 """
 from __future__ import annotations
 
@@ -23,17 +28,38 @@ import copy
 import difflib
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import rpg_system_map_data as rpg_data  # noqa: E402
 import system_map_data as data  # noqa: E402
 
 JSON_PATH = ROOT / "docs/architecture/omnix-system-map.json"
 HTML_PATH = ROOT / "docs/architecture/omnix-system-map.html"
 TEMPLATE_PATH = ROOT / "scripts/system_map_template.html"
 CATALOG_PATH = ROOT / "src/app/runtime/feature_catalog.py"
+
+
+@dataclass(frozen=True)
+class MapSpec:
+    """One map: the module that says what it holds, where it is written, and how its build checks it."""
+
+    key: str
+    data: ModuleType
+    json_path: Path
+    html_path: Path
+    feature_catalog: bool  # derive mount and dependency edges from the feature catalog
+
+
+MAPS = {
+    "omnix": MapSpec("omnix", data, JSON_PATH, HTML_PATH, feature_catalog=True),
+    "rpg": MapSpec("rpg", rpg_data, ROOT / "docs/architecture/rpg-system-map.json",
+                   ROOT / "docs/architecture/rpg-system-map.html", feature_catalog=False),
+}
 
 # A flow hop prefers runtime traffic over a declaration when both connect the same two nodes.
 _HOP_RANK = {"http": 0, "websocket": 0, "sse": 0, "sql": 0, "calls": 1, "spawns": 1, "loads": 1, "hosts": 1,
@@ -69,23 +95,108 @@ def catalog_features(root: Path = ROOT) -> dict[str, dict]:
 
 # ---------------------------------------------------------------- build
 
-def build(root: Path = ROOT) -> tuple[dict, list[str]]:
+def _cited_exists(root: Path, cited: str) -> bool:
+    """A cited path exists; one ending in ``*`` (a file-name prefix) matches at least one file."""
+    if "*" in cited:
+        return cited.endswith("*") and "*" not in cited[:-1] and any(root.glob(cited))
+    return (root / cited).exists()
+
+
+def _cites(cited: str, target: str) -> bool:
+    """A cited path covers ``target``: the file itself, a folder holding it, or a ``prefix*`` it starts with."""
+    if cited.endswith("*"):
+        return target.startswith(cited[:-1])
+    return target == cited.rstrip("/") or (cited.endswith("/") and target.startswith(cited))
+
+
+def _uncovered(root: Path, nodes: list[dict], folders: tuple[str, ...]) -> list[str]:
+    """Python files under ``folders`` that no node's paths or key files cover."""
+    cited = [p for n in nodes for p in n["paths"] + n.get("key_files", [])]
+    missing = []
+    for folder in folders:
+        for file in sorted((root / folder).rglob("*.py")):
+            rel = file.relative_to(root).as_posix()
+            if any(part.startswith((".", "__pycache__")) for part in rel.split("/")):
+                continue
+            if not any(_cites(p, rel) for p in cited):
+                missing.append(rel)
+    return missing
+
+
+def build(root: Path = ROOT, spec: MapSpec | None = None) -> tuple[dict, list[str]]:
     """The map, and every problem found (an empty list means the map is sound)."""
+    spec = spec or MAPS["omnix"]
+    source = spec.data
     problems: list[str] = []
-    nodes = copy.deepcopy(data.NODES)
-    flows = copy.deepcopy(data.FLOWS)
+    nodes = copy.deepcopy(source.NODES)
+    flows = copy.deepcopy(source.FLOWS)
     ids = [n["id"] for n in nodes]
     if len(set(ids)) != len(ids):
         problems.append("duplicate node ids")
-    layer_ids = {layer["id"] for layer in data.LAYERS}
+    layer_ids = {layer["id"] for layer in source.LAYERS}
     for n in nodes:
         if n["layer"] not in layer_ids:
             problems.append(f"{n['id']}: unknown layer {n['layer']}")
         for p in n["paths"] + n.get("key_files", []) + n.get("tests", []) + n.get("docs", []):
-            if not (root / p).exists():
+            if not _cited_exists(root, p):
                 problems.append(f"{n['id']}: missing path {p}")
+    for rel in _uncovered(root, nodes, tuple(getattr(source, "COVERAGE", ()))):
+        problems.append(f"{rel} has no node (cite it, its folder or a prefix* in a node's paths)")
 
-    rows = list(data.EDGE_ROWS)
+    rows = list(source.EDGE_ROWS)
+    if spec.feature_catalog:
+        rows += _feature_rows(root, nodes, problems)
+
+    node_ids = set(ids)
+    edges, seen = [], set()
+    for frm, to, kind, label in rows:
+        if frm not in node_ids or to not in node_ids:
+            problems.append(f"edge {frm}->{to}: unknown node")
+        if kind not in source.EDGE_KINDS:
+            problems.append(f"edge {frm}->{to}: unknown kind {kind}")
+        eid = f"{frm}->{to}:{kind}"
+        if eid in seen:
+            problems.append(f"duplicate edge {eid}")
+        seen.add(eid)
+        edges.append({"id": eid, "from": frm, "to": to, "kind": kind, "label": label})
+
+    for flow in flows:
+        prev = None
+        for i, step in enumerate(flow["steps"], 1):
+            step["n"] = i
+            if step["node"] not in node_ids:
+                problems.append(f"{flow['id']} step {i}: unknown node {step['node']}")
+            for p in step.get("files", []):
+                if not _cited_exists(root, p):
+                    problems.append(f"{flow['id']} step {i}: missing file {p}")
+            src = step.pop("from", None) or prev
+            via = step.pop("via", None)  # names the edge kind when two edges join the same nodes
+            if src:
+                candidates = [e for e in edges if {e["from"], e["to"]} == {src, step["node"]}
+                              and (via is None or e["kind"] == via)]
+                if candidates:
+                    best = min(candidates, key=lambda e: (_HOP_RANK.get(e["kind"], 1), e["from"] != src))
+                    step["from"], step["edge"] = src, best["id"]
+                elif src != step["node"] or via:
+                    kind = f"{via} " if via else ""
+                    problems.append(f"{flow['id']} step {i}: no {kind}edge between {src} and {step['node']}")
+            prev = step["node"]
+
+    path_index: dict[str, str] = {}
+    for n in nodes:
+        for p in n["paths"]:
+            path_index.setdefault(p, n["id"])
+    meta = dict(source.META)
+    meta_tail = {k: meta.pop(k) for k in ("global_invariants", "validation", "key_docs")}
+    meta.update(layers=source.LAYERS, edge_kinds=source.EDGE_KINDS, **meta_tail,
+                counts={"nodes": len(nodes), "edges": len(edges), "flows": len(flows)})
+    return {"meta": meta, "nodes": nodes, "edges": edges, "flows": flows,
+            "path_index": dict(sorted(path_index.items()))}, problems
+
+
+def _feature_rows(root: Path, nodes: list[dict], problems: list[str]) -> list[tuple[str, str, str, str]]:
+    """Mount and dependency edges, as the feature catalog and each feature.py declare them."""
+    rows = []
     by_feature = {n["feature_id"]: n["id"] for n in nodes if n.get("feature_id")}
     features = catalog_features(root)
     for feature_id in sorted(set(by_feature) - set(features)):
@@ -102,75 +213,37 @@ def build(root: Path = ROOT) -> tuple[dict, list[str]]:
                     rows.append((by_feature[feature_id], by_feature[other], kind, f"{kind} in {feature['file']}"))
                 else:
                     problems.append(f"{feature['file']}: {kind} {other} has no node")
-
-    node_ids = set(ids)
-    edges, seen = [], set()
-    for frm, to, kind, label in rows:
-        if frm not in node_ids or to not in node_ids:
-            problems.append(f"edge {frm}->{to}: unknown node")
-        if kind not in data.EDGE_KINDS:
-            problems.append(f"edge {frm}->{to}: unknown kind {kind}")
-        eid = f"{frm}->{to}:{kind}"
-        if eid in seen:
-            problems.append(f"duplicate edge {eid}")
-        seen.add(eid)
-        edges.append({"id": eid, "from": frm, "to": to, "kind": kind, "label": label})
-
-    for flow in flows:
-        prev = None
-        for i, step in enumerate(flow["steps"], 1):
-            step["n"] = i
-            if step["node"] not in node_ids:
-                problems.append(f"{flow['id']} step {i}: unknown node {step['node']}")
-            for p in step.get("files", []):
-                if not (root / p).exists():
-                    problems.append(f"{flow['id']} step {i}: missing file {p}")
-            src = step.pop("from", None) or prev
-            via = step.pop("via", None)  # names the edge kind when two edges join the same nodes
-            if src:
-                candidates = [e for e in edges if {e["from"], e["to"]} == {src, step["node"]}
-                              and (via is None or e["kind"] == via)]
-                if candidates:
-                    best = min(candidates, key=lambda e: (_HOP_RANK[e["kind"]], e["from"] != src))
-                    step["from"], step["edge"] = src, best["id"]
-                elif src != step["node"] or via:
-                    kind = f"{via} " if via else ""
-                    problems.append(f"{flow['id']} step {i}: no {kind}edge between {src} and {step['node']}")
-            prev = step["node"]
-
-    path_index: dict[str, str] = {}
-    for n in nodes:
-        for p in n["paths"]:
-            path_index.setdefault(p, n["id"])
-    meta = dict(data.META)
-    meta_tail = {k: meta.pop(k) for k in ("global_invariants", "validation", "key_docs")}
-    meta.update(layers=data.LAYERS, edge_kinds=data.EDGE_KINDS, **meta_tail,
-                counts={"nodes": len(nodes), "edges": len(edges), "flows": len(flows)})
-    return {"meta": meta, "nodes": nodes, "edges": edges, "flows": flows,
-            "path_index": dict(sorted(path_index.items()))}, problems
+    return rows
 
 
-def render(the_map: dict) -> dict[Path, str]:
+def render(the_map: dict, spec: MapSpec | None = None) -> dict[Path, str]:
+    spec = spec or MAPS["omnix"]
     embedded = json.dumps(the_map, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html = TEMPLATE_PATH.read_text(encoding="utf-8").replace("__OMNIX_MAP_DATA__", embedded)
-    return {JSON_PATH: json.dumps(the_map, indent=2, ensure_ascii=False) + "\n", HTML_PATH: html}
+    html = (TEMPLATE_PATH.read_text(encoding="utf-8")
+            .replace("__MAP_TITLE__", spec.data.META["name"])
+            .replace("__MAP_SLUG__", spec.json_path.stem)
+            .replace("__OMNIX_MAP_DATA__", embedded))
+    return {spec.json_path: json.dumps(the_map, indent=2, ensure_ascii=False) + "\n", spec.html_path: html}
 
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.exists() else ""
 
 
-def stale_files() -> list[str]:
-    """Committed map files that differ from a fresh build (line endings ignored)."""
-    the_map, _ = build()
-    return [str(p.relative_to(ROOT).as_posix()) for p, text in render(the_map).items()
-            if _read(p) != text.replace("\r\n", "\n")]
+def stale_files(spec: MapSpec | None = None) -> list[str]:
+    """Committed map files that differ from a fresh build (line endings ignored); every map's unless one is named."""
+    stale = []
+    for one in [spec] if spec else MAPS.values():
+        the_map, _ = build(spec=one)
+        stale += [str(p.relative_to(ROOT).as_posix()) for p, text in render(the_map, one).items()
+                  if _read(p) != text.replace("\r\n", "\n")]
+    return stale
 
 
 # ---------------------------------------------------------------- queries (read the committed JSON)
 
-def load() -> dict:
-    return json.loads(JSON_PATH.read_text(encoding="utf-8"))
+def load(spec: MapSpec | None = None) -> dict:
+    return json.loads((spec or MAPS["omnix"]).json_path.read_text(encoding="utf-8"))
 
 
 def find_node(the_map: dict, key: str) -> dict | None:
@@ -194,8 +267,7 @@ def owner_of(path: str, the_map: dict | None = None) -> str | None:
     best, best_len = None, -1
     for n in the_map["nodes"]:
         for cited in n["paths"] + n.get("key_files", []):
-            hit = target == cited.rstrip("/") or (cited.endswith("/") and target.startswith(cited))
-            if hit and len(cited) > best_len:
+            if _cites(cited, target) and len(cited) > best_len:
                 best, best_len = n["id"], len(cited)
     return best
 
@@ -285,6 +357,8 @@ def _suggest(key: str, pool: list[str]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--map", choices=sorted(MAPS), default=None,
+                        help="which map: omnix (default for queries) or rpg; build and check do every map without it")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("build", "check", "flows", "nodes"):
         sub.add_parser(name)
@@ -294,23 +368,26 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
 
     if args.command in ("build", "check"):
-        the_map, problems = build()
-        for problem in problems:
-            print("problem:", problem)
-        if args.command == "build":
-            if problems:
-                return 1
-            for path, text in render(the_map).items():
-                path.write_bytes(text.encode("utf-8"))
-            counts = the_map["meta"]["counts"]
-            print(f"wrote {counts['nodes']} nodes, {counts['edges']} edges, {counts['flows']} flows")
-            return 0
-        stale = stale_files()
-        for path in stale:
-            print(f"stale: {path} (run python scripts/system_map.py build)")
-        return 1 if problems or stale else 0
+        failed = False
+        for spec in [MAPS[args.map]] if args.map else MAPS.values():
+            the_map, problems = build(spec=spec)
+            for problem in problems:
+                print(f"problem ({spec.key}):", problem)
+            failed = failed or bool(problems)
+            if args.command == "build":
+                if problems:
+                    continue
+                for path, text in render(the_map, spec).items():
+                    path.write_bytes(text.encode("utf-8"))
+                counts = the_map["meta"]["counts"]
+                print(f"{spec.key}: wrote {counts['nodes']} nodes, {counts['edges']} edges, {counts['flows']} flows")
+                continue
+            for path in stale_files(spec):
+                print(f"stale: {path} (run python scripts/system_map.py build)")
+                failed = True
+        return 1 if failed else 0
 
-    the_map = load()
+    the_map = load(MAPS[args.map or "omnix"])
     if args.command == "flows":
         print(flows_text(the_map))
     elif args.command == "nodes":
