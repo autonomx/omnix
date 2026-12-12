@@ -75,16 +75,25 @@ def test_no_one_eligible_is_a_regency_until_someone_is() -> None:
     assert "regency" not in _polity(reduce(later, [filled])[0])["offices"]["office:market-seat"]
 
 
-def test_the_backed_candidate_wins_a_choice_and_the_backing_is_spent() -> None:
+def test_the_heros_backing_is_weighed_by_their_standing_and_spent() -> None:
+    """The backing adds the hero's standing × ``BACKING`` (owner, 2026-12-12): it tips a close choice, never a lost
+    one, and is worth nothing without standing."""
     document = _with_members(_dead(_governed(), "npc:elara"), "bloc:traders", ["npc:aldric", "npc:mira"])
     simulation = _sim(document)
     unbacked, _ = U.choose(simulation, COUNCIL, "office:market-seat", _day(document))
     other = "npc:mira" if unbacked == "npc:aldric" else "npc:aldric"
+    gap = U.support(simulation, COUNCIL, unbacked) - U.support(simulation, COUNCIL, other)
     backed = reduce(document, [c.PoliticalActDone(polity_id=COUNCIL, act="back", subject="office:market-seat",
                                                   value=other, day=_day(document))])[0]
     [filled] = U.fill(_sim(backed), COUNCIL, _day(document))
+    assert filled.holder == unbacked  # no standing with the council: the backing is worth nothing
+    _sim(backed)["group_standing"] = {COUNCIL: gap // U.BACKING + 1}  # just enough to tip it
+    assert U.backing(_sim(backed), COUNCIL) > gap
+    [filled] = U.fill(_sim(backed), COUNCIL, _day(document))
     assert filled.holder == other
     assert "backed" not in _polity(reduce(backed, [filled])[0])
+    _sim(backed)["group_standing"] = {COUNCIL: 100}
+    assert U.backing(_sim(backed), COUNCIL) == 100 * U.BACKING  # the most it is worth: a strong rival still wins
 
 
 def test_the_challenge_chance_follows_legitimacy_and_the_setting() -> None:

@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import OfficeFilled, StateChange
 from app.apps.rpg.rules.politics import state as S
 
-BACKING = 30  # the support the hero's backing adds (section 18)
+BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
 HERO = "hero"
 
 
@@ -79,6 +79,12 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str,
     return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
 
 
+def backing(simulation: Mapping[str, Any], polity_id: str) -> int:
+    """What the hero's backing is worth (section 18): their standing with the polity × ``BACKING``, nothing at 0 or
+    below. Weighed against the blocs' support, never above it by rule: a strong rival still wins (owner, 2026-12-12)."""
+    return BACKING * max(0, _int(_d(_sections.group_standing_of(simulation)).get(polity_id)))
+
+
 def support(simulation: Mapping[str, Any], polity_id: str, candidate: str, backed: str = "") -> int:
     """A candidate's support: closeness to each bloc's private stances (2 a point of agreement on each issue both
     hold), weighed by the bloc's influence, plus the hero's backing."""
@@ -88,7 +94,7 @@ def support(simulation: Mapping[str, Any], polity_id: str, candidate: str, backe
 
         blocs = _d(row.get("blocs"))
         total = sum(5 * _int(_d(blocs.get(bid)).get("influence")) for bid in backing_blocs(simulation, polity_id))
-        return total + (BACKING * 100 if backed == HERO else 0)
+        return total + (backing(simulation, polity_id) if backed == HERO else 0)
     stances = _d(_d(_d(_sections.npc_profiles_of(simulation)).get(candidate)).get("stances"))
     total = 0
     for bloc in _d(row.get("blocs")).values():
@@ -98,7 +104,7 @@ def support(simulation: Mapping[str, Any], polity_id: str, candidate: str, backe
         total += agree * _int(_d(bloc).get("influence"))
         if candidate in {_s(npc) for npc in _l(_d(bloc).get("members"))}:
             total += _int(_d(bloc).get("influence"))  # its own bloc behind it
-    return total + (BACKING * 100 if backed and candidate == backed else 0)
+    return total + (backing(simulation, polity_id) if backed and candidate == backed else 0)
 
 
 def _level(simulation: Mapping[str, Any], person: str) -> int:
@@ -180,4 +186,4 @@ def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateC
     return out
 
 
-__all__ = ["BACKING", "alive", "choose", "eligible", "fill", "members", "support", "vacancies"]
+__all__ = ["BACKING", "alive", "backing", "choose", "eligible", "fill", "members", "support", "vacancies"]

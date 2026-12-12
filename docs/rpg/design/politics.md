@@ -46,8 +46,9 @@ week of payments. Round 2: each sitting folds before the next reads (mirrored tr
 tribute; one liege and one sale a settlement an answer), a polity announces `min(3, sits − 1)` days ahead (a ruler
 every sitting), a sitting that found its own matter spends the petition, a liberated town won in play has its
 sovereign's law back, an occupation ends when no force of the occupier stands there, and the close copies the
-campaign once. An open owner question: the hero's backing (`BACKING` × 100) outweighs any other candidate's support,
-so a candidate the hero backs always wins. The three bundles' polities (step 4) are
+campaign once. The owner decided (2026-12-12) that the hero's backing is weighed against the others, "or else the
+game becomes too predictable": it adds the hero's standing with the polity × 8 (`succession.backing`), at most 800
+against blocs' support of up to about 1,300, and nothing without standing. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

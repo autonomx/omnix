@@ -14,7 +14,8 @@ Each works on a holder of a polity's office who is present:
   against 11. Taken: the price paid to them and their vote +3. Refused: a ``bribery`` offence with the law where the
   hero stands, and -15 trust. (Its exposure and shared secret come with the hero's government, step 9.)
 - **Back a candidate** ``politics:back:<polity>:<office>:<npc>``, for a vacant office and a present person eligible
-  for it: their support at the succession gains ``succession.BACKING``.
+  for it: their support at the succession gains ``succession.backing``, the hero's standing with the polity ×
+  ``BACKING``, weighed against the blocs' support (owner, 2026-12-12).
 - **Buy shares** ``politics:shares:<polity>:<npc>``, from a present person holding a corporation's shares: all of
   them, at their asking price (``corporate.asking``); control moves with them (section 17).
 
