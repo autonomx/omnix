@@ -14,7 +14,7 @@ import logging
 from typing import Any, Iterator, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
+from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules.ability_use import known as known_abilities
@@ -88,7 +88,7 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
 
 def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
     """As the outcome reports them: a world tick's summary, not the sections it replaced (the patch has those)."""
-    return [(change.reported() if isinstance(change, (WorldTicked, PressuresMoved)) else change).model_dump(mode="json")
+    return [(change.reported() if isinstance(change, (WorldTicked, PressuresMoved, EconomyAdvanced)) else change).model_dump(mode="json")
             for change in changes]
 
 

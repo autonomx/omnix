@@ -1,6 +1,9 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
-Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); not built.** The owner asked for it on
+Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
+to 3 built on branch `rpg-politics` (2026-12-12), steps 4 to 10 next.** Two departures found while building step 3: the
+causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
+`warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on
 2026-12-11: "now I'm thinking of political system for rpg. how would that look like?" This plan answers with one
 mechanic, the **polity**, and covers:
 
@@ -792,6 +795,9 @@ is restated on the world's clock:
   - **A segment ticks** at each of its day's ticking hours that it crosses, and each tick is keyed by its day and
     hour, not the turn (`world_tick.py:152`).
   - **The rate:** a first value of 4 a day, with 2 a day the fallback if the latency gate fails on 30-day jumps.
+    *(Built: 24 a day, every hour, today's pace for an ordinary turn. At 4, the starter world's reasonable player
+    completed 2 quests in 500 turns instead of 9, because the pressures' side quests came six times slower. A 30-day
+    jump ticks 720 times, about 3.6 s for the whole world tick on Aurelia.)*
     A 30-day turn then runs 120 ticks (60 at the fallback), against 12 today and 720 at one an hour. Below 2 a
     day, Q-369 narrows instead of reintroducing a per-turn cap.
   - **Applied keys:** today the causal runtime stores the keys it applied, at most 256, in `runtime_state`, to stop

@@ -35,14 +35,20 @@ def _bootstrap_from_session(session: Mapping[str, Any]) -> dict[str, Any]:
     return {}
 
 
-def causal_tick(session: Mapping[str, Any], *, turn_key: str, turn: int) -> dict[str, Any] | None:
-    """One causal tick of the world for a turn, on a copy: the sections it changed and its receipt.
+def causal_tick(session: Mapping[str, Any], *, turn_key: str, turn: int, hour: int | None = None
+                ) -> dict[str, Any] | None:
+    """One causal tick of the world, on a copy: the sections it changed and its receipt.
 
-    ``None`` when the world has no causal runtime; ``{"applied": False, ...}`` when this turn already ticked it.
-    The world tick (RQ-1.4 step 6) turns the sections into a ``WorldTicked`` change.
+    ``None`` when the world has no causal runtime; ``{"applied": False, ...}`` when this tick was already applied: with
+    ``hour`` (the calendar's absolute hour, politics.md section 10), any hour at or before the stored high-water mark;
+    without, a turn key already applied. The world tick turns the sections into a ``WorldTicked`` change.
     """
-    session = copy_state(dict(session))
-    simulation = _dict(_sections.simulation_state_of(session))
+    # Only the sections a tick may change are copied deep (``WorldTicked`` refuses any other); the rest is read.
+    from app.apps.rpg.foundation.state.changes import WORLD_TICK_SECTIONS
+
+    shared = _dict(_sections.simulation_state_of(session))
+    simulation = {key: copy_state(value) if key in WORLD_TICK_SECTIONS else value for key, value in shared.items()}
+    session = {**dict(session), "simulation_state": simulation}
     runtime_state = _dict(_sections.runtime_state_of(session))
     runtime = simulation.get("causal_world_runtime")
     if not isinstance(runtime, Mapping):
@@ -51,11 +57,13 @@ def causal_tick(session: Mapping[str, Any], *, turn_key: str, turn: int) -> dict
             return None
         runtime = initialize_causal_runtime(simulation, bootstrap)
     applied = [str(value) for value in _sections.causal_applied_turn_keys_of(runtime_state) or ()]
-    if turn_key in applied:
+    mark = _sections.causal_applied_hour_of(runtime_state)
+    done = (isinstance(mark, int) and hour <= mark) if hour is not None else turn_key in applied
+    if done:
         return {"applied": False, "reason": "turn_already_applied", "turn_key": turn_key,
                 "tick": int(_dict(runtime).get("last_tick") or 0),
                 "projection": _dict(simulation.get("causal_runtime_projection")), "simulation": {}, "runtime": {}}
-    before = copy_state(simulation)
+    before = {key: copy_state(value) if key in WORLD_TICK_SECTIONS else value for key, value in simulation.items()}
     last_tick = int(_dict(runtime).get("last_tick") or 0)
     target_tick = max(last_tick + 1, turn if turn > 0 else last_tick + 1)
     next_runtime, emitted = advance_installed_causal_runtime(simulation, tick=target_tick)
@@ -68,9 +76,11 @@ def causal_tick(session: Mapping[str, Any], *, turn_key: str, turn: int) -> dict
         "event_ids": [event.event_id for event in emitted],
         "runtime_hash": str(next_runtime.get("runtime_hash") or ""),
         "projection": projection,
-        "simulation": {key: value for key, value in simulation.items() if before.get(key) != value},
+        "simulation": {key: value for key, value in simulation.items()
+                       if key in WORLD_TICK_SECTIONS and before.get(key) != value},
         "runtime": {
-            "causal_applied_turn_keys": [*applied, turn_key][-256:],
+            **({"causal_applied_hour": hour} if hour is not None
+               else {"causal_applied_turn_keys": [*applied, turn_key][-256:]}),
             "causal_last_applied_turn_key": turn_key,
             "causal_last_applied_tick": target_tick,
         },

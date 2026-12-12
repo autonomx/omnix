@@ -699,11 +699,13 @@ FLOWS = [
            files=[T + "resolution.py", T + "resolvers.py", A + "rules/contracts.py"]),
          S("state", "Step 5: reduce(document, changes), the only mutation", frm="turn_pipeline",
            files=[A + "foundation/state/reducer.py", A + "foundation/state/changes.py"]),
-         S("environment", "Step 6: the body step, then the world tick: the clock and weather advance by the turn's minutes",
+         S("environment", "Step 6: the body step, then the world tick, a day scheduler: the turn cut at each midnight, the "
+                          "clock and weather advanced a segment at a time on a working copy",
            frm="turn_pipeline", files=[T + "body.py", T + "world_tick.py", A + "world/environment_time.py"]),
          S("people_rules", "People go where their day takes them; who is present follows", frm="turn_pipeline",
            files=[A + "rules/routines.py"]),
-         S("world_state", "causal_tick: pressures and what they push on", frm="turn_pipeline",
+         S("world_state", "causal_tick at the calendar's hours (4 a day, keyed by the hour, a high-water mark): "
+                          "pressures and what they push on", frm="turn_pipeline",
            files=[A + "session/causal_turn_runtime.py", A + "world/causal_runtime.py"]),
          S("maps", "The local map the hero stands on; the world map projected from where they now are", frm="turn_pipeline",
            files=[T + "local_map.py", A + "world/map_world_integration.py"]),
@@ -777,7 +779,8 @@ FLOWS = [
      ]},
     {"id": "world_tick", "name": "Coming back after time away", "trigger": "The play screen opens a campaign the player left",
      "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve. The world's clock, "
-                "people, party, economy, story clocks and causal runtime move on as changes, and the recap lists only "
+                "people, party, economy, story clocks and causal runtime move on as changes, a day at a time behind "
+                "DayBegan (the day scheduler), and the recap lists only "
                 "what happened.",
      "steps": [
          S("web_turn", "useRpgResumeAfterAway measures the time away", files=[W + "useRpgResumeAfterAway.ts"]),
@@ -788,8 +791,9 @@ FLOWS = [
          S("turn_pipeline", "run_world_tick_turn: the elapsed ticks", files=[T + "run.py", T + "world_tick.py"]),
          S("environment", "The clock and the weather", frm="turn_pipeline"),
          S("people_rules", "Routines: where everyone is now", frm="turn_pipeline"),
-         S("party", "party_upkeep for each day crossed", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
-         S("economy", "economy_day for each day crossed", frm="turn_pipeline", files=[A + "rules/economy/world.py"]),
+         S("party", "party_upkeep at each day's turn-over", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
+         S("economy", "economy_day at each day's turn-over, one EconomyAdvanced a day", frm="turn_pipeline",
+           files=[A + "rules/economy/world.py"]),
          S("quests", "arc_day: the story threads' clocks", frm="turn_pipeline", files=[A + "rules/arc/clock.py"]),
          S("world_state", "causal_tick", frm="turn_pipeline"),
          S("state", "reduce, then the recap of what changed", frm="turn_pipeline"),

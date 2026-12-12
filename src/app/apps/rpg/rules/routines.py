@@ -30,7 +30,6 @@ MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
 BEATS_PER_DAY = 3
 GAME_MASTER_GOAL = "game-master"  # where a person the game master moves is kept, as a beat's move is
-DAYS_AT_ONCE = 3  # the days of beats one stretch of time away rolls (a week's sleep is not a week of story)
 
 
 @dataclass(frozen=True)
@@ -312,8 +311,8 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
 
 
 def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The beats people reach on the days the clock crosses from minute ``before`` to ``after`` (the last
-    ``DAYS_AT_ONCE`` of them, ``BEATS_PER_DAY`` a day): each goal's next beat that is ready, by its chance, rolled once
+    """The beats people reach on the days the clock crosses from minute ``before`` to ``after`` (every one of them,
+    ``BEATS_PER_DAY`` a day: the day scheduler calls it a day at a time, politics.md section 10): each goal's next beat that is ready, by its chance, rolled once
     a day by a stream seeded by the campaign, the day and the beat."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.foundation.state.changes import FactSet
@@ -326,7 +325,7 @@ def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     done: dict[tuple[str, str], list[str]] = {}
     from app.apps.rpg.rules.quest.story import STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY
 
-    for day in range(max(first, last - DAYS_AT_ONCE + 1), last + 1):
+    for day in range(first, last + 1):
         taken = 0
         # A story's opposition has its own allowance: not starved by the world's beats, nor starving them (section 5).
         stories: dict[str, int] = {}

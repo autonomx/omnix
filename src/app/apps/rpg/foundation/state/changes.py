@@ -154,6 +154,14 @@ class TurnCounted(_Change):
     turn_count: int = Field(ge=0)
 
 
+class DayBegan(_Change):
+    """The world's day ``day`` begins (politics.md, section 10): the changes after it, up to the next, are that day's.
+    It guards the day's turn-over: ``runtime_state.day_turned`` is set to ``day``, refused unless it is the next."""
+
+    type: Literal["day_began"] = "day_began"
+    day: int = Field(ge=0)
+
+
 class NeedsChanged(_Change):
     """Hunger, thirst and fatigue, each kept at zero or above."""
 
@@ -1056,6 +1064,7 @@ WORLD_TICK_SECTIONS = frozenset({
 })
 WORLD_TICK_RUNTIME_KEYS = frozenset({
     "causal_applied_turn_keys", "causal_last_applied_turn_key", "causal_last_applied_tick",
+    "causal_applied_hour",  # the high-water mark: the last hour of the world's calendar ticked (politics.md, 10)
 })
 
 
@@ -1146,6 +1155,12 @@ class EconomyAdvanced(_Change):
     counters: dict[str, Any] = Field(default_factory=dict)
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)
+
+    def reported(self) -> "EconomyAdvanced":
+        """As a turn outcome reports it: its days and how much moved, not the ledgers (the turn's patch has them)."""
+        return EconomyAdvanced(from_day=self.from_day, to_day=self.to_day, counters={"reported": {
+            "holders": len(self.holders), "households": len(self.households), "treasuries": len(self.treasuries),
+            "contracts": len(self.contracts), "notable": len(self.notable)}})
 
     @model_validator(mode="after")
     def _ordered(self) -> "EconomyAdvanced":
@@ -2325,7 +2340,7 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
+    | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

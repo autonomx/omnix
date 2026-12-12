@@ -13,7 +13,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.state.changes import (
+    DayBegan,
     PersonWhereabouts,
     PresenceChanged,
     StateChange,
@@ -25,10 +27,10 @@ from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
-from app.apps.rpg.rules.contracts import scaled_by_setting
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reducer import reduce
 
 DEFAULT_START_MINUTE = routines.START_MINUTE
 
@@ -45,9 +47,10 @@ def clock_minute(document: Mapping[str, Any]) -> int:
     return int(_environment(document).get("absolute_minutes") or 0)
 
 
-def _people(document: Mapping[str, Any], environment: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
-    """Where the world's people are at the clock's new time, who is present where the hero stands, and what the hero
-    sees of the comings and goings."""
+def _people(document: Mapping[str, Any], environment: Mapping[str, Any]
+            ) -> tuple[list[StateChange], dict[str, Any]]:
+    """Where the world's people are at the clock's new time, and who is present where the hero stands; with who moved
+    (for what the hero sees of the comings and goings, once the turn is done)."""
     simulation = _d(_sections.simulation_state_of(document))
     minute, since = int(environment.get("absolute_minutes") or 0), clock_minute(document)
     moved = routines.moves(simulation, minute, since=since)
@@ -59,14 +62,17 @@ def _people(document: Mapping[str, Any], environment: Mapping[str, Any]) -> tupl
     here = routines.hero_location(simulation)
     last_at, before = routines.present_now(simulation)
     after = routines.present_at(simulation, here, minute, since=since) if here else []
-    if not here or (last_at == here and after == before):
-        return changes, []
-    changes.append(PresenceChanged(location_id=here, present_npc_ids=tuple(after)))
-    seen = routines.comings_and_goings(_d(_sections.world_model_of(simulation)), before, after, moved) if last_at == here else []
-    return changes, seen
+    if here and not (last_at == here and after == before):
+        changes.append(PresenceChanged(location_id=here, present_npc_ids=tuple(after)))
+    return changes, dict(moved)
 
 
-MAX_PRESSURE_TICKS = 12  # the pressures move once for each hour the clock crosses, at most half a day's at once
+# The hours of each day the causal runtime ticks (politics.md section 10, Q-375), at the world activity setting: every
+# hour, today's pace for an ordinary turn (the plan's first value of 4 starved the pressures' side quests: the starter
+# world's reasonable player completed 2 quests in 500 turns, not 9). A long turn is no longer capped at 12 ticks; a
+# 30-day jump ticks 720 times (about 3.6 s for the whole world tick on Aurelia). The fallback, if the latency gate
+# fails, is fewer hours a day for every turn length alike.
+CAUSAL_TICKS_PER_DAY = 24
 SURFACED_PER_TURN = 2  # how many of the world's turns of fortune reach the hero in one turn (living world, RQ-4.4)
 _WORD = {"pressure_escalated": "grows worse", "pressure_contained": "is held in check",
          "pressure_resolved": "is at an end", "pressure_reactivated": "stirs again"}
@@ -91,6 +97,78 @@ def _word(event_ids: list[str], runtime: Mapping[str, Any], region: str) -> list
     return [line for _, line in sorted(heard, key=lambda item: item[0])][:SURFACED_PER_TURN]
 
 
+def causal_hours(simulation: Mapping[str, Any], day: int) -> list[int]:
+    """The hours of ``day`` the causal runtime ticks: ``CAUSAL_TICKS_PER_DAY`` at the world activity setting (a fraction
+    left over a whole one on a seeded chance its size), chosen by a roll seeded by the campaign and the day."""
+    from app.apps.rpg.foundation.core.determinism import rng_for
+    from app.apps.rpg.rules.settings import amount
+
+    rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, day, "causal:hours")
+    whole, rest = divmod(CAUSAL_TICKS_PER_DAY * amount(simulation, "world_activity"), 100)
+    count = min(24, whole + (1 if rest and rng.randrange(100) < rest else 0))
+    return sorted(rng.sample(range(24), count))
+
+
+class _Working:
+    """The scheduler's working copy of the turn's document (politics.md, section 10): each step's changes folded into
+    it by the reducer, in place (AL019; nothing is saved until the turn commits), and kept in order to return."""
+
+    def __init__(self, document: Mapping[str, Any]) -> None:
+        self.document = copy_state(dict(document))
+        self.changes: list[StateChange] = []
+        self.lines: list[str] = []
+
+    @property
+    def simulation(self) -> dict[str, Any]:
+        return _d(_sections.simulation_state_of(self.document))
+
+    def fold(self, changes: list[StateChange], lines: list[str] = ()) -> None:
+        if changes:
+            self.document, _ = reduce(self.document, list(changes), owned=True)
+            self.changes.extend(changes)
+        self.lines.extend(lines)
+
+
+def _turn_over(work: _Working, day: int) -> None:
+    """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: people's goals, the story
+    threads' clocks, the party's wages, every market's day with its inputs as they stand today, then the animals."""
+    before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
+    work.fold(*routines.daily_beats(work.simulation, before=before, after=after))
+    revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
+    work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
+    work.fold(*party_upkeep(work.simulation, before=before, after=after))
+    market_days, told = economy_day(work.simulation, before=before, after=after)
+    work.fold(market_days, told)
+    if market_days:
+        work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
+
+
+def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
+    """The causal runtime's ticks at the calendar's hours inside the segment ``(start, end]``, each keyed by its hour,
+    folded as one ``WorldTicked``; its last receipt and the events raised."""
+    minute_of = routines.MINUTES_PER_DAY
+    ticks = sorted(day * minute_of + hour * 60 for day in range(start // minute_of, end // minute_of + 1)
+                   for hour in causal_hours(work.simulation, day) if start < day * minute_of + hour * 60 <= end)
+    sections: dict[str, Any] = {}
+    runtime: dict[str, Any] = {}
+    events: list[str] = []
+    receipt: dict[str, Any] = {}
+    for minute in ticks:
+        ticking = {**work.document, "runtime_state": {**_d(_sections.runtime_state_of(work.document)), **runtime},
+                   "simulation_state": {**work.simulation, **sections}}
+        hour = minute // 60
+        receipt = causal_tick(ticking, turn_key=f"causal:{hour // 24}:{hour % 24}", turn=0, hour=hour) or {}
+        if not receipt.get("applied"):
+            break
+        sections.update(receipt.pop("simulation"))
+        runtime.update(receipt.pop("runtime"))
+        events += [str(event) for event in receipt.get("event_ids") or ()]
+    if sections or runtime:
+        work.fold([WorldTicked(simulation=sections, runtime=runtime, summary={
+            "minutes": end - start, "tick": receipt.get("tick"), "event_ids": events})])
+    return receipt, events
+
+
 def world_tick(
     document: Mapping[str, Any],
     *,
@@ -100,83 +178,65 @@ def world_tick(
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
     hero sees of it (people coming and going, and word of the world's pressures turning).
 
-    The world's pressures move by its time, not its turns: once for each hour the clock crosses (a blow in a fight,
-    none; a night's sleep, eight), at most ``MAX_PRESSURE_TICKS``; the campaign's world activity scales the hours.
+    The day scheduler (politics.md, section 10): the turn's interval ``(before, after]`` is cut at each midnight it
+    crosses, and the world runs one segment at a time against a working copy, never the turn-start document. For each
+    segment, its minutes: the clock, the world's people and who is present (one ``WorldTicked``), the law's tick and
+    stale trips, then the causal runtime at the calendar's hours (a second ``WorldTicked``). At each midnight crossed
+    above ``day_turned``, ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
+    So a long turn gives the world that the same days lived one at a time would.
     """
-    changes: list[StateChange] = []
-    sections: dict[str, Any] = {}
-    seen: list[str] = []
-    if minutes > 0:
-        # the regions' skies are checkpointed at the new minute: every stored one and the hero's (Q-298)
-        kept = weather.regions_to_keep(_d(_sections.simulation_state_of(document)))
-        sections["environment"] = advance_environment_time(_environment(document), elapsed_minutes=minutes,
-                                                           regions=kept)
-        people, seen = _people(document, sections["environment"])
-        changes.extend(people)
+    if minutes <= 0:
+        return [], {}, []
+    work = _Working(document)
+    start = work.simulation
     before = clock_minute(document)
-    after = int(_d(sections.get("environment")).get("absolute_minutes") or before)
-    if after > before:  # the law carries out what its witnesses decided, and keeps its week (crime-and-law.md, 7, 8)
+    after = before + minutes
+    here_at_start = routines.hero_location(start)
+    last_at, present_at_start = routines.present_now(start)
+    mark = _sections.day_turned_of(_sections.runtime_state_of(document))
+    turned = mark if isinstance(mark, int) and not isinstance(mark, bool) else before // routines.MINUTES_PER_DAY
+    per_day = routines.MINUTES_PER_DAY
+    cuts = [before, *(day * per_day for day in range(before // per_day + 1, after // per_day + 1) if day * per_day < after),
+            after]
+    moved: dict[str, Any] = {}
+    receipt: dict[str, Any] = {}
+    events: list[str] = []
+    for segment_start, segment_end in zip(cuts, cuts[1:]):
+        # the segment's end: the clock (the regions' skies checkpointed there, Q-298), people, who is present
+        environment = advance_environment_time(_environment(work.document), elapsed_minutes=segment_end - segment_start,
+                                               regions=weather.regions_to_keep(work.simulation))
+        people, went = _people(work.document, environment)
+        moved.update(went)
+        work.fold([*people, WorldTicked(simulation={"environment": environment},
+                                        summary={"minutes": segment_end - segment_start})])
+        # the law carries out what its witnesses decided, and keeps its week (crime-and-law.md, 7, 8)
         from app.apps.rpg.rules.crime.tick import law_tick
-
-        kept, told = law_tick(_d(_sections.simulation_state_of(document)), before=before, after=after,
-                               turn=_sections.turn_count_of(document), pending=changes)
-        changes.extend(kept)
-        seen = [*seen, *told]
-        # an open trip that has gone stale by the new clock closes (travel-modes.md, section 10)
         from app.apps.rpg.rules.passage import lapse
 
-        lapsed, told = lapse(_d(_sections.simulation_state_of(document)), after=after)
-        changes.extend(lapsed)
-        seen = [*seen, *told]
-    if after // routines.MINUTES_PER_DAY > before // routines.MINUTES_PER_DAY:  # a new day: people act on their goals
-        beats, told = routines.daily_beats(_d(_sections.simulation_state_of(document)), before=before, after=after)
-        changes.extend(beats)
-        seen = [*seen, *told]
-        # and the story threads' clocks run (main-story.md, 4 and 7)
-        revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
-        days, told = arc_day(_d(_sections.simulation_state_of(document)), before=before, after=after, revision=revision)
-        changes.extend(days)
-        seen = [*seen, *told]
-        # and the party's day: hirelings' wages (party.md, 1 and 4)
-        upkeep, told = party_upkeep(_d(_sections.simulation_state_of(document)), before=before, after=after)
-        changes.extend(upkeep)
-        seen = [*seen, *told]
-        # and every market advances, each day crossed (world-economy.md, 8 and 21), and the hero's animals are kept
-        market_days, told = economy_day(_d(_sections.simulation_state_of(document)), before=before, after=after)
-        changes.extend(market_days)
-        seen = [*seen, *told]
-        if market_days:
-            first = int(getattr(market_days[0], "from_day", 0))
-            kept, told = carrying.daily(_d(_sections.simulation_state_of(document)), from_day=first,
-                                        to_day=after // routines.MINUTES_PER_DAY)
-            changes.extend(kept)
-            seen = [*seen, *told]
-    receipt: dict[str, Any] = {}
-    runtime: dict[str, Any] = {}
-    events: list[str] = []
-    hours = scaled_by_setting(_d(_sections.simulation_state_of(document)), "world_activity",
-                              max(0, after // 60 - before // 60), roll_key=turn_key)  # as busy as the world is set
-    for hour in range(min(MAX_PRESSURE_TICKS, hours)):
-        ticking = {**dict(document), "runtime_state": {**_d(_sections.runtime_state_of(document)), **runtime},
-                   "simulation_state": {**_d(_sections.simulation_state_of(document)), **sections}}
-        receipt = causal_tick(ticking, turn_key=turn_key if hour == 0 else f"{turn_key}:{hour}", turn=0) or {}
-        if not receipt.get("applied"):
-            break
-        sections.update(receipt.pop("simulation"))
-        runtime.update(receipt.pop("runtime"))
-        events += [str(event) for event in receipt.get("event_ids") or ()]
+        work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
+                            turn=_sections.turn_count_of(document), pending=people))
+        work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
+        ticked, raised = _causal(work, segment_start, segment_end)
+        receipt = ticked or receipt  # the turn's last tick's receipt
+        events += raised
+        if segment_end % per_day == 0 and segment_end // per_day > turned:  # a midnight: the day turns over, once
+            turned = segment_end // per_day
+            work.fold([DayBegan(day=turned)])
+            _turn_over(work, turned)
+    seen: list[str] = []
+    final = work.simulation
+    at, present = routines.present_now(final)
+    if here_at_start and at == here_at_start == last_at and present != present_at_start:
+        seen = routines.comings_and_goings(_d(_sections.world_model_of(final)), present_at_start, present, moved)
+    seen = [*seen, *work.lines]
     if events:
-        simulation = _d(_sections.simulation_state_of(document))
-        place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(routines.hero_location(simulation)))
-        seen = [*seen, *_word(events, _d(sections.get("causal_world_runtime")), str(place.get("region_id") or ""))]
+        place = _d(_d(_d(_sections.world_model_of(final)).get("locations")).get(routines.hero_location(final)))
+        seen = [*seen, *_word(events, _d(final.get("causal_world_runtime")), str(place.get("region_id") or ""))]
     receipt.pop("simulation", None)
     receipt.pop("runtime", None)
     if receipt:
         receipt["event_ids"] = events
-    if sections or runtime:
-        changes.append(WorldTicked(simulation=sections, runtime=runtime, summary={
-            "minutes": minutes, "tick": receipt.get("tick"), "event_ids": events}))
-    return changes, receipt, seen
+    return work.changes, receipt, seen
 
 
-__all__ = ["MAX_PRESSURE_TICKS", "clock_minute", "world_tick"]
+__all__ = ["CAUSAL_TICKS_PER_DAY", "causal_hours", "clock_minute", "world_tick"]

@@ -175,8 +175,11 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
         changes, told = [*changes, *known], [*told, *said]
     posted, said = bounties.postings(simulation)
     changes, told = [*changes, *posted], [*told, *said]
-    week_before = before // L.MINUTES_PER_DAY // WEEK_DAYS
-    week_after = after // L.MINUTES_PER_DAY // WEEK_DAYS
+    from app.apps.rpg.rules.economy.market_trade import week
+
+    days = week(simulation)  # the world's calendar week (politics.md, section 22)
+    week_before = before // L.MINUTES_PER_DAY // days
+    week_after = after // L.MINUTES_PER_DAY // days
     if week_after > week_before:  # a week turned: its reports first, then the week's bookkeeping
         from app.apps.rpg.foundation.state.changes import OffenceIdentified
 

@@ -85,6 +85,7 @@ from .changes import (
     MarketGoodsMoved,
     EconomyAdvanced,
     TreasuryRequested,
+    DayBegan,
     DuesOpened,
     DuesClosed,
     HolderOpened,
@@ -888,6 +889,11 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                 "location_id": person.location_id, "activity": person.activity})
     elif isinstance(change, TimeAdvanced):
         writer.set(("simulation_state", "tick"), int(writer.get(("simulation_state", "tick")) or 0) + change.ticks)
+    elif isinstance(change, DayBegan):
+        mark = writer.get(("runtime_state", "day_turned"))
+        if isinstance(mark, int) and not isinstance(mark, bool) and change.day != mark + 1:
+            raise ChangeRejected(f"the world's day stands at {mark}: day {change.day} is not the next")
+        writer.set(("runtime_state", "day_turned"), change.day)
     elif isinstance(change, TurnCounted):
         for counter in (("manifest", "turn_count"), ("manifest", "current_turn"), ("state", "turn_count"),
                         ("state", "current_turn")):

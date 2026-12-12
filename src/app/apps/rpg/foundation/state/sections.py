@@ -250,7 +250,7 @@ class TimeSection(Section):
     """The turn counter, the simulation tick, and the in-game calendar."""
 
     PATHS = (("simulation_state", "tick"), ("manifest", "turn_count"), ("manifest", "current_turn"),
-             ("runtime_state", "campaign_calendar"))
+             ("runtime_state", "campaign_calendar"), ("runtime_state", "day_turned"))
 
     tick: int = 0
     turn_count: int = 0

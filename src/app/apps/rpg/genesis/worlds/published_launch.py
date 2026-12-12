@@ -555,6 +555,9 @@ def _apply_published_opening_state(
         _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
+    # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
+    session["runtime_state"] = {**_record(session.get("runtime_state")),
+                                "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
 
 
 def _seed(new_game: Mapping[str, Any] | None, world: Mapping[str, Any]) -> int:
