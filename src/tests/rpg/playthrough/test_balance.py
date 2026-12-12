@@ -32,20 +32,10 @@ PENDING: dict[str, dict[str, str]] = {
     # question for the owner: the kit's weapon, the pass's levels, or the band.
     # With the guild (2026-12-11) the purse its requests bring buys the next piece: later gear left the list. The first
     # hundred turns go to the hall and its first request, two fights, both won: above the band now, not below.
-    "aurelia": {"after 500 turns, purse": "the pass alone holds creatures: the drafts wait on the owner",
-                "after 100 turns, win_rate": "two fights in the first hundred turns: the pass's few creatures",
-                "after 500 turns, win_rate": "the merged kit dagger against the pass's levelled creatures",
-                # weather-and-seasons.md (2026-12-11): a new game plays at Weather Normal. Muddy roads take longer
-                # and need more rations (133 bought against 51 at Off), so the player starts half the fights (17
-                # against 34) and is level 4 after 500 turns (5 at Off). A balance question for the owner: the
-                # weather's road and needs figures, or the band.
-                "after 500 turns, level": "weather at Normal: longer roads, more provisions, fewer fights",
-                # guilds-and-fixers.md (2026-12-11): Starfall March's pressure hunt is the Wayfarers' Guild's request
-                # now, taken at its hall and reported to its registrar rather than brought by Captain Rhea, and the
-                # guild's own wolf requests want the same Echo Wolves, met rarely and only at the pass: 2 quests after
-                # 500 turns (4 before). A balance question for the owner: the guild's jobs, the pass's creatures (the
-                # drafts), or the band.
-                "after 500 turns, quests_completed": "the guild's hunts and the pass's few wolves"},
+    # Brokers and politics merged (2026-12-12): after 500 turns the reasonable player has finished 7 quests (2 with
+    # the guild alone, 4 with politics alone), is level 6, wins 0.73 of its fights and keeps 305 after spending 1057:
+    # the purse, the late win rate, the level and the quests left the list. The coin book balances (no coin is made).
+    "aurelia": {"after 100 turns, win_rate": "two fights in the first hundred turns: the pass's few creatures"},
     # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
     # level 3 meets fewer elders.
 }
