@@ -1,7 +1,7 @@
 # News and reputation: how word travels, and what the world has heard of the hero
 
-Status: **fourth draft, 2026-12-12; forwarded reviews 1 and 2 taken; the third draft agent-reviewed against `main`'s
-code in 3 rounds, SATISFIED; ready for owner decisions; not built.** The owner
+Status: **fifth draft, 2026-12-12; forwarded reviews 1 and 2 taken; agent-reviewed against `main`'s code in 4
+rounds, the third and fourth SATISFIED, every finding of the fourth taken; ready for owner decisions; not built.** The owner
 raised it on 2026-12-11: "ive been thinking about news and rumor system. how news/rumors/reputation spreads", and
 asked for this note after a first sketch in conversation.
 
@@ -89,6 +89,28 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Reputation only from the hero's own deeds** | words whose `actor` is the hero, never only its subject (section 7); Q-414 revised |
 | **Fading with several transmissions** | from the current telling's arrival, restarted only by a better telling (section 7); Q-415 revised |
 | **Witnesses counted once** | a set of ids, each person once (section 3) |
+- **Agent review round 4, of the fourth draft against `main` (2026-12-12): SATISFIED, no high findings; 10 normal
+  and 6 minor, each checked on `main` or in the draft and taken in this fifth draft:**
+
+| Finding | Where it is answered |
+|---|---|
+| **Normal:** reputation reads words whose `actor` is the hero, but a lie's true actor isn't the hero, so a believed lie would never count | a lie's `actor` is the hero, who it says did it; its falsehood is kept by `true: false` and `contradicts` (sections 3, 7) |
+| **Normal:** a failed check released the `lied` word without an exposure, and a failed lie could be retried | a failed check is an exposure on the settlement's own evidence, stored; a lie is refused where it is exposed (sections 7, 9) |
+| **Normal:** a denial had no key of its own, and denying the hero's own lie collided with the lie's | only a true word can be denied; a denial's `lied` word is `lie:deny:<word>`, its exposures under `deny:<word>` (sections 3, 9, 13) |
+| **Normal:** with naming from any transmission, a denial could spread the hero's name | `named` stated for each kind; a denial never names (section 4) |
+| **Normal:** two clock rules for fading once detail and naming were apart | from the later of the current band's and the name's first arrival; added weight never restarts it (section 7); Q-415 |
+| **Normal:** "the world's state contradicts it" named state `main` doesn't keep (a person "free", memories as proof) | a person subject alive; a boss by the bestiary's `beaten` count, a region master by `ecology.master_beaten`; memories aren't evidence (section 7); Q-428 |
+| **Normal:** a made-up deed that is in fact true | refused as a tale where the world's record shows it, and told as it happened: a carry, a claim, or a true word of the hero's for a deed only the party saw (sections 3, 9) |
+| **Normal:** the `lied` word reached 2 days while the wyrm tale reached 10 | a `lied` word takes the weight of the lie it exposes, at least 2 (sections 3, 7); Q-428 |
+| **Normal:** a settlement is `land.settlement`'s unit: a town, or one cyber district, never a city of districts | defined; two districts of one city at least a day apart, even under a feed (section 4); Q-412 |
+| **Normal:** sources, tales and people at places outside any settlement; the upgrade's "kept exactly" | a source's place outside one released at the nearest by open path; a person there shares their home settlement's word; tales only in a settlement; the upgrade at settlement grain (sections 4, 6, 9, 10, 15) |
+| **Minor:** no kind for a lie told again or the `lied` word's later transmissions; their naming | `retold` and `exposed` kinds, both named (section 4) |
+| **Minor:** `boasts` didn't cover criers or a failed boast; the cap without a release | `tried`: one boast per word and settlement, passed or failed; criers read from transmissions; the cap from the word's first transmission (sections 4, 9, 13) |
+| **Minor:** the `heard` record's two bests | band and naming kept apart, the latest improvement's day and place; a carry's naming from it; the upgrade's values (sections 4, 6, 15) |
+| **Minor:** a false claim's place for a deed away from a settlement; `identified` naming others | the deed's release settlement; identifying others waits for their crimes (section 7) |
+| **Minor:** `arrival_days`' origin may be a place or a settlement | either, a settlement starting from all its places (section 4) |
+| **Minor:** the crier's and the means' divisors | the means first, then the crier, each rounded up, at least 1 (sections 4, 9) |
+
 
 **Decided:** none yet. **Open:** Q-408 to Q-430, with recommendations (section 14).
 
@@ -225,7 +247,7 @@ Across every world:
 |---|---|
 | `id` | its event key (below): one event, one word |
 | `act` | what happened, from a closed list (below), or `told` for word that is only a line (a beat's, the game master's) |
-| `actor` | **who truly did it**: `hero`, a person's id, a group's id, a creature kind, or empty when no one did. Whether a telling names them is the transmission's (section 4) |
+| `actor` | **who truly did it**: `hero`, a person's id, a group's id, a creature kind, or empty when no one did. Whether a telling names them is the transmission's (section 4). For a lie (section 9), `hero`, who the lie says did it; that it is false is kept by `true` and `contradicts` |
 | `subject` | the person, group, creature or place it happened to, if any |
 | `place`, `settlement`, `day`, `minute` | where and when it happened; `settlement` empty for a place outside any |
 | `base_weight` | how notable the act is, from the acts table |
@@ -262,6 +284,8 @@ occurrence twice, never a new one.
 | a false claim (section 9) | `claim:<word id>`: one per word it contradicts | the act it claims |
 | a made-up deed (section 9) | `tale:<act>:<subject>`: one per act and subject | its act |
 | a lie found out | `lie:<word id>` | `lied` |
+| a denial found out | `lie:deny:<word id>` | `lied` |
+| a true deed only the party saw, told by the hero (section 9) | `own:<act>:<subject>` | its act |
 | a world source | its own id, with the day where the source can recur: the beat's address, `arc:<thread>:<at>`, `gm:<stem>:<day>`, the area entry's id, `broker-floor:<broker>:<subject>:<day>`, `broker:<job>` | `told`, or the act it names |
 
 A person dies once, so their death is one word, whoever caused it. A death nobody outside the party saw is word
@@ -286,7 +310,7 @@ only when a death change names a killer (politics' and war's, later); a fight wo
 | `gave` | 1 | `generous` |
 | `helped` | 2 | `helpful` |
 | `kept_word`, `broke_word` | 1, 2 | `trustworthy`, `oathbreaker` |
-| `lied` | 2 | `liar` |
+| `lied` | 2, or the weight of the lie it exposes if more (section 7) | `liar` |
 | `died` | 1 | |
 | `wed`, `born` (family, when built) | 1 | |
 | `took_office`, `lost_office`, `battle`, `siege` (politics and war, when built) | 3 to 5 | |
@@ -335,10 +359,10 @@ transmission can name the hero (an identification, a claim).
 
 | Field | Meaning |
 |---|---|
-| `kind` | `release`, `found` (crime's discovery of a struck or unseen offence), `identified` (the law names the actor), `carried` (the hero passes it on), `claimed`, `boasted`, `crier`, `denied` |
+| `kind` | `release`, `found` (crime's discovery of a struck or unseen offence), `identified` (the law names the actor), `carried` (the hero passes it on), `claimed`, `boasted`, `crier`, `denied`, `retold` (the hero tells their own lie again in a new settlement), `exposed` (a `lied` word from a further settlement that exposed the lie on its own evidence) |
 | `origin`, `day` | the settlement it starts from, and the day it starts |
 | `weight` | how far it can go |
-| `named` | whether it names the actor |
+| `named` | whether it names the actor: a release by section 3's rule; `found` never; `identified`, `claimed`, `boasted`, `retold`, a lie's release and every `lied` word's transmission always; `carried` as the hero heard it (`heard`'s `named`); `crier` as this settlement's naming; `denied` never, so a denial puts no name anywhere |
 | `start_band` | the best telling it can give (section 5): `here` for the release and for what the hero did; the hero's best heard band for word the hero only heard; the settlement's telling for a crier |
 | `teller` | `world`, `hero`, the law, or the crier's person |
 | `reach` | `{settlement: day}`: where it arrives, and when |
@@ -354,9 +378,10 @@ days old.
 - +1 when five or more people saw it; −1 when only one did;
 - clamped to 1 to 5.
 
-A found, carried, claimed, identified or denied transmission has the release's weight (a found one, the act's base
-weight and notability, since no one saw it); a boast and a crier add 1, never more than 1 over the release's
-weight however many there are, and never above 5 (section 9).
+A found, carried, claimed, identified, denied or retold transmission has the release's weight (a found one, the
+act's base weight and notability, since no one saw it), and an `exposed` one its `lied` word's; a boast and a crier
+add 1, never more than 1 over the weight of the word's first transmission (its release, or its `found` one for an
+offence re-released when found) however many there are, and never above 5 (section 9).
 
 **A denial is not a telling.** A `denied` transmission arrives only at settlements the denied word has already
 reached by the denial's arrival day there; it never carries the word anywhere new, and it is never a settlement's
@@ -373,18 +398,25 @@ best telling. It only halves the word's count where it has arrived (section 7). 
 | 5 | 30 days | a battle, a coronation, a dragon slain |
 
 **Arrival** (Q-412). `arrival_days(simulation, origin, minute, *, messengers=False)`, the one function, replaces
-crime's `word_days`. It answers, for every settlement, how many days word takes from `origin`:
+crime's `word_days`. It answers, for every settlement, how many days word takes from `origin`, a place or a
+settlement (a settlement starts from all its places at once):
 
+- **a settlement** is the unit `land.settlement` names (`world/map_atlas.place_fields`, from
+  `population_unit.unit_at`): a town with the buildings it hosts, or, in a cyber atlas, one urban district; a place
+  in none (a road, a ruin, a wild site) is its own. Crime and the brokers read it the same way
+  (`settlement_of(place) or place`). So two districts of one city are two settlements, at least a day apart, even
+  under a world-wide feed (Q-412);
 - **the graph** is the world's places and routes, as `route_minutes` walks them today: one edge per
   `world_model.routes` row, by its own `travel_time` in minutes, parallel routes kept apart (not the travel graph
   `travel_graph_for_state` builds, which merges parallel routes, rounds to hours and drops the row's id and
-  `status`); a settlement's days are the least over all its places (its gates, docks and districts);
+  `status`); a settlement's days are the least over all its places (a town's gates, docks and the buildings it hosts);
 - **a route is open** when the one road check, `travel_graph.road_open(edge, simulation, minute)`, finds it open
   (the world's flags; a `closed_in` season), on a `TravelEdge` built from that row with its `closed_in` and flag
   fields, and the row's `status` isn't one the economy reads as closed. Creature danger slows caravans, not talk;
 - **days:** 0 within the origin settlement. For any other settlement, the quickest open path's minutes ÷ a day's
   minutes, rounded up, at least 1; then, where the world's **means of word** (messenger birds, a telegraph, a
-  newsfeed) covers both settlements (section 12), divided by its divisor, rounded up, at least 1. A means whose
+  newsfeed) covers both settlements (section 12), divided by its divisor, rounded up, at least 1, and a crier's halving
+  (section 9) after it, rounded the same way. A means whose
   coverage bypasses routes also joins covered settlements no open path joins, at 1 day;
 - **no open path, no arrival.** Word doesn't cross mountains, seas or a blockade by itself;
 - **`messengers=True`** (the law's notice, family's news) gives `NO_ROUTE_DAYS` (3) where no open path joins the
@@ -466,7 +498,8 @@ telling or saw it, what happened.
 ## 6. Hearing
 
 **A settlement's shared knowledge** (Q-424). A word is known in a settlement from its first arrival there. Anyone
-**in** the settlement shares what has reached it, including someone who arrived after the word did. Witnesses and
+**in** the settlement shares what has reached it, including someone who arrived after the word did; a person at a place in no settlement (a farm on the road, a ruin)
+shares their home settlement's word, else the nearest settlement's by open path. Witnesses and
 the subject know it from the event, as personal memory. People who travel don't carry word in this version: only
 transmissions do.
 
@@ -480,7 +513,9 @@ transmissions do.
   maker, as `routines.advance` hears a beat's rumour today.
 
 **The best telling heard.** For each word, the hero keeps the best band heard and whether they have heard who did
-it, with where and when (`heard: {word: {band, named, day, settlement}}`). A telling is better when its band is
+it, with where and when (`heard: {word: {band, named, day, settlement}}`): the band and the naming are two bests kept apart, so a named
+`near` telling after an unnamed `here` one keeps `here` and adds the name; `day` and `settlement` are the latest
+improvement's. A telling is better when its band is
 better **or** it names the actor and the hero's didn't. Hearing a better one (`WordHeard`) updates the journal's
 entry and makes known the facts its band carries (`FactLearned`, as `rumours.tell` does).
 
@@ -493,7 +528,8 @@ settlement, in that settlement's telling.
 ## 7. Reputation: what a place has heard of the hero
 
 **A reading** (Q-414): `reputation(simulation, settlement, day)` works out, from the words whose `actor` is the hero
-(never words where the hero is only the subject: an attack on the hero makes no one think the hero cruel) and which
+(true words and believed lies alike, section 3; never words where the hero is only the subject: an attack on the
+hero makes no one think the hero cruel) and which
 are named in that settlement (section 5), each word once:
 
 - **fame**, 0 to 100: each word counts its best transmission's weight × 4 × its band's share (`here` 1, `near` 0.75,
@@ -523,29 +559,38 @@ Ten days out, only the Red Hand reaches, `distant`: the act, not the hero.
 **The traits** are a closed list: `brave`, `deadly`, `cruel`, `merciful`, `outlaw`, `generous`, `helpful`,
 `trustworthy`, `oathbreaker`, `liar`.
 
-**Fame fades** (Q-415). Each word's share halves every 90 days, counted from the day the transmission giving its
-current telling there first arrived, until it is under a tenth, then counts no more. A later transmission restarts
-the clock only when it improves the telling there (a better band, or a name newly known); repeating the same
-telling refreshes nothing. A person's own memories don't fade (Q-70).
+**Fame fades** (Q-415). Each word's share halves every 90 days, counted from the later of two days there: the first
+arrival of a transmission at the word's current best band, and the first arrival of one naming the hero; until it is
+under a tenth, then it counts no more. So the clock restarts only when the telling improves (a better band, or a name
+newly known); a repeat, or a boast or crier that only adds weight, refreshes nothing. A person's own memories don't fade (Q-70).
 
 **Lies and reputation** (Q-428). A lie counts like true word until it is found out, settlement by settlement:
 
 1. a believed lie counts where it has arrived, as if it were true;
 2. it is **exposed** in a settlement from the earliest of:
-   - **for a false claim:** the claim's arrival where the deed happened, **only if the deed had witnesses who saw
-     its actor** (they know who they saw; a deed nobody saw, only found, gives no one there grounds to doubt the
-     claim); and the arrival of an `identified` transmission naming the true actor;
-   - **for a made-up deed:** its arrival at its subject's **home** (`home`: where the person lives, the creature's
-     region's settlements, the place itself), **only where the world's state there contradicts it**: a person said
-     killed or beaten who is alive and free; a boss or region master said defeated that isn't; a person said helped,
-     spared or given to, who knows they weren't. A made-up deed about a group or a place that the world's state can't
-     contradict isn't exposed at home. Those people know the wyrm still lives because it does;
+   - **for a false claim:** the claim's arrival at the deed's settlement (its release's, for a deed away from one),
+     **only if the deed had witnesses who saw its actor** (they know who they saw; a deed nobody saw, only found,
+     gives no one there grounds to doubt the claim); and the arrival of an `identified` transmission naming the true
+     actor (on `main` the law records only the hero's acts, so this waits for others' crimes);
+   - **for a made-up deed:** its arrival at its subject's **home** (`home`: where the person lives; a boss's or
+     region master's region's settlements, from `ecology.master_region` or the definition's regions; the place
+     itself), **only where the world's state there contradicts it**:
+     - a person subject who is alive: the deed is made up (section 9 refuses a tale the world's record shows true),
+       so the person knows it didn't happen, and the people around them hear it from them;
+     - a region master said defeated whose `ecology.master_beaten` is false, or a boss whose bestiary `beaten` count
+       is 0;
+     - nothing else: a made-up deed about a group, a place, a creature kind with no beaten record, or a dead subject
+       isn't exposed at home. People's memories aren't evidence: they are capped, so a missing one proves nothing.
+
+     Those people know the wyrm still lives because it does;
+   - **a failed check:** the settlement where the hero told the lie and failed (section 9), that day;
    - **for both:** the arrival there of the `lied` word about it (point 3);
-3. there is **one** `lied` word per lie (`lie:<word>`), made on the lie's first exposure anywhere. On the day the lie
-   is exposed in a settlement on its own evidence (the first two triggers), and the `lied` word hasn't already
-   reached there, the word's tick gives it a transmission from that settlement, by its own weight, so `liar` starts
-   counting in each settlement from the day it arrives. Each settlement's own exposure is stored with its day
-   (section 13);
+3. there is **one** `lied` word per lie (`lie:<word>`), named, made on the lie's first exposure anywhere and released
+   from that settlement. Its weight is the lie's, at least 2, so the truth can go as far as the lie did. On each later
+   day the lie is exposed in another settlement on its own evidence (the first three triggers), where the `lied` word
+   hasn't already arrived, the word's tick (or the tale's step, for a failed check) gives it an `exposed`
+   transmission from there, so `liar` starts counting in each settlement from the day it arrives. Each settlement's
+   own exposure is stored with its day (section 13);
 4. a lie that arrives where it is already exposed is exposed on arrival;
 5. from its exposure in a settlement, the lie no longer counts there at all; the journal keeps the deception and each
    place's exposure, with its day;
@@ -554,8 +599,8 @@ telling refreshes nothing. A person's own memories don't fade (Q-70).
 
 **A denial** is not a lie of its own and not a telling (sections 4, 9): it reaches only where the word it denies
 already has, and there the word counts at half. A later transmission of that word (one started after the denial)
-arriving there exposes the denial: from then the word counts in full again, and the denial's one `lied` word gets
-a transmission from there.
+arriving there exposes the denial: from then the word counts in full again, and the denial's one `lied` word (`lie:deny:<word>`) is
+made there, or gets an `exposed` transmission from there.
 
 **What it changes** (Q-416):
 
@@ -595,7 +640,8 @@ The world's people have no reputation of their own in this version: nothing read
 
 A `word` reading in the hero's own words: telling at a place, to the people there. Each is a turn, decided by code,
 with the reason in words when refused. Each makes a transmission (or, for a made-up deed, a word) from the hero's
-settlement that day; none changes an existing word.
+settlement that day; none changes an existing word. Outside any settlement there is no one to tell, and each is
+refused with that reason.
 
 **Claim** (Q-419). "That was me": the hero names themselves as the actor of an unnamed word that has reached this
 settlement.
@@ -605,12 +651,14 @@ settlement.
 - If it isn't: a false claim, a lie (below), contradicting that word.
 
 **Boast.** The hero tells a named deed of theirs grander: a `persuade` check (moderate); passed, a `boasted`
-transmission from here with its weight + 1, once per word and settlement. Failed, nothing happens.
+transmission from here with its weight + 1, once per word and settlement, passed or failed (`tried`). Failed, nothing else happens.
 
-**Deny.** The hero denies a named word about them that has reached this settlement. In this version no one but the
-hero tells lies, so the word denied is true and the denial a lie: a `deceive` check; passed, a `denied` transmission
+**Deny.** The hero denies a named, true word about them that has reached this settlement; their own lie can't be
+denied (taking a lie back is later work). In this version no one but the hero tells lies, so the word denied is
+true and the denial a lie: a `deceive` check; passed, a `denied` transmission
 of that word from here, reaching only where the word already has (section 4), where it counts at half (section 7);
-failed, the `lied` word about it here.
+failed, the denial is exposed here, and its `lied` word (`lie:deny:<word>`) is made, or gets an `exposed`
+transmission from here.
 
 **Lies** (Q-419). A false claim or a made-up deed ("I slew the wyrm of Kessel Fen") is a `deceive` check. A made-up
 deed is held to what code can check:
@@ -619,17 +667,24 @@ deed is held to what code can check:
   the hero names; anything else is refused with the reason;
 - its weight by code: the act's base weight and the notability bonus, no witnesses' bonus;
 - its `home`: the subject's home settlement, for exposure (section 7);
-- the model only phrases what the hero said; it proposes no act, subject or weight.
+- the model only phrases what the hero said; it proposes no act, subject or weight;
+- **a true deed isn't a tale.** Where the world's record shows it (a true word with the hero as actor and the same
+  act and subject; for `defeated`, the bestiary's `beaten` count or `ecology.master_beaten`), the turn tells it as it
+  happened instead: a carry, or a claim where it reached here unnamed. A true deed with no word (a creature beaten
+  with only the party there) becomes a true word of the hero's, `own:<act>:<subject>`, released here, named, at the
+  act's base weight and notability, no witnesses' bonus.
 
 The check is hard where a witness of the truth is in the settlement that day, very hard where the hero is known
 there as a `liar`, moderate otherwise. Passed: a word with `true: false` (and `contradicts`, for a false claim),
-released from here with the hero as teller. Failed: the word is made but never released, and its `lied` word is
-released here.
+released from here with the hero as teller. Failed: the word is made but never released, and the lie is exposed here
+(section 7): its `lied` word is made, or gets an `exposed` transmission from here.
 
 **Once per story.** A false claim is one word per word it contradicts (`claim:<word>`), and a made-up deed one word
 per act and subject (`tale:<act>:<subject>`), whoever hears it. Telling the same story in a settlement it hasn't
 reached is a new transmission of that word, as carrying is; telling it again where it has already arrived is
-refused ("they've heard that one"). A repeated lie never makes a second word, so it never counts twice toward fame.
+refused ("they've heard that one"). A repeated lie never makes a second word, so it never counts twice toward fame. Telling it where it is exposed (a
+failed check's settlement included) is refused too. A telling in a new settlement is a `retold` transmission, named,
+at the lie's weight.
 
 **Carry** (Q-421):
 
@@ -637,7 +692,8 @@ refused ("they've heard that one"). A repeated lie never makes a second word, so
   transmission from there, at the hero's best telling (`start_band`) and the word's release weight;
 - **paying a crier** (a herald, a bard, a newsfeed, in the world's words), where the settlement has one: a `crier`
   transmission of a word that has reached here, at this settlement's telling, with weight + 1 and its days halved
-  (rounded up, at least 1), once per word and settlement. The price is the economy's, by weight. Boasts and criers
+  (after any means of word's divisor, rounded up, at least 1), once per word and settlement (read from its
+  transmissions). The price is the economy's, by weight. Boasts and criers
   never stack: a word's transmissions are never more than 1 over its release's weight, nor above 5, and fame counts
   each word once, by its best telling.
 
@@ -695,6 +751,11 @@ A beat's author may still name places, `told_at`: they decide where the word sta
 origins) and where the hero hears it by being there when it happens. Once word has arrived in a settlement, the
 whole settlement shares it; there is no gossip within a town.
 
+**A source's place outside any settlement** (a beat's wild site, the game master's road, an area's ruin) starts its
+word at the nearest settlement by open path, on the source's day plus that path's days (at least 1), as a deed away
+from a settlement does (section 3). A settlement reached from several of a source's places takes one transmission,
+the earliest. With no settlement within reach of its weight, the word is heard only by being there.
+
 **Force moves keep the main story's pacing** (Q-423). A move is the story's own way of telling the player that a
 force acted (main-story.md), and the story card and the narrator show it at once. Delaying it would change decided
 main-story behaviour, and could leave a story quest waiting on a fact the hero is too far away to hear. So a move is
@@ -726,9 +787,11 @@ much word it makes.
 
 - `words`: the words (section 3), each with its `transmissions` (section 4);
 - `held`: offences' words waiting on crime's noticers (section 9);
-- `heard`: `{word id: {band, named, day, settlement}}`, the best telling the hero has heard;
-- `boasts`: `{word id: [settlement]}`, where a boast has counted;
-- `exposed`: `{lie word id: {settlement: day}}`: each settlement where the lie was exposed on its own evidence, and
+- `heard`: `{word id: {band, named, day, settlement}}`, the best band and the naming the hero has heard, kept as
+  two bests (section 6);
+- `tried`: `{word id: [settlement]}`, where a boast was tried, passed or failed (a crier's once per settlement is
+  read from the word's transmissions);
+- `exposed`: `{lie word id: {settlement: day}}`, a denial's under `deny:<word id>`: each settlement where the lie was exposed on its own evidence, and
   the day; the one `lied` word has a transmission from each (an exposure by the `lied` word's arrival is read, not
   stored).
 
@@ -770,7 +833,7 @@ settlement asked for, and cached for the turn.
   memory its memories; standing, renown and warrants their owners'; the arc its pacing.
 
 **Changes:** `WordMade` (replaces `RumourSpread`), `WordReleased`, `WordTransmitted` (found, identified, carried,
-claimed, boasted, crier, denied), `WordHeard` (replaces `RumourHeard`; writes the journal), `WordHushed`, `LieExposed`,
+claimed, boasted, crier, denied, retold, exposed), `WordHeard` (replaces `RumourHeard`; writes the journal), `WordHushed`, `LieExposed`, `BoastTried`,
 `WordDropped`; the hero's knowing a fact stays `FactLearned`; crime's notice is written by crime's change when a
 case becomes known.
 
@@ -782,18 +845,18 @@ The last column says what must be settled before which build step (section 17).
 
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
-| Q-408 | **Events and transmissions.** *(Revised.)* One word per event, never changed once made, its `actor` the truth; each occasion it enters circulation a transmission with its own origin, day, weight, naming and reach; one maker; settlements share knowledge, people don't gossip one to one? | Yes. | step 1 (must settle) |
+| Q-408 | **Events and transmissions.** *(Revised.)* One word per event, never changed once made, its `actor` the truth (a lie's, the hero it names, its falsehood kept by `true`); each occasion it enters circulation a transmission with its own origin, day, weight, naming and reach; one maker; settlements share knowledge, people don't gossip one to one? | Yes. | step 1 (must settle) |
 | Q-409 | **Fixed when told.** *(Revised.)* Each transmission's arrivals worked out once, when it starts, and stored; crime's notice stored per case when it first becomes known, as days relative to each reader's base day, read by `open_offences` (from identification) and stolen goods (from `known_day`); existing cases keep today's figures? | Yes. It matches family's due days (family.md, Q-389). | step 1 (must settle) |
 | Q-410 | **Canonical events and the hero's deeds.** *(Revised.)* One key per occurrence (a death is `death:<person>`, once; a source that can recur keys by its day); a fight won is `defeated`, `killed` only when a death change names a killer; deeds made by the last consequence step from every change the turn committed, with who was present read before the wayside strangers leave; witnesses: crime's noticers, a quest's giver, a promise's person, those present, each person once; an unseen death word only when found; a deed away from a settlement released at the nearest one when its witnesses would get there; `base_weight` per act? | Yes. | step 1 for the keys (must settle); step 2 for deeds |
 | Q-411 | **Named or described.** Named where a witness knew the hero's name, the hero is known there, or they gave it; else described, counting toward no reputation until identified or claimed? | Yes. | step 2 |
-| Q-412 | **Reach and paths.** *(Revised.)* Weight sets how far (1: the settlement; 2: 2 days; 3: 5; 4: 10; 5: 30); the quickest path over routes open by `road_open` and their `status` sets when: 0 days within a settlement, at least 1 to any other, a settlement's days the least over its places; creature danger doesn't stop talk; no open path, no arrival, unless the world's means of word covers both (a divisor and a coverage, world-wide or a network)? | Yes, as first values. | step 1 (must settle) |
+| Q-412 | **Reach and paths.** *(Revised.)* Weight sets how far (1: the settlement; 2: 2 days; 3: 5; 4: 10; 5: 30); the quickest path over routes open by `road_open` and their `status` sets when: 0 days within a settlement, at least 1 to any other, a settlement's days the least over its places; a settlement is `land.settlement`'s unit, so two districts of one city are a day apart even under a feed; creature danger doesn't stop talk; no open path, no arrival, unless the world's means of word covers both (a divisor and a coverage, world-wide or a network)? | Yes, as first values. | step 1 (must settle) |
 | Q-413 | **Telling changes it.** *(Revised.)* Bands by each transmission's distance from its origin and its teller's best; a settlement's detail from its best transmission, its naming from any transmission that names the actor at a band that keeps names; names dropped, numbers grown and details lost by code, one seeded roll for growing; two passes for naming far away? | Yes. The model never writes a version. | step 2 |
 | Q-414 | **Reputation as a reading.** *(Revised.)* Fame and up to three traits per settlement from the words whose actor is the hero (never only its subject) that have reached it named, each word once by its best transmission; traits shown from `heard_of`; one deed rarely makes the hero known; nothing stored or written to trust, standing, renown or the names list? | Yes. | step 3 (must settle) |
-| Q-415 | **Fame fades.** *(Revised.)* Each word's share halves every 90 days from the arrival of its current telling, restarted only by a better telling, never by a repeat; people's own memories don't fade? | Yes. | step 3 |
+| Q-415 | **Fame fades.** *(Revised.)* Each word's share halves every 90 days from the later of its current band's and its name's first arrival there, restarted only by a better telling, never by a repeat or added weight; people's own memories don't fade? | Yes. | step 3 |
 | Q-416 | **What reputation changes.** *(Revised.)* A willingness term of ±2 at most (less than a referral); known on sight from `known` through a new reader, `recognizes`, leaving the names list as Q-128 has it; the line writer and narrator told; no prices, standing or renown? | Yes. | step 3 |
 | Q-417 | **People judge by their values.** A trait's sign per person from their profile's values and temperament? | Yes. | step 3 |
 | Q-418 | **Challengers.** A `famous` hero, `deadly` or `brave`, meets at most one challenger a season? | Yes, later: not in the first release. | step 6 |
-| Q-419 | **The hero's tales.** *(Revised.)* Claim (true: no check), boast, deny (a lie in this version), and made-up deeds held to a closed act, an existing subject and a weight by code, each a transmission or word from the hero's settlement; one word per story (`claim:<word>`, `tale:<act>:<subject>`), a repeat where it has arrived refused? | Yes. | step 4 |
+| Q-419 | **The hero's tales.** *(Revised.)* Claim (true: no check), boast (one try per word and settlement), deny (a true word only; a lie in this version), and made-up deeds held to a closed act, an existing subject and a weight by code, each a transmission or word from the hero's settlement; one word per story (`claim:<word>`, `tale:<act>:<subject>`), a repeat where it has arrived or is exposed refused; a tale the world's record shows true told as it happened instead; none outside a settlement? | Yes. | step 4 |
 | Q-420 | **Word about others.** Passing on what was heard, yes; telling a person's secret or slandering them later, with politics' scandals? | Yes, later. | step 4 |
 | Q-421 | **Carrying word.** *(Revised.)* The hero passing word on, at their best telling; a paid crier adding 1 to weight and halving the days, once per word and settlement; boasts and criers never more than 1 over the release's weight, nor above 5; all transmissions? | Yes. | step 4 |
 | Q-422 | **Silence is crime's.** *(Revised.)* Through crime's one predicate, `report_due`: an offence's word held while a hush or an `ask_back` is open, struck when no report is due; a struck or unseen offence found later by crime's discovery talked of unnamed (a `found` transmission); memories kept; no hush for deeds that aren't offences in this version? | Yes. | step 2 (must settle) |
@@ -802,7 +865,7 @@ The last column says what must be settled before which build step (section 17).
 | Q-425 | **Keeping it bounded.** *(Revised.)* The world's word dropped 60 days after its last arrival, unless the hero heard it, it is about the hero, or a kept lie contradicts it? | Yes. | step 1 |
 | Q-426 | **The old social simulation.** `world/social`'s rumour and reputation classes, used only by the creator's previews: left as they are, never extended? | Yes. Deleting them belongs to a cleanup of the creator's previews. | |
 | Q-427 | **Settings.** None in this version; world activity governs how much word the world makes? | Yes. | |
-| Q-428 | **Lies and reputation.** *(Revised.)* A believed lie counts where it has arrived; a false claim exposed where its deed happened only if its witnesses saw the actor, or where its true actor is identified; a made-up deed where its subject's home hears it only if the world's state there contradicts it; both where the `lied` word arrives; exposure stored per settlement, one `lied` word with a transmission from each place that exposed it on its own evidence; exposed, it stops counting there and `liar` starts; elsewhere it is still believed; a denial exposed by a later telling of what it denies? | Yes. | step 4 (must settle) |
+| Q-428 | **Lies and reputation.** *(Revised.)* A believed lie counts where it has arrived; a false claim exposed where its deed happened only if its witnesses saw the actor, or where its true actor is identified; a made-up deed where its subject's home hears it only if the world's state there contradicts it (a person subject alive, a boss or master not beaten; memories not evidence); a failed check where it was told; both where the `lied` word arrives; exposure stored per settlement, one `lied` word, at the lie's weight (at least 2), with a transmission from each place that exposed it on its own evidence; exposed, it stops counting there and `liar` starts; elsewhere it is still believed; a denial exposed by a later telling of what it denies? | Yes. | step 4 (must settle) |
 | Q-429 | **What a telling makes known.** Each fact survives to a band (`near` by default, an author may set it); a telling makes known only the facts its band carries? | Yes. | step 2 (must settle) |
 | Q-430 | **Messengers.** *(Revised.)* Where no open path joins them, the law's notice and family's news still arrive after 3 days (today's `NO_ROUTE_DAYS`), while public word doesn't? | Yes, until a world's travel kit names its means. | step 1 |
 
@@ -815,8 +878,11 @@ A new document version. The upgrade:
 
 - moves each `world.active_rumors` group (copies sharing a stem) into one word: `act: told`, its source, its text and
   text id, and **one `release` transmission per settlement that held a copy**, each from that settlement, on the
-  upgrade day, reaching only itself (day 0). Knowledge is kept exactly, and nothing travels that didn't. The hero's
-  `heard` at `here` for a rumour heard;
+  upgrade day, reaching only itself (day 0); a copy held only at a place in no settlement goes to the nearest
+  settlement by open path, at day 0. Knowledge is kept at settlement grain: a copy at one building becomes known to
+  its whole town, and a copy at a road or ruin to the nearest town; nothing travels further. The hero's `heard`, for
+  a rumour any copy of which was heard (`rumours.tell` marks every copy of its stem): band `here`, `named` false, the
+  upgrade day, and the settlement of its first copy;
 - keeps an area's or a beat's places as `told_at`;
 - changes no one's knowledge: a fact known stays known;
 - makes no word for the past: deeds already done stay in memories, and fame starts at 0;
@@ -839,9 +905,11 @@ A new document version. The upgrade:
   by season and by `status` left out; creature danger not closing it; no open path, no arrival; `messengers=True`
   giving 3 days; a means of word dividing positive days only, joining unrouted settlements it covers, and leaving uncovered ones
   alone; reach after the divisor;
-  arrivals unchanged when a road later closes or opens.
+  arrivals unchanged when a road later closes or opens; two districts of one city at least a day apart; a
+  source's place outside any settlement released at the nearest one; a crier's halving after the means' divisor.
 - **transmissions:** a carried word's band from the hero's best telling and its distance from the new origin, its
-  age from the event; a claim, a boast, a denial and a crier as transmissions; the word itself never changed.
+  age from the event; a claim, a boast, a denial and a crier as transmissions, each kind's naming (a denial never naming); a failed
+  boast not tried again in that settlement; the word itself never changed.
 - **crime on word:** the notice stored when a case first becomes known, for settlements and outside places, as
   relative days; read by `open_offences` from identification and `goods.known_at` from `known_day` (an anonymous
   incident identified later not known everywhere at once); a later settlement reading 3 days; a road closed after the case not delaying
@@ -861,9 +929,10 @@ A new document version. The upgrade:
   in `far`; facts by band and an author's `told_to`; the word's truth never in what a place tells.
 - **hearing:** a latecomer sharing a settlement's word; news by notability then age, two at a time, better tellings
   offered again; paid information; a source's word heard in its own step; the best telling kept, a better band or a
-  newly heard name updating the journal and making its facts known.
+  newly heard name updating the journal and making its facts known; a named `near` telling after an unnamed `here`
+  one keeping `here` and adding the name; a person outside any settlement sharing their home settlement's word.
 - **reputation:** fame and traits from word that arrived, each word once; an attack on the hero making no trait;
-  fading from the current telling's arrival, restarted by a better telling and not by a repeat; traits hidden below `heard_of`; section 7's
+  fading from the current telling's arrival, restarted by a better telling and not by a repeat or a boast that only adds weight; a believed lie counting; traits hidden below `heard_of`; section 7's
   table exactly (Millbrook 36, Ashford 21, the hill towns unnamed); fading; the willingness term by a person's
   values, never above ±2; `recognizes` from `known`, the names list untouched.
 - **lies:** a false claim exposed where its deed happened when it had witnesses, and not when it was only found; by
@@ -872,14 +941,18 @@ A new document version. The upgrade:
   repeated lie refused where it has arrived and carried as a transmission elsewhere, never a second word; a made-up deed exposed at its
   subject's home; the `lied` word made once, at the first exposure, and travelling; a lie arriving where it is
   exposed; no longer counting there, `liar` counting from that day; still believed where neither has arrived; a
-  denial's half count and its exposure by a later telling; a failed check; a made-up deed with an unknown subject
+  denial's half count and its exposure by a later telling; a failed check; a failed check exposing the lie where it was told, a later passed telling elsewhere making no second `lied`
+  word, a retelling refused where exposed; the `lied` word at the lie's weight, reaching as far; a made-up deed
+  exposed at home by a living subject or an unbeaten master, never by a missing memory; a true deed refused as a
+  tale and told as it happened; a denial of the hero's own lie refused, a denial's `lied` word under `lie:deny:`; a
+  made-up deed with an unknown subject
   refused.
 - **sources:** each source through the maker, with its release and weight; a force move known at once and
   travelling outward; the brokers' floor talk.
 - **bounds:** world word dropped after 60 days; word the hero heard, word about the hero, and word a kept lie
   contradicts, kept.
 - **the upgrade:** a campaign with rumours, heard and not, a rumour held at three settlements becoming one word with
-  three day-0 transmissions; one with an open crime case, its warrants unchanged; one
+  three day-0 transmissions, and a copy held only at a road going to the nearest settlement; one with an open crime case, its warrants unchanged; one
   with a past force move; one with none.
 
 **Playthrough scenarios (`src/tests/rpg/playthrough`):**
