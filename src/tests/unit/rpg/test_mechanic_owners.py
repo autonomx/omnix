@@ -284,6 +284,13 @@ def _examples(doc: dict) -> list:
         (c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}}), doc),
         (c.PolityDissolved(polity_id="polity:founded:x:1"),
          reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}})])[0]),
+        *((change, reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={"origin": {"kind": "runtime"}})])[0])
+          for change in (
+              c.LegitimacyMoved(polity_id="polity:founded:x:1", legitimacy=55, causes={"day": 3}),
+              c.SittingAnnounced(polity_id="polity:founded:x:1", matter={"issue": "scarcity", "sitting": 6}),
+              c.PolicyDecided(polity_id="polity:founded:x:1", day=6, decision={"outcome": "passed"},
+                              policies={"settlement:x": {"tax": "light"}}, legitimacy=58, next_sitting=13),
+              c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13))),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
         (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),

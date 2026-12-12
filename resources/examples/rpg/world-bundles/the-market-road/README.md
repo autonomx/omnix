@@ -21,7 +21,7 @@ Omnix installs the bundle into a workspace's library the first time a classic ne
 (`genesis/worlds/builtin_worlds.py`), under an id that names the bundle's content, so an edited source installs
 beside the older world and existing campaigns keep theirs.
 
-The Town Council is the town's polity (politics.md, section 23; its `polity` block in `world.source.json`): a civic council over the town, its speaker Bran, Elara the market's councillor, and a seat for the old families. The Northern Watch keeps the watchtower's law and is no polity. The council's offices, blocs and stances are Claude's, and wait for the owner's review.
+The Town Council is the town's polity (politics.md, section 23; its `polity` block in `world.source.json`): a civic council over the town, the road, the quarry and the north with Frostpine Hollow (where the Northern Watch keeps the law under it), its speaker Bran, Elara the market's councillor, and a seat for the old families. The Northern Watch keeps the watchtower's law and is no polity. The council's offices, blocs and stances are Claude's, and wait for the owner's review.
 
 ## Included content
 

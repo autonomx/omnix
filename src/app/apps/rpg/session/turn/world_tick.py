@@ -182,7 +182,8 @@ def world_tick(
     crosses, and the world runs one segment at a time against a working copy, never the turn-start document. For each
     segment, its minutes: the clock, the world's people and who is present (one ``WorldTicked``), the law's tick and
     stale trips, then the causal runtime at the calendar's hours (a second ``WorldTicked``). At each midnight crossed
-    above ``day_turned``, ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
+    above ``day_turned``, the political close of the day ending there (``politics/day.close``: legitimacy, announcements,
+    sittings), then ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
     So a long turn gives the world that the same days lived one at a time would.
     """
     if minutes <= 0:
@@ -215,12 +216,19 @@ def world_tick(
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
                             turn=_sections.turn_count_of(document), pending=people))
+        from app.apps.rpg.rules.crime.curfew import out_after_curfew
+
+        work.fold(out_after_curfew(work.simulation, minute=segment_end))  # out under a curfew (politics.md, 8)
         work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt
         events += raised
         if segment_end % per_day == 0 and segment_end // per_day > turned:  # a midnight: the day turns over, once
             turned = segment_end // per_day
+            # the close of the day that ends here, then the next day's turn-over: one guarded unit (section 10)
+            from app.apps.rpg.rules.politics.day import close
+
+            work.fold(*close(work.simulation, day=turned - 1))
             work.fold([DayBegan(day=turned)])
             _turn_over(work, turned)
     seen: list[str] = []

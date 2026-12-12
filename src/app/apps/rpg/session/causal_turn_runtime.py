@@ -66,7 +66,11 @@ def causal_tick(session: Mapping[str, Any], *, turn_key: str, turn: int, hour: i
     before = {key: copy_state(value) if key in WORLD_TICK_SECTIONS else value for key, value in simulation.items()}
     last_tick = int(_dict(runtime).get("last_tick") or 0)
     target_tick = max(last_tick + 1, turn if turn > 0 else last_tick + 1)
-    next_runtime, emitted = advance_installed_causal_runtime(simulation, tick=target_tick)
+    # politics gives each governed region its stability target; the runtime owns the dimension (Q-344)
+    from app.apps.rpg.rules.politics.legitimacy import stability_targets
+
+    next_runtime, emitted = advance_installed_causal_runtime(simulation, tick=target_tick,
+                                                             stability_targets=stability_targets(simulation))
     projection = project_causal_runtime_to_subsystems(simulation, next_runtime, tick=target_tick)
     return {
         "applied": True,

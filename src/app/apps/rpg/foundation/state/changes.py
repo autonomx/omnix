@@ -1211,6 +1211,52 @@ class PolityDissolved(_Change):
     polity_id: str = Field(min_length=1)
 
 
+class LegitimacyMoved(_Change):
+    """A polity's legitimacy after a day (politics.md, section 9), with its ``causes`` record: the day's kinds, its
+    one-off cooldowns, its last negative day and its treasury's cash at the week's start."""
+
+    type: Literal["legitimacy_moved"] = "legitimacy_moved"
+    polity_id: str = Field(min_length=1)
+    legitimacy: int = Field(ge=0, le=100)
+    causes: dict[str, Any] = Field(default_factory=dict)
+
+
+class SittingAnnounced(_Change):
+    """A polity's next sitting announced, three days before it (politics.md, section 11): its matter, the proposal
+    brought and the alternative, and the day it sits."""
+
+    type: Literal["sitting_announced"] = "sitting_announced"
+    polity_id: str = Field(min_length=1)
+    matter: dict[str, Any] = Field(default_factory=dict)
+
+
+class PolicyDecided(_Change):
+    """A sitting's decision (politics.md, section 11), in effect from the next day: the policies it sets at each scope
+    (a value of None ends one, restoring the derived baseline), the obligations it requests, the decision with its
+    public vote kept 60 days, the polity's legitimacy after it and its next sitting."""
+
+    type: Literal["policy_decided"] = "policy_decided"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    decision: dict[str, Any] = Field(default_factory=dict)
+    policies: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    legitimacy: int = Field(ge=0, le=100)
+    next_sitting: int = Field(ge=0)
+
+
+class PolicyVetoed(_Change):
+    """The ruler vetoed what the council passed (politics.md, section 11): the proposal returns at the next sitting,
+    where it can't be vetoed again."""
+
+    type: Literal["policy_vetoed"] = "policy_vetoed"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    proposal: str = Field(min_length=1)
+    votes: dict[str, str] = Field(default_factory=dict)
+    next_sitting: int = Field(ge=0)
+
+
 class DuesOpened(_Change):
     """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
@@ -2360,7 +2406,7 @@ StateChange = Annotated[
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
-    | PolityFounded | PolityDissolved
+    | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

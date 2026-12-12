@@ -555,13 +555,14 @@ def _apply_published_opening_state(
         _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
-    _politics(simulation, _record(getattr(revision, "canon", None)))
+    _politics(simulation, _record(getattr(revision, "canon", None)),
+              day=int(environment.get("absolute_minutes") or 0) // (24 * 60))
     # The day scheduler's mark (politics.md, section 10): its first day is the world's own, as the economy's is.
     session["runtime_state"] = {**_record(session.get("runtime_state")),
                                 "day_turned": int(environment.get("absolute_minutes") or 0) // (24 * 60)}
 
 
-def _politics(simulation: dict[str, Any], canon: Mapping[str, Any]) -> None:
+def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int) -> None:
     """The world's polities (politics.md, sections 5 and 13): its canon factions with a ``polity`` block, their
     vassalages, and each one's treasury opened with its authored subsidy, minted once at the campaign's start. A world
     with none keeps no section, and every reading resolves as it did before politics (Q-340)."""
@@ -574,6 +575,8 @@ def _politics(simulation: dict[str, Any], canon: Mapping[str, Any]) -> None:
     polities = from_factions(factions, era=era)
     if not polities:
         return
+    # each sits first a full interval after the world's first day (politics.md, section 11)
+    polities = {pid: {**row, "next_sitting": day + int(row.get("sits") or 7)} for pid, row in polities.items()}
     vassalages = vassalages_from(factions)
     simulation["politics"] = {"polities": polities, **({"vassalages": vassalages} if vassalages else {})}
     book = simulation.get("world_economy")

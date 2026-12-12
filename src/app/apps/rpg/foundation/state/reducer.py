@@ -88,6 +88,10 @@ from .changes import (
     DayBegan,
     PolityFounded,
     PolityDissolved,
+    LegitimacyMoved,
+    SittingAnnounced,
+    PolicyDecided,
+    PolicyVetoed,
     RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
@@ -617,6 +621,59 @@ def _polity(writer: _Writer, change: PolityFounded | PolityDissolved) -> None:
     writer.set(_POLITICS, {**held, "polities": dict(sorted(polities.items()))})
 
 
+DECISIONS_KEPT_DAYS = 60
+
+
+def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed) -> None:
+    """A polity's day (politics.md, sections 9 and 11): its legitimacy, its announced matter, a decision (its
+    policies, obligations and record) or a veto. Refused for a polity the campaign doesn't keep."""
+    held = dict(writer.get(_POLITICS) or {})
+    polities = dict(held.get("polities") or {})
+    row = polities.get(change.polity_id)
+    if not isinstance(row, dict):
+        raise ChangeRejected(f"{change.polity_id} is no polity")
+    row = copy_state(row)
+    if isinstance(change, LegitimacyMoved):
+        row.update(legitimacy=change.legitimacy, causes=copy_state(change.causes))
+    elif isinstance(change, SittingAnnounced):
+        row["matter"] = copy_state(change.matter)
+    else:
+        decisions = {key: value for key, value in dict(held.get("decisions") or {}).items()
+                     if isinstance(value, dict) and change.day - int(value.get("day") or 0) < DECISIONS_KEPT_DAYS}
+        record = ({**copy_state(change.decision), "day": change.day, "polity": change.polity_id}
+                  if isinstance(change, PolicyDecided) else
+                  {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
+        held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
+        row["next_sitting"] = change.next_sitting
+        if isinstance(change, PolicyVetoed):
+            row["vetoed"] = change.proposal
+        else:
+            row.pop("matter", None)
+            row.pop("vetoed", None)
+            row["legitimacy"] = change.legitimacy
+            policies = {scope: dict(value) for scope, value in dict(held.get("policies") or {}).items()
+                        if isinstance(value, dict)}
+            for scope, values in sorted(change.policies.items()):
+                here = policies.get(scope, {})
+                for policy, value in sorted(values.items()):
+                    if value is None:
+                        here.pop(policy, None)
+                    else:
+                        here[policy] = copy_state(value)
+                if here:
+                    policies[scope] = dict(sorted(here.items()))
+                else:
+                    policies.pop(scope, None)
+            held["policies"] = dict(sorted(policies.items()))
+            if change.obligations:
+                obligations = dict(held.get("obligations") or {})
+                if set(obligations) & set(change.obligations):
+                    raise ChangeRejected("an obligation is requested once")
+                held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+    polities[change.polity_id] = row
+    writer.set(_POLITICS, {**held, "polities": polities})
+
+
 def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
     row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
     if not isinstance(row, dict) or row.get("state") not in {"travelling", "waiting", "returning"}:
@@ -978,6 +1035,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _economy_advanced(writer, change)
     elif isinstance(change, HolderOpened):
         _book_moved(writer, lambda book: _holder_opened(book, change))
+    elif isinstance(change, (LegitimacyMoved, SittingAnnounced, PolicyDecided, PolicyVetoed)):
+        _political_day(writer, change)
     elif isinstance(change, (PolityFounded, PolityDissolved)):
         _polity(writer, change)
     elif isinstance(change, TreasuryRequested):

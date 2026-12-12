@@ -120,6 +120,19 @@ def effective_laws(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> E
     return EffectiveLaws(laws=sorted(laws, key=lambda row: _s(row.get("id"))), settlements=settlements)
 
 
+def watch_policy(simulation: Mapping[str, Any], places: list[str]) -> dict[str, Any]:
+    """The law authority's policies over a law's places (section 8: strictness and curfew aren't laws of the market):
+    ``strictness`` "up" or "down" where any of them holds one (up first), and the places under a ``curfew``."""
+    steps = {_s(_nearest(simulation, place, "strictness")) for place in places}
+    return {"strictness": "up" if "up" in steps else "down" if "down" in steps else "",
+            "curfew": sorted(place for place in places if _nearest(simulation, place, "curfew") is True)}
+
+
+def curfew_at(simulation: Mapping[str, Any], place: str) -> bool:
+    """Whether a curfew holds at the place (crackdown, section 8)."""
+    return bool(S.policies(simulation)) and _nearest(simulation, place, "curfew") is True
+
+
 def _touched(simulation: Mapping[str, Any]) -> bool:
     return bool(S.policies(simulation)) or any(A.MARKET in _d(row) for row in S.authority(simulation).values())
 
@@ -133,4 +146,5 @@ def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dic
     return {**model, "laws": laws.laws, "settlements": places}
 
 
-__all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "effective_laws", "effective_model"]
+__all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "curfew_at", "effective_laws",
+           "effective_model", "watch_policy"]

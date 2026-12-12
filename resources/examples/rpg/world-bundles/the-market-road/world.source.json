@@ -86,9 +86,10 @@
      "polity": {
       "kit": "civic",
       "form": "council",
-      "ground": ["region:market-road:town"],
+      "ground": ["region:market-road:town", "region:market-road:trade-road", "region:market-road:quarry",
+                 "region:market-road:north"],
       "seat": "location:market-road:market-square",
-      "treasury": 500,
+      "treasury": 1500,
       "offices": {
        "office:speaker": {"kind": "chair", "title": "speaker of the council", "holder": "npc:bran",
                           "succession": "elected", "eligibility": "seat_holder", "bloc": "bloc:innkeepers"},
@@ -103,8 +104,8 @@
                         "public": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1},
                         "leanings": {"import": 2, "emergency_levy": -2, "tax_up": -2, "embargo": -2}},
        "bloc:innkeepers": {"name": "the innkeepers and craftsfolk", "influence": 35,
-                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0},
-                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0},
+                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
+                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
                            "leanings": {"watch_up": 2, "crackdown": -1, "relief": 1}},
        "bloc:old-families": {"name": "the old families", "influence": 25,
                              "stances": {"treasury": 2, "security": 1, "order": 2, "trade": -1},
