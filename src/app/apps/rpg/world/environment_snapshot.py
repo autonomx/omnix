@@ -217,8 +217,17 @@ def _going_words(reading: weather.Weather, going: weather.Effect, protects: froz
 
 def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects: frozenset[str]) -> str:
     """How the weather lengthens the roads out of ``place``, each read under its own sky as travel reads it (2.3,
-    Q-296): one line for them all when they are slowed alike, else the slowest by name."""
+    Q-296): one line for them all when they are slowed alike, else the slowest by name. Only the roads travel would
+    take: a road barred or closed for the season (``road_open``), or to a place the world does not have, is left out;
+    a stopped journey goes on to either end, as travel lets it."""
+    from app.apps.rpg.foundation.core.wayside_spots import is_wayside
+    from app.apps.rpg.world.travel_graph import road_open, travel_graph_for_state
+
     roads = weather.roads_out(simulation, place)
+    if not is_wayside(place):
+        open_to = {edge.to_location for edge in travel_graph_for_state(simulation).outgoing(place)
+                   if not road_open(edge, simulation, minute)}
+        roads = [(destination, route) for destination, route in roads if destination in open_to]
     slowed = []
     for destination, route in roads:
         reading, going = weather.road_out(simulation, route, destination, minute, protects)
@@ -234,7 +243,8 @@ def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects
     if len(slowed) == 1:
         return f"The road to {name} takes longer ({_times(amount)}): {why}."
     others = len(slowed) - 1
-    return (f"The road to {name} is slowest ({_times(amount)}): {why}; {others} other "
+    slowest = "is slowest" if sum(row[0] == amount for row in slowed) == 1 else "is among the slowest"
+    return (f"The road to {name} {slowest} ({_times(amount)}): {why}; {others} other "
             f"road{'s are' if others > 1 else ' is'} slowed too.")
 
 

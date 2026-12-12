@@ -642,7 +642,7 @@ def _to_v47_weather_skies(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v49_travel_modes(document: dict[str, Any]) -> dict[str, Any]:
     """Version 49 (docs/rpg/design/travel-modes.md, section 14): spots on a road named by their route, and the
     world's rides, eras and lines resolved into the campaign (``session/upgrades/travel_modes.py``). Version 48 is
-    the guilds plan's (``docs/rpg/design/guilds-and-fixers.md``)."""
+    left unused: travel reached ``main`` first, so the guilds plan's upgrade takes 50."""
     from app.apps.rpg.session.upgrades.travel_modes import upgrade_travel_modes
 
     return upgrade_travel_modes(document)
