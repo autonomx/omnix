@@ -1,7 +1,8 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 3 built on branch `rpg-politics` (2026-12-12), steps 4 to 10 next.** Two departures found while building step 3: the
+to 4 built on branch `rpg-politics` (2026-12-12), steps 5 to 10 next.** The three bundles' polities (step 4) are
+content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on
 2026-12-11: "now I'm thinking of political system for rpg. how would that look like?" This plan answers with one

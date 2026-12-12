@@ -1192,6 +1192,25 @@ class TreasuryRequested(_Change):
     amount: int = Field(default=0, ge=0)
 
 
+RUNTIME_POLITIES_MOST = 12  # runtime polities a campaign keeps at most (politics.md, section 5; Q-365)
+
+
+class PolityFounded(_Change):
+    """A polity made in play (politics.md, section 5): its record kept under ``polity_id``, a runtime one's id stable
+    and campaign-local. Refused for an id already kept, or a runtime polity past the campaign's cap."""
+
+    type: Literal["polity_founded"] = "polity_founded"
+    polity_id: str = Field(min_length=1)
+    polity: dict[str, Any] = Field(default_factory=dict)
+
+
+class PolityDissolved(_Change):
+    """A runtime polity left empty for its days dissolves (politics.md, section 5); an authored one never does."""
+
+    type: Literal["polity_dissolved"] = "polity_dissolved"
+    polity_id: str = Field(min_length=1)
+
+
 class DuesOpened(_Change):
     """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
@@ -2341,6 +2360,7 @@ StateChange = Annotated[
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
+    | PolityFounded | PolityDissolved
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

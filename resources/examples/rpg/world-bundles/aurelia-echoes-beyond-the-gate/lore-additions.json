@@ -402,6 +402,418 @@
           }
         }
       ]
+    },
+    "factions": {
+      "factions": [
+        {
+          "id": "faction:meridian-crown",
+          "polity": {
+            "kit": "feudal",
+            "form": "ruler_and_council",
+            "name": "the Meridian Crown",
+            "ground": [
+              "region:meridian-heartland",
+              "region:starfall-march",
+              "region:cloudspine"
+            ],
+            "seat": "location:aurelia:valecourt",
+            "treasury": 3000,
+            "offices": {
+              "office:ruler": {
+                "kind": "ruler",
+                "title": "regent of the Meridian Crown",
+                "succession": "heir",
+                "eligibility": "kin"
+              },
+              "office:gate-warden": {
+                "kind": "officer",
+                "title": "warden of the royal gate engine",
+                "holder": "npc:cassia-venn",
+                "succession": "appointed",
+                "eligibility": "member",
+                "bloc": "bloc:court"
+              },
+              "office:foundry-seat": {
+                "kind": "seat",
+                "title": "master of the aether foundries",
+                "holder": "npc:hollis-brask",
+                "succession": "appointed",
+                "eligibility": "member",
+                "bloc": "bloc:foundries"
+              },
+              "office:guild-seat": {
+                "kind": "seat",
+                "title": "the Wayfarers' voice at court",
+                "holder": "npc:miri-kestrel",
+                "succession": "chosen",
+                "eligibility": "member",
+                "bloc": "faction:wayfarers-guild"
+              }
+            },
+            "blocs": {
+              "bloc:court": {
+                "name": "the royal court",
+                "influence": 35,
+                "stances": {
+                  "security": 2,
+                  "ambition": 1,
+                  "loyalty": 2,
+                  "treasury": 1
+                },
+                "public": {
+                  "security": 2,
+                  "ambition": 1,
+                  "loyalty": 2,
+                  "treasury": 1
+                },
+                "leanings": {}
+              },
+              "bloc:foundries": {
+                "name": "the foundry lords",
+                "influence": 25,
+                "stances": {
+                  "trade": 2,
+                  "treasury": 1,
+                  "security": 1,
+                  "scarcity": 0
+                },
+                "public": {
+                  "trade": 2,
+                  "treasury": 1,
+                  "security": 1,
+                  "scarcity": 0
+                },
+                "leanings": {
+                  "import": 1,
+                  "embargo": -2,
+                  "customs_up": -1
+                }
+              },
+              "faction:wayfarers-guild": {
+                "name": "the Wayfarers' Guild",
+                "influence": 20,
+                "stances": {
+                  "beasts": 2,
+                  "crime": 1,
+                  "trade": 1,
+                  "security": 0
+                },
+                "public": {
+                  "beasts": 2,
+                  "crime": 1,
+                  "trade": 1,
+                  "security": 0
+                },
+                "leanings": {
+                  "bounty": 2,
+                  "levy": 1,
+                  "war": -2
+                }
+              },
+              "bloc:reformers": {
+                "name": "the reformers",
+                "influence": 20,
+                "stances": {
+                  "scarcity": 2,
+                  "order": 1,
+                  "loyalty": -1,
+                  "ambition": -2
+                },
+                "public": {
+                  "scarcity": 2,
+                  "order": 1,
+                  "loyalty": 0,
+                  "ambition": -1
+                },
+                "leanings": {
+                  "relief": 2,
+                  "crackdown": -2,
+                  "emergency_levy": -1
+                }
+              }
+            },
+            "words": {
+              "court": "the regent's council at Valecourt"
+            }
+          }
+        },
+        {
+          "id": "faction:free-marches",
+          "polity": {
+            "kit": "frontier",
+            "form": "council",
+            "name": "the Free Marches Compact",
+            "ground": [
+              "location:aurelia:starfall-village"
+            ],
+            "claims": [
+              "region:starfall-march"
+            ],
+            "seat": "location:aurelia:starfall-village",
+            "treasury": 400,
+            "liege": "faction:meridian-crown",
+            "owes": {
+              "dues": 1
+            },
+            "offices": {
+              "office:chair": {
+                "kind": "chair",
+                "title": "captain of the Compact",
+                "holder": "npc:captain-rhea-sunward",
+                "succession": "elected",
+                "eligibility": "member",
+                "bloc": "bloc:wardens"
+              },
+              "office:inn-seat": {
+                "kind": "seat",
+                "title": "the village's voice",
+                "holder": "npc:orik-stonewake",
+                "succession": "elected",
+                "eligibility": "member",
+                "bloc": "bloc:farmers"
+              },
+              "office:trade-seat": {
+                "kind": "seat",
+                "title": "the traders' voice",
+                "holder": "npc:brindle-gearwing",
+                "succession": "elected",
+                "eligibility": "member",
+                "bloc": "bloc:traders"
+              }
+            },
+            "blocs": {
+              "bloc:wardens": {
+                "name": "the march wardens",
+                "influence": 40,
+                "stances": {
+                  "security": 2,
+                  "beasts": 2,
+                  "loyalty": -1,
+                  "treasury": 0
+                },
+                "public": {
+                  "security": 2,
+                  "beasts": 2,
+                  "loyalty": -1,
+                  "treasury": 0
+                },
+                "leanings": {
+                  "levy": 1,
+                  "tribute": -2
+                }
+              },
+              "bloc:farmers": {
+                "name": "the frontier farms",
+                "influence": 35,
+                "stances": {
+                  "scarcity": 2,
+                  "treasury": -2,
+                  "order": 1,
+                  "trade": 0
+                },
+                "public": {
+                  "scarcity": 2,
+                  "treasury": -2,
+                  "order": 1,
+                  "trade": 0
+                },
+                "leanings": {
+                  "tax_cut": 2,
+                  "emergency_levy": -2,
+                  "relief": 1
+                }
+              },
+              "bloc:traders": {
+                "name": "the road traders",
+                "influence": 25,
+                "stances": {
+                  "trade": 2,
+                  "crime": 1,
+                  "treasury": -1,
+                  "security": 0
+                },
+                "public": {
+                  "trade": 2,
+                  "crime": 1,
+                  "treasury": -1,
+                  "security": 0
+                },
+                "leanings": {
+                  "import": 2,
+                  "customs_down": 2,
+                  "embargo": -2
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "faction:glass-synod",
+          "polity": {
+            "kit": "theocratic",
+            "form": "ruler",
+            "name": "the Glass Synod",
+            "ground": [
+              "location:aurelia:hollow-meridian"
+            ],
+            "claims": [
+              "region:moonroot-deep"
+            ],
+            "seat": "location:aurelia:hollow-meridian",
+            "treasury": 1500,
+            "blocs": {
+              "bloc:inner-choir": {
+                "name": "the inner choir",
+                "influence": 60,
+                "stances": {
+                  "ambition": 2,
+                  "loyalty": 2,
+                  "security": 1,
+                  "order": 1
+                },
+                "public": {
+                  "ambition": 0,
+                  "loyalty": 2,
+                  "security": 1,
+                  "order": 1
+                },
+                "leanings": {}
+              },
+              "bloc:pilgrims": {
+                "name": "the pilgrims of the glass",
+                "influence": 40,
+                "stances": {
+                  "scarcity": 1,
+                  "order": 1,
+                  "ambition": 1,
+                  "security": 0
+                },
+                "public": {
+                  "scarcity": 1,
+                  "order": 1,
+                  "ambition": 1,
+                  "security": 0
+                },
+                "leanings": {
+                  "relief": 2,
+                  "war": -1
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "faction:ashen-remnant",
+          "polity": {
+            "kit": "warlord",
+            "form": "ruler",
+            "name": "the Ashen Remnant",
+            "claims": [
+              "region:ashen-east"
+            ],
+            "treasury": 200,
+            "blocs": {
+              "bloc:veterans": {
+                "name": "the old legion",
+                "influence": 55,
+                "stances": {
+                  "security": 2,
+                  "ambition": 1,
+                  "loyalty": 2,
+                  "scarcity": 1
+                },
+                "public": {
+                  "security": 2,
+                  "ambition": 1,
+                  "loyalty": 2,
+                  "scarcity": 1
+                },
+                "leanings": {}
+              },
+              "bloc:refugees": {
+                "name": "the refugee families",
+                "influence": 45,
+                "stances": {
+                  "scarcity": 2,
+                  "order": 1,
+                  "security": 1,
+                  "ambition": -2
+                },
+                "public": {
+                  "scarcity": 2,
+                  "order": 1,
+                  "security": 1,
+                  "ambition": -2
+                },
+                "leanings": {
+                  "relief": 2,
+                  "war": -2
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "faction:rootbound-covenant",
+          "polity": {
+            "kit": "sect",
+            "form": "ruler_and_council",
+            "name": "the Rootbound Covenant",
+            "ground": [
+              "location:aurelia:moonroot-ruins"
+            ],
+            "seat": "location:aurelia:moonroot-ruins",
+            "treasury": 300,
+            "offices": {
+              "office:ruler": {
+                "kind": "ruler",
+                "title": "keeper of the roots",
+                "succession": "chosen",
+                "eligibility": "member"
+              }
+            },
+            "blocs": {
+              "bloc:archivists": {
+                "name": "the memory archivists",
+                "influence": 60,
+                "stances": {
+                  "beasts": 1,
+                  "security": 2,
+                  "ambition": -2,
+                  "trade": -1
+                },
+                "public": {
+                  "beasts": 1,
+                  "security": 2,
+                  "ambition": -2,
+                  "trade": -1
+                },
+                "leanings": {}
+              },
+              "bloc:root-wardens": {
+                "name": "the root wardens",
+                "influence": 40,
+                "stances": {
+                  "beasts": 2,
+                  "security": 2,
+                  "order": 1,
+                  "trade": -1
+                },
+                "public": {
+                  "beasts": 2,
+                  "security": 2,
+                  "order": 1,
+                  "trade": -1
+                },
+                "leanings": {
+                  "bounty": 1,
+                  "levy": 2
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

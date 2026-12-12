@@ -192,7 +192,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "market_goods_moved": "economy",
-    "economy_advanced": "economy", "holder_opened": "economy", "treasury_requested": "economy", "dues_opened": "economy",
+    "economy_advanced": "economy", "holder_opened": "economy", "treasury_requested": "economy", "polity_founded": "politics", "polity_dissolved": "politics", "dues_opened": "economy",
     "dues_closed": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
     "contract_settled": "economy", "economic_event_started": "economy",
     "loan_changed": "economy", "holding_changed": "economy", "law_recorded": "economy",

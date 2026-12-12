@@ -572,6 +572,20 @@ class LawSection(Section):
                    extensions=_split(held, {"acts", "cases"}))
 
 
+class PoliticsSection(Section):
+    """Politics (docs/rpg/design/politics.md, section 22): polities, the authority overlay, policies, allegiance,
+    treaties, wars and forces, obligations and decisions. A campaign whose world has no polities keeps none."""
+
+    PATHS = (("simulation_state", "politics"),)
+
+    polities: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PoliticsSection:
+        held = _mapping(read_path(document, ("simulation_state", "politics")))
+        return cls(polities=_mapping(held.get("polities")), extensions=_split(held, {"polities"}))
+
+
 class PassageSection(Section):
     """Travel modes (docs/rpg/design/travel-modes.md, sections 9 and 10): the hero's open trip on a line (at most one)
     and the counter that numbers the rides the hero has (it only rises)."""
@@ -626,6 +640,7 @@ SECTIONS: dict[str, type[Section]] = {
     "arc": ArcSection,
     "law": LawSection,
     "passage": PassageSection,
+    "politics": PoliticsSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

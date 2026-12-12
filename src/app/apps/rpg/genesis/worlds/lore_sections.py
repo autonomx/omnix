@@ -146,8 +146,10 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
+    # a group that is a polity keeps its block (politics.md, section 23)
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
-            "summary": clean_text(entity.get("short_summary") or entity.get("description"))}
+            "summary": clean_text(entity.get("short_summary") or entity.get("description")),
+            **({"polity": dict(entity["polity"])} if isinstance(entity.get("polity"), Mapping) else {})}
 
 
 def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -267,5 +269,14 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
     return [dict(route) for route in routes]
 
 
+def polity_rows(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The world's groups that are polities (politics.md, section 23): its canon factions with a ``polity`` block, then
+    its lore's groups with one, by id, a faction first."""
+    rows = [dict(row) for row in canon.get("factions") or () if isinstance(row, Mapping)]
+    held = {clean_text(row.get("id")) for row in rows}
+    rows += [row for row in lore_rows(canon, "groups") if clean_text(row.get("id")) not in held]
+    return [row for row in rows if isinstance(row.get("polity"), Mapping) and clean_text(row.get("id"))]
+
+
 __all__ = ["DERIVED_JOURNEY_TIME", "DERIVED_TRAVEL_TIME", "joined_routes", "lore_location_rows", "lore_routes",
-           "lore_rows"]
+           "lore_rows", "polity_rows"]

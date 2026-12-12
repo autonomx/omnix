@@ -86,6 +86,9 @@ from .changes import (
     EconomyAdvanced,
     TreasuryRequested,
     DayBegan,
+    PolityFounded,
+    PolityDissolved,
+    RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
     HolderOpened,
@@ -592,6 +595,28 @@ def _dues_closed(book: dict[str, Any], change: DuesClosed) -> dict[str, Any]:
     return book
 
 
+_POLITICS = ("simulation_state", "politics")
+
+
+def _polity(writer: _Writer, change: PolityFounded | PolityDissolved) -> None:
+    held = dict(writer.get(_POLITICS) or {})
+    polities = dict(held.get("polities") or {})
+    if isinstance(change, PolityFounded):
+        if change.polity_id in polities:
+            raise ChangeRejected(f"{change.polity_id} is already a polity")
+        runtime = [row for row in polities.values()
+                   if isinstance(row, dict) and (row.get("origin") or {}).get("kind") == "runtime"]
+        if (change.polity.get("origin") or {}).get("kind") == "runtime" and len(runtime) >= RUNTIME_POLITIES_MOST:
+            raise ChangeRejected("the campaign keeps as many runtime polities as it may")
+        polities[change.polity_id] = copy_state(change.polity)
+    else:
+        row = polities.get(change.polity_id)
+        if not isinstance(row, dict) or (row.get("origin") or {}).get("kind") != "runtime":
+            raise ChangeRejected(f"{change.polity_id} is no runtime polity")
+        polities.pop(change.polity_id)
+    writer.set(_POLITICS, {**held, "polities": dict(sorted(polities.items()))})
+
+
 def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
     row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
     if not isinstance(row, dict) or row.get("state") not in {"travelling", "waiting", "returning"}:
@@ -953,6 +978,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _economy_advanced(writer, change)
     elif isinstance(change, HolderOpened):
         _book_moved(writer, lambda book: _holder_opened(book, change))
+    elif isinstance(change, (PolityFounded, PolityDissolved)):
+        _polity(writer, change)
     elif isinstance(change, TreasuryRequested):
         _book_moved(writer, lambda book: _treasury_requested(book, change))
     elif isinstance(change, DuesOpened):
