@@ -2178,6 +2178,47 @@
         "title": "AlertWebhookSettings",
         "type": "object"
       },
+      "AllegianceMoved": {
+        "additionalProperties": false,
+        "description": "A settlement's allegiance to its sovereign after a week (politics.md, section 12), \u2212100 to 100, with the day it\nfell below \u221250 (None above it).",
+        "properties": {
+          "low_since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Since"
+          },
+          "settlement_id": {
+            "minLength": 1,
+            "title": "Settlement Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "allegiance_moved",
+            "default": "allegiance_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "settlement_id",
+          "value",
+          "type"
+        ],
+        "title": "AllegianceMoved",
+        "type": "object"
+      },
       "AlpacaIexCredentialStatus": {
         "additionalProperties": false,
         "properties": {
@@ -3447,7 +3488,8 @@
             "enum": [
               "fact",
               "way",
-              "recruit"
+              "recruit",
+              "introduce"
             ],
             "title": "Kind",
             "type": "string"
@@ -5814,6 +5856,43 @@
         "title": "AuthSessionSummary",
         "type": "object"
       },
+      "AuthorityChanged": {
+        "additionalProperties": false,
+        "description": "Who holds an authority over a scope changes (politics.md, section 4): each kind named is set in the scope's\noverlay row, a None removing it (the authored ground's answer returns).",
+        "properties": {
+          "authority": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Authority",
+            "type": "object"
+          },
+          "scope": {
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "type": {
+            "const": "authority_changed",
+            "default": "authority_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "type"
+        ],
+        "title": "AuthorityChanged",
+        "type": "object"
+      },
       "BackfillClonedVoiceCharactersRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6870,6 +6949,160 @@
           "brier_skill"
         ],
         "title": "BinaryForecastMetrics",
+        "type": "object"
+      },
+      "BoardLapsed": {
+        "additionalProperties": false,
+        "description": "Listings gone from a board (their opportunities ``gone`` when no other board or door still has them).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "job_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Job Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "board_lapsed",
+            "default": "board_lapsed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "type",
+          "day"
+        ],
+        "title": "BoardLapsed",
+        "type": "object"
+      },
+      "BoardMoved": {
+        "additionalProperties": false,
+        "description": "A corporation's shares and control (politics.md, section 17): the holders' shares after a purchase with the\ncontroller they make (\"\" for none), or the week's dividend as obligations to its holders (``shares`` None: they\nstay). Refused for a polity that keeps no shares, or shares that don't add up to what it had.",
+        "properties": {
+          "controller": {
+            "default": "",
+            "title": "Controller",
+            "type": "string"
+          },
+          "obligations": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Obligations",
+            "type": "object"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          },
+          "type": {
+            "const": "board_moved",
+            "default": "board_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "type",
+          "controller"
+        ],
+        "title": "BoardMoved",
+        "type": "object"
+      },
+      "BoardPosted": {
+        "additionalProperties": false,
+        "description": "A broker's board on a day: the jobs it lists (each with its opportunity, grade and facts), the locked previews,\nand the opportunities it found that the registry lacked.",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "opportunities": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Opportunities",
+            "type": "array"
+          },
+          "preview_titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Preview Titles",
+            "type": "object"
+          },
+          "previews": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Previews",
+            "type": "array"
+          },
+          "type": {
+            "const": "board_posted",
+            "default": "board_posted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "day",
+          "type"
+        ],
+        "title": "BoardPosted",
         "type": "object"
       },
       "BodyClocked": {
@@ -8161,6 +8394,288 @@
         "title": "BribeTaken",
         "type": "object"
       },
+      "BriefLapsed": {
+        "additionalProperties": false,
+        "properties": {
+          "brief_id": {
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "brief_lapsed",
+            "default": "brief_lapsed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "brief_id",
+          "type"
+        ],
+        "title": "BriefLapsed",
+        "type": "object"
+      },
+      "BriefPending": {
+        "additionalProperties": false,
+        "properties": {
+          "brief_id": {
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "grade": {
+            "default": "",
+            "title": "Grade",
+            "type": "string"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "size": {
+            "default": "standard",
+            "enum": [
+              "standard",
+              "long"
+            ],
+            "title": "Size",
+            "type": "string"
+          },
+          "subject": {
+            "default": "",
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "brief_pending",
+            "default": "brief_pending",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "brief_id",
+          "type",
+          "subject",
+          "grade",
+          "level",
+          "size",
+          "day"
+        ],
+        "title": "BriefPending",
+        "type": "object"
+      },
+      "BriefRefused": {
+        "additionalProperties": false,
+        "properties": {
+          "brief_id": {
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "brief_refused",
+            "default": "brief_refused",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "brief_id",
+          "type",
+          "reason"
+        ],
+        "title": "BriefRefused",
+        "type": "object"
+      },
+      "Broker": {
+        "additionalProperties": false,
+        "description": "A world's broker of paid work (section 4): its group, keepers and workers, where its board is, the settlements\nit serves, how jobs reach the hero (``board``, ``keeper`` or ``message``), its ladder, what joining asks, its cut,\nopen jobs, rivals, perks, the world's words for it, the sources it lists and its authored jobs.",
+        "properties": {
+          "channel": {
+            "default": "board",
+            "enum": [
+              "board",
+              "keeper",
+              "message"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "cut": {
+            "default": 10,
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Cut",
+            "type": "integer"
+          },
+          "group_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 120,
+            "pattern": "^broker:[a-z0-9][a-z0-9:_.-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "jobs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BrokerJob"
+            },
+            "maxItems": 24,
+            "title": "Jobs",
+            "type": "array"
+          },
+          "joining": {
+            "$ref": "#/components/schemas/BrokerJoining",
+            "default": {
+              "fee": 0,
+              "introduction": false,
+              "level": 0,
+              "standing": false,
+              "test": false
+            }
+          },
+          "keeper_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Keeper Ids",
+            "type": "array"
+          },
+          "ladder": {
+            "$ref": "#/components/schemas/BrokerLadder"
+          },
+          "location_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Location Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "open_jobs": {
+            "default": true,
+            "title": "Open Jobs",
+            "type": "boolean"
+          },
+          "perks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BrokerPerk"
+            },
+            "maxItems": 8,
+            "title": "Perks",
+            "type": "array"
+          },
+          "rivals": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Rivals",
+            "type": "array"
+          },
+          "serves": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Serves",
+            "type": "array"
+          },
+          "sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Sources",
+            "type": "object"
+          },
+          "words": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "object"
+          },
+          "worker_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Worker Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group_id",
+          "keeper_ids",
+          "ladder",
+          "worker_ids",
+          "location_ids",
+          "serves",
+          "channel",
+          "joining",
+          "cut",
+          "open_jobs",
+          "rivals",
+          "perks",
+          "jobs"
+        ],
+        "title": "Broker",
+        "type": "object"
+      },
       "BrokerCapabilityRequest": {
         "properties": {
           "approval_id": {
@@ -8328,6 +8843,464 @@
         "title": "BrokerCommandAuthorizationResponse",
         "type": "object"
       },
+      "BrokerFaded": {
+        "additionalProperties": false,
+        "description": "A reputed broker's idle week: renown faded, never below the grade's floor by fading (Q-317).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "renown": {
+            "minimum": 0,
+            "title": "Renown",
+            "type": "integer"
+          },
+          "type": {
+            "const": "broker_faded",
+            "default": "broker_faded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "renown",
+          "type",
+          "day"
+        ],
+        "title": "BrokerFaded",
+        "type": "object"
+      },
+      "BrokerGrade": {
+        "additionalProperties": false,
+        "description": "One grade of a broker's ladder: its id and the world's label, the renown it starts at, the hero level its work\nis made for, and (certified only) whether promotion to it asks a test job.",
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "renown": {
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Renown",
+            "type": "integer"
+          },
+          "test": {
+            "default": false,
+            "title": "Test",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "renown",
+          "level",
+          "test"
+        ],
+        "title": "BrokerGrade",
+        "type": "object"
+      },
+      "BrokerJob": {
+        "additionalProperties": false,
+        "description": "An authored job template (section 7): its grade, its conditions (a step each, then the report unless\n``report`` is false), its pay in meals (0: the pay formula) and payer (a treasury, or a person who holds an\naccount; none: the mint), the days a listing lasts, and whether it is quiet or a promotion's test.",
+        "properties": {
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestCondition"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "deadline_hours": {
+            "anyOf": [
+              {
+                "maximum": 1440,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline Hours"
+          },
+          "grade": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Grade",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "lapse_days": {
+            "default": 7,
+            "maximum": 60,
+            "minimum": 1,
+            "title": "Lapse Days",
+            "type": "integer"
+          },
+          "notice": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Notice",
+            "type": "string"
+          },
+          "pay": {
+            "default": 0,
+            "maximum": 5000,
+            "minimum": 0,
+            "title": "Pay",
+            "type": "integer"
+          },
+          "payer": {
+            "default": "",
+            "title": "Payer",
+            "type": "string"
+          },
+          "quiet": {
+            "default": false,
+            "title": "Quiet",
+            "type": "boolean"
+          },
+          "report": {
+            "default": true,
+            "title": "Report",
+            "type": "boolean"
+          },
+          "test": {
+            "default": false,
+            "title": "Test",
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "grade",
+          "conditions",
+          "notice",
+          "report",
+          "pay",
+          "payer",
+          "lapse_days",
+          "quiet",
+          "test"
+        ],
+        "title": "BrokerJob",
+        "type": "object"
+      },
+      "BrokerJoining": {
+        "additionalProperties": false,
+        "description": "What joining asks, every one listed required (section 6): a ``fee`` in meals, a ``test`` job, an\n``introduction`` by a member who trusts the hero, ``standing`` neutral or better with the group, a ``level``.",
+        "properties": {
+          "fee": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Fee",
+            "type": "integer"
+          },
+          "introduction": {
+            "default": false,
+            "title": "Introduction",
+            "type": "boolean"
+          },
+          "level": {
+            "default": 0,
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "standing": {
+            "default": false,
+            "title": "Standing",
+            "type": "boolean"
+          },
+          "test": {
+            "default": false,
+            "title": "Test",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fee",
+          "test",
+          "introduction",
+          "standing",
+          "level"
+        ],
+        "title": "BrokerJoining",
+        "type": "object"
+      },
+      "BrokerKeeperSet": {
+        "additionalProperties": false,
+        "description": "A default broker's keeper, given once its settlement is peopled (section 15).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "group_id": {
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "broker_keeper_set",
+            "default": "broker_keeper_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "npc_id",
+          "group_id",
+          "type"
+        ],
+        "title": "BrokerKeeperSet",
+        "type": "object"
+      },
+      "BrokerLadder": {
+        "additionalProperties": false,
+        "description": "``certified``: the grade is stored, and promotions are offered and taken; ``reputed``: the grade is read from\nrenown. 3 to 10 grades, lowest first, floors from 0 and levels strictly rising; ``story_from``, the grade story\njobs begin at (\"\" none).",
+        "properties": {
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerGrade"
+            },
+            "maxItems": 10,
+            "minItems": 3,
+            "title": "Grades",
+            "type": "array"
+          },
+          "kind": {
+            "default": "certified",
+            "enum": [
+              "certified",
+              "reputed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "story_from": {
+            "default": "",
+            "title": "Story From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grades",
+          "kind",
+          "story_from"
+        ],
+        "title": "BrokerLadder",
+        "type": "object"
+      },
+      "BrokerMembershipChanged": {
+        "additionalProperties": false,
+        "description": "The hero joined a broker or is no longer its member (``why``: joined, left, expelled, rejoined). ``grade`` is\nthe stored grade a certified broker sets on joining; ``renown`` the record's renown after it; ``until`` the day an\nexpulsion ends (none: for good).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "for_good": {
+            "default": false,
+            "title": "For Good",
+            "type": "boolean"
+          },
+          "grade": {
+            "default": "",
+            "title": "Grade",
+            "type": "string"
+          },
+          "member": {
+            "title": "Member",
+            "type": "boolean"
+          },
+          "renown": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renown"
+          },
+          "type": {
+            "const": "broker_membership_changed",
+            "default": "broker_membership_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "why": {
+            "default": "joined",
+            "enum": [
+              "joined",
+              "left",
+              "expelled",
+              "rejoined"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "member",
+          "type",
+          "why",
+          "grade",
+          "day",
+          "for_good"
+        ],
+        "title": "BrokerMembershipChanged",
+        "type": "object"
+      },
+      "BrokerPerk": {
+        "additionalProperties": false,
+        "description": "A perk at a grade and above (section 12): a shop's ``discount`` (``percent``, at most 20), ``access`` to the\nbroker's restricted places, or ``intel`` in a job's notice.",
+        "properties": {
+          "grade": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Grade",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "discount",
+              "access",
+              "intel"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Location Ids",
+            "type": "array"
+          },
+          "percent": {
+            "default": 10,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Percent",
+            "type": "integer"
+          },
+          "shop_id": {
+            "default": "",
+            "title": "Shop Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "grade",
+          "shop_id",
+          "percent",
+          "location_ids"
+        ],
+        "title": "BrokerPerk",
+        "type": "object"
+      },
+      "BrokerReportRequested": {
+        "additionalProperties": false,
+        "description": "The hero reported a job done (section 8): read by the quest's ``report`` condition on the turn it is made.",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "broker_report_requested",
+            "default": "broker_report_requested",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "type"
+        ],
+        "title": "BrokerReportRequested",
+        "type": "object"
+      },
       "BrokerRunChangeSetResponse": {
         "properties": {
           "change_set": {
@@ -8361,6 +9334,47 @@
           "expires_at"
         ],
         "title": "BrokerRunTokenResponse",
+        "type": "object"
+      },
+      "BrokerTestRecorded": {
+        "additionalProperties": false,
+        "description": "A promotion's test job ended: passed, or failed on a day (retried three days after).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "grade": {
+            "minLength": 1,
+            "title": "Grade",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "broker_test_recorded",
+            "default": "broker_test_recorded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "grade",
+          "passed",
+          "type",
+          "day"
+        ],
+        "title": "BrokerTestRecorded",
         "type": "object"
       },
       "BrokerToolBudgetRequest": {
@@ -9930,6 +10944,80 @@
           "hypothesis"
         ],
         "title": "CausalHypothesis",
+        "type": "object"
+      },
+      "ChallengeResolved": {
+        "additionalProperties": false,
+        "description": "A challenge to a polity's government settled (politics.md, section 12): on success the offices it names are\nvacated (their holders kept as ``last_holder``), or given to ``installed``; the polity's legitimacy after it and\nthe influence its blocs keep. Kept among the decisions.",
+        "properties": {
+          "blocs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Blocs",
+            "type": "object"
+          },
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "challenge": {
+            "minLength": 1,
+            "title": "Challenge",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "installed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Installed",
+            "type": "object"
+          },
+          "legitimacy": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Legitimacy",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "challenge_resolved",
+            "default": "challenge_resolved",
+            "title": "Type",
+            "type": "string"
+          },
+          "vacated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Vacated",
+            "type": "array"
+          }
+        },
+        "required": [
+          "polity_id",
+          "challenge",
+          "success",
+          "day",
+          "legitimacy",
+          "type",
+          "by"
+        ],
+        "title": "ChallengeResolved",
         "type": "object"
       },
       "ChangePercentSource": {
@@ -16283,6 +17371,29 @@
         "title": "DatasetProvenance",
         "type": "object"
       },
+      "DayBegan": {
+        "additionalProperties": false,
+        "description": "The world's day ``day`` begins (politics.md, section 10): the changes after it, up to the next, are that day's.\nIt guards the day's turn-over: ``runtime_state.day_turned`` is set to ``day``, refused unless it is the next.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "day_began",
+            "default": "day_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "DayBegan",
+        "type": "object"
+      },
       "DecisionSetAside": {
         "additionalProperties": false,
         "description": "A noticer's stored decision that will not be carried out: the victim's own, settled by a return or their ask\nmet (section 4), or a hush paid.",
@@ -19103,6 +20214,88 @@
         "title": "DictationWarm",
         "type": "object"
       },
+      "DiplomacyMoved": {
+        "additionalProperties": false,
+        "description": "Between polities (politics.md, section 15): relations by ``a|b``, vassalage contracts by ``liege>vassal`` and\noffers by id, each row set or, as None, removed; and the obligations an accepted offer or a decision requests\n(tribute, an appeasement, a sale's price). ``polity_id`` names the polity whose day it is.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "obligations": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Obligations",
+            "type": "object"
+          },
+          "offers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Offers",
+            "type": "object"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "relations": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Relations",
+            "type": "object"
+          },
+          "type": {
+            "const": "diplomacy_moved",
+            "default": "diplomacy_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "vassalages": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Vassalages",
+            "type": "object"
+          }
+        },
+        "required": [
+          "polity_id",
+          "day",
+          "type"
+        ],
+        "title": "DiplomacyMoved",
+        "type": "object"
+      },
       "DirectPerformance": {
         "description": "Chapters to direct; empty directs the whole book.",
         "properties": {
@@ -19657,6 +20850,72 @@
           "approved"
         ],
         "title": "DubSegment",
+        "type": "object"
+      },
+      "DuesClosed": {
+        "additionalProperties": false,
+        "description": "A settlement no longer owes dues (politics.md, section 13): its tally and terms removed, and what its escrow\nholds paid at once to ``payee`` (whoever is sovereign that day) before the escrow closes.",
+        "properties": {
+          "payee": {
+            "minLength": 1,
+            "title": "Payee",
+            "type": "string"
+          },
+          "settlement_id": {
+            "minLength": 1,
+            "title": "Settlement Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "dues_closed",
+            "default": "dues_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement_id",
+          "payee",
+          "type"
+        ],
+        "title": "DuesClosed",
+        "type": "object"
+      },
+      "DuesOpened": {
+        "additionalProperties": false,
+        "description": "A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's\nmarket tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set\napart each day and paid weekly to ``payee``.",
+        "properties": {
+          "payee": {
+            "minLength": 1,
+            "title": "Payee",
+            "type": "string"
+          },
+          "settlement_id": {
+            "minLength": 1,
+            "title": "Settlement Id",
+            "type": "string"
+          },
+          "share_k": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Share K",
+            "type": "integer"
+          },
+          "type": {
+            "const": "dues_opened",
+            "default": "dues_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement_id",
+          "payee",
+          "type",
+          "share_k"
+        ],
+        "title": "DuesOpened",
         "type": "object"
       },
       "EcologyAdvanced": {
@@ -26911,6 +28170,40 @@
         "title": "GoalBeat",
         "type": "object"
       },
+      "GoalHire": {
+        "additionalProperties": false,
+        "description": "A goal the person will pay someone to see done (guilds-and-fixers.md, 7, Q-320): ``pay`` in the world's meals,\n``done_when`` one quest condition (``defeat``, ``hold``, ``fact``, ``reach`` or ``check``), and the ``level`` its\nwork is made for (none: read from the condition).",
+        "properties": {
+          "done_when": {
+            "$ref": "#/components/schemas/QuestCondition"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "pay": {
+            "maximum": 2000,
+            "minimum": 1,
+            "title": "Pay",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pay",
+          "done_when"
+        ],
+        "title": "GoalHire",
+        "type": "object"
+      },
       "GpuResidencyPolicy": {
         "properties": {
           "allow_co_residency": {
@@ -26960,6 +28253,46 @@
           "allow_matching_compatibility_group"
         ],
         "title": "GpuResidencyPolicy",
+        "type": "object"
+      },
+      "GradeChanged": {
+        "additionalProperties": false,
+        "description": "A certified broker's stored grade moved (``promoted`` one at a time, ``fell`` however far, ``rejoined``).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "grade": {
+            "minLength": 1,
+            "title": "Grade",
+            "type": "string"
+          },
+          "type": {
+            "const": "grade_changed",
+            "default": "grade_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "promoted",
+            "enum": [
+              "promoted",
+              "fell",
+              "rejoined"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "grade",
+          "type",
+          "why"
+        ],
+        "title": "GradeChanged",
         "type": "object"
       },
       "GrossReturnDistribution": {
@@ -27072,6 +28405,40 @@
           "q90"
         ],
         "title": "GrossReturnDistribution",
+        "type": "object"
+      },
+      "GroupMemberAdded": {
+        "additionalProperties": false,
+        "description": "A person joins a group in the world model (a broker's worker or its keeper), and the group row when it is\nnew (``group``: its name and summary).",
+        "properties": {
+          "group": {
+            "additionalProperties": true,
+            "title": "Group",
+            "type": "object"
+          },
+          "group_id": {
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "group_member_added",
+            "default": "group_member_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "npc_id",
+          "type"
+        ],
+        "title": "GroupMemberAdded",
         "type": "object"
       },
       "GroupMembers": {
@@ -29129,6 +30496,28 @@
           "type"
         ],
         "title": "HeroNameHeard",
+        "type": "object"
+      },
+      "HeroPoliticsMoved": {
+        "additionalProperties": false,
+        "description": "The hero's own political record (politics.md, sections 16 and 19), set whole: the ungoverned place their band\nholds and since when (founding), their part in the day's battle (its place, side and the power their fights\nadded, in thousandths), and the siege acts of the day (a place scouted, a gate opened).",
+        "properties": {
+          "hero": {
+            "additionalProperties": true,
+            "title": "Hero",
+            "type": "object"
+          },
+          "type": {
+            "const": "hero_politics_moved",
+            "default": "hero_politics_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "HeroPoliticsMoved",
         "type": "object"
       },
       "HolderOpened": {
@@ -32128,6 +33517,102 @@
         "title": "Jailed",
         "type": "object"
       },
+      "JobCompleted": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "cut": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Cut",
+            "type": "integer"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "owed": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Owed",
+            "type": "integer"
+          },
+          "paid": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Paid",
+            "type": "integer"
+          },
+          "type": {
+            "const": "job_completed",
+            "default": "job_completed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "type",
+          "paid",
+          "owed",
+          "cut"
+        ],
+        "title": "JobCompleted",
+        "type": "object"
+      },
+      "JobEnded": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "ended_at_minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Ended At Minute",
+            "type": "integer"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "completed",
+              "failed",
+              "expired",
+              "abandoned",
+              "withdrawn"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "type": {
+            "const": "job_ended",
+            "default": "job_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "outcome",
+          "type",
+          "ended_at_minute"
+        ],
+        "title": "JobEnded",
+        "type": "object"
+      },
       "JobError": {
         "properties": {
           "code": {
@@ -32247,6 +33732,40 @@
           "has_more"
         ],
         "title": "JobListResponse",
+        "type": "object"
+      },
+      "JobLoud": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "job_loud",
+            "default": "job_loud",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "incident_id",
+          "type"
+        ],
+        "title": "JobLoud",
         "type": "object"
       },
       "JobProgress": {
@@ -32697,6 +34216,223 @@
         ],
         "title": "JobStatus",
         "type": "string"
+      },
+      "JobTaken": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "grade": {
+            "default": "",
+            "title": "Grade",
+            "type": "string"
+          },
+          "hero_grade": {
+            "default": "",
+            "title": "Hero Grade",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "open": {
+            "default": false,
+            "title": "Open",
+            "type": "boolean"
+          },
+          "opportunity_id": {
+            "minLength": 1,
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "quiet": {
+            "default": false,
+            "title": "Quiet",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "test": {
+            "default": false,
+            "title": "Test",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "job_taken",
+            "default": "job_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "opportunity_id",
+          "quest_id",
+          "type",
+          "hero_grade",
+          "grade",
+          "source",
+          "minute",
+          "test",
+          "open",
+          "quiet"
+        ],
+        "title": "JobTaken",
+        "type": "object"
+      },
+      "JobTakenByOthers": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "default": "",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "pressure_id": {
+            "default": "",
+            "title": "Pressure Id",
+            "type": "string"
+          },
+          "push": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Push",
+            "type": "integer"
+          },
+          "type": {
+            "const": "job_taken_by_others",
+            "default": "job_taken_by_others",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "type",
+          "opportunity_id",
+          "pressure_id",
+          "push",
+          "day"
+        ],
+        "title": "JobTakenByOthers",
+        "type": "object"
+      },
+      "JobWithdrawn": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "job_withdrawn",
+            "default": "job_withdrawn",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "fell",
+            "enum": [
+              "fell",
+              "expelled"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "type",
+          "why"
+        ],
+        "title": "JobWithdrawn",
+        "type": "object"
+      },
+      "JobWordsWritten": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "notice": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Notice",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "job_words_written",
+            "default": "job_words_written",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "title",
+          "type",
+          "notice"
+        ],
+        "title": "JobWordsWritten",
+        "type": "object"
       },
       "JournalWritten": {
         "additionalProperties": false,
@@ -33267,6 +35003,41 @@
           "success"
         ],
         "title": "LegacySuccessResponse",
+        "type": "object"
+      },
+      "LegitimacyMoved": {
+        "additionalProperties": false,
+        "description": "A polity's legitimacy after a day (politics.md, section 9), with its ``causes`` record: the day's kinds, its\none-off cooldowns, its last negative day and its treasury's cash at the week's start.",
+        "properties": {
+          "causes": {
+            "additionalProperties": true,
+            "title": "Causes",
+            "type": "object"
+          },
+          "legitimacy": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Legitimacy",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "legitimacy_moved",
+            "default": "legitimacy_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "legitimacy",
+          "type"
+        ],
+        "title": "LegitimacyMoved",
         "type": "object"
       },
       "LevelBudget": {
@@ -39524,6 +41295,16 @@
             "title": "Goal Id",
             "type": "string"
           },
+          "hire": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalHire"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "location_id": {
             "default": "",
             "title": "Location Id",
@@ -39739,6 +41520,53 @@
           "type"
         ],
         "title": "OffenceSettled",
+        "type": "object"
+      },
+      "OfficeFilled": {
+        "additionalProperties": false,
+        "description": "Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty\nholder is a regency, the seats governing without the office. The hero's backing for it is spent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "holder": {
+            "default": "",
+            "title": "Holder",
+            "type": "string"
+          },
+          "how": {
+            "minLength": 1,
+            "title": "How",
+            "type": "string"
+          },
+          "office_id": {
+            "minLength": 1,
+            "title": "Office Id",
+            "type": "string"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "office_filled",
+            "default": "office_filled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "office_id",
+          "how",
+          "day",
+          "type",
+          "holder"
+        ],
+        "title": "OfficeFilled",
         "type": "object"
       },
       "OmnixRouteDecision": {
@@ -39960,6 +41788,140 @@
           "warnings"
         ],
         "title": "OperationalPremarketState",
+        "type": "object"
+      },
+      "OpportunitiesCompacted": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "opportunities_compacted",
+            "default": "opportunities_compacted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "day"
+        ],
+        "title": "OpportunitiesCompacted",
+        "type": "object"
+      },
+      "OpportunityClaimed": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "default": "",
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "minLength": 1,
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "route": {
+            "default": "broker",
+            "enum": [
+              "broker",
+              "trader"
+            ],
+            "title": "Route",
+            "type": "string"
+          },
+          "type": {
+            "const": "opportunity_claimed",
+            "default": "opportunity_claimed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "quest_id",
+          "type",
+          "route",
+          "broker_id"
+        ],
+        "title": "OpportunityClaimed",
+        "type": "object"
+      },
+      "OpportunityEnded": {
+        "additionalProperties": false,
+        "properties": {
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "opportunity_id": {
+            "minLength": 1,
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "gone"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "opportunity_ended",
+            "default": "opportunity_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "state",
+          "type",
+          "minute"
+        ],
+        "title": "OpportunityEnded",
+        "type": "object"
+      },
+      "OpportunityRegistered": {
+        "additionalProperties": false,
+        "description": "An opportunity a trader offers in person (its other door, section 7), with the row it was offered as.",
+        "properties": {
+          "opportunity": {
+            "additionalProperties": true,
+            "title": "Opportunity",
+            "type": "object"
+          },
+          "type": {
+            "const": "opportunity_registered",
+            "default": "opportunity_registered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OpportunityRegistered",
         "type": "object"
       },
       "OptionChain": {
@@ -40852,6 +42814,40 @@
           "arms"
         ],
         "title": "OvernightShadowConfig",
+        "type": "object"
+      },
+      "OwedCollected": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "owed_collected",
+            "default": "owed_collected",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "amount",
+          "type"
+        ],
+        "title": "OwedCollected",
         "type": "object"
       },
       "OwnerAbilitiesPayload": {
@@ -47090,6 +49086,20 @@
             "title": "Bestiary",
             "type": "array"
           },
+          "brokers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Broker"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brokers"
+          },
           "budgets": {
             "default": [],
             "items": {
@@ -47472,6 +49482,235 @@
           "max_mana_gain"
         ],
         "title": "PointsSpent",
+        "type": "object"
+      },
+      "PolicyDecided": {
+        "additionalProperties": false,
+        "description": "A sitting's decision (politics.md, section 11), in effect from the next day: the policies it sets at each scope\n(a value of None ends one, restoring the derived baseline), the obligations it requests, the decision with its\npublic vote kept 60 days, the polity's legitimacy after it and its next sitting.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "decision": {
+            "additionalProperties": true,
+            "title": "Decision",
+            "type": "object"
+          },
+          "legitimacy": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Legitimacy",
+            "type": "integer"
+          },
+          "next_sitting": {
+            "minimum": 0,
+            "title": "Next Sitting",
+            "type": "integer"
+          },
+          "obligations": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Obligations",
+            "type": "object"
+          },
+          "policies": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Policies",
+            "type": "object"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "policy_decided",
+            "default": "policy_decided",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "day",
+          "legitimacy",
+          "next_sitting",
+          "type"
+        ],
+        "title": "PolicyDecided",
+        "type": "object"
+      },
+      "PolicyVetoed": {
+        "additionalProperties": false,
+        "description": "The ruler vetoed what the council passed (politics.md, section 11): the proposal returns at the next sitting,\nwhere it can't be vetoed again.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "next_sitting": {
+            "minimum": 0,
+            "title": "Next Sitting",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "proposal": {
+            "minLength": 1,
+            "title": "Proposal",
+            "type": "string"
+          },
+          "type": {
+            "const": "policy_vetoed",
+            "default": "policy_vetoed",
+            "title": "Type",
+            "type": "string"
+          },
+          "votes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Votes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "polity_id",
+          "day",
+          "proposal",
+          "next_sitting",
+          "type"
+        ],
+        "title": "PolicyVetoed",
+        "type": "object"
+      },
+      "PoliticalActDone": {
+        "additionalProperties": false,
+        "description": "The hero works on a polity (politics.md, sections 18 and 19): a petition put to its next sitting, a vote swayed\nby a favour or a bribe until a day, a candidate backed for a vacant or coming office (the hero standing is the\nhero backed); and, holding its rule, the court's decision on the matter (``decide``: the issue and the proposal,\n\"\" to reject it) or a standing order for an issue (``order``).",
+        "properties": {
+          "act": {
+            "enum": [
+              "petition",
+              "favour",
+              "bribe",
+              "back",
+              "decide",
+              "order"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "subject": {
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "political_act_done",
+            "default": "political_act_done",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "act",
+          "subject",
+          "day",
+          "type",
+          "value",
+          "amount",
+          "until"
+        ],
+        "title": "PoliticalActDone",
+        "type": "object"
+      },
+      "PolityDissolved": {
+        "additionalProperties": false,
+        "description": "A runtime polity left empty for its days dissolves (politics.md, section 5); an authored one never does.",
+        "properties": {
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "polity_dissolved",
+            "default": "polity_dissolved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "type"
+        ],
+        "title": "PolityDissolved",
+        "type": "object"
+      },
+      "PolityFounded": {
+        "additionalProperties": false,
+        "description": "A polity made in play (politics.md, section 5): its record kept under ``polity_id``, a runtime one's id stable\nand campaign-local. Refused for an id already kept, or a runtime polity past the campaign's cap.",
+        "properties": {
+          "polity": {
+            "additionalProperties": true,
+            "title": "Polity",
+            "type": "object"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "polity_founded",
+            "default": "polity_founded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "type"
+        ],
+        "title": "PolityFounded",
         "type": "object"
       },
       "PopulationFolded": {
@@ -49915,6 +52154,62 @@
         "title": "ProfileExtended",
         "type": "object"
       },
+      "PromotionOffered": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "grade": {
+            "minLength": 1,
+            "title": "Grade",
+            "type": "string"
+          },
+          "test": {
+            "default": false,
+            "title": "Test",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "promotion_offered",
+            "default": "promotion_offered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "grade",
+          "type",
+          "test"
+        ],
+        "title": "PromotionOffered",
+        "type": "object"
+      },
+      "PromotionWithdrawn": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "promotion_withdrawn",
+            "default": "promotion_withdrawn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "type"
+        ],
+        "title": "PromotionWithdrawn",
+        "type": "object"
+      },
       "PromptRenderRequest": {
         "properties": {
           "template": {
@@ -51619,6 +53914,11 @@
             "title": "Delta Copper",
             "type": "integer"
           },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
           "reason": {
             "default": "",
             "title": "Reason",
@@ -51635,9 +53935,32 @@
           "delta_copper",
           "type",
           "reason",
-          "counterparty"
+          "counterparty",
+          "quest_id"
         ],
         "title": "PurseChanged",
+        "type": "object"
+      },
+      "PushApplied": {
+        "additionalProperties": false,
+        "properties": {
+          "opportunity_id": {
+            "minLength": 1,
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "push_applied",
+            "default": "push_applied",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "type"
+        ],
+        "title": "PushApplied",
         "type": "object"
       },
       "PushSettingsResponse": {
@@ -51889,6 +54212,12 @@
             "title": "Count",
             "type": "integer"
           },
+          "grade": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Grade",
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "reach",
@@ -51899,7 +54228,8 @@
               "companion",
               "give",
               "fact",
-              "regard"
+              "regard",
+              "member"
             ],
             "title": "Kind",
             "type": "string"
@@ -51938,7 +54268,8 @@
           "count",
           "target",
           "value",
-          "at_least"
+          "at_least",
+          "grade"
         ],
         "title": "QuestCondition",
         "type": "object"
@@ -53353,6 +55684,64 @@
           "replay_metadata"
         ],
         "title": "RenderedPrompt",
+        "type": "object"
+      },
+      "RenownChanged": {
+        "additionalProperties": false,
+        "description": "The hero's renown at a broker moved (or a worker's, ``npc_id``); clamped to the ladder's span.",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "ceiling": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Ceiling",
+            "type": "integer"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "integer"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "renown_changed",
+            "default": "renown_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "delta",
+          "type",
+          "source",
+          "npc_id",
+          "ceiling"
+        ],
+        "title": "RenownChanged",
         "type": "object"
       },
       "ReorderRenderQueue": {
@@ -61955,11 +64344,19 @@
                 "type": "null"
               }
             ]
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldSystemReadiness"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
           "published",
-          "draft"
+          "draft",
+          "systems"
         ],
         "title": "RpgPlaySectionsReadinessView",
         "type": "object"
@@ -67936,10 +70333,27 @@
             "title": "Problem",
             "type": "string"
           },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
           "published": {
             "default": false,
             "title": "Published",
             "type": "boolean"
+          },
+          "refused": {
+            "default": "",
+            "title": "Refused",
+            "type": "string"
           },
           "world_id": {
             "title": "World Id",
@@ -67952,7 +70366,9 @@
           "published",
           "main_story",
           "problem",
-          "choices"
+          "choices",
+          "proposal",
+          "refused"
         ],
         "title": "RpgWorldMainStoryResponse",
         "type": "object"
@@ -68805,6 +71221,52 @@
           "updated_at"
         ],
         "title": "RpgWorldSummary",
+        "type": "object"
+      },
+      "RpgWorldSystemReadiness": {
+        "description": "One game system in a published world: written by its author, inferred at launch, or missing.",
+        "properties": {
+          "source": {
+            "enum": [
+              "written",
+              "inferred",
+              "missing"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "system": {
+            "enum": [
+              "people",
+              "companions",
+              "economy",
+              "routines",
+              "knowledge",
+              "pressures",
+              "consequences",
+              "bestiary",
+              "quests",
+              "main_story",
+              "ability_tree",
+              "atlas"
+            ],
+            "title": "System",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system",
+          "source"
+        ],
+        "title": "RpgWorldSystemReadiness",
         "type": "object"
       },
       "RpgWorldTokenUsage": {
@@ -71999,6 +74461,34 @@
           "told"
         ],
         "title": "SiteFound",
+        "type": "object"
+      },
+      "SittingAnnounced": {
+        "additionalProperties": false,
+        "description": "A polity's next sitting announced, three days before it (politics.md, section 11): its matter, the proposal\nbrought and the alternative, and the day it sits.",
+        "properties": {
+          "matter": {
+            "additionalProperties": true,
+            "title": "Matter",
+            "type": "object"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "sitting_announced",
+            "default": "sitting_announced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "type"
+        ],
+        "title": "SittingAnnounced",
         "type": "object"
       },
       "SkillProgressed": {
@@ -75665,6 +78155,66 @@
         "title": "StoryPageUpdate",
         "type": "object"
       },
+      "StoryPrepared": {
+        "additionalProperties": false,
+        "description": "A story job's checked draft package, kept on its opportunity until a claim folds it (section 7).",
+        "properties": {
+          "brief_id": {
+            "default": "",
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "title": "Draft",
+            "type": "object"
+          },
+          "grade": {
+            "default": "",
+            "title": "Grade",
+            "type": "string"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "opportunity_id": {
+            "minLength": 1,
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "story_prepared",
+            "default": "story_prepared",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "broker_id",
+          "type",
+          "brief_id",
+          "grade",
+          "level",
+          "day"
+        ],
+        "title": "StoryPrepared",
+        "type": "object"
+      },
       "StoryProject": {
         "properties": {
           "characters": {
@@ -78578,6 +81128,35 @@
           "coins"
         ],
         "title": "StrongboxTaken",
+        "type": "object"
+      },
+      "SubjectClosed": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "subject": {
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "subject_closed",
+            "default": "subject_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "type",
+          "day"
+        ],
+        "title": "SubjectClosed",
         "type": "object"
       },
       "SubjectRef": {
@@ -83554,6 +86133,42 @@
         "title": "TranscriptWrite",
         "type": "object"
       },
+      "TreasuryRequested": {
+        "additionalProperties": false,
+        "description": "A polity's treasury opened by the economy at politics' request (politics.md, section 13): ``treasury:<polity>``,\nmarked a polity's so ``factions_spend`` never spends it, funded by ``amount`` from ``funded_by`` (an account, or\n``mint:world_start`` for an authored polity's subsidy at the campaign's start: the one mint). An authored faction's\ncustoms treasury already open becomes the polity's, keeping its cash. Refused for a polity's treasury already open.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "funded_by": {
+            "default": "",
+            "title": "Funded By",
+            "type": "string"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "treasury_requested",
+            "default": "treasury_requested",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "type",
+          "funded_by",
+          "amount"
+        ],
+        "title": "TreasuryRequested",
+        "type": "object"
+      },
       "TrendlineAlertPoint-Input": {
         "additionalProperties": false,
         "properties": {
@@ -84216,6 +86831,7 @@
                   "act_noticed": "#/components/schemas/ActNoticed",
                   "affection_changed": "#/components/schemas/AffectionChanged",
                   "alert_closed": "#/components/schemas/AlertClosed",
+                  "allegiance_moved": "#/components/schemas/AllegianceMoved",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
                   "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
@@ -84247,15 +86863,28 @@
                   "attributes_worn": "#/components/schemas/AttributesWorn",
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
+                  "authority_changed": "#/components/schemas/AuthorityChanged",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
+                  "board_lapsed": "#/components/schemas/BoardLapsed",
+                  "board_moved": "#/components/schemas/BoardMoved",
+                  "board_posted": "#/components/schemas/BoardPosted",
                   "body_clocked": "#/components/schemas/BodyClocked",
                   "bounty_paid": "#/components/schemas/BountyPaid",
                   "bounty_posted": "#/components/schemas/BountyPosted",
                   "bounty_withdrawn": "#/components/schemas/BountyWithdrawn",
                   "bribe_taken": "#/components/schemas/BribeTaken",
+                  "brief_lapsed": "#/components/schemas/BriefLapsed",
+                  "brief_pending": "#/components/schemas/BriefPending",
+                  "brief_refused": "#/components/schemas/BriefRefused",
+                  "broker_faded": "#/components/schemas/BrokerFaded",
+                  "broker_keeper_set": "#/components/schemas/BrokerKeeperSet",
+                  "broker_membership_changed": "#/components/schemas/BrokerMembershipChanged",
+                  "broker_report_requested": "#/components/schemas/BrokerReportRequested",
+                  "broker_test_recorded": "#/components/schemas/BrokerTestRecorded",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
                   "cases_compacted": "#/components/schemas/CasesCompacted",
+                  "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
@@ -84279,13 +86908,17 @@
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
+                  "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
+                  "diplomacy_moved": "#/components/schemas/DiplomacyMoved",
                   "direction_answered": "#/components/schemas/DirectionAnswered",
                   "direction_given": "#/components/schemas/DirectionGiven",
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
+                  "dues_closed": "#/components/schemas/DuesClosed",
+                  "dues_opened": "#/components/schemas/DuesOpened",
                   "ecology_advanced": "#/components/schemas/EcologyAdvanced",
                   "economic_event_started": "#/components/schemas/EconomicEventStarted",
                   "economy_advanced": "#/components/schemas/EconomyAdvanced",
@@ -84305,9 +86938,12 @@
                   "fine_remitted": "#/components/schemas/FineRemitted",
                   "foraged": "#/components/schemas/Foraged",
                   "goal_added": "#/components/schemas/GoalAdded",
+                  "grade_changed": "#/components/schemas/GradeChanged",
+                  "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "held_returned": "#/components/schemas/HeldReturned",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
+                  "hero_politics_moved": "#/components/schemas/HeroPoliticsMoved",
                   "holder_opened": "#/components/schemas/HolderOpened",
                   "holding_changed": "#/components/schemas/HoldingChanged",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
@@ -84330,12 +86966,20 @@
                   "items_held": "#/components/schemas/ItemsHeld",
                   "items_returned": "#/components/schemas/ItemsReturned",
                   "jailed": "#/components/schemas/Jailed",
+                  "job_completed": "#/components/schemas/JobCompleted",
+                  "job_ended": "#/components/schemas/JobEnded",
+                  "job_loud": "#/components/schemas/JobLoud",
+                  "job_taken": "#/components/schemas/JobTaken",
+                  "job_taken_by_others": "#/components/schemas/JobTakenByOthers",
+                  "job_withdrawn": "#/components/schemas/JobWithdrawn",
+                  "job_words_written": "#/components/schemas/JobWordsWritten",
                   "journal_written": "#/components/schemas/JournalWritten",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
                   "law_recorded": "#/components/schemas/LawRecorded",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
+                  "legitimacy_moved": "#/components/schemas/LegitimacyMoved",
                   "level_reached": "#/components/schemas/LevelReached",
                   "licence_bought": "#/components/schemas/LicenceBought",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
@@ -84353,6 +86997,12 @@
                   "needs_set": "#/components/schemas/NeedsSet",
                   "offence_identified": "#/components/schemas/OffenceIdentified",
                   "offence_settled": "#/components/schemas/OffenceSettled",
+                  "office_filled": "#/components/schemas/OfficeFilled",
+                  "opportunities_compacted": "#/components/schemas/OpportunitiesCompacted",
+                  "opportunity_claimed": "#/components/schemas/OpportunityClaimed",
+                  "opportunity_ended": "#/components/schemas/OpportunityEnded",
+                  "opportunity_registered": "#/components/schemas/OpportunityRegistered",
+                  "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "person_deepened": "#/components/schemas/PersonDeepened",
@@ -84363,12 +87013,20 @@
                   "pocket_tried": "#/components/schemas/PocketTried",
                   "points_refunded": "#/components/schemas/PointsRefunded",
                   "points_spent": "#/components/schemas/PointsSpent",
+                  "policy_decided": "#/components/schemas/PolicyDecided",
+                  "policy_vetoed": "#/components/schemas/PolicyVetoed",
+                  "political_act_done": "#/components/schemas/PoliticalActDone",
+                  "polity_dissolved": "#/components/schemas/PolityDissolved",
+                  "polity_founded": "#/components/schemas/PolityFounded",
                   "population_folded": "#/components/schemas/PopulationFolded",
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
                   "pressures_moved": "#/components/schemas/PressuresMoved",
                   "profile_extended": "#/components/schemas/ProfileExtended",
+                  "promotion_offered": "#/components/schemas/PromotionOffered",
+                  "promotion_withdrawn": "#/components/schemas/PromotionWithdrawn",
                   "purse_changed": "#/components/schemas/PurseChanged",
+                  "push_applied": "#/components/schemas/PushApplied",
                   "quest_added": "#/components/schemas/QuestAdded",
                   "quest_archived": "#/components/schemas/QuestArchived",
                   "quest_chapter_added": "#/components/schemas/QuestChapterAdded",
@@ -84379,6 +87037,7 @@
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
                   "regard_changed": "#/components/schemas/RegardChanged",
                   "released": "#/components/schemas/Released",
+                  "renown_changed": "#/components/schemas/RenownChanged",
                   "report_made": "#/components/schemas/ReportMade",
                   "resources_changed": "#/components/schemas/ResourcesChanged",
                   "rest_taken": "#/components/schemas/RestTaken",
@@ -84402,17 +87061,21 @@
                   "service_used": "#/components/schemas/ServiceUsed",
                   "settings_changed": "#/components/schemas/SettingsChanged",
                   "site_found": "#/components/schemas/SiteFound",
+                  "sitting_announced": "#/components/schemas/SittingAnnounced",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "standing_lost": "#/components/schemas/StandingLost",
                   "standing_recovered": "#/components/schemas/StandingRecovered",
                   "stock_taken": "#/components/schemas/StockTaken",
                   "stop_made": "#/components/schemas/StopMade",
+                  "story_prepared": "#/components/schemas/StoryPrepared",
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
+                  "subject_closed": "#/components/schemas/SubjectClosed",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
+                  "treasury_requested": "#/components/schemas/TreasuryRequested",
                   "trip_closed": "#/components/schemas/TripClosed",
                   "trip_event_resolved": "#/components/schemas/TripEventResolved",
                   "trip_moved": "#/components/schemas/TripMoved",
@@ -84421,13 +87084,17 @@
                   "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
                   "ultimatum_opened": "#/components/schemas/UltimatumOpened",
                   "visit_changed": "#/components/schemas/VisitChanged",
+                  "war_moved": "#/components/schemas/WarMoved",
                   "warned_off": "#/components/schemas/WarnedOff",
                   "watch_alerted": "#/components/schemas/WatchAlerted",
                   "watch_arrived": "#/components/schemas/WatchArrived",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "words_due": "#/components/schemas/WordsDue",
+                  "words_refused": "#/components/schemas/WordsRefused",
                   "work_done": "#/components/schemas/WorkDone",
+                  "workers_named": "#/components/schemas/WorkersNamed",
                   "world_ticked": "#/components/schemas/WorldTicked",
                   "yielded_settled": "#/components/schemas/YieldedSettled"
                 },
@@ -84912,6 +87579,9 @@
                   "$ref": "#/components/schemas/ArcSequelAnswered"
                 },
                 {
+                  "$ref": "#/components/schemas/DayBegan"
+                },
+                {
                   "$ref": "#/components/schemas/MarketGoodsMoved"
                 },
                 {
@@ -84919,6 +87589,60 @@
                 },
                 {
                   "$ref": "#/components/schemas/HolderOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/TreasuryRequested"
+                },
+                {
+                  "$ref": "#/components/schemas/DuesOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/DuesClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/PolityFounded"
+                },
+                {
+                  "$ref": "#/components/schemas/PolityDissolved"
+                },
+                {
+                  "$ref": "#/components/schemas/LegitimacyMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/SittingAnnounced"
+                },
+                {
+                  "$ref": "#/components/schemas/PolicyDecided"
+                },
+                {
+                  "$ref": "#/components/schemas/PolicyVetoed"
+                },
+                {
+                  "$ref": "#/components/schemas/OfficeFilled"
+                },
+                {
+                  "$ref": "#/components/schemas/AllegianceMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/AuthorityChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/ChallengeResolved"
+                },
+                {
+                  "$ref": "#/components/schemas/PoliticalActDone"
+                },
+                {
+                  "$ref": "#/components/schemas/DiplomacyMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/BoardMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/WarMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroPoliticsMoved"
                 },
                 {
                   "$ref": "#/components/schemas/CaravanSpared"
@@ -85090,6 +87814,105 @@
                 },
                 {
                   "$ref": "#/components/schemas/TripClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/BrokerMembershipChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RenownChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PromotionOffered"
+                },
+                {
+                  "$ref": "#/components/schemas/PromotionWithdrawn"
+                },
+                {
+                  "$ref": "#/components/schemas/GradeChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/BrokerTestRecorded"
+                },
+                {
+                  "$ref": "#/components/schemas/BoardPosted"
+                },
+                {
+                  "$ref": "#/components/schemas/BoardLapsed"
+                },
+                {
+                  "$ref": "#/components/schemas/OpportunityRegistered"
+                },
+                {
+                  "$ref": "#/components/schemas/OpportunityClaimed"
+                },
+                {
+                  "$ref": "#/components/schemas/OpportunitiesCompacted"
+                },
+                {
+                  "$ref": "#/components/schemas/JobTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/JobTakenByOthers"
+                },
+                {
+                  "$ref": "#/components/schemas/BrokerReportRequested"
+                },
+                {
+                  "$ref": "#/components/schemas/JobEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/JobCompleted"
+                },
+                {
+                  "$ref": "#/components/schemas/JobWithdrawn"
+                },
+                {
+                  "$ref": "#/components/schemas/OpportunityEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/JobLoud"
+                },
+                {
+                  "$ref": "#/components/schemas/OwedCollected"
+                },
+                {
+                  "$ref": "#/components/schemas/JobWordsWritten"
+                },
+                {
+                  "$ref": "#/components/schemas/StoryPrepared"
+                },
+                {
+                  "$ref": "#/components/schemas/WorkersNamed"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupMemberAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/BrokerKeeperSet"
+                },
+                {
+                  "$ref": "#/components/schemas/BriefPending"
+                },
+                {
+                  "$ref": "#/components/schemas/BriefLapsed"
+                },
+                {
+                  "$ref": "#/components/schemas/BriefRefused"
+                },
+                {
+                  "$ref": "#/components/schemas/WordsRefused"
+                },
+                {
+                  "$ref": "#/components/schemas/WordsDue"
+                },
+                {
+                  "$ref": "#/components/schemas/PushApplied"
+                },
+                {
+                  "$ref": "#/components/schemas/SubjectClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/BrokerFaded"
                 }
               ]
             },
@@ -89046,6 +91869,140 @@
         "title": "WaiveEffect",
         "type": "object"
       },
+      "WarMoved": {
+        "additionalProperties": false,
+        "description": "A day of war (politics.md, sections 14 to 16): wars, forces, sieges and captives by id, the watch rows an\noccupier puts in place and relations, each row set or, as None, removed; and the obligations it requests (upkeep,\nransom, indemnity). ``polity_id`` names the polity acting, or the first at war.",
+        "properties": {
+          "captives": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Captives",
+            "type": "object"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forces": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Forces",
+            "type": "object"
+          },
+          "obligations": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Obligations",
+            "type": "object"
+          },
+          "obligations_ended": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Obligations Ended",
+            "type": "array"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "relations": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Relations",
+            "type": "object"
+          },
+          "sieges": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Sieges",
+            "type": "object"
+          },
+          "type": {
+            "const": "war_moved",
+            "default": "war_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "wars": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Wars",
+            "type": "object"
+          },
+          "watch_overlay": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Watch Overlay",
+            "type": "object"
+          }
+        },
+        "required": [
+          "polity_id",
+          "day",
+          "type"
+        ],
+        "title": "WarMoved",
+        "type": "object"
+      },
       "WarnedOff": {
         "additionalProperties": false,
         "properties": {
@@ -89407,6 +92364,85 @@
         "title": "WhereaboutsEffect",
         "type": "object"
       },
+      "WordsDue": {
+        "additionalProperties": false,
+        "description": "Listings still waiting for their words: the attempt moves to ``day`` (section 7).",
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "job_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Job Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "words_due",
+            "default": "words_due",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "type",
+          "day"
+        ],
+        "title": "WordsDue",
+        "type": "object"
+      },
+      "WordsRefused": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "job_id": {
+            "minLength": 1,
+            "title": "Job Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "words_refused",
+            "default": "words_refused",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "broker_id",
+          "job_id",
+          "type",
+          "reason",
+          "day"
+        ],
+        "title": "WordsRefused",
+        "type": "object"
+      },
       "WorkDone": {
         "additionalProperties": false,
         "description": "Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the\n``PurseChanged`` beside it, paid from the employer's account.",
@@ -89657,6 +92693,42 @@
           "notes"
         ],
         "title": "WorkerPayloadPolicy",
+        "type": "object"
+      },
+      "WorkersNamed": {
+        "additionalProperties": false,
+        "properties": {
+          "broker_id": {
+            "minLength": 1,
+            "title": "Broker Id",
+            "type": "string"
+          },
+          "settlement_id": {
+            "default": "",
+            "title": "Settlement Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "workers_named",
+            "default": "workers_named",
+            "title": "Type",
+            "type": "string"
+          },
+          "workers": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Workers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "broker_id",
+          "type",
+          "settlement_id"
+        ],
+        "title": "WorkersNamed",
         "type": "object"
       },
       "WorkflowCommandRequest": {
@@ -114646,6 +117718,48 @@
           }
         },
         "summary": "Rpg World Save Main Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/main-story/proposal": {
+      "post": {
+        "operationId": "rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMainStoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Propose Main Story",
         "tags": [
           "rpg-world"
         ]

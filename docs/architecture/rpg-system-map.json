@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 62,
-      "edges": 131,
+      "nodes": 63,
+      "edges": 134,
       "flows": 10
     }
   },
@@ -969,22 +969,26 @@
       "id": "environment",
       "label": "Time, weather & seasons",
       "layer": "world",
-      "summary": "The one in-game clock (the simulation's environment), calendar and seasons, climate profiles, weather fronts, terrain memory and long-horizon signals, and their narration guardrails.",
+      "summary": "The one in-game clock (the simulation's environment) and its narration guardrails; the weather as rules (rules/environment: calendar, climates, fronts, terrain memory, long-horizon signals, the timeline and readings; rules/weather.py: the sky at any minute and its effects).",
       "paths": [
         "src/app/apps/rpg/world/environment*",
-        "src/app/apps/rpg/world/climate_profiles.py"
+        "src/app/apps/rpg/rules/environment/",
+        "src/app/apps/rpg/rules/weather.py"
       ],
       "key_files": [
         "src/app/apps/rpg/world/environment_time.py",
-        "src/app/apps/rpg/world/environment_weather.py",
-        "src/app/apps/rpg/world/environment_snapshot.py"
+        "src/app/apps/rpg/world/environment_snapshot.py",
+        "src/app/apps/rpg/rules/environment/timeline.py",
+        "src/app/apps/rpg/rules/environment/climates.py",
+        "src/app/apps/rpg/rules/weather.py"
       ],
       "tests": [
         "src/tests/rpg/session/test_rpg_environment_clock.py",
         "src/tests/rpg/session/test_rpg_weather_fronts.py"
       ],
       "docs": [
-        "docs/rpg/design/time.md"
+        "docs/rpg/design/time.md",
+        "docs/rpg/design/weather-and-seasons.md"
       ]
     },
     {
@@ -1135,6 +1139,62 @@
       ],
       "docs": [
         "docs/rpg/design/crime-and-law.md"
+      ]
+    },
+    {
+      "id": "politics",
+      "label": "Politics",
+      "layer": "rules",
+      "summary": "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and policies laid over the economy's derived laws; the political kits as data, polities authored from a world's polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and backing (the politics mechanic); relations, offers, vassalage and grants between polities, and corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, sieges whose blockade closes the economy's routes, occupation, risings, captives and peace.",
+      "paths": [
+        "src/app/apps/rpg/rules/politics/"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/politics/authority.py",
+        "src/app/apps/rpg/rules/politics/effective.py",
+        "src/app/apps/rpg/rules/politics/state.py",
+        "src/app/apps/rpg/rules/politics/kits.py",
+        "src/app/apps/rpg/rules/politics/polities.py",
+        "src/app/apps/rpg/rules/politics/card.py",
+        "src/app/apps/rpg/rules/politics/day.py",
+        "src/app/apps/rpg/rules/politics/issues.py",
+        "src/app/apps/rpg/rules/politics/legitimacy.py",
+        "src/app/apps/rpg/rules/politics/sitting.py",
+        "src/app/apps/rpg/rules/politics/succession.py",
+        "src/app/apps/rpg/rules/politics/challenges.py",
+        "src/app/apps/rpg/rules/politics/allegiance.py",
+        "src/app/apps/rpg/rules/politics/acts.py",
+        "src/app/apps/rpg/rules/politics/relations.py",
+        "src/app/apps/rpg/rules/politics/corporate.py",
+        "src/app/apps/rpg/rules/politics/war.py",
+        "src/app/apps/rpg/rules/politics/government.py",
+        "src/app/apps/rpg/rules/politics/tellings.py",
+        "src/app/apps/rpg/genesis/forge/world_forge_polities.py",
+        "src/app/apps/rpg/narration/game_master/telling_call.py"
+      ],
+      "invariants": [
+        "With no politics section, every reading equals today's: watch_rows returns the authored rows and effective_model returns the stored profile itself.",
+        "An authored polity changes no law, market or customs reading of its world; only the sovereign reading is new.",
+        "Runtime polities are capped (RUNTIME_POLITIES_MOST) and only they dissolve; the reducer refuses the rest."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_politics_authority.py",
+        "src/tests/unit/rpg/test_politics_polities.py",
+        "src/tests/rpg/worlds/test_world_polities.py",
+        "src/tests/rpg/playthrough/test_politics_launch.py",
+        "src/tests/unit/rpg/test_politics_day.py",
+        "src/tests/unit/rpg/test_politics_influence.py",
+        "src/tests/unit/rpg/test_politics_diplomacy.py",
+        "src/tests/unit/rpg/test_politics_war.py",
+        "src/tests/unit/rpg/test_politics_government.py",
+        "src/tests/unit/rpg/test_politics_forge.py",
+        "src/tests/unit/rpg/test_politics_cards.py",
+        "src/tests/unit/rpg/test_politics_tellings.py",
+        "web/src/features/rpg/RpgPoliticsCards.test.tsx",
+        "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"
+      ],
+      "docs": [
+        "docs/rpg/design/politics.md"
       ]
     },
     {
@@ -2292,6 +2352,27 @@
       "label": "StateChange values"
     },
     {
+      "id": "politics->state:uses",
+      "from": "politics",
+      "to": "state",
+      "kind": "uses",
+      "label": "the politics section"
+    },
+    {
+      "id": "economy->politics:uses",
+      "from": "economy",
+      "to": "politics",
+      "kind": "uses",
+      "label": "effective laws over the derived profile"
+    },
+    {
+      "id": "crime->politics:uses",
+      "from": "crime",
+      "to": "politics",
+      "kind": "uses",
+      "label": "watch rows"
+    },
+    {
       "id": "people_rules->state:uses",
       "from": "people_rules",
       "to": "state",
@@ -2549,7 +2630,7 @@
         },
         {
           "node": "environment",
-          "action": "Step 6: the body step, then the world tick: the clock and weather advance by the turn's minutes",
+          "action": "Step 6: the body step, then the world tick, a day scheduler: the turn cut at each midnight, the clock and weather advanced a segment at a time on a working copy",
           "files": [
             "src/app/apps/rpg/session/turn/body.py",
             "src/app/apps/rpg/session/turn/world_tick.py",
@@ -2571,7 +2652,7 @@
         },
         {
           "node": "world_state",
-          "action": "causal_tick: pressures and what they push on",
+          "action": "causal_tick at the calendar's hours (4 a day, keyed by the hour, a high-water mark): pressures and what they push on",
           "files": [
             "src/app/apps/rpg/session/causal_turn_runtime.py",
             "src/app/apps/rpg/world/causal_runtime.py"
@@ -2974,7 +3055,7 @@
       "id": "world_tick",
       "name": "Coming back after time away",
       "trigger": "The play screen opens a campaign the player left",
-      "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve. The world's clock, people, party, economy, story clocks and causal runtime move on as changes, and the recap lists only what happened.",
+      "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve. The world's clock, people, party, economy, story clocks and causal runtime move on as changes, a day at a time behind DayBegan (the day scheduler), and the recap lists only what happened.",
       "steps": [
         {
           "node": "web_turn",
@@ -3042,7 +3123,7 @@
         },
         {
           "node": "party",
-          "action": "party_upkeep for each day crossed",
+          "action": "party_upkeep at each day's turn-over",
           "files": [
             "src/app/apps/rpg/rules/party/upkeep.py"
           ],
@@ -3052,7 +3133,7 @@
         },
         {
           "node": "economy",
-          "action": "economy_day for each day crossed",
+          "action": "economy_day at each day's turn-over, one EconomyAdvanced a day",
           "files": [
             "src/app/apps/rpg/rules/economy/world.py"
           ],
@@ -3826,6 +3907,7 @@
     "src/app/apps/rpg/rules/direction.py": "quests",
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
+    "src/app/apps/rpg/rules/environment/": "environment",
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/interactions/": "hero",
     "src/app/apps/rpg/rules/inventions.py": "quests",
@@ -3833,6 +3915,7 @@
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
     "src/app/apps/rpg/rules/player/": "hero",
+    "src/app/apps/rpg/rules/politics/": "politics",
     "src/app/apps/rpg/rules/population.py": "people_rules",
     "src/app/apps/rpg/rules/pressures.py": "quests",
     "src/app/apps/rpg/rules/quest/": "quests",
@@ -3843,6 +3926,7 @@
     "src/app/apps/rpg/rules/secrets.py": "people_rules",
     "src/app/apps/rpg/rules/survival.py": "hero",
     "src/app/apps/rpg/rules/wayside.py": "combat",
+    "src/app/apps/rpg/rules/weather.py": "environment",
     "src/app/apps/rpg/session/": "session_support",
     "src/app/apps/rpg/session/campaign_state.py": "campaign_store",
     "src/app/apps/rpg/session/causal_turn_runtime.py": "turn_pipeline",
@@ -3895,7 +3979,6 @@
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
     "src/app/apps/rpg/session/world_voices.py": "voice_cast",
     "src/app/apps/rpg/world/": "world_state",
-    "src/app/apps/rpg/world/climate_profiles.py": "environment",
     "src/app/apps/rpg/world/conversation_settings.py": "social",
     "src/app/apps/rpg/world/environment*": "environment",
     "src/app/apps/rpg/world/grid_runtime_performance*": "maps",

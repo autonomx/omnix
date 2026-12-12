@@ -344,12 +344,14 @@ NODES = [
          tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py"],
          docs=["docs/rpg/design/maps.md"]),
     node("environment", "Time, weather & seasons", "world",
-         "The one in-game clock (the simulation's environment), calendar and seasons, climate profiles, weather "
-         "fronts, terrain memory and long-horizon signals, and their narration guardrails.",
-         [A + "world/environment*", A + "world/climate_profiles.py"],
-         key_files=[A + "world/environment_time.py", A + "world/environment_weather.py", A + "world/environment_snapshot.py"],
+         "The one in-game clock (the simulation's environment) and its narration guardrails; the weather as rules "
+         "(rules/environment: calendar, climates, fronts, terrain memory, long-horizon signals, the timeline and "
+         "readings; rules/weather.py: the sky at any minute and its effects).",
+         [A + "world/environment*", A + "rules/environment/", A + "rules/weather.py"],
+         key_files=[A + "world/environment_time.py", A + "world/environment_snapshot.py", A + "rules/environment/timeline.py",
+                    A + "rules/environment/climates.py", A + "rules/weather.py"],
          tests=["src/tests/rpg/session/test_rpg_environment_clock.py", "src/tests/rpg/session/test_rpg_weather_fronts.py"],
-         docs=["docs/rpg/design/time.md"]),
+         docs=["docs/rpg/design/time.md", "docs/rpg/design/weather-and-seasons.md"]),
     node("world_state", "Causal world & places", "world",
          "The causal world runtime from World Forge planning (pressures, events, deltas through its own pure "
          "reducer), pressure effects, the world graph and travel graph, the world event log, and the world's ports "

@@ -29,6 +29,7 @@ from .sections import (
     PartySection,
     PassageSection,
     PlayerSection,
+    PoliticsSection,
     QuestsSection,
     Section,
     SurvivalSection,
@@ -122,8 +123,13 @@ class CampaignStateView:
     def passage(self) -> PassageSection:
         return PassageSection.from_document(self.document)
 
+    @cached_property
     def brokers(self) -> BrokersSection:
         return BrokersSection.from_document(self.document)
+
+    @cached_property
+    def politics(self) -> PoliticsSection:
+        return PoliticsSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:
