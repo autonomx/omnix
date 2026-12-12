@@ -187,10 +187,35 @@ def _canonical_entity(
         ),
         "visibility": str(original.get("visibility") or node.visibility),
     }
+    # The planner's slot the entity fills (generation_manifest_binding): publication checks each entity owns one.
+    if str(original.get("manifest_slot_id") or ""):
+        entity["manifest_slot_id"] = str(original["manifest_slot_id"])
     for fact in facts:
         entity[str(fact["field_id"])] = fact.get("object")
     entity.setdefault("name", str(original.get("name") or entity_id))
+    entity.update(_profile_fields(node.topic_id, entity))
     return entity
+
+
+def _texts(value: Any) -> list[str]:
+    if isinstance(value, (list, tuple)):
+        return [text for item in value if (text := " ".join(str(item).split()))]
+    text = " ".join(str(value or "").split())
+    return [text] if text else []
+
+
+def _profile_fields(topic_id: str, entity: Mapping[str, Any]) -> dict[str, Any]:
+    """A person's and a group's profile fields read from what the contract asks under another name: a person's goals
+    from their goal, their factions from their groups, and no known facts yet; a group's goals from its objective.
+    Nothing a structured fact holds is rewritten (publication checks each field against its fact)."""
+    fields: dict[str, Any] = {}
+    if topic_id == "actors":
+        fields.setdefault("goals", _texts(entity.get("goal")))
+        fields.setdefault("faction_ids", _texts(entity.get("group_ids")))
+        fields.setdefault("known_facts", [])
+    elif topic_id == "groups":
+        fields.setdefault("goals", _texts(entity.get("current_objective")))
+    return {field: value for field, value in fields.items() if field not in entity}
 
 
 def _build_dossier(

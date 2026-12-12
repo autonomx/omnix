@@ -498,12 +498,13 @@ def test_diagnostic_compilation_retains_resource_report(
         revision=1,
     )
 
-    report = artifact.certification["resource_dependencies"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["resource_dependencies"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "resource_dependencies" in artifact.certification[
-        "missing_requirements"
-    ]
+    assert "resource_dependencies" in advisory["failed_report_ids"]
+    assert "resource_dependencies" not in artifact.certification["missing_requirements"]
+    assert "resource_dependencies" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_resource_failure() -> None:

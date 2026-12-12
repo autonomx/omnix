@@ -8,7 +8,7 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import default_pr
 from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_topic_graph
 from app.apps.rpg.genesis.forge.world_forge_route_effects import deterministic_route_effect_signature, route_effect_components
 from app.apps.rpg.genesis.worlds import generation_compilation
-from app.apps.rpg.genesis.worlds.generation_route_effects import RouteEffectCompilationError, route_effect_issues, route_effect_report
+from app.apps.rpg.genesis.worlds.generation_route_effects import route_effect_issues, route_effect_report
 from app.apps.rpg.genesis.worlds.generation_publication_transaction import publication_transaction_report
 
 
@@ -95,7 +95,7 @@ def test_route_effect_portfolio_requires_diversity() -> None:
     assert {row.evidence["component"] for row in issues if row.code == "route_effect_component_uniform"} == {"hazard_level", "supply_effect", "information_delay"}
 
 
-def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_certified_compilation_does_not_block_on_this_advisory_audit(monkeypatch: pytest.MonkeyPatch) -> None:
     rows = _rows(); rows[0]["candidate"]["entities"][0].pop("route_effects")
     called = False
     def legacy(**_kwargs: object) -> object:
@@ -105,8 +105,8 @@ def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.
     monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (("route_effects", route_effect_report, generation_compilation.extension_audits()[0][2]),))
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
     monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
-    with pytest.raises(RouteEffectCompilationError):
-        generation_compilation.compile_world_generation_artifact(mode="certified_release", run={"graph": _graph()}, world={}, topic_rows=rows, revision=1)
+    # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
+    generation_compilation._require_certified(rows, _graph())
     assert called is False
 
 

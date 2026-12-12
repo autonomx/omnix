@@ -56,6 +56,25 @@ class PresentationContradictionReport:
         }
 
 
+def _dossier_prose(dossier: Any) -> list[Any]:
+    """What a reader sees of a dossier. Its ``related_entity_ids`` (and the compiler's fact and field lists) are
+    structured: they name every entity it relates to, more than any one field's reference, so reading them as prose
+    flagged nearly every rich dossier as contradicting its own fields."""
+
+    if not isinstance(dossier, Mapping):
+        return [dossier]
+    quote = dossier.get("quote")
+    return [
+        dossier.get("subtitle"),
+        quote.get("text") if isinstance(quote, Mapping) else quote,
+        [fact.get("value") if isinstance(fact, Mapping) else fact for fact in dossier.get("quick_facts") or ()],
+        [
+            [section.get("title"), section.get("paragraphs")] if isinstance(section, Mapping) else section
+            for section in (dossier.get("sections") or ())
+        ],
+    ]
+
+
 def _display(value: Any) -> str:
     if value is None:
         return ""
@@ -173,7 +192,7 @@ def audit_presentation_contradictions(
                 inspect(
                     entity_id=entity_id,
                     source=f"entity.{field_id}",
-                    value=entity.get(field_id),
+                    value=_dossier_prose(entity.get(field_id)) if field_id == "dossier" else entity.get(field_id),
                 )
     for document in topic.documents:
         entity_ids = tuple(str(item) for item in document.get("entities") or () if str(item))

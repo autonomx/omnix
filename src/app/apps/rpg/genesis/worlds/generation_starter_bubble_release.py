@@ -59,6 +59,11 @@ def _component_reports(
     }
 
 
+# The starting market's canonical vendor is advisory (Q-308; generation_compilation.ADVISORY_AUDITS): its report is
+# kept with the components, and its failure does not fail the release.
+_ADVISORY_COMPONENTS = frozenset({"starting_market"})
+
+
 def _empty_certificate(*, enabled: bool) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "schema_version": "rpg_world_starter_bubble_release_v1",
@@ -100,7 +105,8 @@ def _compile_certificate(
 
     components = _component_reports(topic_rows, topic_graph)
     failed_components = sorted(
-        name for name, report in components.items() if not bool(report.get("passed"))
+        name for name, report in components.items()
+        if not bool(report.get("passed")) and name not in _ADVISORY_COMPONENTS
     )
     if failed_components:
         add(

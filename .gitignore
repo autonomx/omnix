@@ -146,6 +146,8 @@ resources/data/generated_images/
 resources/data/rpg_sessions/
 src/data/rpg_sessions/
 *.zip
+# The playthrough suite's forged world, a World Forge bundle kept as exported (world-forge.md, Q-308).
+!/src/tests/rpg/playthrough/forged-world.omnix-world.zip
 
 # Desktop app (docs/DESKTOP_APP_ROADMAP_2026-10-21.md): staged runtime, download cache, shell build output.
 desktop/staging/stage/

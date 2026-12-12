@@ -2940,6 +2940,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/main-story/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Propose Main Story */
+        post: operations["rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/map-atlas": {
         parameters: {
             query?: never;
@@ -13713,6 +13730,8 @@ export interface components {
         RpgPlaySectionsReadinessView: {
             draft: components["schemas"]["RpgPlaySectionsReadiness"];
             published: components["schemas"]["RpgPlaySectionsReadiness"] | null;
+            /** Systems */
+            systems: components["schemas"]["RpgWorldSystemReadiness"][];
         };
         /** RpgPlaySectionsReference */
         RpgPlaySectionsReference: {
@@ -16152,11 +16171,20 @@ export interface components {
              * @default
              */
             problem: string;
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Published
              * @default false
              */
             published: boolean;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
             /** World Id */
             world_id: string;
         } & {
@@ -16527,6 +16555,26 @@ export interface components {
             tone: string;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * RpgWorldSystemReadiness
+         * @description One game system in a published world: written by its author, inferred at launch, or missing.
+         */
+        RpgWorldSystemReadiness: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "written" | "inferred" | "missing";
+            /**
+             * System
+             * @enum {string}
+             */
+            system: "people" | "companions" | "economy" | "routines" | "knowledge" | "pressures" | "consequences" | "bestiary" | "quests" | "main_story" | "ability_tree" | "atlas";
+            /** Total */
+            total?: number;
+            /** Written */
+            written?: number;
         };
         /** RpgWorldTokenUsage */
         RpgWorldTokenUsage: {
@@ -23539,6 +23587,37 @@ export interface operations {
         };
     };
     rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post: {
         parameters: {
             query?: never;
             header?: never;

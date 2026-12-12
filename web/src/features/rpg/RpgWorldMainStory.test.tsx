@@ -85,6 +85,37 @@ describe('RpgWorldMainStory', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('The main story could not be removed.');
   });
 
+  it('fills the form with a story drafted from the lore, unsaved, for the author to accept or edit', async () => {
+    const proposal = { title: 'The Waking Gate', premise: 'The Gate stirs.', question: 'Who holds it?',
+      force: { id: 'faction:glass-synod', aims: 'Hold the Gate', hidden_aims: '' }, opening: ['quest:first-night'], epic_facts: [] };
+    const methods: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isRequest = typeof input === 'object' && 'method' in input;
+      const method = (isRequest ? (input as Request).method : init?.method) ?? 'GET';
+      methods.push(method);
+      return new Response(JSON.stringify(method === 'POST' ? { ...PAGE(), proposal, refused: '' } : PAGE()), { status: 200 });
+    }));
+    renderForm();
+    fireEvent.click(await screen.findByRole('button', { name: 'Draft it from the lore' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('A draft from the world\'s lore');
+    expect(screen.getByLabelText('Title')).toHaveValue('The Waking Gate');
+    expect(screen.getByLabelText('The force behind it')).toHaveValue('faction:glass-synod');
+    expect(screen.getByLabelText('First Night')).toBeChecked();
+    expect(methods).not.toContain('PUT'); // the author saves it, or not
+  });
+
+  it('says why no drafted story fit the world', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isRequest = typeof input === 'object' && 'method' in input;
+      const method = (isRequest ? (input as Request).method : init?.method) ?? 'GET';
+      return new Response(JSON.stringify(method === 'POST' ? { ...PAGE(), proposal: null, refused: 'the force is none of the world\'s' } : PAGE()), { status: 200 });
+    }));
+    renderForm();
+    fireEvent.click(await screen.findByRole('button', { name: 'Draft it from the lore' }));
+    expect(await screen.findByRole('status')).toHaveTextContent("No draft fit the world: the force is none of the world's");
+    expect(screen.getByLabelText('Title')).toHaveValue('');
+  });
+
   it('lets at most ten opening quests be picked', async () => {
     const quests = Array.from({ length: 11 }, (_, index) => ({ id: `quest:q${index}`, title: `Quest ${index}` }));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...PAGE(), choices: { ...PAGE().choices, quests } }), { status: 200 })));

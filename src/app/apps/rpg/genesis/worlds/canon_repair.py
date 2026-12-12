@@ -27,6 +27,9 @@ from app.apps.rpg.genesis.forge.world_forge_semantic_quality import (
 )
 from app.apps.rpg.foundation.safe_values import collapsed_text
 
+from .generation_manifest_binding import realigned_structured_fact_ids
+from .topic_overview_document import overview_document
+
 _NON_GENERATION_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 
 
@@ -127,11 +130,21 @@ def _normalize_rows(
 
 def normalize_generation_contracts(
     generation: WorldForgeGenerationResult,
+    *,
+    topic_titles: Mapping[str, str] | None = None,
 ) -> WorldForgeGenerationResult:
-    """Normalize declared field aliases without changing semantic meaning."""
+    """Normalize declared field aliases without changing semantic meaning. A topic with no lore page gets one
+    gathered from its public entities' summaries (``topic_overview_document``), titled as ``topic_titles`` names it."""
 
     topics: list[GeneratedTopic] = []
     for topic in generation.topics:
+        realigned, renames = realigned_structured_fact_ids(topic.as_dict())
+        if renames:
+            topic = GeneratedTopic.from_dict(realigned)
+        if not topic.documents and topic.entities:
+            page = overview_document(topic.topic_id, dict(topic_titles or {}).get(topic.topic_id, ""), topic.entities)
+            if page is not None:
+                topic = replace(topic, documents=(page,))
         documents, document_actions = _normalize_rows(
             topic.documents,
             collection="documents",
@@ -153,6 +166,9 @@ def normalize_generation_contracts(
             normalizer=_normalize_relationship,
         )
         actions = [
+            *({"operation": "structured_fact_id_realignment", "collection": "facts", "item_id": before,
+               "field": "id", "before": before, "after": after, "semantic_change": False}
+              for before, after in sorted(renames.items())),
             *document_actions,
             *entity_actions,
             *fact_actions,
@@ -288,7 +304,8 @@ def repair_generation_contracts(
     """
 
     del starting_location
-    normalized = normalize_generation_contracts(generation)
+    titles = {node.topic_id: node.title for node in topic_graph.nodes} if topic_graph is not None else {}
+    normalized = normalize_generation_contracts(generation, topic_titles=titles)
     return validate_generation_contracts(
         normalized,
         topic_graph=topic_graph,

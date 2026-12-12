@@ -234,18 +234,31 @@ def _pin_parent_run(
     child_run_id: str,
     parent_run: Mapping[str, Any],
     *,
+    carried_topic_ids: Sequence[str] = (),
     database: Any | None,
 ) -> None:
     context = current_tenant()
     parent_run_id = str(parent_run["run_id"])
     parent_lineage = dict(parent_run.get("lineage") or {})
     root_run_id = str(parent_lineage.get("root_run_id") or parent_run_id)
+    # How the topics carried over unchanged were decided in the runs before this one: an acceptance stamps a topic
+    # and changes its hash, and the publication guard reads these to know the hash its dependants were written from.
+    decided = {
+        **dict(parent_lineage.get("inherited_review_decisions") or {}),
+        **dict(dict(parent_run.get("plan") or {}).get("review_decisions") or {}),
+    }
+    carried = set(carried_topic_ids)
     lineage = {
         "root_run_id": root_run_id,
         "parent_run_id": parent_run_id,
         "parent_draft_revision": int(parent_run["draft_revision"]),
         "draft_revision": int(parent_run["draft_revision"]),
         "manual_retry": True,
+        "inherited_review_decisions": {
+            str(topic_id): dict(decision)
+            for topic_id, decision in sorted(decided.items())
+            if str(topic_id) in carried and isinstance(decision, Mapping)
+        },
     }
     with unit_of_work(database) as work:
         connection = getattr(work, "connection", None)
@@ -444,7 +457,12 @@ def retry_failed_world_generation(
         tenant_context=context,
     )
     child_run_id = str(child_run["run_id"])
-    _pin_parent_run(child_run_id, parent_run, database=database)
+    _pin_parent_run(
+        child_run_id,
+        parent_run,
+        carried_topic_ids=tuple(topic_id for topic_id in targets if topic_id not in set(affected)),
+        database=database,
+    )
     stale_progress = _record_stale_dependants(
         child_run_id,
         stale_dependants,

@@ -13,6 +13,7 @@ from .world_forge_ordinary_life import ordinary_life_components
 from .world_forge_planning import planning_contract_metadata
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
+from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
 
 _PIPELINE_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 _MISSIONS = {"quests", "encounter_seeds", "opening_threads", "opening_scenarios"}
@@ -81,6 +82,54 @@ _ORDINARY_LIFE_FIELDS = (
 )
 
 
+# What the people system reads of a person, a group and a place, and the publication's profile dossier requires
+# (generation_profile_dossiers; Q-308). A person's goals, factions and known facts, and a group's goals, are taken
+# from fields the contract already asks for (world_forge_presentation), so they are not asked twice.
+_LIST = "A JSON list of short strings."
+_DOSSIER_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
+    "actors": (
+        _field("appearance", required=True, role="profile_appearance",
+               description="How they look at a glance: build, face, dress and one detail a stranger remembers; one or "
+                           "two sentences."),
+        _field("personality", required=True, role="profile_personality",
+               description="Their temperament and manner with others, in one or two sentences."),
+        _field("backstory", required=True, role="profile_backstory",
+               description="Where they come from and what made them who they are, in two or three sentences."),
+        _field("speech_style", required=True, role="profile_speech_style",
+               description="How they talk: register, rhythm and one habit of speech, in one sentence."),
+        _field("motives", "structured_object", required=True, role="profile_motives",
+               description=f"Why they want what they want. {_LIST} One to three."),
+        _field("secrets", "structured_object", required=True, role="profile_secrets",
+               description=f"What they hide from others; never shown to players. {_LIST} Zero to two."),
+    ),
+    "groups": (
+        _field("values", "structured_object", required=True, role="profile_values",
+               description=f"What the group holds right and will not give up. {_LIST} Two to four."),
+    ),
+    "places": (
+        _field("sensory_profile", required=True, role="profile_sensory",
+               description="What someone arriving sees, hears and smells, in one or two sentences."),
+    ),
+}
+# How a world's things play as gear (gear-and-items.md, section 2): the kind decides the slot and the numbers, the
+# rarity its place in the level's band. Trade goods are kept for the economy's own goods.
+_ITEM_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
+    "equipment_vehicles": (
+        FieldDefinition(
+            field_id="item_kind", value_type="enum", required=True, semantic_role="gear_kind",
+            enum_values=tuple(kind for kind in _GEAR_KINDS if kind != "goods"),
+            description="What it plays as: a weapon's kind, armour, a worn piece, a tool, something used up (potion, "
+                        "food, drink, herb, bomb), or quest, material, trophy or curio for anything else.",
+        ),
+        FieldDefinition(
+            field_id="rarity", value_type="enum", required=True, semantic_role="gear_rarity",
+            enum_values=_GEAR_RARITIES,
+            description="How rare it is; most of a world's things are common or uncommon.",
+        ),
+    ),
+}
+
+
 def _record(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -127,6 +176,8 @@ def _domain_fields(domain: DomainDefinition, flags: Mapping[str, bool]) -> tuple
     additions += _resource_fields(domain)
     if domain.domain_id in _ORDINARY_LIFE:
         additions += _ORDINARY_LIFE_FIELDS
+    additions += _DOSSIER_FIELDS.get(domain.domain_id, ())
+    additions += _ITEM_FIELDS.get(domain.domain_id, ())
     existing = {field.field_id for field in fields}
     fields.extend(field for field in additions if field.field_id not in existing)
     return tuple(fields)

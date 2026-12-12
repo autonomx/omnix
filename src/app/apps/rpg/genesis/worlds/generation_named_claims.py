@@ -182,6 +182,16 @@ def _registry(
     return aliases, entity_ids
 
 
+def _short_form(normalised: str, aliases: Mapping[str, set[str]]) -> set[str]:
+    """What a short form names: prose calls "the Sundering of the Oathstone" "the Sundering", and "the Silent Winter
+    of the Sealed Holds" "the Silent Winter". A mention resolves to the one entity whose name begins with it, followed
+    by "of"; two such names leave it unresolved."""
+    if not normalised:
+        return set()
+    found = {entity_id for alias, ids in aliases.items() if alias.startswith(f"{normalised} of ") for entity_id in ids}
+    return found if len(found) == 1 else set()
+
+
 def _is_likely_named_claim(value: str, known: bool) -> bool:
     if known:
         return True
@@ -226,7 +236,8 @@ def _walk_strings(value: Any, *, path: str) -> Iterable[tuple[str, str]]:
     if isinstance(value, Mapping):
         for key, item in value.items():
             field = str(key)
-            if field in _SUBJECTIVE_FIELDS or field == "dossier":
+            # A signature is a closed-vocabulary profile no system reads (Q-308), not a claim about the world.
+            if field in _SUBJECTIVE_FIELDS or field == "dossier" or field.endswith("_signature"):
                 continue
             yield from _walk_strings(item, path=f"{path}/{field}")
         return
@@ -272,9 +283,10 @@ def _extract_claims(
     claims: list[ObjectiveNamedClaim] = []
     for predicate, pattern in _CLAIM_PATTERNS:
         for match in pattern.finditer(text):
-            mentioned = str(match.group("name") or "").strip(" .,:;!?()[]{}\"'")
+            # A name ends where its sentence does ("after the Sundering. She ...": the Sundering).
+            mentioned = re.split(r"[.!?]\s", str(match.group("name") or ""))[0].strip(" .,:;!?()[]{}\"'")
             normalised = _normalise_name(mentioned)
-            resolved = tuple(sorted(aliases.get(normalised, set())))
+            resolved = tuple(sorted(aliases.get(normalised, set()) or _short_form(normalised, aliases)))
             if not _is_likely_named_claim(mentioned, bool(resolved)):
                 continue
             resolution = "resolved" if len(resolved) == 1 else "ambiguous" if resolved else "unresolved"

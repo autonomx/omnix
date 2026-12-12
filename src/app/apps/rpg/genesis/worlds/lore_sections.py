@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.rules.contracts import without_secrets
+from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
 from app.apps.rpg.foundation.safe_values import clean_text
 
 _KINDS = {
@@ -51,7 +52,8 @@ def public_text(entity: Mapping[str, Any]) -> str:
     return without_secrets(clean_text(entity.get("description")), _hidden(entity)) or clean_text(entity.get("short_summary"))
 
 
-def _entities(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+def lore_entities(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The canon's lore entities, each with an id, in the canon's order."""
     entities = canon.get("entities")
     rows = entities.values() if isinstance(entities, Mapping) else entities or ()
     return [dict(row) for row in rows if isinstance(row, Mapping) and clean_text(row.get("id"))]
@@ -89,6 +91,11 @@ def _role(entity: Mapping[str, Any]) -> str:
     return " ".join(kept[:8])
 
 
+def _group_of(entity: Mapping[str, Any]) -> str:
+    """The group someone answers for: as the editor writes it, else the first of World Forge's ``group_ids``."""
+    return clean_text(entity.get("group_id")) or next(iter(_texts(entity.get("group_ids"))), "")
+
+
 def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")), "role": _role(entity),
@@ -99,7 +106,7 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         "personality": _texts(entity.get("personality")),
         # What else they are called and the group they answer for, as the editor writes them (EV-6).
         **({"aliases": _texts(entity.get("aliases"))} if _texts(entity.get("aliases")) else {}),
-        **({"group_id": clean_text(entity.get("group_id"))} if clean_text(entity.get("group_id")) else {}),
+        **({"group_id": _group_of(entity)} if _group_of(entity) else {}),
         # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
         **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
@@ -141,6 +148,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             "type": clean_text(entity.get("item_type") or entity.get("category") or entity.get("kind")),
             "rarity": clean_text(entity.get("rarity")),
             "effect": clean_text(entity.get("effect") or entity.get("short_summary") or entity.get("description")),
+            # What it plays as, where World Forge chose one from the game's kinds (gear-and-items.md, section 2).
+            **({"kind": clean_text(entity.get("item_kind"))} if clean_text(entity.get("item_kind")) in GEAR_KINDS else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 
@@ -150,12 +159,29 @@ def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
             "summary": clean_text(entity.get("short_summary") or entity.get("description"))}
 
 
+def _listed_texts(value: Any) -> list[str]:
+    """Texts written as a list, one text, or named texts ({"standing": "A seat at the table"}), in order."""
+    return _texts(list(value.values()) if isinstance(value, Mapping) else value)
+
+
+def _objective(entity: Mapping[str, Any]) -> str:
+    """What a quest asks, in a sentence: its objective, else the first of its objectives (World Forge writes a
+    primary and its secondaries)."""
+    objectives = entity.get("objectives")
+    if isinstance(objectives, Mapping) and clean_text(objectives.get("primary")):
+        return clean_text(objectives.get("primary"))
+    return clean_text(entity.get("objective")) or next(iter(_listed_texts(objectives)), "")
+
+
 def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
     places = entity.get("locations") or entity.get("location_ids") or ()
     giver = clean_text(entity.get("giver_id") or entity.get("quest_giver"))
     tier = clean_text(entity.get("tier"))
+    objective, rewards = _objective(entity), _listed_texts(entity.get("rewards"))
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name") or entity.get("title")),
             "summary": clean_text(entity.get("short_summary") or entity.get("description")),
+            # What it asks and what it gives, as the lore says (World Forge writes both).
+            **({"objective": objective} if objective else {}), **({"rewards": rewards} if rewards else {}),
             # Where it goes and who gives it, where the lore says: World Forge drafts its steps from them (EV-6).
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
             **({"giver_id": giver} if giver else {}),
@@ -173,12 +199,12 @@ def lore_rows(canon: Mapping[str, Any], section: str) -> list[dict[str, Any]]:
     authored = [dict(row) for row in canon.get(section) or () if isinstance(row, Mapping)]
     if authored:
         return authored
-    return [_SHAPES[section](entity) for entity in _entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
+    return [_SHAPES[section](entity) for entity in lore_entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's places as rows: the topology's (a bare id filled in from its entity), else its place entities."""
-    places = {clean_text(entity.get("id")): entity for entity in _entities(canon)
+    places = {clean_text(entity.get("id")): entity for entity in lore_entities(canon)
               if _of_kind(clean_text(entity.get("kind")), _PLACE_KINDS)}
     listed = list(_mapping(topology).get("locations") or ()) or list(places)
     rows: list[dict[str, Any]] = []

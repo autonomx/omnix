@@ -7,6 +7,8 @@ from typing import Any
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
 from .service import compile_world_release, compile_world_revision
 
+_UNDRAWN = frozenset({"stub", "semantic", "failed"})  # as semantic_validation.release_launch_findings reads them
+
 
 def merge_authored_blueprints(
     world_revision: WorldRevisionDocument,
@@ -20,6 +22,7 @@ def merge_authored_blueprints(
         for row in world_revision.blueprint_requirements
         if row.get("map_id")
     }
+    bound = {binding.map_id for binding in world_release.map_bindings}
     for requirement in requirements:
         merged = dict(requirement)
         current = by_map.get(str(requirement["map_id"])) or {}
@@ -30,6 +33,12 @@ def merge_authored_blueprints(
             for key in ("simulation_readiness", "presentation_readiness"):
                 if current.get(key):
                     merged[key] = current[key]
+        if (str(merged.get("simulation_readiness") or "semantic") in _UNDRAWN and merged["map_id"] not in bound
+                and "required_before_launch" not in current):
+            # A plan for a map no release draws yet: the place is drawn when the hero first goes there, and the start's own
+            # maps are their own requirements. Said here, so a bundle's import, which certifies the release again
+            # (semantic_validation.release_launch_findings), launches what publication launched.
+            merged["required_before_launch"] = False
         by_map[str(requirement["map_id"])] = merged
     authored = [
         {

@@ -44,6 +44,42 @@
     padding: 0.75rem 0.9rem 0.75rem 2rem;
   }
 
+  .rpg-world-readiness {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 20%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .rpg-world-readiness h3,
+  .rpg-world-readiness p {
+    margin: 0;
+  }
+
+  .rpg-world-readiness ul {
+    display: grid;
+    gap: 0.25rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-readiness li {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .rpg-world-readiness li.is-written small {
+    color: var(--accent-violet-660);
+  }
+
+  .rpg-world-readiness li.is-missing small {
+    color: var(--fg-red-720);
+  }
+
   .rpg-play-tabs {
     display: grid;
     gap: 0.5rem;

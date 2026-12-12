@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from tests.rpg.playthrough.campaigns import Playthrough, launch_aurelia, launch_vesper, new_genesis_game, new_starter_game
+from tests.rpg.playthrough.campaigns import (Playthrough, launch_aurelia, launch_forged, launch_vesper, new_genesis_game,
+                                             new_starter_game)
 from tests.rpg.playthrough.scripted_model import ScriptedRoleModel, scripted_model_installed
 
 
@@ -16,7 +17,8 @@ def model(monkeypatch) -> ScriptedRoleModel:
 
 @pytest.fixture
 def launch(model, tmp_path, monkeypatch):
-    """Start a campaign ("aurelia", "vesper", "starter", or "genesis": a wizard-made new game) and return its
+    """Start a campaign ("aurelia", "vesper", "starter", "forged": a world World Forge made, or "genesis": a wizard-made
+    new game) and return its
     playthrough. ``opening`` picks an authored opening of a bundled world by part of its scenario id (the starter's:
     the opening hook the player picked, ``tavern_rumor``)."""
 
@@ -25,6 +27,8 @@ def launch(model, tmp_path, monkeypatch):
             session_id, _ = launch_aurelia(tmp_path, monkeypatch, gameplay=gameplay, **({"opening": opening} if opening else {}))
         elif world == "vesper":
             session_id, _ = launch_vesper(tmp_path, monkeypatch, opening=opening)
+        elif world == "forged":
+            session_id, _ = launch_forged(tmp_path, monkeypatch, opening=opening)
         elif world == "starter":
             session_id = new_starter_game(seed=7, opening_hook=opening)
         elif world == "genesis":

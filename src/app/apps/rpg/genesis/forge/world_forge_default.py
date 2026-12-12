@@ -33,7 +33,7 @@ from .world_forge_regeneration import (
     enforce_targeted_regeneration,
 )
 from .world_forge_regeneration_trusted import generate_with_targeted_regeneration
-from .world_forge_semantic_quality import require_topic_semantic_quality
+from .world_forge_semantic_quality import WorldForgeSemanticQualityError, require_topic_semantic_quality
 
 
 class ReferenceSafeWorldForgeGenerator:
@@ -226,12 +226,18 @@ class ReferenceSafeWorldForgeGenerator:
                 dependency_topics,
             )
         )
+        # A topic the semantic check refuses may still be kept for review: it is carried through the rest of its
+        # processing first, so the candidate a review keeps has its presentation (publication checks it).
+        held: WorldForgeSemanticQualityError | None = None
         if provider_generated:
-            semantic_report = require_topic_semantic_quality(
-                node,
-                topic,
-                campaign_context,
-            )
+            try:
+                semantic_report = require_topic_semantic_quality(
+                    node,
+                    topic,
+                    campaign_context,
+                )
+            except WorldForgeSemanticQualityError as error:
+                held, semantic_report = error, error.report
             topic = replace(
                 topic,
                 provenance={
@@ -241,6 +247,12 @@ class ReferenceSafeWorldForgeGenerator:
             )
         validate_world_brief_grounding(node, topic, campaign_context)
         if profile_defined:
+            if held is not None:
+                try:
+                    held.candidate_topic = render_fact_derived_presentations(node, topic)
+                except Exception:  # noqa: BLE001 - the semantic refusal is the error to report
+                    held.candidate_topic = None
+                raise held
             rendered = render_fact_derived_presentations(node, topic)
             if provider_generated:
                 rendered = require_preferred_lore_quality(
@@ -250,6 +262,8 @@ class ReferenceSafeWorldForgeGenerator:
                     dependency_topics,
                 )
             return rendered
+        if held is not None:
+            raise held
         return self._normalize_entity_dossiers(
             node,
             topic,

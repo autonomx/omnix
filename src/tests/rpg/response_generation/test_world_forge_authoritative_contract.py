@@ -123,6 +123,25 @@ def test_materializer_assigns_canonical_structure_and_content_bound_receipt() ->
     assert receipt["canonical_contract_hash"] == bundle.canonical_contract_hash
 
 
+def test_materialized_prose_names_what_it_references() -> None:
+    """A model's own id in prose is spelled as its entity's name; the receipt keeps the model's draft hash."""
+    bundle = build_topic_contract_bundle(
+        _node(),
+        allocated_entity_ids=("ent:setting_rules:001",),
+        dependencies={},
+    )
+    prose = "The Cost of Magic (ent:setting_rules:001) binds everyone; ent:setting_rules:001 is never waived."
+    draft = _draft(bundle, prose=prose)
+    authored = bundle.authored_draft_model.model_validate(draft)
+    candidate = bundle.materializer(authored)
+
+    sections = candidate.entities[0].model_dump()["dossier"]["sections"]
+    assert sections[0]["paragraphs"] == ["The Cost of Magic binds everyone; The Cost of Magic is never waived."]
+    receipt = require_authoritative_contract_receipt(candidate)
+    assert receipt["canonical_content_hash"] == canonical_candidate_content_hash(candidate)
+    assert "ent:setting_rules:001" not in json.dumps(sections)
+
+
 def test_semantic_contract_rejects_mojibake_and_repeated_long_prose() -> None:
     bundle = build_topic_contract_bundle(
         _node(),

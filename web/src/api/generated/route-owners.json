@@ -510,6 +510,7 @@
     "DELETE /api/rpg/worlds/{world_id}/main-story": "rpg",
     "GET /api/rpg/worlds/{world_id}/main-story": "rpg",
     "PUT /api/rpg/worlds/{world_id}/main-story": "rpg",
+    "POST /api/rpg/worlds/{world_id}/main-story/proposal": "rpg",
     "GET /api/rpg/worlds/{world_id}/map-atlas": "rpg",
     "POST /api/rpg/worlds/{world_id}/map-atlas/adopt": "rpg",
     "POST /api/rpg/worlds/{world_id}/map-atlas/discard": "rpg",

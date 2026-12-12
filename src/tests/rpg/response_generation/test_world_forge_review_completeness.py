@@ -231,6 +231,41 @@ def test_publication_blocks_stale_transitive_dependent(
     ]
 
 
+class _AcceptedGuardRepository(_GuardRepository):
+    """`rules` was reviewed and accepted: its stored hash carries the acceptance stamp, `actors` saw it before."""
+
+    def __init__(self, *, edited: bool, inherited: bool = False) -> None:
+        self.edited, self.inherited = edited, inherited
+
+    def get(self, context, run_id):
+        run = super().get(context, run_id)
+        decisions = {"rules": {
+            "decision": "accept", "edited": self.edited,
+            "candidate_hash": "sha256:old-rules", "promoted_hash": "sha256:new-rules",
+        }}
+        if self.inherited:  # accepted in the run a retry carried it over from (generation_retry._pin_parent_run)
+            run["lineage"] = {"parent_run_id": "run:parent", "inherited_review_decisions": decisions}
+        else:
+            run["plan"] = {"review_decisions": decisions}
+        return run
+
+
+@pytest.mark.parametrize(("edited", "inherited"), [(False, False), (True, False), (False, True), (True, True)])
+def test_an_unedited_acceptance_keeps_its_dependants_current(
+    monkeypatch: pytest.MonkeyPatch, edited: bool, inherited: bool
+) -> None:
+    from app.security.tenant_context import local_tenant_context
+
+    class _Work(_GuardWork):
+        world_generation = _AcceptedGuardRepository(edited=edited, inherited=inherited)
+
+    monkeypatch.setattr(publication_guard, "current_tenant", local_tenant_context)
+    monkeypatch.setattr(publication_guard, "unit_of_work", lambda database: _Work())
+    report = publication_guard.publication_review_report("run:child")
+    mismatched = [row["topic_id"] for row in report["dependency_hash_mismatches"]]
+    assert mismatched == (["actors"] if edited else [])
+
+
 def test_analytics_include_domain_model_and_prompt_version() -> None:
     analytics = world_generation_review_analytics(
         [

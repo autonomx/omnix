@@ -187,6 +187,43 @@ def _local_aliases(
     return _unique_aliases(candidates)
 
 
+def _renamed(value: Any, renames: Mapping[str, str]) -> Any:
+    if isinstance(value, str):
+        return renames.get(value, value)
+    if isinstance(value, Mapping):
+        return {key: _renamed(item, renames) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_renamed(item, renames) for item in value)
+    return value
+
+
+def _structured_fact_id(entity_id: str, field_id: str) -> str:
+    """A structured fact's id, as the fact pipeline names it (``world_forge_fact_pipeline._fact_id``)."""
+    return f"fact:{entity_id.replace(':', '_').replace('/', '_')}:{field_id.replace(':', '_').replace('/', '_')}"
+
+
+def realigned_structured_fact_ids(payload: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """A topic's structured facts named for their entity as it is now. Facts compiled before an entity took its
+    manifest id keep the provider's id in theirs (``fact:ent_region_001:name`` for ``ent:regions:001``), so
+    publication, which looks each field's fact up by its entity, finds none. Each such fact takes the id its subject
+    and field give, and every exact mention of the old id in the topic follows (a dossier's source facts, a rule's
+    evidence). Representation only: no fact's subject, field or value changes. Returns the topic and the renames."""
+    facts = [dict(row) for row in payload.get("facts") or () if isinstance(row, Mapping)]
+    taken = {str(row.get("id") or "") for row in facts}
+    renames: dict[str, str] = {}
+    for row in facts:
+        fact_id, subject, field_id = (str(row.get(key) or "") for key in ("id", "subject", "field_id"))
+        if not (fact_id.startswith("fact:") and subject and field_id):
+            continue
+        expected = _structured_fact_id(subject, field_id)
+        if fact_id != expected and expected not in taken and fact_id.endswith(":" + expected.rsplit(":", 1)[1]):
+            renames[fact_id] = expected
+            taken.add(expected)
+    if not renames:
+        return dict(payload), {}
+    return {key: _renamed(value, renames) for key, value in payload.items()}, renames
+
+
 def bind_generated_topic_to_manifest(
     topic: GeneratedTopic,
     manifest_slots: Sequence[Mapping[str, Any]] | None,
@@ -274,6 +311,7 @@ def bind_generated_topic_to_manifest(
         "rewritten_provider_ids": dict(sorted(replacements.items())),
     }
     payload["provenance"] = provenance
+    payload, _renames = realigned_structured_fact_ids(payload)
     return GeneratedTopic.from_dict(payload)
 
 
@@ -284,6 +322,7 @@ def manifest_slots_from_node(node_metadata: Mapping[str, Any] | None) -> tuple[d
 
 __all__ = [
     "EntityManifestBindingError",
+    "realigned_structured_fact_ids",
     "bind_generated_topic_to_manifest",
     "dependency_manifest_aliases",
     "manifest_slots_from_node",

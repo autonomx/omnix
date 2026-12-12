@@ -408,10 +408,13 @@ def test_diagnostic_compilation_retains_network_report(
         revision=1,
     )
 
-    report = artifact.certification["network_constraints"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["network_constraints"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "network_constraints" in artifact.certification["missing_requirements"]
+    assert "network_constraints" in advisory["failed_report_ids"]
+    assert "network_constraints" not in artifact.certification["missing_requirements"]
+    assert "network_constraints" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_network_failure() -> None:

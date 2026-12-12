@@ -3,16 +3,21 @@
 The causal runtime (``world.causal_runtime``) ticks a pressure plan every turn, but only campaigns
 made by the campaign World Forge had one: a campaign launched from a published world started with
 no clock. Launch now builds the plan from the world's own ``pressures`` section (RQ-2.0) or, when the
-world has none, derives one from what it does say: if creatures roam it, each region's roads are a
-danger that grows unless the player fights them back (``defeat:<creature id>`` levers).
+world has none, from what it does say: its lore's pressures (``pressure`` entities, as World Forge writes
+them: the region each bears on, which of its dimensions and how hard it presses; eased by the quests that
+name them and, on the roads, by felling the region's creatures), then, if creatures roam it, each region's
+roads as a danger that grows unless the player fights them back (``defeat:<creature id>`` levers).
 """
 from __future__ import annotations
 
 from typing import Any, Mapping
 
+from pydantic import ValidationError
+
+from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
 from app.apps.rpg.world.causal_runtime import bootstrap_causal_runtime
 
-from .lore_sections import lore_rows
+from .lore_sections import lore_entities, lore_location_rows, lore_rows
 from .world_play_sections import PressureLever, WorldPressure, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
 
@@ -21,6 +26,82 @@ _THREAT_SEVERITY = {"low": 25.0, "minor": 25.0, "medium": 40.0, "moderate": 40.0
                     "extreme": 70.0, "boss": 70.0, "legendary": 70.0, "mythic": 70.0, "deadly": 70.0}
 # How much one turn of a pressure moves the region dimension it bears on.
 _REGION_EFFECT_PER_TICK = 1.0
+# The dimension a lore pressure that names none bears on: the first whose words its own words have.
+_DIMENSION_WORDS = (
+    (("trade", "market", "merchant", "smuggl", "caravan", "price", "shortage", "supply", "road"), "trade_access"),
+    (("food", "water", "harvest", "famine", "power", "fuel", "resource", "mine"), "resource_access"),
+    (("plague", "sickness", "disease", "refugee", "population", "exodus", "death"), "population_index"),
+)
+QUEST_EASES = 15.0  # how far finishing a quest that names a lore pressure eases it
+FELLED_EASES = 8.0  # how far each of a region's creatures felled eases a pressure on its roads
+_LORE_SEVERITY = INTENSITIES["pressing"]  # a lore pressure that says not how hard it presses
+_QUEST_LINKS = ("pressure_ids", "local_pressure_ids")
+
+
+def _texts(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    return [clean_text(item) for item in value or () if clean_text(item)] if isinstance(value, (list, tuple)) else []
+
+
+def _short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _dimension(entity: Mapping[str, Any]) -> str:
+    chosen = clean_text(entity.get("region_dimension") or entity.get("dimension"))
+    if chosen in REGION_DIMENSIONS:
+        return chosen
+    text = " ".join(clean_text(entity.get(key)) for key in ("name", "short_summary", "consequence")).casefold()
+    return next((dimension for words, dimension in _DIMENSION_WORDS if any(word in text for word in words)),
+                "political_stability")
+
+
+def lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
+    """The world's own pressures as its lore writes them (``pressure`` entities): each in its region (as written,
+    else its first place's, else the world's first), on its dimension, as hard as its intensity says, eased by every
+    quest that names it and, where it bears on trade (the roads), by felling the creatures of its region."""
+    entities = lore_entities(canon)
+    regions = [clean_text(row.get("id")) for row in lore_rows(canon, "regions") if clean_text(row.get("id"))]
+    places = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in lore_location_rows(canon, {})}
+    quests = [dict(row) for row in canon.get("quests") or () if isinstance(row, Mapping)] or [
+        row for row in entities if clean_text(row.get("kind")).casefold() == "quest"]
+    creatures = [row for row in lore_rows(canon, "bestiary") if clean_text(row.get("id"))]
+    pressures = []
+    for entity in entities:
+        if clean_text(entity.get("kind")).casefold() != "pressure":
+            continue
+        pressure_id = clean_text(entity.get("id"))
+        region_id = clean_text(entity.get("region_id"))
+        if region_id not in regions:
+            region_id = next((places[place] for place in _texts(entity.get("place_ids")) if places.get(place)), "")
+        region_id = region_id or (regions[0] if regions else "")
+        if not region_id:
+            continue
+        dimension = _dimension(entity)
+        levers = [{"action": f"quest:{clean_text(quest.get('id'))}", "effect": "lower", "amount": QUEST_EASES}
+                  for quest in quests
+                  if any(pressure_id in _texts(quest.get(link)) for link in _QUEST_LINKS)
+                  and " " not in clean_text(quest.get("id"))]
+        if dimension == "trade_access":
+            levers += [{"action": f"defeat:{clean_text(row.get('id'))}", "effect": "lower", "amount": FELLED_EASES}
+                       for row in creatures if region_id in _texts(row.get("region_ids"))]
+        try:
+            pressures.append(WorldPressure(
+                pressure_id=pressure_id, name=_short(clean_text(entity.get("name")) or pressure_id, 120),
+                description=_short(clean_text(entity.get("short_summary") or entity.get("description")), 600),
+                region_id=region_id, dimension=dimension,  # type: ignore[arg-type]
+                severity=INTENSITIES.get(clean_text(entity.get("intensity")).casefold(), _LORE_SEVERITY),
+                levers=tuple(levers),  # type: ignore[arg-type]
+            ))
+        except ValidationError:
+            continue
+    return tuple(pressures)
+
+
+def world_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
+    """The pressures a world without a ``pressures`` section plays: its lore's, then its roads' danger."""
+    return lore_pressures(canon) + derived_pressures(canon)
 
 
 def derived_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
@@ -56,7 +137,7 @@ def derived_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
 def pressure_planning(canon: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
     """The planning topics the causal runtime bootstraps from, and whether they are ``authored`` or ``derived``."""
     authored = parse_play_sections(canon)[0].pressures
-    pressures = authored or derived_pressures(canon)
+    pressures = authored or world_pressures(canon)
     regions: dict[str, dict[str, float]] = {}
     plan = []
     for pressure in pressures:
@@ -95,4 +176,4 @@ def published_causal_runtime(canon: Mapping[str, Any]) -> dict[str, Any]:
     return bootstrap_causal_runtime(planning)
 
 
-__all__ = ["derived_pressures", "pressure_planning", "published_causal_runtime"]
+__all__ = ["derived_pressures", "lore_pressures", "pressure_planning", "published_causal_runtime", "world_pressures"]

@@ -8,7 +8,8 @@ shown as findings and stop the next publication, not the save. World Forge offer
 (``play_section_generation``), which is not kept until the author saves it.
 
 Readiness, for the editor and for launch: each section is ``authored`` (the world wrote it) or ``derived`` (launch
-infers it from the lore), as published and as the draft would publish.
+infers it from the lore), as published and as the draft would publish; and each game system's row as the world is
+published (``world_readiness``).
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
 from .semantic_validation import play_section_release_findings
+from .world_readiness import world_readiness
 from .world_play_sections import (
     PlaySectionsDraft,
     authorship,
@@ -126,6 +128,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
         "readiness": {
             "published": as_published,
             "draft": authorship(parse_play_sections(drafted_canon)[0]),
+            "systems": world_readiness(world, revision),  # what each game system has in the published world (4a)
         },
         "findings": findings,
         "references": _references(revision),

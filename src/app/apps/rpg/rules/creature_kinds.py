@@ -20,6 +20,11 @@ Archetype = Literal["brute", "skirmisher", "striker", "guardian", "ranged", "swa
 KINDS: tuple[str, ...] = get_args(Kind)
 ARCHETYPES: tuple[str, ...] = get_args(Archetype)
 DEFAULT_KIND, DEFAULT_ARCHETYPE = "beast", "striker"
+# How dangerous a creature is, as a world rates it (World Forge's threats choose one): its fighting numbers
+# (``genesis/worlds/published_world_setup.threat_stats``) and how dangerous it makes its region's roads; ``extreme``
+# is a world's boss.
+ThreatLevel = Literal["low", "medium", "high", "extreme"]
+THREAT_LEVELS: tuple[str, ...] = get_args(ThreatLevel)
 
 # The first kind whose words the name has, else the traits', in this order; else a beast.
 _KIND_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (

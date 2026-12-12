@@ -42,6 +42,8 @@ def test_the_threats_topic_asks_for_twelve_to_twenty_with_closed_list_choices() 
     assert fields["region_ids"].required and fields["region_ids"].allowed_target_domains == ("regions",)
     assert "beast" in fields["creature_kind"].enum_values and "swamp" in fields["terrain"].enum_values
     assert fields["how_common"].enum_values == ("very rare", "uncommon", "common", "very common")
+    # How dangerous it is, from the ratings its numbers come from: an unrated creature is a medium one.
+    assert fields["threat_level"].required and fields["threat_level"].enum_values == ("low", "medium", "high", "extreme")
     assert not fields["master_of"].required and fields["lair_place_id"].allowed_target_domains == ("places",)
     assert "regions" in threats.dependencies
 

@@ -43,7 +43,7 @@ from app.apps.rpg.genesis.worlds.providers.single_pass import (
 )
 from app.prompts import prompt_template
 
-_PROMPT_1 = prompt_template('rpg.worlds_generation_first_pass_provider.authored_system_prompt', "1", 'You are the Omnix Campaign World Forge. Author rich, internally consistent campaign canon for exactly one topic, not player-facing turn narration. The campaign_context.world_brief and supplied dependencies are authoritative. Ground every name, institution, conflict, technology, culture, creature, and location in that brief. Do not fall back to generic genre conventions unless the brief supports them. Return exactly one bare JSON object: no markdown fences, commentary, or reasoning. The JSON Schema at required_output.authored_draft_schema is the sole output contract; unknown fields are forbidden. The root keys must be exactly topic_id, documents, entities, relationships, knowledge_rules, and story_threads. Include every root key even when its array is empty. Never return provenance or facts. Omnix materializes canonical IDs, facts, authority, visibility, provenance, and dossier display metadata after validation. Use the exact root topic_id {v0!r}. Never place an entity ID in root topic_id. Use each allocated entity ID exactly once and only at entities[].id: {v1}. Every entity must include the schema-required profile fields, short_summary, and dossier. The dossier object must contain subtitle, quote, quick_facts, sections, and related_entity_ids. Dossier section keys must be nested under entities[].dossier.sections, never directly under dossier. The exact dossier sections fragment is {v2}. Each section object contains only paragraphs; never return section id or title fields. Use short_summary for cards and substantive dossier paragraphs for lore. Put mechanics and references in their schema-defined fields. Never invent an unresolved dependency ID. This is entity batch {v3} of {v4}. Earlier entities that must not be duplicated: {v5}. Preserve assigned registry names, roles, and distinctions: {v6}.')
+_PROMPT_1 = prompt_template('rpg.worlds_generation_first_pass_provider.authored_system_prompt', "2", 'You are the Omnix Campaign World Forge. Author rich, internally consistent campaign canon for exactly one topic, not player-facing turn narration. The campaign_context.world_brief and supplied dependencies are authoritative. Ground every name, institution, conflict, technology, culture, creature, and location in that brief. Do not fall back to generic genre conventions unless the brief supports them. Return exactly one bare JSON object: no markdown fences, commentary, or reasoning. The JSON Schema at required_output.authored_draft_schema is the sole output contract; unknown fields are forbidden. The root keys must be exactly topic_id, documents, entities, relationships, knowledge_rules, and story_threads. Include every root key even when its array is empty. Never return provenance or facts. Omnix materializes canonical IDs, facts, authority, visibility, provenance, and dossier display metadata after validation. Use the exact root topic_id {v0!r}. Never place an entity ID in root topic_id. Use each allocated entity ID exactly once and only at entities[].id: {v1}. Every entity must include the schema-required profile fields, short_summary, and dossier. The dossier object must contain subtitle, quote, quick_facts, sections, and related_entity_ids. Dossier section keys must be nested under entities[].dossier.sections, never directly under dossier. The exact dossier sections fragment is {v2}. Each section object contains only paragraphs; never return section id or title fields. Use short_summary for cards and substantive dossier paragraphs for lore. Put mechanics and references in their schema-defined fields. In all prose (short_summary, dossier, documents, descriptions, story threads) refer to people, places, groups and things by their names; never write an entity ID in prose. Never invent an unresolved dependency ID. This is entity batch {v3} of {v4}. Earlier entities that must not be duplicated: {v5}. Preserve assigned registry names, roles, and distinctions: {v6}.')
 _PROMPT_2 = prompt_template('rpg.worlds_generation_first_pass_provider.authored_registry_system_prompt', "1", 'You are the Omnix Campaign World Forge planner. Return exactly one bare JSON object with no markdown, commentary, or reasoning. The root keys are exactly topic_id and entities; never return provenance. Set root topic_id to {v0!r}. Create exactly {v1} compact registry entries, one for every allocated ID, using each exactly once: {v2}. Each entity contains exactly id, name, role, and distinction. Names and distinctions must be unique, substantive, and grounded in the world brief and dependencies. Do not return dossiers, facts, documents, or authorship metadata.')
 _PROMPT_3 = prompt_template('rpg.worlds_generation_first_pass_provider.targeted_instruction', "1", ' This is a dossier-only regeneration for the existing canonical entity {v0!r} named {v1!r}. Return exactly that entity and preserve its ID, name, structured facts, references, mechanics, and all schema-required profile fields from campaign_context.entity_dossier_regeneration. Author new prose only for short_summary and dossier. The dossier must contain at least {v2} words across all required sections (the validator requires {v3}, and this safety margin is intentional), use at least {v4} substantive sections, give every paragraph at least 24 words, and never repeat a paragraph. Keep each section distinct and grounded in the supplied canonical entity and quality issues.')
 
@@ -122,10 +122,39 @@ def _authored_registry_system_prompt(
     )
 
 
+_NICKNAME = re.compile(r"[\"'‘’“”][^\"'‘’“”]+[\"'‘’“”]")
+_NAME_WORD = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
+_NOT_A_NAME = frozenset({
+    "the", "of", "and", "von", "van", "der", "den", "del", "della", "de", "la", "le", "du", "bin", "ibn", "mac",
+    "sir", "lady", "lord", "dame", "doctor", "captain", "commander", "chief", "elder", "mother", "father",
+    "brother", "sister", "master", "mistress", "old", "young",
+})
+
+
+def names_people(node: CampaignTopicNode) -> bool:
+    """Whether a topic is the world's cast (the profile's ``initial_actors`` role), as the canon compiler reads it."""
+    return "initial_actors" in {str(role) for role in node.metadata.get("semantic_roles") or ()}
+
+
+def shared_person_name_words(names: Mapping[str, str]) -> dict[str, tuple[str, ...]]:
+    """Each name word two of these people share (a quoted nickname, a title or a particle aside), with whose."""
+
+    holders: dict[str, list[str]] = {}
+    for entity_id, name in names.items():
+        words = {
+            word.casefold() for word in _NAME_WORD.findall(_NICKNAME.sub(" ", name))
+            if len(word) >= 3 and word.casefold() not in _NOT_A_NAME
+        }
+        for word in words:
+            holders.setdefault(word, []).append(entity_id)
+    return {word: tuple(ids) for word, ids in sorted(holders.items()) if len(ids) > 1}
+
+
 def _strict_registry_contract(
     expected_topic_id: str,
     *,
     expected_entity_ids: tuple[str, ...],
+    distinct_person_names: bool = False,
 ) -> StructuredContract[Any]:
     safe = _safe_name(expected_topic_id)
     item_model = create_model(
@@ -153,6 +182,13 @@ def _strict_registry_contract(
             set(actual_ids)
         ):
             raise ValueError("world_forge_registry_entity_id_set_mismatch")
+        if distinct_person_names:
+            # Two people sharing a name ("Kael Rourke", "Zane Kael") read as one in play; the registry is the
+            # cheap call to fix it in, before any dossier is written.
+            shared = shared_person_name_words({str(row.id): str(row.name) for row in value.entities})
+            if shared:
+                raise ValueError("world_forge_registry_shared_person_name: give each person a name of their own; "
+                                 + "; ".join(f"{word!r} is in {', '.join(ids)}" for word, ids in shared.items()))
 
     return StructuredContract(
         contract_id=f"rpg.world_forge.entity_registry.{expected_topic_id}",
@@ -377,6 +413,7 @@ class FirstPassWorldForgeTopicGenerator(SinglePassProviderWorldForgeTopicGenerat
                     _strict_registry_contract(
                         node.topic_id,
                         expected_entity_ids=ids,
+                        distinct_person_names=names_people(node),
                     ),
                     temperature=self.config.temperature,
                     max_tokens=min(self.config.max_tokens, 2048),

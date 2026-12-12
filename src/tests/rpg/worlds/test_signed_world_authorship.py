@@ -221,6 +221,20 @@ def test_path_aware_structural_proof_rejects_swapped_entity_prose() -> None:
     }
 
 
+def test_a_repair_that_resolves_names_in_reference_lists_writes_no_lore() -> None:
+    before = _candidate()
+    before["documents"] = [{"document_id": "doc:places:overview", "entities": ["The Brass Lantern"]}]
+    before["story_threads"] = [{"id": "thread:1", "location_ids": ["The Brass Lantern", "Old Quay"]}]
+    after = deepcopy(before)
+    after["documents"][0]["entities"] = ["ent:place:001"]
+    after["story_threads"][0]["location_ids"] = ["ent:place:001", "ent:place:002"]
+    assert prove_path_aware_structural_repair(before, after)["non_authoring"] is True
+    # Lore beside them is still guarded.
+    after["entities"][0]["short_summary"] = "A different inn."
+    with pytest.raises(AuthorshipValidationError):
+        prove_path_aware_structural_repair(before, after)
+
+
 def test_parsed_payload_fallback_cannot_be_signed_as_provider_evidence() -> None:
     candidate = _candidate()
     provider = dict(candidate["provenance"])

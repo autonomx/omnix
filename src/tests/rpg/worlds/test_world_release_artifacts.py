@@ -299,3 +299,20 @@ def test_an_unchanged_blueprint_keeps_the_readiness_its_map_was_certified_with()
 
     changed, _ = merge_authored_blueprints(revision, release, [{**as_authored, "blueprint_hash": "sha256:edited"}])
     assert [row["simulation_readiness"] for row in changed.blueprint_requirements] == ["semantic"]
+
+
+def test_a_blueprint_not_yet_drawn_does_not_hold_back_a_launch_after_import() -> None:
+    """World Forge's place blueprints are plans, drawn when the hero first goes there: publication launches with
+    them, and a bundle's import, which certifies the release again, launches the same world."""
+    revision = compile_world_revision(world_id="world:test", revision=1, title="Test World", canon={"entities": {}},
+                                      entity_manifest={}, topology={})
+    release = compile_world_release(revision, release=1, certification={"launch_ready": True})
+    planned = {"map_id": "map:ent:places:002", "location_id": "ent:places:002", "blueprint_revision": 1,
+               "blueprint_hash": "sha256:plan", "semantic_interface_hash": "sha256:interface",
+               "simulation_readiness": "semantic", "presentation_readiness": "placeholder"}
+
+    merged_revision, merged_release = merge_authored_blueprints(revision, release, [planned])
+
+    assert [row.get("required_before_launch") for row in merged_revision.blueprint_requirements] == [False]
+    certified = certify_world_release(merged_revision, merged_release, {})
+    assert certified.certification["launch_ready"] is True, certified.certification["missing_requirements"]

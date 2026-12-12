@@ -12,7 +12,6 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import default_pr
 from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_launch_topic_graph, build_profile_topic_graph
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_ordinary_life import (
-    OrdinaryLifeCompilationError,
     ordinary_life_issues,
     ordinary_life_report,
 )
@@ -159,7 +158,7 @@ def test_uniform_daily_life_components_are_blocking() -> None:
     assert components == {"food_staple", "work_pattern", "leisure_practice", "care_practice"}
 
 
-def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_certified_compilation_does_not_block_on_this_advisory_audit(monkeypatch: pytest.MonkeyPatch) -> None:
     rows = _rows(abstract=True)
     graph = _graph()
     called = False
@@ -179,14 +178,8 @@ def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
     monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
 
-    with pytest.raises(OrdinaryLifeCompilationError):
-        generation_compilation.compile_world_generation_artifact(
-            mode="certified_release",
-            run={"graph": graph},
-            world={},
-            topic_rows=rows,
-            revision=1,
-        )
+    # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
+    generation_compilation._require_certified(rows, graph)
     assert called is False
 
 

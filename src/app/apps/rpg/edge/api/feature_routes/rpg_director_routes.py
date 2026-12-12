@@ -83,6 +83,9 @@ class RpgWorldMainStoryResponse(BaseModel):
     main_story: dict[str, Any] | None = None
     problem: str = ""
     choices: dict[str, Any] = {}
+    # A story World Forge drafted from the lore for the author to accept or edit (Q-98): unsaved; why none fits.
+    proposal: dict[str, Any] | None = None
+    refused: str = ""
 
 
 class RpgDirectorWorldResponse(BaseModel):
@@ -249,6 +252,23 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
         except ValueError as exc:
             raise HTTPException(status_code=409, detail={"ok": False, "error": str(exc)}) from exc
+
+    @router.post("/api/rpg/worlds/{world_id}/main-story/proposal", response_model=RpgWorldMainStoryResponse,
+                 tags=["rpg-world"])
+    def rpg_world_propose_main_story(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page
+        from app.apps.rpg.genesis.worlds.main_story_drafting import MainStoryUnavailable, propose_world_main_story
+
+        try:
+            page = main_story_page(world_id)
+            if not page["published"]:
+                raise HTTPException(status_code=409, detail={"ok": False, "error": "world_not_published"})
+            drafted = propose_world_main_story(world_id)
+            return {"ok": True, **page, "proposal": drafted["story"], "refused": drafted["refused"]}
+        except WorldNotFound as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
+        except MainStoryUnavailable as exc:
+            raise HTTPException(status_code=503, detail={"ok": False, "error": str(exc)}) from exc
 
     @router.delete("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse,
                    tags=["rpg-world"])

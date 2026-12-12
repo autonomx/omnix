@@ -21,13 +21,13 @@ WIZARD_WORLD_VERSION = "rpg_wizard_world_v2"
 APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 # How far along each stage is, for the wizard's progress bar.
-STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "progression": 88, "opening": 90,
-                 "launching": 95, "launched": 100}
+STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "progression": 88, "story": 89,
+                 "opening": 90, "launching": 95, "launched": 100}
 
 
 @dataclass(frozen=True)
 class WizardWorldStep:
-    stage: str  # world, profile, generating, publishing, maps, opening, launched
+    stage: str  # world, profile, generating, publishing, maps, progression, story, opening, launched
     waiting: bool = False  # on the library's workers: call again later
     world_id: str = ""
     detail: dict[str, Any] = field(default_factory=dict)
@@ -91,6 +91,7 @@ def advance_wizard_world(
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
     from app.apps.rpg.genesis.worlds.generation_acceptance import accept_world_generation_candidates
+    from app.apps.rpg.genesis.worlds.generation_retry import retry_failed_world_generation
     from app.apps.rpg.genesis.worlds.launch_repair_service import prepare_opening_scenarios_for_launch
     from app.apps.rpg.genesis.worlds.map_atlas_authoring import (
         atlas_attempted,
@@ -102,6 +103,12 @@ def advance_wizard_world(
         publish_world_library_generation,
         read_world_generation,
         start_world_library_generation,
+    )
+    from app.apps.rpg.genesis.worlds.main_story_drafting import (
+        make_world_main_story,
+        mark_world_story_pending,
+        story_attempted,
+        story_pending,
     )
     from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
     from app.apps.rpg.genesis.worlds.progression_authoring import (
@@ -147,9 +154,20 @@ def advance_wizard_world(
         raise ValueError(f"wizard_world_generation_failed:{run.get('run_id')}")
     if status == "review":
         state = read_world_generation(str(run["run_id"]), database=database, reconcile=False)
-        pending = [str(row.get("topic_id")) for row in state["topic_results"] if str(row.get("status")) != "accepted"]
+        statuses = {str(row.get("topic_id")): str(row.get("status")) for row in state["topic_results"]}
+        blocked = sorted(topic_id for topic_id, value in statuses.items() if value == "blocked")
+        pending = [topic_id for topic_id, value in statuses.items() if value not in {"accepted", "blocked"}]
         if pending:
             accept_world_generation_candidates(str(run["run_id"]), topic_ids=pending, database=database)
+        if blocked:
+            # A topic is held back while a topic it reads waits for review; with those accepted, only the held-back
+            # topics are made again (what is accepted carries over). A retry of just those, blocked again with
+            # nothing new to accept, would only repeat itself.
+            scope = dict(dict(run.get("context") or {}).get("scope") or {})
+            if not pending and scope.get("retry_of_run_id") and set(blocked) <= set(scope.get("selected_topic_ids") or ()):
+                raise ValueError(f"wizard_world_generation_blocked:{run.get('run_id')}:{','.join(blocked)}")
+            retry_failed_world_generation(str(run["run_id"]), selected_topic_ids=blocked, database=database)
+            return WizardWorldStep("generating", waiting=True, world_id=world_id)
         publish_world_library_generation(str(run["run_id"]), database=database)
         return WizardWorldStep("publishing", world_id=world_id)
 
@@ -165,6 +183,12 @@ def advance_wizard_world(
         return WizardWorldStep("progression", world_id=world_id)
     if tree_pending(world):
         make_world_tree(world_id, database=database)
+    # Its main story from its lore (world-forge.md, 4b; Q-98), the same way: marked, then drafted, checked against the
+    # world and saved where its author edits it (the Stories page); a world none fits launches without one.
+    if not story_attempted(world) and mark_world_story_pending(world_id, database=database):
+        return WizardWorldStep("story", world_id=world_id)
+    if story_pending(world):
+        make_world_main_story(world_id, database=database)
 
     prepared = prepare_opening_scenarios_for_launch(world_id, database=database)  # idempotent: the openings
     opening = _opening(prepared, str(contract.world_options.starting_location or ""))

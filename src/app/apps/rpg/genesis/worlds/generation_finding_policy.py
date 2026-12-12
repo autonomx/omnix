@@ -22,6 +22,10 @@ _WARNING_CODES = {
     "style_repetition",
     "presentation_summary_short",
 }
+# A structurally recovered candidate asks a reviewer to look before promotion; publication revalidates the recovered
+# rows in full, so once reviewed the finding may be waived (Q-308). A minimum-viability stand-in keeps its own code
+# and stays an error.
+_WARNING_PREFIXES = ("structured_recovery_",)
 _ALLOWED_SEVERITIES = {"info", "warning", "error", "fatal"}
 _WAIVABLE_SEVERITIES = {"info", "warning"}
 
@@ -48,7 +52,7 @@ def finding_severity(finding: Mapping[str, Any]) -> str:
     explicit = str(finding.get("severity") or "").strip().casefold()
     if explicit in _ALLOWED_SEVERITIES:
         return explicit
-    if code in _WARNING_CODES:
+    if code in _WARNING_CODES or code.startswith(_WARNING_PREFIXES):
         return "warning"
     return "error"
 

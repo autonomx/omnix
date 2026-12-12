@@ -320,3 +320,28 @@ def test_provider_failure_without_candidate_remains_terminal() -> None:
             },
             dependency_topics={},
         )
+
+
+def test_a_topic_kept_for_review_after_a_semantic_refusal_keeps_its_processed_form() -> None:
+    from app.apps.rpg.genesis.forge import world_forge_regeneration_trusted as trusted
+    from app.apps.rpg.genesis.forge.world_forge_semantic_quality import (
+        SemanticQualityIssue,
+        SemanticQualityReport,
+        WorldForgeSemanticQualityError,
+    )
+
+    def refuse(topic: GeneratedTopic) -> GeneratedTopic:
+        issue = SemanticQualityIssue("suspicious_reference_concentration", "actors", ("actor:ada",), ("next_action",),
+                                     "every one says the same", regeneration_scope="topic")
+        error = WorldForgeSemanticQualityError(SemanticQualityReport(False, (issue,), {}))
+        # As the default generator leaves it: carried through its facts and presentation before the refusal.
+        error.candidate_topic = GeneratedTopic(
+            topic_id=topic.topic_id,
+            entities=tuple({**dict(entity), "dossier_status": "complete"} for entity in topic.entities),
+            provenance=dict(topic.provenance))
+        raise error
+
+    result = trusted.generate_with_targeted_regeneration(
+        RecordingGenerator(), _node(), seed=1, campaign_context={}, dependency_topics={}, process=refuse)
+    assert result.provenance["generation_status"] == "needs_review"
+    assert {entity["dossier_status"] for entity in result.entities} == {"complete"}  # publication's dossier check

@@ -55,12 +55,15 @@ class _Library:
                                                                            "topic_results": library.results})
         monkeypatch.setattr(f"{worlds}.library_service.publish_world_library_generation", record("publish"))
         monkeypatch.setattr(f"{worlds}.generation_acceptance.accept_world_generation_candidates", record("accept"))
+        monkeypatch.setattr(f"{worlds}.generation_retry.retry_failed_world_generation", record("retry"))
         monkeypatch.setattr(f"{worlds}.launch_repair_service.prepare_opening_scenarios_for_launch",
                             record("prepare", lambda: {"prepared": library.prepared}))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.make_world_atlas", record("maps", False))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.mark_world_atlas_pending", record("mark", True))
         monkeypatch.setattr(f"{worlds}.progression_authoring.make_world_tree", record("tree", False))
         monkeypatch.setattr(f"{worlds}.progression_authoring.mark_world_tree_pending", record("mark_tree", True))
+        monkeypatch.setattr(f"{worlds}.main_story_drafting.make_world_main_story", record("story", False))
+        monkeypatch.setattr(f"{worlds}.main_story_drafting.mark_world_story_pending", record("mark_story", True))
 
 
 def _contract() -> CampaignGenesisContract:
@@ -119,7 +122,8 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
     step = _step(published, monkeypatch)
     # Its atlas from its lore: marked first, so the progress says "maps" while the model reads ...
     assert (step.stage, [name for name, _ in published.calls]) == ("maps", ["mark"])
-    tried = {"progression_tree_proposal": {"tree": None, "error": "no_model"}}  # its tree: below
+    tried = {"progression_tree_proposal": {"tree": None, "error": "no_model"},  # its tree and story: below
+             "main_story_proposal": {"made": False, "error": "no_model"}}
     marked = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"atlas": None, "pending": True}, **tried}},
                       review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(marked, monkeypatch)
@@ -139,9 +143,50 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
                         lambda world_id, database=None: False)
     monkeypatch.setattr("app.apps.rpg.genesis.worlds.progression_authoring.mark_world_tree_pending",
                         lambda world_id, database=None: False)
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.main_story_drafting.mark_world_story_pending",
+                        lambda world_id, database=None: False)
     step = advance_wizard_world(_contract(), campaign_id=CAMPAIGN, launch=lambda opening: {"opened": opening})
     # A mark that cannot be written never holds up the launch: the world goes on with its derived maps.
     assert step.launched and [name for name, _ in unmarked.calls] == ["prepare"]
+
+
+def test_the_worlds_main_story_is_marked_then_made_before_the_launch(monkeypatch) -> None:
+    done = {"map_atlas_proposal": {"error": "no_model"}, "progression_tree_proposal": {"error": "no_model"}}
+    openings = [{"scenario_id": "scenario:mill", "title": "Dawn at the Old Mill",
+                 "result": {"scenario_revision": {"document": {"starting_location_id": "location:old-mill"}}}}]
+    unmade = _Library(world={"id": "w", "metadata": done}, review={"status": "approved"},
+                      runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(unmade, monkeypatch)
+    assert (step.stage, [name for name, _ in unmade.calls]) == ("story", ["mark_story"])  # the progress says "story"
+    marked = _Library(world={"id": "w", "metadata": {**done, "main_story_proposal": {"pending": True}}},
+                      review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(marked, monkeypatch)
+    assert step.launched and [name for name, _ in marked.calls] == ["story", "prepare"]  # made, then on to the launch
+    told = _Library(world={"id": "w", "metadata": {**done, "main_story_proposal": {"made": False, "refused": "x"}}},
+                    review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(told, monkeypatch)
+    assert step.launched and [name for name, _ in told.calls] == ["prepare"]  # one that could not be made is not retried
+
+
+def test_topics_held_back_by_a_review_are_made_again_once_it_is_accepted(monkeypatch) -> None:
+    results = [{"topic_id": "pressures", "status": "needs_review"}, {"topic_id": "quests", "status": "blocked"},
+               {"topic_id": "opening_scenarios", "status": "blocked"}, {"topic_id": "places", "status": "accepted"}]
+    review = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "review"}],
+                      results=results)
+    step = _step(review, monkeypatch)
+    # Accepting can't take a topic that has no candidate: the reviewed ones are accepted, the held-back made again.
+    assert (step.stage, step.waiting) == ("generating", True)
+    assert [name for name, _ in review.calls] == ["accept", "retry"]
+    assert review.calls[0][1]["topic_ids"] == ["pressures"]
+    assert review.calls[1][1]["selected_topic_ids"] == ["opening_scenarios", "quests"]
+
+    retried = {"scope": {"retry_of_run_id": "r", "selected_topic_ids": ["opening_scenarios", "quests"]}}
+    again = _Library(world={"id": "w"}, review={"status": "approved"},
+                     runs=[{"run_id": "r2", "status": "review", "context": retried}],
+                     results=[{"topic_id": "quests", "status": "blocked"}, {"topic_id": "places", "status": "accepted"}])
+    with pytest.raises(ValueError, match="wizard_world_generation_blocked:r2:quests"):
+        _step(again, monkeypatch)  # a retry that is blocked again, with nothing new to accept, is not repeated
+    assert again.calls == []
 
 
 def test_a_failed_generation_is_an_error_not_a_campaign_without_a_world(monkeypatch) -> None:
@@ -156,7 +201,7 @@ def test_the_worlds_growth_tree_is_drafted_after_its_maps_and_never_retried(monk
     tree and is not asked again."""
     openings = [{"scenario_id": "scenario:mill", "title": "Dawn at the Old Mill",
                  "result": {"scenario_revision": {"document": {"starting_location_id": "location:old-mill"}}}}]
-    mapped = {"map_atlas": {"places": []}}
+    mapped = {"map_atlas": {"places": []}, "main_story_proposal": {"made": False, "error": "no_model"}}
     unasked = _Library(world={"id": "w", "metadata": dict(mapped)}, review={"status": "approved"},
                        runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(unasked, monkeypatch)

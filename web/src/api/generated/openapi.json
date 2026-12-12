@@ -63328,11 +63328,19 @@
                 "type": "null"
               }
             ]
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldSystemReadiness"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
           "published",
-          "draft"
+          "draft",
+          "systems"
         ],
         "title": "RpgPlaySectionsReadinessView",
         "type": "object"
@@ -69217,10 +69225,27 @@
             "title": "Problem",
             "type": "string"
           },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
           "published": {
             "default": false,
             "title": "Published",
             "type": "boolean"
+          },
+          "refused": {
+            "default": "",
+            "title": "Refused",
+            "type": "string"
           },
           "world_id": {
             "title": "World Id",
@@ -69233,7 +69258,9 @@
           "published",
           "main_story",
           "problem",
-          "choices"
+          "choices",
+          "proposal",
+          "refused"
         ],
         "title": "RpgWorldMainStoryResponse",
         "type": "object"
@@ -70086,6 +70113,52 @@
           "updated_at"
         ],
         "title": "RpgWorldSummary",
+        "type": "object"
+      },
+      "RpgWorldSystemReadiness": {
+        "description": "One game system in a published world: written by its author, inferred at launch, or missing.",
+        "properties": {
+          "source": {
+            "enum": [
+              "written",
+              "inferred",
+              "missing"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "system": {
+            "enum": [
+              "people",
+              "companions",
+              "economy",
+              "routines",
+              "knowledge",
+              "pressures",
+              "consequences",
+              "bestiary",
+              "quests",
+              "main_story",
+              "ability_tree",
+              "atlas"
+            ],
+            "title": "System",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system",
+          "source"
+        ],
+        "title": "RpgWorldSystemReadiness",
         "type": "object"
       },
       "RpgWorldTokenUsage": {
@@ -116059,6 +116132,48 @@
           }
         },
         "summary": "Rpg World Save Main Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/main-story/proposal": {
+      "post": {
+        "operationId": "rpg_world_propose_main_story_api_rpg_worlds__world_id__main_story_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMainStoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Propose Main Story",
         "tags": [
           "rpg-world"
         ]

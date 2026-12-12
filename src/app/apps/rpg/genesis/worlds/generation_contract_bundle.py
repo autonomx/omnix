@@ -26,6 +26,8 @@ from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_dossiers import dossier_prompt_contract
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.worlds.providers.world_forge import WorldForgeTopicResponse
+from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import topic_member_ids
+from app.apps.rpg.genesis.worlds.generation_prose_references import render_prose_references
 from app.apps.rpg.genesis.worlds.generation_contract_receipt import (
     RECEIPT_SCHEMA_VERSION,
     canonical_candidate_content_hash,
@@ -224,7 +226,7 @@ def _dependency_ids(
         )
         for domain_id, topic in dependencies.items()
     }
-    by_domain[node.topic_id] = own_ids
+    by_domain[node.topic_id] = topic_member_ids(node, own_ids)
     all_ids = frozenset(entity_id for values in by_domain.values() for entity_id in values)
     return all_ids, by_domain
 
@@ -498,10 +500,15 @@ def _materializer(
     template: tuple[tuple[str, str], ...],
     allowed_ids: frozenset[str],
     descriptor: Mapping[str, Any],
+    dependency_names: Mapping[str, str],
 ) -> Callable[[BaseModel], WorldForgeTopicResponse]:
     def materialize(value: BaseModel) -> WorldForgeTopicResponse:
-        authored = value.model_dump(mode="python")
-        _validate_references(authored, allowed_ids=allowed_ids)
+        drafted = value.model_dump(mode="python")
+        _validate_references(drafted, allowed_ids=allowed_ids)
+        names = {**dependency_names, **{
+            str(row.get("id") or ""): str(row.get("name") or "") for row in drafted.get("entities") or ()
+        }}
+        authored = render_prose_references(drafted, names)  # the receipt hashes the model's own draft
         visibility = _canonical_visibility(node)
         entities: list[dict[str, Any]] = []
         for entity in authored["entities"]:
@@ -591,7 +598,7 @@ def _materializer(
             "schema_version": RECEIPT_SCHEMA_VERSION,
             "topic_id": node.topic_id,
             **dict(descriptor),
-            "authored_draft_hash": _canonical_hash(authored),
+            "authored_draft_hash": _canonical_hash(drafted),
             "canonical_content_hash": canonical_candidate_content_hash(
                 canonical_payload
             ),
@@ -708,6 +715,11 @@ def build_topic_contract_bundle(
             template=template,
             allowed_ids=allowed_ids,
             descriptor=descriptor,
+            dependency_names={
+                str(row.get("id") or row.get("entity_id") or ""): str(row.get("name") or row.get("title") or "")
+                for topic in dependencies.values()
+                for row in topic.entities
+            },
         ),
     )
 

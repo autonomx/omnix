@@ -830,9 +830,20 @@ class RpgWorldRevision(TypedDict, total=False):
     starting_items: NotRequired[list[RpgStartingItemChoice]]  # in the world's detail (Q-59)
 
 
+class RpgWorldSystemReadiness(TypedDict):
+    """One game system in a published world: written by its author, inferred at launch, or missing."""
+
+    system: Literal["people", "companions", "economy", "routines", "knowledge", "pressures", "consequences",
+                    "bestiary", "quests", "main_story", "ability_tree", "atlas"]
+    source: Literal["written", "inferred", "missing"]
+    written: NotRequired[int]
+    total: NotRequired[int]
+
+
 class RpgPlaySectionsReadinessView(TypedDict):
     published: RpgPlaySectionsReadiness | None
     draft: RpgPlaySectionsReadiness
+    systems: list[RpgWorldSystemReadiness]
 
 
 class RpgPlaySectionsReference(TypedDict):

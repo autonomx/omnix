@@ -13,7 +13,6 @@ from app.apps.rpg.genesis.forge.world_forge_route_effects import (
 )
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_information_locality import (
-    InformationLocalityCompilationError,
     information_locality_issues,
     information_locality_report,
 )
@@ -190,7 +189,7 @@ def test_duplicate_and_uniform_information_networks_are_blocking() -> None:
     } == {"channel_type", "latency_band", "distortion_risk"}
 
 
-def test_certified_compilation_fails_before_legacy_compiler(
+def test_certified_compilation_does_not_block_on_this_advisory_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     rows = _rows()
@@ -236,14 +235,8 @@ def test_certified_compilation_fails_before_legacy_compiler(
         lambda _rows: None,
     )
 
-    with pytest.raises(InformationLocalityCompilationError):
-        generation_compilation.compile_world_generation_artifact(
-            mode="certified_release",
-            run={"graph": _graph()},
-            world={},
-            topic_rows=rows,
-            revision=1,
-        )
+    # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
+    generation_compilation._require_certified(rows, _graph())
     assert called is False
 
 
