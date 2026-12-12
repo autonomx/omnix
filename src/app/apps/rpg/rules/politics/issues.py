@@ -17,7 +17,7 @@ preference and the legitimacy it would win back. The best is brought, the second
 
 A **diplomatic** proposal names the matter's target and is brought only where its kit allows it and its own
 condition holds (``relations.bringable``). The proposals of later build steps (``import``, ``bounty``, ``pardon``,
-``levy``, ``sell``, ``war``, ``replace``) wait for the war and hero's-government steps.
+``sell``, ``replace``) wait for the hero's-government step.
 """
 from __future__ import annotations
 
@@ -78,6 +78,8 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
              kits=("feudal", "imperial", "republic", "corporate", "civic")),
     Proposal("revoke", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True, kits=("feudal", "imperial")),
     Proposal("appease", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True),
+    Proposal("war", A.SOVEREIGN, {"ambition": 3, "security": 3}, {}, diplomatic=True),
+    Proposal("levy", A.SOVEREIGN, {"security": 2, "beasts": 1}, {}, diplomatic=True),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.

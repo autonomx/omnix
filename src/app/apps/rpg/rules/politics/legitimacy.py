@@ -31,7 +31,7 @@ from app.apps.rpg.rules.politics.polities import RESTING_LEGITIMACY
 BREADTH_K = (0, 1000, 1500, 2000)  # thousandths by subjects: none, one, two, three or more
 DAY_FLOOR, DAY_CEILING = -6, 4
 COOLDOWN_DAYS = 7
-ONE_OFF = frozenset({"exposed", "defied", "battle"})
+ONE_OFF = frozenset({"exposed", "defied", "battle", "defeat"})
 UNREST_PENALTY, UNREST_MOST, OCCUPIED_PENALTY = 5, 3, 15
 
 
@@ -90,8 +90,17 @@ def causes_today(simulation: Mapping[str, Any], polity_id: str, day: int) -> dic
     from_shortage = {_s(row.get("place")) for row in unrest.values() if _s(row.get("source")) == "shortage"}
     unrest_places = sorted({_s(row.get("place")) for row in unrest.values()}
                            & (set(places) | {A.region_of(_d(_sections.world_model_of(simulation)), sid) for sid in places}))
+    battles = [_d(_d(row).get("last")) for row in S.part(simulation, S.WARS).values()
+               if polity_id in (_s(_d(row).get("a")), _s(_d(row).get("b")))]
     found = {"scarcity": [sid for sid in places if short_staples(simulation, sid) and sid not in from_shortage],
-             "unrest": unrest_places, "unpaid": unpaid_today(simulation, polity_id, day)}
+             "unrest": unrest_places, "unpaid": unpaid_today(simulation, polity_id, day),
+             # its ground held by another's force, each day (section 14)
+             "occupied": [sid for sid in places if A.occupier_of(simulation, sid) not in ("", polity_id)],
+             # yesterday's battles, as the war's day closes after the polities' (section 16)
+             "battle": [_s(row.get("place")) for row in battles if _int(row.get("day"), -1) == day - 1
+                        and _s(row.get("winner")) == polity_id],
+             "defeat": [_s(row.get("place")) for row in battles if _int(row.get("day"), -1) == day - 1
+                        and _s(row.get("winner")) not in ("", polity_id)]}
     return {kind: subjects for kind, subjects in found.items() if subjects}
 
 

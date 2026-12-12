@@ -99,6 +99,7 @@ from .changes import (
     PoliticalActDone,
     DiplomacyMoved,
     BoardMoved,
+    WarMoved,
     RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
@@ -809,6 +810,43 @@ def _diplomacy_moved(writer: _Writer, change: DiplomacyMoved) -> None:
     writer.set(_POLITICS, held)
 
 
+def _patched(held: dict[str, Any], part: str, patch: dict[str, Any]) -> None:
+    if not patch:
+        return
+    table = dict(held.get(part) or {})
+    for key, row in sorted(patch.items()):
+        if row is None:
+            table.pop(key, None)
+        else:
+            table[key] = copy_state(row)
+    held[part] = dict(sorted(table.items()))
+
+
+def _war_moved(writer: _Writer, change: WarMoved) -> None:
+    """A day of war (sections 14 to 16): its parts patched, a None removing a row, and its obligations requested.
+    A force of a polity the campaign doesn't keep, or an obligation already requested, is refused."""
+    held = dict(writer.get(_POLITICS) or {})
+    polities = dict(held.get("polities") or {})
+    if change.polity_id not in polities:
+        raise ChangeRejected(f"{change.polity_id} is no polity")
+    for row in change.forces.values():
+        if row is not None and row.get("polity") not in polities:
+            raise ChangeRejected(f"{row.get('polity')} is no polity to raise a force")
+    for part, patch in (("wars", change.wars), ("forces", change.forces), ("sieges", change.sieges),
+                        ("captives", change.captives), ("watch_overlay", change.watch_overlay),
+                        ("relations", change.relations)):
+        _patched(held, part, patch)
+    if change.obligations:
+        obligations = dict(held.get("obligations") or {})
+        if set(obligations) & set(change.obligations):
+            raise ChangeRejected("an obligation is requested once")
+        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+    if change.obligations_ended:
+        held["obligations"] = {key: row for key, row in dict(held.get("obligations") or {}).items()
+                               if key not in set(change.obligations_ended)}
+    writer.set(_POLITICS, held)
+
+
 def _board_moved(writer: _Writer, change: BoardMoved) -> None:
     held = dict(writer.get(_POLITICS) or {})
     polities = dict(held.get("polities") or {})
@@ -1205,6 +1243,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _diplomacy_moved(writer, change)
     elif isinstance(change, BoardMoved):
         _board_moved(writer, change)
+    elif isinstance(change, WarMoved):
+        _war_moved(writer, change)
     elif isinstance(change, TreasuryRequested):
         _book_moved(writer, lambda book: _treasury_requested(book, change))
     elif isinstance(change, DuesOpened):

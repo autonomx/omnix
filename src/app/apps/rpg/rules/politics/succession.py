@@ -135,15 +135,18 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
     return "", "regency"
 
 
-def vacancies(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+def vacancies(simulation: Mapping[str, Any], polity_id: str, day: int | None = None) -> list[str]:
     """The offices fallen vacant: a holder dead, an office a challenge emptied, or a regency (which stays so until
     someone may hold it). An office the world authored without a holder is left as authored: its seat votes with its
-    bloc (section 11)."""
+    bloc (section 11). With ``day``, a holder held captive more than 14 days leaves it vacant too (section 16)."""
     row = S.polity(simulation, polity_id)
     out = []
     for oid, office in sorted(_d(row.get("offices")).items()):
         office, holder = _d(office), _s(_d(office).get("holder"))
-        if (holder and not alive(simulation, holder)) or office.get("vacant") is True or office.get("regency") is True:
+        from app.apps.rpg.rules.politics.war import captive_vacant
+
+        if (holder and not alive(simulation, holder)) or office.get("vacant") is True or office.get("regency") is True \
+                or (holder and day is not None and captive_vacant(simulation, holder, day)):
             out.append(oid)
     return out
 
@@ -151,7 +154,7 @@ def vacancies(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
 def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateChange]:
     """Succession for every vacant office of the polity: ``OfficeFilled`` for each that changes."""
     out: list[StateChange] = []
-    for office_id in vacancies(simulation, polity_id):
+    for office_id in vacancies(simulation, polity_id, day):
         holder, how = choose(simulation, polity_id, office_id, day)
         office = _d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id))
         if holder == _s(office.get("holder")) and (holder or office.get("regency") is True):

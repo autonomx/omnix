@@ -1345,6 +1345,24 @@ class BoardMoved(_Change):
     obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
+class WarMoved(_Change):
+    """A day of war (politics.md, sections 14 to 16): wars, forces, sieges and captives by id, the watch rows an
+    occupier puts in place and relations, each row set or, as None, removed; and the obligations it requests (upkeep,
+    ransom, indemnity). ``polity_id`` names the polity acting, or the first at war."""
+
+    type: Literal["war_moved"] = "war_moved"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    wars: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    forces: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    sieges: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    captives: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    watch_overlay: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    relations: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    obligations_ended: list[str] = Field(default_factory=list)  # a disbanded force's upkeep, by obligation id
+
+
 class DuesOpened(_Change):
     """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
@@ -2496,7 +2514,7 @@ StateChange = Annotated[
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
     | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | DiplomacyMoved
-    | BoardMoved
+    | BoardMoved | WarMoved
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

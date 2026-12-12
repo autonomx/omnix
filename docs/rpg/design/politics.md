@@ -1,7 +1,7 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 7 built on branch `rpg-politics` (2026-12-12), steps 8 to 10 next.** Step 5 carries the issues and proposals
+to 8 built on branch `rpg-politics` (2026-12-12), steps 9 and 10 next.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
 rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
@@ -15,7 +15,15 @@ yet, is a prosperous position's wage in meals a day. Step 7 brings relations, of
 receiver's sitting, vassal loyalty, embargo, lift, tribute, vassalage, `sovereignty_sale`, revocation, appeasement,
 the `grant` move, and a corporation's board, weighted votes, control, share purchases and dividends; `war`, levies,
 allies called to a war and `marriage` wait for step 8. Until forces exist, a polity's power is its levy's capacity
-(its ground's households ÷ 4), and `security` presses when a rival neighbour's power is above its own. The three bundles' polities (step 4) are
+(its ground's households ÷ 4), and `security` presses when a rival neighbour's power is above its own. Step 8 brings war without the hero's
+scenes (`rules/politics/war.py`): declarations at the setting's threshold, levies with upkeep, supply, morale and
+desertion, marches on the economy's routes, battles by the sum, sieges whose blockade closes the routes, occupation
+with its watch and resistance, risings, captives and ransom, and peace by score or a white peace. Its first values,
+for the balance suites to tune: a levy is a band for every ten households; a force's commander is its ruler in the
+feudal, imperial, warlord and clan kits, else none; a walled place is a town or a city; a peace is refused while the
+loser's bands outnumber the winner's. Deferred to step 9 with the hero's presentation: battle scenes and tactics,
+siege acts, hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate after a coup and
+fallen people's deaths; allies called to a war and `marriage` wait with them. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

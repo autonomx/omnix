@@ -57,7 +57,7 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "customs_down": "lighter customs", "embargo": "an embargo", "lift": "lifting its embargo",
                   "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
-                  "revoking a vassal's ground", "appease": "appeasing a vassal"}
+                  "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy"}
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler"}
@@ -142,7 +142,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     target = _s(matter.get("target"))
     decision = {"issue": issue, "outcome": "passed", "proposal": outcome.passed, "votes": dict(outcome.votes),
                 **({"defied": list(outcome.defied)} if outcome.defied else {}), **({"target": target} if target else {})}
-    policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day) if proposal.diplomatic
+    policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day, issue) if proposal.diplomatic
                          else (_policies(simulation, polity_id, proposal), []))
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
                           obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
@@ -181,7 +181,7 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             seen = {**simulation, "politics": {**politics, S.POLITIES: {
                 **S.polities(simulation), polity_id: {**row, "legitimacy": legitimacy}}}}
             answered, said = R.answer(seen, polity_id, day)
-            changes += answered
+            changes += answered + R.ransoms(seen, polity_id, day)
             if here and said:
                 lines.append(f"{row.get('name') or polity_id} has {', '.join(said)}.")
             decided, line = _sit(seen, polity_id, {**row, "legitimacy": legitimacy}, day, legitimacy)
@@ -198,7 +198,28 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             changes += L.secession(simulation, polity_id, day, days)
             changes += R.weekly_loyalty(simulation, polity_id, day)
             changes += O.dividend(simulation, polity_id, day)
+    from app.apps.rpg.rules.politics import war
+
+    fought, said = war.day(simulation, day=day, week=days, week_end=week_end)
+    changes += fought
+    lines += _war_words(simulation, said)
     return changes, lines
+
+
+WAR_WORDS = {"battle": "{winner} wins a battle against {loser} here.",
+             "occupied": "{by} takes the town; its law holds it now.",
+             "liberated": "The town rises and throws out its occupiers."}
+
+
+def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]]) -> list[str]:
+    """What the hero hears of the day's war at the settlement they are in."""
+    from app.apps.rpg.rules import routines
+
+    location = routines.hero_location(simulation)
+    here = A.settlement_of(_d(_sections.world_model_of(simulation)), location) or location
+    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
+    return [WAR_WORDS[event["kind"]].format(**{key: names.get(value, value) for key, value in event.items()})
+            for event in events if here and event.get("place") == here and event.get("kind") in WAR_WORDS]
 
 
 __all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close"]

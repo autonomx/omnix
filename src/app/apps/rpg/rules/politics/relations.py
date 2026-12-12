@@ -45,6 +45,8 @@ TRIBUTE_K = 50  # a week's tribute: 5% of the payer's treasury, at least 1
 TRIBUTE_WEEKS = 12
 DUES_K = 200  # a new vassal's dues: 20% of its market tax
 OFFERS = ("demand_tribute", "vassalage", "sovereignty_sale", "alliance", "tribute")
+WAR_AT = {"calm": 101, "usual": 60, "turbulent": 45}  # the pressure a polity declares war at (Q-362; Calm: never)
+RANSOM_MEALS = {"ruler": 400, "chair": 200, "seat": 100, "officer": 100, "commander": 100}
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -146,9 +148,20 @@ def signals(simulation: Mapping[str, Any], polity_id: str) -> tuple[dict[str, in
 
 def bringable(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str) -> bool:
     """A diplomatic proposal's own condition on its target."""
-    if proposal in OFFERS or proposal in ("embargo", "revoke", "appease"):
+    if proposal in OFFERS or proposal in ("embargo", "revoke", "appease", "war"):
         if not target or target == polity_id:
             return False
+    if proposal == "war":
+        from app.apps.rpg.rules.settings import settings
+
+        pressing = signals(simulation, polity_id)[0]
+        at = WAR_AT.get(settings(simulation).get("politics", "usual"), 60)
+        return state_of(simulation, polity_id, target) != WAR and max(
+            pressing.get("ambition", 0), pressing.get("security", 0)) >= at
+    if proposal == "levy":
+        from app.apps.rpg.rules.politics.war import forces
+
+        return not any(_s(row.get("polity")) == polity_id for row in forces(simulation).values())
     if proposal == "lift":
         return any(state_of(simulation, polity_id, pid) == EMBARGO and _embargoes(simulation, polity_id, pid)
                    for pid in neighbours(simulation, polity_id))
@@ -198,13 +211,20 @@ def _tribute(simulation: Mapping[str, Any], payer: str, payee: str, day: int, wh
         "polity": payer, "why": why}}
 
 
-def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str, day: int
+def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str, day: int, issue: str = ""
             ) -> tuple[dict[str, dict[str, Any]], list[StateChange]]:
     """What a passed diplomatic proposal does: the policies it sets, and its changes."""
+    from app.apps.rpg.rules.politics import war
+
     policies: dict[str, dict[str, Any]] = {}
     out: list[StateChange] = []
     ground = G.ground_settlements(simulation, polity_id)
-    if proposal == "embargo":
+    if proposal == "war":
+        out += war.declared(simulation, polity_id, target, issue, day)
+    elif proposal == "levy":
+        levy = war.raised(simulation, polity_id, day)
+        out += [levy] if levy is not None else []
+    elif proposal == "embargo":
         for sid in ground:
             policies[sid] = {"embargo": sorted({*(_d(S.policies(simulation).get(sid)).get("embargo") or []), target})}
         out.append(DiplomacyMoved(polity_id=polity_id, day=day, relations={
@@ -296,7 +316,32 @@ def _accepts(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> bool:
             return False
         theirs_rivals = {pid for pid in S.polities(simulation) if state_of(simulation, giver, pid) in (RIVAL, WAR)}
         return any(state_of(simulation, taker, pid) in (RIVAL, WAR) for pid in theirs_rivals)
+    if kind == "peace":  # refused while the loser's forces outnumber the winner's
+        from app.apps.rpg.rules.politics.war import forces
+
+        bands = {side: sum(_int(row.get("strength")) for row in forces(simulation).values()
+                           if _s(row.get("polity")) == side) for side in (giver, taker)}
+        return bands[taker] <= bands[giver]
+    if kind == "ransom":
+        return _cash(simulation, taker) >= _int(offer.get("price"))
     return kind == "tribute"
+
+
+def ransoms(simulation: Mapping[str, Any], captor: str, day: int) -> list[StateChange]:
+    """The captor's sitting offers each captive it holds back to their polity, priced by rank (section 16)."""
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    meal = max(1, median_meal(_d(_sections.world_model_of(simulation))))
+    offers = S.part(simulation, S.OFFERS)
+    made: dict[str, dict[str, Any] | None] = {}
+    for person, row in sorted(S.part(simulation, S.CAPTIVES).items()):
+        row = _d(row)
+        offer_id = f"offer:ransom:{person}"
+        if _s(row.get("captor")) != captor or offer_id in offers or not _s(row.get("polity")):
+            continue
+        made[offer_id] = {"kind": "ransom", "from": captor, "to": _s(row.get("polity")), "day": day,
+                          "person": person, "price": meal * RANSOM_MEALS.get(_s(row.get("rank")), 100)}
+    return [DiplomacyMoved(polity_id=captor, day=day, offers=made)] if made else []
 
 
 def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[list[StateChange], list[str]]:
@@ -308,9 +353,15 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
         if _s(offer.get("to")) != polity_id or _s(offer.get("state")) == "accepted":
             continue
         kind, giver = _s(offer.get("kind")), _s(offer.get("from"))
+        if _s(offer.get("state")) == "refused":
+            continue
         if not _accepts(simulation, offer):
-            out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, relations={
-                key(giver, polity_id): {"state": RIVAL, "since": day, "why": f"refused {kind}"}}))
+            if kind in ("peace", "ransom"):  # the war goes on; offered again after a week
+                out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={
+                    offer_id: {**offer, "state": "refused", "day": day}}))
+            else:
+                out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, relations={
+                    key(giver, polity_id): {"state": RIVAL, "since": day, "why": f"refused {kind}"}}))
             answered.append(f"refused {kind}")
             continue
         answered.append(f"accepted {kind}")
@@ -330,6 +381,17 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
                                          "owes": {"dues": DUES_K}, "loyalty": LOYALTY_START}}))
             out += [DuesOpened(settlement_id=sid, payee=A.treasury_of_polity(giver), share_k=DUES_K)
                     for sid in G.ground_settlements(simulation, polity_id)]
+        elif kind == "peace":
+            out += _peace_terms(simulation, offer_id, offer, day)
+        elif kind == "ransom":
+            from app.apps.rpg.foundation.state.changes import WarMoved
+
+            out += [DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, obligations={
+                        f"ransom:{_s(offer.get('person'))}:{day + 1}": {
+                            "kind": "transfer", "payer": A.treasury_of_polity(polity_id),
+                            "payee": A.treasury_of_polity(giver), "amount": _int(offer.get("price")), "day": day + 1,
+                            "polity": polity_id, "why": "ransom"}}),
+                    WarMoved(polity_id=polity_id, day=day, captives={_s(offer.get("person")): None})]
         elif kind == "sovereignty_sale":  # paid the next day; sovereignty moves the day after payment
             out.append(DiplomacyMoved(
                 polity_id=polity_id, day=day, offers={offer_id: {**offer, "state": "accepted", "pay_day": day + 1}},
@@ -337,6 +399,25 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
                     "kind": "transfer", "payer": A.treasury_of_polity(giver), "payee": A.treasury_of_polity(polity_id),
                     "amount": _int(offer.get("price")), "day": day + 1, "polity": giver, "why": "sovereignty_sale"}}))
     return out, answered
+
+
+def _peace_terms(simulation: Mapping[str, Any], offer_id: str, offer: Mapping[str, Any], day: int
+                 ) -> list[StateChange]:
+    """A peace accepted (section 15): the war ended, a conquest's place ceded, tribute or an indemnity owed."""
+    from app.apps.rpg.rules.politics.war import ended
+
+    winner, loser, aim = _s(offer.get("from")), _s(offer.get("to")), _s(offer.get("aim"))
+    place = _s(offer.get("place")) if aim == "conquest" else ""
+    out: list[StateChange] = [DiplomacyMoved(polity_id=loser, day=day, offers={offer_id: None})]
+    out += ended(simulation, _s(offer.get("war")), day, ceded=place, to=winner)
+    if aim == "tribute":
+        out.append(DiplomacyMoved(polity_id=loser, day=day, obligations=_tribute(simulation, loser, winner, day,
+                                                                                  "tribute")))
+    elif aim in ("punishment", "conquest") and not place:
+        out.append(DiplomacyMoved(polity_id=loser, day=day, obligations={f"indemnity:{loser}:{winner}:{day + 1}": {
+            "kind": "transfer", "payer": A.treasury_of_polity(loser), "payee": A.treasury_of_polity(winner),
+            "amount": max(1, _cash(simulation, loser) // 10), "day": day + 1, "polity": loser, "why": "indemnity"}}))
+    return out
 
 
 def sales_settled(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -369,6 +450,6 @@ def weekly_loyalty(simulation: Mapping[str, Any], liege: str, day: int) -> list[
     return [DiplomacyMoved(polity_id=liege, day=day, vassalages=patch)] if patch else []
 
 
-__all__ = ["ALLY", "EMBARGO", "OFFERS", "PEACE", "RIVAL", "WAR", "answer", "bringable", "carried", "granted", "key",
+__all__ = ["ALLY", "EMBARGO", "OFFERS", "PEACE", "RIVAL", "WAR", "answer", "bringable", "carried", "granted", "key", "ransoms",
            "liege_of", "neighbours", "power", "revoked", "sales_settled", "signals", "state_of", "vassals",
            "weekly_loyalty", "worth"]

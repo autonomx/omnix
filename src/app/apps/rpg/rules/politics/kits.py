@@ -16,7 +16,8 @@ FORMS = (RULER, COUNCIL, RULER_AND_COUNCIL)  # Q-339: an ungoverned place has no
 # Legitimacy's causes (section 9): their base, and the kit columns' weights (the other kits name their nearest).
 CAUSES: dict[str, int] = {
     "scarcity": -1, "unrest": -2, "unpaid": -2, "surplus": 1, "battle": 5, "ground": 10, "occupied": -1,
-    "defied": -3, "exposed": -10, "claim": 10, "answered": 3, "relieved": 5, "quiet": 1}
+    "defied": -3, "exposed": -10, "claim": 10, "answered": 3, "relieved": 5, "quiet": 1,
+    "defeat": -5}
 _WEIGHTS: dict[str, dict[str, int]] = {
     "feudal": {"scarcity": 1, "unrest": 1, "unpaid": 1, "surplus": 0, "battle": 2, "ground": 2, "occupied": 2,
                "defied": 1, "exposed": 1, "claim": 2, "answered": 1, "relieved": 1, "quiet": 1},
@@ -60,7 +61,7 @@ class Kit:
     sits: Mapping[str, int] = field(default_factory=lambda: {RULER: 3, COUNCIL: 7, RULER_AND_COUNCIL: 7})
 
     def weight(self, cause: str) -> int:
-        return _WEIGHTS[self.nearest].get(cause, 1)
+        return _WEIGHTS[self.nearest].get("battle" if cause == "defeat" else cause, 1)  # a defeat weighs as a victory
 
     def tier(self, legitimacy: int) -> str:
         """Legitimacy (0 to 100) in this kit's words, five bands of 20 (a new polity's 60 reads as the fourth)."""
