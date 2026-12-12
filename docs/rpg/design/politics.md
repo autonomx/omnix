@@ -1,7 +1,7 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 10 built on branch `rpg-politics` (2026-12-12); in agent code review.** Step 5 carries the issues and proposals
+to 10 built on branch `rpg-politics` (2026-12-12); agent code review SATISFIED in three rounds.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
 rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
