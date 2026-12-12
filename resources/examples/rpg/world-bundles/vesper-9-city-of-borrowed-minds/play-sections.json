@@ -321,5 +321,24 @@
   ],
   "brokers": [
     {"id": "broker:vesper:kessick", "name": "Nell Kessick's book", "group_id": "ent:groups:ghostline-collective", "keeper_ids": ["ent:actors:nell-kessick"], "channel": "message", "ladder": {"kind": "reputed", "story_from": "known", "grades": [{"id": "unknown", "label": "unknown", "renown": 0, "level": 1}, {"id": "a-name", "label": "a name", "renown": 10, "level": 3}, {"id": "known", "label": "known", "renown": 25, "level": 6}, {"id": "respected", "label": "respected", "renown": 50, "level": 9}, {"id": "legend", "label": "legend", "renown": 90, "level": 12}]}, "joining": {"introduction": true}, "cut": 15, "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list", "grade": "street cred", "renown": "cred", "join": "get on the books with", "member": "on the books", "report": "ping"}, "sources": {"authored": 2, "pressure": 3, "master": 1, "shortage": 1, "haul": 1, "wanted": 3, "person": 3, "story": 2}}
-  ]
+  ],
+  "travel": {
+    "lines": [
+      {
+        "id": "vesper-autocab",
+        "name": "the Vesper autocab",
+        "role": "cab",
+        "ways": [
+          "road"
+        ],
+        "description": "A rain-slick driverless pod that answers a hail anywhere under the arcologies.",
+        "home": "ent:places:black-rain-station",
+        "pace": 150,
+        "capacity": 4,
+        "fare": 800,
+        "range": 3,
+        "called_minutes": 10
+      }
+    ]
+  }
 }

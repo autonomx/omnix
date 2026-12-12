@@ -183,7 +183,7 @@ def _portfolio_rows(
             }
         if bounded_portal and index == 0:
             signature = {
-                **signature,
+                **{key: value for key, value in signature.items() if key != "way"},  # a portal names no way
                 "travel_time_band": "ritual_minutes",
                 "access_mode": "portal_gate",
                 "route_blocker": "keyed_threshold",
@@ -298,8 +298,10 @@ def test_deterministic_place_generation_emits_connected_bounded_routes() -> None
         and set(entity["connected_place_ids"]).issubset(place_ids)
         for entity in topic.entities
     )
-    assert all(
-        set(entity["travel_route_signature"]) == set(spatial_route_components())
+    assert all(  # the components, and the way and access the deterministic profile writes (travel modes, phase 3)
+        set(spatial_route_components())
+        <= set(entity["travel_route_signature"])
+        <= {*spatial_route_components(), "way", "required_access"}
         for entity in topic.entities
     )
 

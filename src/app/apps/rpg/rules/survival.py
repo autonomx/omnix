@@ -271,21 +271,31 @@ def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[st
     return bodies
 
 
+def _member_activity(activity: str, npc_id: str, member_activities: Mapping[str, str] | None) -> str:
+    """A member's own activity on a stretch: theirs where the stretch names it, else the hero's (asleep is everyone's:
+    a camp sleeps the whole party)."""
+    if activity == "asleep" or not member_activities:
+        return activity
+    return str(member_activities.get(npc_id) or activity)
+
+
 def at_worst(row: Mapping[str, Any]) -> bool:
     """Whether a member has a need at its worst (critical): they fight at -1 and lose bond each day (party.md, 4)."""
     needs = _safe_dict(row.get("needs"))
     return any(_clamp_need(needs.get(need)) >= NEED_CRITICAL_AT for need in NEEDS)
 
 
-def members_lived(simulation: Mapping[str, Any], *, minutes: int, activity: str, key: str) -> list[Any]:
+def members_lived(simulation: Mapping[str, Any], *, minutes: int, activity: str, key: str,
+                  member_activities: Mapping[str, str] | None = None) -> list[Any]:
     """The members' bodies carried along the hero's ``minutes`` (party.md, 4): their needs rise at the hero's rates
-    for ``activity``, a fraction seeded by ``key``, never past the most; nothing is counted going without, so a member
-    never dies of it, and never stops the hero's stretch."""
+    for ``activity``, or each at their own (``member_activities``, by member id: travel-modes.md, section 7), a
+    fraction seeded by ``key``, never past the most; nothing is counted going without, so a member never dies of it,
+    and never stops the hero's stretch."""
     from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
 
-    rates = RATES.get(activity, RATES["awake"])
     changes: list[Any] = []
     for npc_id, _name, needs in member_bodies(simulation):
+        rates = RATES.get(_member_activity(activity, npc_id, member_activities), RATES["awake"])
         rise = {need: min(SURVIVAL_MAX - needs[need], _accrue(rates[need], minutes, _setting(simulation, need), 100,
                                                             f"member.{need}|{npc_id}|{key}")) for need in NEEDS}
         if any(rise.values()):
@@ -456,7 +466,8 @@ ROAD_SPARE = 8 * 60
 
 
 def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: str, turn_key: str,
-           segment: str = "", stop_at: str = "", in_fight: bool = False, under: Any = None) -> Elapsed:
+           segment: str = "", stop_at: str = "", in_fight: bool = False, under: Any = None,
+           member_activities: Mapping[str, str] | None = None) -> Elapsed:
     """``minutes`` of game time from ``now`` on the hero's body, doing ``activity`` (a key of ``RATES``), as changes.
 
     Each hour (or the part left) the needs rise, going without is counted past critical, wears attributes by its
@@ -606,7 +617,8 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     now_factors = factors({"worn": worn, "effects": kept}, simulation)
     if now_factors != was_factors or stale_factors(now_factors, simulation):
         changes.append(MaximumsChanged(**now_factors))
-    changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}")
+    changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}",
+                             member_activities=member_activities)
     return Elapsed(changes, ran, stopped, died)
 
 
@@ -781,8 +793,8 @@ def _edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, An
 
 
 def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, now: int,
-               roll_key: str, hero: bool = True, fed_members: list[tuple[str, str]] | None = None
-               ) -> tuple[list[Any], dict[str, int]]:
+               roll_key: str, hero: bool = True, fed_members: list[tuple[str, str]] | None = None,
+               member_activities: Mapping[str, str] | None = None) -> tuple[list[Any], dict[str, int]]:
     """On a journey (needs.md): before a stretch of ``minutes``, the hero eats and drinks from the pack only as much as
     keeps each need's projected value at its end below warning, as far as the pack allows; the waterskin before cups.
     The members with the hero then do the same (party.md, 4); with ``hero`` False, only they do (a turn's time in
@@ -829,7 +841,8 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             for _ in range(20):
                 sim = {**simulation, **simulation_state_of(document)}
                 now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
-                if not now_needs or now_needs[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
+                own = _member_activity(activity, npc_id, member_activities)
+                if not now_needs or now_needs[need] + _expected_rise(sim, need, minutes, own) < NEED_WARNING_AT:
                     break
                 draught = waterskin_draught(sim) if need == "thirst" else {}
                 if draught:

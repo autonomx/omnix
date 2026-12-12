@@ -122,6 +122,12 @@ def world_tick(
                                turn=_sections.turn_count_of(document), pending=changes)
         changes.extend(kept)
         seen = [*seen, *told]
+        # an open trip that has gone stale by the new clock closes (travel-modes.md, section 10)
+        from app.apps.rpg.rules.passage import lapse
+
+        lapsed, told = lapse(_d(_sections.simulation_state_of(document)), after=after)
+        changes.extend(lapsed)
+        seen = [*seen, *told]
     if after // routines.MINUTES_PER_DAY > before // routines.MINUTES_PER_DAY:  # a new day: people act on their goals
         beats, told = routines.daily_beats(_d(_sections.simulation_state_of(document)), before=before, after=after)
         changes.extend(beats)

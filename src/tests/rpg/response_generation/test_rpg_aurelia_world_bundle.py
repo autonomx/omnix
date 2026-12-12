@@ -83,7 +83,8 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # profile (party.md, 1: as adopted, with the profile), and three from the re-export that gave her leanings and
     # her own story (party.md, 7: as adopted, with its lore, with its steps), and two from the re-export that gave
     # Starfall its watch (crime-and-law.md, 3: as adopted, with Captain Sunward's row), and two from the re-export that
-    # gave it the Wayfarers' Guild (guilds-and-fixers.md: as adopted, with the guild); a map definition and a scenario
+    # gave it the Wayfarers' Guild (guilds-and-fixers.md: as adopted, with the guild), and two from the re-export
+    # that gave it the Ember Road caravan (travel-modes.md, 10: as adopted, with its line); a map definition and a scenario
     # revision belong to one world revision.
     assert [row["revision"] for row in payload.world_revisions] == list(range(1, 20))
     assert len(payload.map_definitions) == 133

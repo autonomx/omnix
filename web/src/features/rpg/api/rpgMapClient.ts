@@ -177,6 +177,15 @@ export interface RpgMapActionCapability {
   type: 'travel' | 'inspect' | 'enter' | 'talk' | 'trade';
 }
 
+/** A line of the world (travel-modes.md, section 11), drawn between its stops: a cab is not drawn. */
+export interface RpgMapLine {
+  id: string;
+  name: string;
+  role: string;
+  stops: string[];
+  way: string;
+}
+
 export interface RpgMapOverlay {
   availability: RpgMapAvailability;
   capabilities: RpgMapActionCapability[];
@@ -185,6 +194,7 @@ export interface RpgMapOverlay {
   discovered_object_ids: string[];
   environment: Record<string, string>;
   fog_polygons?: RpgMapFogPolygon[];
+  lines?: RpgMapLine[];
   map_id: string;
   markers: RpgMapMarker[];
   object_states?: RpgMapObjectDynamicState[];

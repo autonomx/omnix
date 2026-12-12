@@ -65,6 +65,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
                   "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
                   frozenset({""})),
+    "ride": ("do something with a ride of the hero's (a horse, a cart, a bike, a car): park it here, take it back "
+             "from where it is parked, pour fuel or charge into its tank (fill), or hire it for longer (extend), aimed "
+             "at the ride when the line names one; riding or driving somewhere is move", frozenset({"", "item"})),
     "work": ("work for pay here: take on hands' work, a few hours' labour or a day's (quantity: the hours)",
              frozenset({""})),
     "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
@@ -103,7 +106,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "24",
+    "rpg.turn_intent.readings", "27",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -123,6 +126,10 @@ _PROMPT = prompt_template(
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
+    "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
+    "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
+    "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
+    "passage they hold on a coach, ship, train or the like; leave target_id out unless a place is named), "
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
     "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "
     "out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "

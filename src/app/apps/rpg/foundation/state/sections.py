@@ -572,6 +572,22 @@ class LawSection(Section):
                    extensions=_split(held, {"acts", "cases"}))
 
 
+class PassageSection(Section):
+    """Travel modes (docs/rpg/design/travel-modes.md, sections 9 and 10): the hero's open trip on a line (at most one)
+    and the counter that numbers the rides the hero has (it only rises)."""
+
+    PATHS = (("simulation_state", "passage"),)
+
+    trip: dict[str, Any] = Field(default_factory=dict)
+    next_ride_number: int = 1
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PassageSection:
+        held = _mapping(read_path(document, ("simulation_state", "passage")))
+        return cls(trip=_mapping(held.get("trip")), next_ride_number=max(1, _int(held.get("next_ride_number"), 1)),
+                   extensions=_split(held, {"trip", "next_ride_number"}))
+
+
 class BrokersSection(Section):
     """Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, section 15): the opportunity registry, each
     broker's board, the hero's record at each, the jobs taken through them, and their workers."""
@@ -628,6 +644,7 @@ SECTIONS: dict[str, type[Section]] = {
     "direction": DirectionSection,
     "arc": ArcSection,
     "law": LawSection,
+    "passage": PassageSection,
     "brokers": BrokersSection,
     "meta": MetaSection,
 }

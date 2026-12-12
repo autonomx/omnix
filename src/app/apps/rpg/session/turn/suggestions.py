@@ -134,6 +134,16 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     here = set(wayside.strangers_here(simulation))
     shape = _s(encounter.get("shape"))
     offered: list[Suggestion] = []
+    if shape == "holdup" and encounter.get("joined") is None:  # a band stopping the hero's line (travel-modes.md, 10)
+        from app.apps.rpg.rules.economy.trade import coins
+
+        first = next((_s(npc) for npc in _l(encounter.get("strangers")) if _s(npc) in here), "")
+        offered.append(card(f"Pay the toll ({coins(int(encounter.get('toll') or 0), simulation)})", "I pay the toll.",
+                            "wayside", wayside="pay"))
+        offered.append(card("Stand aside for the guards", "I stand aside and let the guards deal with them.", "wayside",
+                            wayside="stand_aside"))
+        if first:
+            offered.append(card("Help the guards", "I help the guards.", "wayside", first, wayside="help"))
     if shape == "skirmish" and encounter.get("joined") is None:
         for side in map(_d, _l(encounter.get("sides"))):
             first = next((_s(npc) for npc in _l(side.get("strangers")) if _s(npc) in here), "")
@@ -345,6 +355,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     people = _people_here(simulation)
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
+    from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
+
+    offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
     offered += _growth(document)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
@@ -373,9 +386,31 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     scene = [row for row in _once(offered) if row.command not in {kept.command for kept in story}][:MAX_SUGGESTIONS]
     # Every road out, filed apart (the play screen's Go list), so they no longer crowd the scene's own.
     places = _place_ids(simulation)
-    roads = [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")
-             for place in _exits(simulation)]
+    roads = []
+    from app.apps.rpg.session.turn.travel import travel_choices
+    from app.apps.rpg.session.turn.travel_search import Memo
+
+    memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
+    for place in _exits(simulation):
+        # With rides, each road offers each means with its time (travel-modes.md, section 1); else "Go to".
+        roads += (travel_choices(document, places.get(place, ""), memo=memo)
+                  or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
+    roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
     return _once([*story, *scene, *roads, *standing_cards(False)])
+
+
+MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")
+
+
+def travel_means(document: Mapping[str, Any], place_id: str) -> list[dict[str, str]]:
+    """The ways to a place chosen on the map, the same cards the play screen offers (travel-modes.md, section 11):
+    on foot, by each own ride, by each line that stops there. Each is its label and the means the map sends back."""
+    from app.apps.rpg.session.turn.passage_ride import line_choices
+    from app.apps.rpg.session.turn.travel import travel_choices
+
+    offered = [*travel_choices(document, place_id), *line_choices(document, [place_id], to=place_id)]
+    return [{"label": row.label, **{key: _s(row.action.get(key)) for key in MEANS_KEYS if _s(row.action.get(key))}}
+            for row in offered]
 
 
 def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:

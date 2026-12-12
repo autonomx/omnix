@@ -23,7 +23,7 @@ from app.apps.rpg.rules.interactions import gear
 COPPER = COIN_WORTH
 STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
 # What a pack row keeps of its definition beside the snapshot: a description, food's and drink's size and quality.
-KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id")
+KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id", "permit")  # a permit: the access it gives
 
 
 def copper_of(price: Any) -> int:

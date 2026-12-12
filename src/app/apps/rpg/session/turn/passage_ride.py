@@ -1,0 +1,798 @@
+"""Taking a line is one turn (docs/rpg/design/travel-modes.md, section 10; Q-325, Q-326).
+
+Boarding chooses a line and its destination stop; code checks the party fits, its goods and rides fit, the purse covers
+the fare (reckoned once over the whole journey), and the next departure is within ``LONGEST_WAIT`` (asked first when
+it is over an hour off). The ride is stepped in one turn: the wait, then each leg edge by edge, each edge's actual
+time by the one formula (``ways.edge_minutes``, the line's pace, the time pace not applied) at the minute the line sets
+out on it, each stop's dwell, the body carried (``awake``, asleep in a berth or as at a camp at night), customs at every
+border crossed. The turn ends at the destination, at a day line's night stop (``overnight``), at a stop before a
+leg a season has closed (``held``), or where the trip's hold-up stops it (``interrupted``). The trip goes on from what
+it stored: "Go on", "Rejoin", or given up for its refund. A cab comes where it is called and takes the quickest way on
+its way within its range; its trip opens and closes in the turn.
+
+Stops passed are passed: a ride stops for no quest or wayside roll on its way.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    LocationChanged,
+    MarketGoodsMoved,
+    PresenceChanged,
+    PurseChanged,
+    RideMoved,
+    StateChange,
+    TimeAdvanced,
+    TripClosed,
+    TripMoved,
+    TripOpened,
+    TurnCounted,
+)
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import lines as _lines
+from app.apps.rpg.rules import passage, routines
+from app.apps.rpg.rules.ways import K
+from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.world_tick import clock_minute
+
+ASK_WAIT_OVER = 60  # a wait for the departure longer than this is asked first
+
+
+def _place(simulation: Mapping[str, Any], place: str) -> str:
+    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
+
+
+def _sim(document: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_sections.simulation_state_of(document))
+
+
+def _here(simulation: Mapping[str, Any]) -> str:
+    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+
+
+def _clock(minute: int) -> str:
+    return f"{minute % 1440 // 60}:{minute % 60:02d}"
+
+
+def _date(simulation: Mapping[str, Any], minute: int) -> str:
+    from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+    from app.apps.rpg.rules.weather import environment
+
+    return _s(_d(derive_calendar_state(minute, _d(environment(simulation).get("calendar")))).get("date_label"))
+
+
+def _refused(counted: TurnCounted, line: str, changes: Sequence[StateChange] = ()) -> Any:
+    from app.apps.rpg.session.turn.travel import TravelResolution
+
+    return TravelResolution([counted, *changes], [line], refused=True)
+
+
+def _heads(simulation: Mapping[str, Any]) -> list[str]:
+    """Who rides: the hero, then the members with them in the party's order."""
+    from app.apps.rpg.rules.assignment import HERO
+
+    return [HERO, *routines.with_hero(simulation)]
+
+
+ROLE_WORDS = {"coach": ("coach", "stagecoach", "stage", "bus"), "caravan": ("caravan", "convoy"),
+              "boat": ("boat", "ferry", "barge", "riverboat"), "ship": ("ship", "voyage", "sail"),
+              "rail": ("train", "rail", "maglev", "tram", "metro", "subway"),
+              "air": ("flight", "airship", "plane", "shuttle"), "cab": ("cab", "taxi", "autocab")}
+
+
+def line_named(planned: PlannedAction, simulation: Mapping[str, Any], current: str) -> tuple[dict[str, Any], str]:
+    """The line the line's words name (``slots.by``, section 11), as the action's means fields; or why none can
+    take the hero there. ({}, "") when the words name no line: passage is never bought unasked (Q-331)."""
+    words = _s(planned.slots.by).casefold()
+    if not words or planned.means or planned.trip_act:
+        return {}, ""
+    target = planned.target_id
+    rows = _lines.lines_of(simulation)
+    named = [line for line in rows if _s(line.get("name")).casefold() and (
+        _s(line.get("name")).casefold() in words or words.strip() in _s(line.get("name")).casefold())]
+    if not named:
+        roles = [role for role, said in ROLE_WORDS.items() if any(word in words for word in said)]
+        named = [line for line in rows if line.get("role") in roles]
+        if not named:
+            return {}, ""
+    for line in named:
+        if line.get("service") == "on_demand":
+            return {"means": "line", "line_id": line["id"], "stop_id": target, "trip_act": "call"}, ""
+        if _lines.serves(line, current, target):
+            return {"means": "line", "line_id": line["id"], "stop_id": target, "trip_act": "board"}, ""
+    return {}, f"{_s(named[0].get('name'))} does not go from here to {_place(simulation, target)}."
+
+
+def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
+    """A line taken, gone on with, rejoined, called or given up (section 12): the turn's ``TravelResolution``."""
+    simulation = _sim(document)
+    counted = TurnCounted(turn_count=_sections.turn_count_of(document) + 1)
+    # Unsaid (a card or the map naming only the line): a cab is called, any other line boarded.
+    act = planned.trip_act or ("call" if _s(_lines.line_of(simulation, planned.line_id).get("role")) == "cab"
+                               else "board")
+    if act == "call":
+        return _call(planned, document, counted)
+    if act == "board":
+        return _board(planned, document, counted)
+    trip = passage.trip_of(simulation)
+    if not trip:
+        return _refused(counted, "You have no passage to go on with.")
+    now = clock_minute(document)
+    why = passage.stale(simulation, now)
+    line = _lines.line_of(simulation, _s(trip.get("line_id")))
+    name = _s(line.get("name")) or "The line"
+    if why:  # the one staleness rule: refused, and the trip closed in this turn's changes
+        closing, said = passage.closed(simulation, why)
+        left = f"{name} left at {_clock(int(trip.get('next_departure') or now))}." if why == "missed" else ""
+        return _refused(counted, " ".join(part for part in (left, *said) if part) or "Your passage is over.", closing)
+    status = _s(trip.get("status"))
+    if act == "give_up":
+        if status != passage.HELD:
+            return _refused(counted, f"{name} is not held: there is nothing to give up but your passage itself.")
+        closing, said = passage.closed(simulation, "given_up")
+        from app.apps.rpg.session.turn.travel import TravelResolution
+
+        return TravelResolution([counted, *closing], said or ["You give up your passage."], destination=_here(simulation),
+                                target=_here(simulation))
+    if act == "rejoin":
+        if status != passage.INTERRUPTED:
+            return _refused(counted, f"{name} is not waiting for you on the road.")
+        return _rejoin(document, counted, trip, line)
+    if status == passage.INTERRUPTED:
+        return _refused(counted, f"Rejoin {name} where it stopped, or walk on.")
+    return _go_on(planned, document, counted, trip, line)
+
+
+# -- boarding -------------------------------------------------------------------------------------------------------
+def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+    from app.apps.rpg.rules.economy.carrying import load
+    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, rides_with_party
+    from app.apps.rpg.rules.waiting import LONGEST_WAIT
+
+    simulation = _sim(document)
+    current = _here(simulation)
+    line = _lines.line_of(simulation, planned.line_id)
+    if not line:
+        return _refused(counted, "There is no such line here.")
+    name = _s(line.get("name"))
+    if _s(line.get("service")) == "on_demand":
+        return _call(planned, document, counted)
+    destination = planned.stop_id or planned.target_id
+    goal = _place(simulation, destination)
+    direction = _lines.serves(line, current, destination)
+    if not direction:
+        return _refused(counted, f"{name} does not go from here to {goal}.")
+    now = clock_minute(document)
+    departure = _lines.next_departure(line, direction, current, destination, now)
+    if departure is None:
+        return _refused(counted, f"{name} has no departure from here to {goal}.")
+    wait = departure.leaves - now
+    if wait > LONGEST_WAIT:
+        days = max(1, departure.leaves // 1440 - now // 1440)
+        when = _date(simulation, departure.leaves)
+        return _refused(counted, f"{name} leaves in {days} day{'s' if days != 1 else ''}"
+                                 + (f", on {when}" if when else "") + f", at {_clock(departure.leaves)}.")
+    heads = _heads(simulation)
+    if len(heads) > int(line.get("capacity") or 0):
+        return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
+    # Rides aboard within its ride space, in the party's order; the rest stay at the stop (section 10, step 1).
+    aboard: list[str] = []
+    space = int(line.get("ride_space") or 0) if int(line.get("ride_fare_k", -1)) >= 0 else 0
+    size = 0
+    left: list[str] = []
+    for row in rides_with_party(simulation):
+        ride = definition_of(simulation, ride_id_of(row))
+        bulk = int(ride.get("size") or 0)
+        if size + bulk <= space:
+            aboard.append(_s(row.get("item_id")))
+            size += bulk
+        else:
+            left.append(_s(row.get("item_id")))
+    parking = [RideMoved(item_id=row, place="parked", place_id=current) for row in left]
+    cargo = int(line.get("cargo") or 0) * len(heads) + sum(
+        int(definition_of(simulation, ride_id_of(row)).get("cargo") or 0)
+        for row in rides_with_party(simulation) if _s(row.get("item_id")) in aboard)
+    goods = load(simulation)
+    if goods > cargo:  # goods fit what the line takes (section 6's rule)
+        return _refused(counted, f"Your goods are {goods} bulk; {name} takes {cargo}: sell, drop or leave some first.")
+    stops, legs = _lines.journey(line, direction, current, destination)
+    walking = _lines.walking_minutes(legs)
+    price = _lines.fare(line, walking, len(heads), size)
+    if purse(simulation) < price:
+        return _refused(counted, f"The fare to {goal} is {coins(price, simulation)}; you have "
+                                 f"{coins(purse(simulation), simulation)}.")
+    left_names = [_s(_d(_row(simulation, row)).get("name")).casefold() for row in left]
+    if wait > ASK_WAIT_OVER and not planned.confirmed:  # a long wait is asked first
+        return _asked(simulation, counted, line, destination, departure, price, left_names)
+    trip_id = f"{_lines.instance_key(_s(line['id']), departure)}|{counted.turn_count}"
+    moving = sum(int(edge.get("published") or 1) for leg in legs for edge in leg)
+    meal_cost = 0
+    paying: list[StateChange] = [PurseChanged(delta_copper=-price, reason="passage",
+                                              counterparty=_lines.holder_of(line))]
+    if line.get("meals") is True:  # the line feeds its passengers: its holder pays its home's food holder
+        from app.apps.rpg.rules.economy.carrying import food_holder
+        from app.apps.rpg.rules.economy.pricing import staple_price
+
+        meal_cost = min(price, _lines.meals_on(moving) * len(heads)
+                        * staple_price(_d(_sections.world_model_of(simulation)), "meal"))
+        holder = food_holder(simulation, _s(line.get("home")))
+        if meal_cost and holder:
+            paying.append(MarketGoodsMoved(transfers=[{"from": _lines.holder_of(line), "to": holder,
+                                                       "amount": meal_cost, "why": "meals aboard"}]))
+        else:
+            meal_cost = 0
+    berths = heads[:int(line.get("berths") or 0)]
+    trip = {
+        "trip_id": trip_id, "line_id": _s(line["id"]),
+        "instance": {"direction": direction, "day": departure.day, "departs": departure.departs},
+        "from": current, "to": destination, "at": {"stop": current}, "status": "riding", "delay_minutes": 0,
+        "next_departure": departure.leaves, "heads": heads, "rides": aboard, "berths": berths,
+        "event": passage.decided(simulation, line, legs, destination, trip_id),
+        "paid": price, "meals_paid": meal_cost, "fare_minutes": walking, "fare_minutes_travelled": 0,
+    }
+    earlier, earlier_lines = passage.closed(simulation, "boarded_other") if passage.trip_of(simulation) else ([], [])
+    opened: list[StateChange] = [*earlier, *parking, *paying, TripOpened(trip=trip)]
+    said = [*earlier_lines, f"You pay {coins(price, simulation)} for passage to {goal} on {name}."]
+    if left_names:
+        said.append(f"Your {_joined(left_names)} stay{'s' if len(left_names) == 1 else ''} at "
+                    f"{_place(simulation, current)}: {name} has no room for "
+                    f"{'it' if len(left_names) == 1 else 'them'}.")
+    return _ride(document, counted, trip, line, opened, said, leg=0, edge=0, share=0, leaves=departure.leaves)
+
+
+def _row(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
+    items = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
+    return next((_d(row) for row in items if _s(_d(row).get("item_id")) == item_id), {})
+
+
+def _joined(names: Sequence[str]) -> str:
+    names = list(names)
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _asked(simulation: Mapping[str, Any], counted: TurnCounted, line: Mapping[str, Any], destination: str,
+           departure: Any, price: int, left: Sequence[str]) -> Any:
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.session.turn.suggestions import card
+    from app.apps.rpg.session.turn.travel import TravelResolution, _took
+
+    goal = _place(simulation, destination)
+    name = _s(line.get("name"))
+    wait = departure.leaves - clock_minute({"simulation_state": simulation})
+    made = card(f"Wait {_took(wait)} and take {name} ({coins(price, simulation)})", f"I take {name} to {goal}.",
+                "move", destination, group="go")
+    board = made.model_copy(update={"action": {**made.action, "means": "line", "line_id": _s(line.get("id")),
+                                               "stop_id": destination, "trip_act": "board", "confirm_supplies": True}})
+    told = [f"{name} leaves at {_clock(departure.leaves)}, {_took(wait)} from now."]
+    if left:
+        told.append(f"Your {_joined(left)} would stay here.")
+    return TravelResolution([counted], told, refused=True, choices=(board,), target=destination)
+
+
+# -- the ride -------------------------------------------------------------------------------------------------------
+def _graph_edge(graph: Any, edge: Mapping[str, Any]) -> Any:
+    return next((road for road in graph.outgoing(_s(edge.get("from")))
+                 if road.route_id == _s(edge.get("route")) and road.to_location == _s(edge.get("to"))), None)
+
+
+def _closed_ahead(simulation: Mapping[str, Any], graph: Any, line: Mapping[str, Any],
+                  leg: Sequence[Mapping[str, Any]], minute: int) -> str:
+    """The season's closure on the leg ahead, checked as a whole when the line is about to leave a stop: each edge
+    with ``road_open`` at the minute the line would reach it (published times; section 10, step 8)."""
+    from app.apps.rpg.world.travel_graph import road_open
+
+    ways = frozenset(_s(way) for way in _l(line.get("ways")))
+    at = minute
+    for edge in leg:
+        road = _graph_edge(graph, edge)
+        if road is not None:
+            why = road_open(road, simulation, at, ways=ways, access=False)  # a line holds its own leave
+            if why.startswith("closed:"):
+                return why
+        at += int(edge.get("published") or 1)
+    return ""
+
+
+def _carried(document: dict[str, Any], minutes: int, now: int, *, turn_key: str, segment: str, line: Mapping[str, Any],
+             trip: Mapping[str, Any], region: str, place: str) -> Any:
+    """The body carried for ``minutes`` (section 7): awake aboard, asleep in a berth (a room's night) or as at a camp,
+    out of the weather on a sheltered line."""
+    from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.assignment import HERO
+    from app.apps.rpg.session.turn.travel import walk
+
+    members = {npc: "awake" for npc in routines.with_hero(_sim(document))}
+    sleep = "room" if HERO in _l(trip.get("berths")) else "camp"
+    under = weather.Under(place=place, region=region, sheltered=line.get("sheltered") is True)
+    return walk(document, march=minutes, now=now, turn_key=turn_key, segment=segment, under=under, activity="awake",
+                member_activities=members, sleep=sleep, aboard=True)
+
+
+def _ride(document: Mapping[str, Any], counted: TurnCounted, trip: dict[str, Any], line: Mapping[str, Any],
+          opened: list[StateChange], said: list[str], *, leg: int, edge: int, share: int, leaves: int,
+          delay: int = 0, lived_until: int = 0) -> Any:
+    """The trip stepped from its stored position (``leg``, ``edge``, ``share`` along it) leaving at ``leaves``: to its
+    destination, a night stop, a held stop, or its hold-up. ``lived_until``: the body already stepped to that minute
+    (a night slept at a night stop, among ``opened``)."""
+    from app.apps.rpg.rules import wayside, weather
+    from app.apps.rpg.rules.economy.laws import hero_customs
+    from app.apps.rpg.rules.lines import routes_of
+    from app.apps.rpg.rules.ways import edge_minutes, ways_of
+    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+    start = clock_minute(document)
+    doc: dict[str, Any] = reduce(dict(document), opened)[0]
+    changes: list[StateChange] = [counted, *opened]
+    told = list(said)
+    simulation = _sim(doc)
+    graph = travel_graph_for_state(simulation)
+    routes = routes_of(_d(_sections.world_model_of(simulation)))
+    direction = _s(_d(trip.get("instance")).get("direction"))
+    stops, legs = _lines.journey(line, direction, _s(trip.get("from")), _s(trip.get("to")))
+    calls = {_s(_d(call).get("stop")): _d(call) for call in _service_calls(line, trip)}
+    instance_start = int(_d(trip.get("instance")).get("day") or 0) * 1440 + int(
+        _d(trip.get("instance")).get("departs") or 0)
+    name = _s(line.get("name"))
+    turn_key = str(counted.turn_count)
+    at = start
+    step = 0
+
+    def body(minutes: int, region: str, place: str) -> Any:
+        nonlocal doc, step, changes
+        carried = _carried(doc, minutes, at, turn_key=turn_key, segment=f"line{step}", line=line, trip=trip,
+                           region=region, place=place)
+        step += 1
+        doc = reduce(doc, carried.changes)[0]
+        changes += carried.changes
+        return carried
+
+    if lived_until:
+        at = lived_until
+    if leaves > at:  # the wait for the departure, at the stop
+        waited = body(leaves - at, weather.region_of(simulation, stops[leg]), stops[leg])
+        if waited.died:
+            return _died(changes, told, waited, leaves - start, trip)
+        at = leaves
+    travelled = int(trip.get("fare_minutes_travelled") or 0)
+    passed: list[str] = []
+    event = _d(trip.get("event"))
+    for leg_index in range(leg, len(legs)):
+        here = stops[leg_index]
+        if edge == 0 and share == 0:
+            closed = _closed_ahead(_sim(doc), graph, line, legs[leg_index], at)
+            if closed:  # held at this stop, the trip and its fare kept (section 10, step 8)
+                held = {"status": passage.HELD, "at": {"stop": here}, "delay_minutes": max(0, delay),
+                        "fare_minutes_travelled": travelled}
+                changes += [TripMoved(trip_id=trip["trip_id"], fields=held)]
+                told.append(f"{name} cannot go on from {_place(simulation, here)}: the way ahead is closed for the "
+                            f"season. It waits here; go on when it opens, or give up your passage.")
+                return _ended(doc, changes, told, start, at, here, trip, passed, arrived=False)
+        for edge_index in range(edge, len(legs[leg_index])):
+            road = legs[leg_index][edge_index]
+            route = routes.get(_s(road.get("route")), {})
+            target = _s(road.get("to"))
+            way = next((way for way in ways_of(route) if way in _l(line.get("ways"))), "")
+            actual, _ = edge_minutes(_sim(doc), route, target, at, way=way, means_k=int(line.get("pace") or K),
+                                     own=False)
+            region = weather.road_region(_sim(doc), route, target)
+            holdup = (_s(event.get("kind")) == "holdup" and "resolved_at" not in event
+                      and int(event.get("leg", -1)) == leg_index and int(event.get("edge", -1)) == edge_index
+                      and int(event.get("share") or 0) > share
+                      and wayside.holdup_card(_sim(doc), _s(event.get("region"))) is not None)
+            upto = int(event.get("share") or 0) if holdup else K
+            minutes = max(1, (actual * (upto - share) + K // 2) // K)
+            went = body(minutes, region, target)
+            at += went.minutes
+            if went.died:
+                return _died(changes, told, went, at - start, trip)
+            if holdup:  # stopped on the road where the hold-up waits (section 10, step 7)
+                return _held_up(doc, changes, told, start, at, trip, line, road, upto, region, passed, travelled,
+                                at - instance_start - _published_to(calls, legs, here, leg_index, edge_index, upto))
+            share = 0
+            travelled += int(road.get("walking") or 0)
+            customs, customs_lines = hero_customs(_sim(doc), _s(road.get("from")), target,
+                                                  turn_key=f"{turn_key}:line{leg_index}:{edge_index}")
+            if customs:
+                doc = reduce(doc, customs)[0]
+                changes += customs
+            told += customs_lines
+        edge = 0
+        stop = stops[leg_index + 1]
+        call = calls.get(stop, {})
+        delay = at - (instance_start + int(call.get("arrive") or 0))
+        if stop == _s(trip.get("to")):
+            return _arrived(doc, changes, told, start, at, trip, line, passed, travelled, delay)
+        published_leave = instance_start + int(call.get("leave") or 0)
+        if int(call.get("leave") or 0) - int(call.get("arrive") or 0) > _lines.DWELL:  # a day line's night stop
+            fields = {"status": passage.OVERNIGHT, "at": {"stop": stop}, "delay_minutes": 0,
+                      "next_departure": published_leave, "fare_minutes_travelled": travelled}
+            changes.append(TripMoved(trip_id=trip["trip_id"], fields=fields))
+            told.append(f"{name} stops for the night at {_place(simulation, stop)}; it goes on at "
+                        f"{_clock(published_leave)}. Sleep here and go on with it then.")
+            return _ended(doc, changes, told, start, at, stop, trip, passed, arrived=False)
+        passed.append(_place(simulation, stop))
+        dwell = max(0, published_leave + max(0, delay) - at)
+        if dwell:
+            went = body(dwell, weather.region_of(simulation, stop), stop)
+            at += went.minutes
+    return _arrived(doc, changes, told, start, at, trip, line, passed, travelled, delay)  # pragma: no cover
+
+
+def _service_calls(line: Mapping[str, Any], trip: Mapping[str, Any]) -> list[dict[str, Any]]:
+    instance = _d(trip.get("instance"))
+    for row in map(_d, _l(line.get("services"))):
+        if (_s(row.get("direction")) == _s(instance.get("direction"))
+                and int(row.get("departs") or 0) == int(instance.get("departs") or 0)):
+            return [_d(call) for call in _l(row.get("calls"))]
+    return []
+
+
+def _published_to(calls: Mapping[str, Mapping[str, Any]], legs: Sequence[Sequence[Mapping[str, Any]]], stop: str,
+                  leg: int, edge: int, share: int) -> int:
+    """The published minutes after the instance's start to a point ``share`` along ``edge`` of ``leg``."""
+    minutes = int(_d(calls.get(stop)).get("leave") or 0)
+    minutes += sum(int(road.get("published") or 1) for road in legs[leg][:edge])
+    return minutes + int(legs[leg][edge].get("published") or 1) * share // K
+
+
+def _died(changes: list[StateChange], told: list[str], went: Any, minutes: int, trip: Mapping[str, Any]) -> Any:
+    from app.apps.rpg.session.turn.travel import TravelResolution
+
+    passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
+    return TravelResolution([*changes, TripClosed(trip_id=_s(trip.get("trip_id")), reason="defeated"), passing],
+                            [*told, "On the way you have nothing left to eat or drink."], minutes=minutes,
+                            died=went.died, target=_s(trip.get("to")), critical_at=went.critical_at)
+
+
+def _ended(doc: dict[str, Any], changes: list[StateChange], told: list[str], start: int, at: int, place: str,
+           trip: Mapping[str, Any], passed: list[str], *, arrived: bool) -> Any:
+    """The turn ends at a stop short of the destination (a night stop, a held stop): the hero there, as on arrival."""
+    from app.apps.rpg.session.turn.travel import TravelResolution, _took
+
+    simulation = _sim(doc)
+    minutes = at - start
+    present = routines.present_at(simulation, place, at, since=start)
+    moved = [] if _here(simulation) == place else [
+        LocationChanged(location_id=place, location_name=_place(simulation, place)),
+        PresenceChanged(location_id=place, present_npc_ids=tuple(present))]
+    passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
+    lines = [*(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told,
+             f"The ride takes {_took(minutes)}."]
+    return TravelResolution([*changes, *moved, passing], lines, minutes=minutes, destination=place,
+                            target=_s(trip.get("to")), verb="travel")
+
+
+def _held_up(doc: dict[str, Any], changes: list[StateChange], told: list[str], start: int, at: int,
+             trip: Mapping[str, Any], line: Mapping[str, Any], road: Mapping[str, Any], share: int, region: str,
+             passed: list[str], travelled: int, delay: int) -> Any:
+    from app.apps.rpg.rules import wayside
+    from app.apps.rpg.session.turn.travel import TravelResolution, _took
+    from app.apps.rpg.world.map_wayside import wayside_id
+
+    simulation = _sim(doc)
+    first, second = _s(road.get("from")), _s(road.get("to"))
+    spot = wayside_id(first, second, share / K, _s(road.get("route")))
+    names = sorted((first, second))
+    minutes = at - start
+    stopped: list[StateChange] = [
+        LocationChanged(location_id=spot, location_name=f"The road between {_place(simulation, names[0])} and "
+                                                        f"{_place(simulation, names[1])}"),
+        PresenceChanged(location_id=spot, present_npc_ids=()),
+        TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)]
+    there = reduce(doc, stopped[:2])[0]
+    legs_at = _d(trip.get("event"))
+    fields = {"status": passage.INTERRUPTED, "delay_minutes": max(0, delay), "fare_minutes_travelled": travelled,
+              "at": {"leg": int(legs_at.get("leg") or 0), "edge": int(legs_at.get("edge") or 0), "share": share,
+                     "place": spot}}
+    opened, said = wayside.open_holdup(_sim(there), line, {**trip, **fields}, region,
+                                       turn_key=f"{trip.get('trip_id')}")
+    lines = [*(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told,
+             f"{_took(minutes)} on, {_s(line.get('name'))} is stopped on the road.", *said]
+    return TravelResolution([*changes, *stopped[:2], TripMoved(trip_id=_s(trip.get("trip_id")), fields=fields),
+                             *opened, stopped[2]], lines, minutes=minutes, destination=spot,
+                            target=_s(trip.get("to")), verb="travel")
+
+
+def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], start: int, at: int,
+             trip: Mapping[str, Any], line: Mapping[str, Any], passed: list[str], travelled: int, delay: int) -> Any:
+    """The arrival, as on foot (section 10, step 9): who is there, quests, a first visit's experience; the fellow
+    passenger, if the trip had one, met there; the trip closed."""
+    from app.apps.rpg.rules.player.progression import DISCOVERY_XP
+    from app.apps.rpg.rules.quest.arrival import arrival_changes
+    from app.apps.rpg.session.turn.travel import TravelResolution, _took
+
+    target = _s(trip.get("to"))
+    simulation = _sim(doc)
+    minutes = at - start
+    name = _place(simulation, target)
+    present = routines.present_at(simulation, target, at, since=start)
+    first_visit = target not in routines.visited(simulation)
+    quests, quest_lines = arrival_changes(simulation, target, discovery_xp=DISCOVERY_XP if first_visit else 0)
+    moved: list[StateChange] = [LocationChanged(location_id=target, location_name=name),
+                                PresenceChanged(location_id=target, present_npc_ids=tuple(present))]
+    there = reduce(doc, moved)[0]
+    met: list[StateChange] = []
+    met_lines: list[str] = []
+    event = _d(trip.get("event"))
+    if _s(event.get("kind")) == "traveller":  # met on arrival, getting off with the hero (section 10)
+        from app.apps.rpg.rules import wayside
+
+        card = next((card for card in wayside.usable(_sim(there), _s(event.get("region")))
+                     if _s(card.get("kind")) == "traveller"), None)
+        if card is not None:
+            met, met_lines, _ = wayside.open_encounter(_sim(there), card, turn_key=_s(trip.get("trip_id")))
+    closing = [TripMoved(trip_id=_s(trip.get("trip_id")), fields={"fare_minutes_travelled": travelled,
+                                                                    "delay_minutes": max(0, delay)}),
+               TripClosed(trip_id=_s(trip.get("trip_id")), reason="arrived")]
+    here = routines.described(simulation, present, at, since=start, hero_at=target)
+    passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
+    from app.apps.rpg.rules.population import crowd_line
+
+    lines = [f"You take {_s(line.get('name'))} to {name}; the ride takes {_took(minutes)}.",
+             *(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told, *met_lines,
+             *([f"Here: {', '.join(here)}."] if here else []), *crowd_line(simulation, target, at), *quest_lines]
+    return TravelResolution([*changes, *moved, *quests, *closing, *met, passing], lines, minutes=minutes,
+                            destination=target, quest_lines=quest_lines, target=target, verb="travel")
+
+
+# -- going on -------------------------------------------------------------------------------------------------------
+def _position(trip: Mapping[str, Any], line: Mapping[str, Any]) -> tuple[int, int, int]:
+    """The trip's stored position: (leg, edge, share) on its journey."""
+    at = _d(trip.get("at"))
+    if "leg" in at:
+        return int(at.get("leg") or 0), int(at.get("edge") or 0), int(at.get("share") or 0)
+    stops, _ = _lines.journey(line, _s(_d(trip.get("instance")).get("direction")), _s(trip.get("from")),
+                              _s(trip.get("to")))
+    stop = _s(at.get("stop"))
+    return (stops.index(stop) if stop in stops else 0), 0, 0
+
+
+def _go_on(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted, trip: Mapping[str, Any],
+           line: Mapping[str, Any]) -> Any:
+    """Going on from a night stop (the night slept, waking at the departure: section 10, step 6) or from a held stop
+    once the way has opened (the first instance through that stop, the same trip)."""
+    from app.apps.rpg.rules.waiting import LONGEST_WAIT
+
+    now = clock_minute(document)
+    name = _s(line.get("name"))
+    leg, _, _ = _position(trip, line)
+    stop = passage.where(trip)
+    trip = dict(trip)
+    if _s(trip.get("status")) == passage.HELD:
+        direction = _s(_d(trip.get("instance")).get("direction"))
+        departure = _lines.next_departure(line, direction, stop, _s(trip.get("to")), now)
+        if departure is None or departure.leaves - now > LONGEST_WAIT:
+            return _refused(counted, f"{name} does not leave here again soon.")
+        instance = {"direction": direction, "day": departure.day, "departs": departure.departs}
+        moved = [TripMoved(trip_id=_s(trip["trip_id"]), fields={"instance": instance, "status": "riding",
+                                                                "next_departure": departure.leaves})]
+        trip.update({"instance": instance, "status": "riding"})
+        return _ride(document, counted, trip, line, moved, [], leg=leg, edge=0, share=0, leaves=departure.leaves)
+    leaves = int(trip.get("next_departure") or now)
+    slept, said = _night_until(document, leaves - now) if leaves - now > ASK_WAIT_OVER else ([], [])
+    trip["status"] = "riding"
+    return _ride(document, counted, trip, line,
+                 [*slept, TripMoved(trip_id=_s(trip["trip_id"]), fields={"status": "riding"})], said, leg=leg, edge=0,
+                 share=0, leaves=leaves, lived_until=leaves if slept else 0)
+
+
+def _night_until(document: Mapping[str, Any], minutes: int) -> tuple[list[StateChange], list[str]]:
+    """The night at a night stop, until the departure (section 10, step 6): in the room the hero holds here, else by
+    the stop as at a camp; the body asleep through it. Its own time is not advanced here: the ride's wait covers it."""
+    from app.apps.rpg.rules import rest, survival
+    from app.apps.rpg.rules.rest import _room
+
+    simulation = _sim(document)
+    here = _here(simulation)
+    room = _room(simulation, here)
+    kind = "room" if room else "camp"
+    lived = survival.elapse(simulation, now=clock_minute(document), minutes=minutes, activity="asleep",
+                            turn_key=str(_sections.turn_count_of(document) + 1), segment="night_stop",
+                            stop_at="road")
+    rested = rest.night(_sim(reduce(dict(document), lived.changes)[0]), kind=kind)
+    changes: list[StateChange] = [*lived.changes, *rested.changes]
+    if room and _s(room.get("offer_id")):
+        from app.apps.rpg.foundation.state.changes import ServiceUsed
+
+        changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
+    said = ["You sleep in your room until the departure." if room else "You sleep by the stop until the departure."]
+    return changes, said
+
+
+def _rejoin(document: Mapping[str, Any], counted: TurnCounted, trip: Mapping[str, Any], line: Mapping[str, Any]) -> Any:
+    """Back aboard where the hold-up stopped it (section 10, step 7): a hold-up not yet chosen is stood aside from
+    first (``wayside.holdup_left``), then the trip goes on from its stored position, its delay counted."""
+    from app.apps.rpg.rules import wayside
+
+    simulation = _sim(document)
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return _refused(counted, "You are in a fight: it must end before you can rejoin.")
+    settled, said = wayside.holdup_left(simulation, turn_key=str(counted.turn_count), now=clock_minute(document))
+    leg, edge, share = _position(trip, line)
+    moved = [*settled, TripMoved(trip_id=_s(trip.get("trip_id")), fields={"status": "riding"})]
+    return _ride(document, counted, {**dict(trip), "status": "riding"}, line, moved, said, leg=leg, edge=edge,
+                 share=share, leaves=clock_minute(document), delay=int(trip.get("delay_minutes") or 0))
+
+
+# -- a cab ----------------------------------------------------------------------------------------------------------
+def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+    """A cab called where the hero stands (section 10): it comes in its ``called_minutes``, takes the quickest way on
+    its way within its range, carries no event; its trip opens and closes in the turn."""
+    from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.economy.carrying import load
+    from app.apps.rpg.rules.economy.laws import hero_customs
+    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.rides import rides_with_party
+    from app.apps.rpg.rules.ways import minutes_of
+    from app.apps.rpg.session.turn.travel import _starts, _took
+    from app.apps.rpg.session.turn.travel_search import Means, Memo, routes_by_id, soonest
+    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+    simulation = _sim(document)
+    current = _here(simulation)
+    line = (_lines.line_of(simulation, planned.line_id) if planned.line_id
+            else next((row for row in _lines.lines_of(simulation) if row.get("service") == "on_demand"), {}))
+    if not line or line.get("service") != "on_demand":
+        return _refused(counted, "There is no cab to call here.")
+    name = _s(line.get("name"))
+    target = planned.stop_id or planned.target_id
+    goal = _place(simulation, target)
+    if not target or target == current:
+        return _refused(counted, f"Where should {name} take you?")
+    heads = _heads(simulation)
+    if len(heads) > int(line.get("capacity") or 0):
+        return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
+    goods = load(simulation)
+    if goods > int(line.get("cargo") or 0) * len(heads):
+        return _refused(counted, f"Your goods are {goods} bulk; {name} takes "
+                                 f"{int(line.get('cargo') or 0) * len(heads)}.")
+    now = clock_minute(document)
+    called = int(line.get("called_minutes") or _lines.CALLED_MINUTES)
+    pace = int(line.get("pace") or K)
+    graph = travel_graph_for_state(simulation)
+    means = Means(ways=frozenset(_s(way) for way in _l(line.get("ways"))), pace_on=lambda way: pace, own=False)
+    found = soonest(graph, simulation, _starts(graph, current), target, minute=now + called, awake=0, means=means,
+                    memo=Memo(), camps=False)
+    if found is None or not found.edges:
+        return _refused(counted, f"{name} cannot take you to {goal} from here.")
+    if len(found.edges) > int(line.get("range") or 1):
+        return _refused(counted, f"{goal} is further than {name} goes.")
+    routes = routes_by_id(simulation)
+    walking = sum(minutes_of(routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"})
+                  for edge in found.edges)
+    price = _lines.fare(line, walking, len(heads))
+    if purse(simulation) < price:
+        return _refused(counted, f"The fare to {goal} is {coins(price, simulation)}; you have "
+                                 f"{coins(purse(simulation), simulation)}.")
+    left = [_s(row.get("item_id")) for row in rides_with_party(simulation)]
+    trip_id = f"{_s(line.get('id'))}|call|{now // 1440}|{now % 1440}|{counted.turn_count}"
+    trip = {"trip_id": trip_id, "line_id": _s(line.get("id")), "instance": {"direction": "call"}, "from": current,
+            "to": target, "at": {"stop": current}, "status": "riding", "delay_minutes": 0, "next_departure": now,
+            "heads": heads, "rides": [], "berths": [], "event": {"kind": ""}, "paid": price, "meals_paid": 0,
+            "fare_minutes": walking, "fare_minutes_travelled": walking}
+    opened: list[StateChange] = [*(RideMoved(item_id=row, place="parked", place_id=current) for row in left),
+                                 PurseChanged(delta_copper=-price, reason="passage",
+                                              counterparty=_lines.holder_of(line)),
+                                 TripOpened(trip=trip)]
+    doc: dict[str, Any] = reduce(dict(document), opened)[0]
+    changes: list[StateChange] = [counted, *opened]
+    told = [f"You call {name}; it comes in {called} minutes."]
+    at = now
+    step = 0
+    for minutes, edge in [(called, None), *[(0, edge) for edge in found.edges]]:
+        if edge is not None:
+            route = routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"}
+            from app.apps.rpg.rules.ways import edge_minutes
+
+            way = next((way for way in edge.ways if way in means.ways), edge.ways[0])
+            minutes, _ = edge_minutes(_sim(doc), route, edge.to_location, at, way=way, means_k=pace, own=False)
+            region = weather.road_region(_sim(doc), route, edge.to_location)
+        else:
+            region = weather.region_of(simulation, current)
+        carried = _carried(doc, minutes, at, turn_key=str(counted.turn_count), segment=f"cab{step}", line=line,
+                           trip=trip, region=region, place=edge.to_location if edge is not None else current)
+        step += 1
+        doc = reduce(doc, carried.changes)[0]
+        changes += carried.changes
+        at += carried.minutes
+        if carried.died:
+            return _died(changes, told, carried, at - now, trip)
+        if edge is not None:
+            customs, said = hero_customs(_sim(doc), edge.from_location, edge.to_location,
+                                         turn_key=f"{counted.turn_count}:cab{step}")
+            if customs:
+                doc = reduce(doc, customs)[0]
+                changes += customs
+            told += said
+    went = _arrived(doc, changes, told, now, at, trip, line, [], walking, 0)
+    lines = [line_ for line_ in went.lines if not line_.startswith("You take ")]
+    lines.insert(0, f"{name} takes you to {goal}; with its coming, that is {_took(at - now)}.")
+    if left:
+        lines.append(f"Your {_joined([_s(_row(simulation, row).get('name')).casefold() for row in left])} "
+                     f"stay{'s' if len(left) == 1 else ''} at {_place(simulation, current)}.")
+    return replace(went, lines=lines)
+
+
+# -- cards (section 11) ---------------------------------------------------------------------------------------------
+MOST_LINE_CARDS = 6
+
+
+def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: str = "") -> list[Any]:
+    """The lines from where the hero stands as cards (section 11), beside walking and riding, never chosen for the
+    hero (Q-331): each stop a scheduled line goes on to, with its next departure and fare; a cab to each road out.
+    ``to``: only the cards to that place (a place chosen on the map)."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.session.turn.suggestions import card
+
+    simulation = _sim(document)
+    current = _here(simulation)
+    now = clock_minute(document)
+    heads = len(_heads(simulation))
+    cards = []
+    for line in _lines.lines_of(simulation):
+        name = _s(line.get("name"))
+        if line.get("service") == "on_demand":
+            for place in exits:
+                made = card(f"Call {name} to {_place(simulation, place)}",
+                            f"I call {name} to {_place(simulation, place)}.", "move", place, group="go")
+                cards.append(made.model_copy(update={"action": {**made.action, "means": "line",
+                                                                "line_id": line["id"], "stop_id": place,
+                                                                "trip_act": "call"}}))
+            continue
+        for stop in [_s(stop) for stop in _l(line.get("stops")) if not to or _s(stop) == to]:
+            direction = _lines.serves(line, current, stop)
+            departure = _lines.next_departure(line, direction, current, stop, now) if direction else None
+            if departure is None:
+                continue
+            _, legs = _lines.journey(line, direction, current, stop)
+            price = _lines.fare(line, _lines.walking_minutes(legs), heads)
+            goal = _place(simulation, stop)
+            made = card(f"Take {name} to {goal} (leaves {_clock(departure.leaves)}, {coins(price, simulation)})",
+                        f"I take {name} to {goal}.", "move", stop, group="go")
+            cards.append(made.model_copy(update={"action": {**made.action, "means": "line", "line_id": line["id"],
+                                                            "stop_id": stop, "trip_act": "board"}}))
+    return cards[:MOST_LINE_CARDS]
+
+
+def trip_choices(document: Mapping[str, Any]) -> list[Any]:
+    """The open trip's cards (its ticket): sleep and go on at a night stop; go on or give it up at a held stop; rejoin
+    it where its hold-up stopped it. None for a trip gone stale."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.rest import _room
+    from app.apps.rpg.session.turn.suggestions import card
+
+    simulation = _sim(document)
+    trip = passage.trip_of(simulation)
+    if not trip or passage.stale(simulation, clock_minute(document)):
+        return []
+    line = _lines.line_of(simulation, _s(trip.get("line_id")))
+    name = _s(line.get("name")) or "the line"
+    target = _s(trip.get("to"))
+
+    def made(label: str, command: str, act: str) -> Any:
+        row = card(label, command, "move", target, group="go")
+        return row.model_copy(update={"action": {**row.action, "means": "line", "line_id": _s(trip.get("line_id")),
+                                                 "stop_id": target, "trip_act": act}})
+
+    status = _s(trip.get("status"))
+    if status == passage.OVERNIGHT:
+        where = "in your room" if _room(simulation, _here(simulation)) else "by the stop"
+        return [made(f"Sleep {where} and go on with {name} at {_clock(int(trip.get('next_departure') or 0))}",
+                     f"I sleep and go on with {name}.", "go_on")]
+    if status == passage.HELD:
+        return [made(f"Go on with {name}", f"I go on with {name}.", "go_on"),
+                made(f"Give up your passage ({coins(passage.refund(trip), simulation)} back)",
+                     f"I give up my passage on {name}.", "give_up")]
+    if status == passage.INTERRUPTED:
+        return [made(f"Rejoin {name}", f"I rejoin {name}.", "rejoin")]
+    return []
+
+
+__all__ = ["ROLE_WORDS", "line_choices", "line_named", "resolve_line", "trip_choices"]

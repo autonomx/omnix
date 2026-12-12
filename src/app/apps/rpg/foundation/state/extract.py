@@ -205,6 +205,11 @@ CHANGE_SECTIONS: dict[str, str] = {
     "bounty_withdrawn": "law", "person_delivered": "law", "escort_changed": "law", "lock_opened": "law",
     "pocket_tried": "law", "hush_asked": "law", "hush_settled": "law", "hunters_bribed": "law",
     "standing_recovered": "law", "standing_lost": "law", "strongbox_rolled": "law", "strongbox_taken": "law",
+    # travel modes (travel-modes.md, section 12): a ride is a pack row; the open trip is the passage section's
+    "ride_added": "inventory", "ride_moved": "inventory", "ride_fuel_used": "inventory",
+    "ride_fuel_added": "inventory", "ride_nights_noted": "inventory", "ride_marked": "inventory",
+    "ride_hire_extended": "inventory", "trip_opened": "passage", "trip_moved": "passage",
+    "trip_event_resolved": "passage", "trip_closed": "passage",
     # brokers of paid work (guilds-and-fixers.md, 15): the brokers section's; a group's new member is the world's
     **{kind: "brokers" for kind in (
         "broker_membership_changed", "renown_changed", "promotion_offered", "promotion_withdrawn", "grade_changed",

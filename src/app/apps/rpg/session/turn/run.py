@@ -39,7 +39,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law",
+                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
                 "broker": "broker"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
@@ -51,7 +51,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
-           "broker": "quest"}
+           "ride": "travel", "broker": "quest"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -731,8 +731,10 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed
     from app.apps.rpg.session.turn.travel import resolve_travel
 
+    from app.apps.rpg.session.turn.planning import means_fields
+
     planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
-                            confirmed=action.get("confirm_supplies") is True)
+                            confirmed=action.get("confirm_supplies") is True, **means_fields(action))
     from app.apps.rpg.rules.crime.cells import held
     from app.apps.rpg.rules.crime.trespass import entry
 
@@ -990,6 +992,10 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         planned = plan_action(reading, fighting=fighting)
         if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
             planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic in {"travel", "ride"}:  # the means a card chose (travel-modes, 11)
+            from app.apps.rpg.session.turn.planning import means_fields
+
+            planned = planned.model_copy(update=means_fields(card))
         if planned is not None and planned.mechanic == "travel" and card.get("enter") in {"open", "sneak"}:
             planned = planned.model_copy(update={"entering": card["enter"]})  # going in anyway (crime-and-law.md, 6)
         if planned is not None and planned.mechanic == "trade" and _s(card.get("for_journey")):  # stocking up

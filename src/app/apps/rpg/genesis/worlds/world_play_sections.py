@@ -749,6 +749,7 @@ class WorldPlaySections(_Section):
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
+    travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     authored: tuple[str, ...] = ()
 
 
@@ -857,6 +858,10 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         if rows:
             parsed[section] = parse(section, section_model, rows)
             authored.append(section)
+    travel = canon.get("travel")
+    if isinstance(travel, Mapping) and travel:
+        parsed["travel"] = dict(travel)
+        authored.append("travel")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -1049,6 +1054,8 @@ class PlaySectionsDraft(_Section):
     watch: tuple[Watch, ...] = ()  # who keeps the peace, and under which law (crime-and-law.md, section 3)
     # None: a draft saved before brokers were a section, which leaves the canon's brokers as they are.
     brokers: tuple[Broker, ...] | None = None
+    # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
+    travel: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1092,6 +1099,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
         "brokers": [_dump(row) for row in sections.brokers],
+        **({"travel": dict(sections.travel)} if sections.travel else {}),
     }
 
 
@@ -1126,6 +1134,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon.pop("brokers", None)
     elif kept_members:  # ... and the memberships its brokers' people hold there
         canon["group_members"] = [*_rows(canon.get("group_members")), *kept_members]
+    if draft.travel is not None:  # the world's rides and lines (travel-modes.md, section 3)
+        if draft.travel:
+            canon["travel"] = dict(draft.travel)
+        else:
+            canon.pop("travel", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

@@ -46,6 +46,7 @@ MECHANIC_OWNERS = {
     "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
     "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
+    "ride": "app.apps.rpg.rules.ride_acts",  # a ride parked, taken back, filled or kept hired (travel-modes.md, 12)
     "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
@@ -66,6 +67,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
                "app.apps.rpg.rules.crime.tick",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
                "app.apps.rpg.rules.brokers.board")  # boards refilled each day crossed (guilds-and-fixers.md, 7)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
@@ -124,6 +126,7 @@ CHANGE_WRITES = {
     **{kind: {CHANGE_SECTIONS[kind]} for kind in CHANGE_TYPES},
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
+    "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
     "regard_changed": {"npcs"},
@@ -421,6 +424,7 @@ def _examples(doc: dict) -> list:
         *_arc_examples(doc),
         *_people_examples(doc, npc),
         *_law_examples(doc, npc, bread, market),
+        *_travel_examples(doc),
         *_broker_examples(doc, npc),
     ]
 
@@ -536,6 +540,26 @@ def _law_examples(doc: dict, npc: str, bread: str, holder: str) -> list:
         (c.HuntersBribed(law_id=law, until=600), doc), (c.StandingRecovered(group_id="g", delta=1), doc),
         (c.StandingLost(group_id="g", delta=5), doc), (rolled, doc),
         (c.StrongboxTaken(place_id="p", item_indexes=[0]), boxed),
+    ]
+
+
+def _travel_examples(doc: dict) -> list:
+    """Travel modes (travel-modes.md, section 12): a ride's row and its marks, and a trip's life."""
+    ride = "carry:riding_horse:1"
+    added = c.RideAdded(item_id=ride, name="Riding horse", definition_id="carry:riding_horse", number=1)
+    owned, _ = reduce(doc, [added])
+    trip = c.TripOpened(trip={"trip_id": "t1", "line_id": "line:coach"})
+    opened, _ = reduce(doc, [trip])
+    return [
+        (added, doc), (c.RideMoved(item_id=ride, place="parked", place_id="p"), owned),
+        (c.RideFuelUsed(item_id=ride, fuel_units=1, fuel_minutes_used=5), owned),
+        (c.RideFuelAdded(item_id=ride, units=2), owned),
+        (c.RideNightsNoted(item_id=ride, nights={"3": "road"}), owned),
+        (c.RideMarked(item_id=ride, marks={"unfed_days": 1}), owned),
+        (c.RideHireExtended(item_id=ride, hired_until=4), owned),
+        (trip, doc), (c.TripMoved(trip_id="t1", fields={"status": "held"}), opened),
+        (c.TripEventResolved(trip_id="t1", resolved_at=600), opened),
+        (c.TripClosed(trip_id="t1", reason="arrived"), opened),
     ]
 
 

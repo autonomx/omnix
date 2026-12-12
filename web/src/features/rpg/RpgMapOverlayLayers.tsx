@@ -3,6 +3,7 @@ import type {
   RpgMapDefinition,
   RpgMapFogPolygon,
   RpgMapLabelDefinition,
+  RpgMapLine,
   RpgMapMarker,
   RpgMapOverlay,
   RpgMapRouteGeometry,
@@ -104,6 +105,41 @@ export function RpgMapRouteLayer({ definition, overlay }: { definition: RpgMapDe
       {definition.route_geometry.map((geometry) => (
         <RoutePath geometry={geometry} key={geometry.route_id} state={routeStates.get(geometry.route_id)} />
       ))}
+    </g>
+  );
+}
+
+/**
+ * The world's lines (travel-modes.md, section 11), drawn from stop to stop through the places this map shows: water
+ * and air lines dashed, rail as rail. A stop this map does not show is passed by; a line with fewer than two stops
+ * here is not drawn.
+ */
+export function RpgMapLineLayer({ definition, lines }: { definition: RpgMapDefinition; lines: RpgMapLine[] }) {
+  const placed = new Map<string, [number, number]>();
+  for (const item of definition.objects) {
+    if (item.location_id && !placed.has(item.location_id)) placed.set(item.location_id, [item.x, item.y]);
+  }
+  return (
+    <g data-map-layer="lines">
+      {lines.map((line) => {
+        const points = line.stops
+          .map((stop) => placed.get(stop))
+          .filter((point): point is [number, number] => Boolean(point));
+        if (points.length < 2) return null;
+        return (
+          <polyline
+            aria-label={`${line.name} (${humanize(line.role)})`}
+            className={`rpg-map-line rpg-map-line-way-${safeClass(line.way)}`}
+            data-map-line-id={line.id}
+            fill="none"
+            key={line.id}
+            points={points.map(([x, y]) => `${x},${y}`).join(' ')}
+            role="img"
+          >
+            <title>{line.name}</title>
+          </polyline>
+        );
+      })}
     </g>
   );
 }

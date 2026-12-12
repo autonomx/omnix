@@ -2216,7 +2216,51 @@
       }
      ]
     }
-   ]
+   ],
+   "travel": {
+    "lines": [
+     {
+      "id": "frost-haven-coach",
+      "name": "The Frost Haven coach",
+      "role": "coach",
+      "ways": [
+       "road"
+      ],
+      "description": "A sprung coach and four, with a guard on the box, over the pass to Frost Haven.",
+      "home": "location:market-road:market-square",
+      "stops": [
+       "location:market-road:market-square",
+       "location:market-road:glimmerdeep-pass",
+       "location:market-road:frost-haven"
+      ],
+      "legs": [
+       [
+        "route:market-road:cart-track",
+        "route:market-road:the-climb"
+       ],
+       [
+        "route:market-road:descent-to-the-hollow",
+        "route:market-road:haven-road"
+       ]
+      ],
+      "pace": 500,
+      "capacity": 6,
+      "fare": 250,
+      "guards": 500,
+      "meals": false,
+      "services": [
+       {
+        "direction": "forward",
+        "departs": 480
+       },
+       {
+        "direction": "back",
+        "departs": 780
+       }
+      ]
+     }
+    ]
+   }
   },
   "topology": {
    "schema_version": "rpg_world_topology_v1",

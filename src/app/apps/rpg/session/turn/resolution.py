@@ -391,6 +391,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic == "travel" and _spotted(session) and not _turning_back(session, planned.target_id):
         # on from where a scout spotted something: it is met first; turning back leaves it behind (party.md, 3)
         return _meet_spotted(session, "You go on, and meet what waits on the road.")
+    if mechanic == "travel" and planned.trip_act and not planned.target_id:  # the passage held: where it goes
+        from app.apps.rpg.rules.passage import trip_of
+
+        planned = planned.model_copy(update={"target_id": _s(trip_of(_d(_sections.simulation_state_of(session))).get("to"))})
     if mechanic == "travel":
         from app.apps.rpg.rules.crime.trespass import entry
         from app.apps.rpg.session.turn.local_map import prepare_arrival
@@ -732,6 +736,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], done.lines, refused=True, told=False)
         minutes = max(done.minutes, DEALING_MINUTES)
         return Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
+                          needs="standard_turn")
+    if mechanic == "ride":  # a ride parked, taken back, filled or kept hired longer (travel-modes.md, section 12)
+        from app.apps.rpg.rules import ride_acts
+        from app.apps.rpg.session.turn.world_tick import clock_minute
+
+        done = ride_acts.act(simulation, planned.ride_act, planned.ride_id, days=planned.days,
+                             now=clock_minute(session))
+        if done.refused:
+            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
                           needs="standard_turn")
     if mechanic == "provision":  # foraging, filling, boiling (rules/survival.py, needs.md)
         from app.apps.rpg.rules import survival

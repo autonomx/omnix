@@ -59,7 +59,10 @@ STALL_NAMES = {"food": "Food stall", "drink": "Drink stall", "fuel": "Fuel stall
                "arms": "Arms stall", "armour": "Armour stall", "medicine": "Medicine stall",
                "luxury": "Fine goods stall", "livestock": "Livestock pen", "materials": "Materials stall"}
 ANIMALS_NAME = "Animal and cart seller"
-CARRIERS = {"carry:pack_animal": ("Pack animal", F.PACK_ANIMAL), "carry:cart": ("Cart", F.CART)}
+VEHICLES_PREFIX = "vehicles:"  # a settlement's seller of rides that are not animals (travel-modes.md, section 15)
+VEHICLES_NAME = "Vehicle dealer"
+PERMITS_PREFIX = "permits:"  # a settlement's permit office: the permits sold there (travel-modes.md, phase 3)
+PERMITS_NAME = "Permit office"
 HIRED = "_hired"  # a hired carrier's definition: its owned one's id with this suffix, kept apart in the pack
 
 
@@ -190,7 +193,30 @@ def is_made_seller(provider_id: str) -> bool:
 
 
 def _is_derived(provider_id: str) -> bool:
-    return provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX)) or is_stall(provider_id)
+    return (provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
+            or is_stall(provider_id))
+
+
+def ride_catalogue(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The rides the campaign's sellers offer (travel-modes.md, sections 3 and 15): its resolved definitions, else
+    (a world model resolved before rides) today's two carriers."""
+    from app.apps.rpg.rules.rides import LEGACY
+
+    rides = _d(_d(world_model.get("travel")).get("rides"))
+    return {key: _d(row) for key, row in rides.items()} if rides else {key: dict(row) for key, row in LEGACY.items()}
+
+
+def _sold_by(world_model: Mapping[str, Any], seller: str) -> list[dict[str, Any]]:
+    return [row for _, row in sorted(ride_catalogue(world_model).items()) if _s(row.get("seller")) == seller]
+
+
+def _permits_by_settlement(world_model: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The world's resolved permits by the settlement that sells them (``permits.resolved``)."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for row in _l(_d(world_model.get("travel")).get("permits")):
+        if _s(_d(row).get("id")) and _s(_d(row).get("sold_in")):
+            found.setdefault(_s(_d(row).get("sold_in")), []).append(_d(row))
+    return found
 
 
 def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre: str = "") -> dict[str, Any]:
@@ -322,11 +348,22 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
         holders[provider_id] = {"kind": SELLER, "settlement": sid,
                                 "owner": _book.households_of(sid) if sid in places else "", "positions": 0,
                                 "working": _shelf(world_model, provider_id)}
+    animals, vehicles = _sold_by(world_model, "animals"), _sold_by(world_model, "vehicles")
     for sid in sorted(places):
         if places[sid]["size"] != "hamlet":
-            holders[f"{ANIMALS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
+            if animals:  # its working figure, the seller's own rides (travel-modes.md, section 15)
+                holders[f"{ANIMALS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
+                                                     "owner": _book.households_of(sid), "positions": 0,
+                                                     "working": sum(_int(row.get("price")) for row in animals)}
+            if vehicles:  # enough to buy back its dearest ride twice at half its price
+                holders[f"{VEHICLES_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
+                                                      "owner": _book.households_of(sid), "positions": 0,
+                                                      "working": max(_int(row.get("price")) for row in vehicles)}
+    for sid, sold in sorted(_permits_by_settlement(world_model).items()):
+        if sid in places:  # its permit office, the permits sold there: enough to sell one back of each
+            holders[f"{PERMITS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                  "owner": _book.households_of(sid), "positions": 0,
-                                                 "working": sum(row["price"] for _, row in CARRIERS.values())}
+                                                 "working": sum(_int(row.get("price")) for row in sold)}
     per_year = _days_per_year(simulation)
     own = _world_calendar(simulation)  # a world's own year (weather-and-seasons.md, 2.7), only when it has one
     for sid in sorted(places):  # a town's weekly market day (section 11): the world's, else from its id
@@ -552,12 +589,79 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
                                  "location_id": anchor, "settlement": sid, "stands": True,
                                  "service_kinds": [MARKET_KIND]}
             offers[holder] = [_market_offer(holder, key, definitions, model) for key in _l(row.get("deals"))]
-        elif holder.startswith(ANIMALS_PREFIX):
-            providers[holder] = {"provider_id": holder, "provider_name": ANIMALS_NAME, "location_id": anchor,
-                                 "settlement": sid, "stands": True, "service_kinds": ["shop_goods", HIRE_KIND],
+            if group == "fuel":  # tank fuel, its own offer and stock beside the staple (travel-modes.md, 8 and 15)
+                offers[holder] += tank_fuel_offers(world_model, holder, sid)
+        elif holder.startswith((ANIMALS_PREFIX, VEHICLES_PREFIX)):
+            animals = holder.startswith(ANIMALS_PREFIX)
+            providers[holder] = {"provider_id": holder, "provider_name": ANIMALS_NAME if animals else VEHICLES_NAME,
+                                 "location_id": anchor, "settlement": sid, "stands": True,
+                                 "service_kinds": ["shop_goods", HIRE_KIND],
                                  "buys": {"item_types": ["mount"], "price_fraction": 0.5}}
-            offers[holder] = _animal_offers(holder)
+            offers[holder] = _ride_offers(holder, _sold_by(world_model, "animals" if animals else "vehicles"))
+        elif holder.startswith(PERMITS_PREFIX):
+            providers[holder] = {"provider_id": holder, "provider_name": PERMITS_NAME, "location_id": anchor,
+                                 "settlement": sid, "stands": True, "service_kinds": ["shop_goods"]}
+            offers[holder] = [_permit_offer(holder, row) for row in _permits_by_settlement(world_model).get(sid, [])]
     return providers, offers
+
+
+def _permit_offer(holder: str, permit: Mapping[str, Any]) -> dict[str, Any]:
+    """A permit to buy (phase 3, Q-338): kept, never used up; the office never runs out."""
+    permit_id = _s(permit.get("id"))
+    return {"offer_id": f"{holder}:{permit_id}", "offer_key": permit_id, "provider_id": holder,
+            "label": _s(permit.get("name")), "service_kind": "shop_goods",
+            "price": Purse.of_copper(_int(permit.get("price"), 1)).model_dump(), "stock": None,
+            "effects": {"items_added": [{"item_id": permit_id, "name": _s(permit.get("name")), "quantity": 1,
+                                         "type": "credential", "permit": permit_id}]}}
+
+
+def permit_definitions(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The permits' item definitions (phase 3): each carried, its ``permit`` the access it gives."""
+    return {_s(row.get("id")): {"id": _s(row.get("id")), "name": _s(row.get("name")), "type": "credential",
+                                "origin": "economy", "permit": _s(row.get("id")),
+                                "description": _s(row.get("description")),
+                                "price": Purse.of_copper(_int(row.get("price"), 1)).model_dump()}
+            for rows in _permits_by_settlement(world_model).values() for row in rows}
+
+
+TANK_KIND = "tank_fuel"  # an offer that fills a ride's tank (travel-modes.md, section 8)
+TANK_FUEL = "tank_fuel"  # tank fuel in cans: the pack's item (``carrying.TANK_FUEL``)
+SUPPLY_STOCK = {"plenty": 40, "some": 10, "scarce": 2}  # a fuel stall's tank fuel a day, by supply (section 15)
+SUPPLY_PRICE_K = {"plenty": 300, "some": 500, "scarce": 1500}  # a unit's price in thousandths of the world's meal
+
+
+def fuel_supply(world_model: Mapping[str, Any], settlement: str) -> str:
+    """A settlement's tank fuel supply (section 15): authored for it or its region, else the world's or kit's;
+    ``none`` sells none."""
+    fuel = _d(_d(world_model.get("travel")).get("fuel"))
+    if not _s(fuel.get("name")):
+        return "none"
+    by_place = _d(fuel.get("by_place"))
+    place = _d(_d(world_model.get("locations")).get(settlement))
+    found = _s(by_place.get(settlement)) or _s(by_place.get(_s(place.get("region_id"))))
+    supply = found or _s(fuel.get("supply")) or "none"
+    return supply if supply in SUPPLY_STOCK else "none"
+
+
+def tank_fuel_offers(world_model: Mapping[str, Any], holder: str, settlement: str) -> list[dict[str, Any]]:
+    """The fuel stall's tank fuel (section 8): into a tank, or in cans, from one stock a day by supply; none where
+    the supply is ``none``."""
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    supply = fuel_supply(world_model, settlement)
+    if supply == "none":
+        return []
+    name = _s(_d(_d(world_model.get("travel")).get("fuel")).get("name"))
+    price = Purse.of_copper(max(1, F.half_up(median_meal(world_model) * SUPPLY_PRICE_K[supply], F.K))).model_dump()
+    stock = SUPPLY_STOCK[supply]
+    return [{"offer_id": f"{holder}:{TANK_KIND}", "offer_key": TANK_KIND, "provider_id": holder,
+             "label": f"{name}, into a tank", "service_kind": TANK_KIND, "price": price, "stock": stock,
+             "restock_per_day": stock},
+            {"offer_id": f"{holder}:{TANK_FUEL}_can", "offer_key": f"{TANK_FUEL}_can", "provider_id": holder,
+             "label": f"{name}, a can", "service_kind": "shop_goods", "price": price, "stock": stock,
+             "restock_per_day": stock,
+             "effects": {"items_added": [{"item_id": TANK_FUEL, "name": f"{name} (can)", "quantity": 1,
+                                          "type": "goods"}]}}]
 
 
 def good_name(world_model: Mapping[str, Any], model: Mapping[str, Any], key: str) -> str:
@@ -574,30 +678,40 @@ def _market_offer(holder: str, key: str, definitions: Mapping[str, Any], model: 
             "stock": None, "effects": {"items_added": [{"item_id": key, "name": name, "quantity": 1, "type": "goods"}]}}
 
 
-def carrier_definitions() -> dict[str, dict[str, Any]]:
-    """A pack animal and a cart (section 20): the hero's, never market goods, carrying trade goods' bulk."""
+def carrier_definitions(world_model: Mapping[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+    """The rides' item definitions (travel-modes.md, section 9; world-economy.md, section 20): the hero's, never
+    market goods. ``carry:<ride id>``, and its hired one beside it."""
     rows: dict[str, dict[str, Any]] = {}
-    for key, (name, row) in CARRIERS.items():
+    fuel = _s(_d(_d((world_model or {}).get("travel")).get("fuel")).get("name"))
+    if fuel:  # tank fuel in cans, bulk 1 a unit (travel-modes.md, section 8)
+        rows[TANK_FUEL] = {"id": TANK_FUEL, "name": f"{fuel} (can)", "type": "goods", "kind": "curio",
+                           "origin": "economy", "bulk": 1, "tank_fuel": True}
+    for ride_id, ride in ride_catalogue(world_model or {}).items():
+        key, name = f"carry:{ride_id}", _s(ride.get("name")) or ride_id
         rows[key] = {"id": key, "name": name, "type": "mount", "kind": "curio", "origin": "economy",
-                     "carries": row["carries"], "upkeep": row["upkeep"],
-                     "price": Purse.of_copper(row["price"]).model_dump()}
+                     "ride": ride_id, "carries": _int(ride.get("cargo")), "upkeep": _int(ride.get("feed")),
+                     "price": Purse.of_copper(_int(ride.get("price"))).model_dump(),
+                     **({"description": _s(ride.get("description"))} if _s(ride.get("description")) else {})}
         rows[f"{key}{HIRED}"] = {"id": f"{key}{HIRED}", "name": f"Hired {name.casefold()}", "type": "mount",
-                                 "kind": "curio", "origin": "economy", "carries": row["carries"]}
+                                 "kind": "curio", "origin": "economy", "ride": ride_id,
+                                 "carries": _int(ride.get("cargo"))}
     return rows
 
 
-def _animal_offers(holder: str) -> list[dict[str, Any]]:
+def _ride_offers(holder: str, rides: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A ride seller's offers: each of its rides to buy (two in stock, one more a day) and to hire for a day."""
     rows = []
-    for key, (name, row) in CARRIERS.items():
-        slug = key.split(":", 1)[1]
-        added = {"item_id": key, "name": name, "quantity": 1, "type": "mount", "carries": row["carries"],
-                 "upkeep": row["upkeep"]}
+    for ride in rides:
+        slug = _s(ride.get("id"))
+        key, name = f"carry:{slug}", _s(ride.get("name")) or slug
+        added = {"item_id": key, "name": name, "quantity": 1, "type": "mount", "carries": _int(ride.get("cargo")),
+                 "upkeep": _int(ride.get("feed"))}
         rows.append({"offer_id": f"{holder}:{slug}", "offer_key": slug, "provider_id": holder, "label": name,
-                     "service_kind": "shop_goods", "price": Purse.of_copper(row["price"]).model_dump(), "stock": 2,
-                     "restock_per_day": 1, "effects": {"items_added": [added]}})
+                     "service_kind": "shop_goods", "price": Purse.of_copper(_int(ride.get("price"))).model_dump(),
+                     "stock": 2, "restock_per_day": 1, "effects": {"items_added": [added]}})
         rows.append({"offer_id": f"{holder}:hire_{slug}", "offer_key": f"hire_{slug}", "provider_id": holder,
                      "label": f"{name}, hired for a day", "service_kind": HIRE_KIND,
-                     "price": Purse.of_copper(row["hire"]).model_dump(), "stock": None,
+                     "price": Purse.of_copper(_int(ride.get("hire"))).model_dump(), "stock": None,
                      "effects": {"items_added": [{**added, "item_id": f"{key}{HIRED}",
                                                   "name": f"Hired {name.casefold()}"}]}})
     return rows
@@ -665,14 +779,18 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
 
     world = dict(world_model)
     world["providers"] = {key: value for key, value in _d(world.get("providers")).items()
-                          if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX))}
+                          if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX,
+                                                      PERMITS_PREFIX))}
     world["offers"] = {key: value for key, value in _d(world.get("offers")).items()
-                       if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX))}
+                       if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX,
+                                                   PERMITS_PREFIX))}
     model = derive(world, simulation, genre)
     world[ECONOMY] = model
     definitions = dict(_d(world.get("item_definitions")))
     definitions.update(goods_definitions(world, model))
-    for key, row in carrier_definitions().items():
+    for key, row in carrier_definitions(world).items():
+        definitions[key] = {**row, "gear": derived(world, row)}
+    for key, row in permit_definitions(world).items():
         definitions[key] = {**row, "gear": derived(world, row)}
     world["item_definitions"] = definitions
     providers, offers = market_providers(world, model)
@@ -692,7 +810,30 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         if is_made_seller(str(provider_id)):
             book = open_seller(world, book, str(provider_id), _d(provider))
-    return world, book
+    return world, open_lines(world, book)
+
+
+LINES_MINT = f"{_book.MINT}lines"
+LINE_OPENING_FARES = 10  # a line's holder opens with ten fares of its longest journey (travel-modes.md, section 15)
+CAB_HOP_MINUTES = 60  # a cab's longest journey: an hour's walk for each hop of its range
+
+
+def open_lines(world_model: Mapping[str, Any], book: Mapping[str, Any]) -> dict[str, Any]:
+    """``book`` with each line's holder (``line:<id>``) it does not hold yet opened through the mint with ten fares of
+    the line's longest journey for one. A line's holder is inert: it takes no part in market days; it receives fares
+    and pays only its meals and refunds (travel-modes.md, section 15)."""
+    from app.apps.rpg.rules.lines import fare, holder_of, walking_minutes
+
+    out = dict(book)
+    for line in sorted((_d(row) for row in _l(_d(world_model.get("travel")).get("lines"))), key=lambda row: _s(row.get("id"))):
+        holder = holder_of(line)
+        if not _s(line.get("id")) or _book.part_of(out, holder):
+            continue
+        out = _book.with_record(out, _book.HOLDERS, holder, {_book.CASH: 0})
+        longest = (int(line.get("range") or 1) * CAB_HOP_MINUTES if line.get("service") == "on_demand"
+                   else walking_minutes([[_d(edge) for edge in _l(leg)] for leg in _l(line.get("legs"))]))
+        out = _book.transfer(out, LINES_MINT, holder, LINE_OPENING_FARES * fare(line, longest, 1))
+    return out
 
 
 def open_seller(world_model: Mapping[str, Any], book: Mapping[str, Any], holder: str, provider: Mapping[str, Any]
@@ -705,9 +846,9 @@ def open_seller(world_model: Mapping[str, Any], book: Mapping[str, Any], holder:
     return _book.transfer(out, funder, holder, amount) if amount else out
 
 
-__all__ = ["ANIMALS_PREFIX", "CARRIERS", "HIRED", "ECONOMY", "GOODS_NAMES", "GOODS_PREFIX", "HIRE_KIND", "HOLDER_PREFIX",
+__all__ = ["ANIMALS_PREFIX", "VEHICLES_PREFIX", "ride_catalogue", "HIRED", "ECONOMY", "GOODS_NAMES", "GOODS_PREFIX", "HIRE_KIND", "HOLDER_PREFIX",
            "good_name",
            "MAKER", "MAKER_PREFIX", "MARKET_KIND", "RETAIL", "SELLER", "STALL", "VERSION", "authored_goods",
            "carrier_definitions", "derive", "derived_good", "economy_of", "founded", "goods_definitions",
-           "is_made_seller", "market_providers", "open_seller",
-           "opening_book", "opening_for"]
+           "is_made_seller", "market_providers", "open_lines", "open_seller",
+           "opening_book", "opening_for", "PERMITS_NAME", "PERMITS_PREFIX", "permit_definitions"]

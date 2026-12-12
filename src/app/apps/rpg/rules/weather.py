@@ -117,17 +117,16 @@ def region_of(simulation: Mapping[str, Any], place: str) -> str:
     row = _d(_places(simulation).get(place))
     spot = None if row else wayside_spot(place)
     if spot is not None:
-        return road_region(simulation, _road_between(simulation, spot.ends), spot.nearer)
+        return road_region(simulation, _spot_road(simulation, spot), spot.nearer)
     return _s(row.get("region_id")) or _s(environment(simulation).get("region_id")) or DEFAULT_REGION_ID
 
 
-def _road_between(simulation: Mapping[str, Any], ends: tuple[str, str]) -> dict[str, Any]:
-    """The world's route joining two places ({} when it names none)."""
-    for route in _l(_d(_sections.world_model_of(simulation)).get("routes")):
-        route = _d(route)
-        if {_s(route.get("from")), _s(route.get("to"))} == set(ends):
-            return route
-    return {}
+def _spot_road(simulation: Mapping[str, Any], spot: Any) -> dict[str, Any]:
+    """The world's route a spot is on: the one its id names (travel-modes.md, section 5), else the first between its
+    places ({} when it names none)."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_of
+
+    return route_of(_l(_d(_sections.world_model_of(simulation)).get("routes")), spot)
 
 
 def road_region(simulation: Mapping[str, Any], road: Mapping[str, Any] | Any, destination: str) -> str:
@@ -141,7 +140,7 @@ def roads_out(simulation: Mapping[str, Any], place: str) -> list[tuple[str, dict
     the world's order: every route from the place, or both ends of the road a stopped journey stands on."""
     spot = wayside_spot(place)
     if spot is not None:
-        route = _road_between(simulation, spot.ends)
+        route = _spot_road(simulation, spot)
         return [(end, route) for end in spot.ends if end]
     found: dict[str, dict[str, Any]] = {}
     for route in _l(_d(_sections.world_model_of(simulation)).get("routes")):
@@ -374,15 +373,20 @@ def here(simulation: Mapping[str, Any], place: str = "", minute: int | None = No
 
 @dataclass(frozen=True)
 class Under:
-    """Where a stretch of time is spent, for the sky over it: at a place, or on a road under ``region``'s sky."""
+    """Where a stretch of time is spent, for the sky over it: at a place, or on a road under ``region``'s sky;
+    ``sheltered`` under a roof that goes with the hero (a closed ride or line: travel-modes.md, section 7)."""
     place: str = ""
     region: str = ""
+    sheltered: bool = False
 
 
 def at(simulation: Mapping[str, Any], under: Under | None, minute: int) -> Weather:
     """The weather over ``under`` (the hero's place when ``None``) at ``minute``."""
+    from dataclasses import replace
+
     under = under or Under()
-    return here(simulation, under.place, minute, region=under.region)
+    reading = here(simulation, under.place, minute, region=under.region)
+    return replace(reading, sheltered=True) if under.sheltered and not reading.sheltered else reading
 
 
 # -- what the weather does: one algorithm for every reader (2.4) ---------------------------------------------------
@@ -505,14 +509,16 @@ def camp(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[st
     return effect(simulation, "camp", conditions)
 
 
-def road(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[str] = frozenset()) -> Effect:
+def road(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[str] = frozenset(), *,
+         ground_counts: bool = True, going_counts: bool = True) -> Effect:
     """A road's minutes (2.3): the ground (mud ×1.25, snow ×1.5, deep snow ×2; ``footing`` a band lighter) and the
-    going (×1.25 in a storm or blizzard), read as the hero sets out on it."""
+    going (×1.25 in a storm or blizzard), read as the hero sets out on it. A way that the ground does not touch
+    (water, rail, air) or the going does not slow (rail) leaves that one out (travel-modes.md, section 5)."""
     ground = reading.ground
     if "footing" in protects and ground != "dry":
         ground = _GROUND_ORDER[_GROUND_ORDER.index(ground) - 1]
-    conditions = [("ground", ground, GROUND_TIMES.get(ground, 100))]
-    if reading.sky in {"storm", "blizzard"}:
+    conditions = [("ground", ground, GROUND_TIMES.get(ground, 100))] if ground_counts else []
+    if going_counts and reading.sky in {"storm", "blizzard"}:
         conditions.append(("going", reading.sky, 125))
     return effect(simulation, "road", conditions)
 
