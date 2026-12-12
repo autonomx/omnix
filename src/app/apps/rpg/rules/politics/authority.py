@@ -127,6 +127,12 @@ def customs_authority_of(simulation: Mapping[str, Any], region: str) -> str:
                  if _s(row.get("faction"))), "")
 
 
+def sovereignty_set(simulation: Mapping[str, Any], place: str) -> bool:
+    """Whether the place's sovereignty was won in play (a peace, a grant, a sale, a secession, a founding), not
+    authored."""
+    return _overlay(simulation, chain(simulation, place), SOVEREIGN)[0]
+
+
 def occupier_of(simulation: Mapping[str, Any], place: str) -> str:
     return _overlay(simulation, chain(simulation, place), OCCUPIER)[1]
 
@@ -248,5 +254,5 @@ def world_with_watch(simulation: Mapping[str, Any], world: Mapping[str, Any]) ->
 __all__ = ["AUTHORITIES", "CUSTOMS", "LAW", "MARKET", "OCCUPIER", "POLICY_AUTHORITY", "RESISTANCE", "SOVEREIGN",
            "chain", "customs_authority_of", "law_authority_of", "market_authority_of", "market_authority_set",
            "may_set", "occupier_of", "policy_authority_of", "region_of", "resistance_of", "revenue_recipient",
-           "settlement_of", "sovereign_of", "taken", "treasury_of_polity", "watch_rows", "watch_taken", "won",
+           "settlement_of", "sovereign_of", "sovereignty_set", "taken", "treasury_of_polity", "watch_rows", "watch_taken", "won",
            "world_with_watch"]

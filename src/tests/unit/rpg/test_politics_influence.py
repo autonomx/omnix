@@ -222,15 +222,19 @@ def test_a_petition_heard_adds_pressure_at_the_next_sitting() -> None:
 
 
 def test_a_petition_made_after_the_announcement_waits_for_the_next() -> None:
-    """The announcement reads a petition into its matter; one made after it outlives the sitting (section 18)."""
+    """A petition is read once (section 18): by the announcement, or by a sitting that found its own matter; one made
+    after an announcement outlives that sitting."""
     document = _governed()
     day = _day(document)
-    heard = reduce(document, [c.PoliticalActDone(polity_id=COUNCIL, act="petition", subject="scarcity", day=day)])[0]
-    sat = reduce(heard, [c.PolicyDecided(polity_id=COUNCIL, day=day, decision={"proposal": ""}, legitimacy=50,
-                                         next_sitting=day + 7)])[0]
-    assert _sim(sat)["politics"]["polities"][COUNCIL]["petition"]["issue"] == "scarcity"
-    announced = reduce(sat, [c.SittingAnnounced(polity_id=COUNCIL, matter={"issue": "scarcity"})])[0]
+    petition = c.PoliticalActDone(polity_id=COUNCIL, act="petition", subject="scarcity", day=day)
+    sitting = c.PolicyDecided(polity_id=COUNCIL, day=day, decision={"proposal": ""}, legitimacy=50, next_sitting=day + 7)
+    announcement = c.SittingAnnounced(polity_id=COUNCIL, matter={"issue": "crime"})
+    after = reduce(document, [announcement, petition, sitting])[0]
+    assert _sim(after)["politics"]["polities"][COUNCIL]["petition"]["issue"] == "scarcity"
+    announced = reduce(after, [c.SittingAnnounced(polity_id=COUNCIL, matter={"issue": "scarcity"})])[0]
     assert "petition" not in _sim(announced)["politics"]["polities"][COUNCIL]
+    unannounced = reduce(document, [petition, sitting])[0]
+    assert "petition" not in _sim(unannounced)["politics"]["polities"][COUNCIL]
 
 
 def test_one_person_fills_one_office_on_a_day() -> None:

@@ -203,12 +203,21 @@ def worth(simulation: Mapping[str, Any], settlement: str) -> int:
     return max(1, households * max(1, median_meal(world)) * max(1, season_length(model)))
 
 
-def _tribute(simulation: Mapping[str, Any], payer: str, payee: str, day: int, why: str) -> dict[str, dict[str, Any]]:
+def _tribute(simulation: Mapping[str, Any], payer: str, payee: str, day: int, why: str, ref: str = ""
+             ) -> dict[str, dict[str, Any]]:
+    """A season's weekly tribute, keyed by what made it (``ref``: an offer or a war) so two on one day stand apart."""
     amount = max(1, _cash(simulation, payer) * TRIBUTE_K // 1000)
-    return {f"{why}:{payer}:{payee}:{day + 1}": {
+    return {f"{why}:{payer}:{payee}:{day + 1}" + (f":{ref}" if ref else ""): {
         "kind": "transfer", "payer": A.treasury_of_polity(payer), "payee": A.treasury_of_polity(payee),
         "amount": amount, "day": day + 1, "standing": True, "every": 7, "until": day + 7 * TRIBUTE_WEEKS,
         "polity": payer, "why": why}}
+
+
+def _paying(simulation: Mapping[str, Any], payer: str, payee: str, day: int) -> bool:
+    """Whether the payer already owes the payee a tribute running on ``day``."""
+    return any(_s(_d(row).get("why")) == "tribute" and _s(_d(row).get("payer")) == A.treasury_of_polity(payer)
+               and _s(_d(row).get("payee")) == A.treasury_of_polity(payee) and _int(_d(row).get("until"), day) >= day
+               for row in S.part(simulation, S.OBLIGATIONS).values())
 
 
 def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, target: str, day: int, issue: str = ""
@@ -348,12 +357,20 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
     """The offers made to the polity, answered at its sitting: the changes and, by offer kind, whether accepted."""
     out: list[StateChange] = []
     answered: list[str] = []
+    liege = liege_of(simulation, polity_id)  # one liege, one tribute a pair, one sale a settlement (this answer's too)
+    paying: set[tuple[str, str]] = set()
+    sold = {_s(_d(row).get("settlement")) for row in S.part(simulation, S.OFFERS).values()
+            if _s(_d(row).get("kind")) == "sovereignty_sale" and _s(_d(row).get("state")) == "accepted"}
     for offer_id, offer in sorted(S.part(simulation, S.OFFERS).items()):
         offer = _d(offer)
         if _s(offer.get("to")) != polity_id or _s(offer.get("state")) == "accepted":
             continue
         kind, giver = _s(offer.get("kind")), _s(offer.get("from"))
         if _s(offer.get("state")) == "refused":
+            continue
+        if (kind == "vassalage" and liege) or (kind == "sovereignty_sale" and _s(offer.get("settlement")) in sold):
+            out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}))  # spoken for already
+            answered.append(f"refused {kind}")
             continue
         if not _accepts(simulation, offer):
             if kind in ("peace", "ransom"):  # the war goes on; offered again after a week
@@ -365,17 +382,18 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
             answered.append(f"refused {kind}")
             continue
         answered.append(f"accepted {kind}")
-        if kind == "demand_tribute":
-            out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None},
-                                      obligations=_tribute(simulation, polity_id, giver, day, "tribute")))
-        elif kind == "tribute":
-            out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None},
-                                      relations={key(giver, polity_id): None},
-                                      obligations=_tribute(simulation, giver, polity_id, day, "tribute")))
+        if kind in ("demand_tribute", "tribute"):
+            payer, payee = (polity_id, giver) if kind == "demand_tribute" else (giver, polity_id)
+            owed = {} if (payer, payee) in paying or _paying(simulation, payer, payee, day) else \
+                _tribute(simulation, payer, payee, day, "tribute", offer_id)
+            paying.add((payer, payee))
+            out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, obligations=owed,
+                                      relations={key(giver, polity_id): None} if kind == "tribute" else {}))
         elif kind == "alliance":
             out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, relations={
                 key(giver, polity_id): {"state": ALLY, "since": day, "why": "alliance"}}))
         elif kind == "vassalage":
+            liege = giver
             out.append(DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, vassalages={
                 f"{giver}>{polity_id}": {"liege": giver, "vassal": polity_id, "state": "active", "since": day,
                                          "owes": {"dues": DUES_K}, "loyalty": LOYALTY_START}}))
@@ -393,6 +411,7 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
                             "polity": polity_id, "why": "ransom"}}),
                     WarMoved(polity_id=polity_id, day=day, captives={_s(offer.get("person")): None})]
         elif kind == "sovereignty_sale":  # paid the next day; sovereignty moves the day after payment
+            sold.add(_s(offer.get("settlement")))
             out.append(DiplomacyMoved(
                 polity_id=polity_id, day=day, offers={offer_id: {**offer, "state": "accepted", "pay_day": day + 1}},
                 obligations={f"sale:{offer_id}": {
@@ -412,7 +431,7 @@ def _peace_terms(simulation: Mapping[str, Any], offer_id: str, offer: Mapping[st
     out += ended(simulation, _s(offer.get("war")), day, ceded=place, to=winner)
     if aim == "tribute":
         out.append(DiplomacyMoved(polity_id=loser, day=day, obligations=_tribute(simulation, loser, winner, day,
-                                                                                  "tribute")))
+                                                                                  "tribute", offer_id)))
     elif aim in ("punishment", "conquest") and not place:
         out.append(DiplomacyMoved(polity_id=loser, day=day, obligations={f"indemnity:{loser}:{winner}:{day + 1}": {
             "kind": "transfer", "payer": A.treasury_of_polity(loser), "payee": A.treasury_of_polity(winner),

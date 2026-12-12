@@ -259,3 +259,33 @@ def test_two_levies_of_one_polity_on_one_day_both_stand() -> None:
     declared = W.declared(sim, HAVEN, COUNCIL, "ambition", day)
     document = reduce(document, [levy, *declared])[0]
     assert sum(1 for row in _forces(document).values() if row["polity"] == COUNCIL) == 2
+
+
+def test_a_won_town_liberated_has_its_sovereigns_law_back() -> None:
+    from app.apps.rpg.rules.politics import kits as K
+
+    document = _linked(households=80)
+    town, day = _town(document), _day(document)
+    document = reduce(document, A.won(_sim(document), town, HAVEN, K.KITS["feudal"].takes, day))[0]
+    assert A.law_authority_of(_sim(document), town) == HAVEN
+    run = W._Day(_sim(document), day)
+    run.wars["war:x"] = {"a": COUNCIL, "b": HAVEN, "state": "on"}
+    W._occupy(run, town, COUNCIL, "")
+    document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
+                                 *run.authority])[0]
+    assert A.law_authority_of(_sim(document), town) == COUNCIL
+    run = W._Day(_sim(document), day + 1)
+    W._liberated(run, "war:x", town)
+    document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
+                                 *run.authority])[0]
+    assert A.law_authority_of(_sim(document), town) == HAVEN and A.occupier_of(_sim(document), town) == ""
+    assert {row["group_id"] for row in A.watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
+
+
+def test_an_occupation_ends_when_its_garrison_is_gone() -> None:
+    document = _occupied()
+    town = _town(document)
+    assert A.occupier_of(_sim(document), town) == HAVEN
+    _sim(document)["politics"]["forces"].clear()
+    document, events = _war_day(document, _day(document) + 6)
+    assert {"kind": "liberated", "place": town} in events and A.occupier_of(_sim(document), town) == ""

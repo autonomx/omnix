@@ -151,6 +151,29 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
         f"{row.get('name') or polity_id} decides on {PROPOSAL_WORDS.get(outcome.passed, outcome.passed)}."
 
 
+class _Folded:
+    """The close's working state: the campaign with the close's changes so far applied, as a trial (nothing is
+    saved). The first fold copies the campaign; later ones apply in place on that copy."""
+
+    def __init__(self, simulation: Mapping[str, Any]) -> None:
+        self.now: Mapping[str, Any] = simulation
+        self._owned = False
+
+    def fold(self, changes: list[StateChange]) -> Mapping[str, Any]:
+        from app.apps.rpg.foundation.state.reducer import reduce
+
+        if changes:
+            document, _ = reduce({"simulation_state": self.now}, list(changes), owned=self._owned)
+            self.now, self._owned = _d(_sections.simulation_state_of(document)), True
+        return self.now
+
+
+def announced_ahead(row: Mapping[str, Any]) -> int:
+    """How many days before its sitting a polity announces its matter: three, or one day after its last sitting where
+    it sits more often (a ruler sits every three days)."""
+    return max(1, min(I.ANNOUNCE_DAYS, _int(row.get("sits"), 7) - 1))
+
+
 def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange], list[str]]:
     """Every polity's close of ``day``: its changes, and the word the hero hears of those whose ground they're in."""
     if not S.has_politics(simulation):
@@ -166,71 +189,78 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
 
     ruled = {pid for pid, _ in government.rules(simulation)}  # word of these reaches the hero wherever they are
     changes += government.held(simulation, day)
+    state, pending = _Folded(simulation), list(changes)  # each sitting reads the ones before it (one close, in order)
     for polity_id, row in sorted(S.polities(simulation).items()):
         row = _d(row)
         legitimacy, causes = G.moved(simulation, polity_id, day, week_end=week_end)
+        mine: list[StateChange] = []
         if legitimacy != _int(row.get("legitimacy"), -1) or causes != _d(row.get("causes")):
-            changes.append(LegitimacyMoved(polity_id=polity_id, legitimacy=legitimacy, causes=causes))
-        changes += U.fill(simulation, polity_id, day)
+            mine.append(LegitimacyMoved(polity_id=polity_id, legitimacy=legitimacy, causes=causes))
+        mine += U.fill(simulation, polity_id, day)
         sitting = _int(row.get("next_sitting"), -1)
         here = _here(simulation, polity_id)
         messenger = "" if here else MESSENGER
-        if sitting - day == I.ANNOUNCE_DAYS:
+        ahead = announced_ahead(row)
+        if sitting - day == ahead:
             matter = I.matter(simulation, polity_id, day)
             if matter:
-                changes.append(SittingAnnounced(polity_id=polity_id, matter={**matter, "sitting": sitting}))
+                mine.append(SittingAnnounced(polity_id=polity_id, matter={**matter, "sitting": sitting}))
                 if here or polity_id in ruled:
                     lines.append(f"{messenger or 'Word is posted: '}{row.get('name') or polity_id} sits in "
-                                 f"{I.ANNOUNCE_DAYS} days on {ISSUE_WORDS.get(matter['issue'], matter['issue'])}."
+                                 f"{ahead} day{'s' if ahead != 1 else ''} on "
+                                 f"{ISSUE_WORDS.get(matter['issue'], matter['issue'])}."
                                  + (" Decide it at court, or your steward will." if polity_id in ruled else ""))
-        if sitting == day:  # the sitting sees the day's legitimacy (section 10, step 11)
-            politics = S.section(simulation)
-            seen = {**simulation, "politics": {**politics, S.POLITIES: {
-                **S.polities(simulation), polity_id: {**row, "legitimacy": legitimacy}}}}
+        if sitting == day:  # the sitting sees the day's legitimacy (section 10, step 11), and the sittings before it
+            seen = state.fold([*pending, *mine])
+            pending, row = [], S.polity(seen, polity_id)
             answered, said = R.answer(seen, polity_id, day)
-            changes += answered + R.ransoms(seen, polity_id, day)
+            answered += R.ransoms(seen, polity_id, day)
+            mine = [*mine, *answered]
             if here and said:
                 lines.append(f"{row.get('name') or polity_id} has {', '.join(said)}.")
-            decided, line = _sit(seen, polity_id, {**row, "legitimacy": legitimacy}, day, legitimacy)
-            changes += decided
+            decided, line = _sit(seen, polity_id, row, day, legitimacy)
+            mine += decided
             if here and line:
                 lines.append(line)
-    from app.apps.rpg.rules.crime.record import applied
-
-    state = applied(simulation, changes)  # the week and the war read what the sittings decided (one close, in order)
+            state.fold([*answered, *decided])
+        else:
+            pending += mine
+        changes += mine
+    state.fold(pending)
     if week_end:
         weekly: list[StateChange] = []
-        for polity_id, row in sorted(S.polities(state).items()):
+        week = state.now
+        for polity_id, row in sorted(S.polities(week).items()):
             row = _d(row)
-            here = _here(state, polity_id)
+            here = _here(week, polity_id)
             messenger = "" if here else MESSENGER
-            challenge, kind = C.weekly(state, polity_id, day, days, _int(row.get("legitimacy"), 50),
+            challenge, kind = C.weekly(week, polity_id, day, days, _int(row.get("legitimacy"), 50),
                                        _kit(row).challenges)
             weekly += challenge
             if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
                 outcome = "" if challenge[0].success else ", and fails"
                 lines.append(f"{messenger}{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
-            weekly += L.weekly(state, polity_id, day, days)
-            weekly += R.weekly_loyalty(state, polity_id, day)
-            weekly += O.dividend(state, polity_id, day)
-        state = applied(state, weekly)
+            weekly += L.weekly(week, polity_id, day, days)
+            weekly += R.weekly_loyalty(week, polity_id, day)
+            weekly += O.dividend(week, polity_id, day)
+        state.fold(weekly)
         changes += weekly
-        for polity_id in sorted(S.polities(state)):  # each break-away is seen by the next (the cap on new polities)
-            seceded = L.secession(state, polity_id, day, days)
-            if seceded:
-                state, changes = applied(state, seceded), changes + seceded
+        for polity_id in sorted(S.polities(state.now)):  # each break-away is seen by the next (the cap on new polities)
+            seceded = L.secession(state.now, polity_id, day, days)
+            state.fold(seceded)
+            changes += seceded
     from app.apps.rpg.rules.politics import war
 
-    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(state).items()}
+    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(state.now).items()}
     for change in changes:  # a war declared on a polity the hero rules
         if isinstance(change, WarMoved):
             for row in change.wars.values():
                 if row and _int(_d(row).get("since"), -1) == day and _s(_d(row).get("b")) in ruled:
                     lines.append(f"{MESSENGER}{names.get(_s(row['a']), _s(row['a']))} declares war on "
                                  f"{names.get(_s(row['b']), _s(row['b']))}.")
-    fought, said = war.day(state, day=day, week=days, week_end=week_end)
+    fought, said = war.day(state.now, day=day, week=days, week_end=week_end)
     changes += fought
-    lines += _war_words(state, said, ruled)
+    lines += _war_words(state.now, said, ruled)
     return changes, lines
 
 

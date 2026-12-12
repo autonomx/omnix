@@ -207,3 +207,60 @@ def test_the_heros_board_seats_vote_by_their_will_and_their_control_names_them_c
     row["orders"] = {"scarcity": "tax_cut"}
     assert O.board_vote(simulation, row, HAVEN, "relief", "scarcity") == (False, {"hero": "against", "npc:mira": "for"})
     assert O.named_chief(simulation, row, HAVEN) == "hero"
+
+
+def test_mirrored_tribute_offers_answered_on_one_day_owe_one_tribute() -> None:
+    """Each sitting reads the ones before it in the close: a tribute offered and one demanded between the same two
+    polities, both sitting on one day, make one obligation, never a rejected duplicate."""
+    from app.apps.rpg.rules.politics import day as D
+
+    document = _two(households=80)
+    sim, day = _sim(document), _day(document)
+    sim["politics"]["offers"] = {
+        f"offer:tribute:{COUNCIL}:{HAVEN}": {"kind": "tribute", "from": COUNCIL, "to": HAVEN, "day": day - 7},
+        f"offer:demand_tribute:{HAVEN}:{COUNCIL}": {"kind": "demand_tribute", "from": HAVEN, "to": COUNCIL,
+                                                    "day": day - 7}}
+    for pid in (HAVEN, COUNCIL):
+        sim["politics"]["polities"][pid]["next_sitting"] = day
+    with patch.object(R, "_accepts", return_value=True):
+        changes, _ = D.close(sim, day=day)
+    after = reduce(document, changes)[0]
+    tributes = [row for row in _sim(after)["politics"]["obligations"].values() if row.get("why") == "tribute"]
+    assert len(tributes) == 1 and tributes[0]["payer"] == A.treasury_of_polity(COUNCIL)
+
+
+def test_one_answer_takes_one_liege_and_sells_a_settlement_once() -> None:
+    document = _two(households=80)
+    sim, day, town = _sim(document), _day(document), _town(document)
+    sim["politics"]["polities"]["polity:third"] = copy.deepcopy(sim["politics"]["polities"][HAVEN])
+    sim["politics"]["offers"] = {
+        "offer:a": {"kind": "vassalage", "from": HAVEN, "to": COUNCIL, "day": day},
+        "offer:b": {"kind": "vassalage", "from": "polity:third", "to": COUNCIL, "day": day},
+        "offer:c": {"kind": "sovereignty_sale", "from": HAVEN, "to": COUNCIL, "settlement": town, "price": 5, "day": day},
+        "offer:d": {"kind": "sovereignty_sale", "from": "polity:third", "to": COUNCIL, "settlement": town, "price": 5,
+                    "day": day}}
+    with patch.object(R, "_accepts", return_value=True):
+        changes, said = R.answer(sim, COUNCIL, day)
+    assert sorted(said) == ["accepted sovereignty_sale", "accepted vassalage", "refused sovereignty_sale",
+                            "refused vassalage"]
+    vassalages = [key for change in changes if isinstance(change, c.DiplomacyMoved) for key in change.vassalages]
+    assert vassalages == [f"{HAVEN}>{COUNCIL}"]
+
+
+def test_a_ruler_announces_its_matter_before_every_sitting() -> None:
+    """A ruler sits every three days: it announces the day after a sitting, two days ahead."""
+    from app.apps.rpg.rules.politics import day as D
+
+    document = _two(households=80)
+    day = _day(document)
+    row = _sim(document)["politics"]["polities"][HAVEN]
+    assert row["form"] == "ruler" and row["sits"] == 3
+    seen = []
+    with patch.object(I, "matter", return_value={"issue": "crime", "proposal": "watch_up", "alternative": ""}):
+        for today in range(day, day + 14):
+            changes, _ = D.close(_sim(document), day=today)
+            seen += [type(change).__name__ for change in changes if getattr(change, "polity_id", "") == HAVEN
+                     and isinstance(change, (c.SittingAnnounced, c.PolicyDecided, c.PolicyVetoed))]
+            document = reduce(document, changes)[0]
+    decided = seen.count("PolicyDecided") + seen.count("PolicyVetoed")
+    assert decided >= 4 and seen.count("SittingAnnounced") >= decided

@@ -42,7 +42,11 @@ JSON. Review round 1 fixed: the close reads its sittings' and its week's changes
 accepted at a sitting held), sieges lifted when their force or war ends, one levy a war, a new sovereign taking the
 law and watch its kit `takes`, a petition kept until the next announcement, the hero's fief (`politics:grant`), board
 votes by the hero's will and a controlling hero as chief executive, one office a person a day, and the court card's
-week of payments. An open owner question: the hero's backing (`BACKING` × 100) outweighs any other candidate's support,
+week of payments. Round 2: each sitting folds before the next reads (mirrored tribute offers owe one
+tribute; one liege and one sale a settlement an answer), a polity announces `min(3, sits − 1)` days ahead (a ruler
+every sitting), a sitting that found its own matter spends the petition, a liberated town won in play has its
+sovereign's law back, an occupation ends when no force of the occupier stands there, and the close copies the
+campaign once. An open owner question: the hero's backing (`BACKING` × 100) outweighs any other candidate's support,
 so a candidate the hero backs always wins. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and

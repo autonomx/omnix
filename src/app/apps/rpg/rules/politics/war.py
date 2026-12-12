@@ -531,10 +531,25 @@ def _liberated(run: _Day, war_id: str, place: str) -> None:
     war = dict(run.wars[war_id])
     held = {key: value for key, value in _d(war.get("occupied")).items() if key != place}
     run.set("wars", war_id, {**war, "occupied": held})
-    run.authority.append(AuthorityChanged(scope=place, authority={A.OCCUPIER: None, A.LAW: None, A.RESISTANCE: None}))
+    sovereign = A.sovereign_of(run.simulation, place)  # a sovereign that won the place has its law back (section 4)
+    law = sovereign if A.sovereignty_set(run.simulation, place) and A.LAW in _kit(run.simulation, sovereign).takes \
+        else None
+    run.authority.append(AuthorityChanged(scope=place, authority={A.OCCUPIER: None, A.LAW: law, A.RESISTANCE: None}))
+    restored = A.watch_taken(run.simulation, place, sovereign) if law else {}
     for location, row in sorted(run.overlay.items()):
         if _s(_d(row).get("occupied_by")) and (location == place or A.settlement_of(_world(run.simulation), location) == place):
-            run.set("watch_overlay", location, None)
+            run.set("watch_overlay", location, restored.get(location))
+
+
+def _abandoned(run: _Day) -> None:
+    """An occupation ends when no force of its occupier stands at the place: its garrison beaten, routed or gone
+    (section 14)."""
+    for war_id, war in sorted(run.wars.items()):
+        for place, row in sorted(_d(war.get("occupied")).items()):
+            by = _s(_d(row).get("by"))
+            if not any(_s(force.get("polity")) == by and _s(force.get("at")) == place for force in run.forces.values()):
+                _liberated(run, war_id, place)
+                run.events.append({"kind": "liberated", "place": place})
 
 
 def _risings(run: _Day, week: int) -> None:
@@ -656,6 +671,7 @@ def day(simulation: Mapping[str, Any], *, day: int, week: int, week_end: bool
     _orders(run)
     _march(run)
     _battles(run)
+    _abandoned(run)
     _sieges(run)
     if week_end:
         _risings(run, week)

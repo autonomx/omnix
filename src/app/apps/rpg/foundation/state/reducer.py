@@ -655,6 +655,8 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                   {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
         held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
         row["next_sitting"] = change.next_sitting
+        if "matter" not in row:  # nothing announced: the sitting found its own matter, a petition's pressure in it
+            row.pop("petition", None)
         row.pop("swayed", None)  # the hero's swayed votes and court decision last one sitting
         row.pop("court", None)
         if isinstance(change, PolicyVetoed):
