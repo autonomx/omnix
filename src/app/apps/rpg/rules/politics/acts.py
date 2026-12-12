@@ -15,6 +15,8 @@ Each works on a holder of a polity's office who is present:
   hero stands, and -15 trust. (Its exposure and shared secret come with the hero's government, step 9.)
 - **Back a candidate** ``politics:back:<polity>:<office>:<npc>``, for a vacant office and a present person eligible
   for it: their support at the succession gains ``succession.BACKING``.
+- **Buy shares** ``politics:shares:<polity>:<npc>``, from a present person holding a corporation's shares: all of
+  them, at their asking price (``corporate.asking``); control moves with them (section 17).
 """
 from __future__ import annotations
 
@@ -150,8 +152,18 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
                 out.append(Offer(f"{PREFIX}bribe:{pid}:{npc}", f"Bribe {name} to vote for {words} in {polity_name}",
                                  "bribe", pid, npc, office_id))
     present = _present(simulation)
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.politics import corporate
+
     for pid in sorted(S.polities(simulation)):
         row = S.polity(simulation, pid)
+        if corporate.is_corporate(row):
+            for npc, count in corporate.voting(row, pid).items():
+                if npc in present:
+                    cost = corporate.asking(simulation, pid, npc) * count
+                    out.append(Offer(f"{PREFIX}shares:{pid}:{npc}",
+                                     f"Buy {_name(simulation, npc)}'s {count} shares of {_s(row.get('name')) or pid} "
+                                     f"for {coins(cost, simulation)}", "shares", pid, npc))
         for office_id in U.vacancies(simulation, pid):
             office = _d(_d(row.get("offices")).get(office_id))
             for npc in (person for person in U.eligible(simulation, pid, office) if person in present):
@@ -181,6 +193,18 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
     kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
     row = S.polity(simulation, pid)
     name, until = _name(simulation, npc), _int(row.get("next_sitting"), day)
+    if kind == "shares":
+        from app.apps.rpg.rules.economy.trade import purse
+        from app.apps.rpg.rules.politics import corporate
+
+        moved = corporate.bought(simulation, pid, npc)
+        cost = -moved[0].delta_copper if moved else 0
+        if not moved or purse(simulation) < cost:
+            return Acted(lines=[f"{name}'s shares cost more than you carry."], refused=True)
+        control = moved[1].controller == corporate.HERO
+        return Acted(moved, [f"{name} signs the shares over to you."
+                             + (f" You control {_s(row.get('name')) or pid}'s board." if control else "")],
+                     minutes=MINUTES)
     if kind == "back":
         title = _s(_d(_d(row.get("offices")).get(office_id)).get("title")) or office_id
         return Acted([PoliticalActDone(polity_id=pid, act="back", subject=office_id, value=npc, day=day)],

@@ -35,8 +35,9 @@ DECISIONS = "decisions"
 PETITIONS = "petitions"
 HERO = "hero"
 LAST_DAY = "last_day"
+OFFERS = "offers"  # offers between polities awaiting the receiver's sitting (section 15)
 PARTS = (POLITIES, AUTHORITY, WATCH_OVERLAY, POLICIES, ALLEGIANCE, VASSALAGES, RELATIONS, WARS, FORCES, SIEGES,
-         CAPTIVES, OBLIGATIONS, DECISIONS, PETITIONS, HERO, LAST_DAY)
+         CAPTIVES, OBLIGATIONS, DECISIONS, PETITIONS, HERO, LAST_DAY, OFFERS)
 
 
 def section(simulation: Mapping[str, Any]) -> dict[str, Any]:

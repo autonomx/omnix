@@ -293,7 +293,11 @@ def _examples(doc: dict) -> list:
                               policies={"settlement:x": {"tax": "light"}}, legitimacy=58, next_sitting=13),
               c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13),
               c.PoliticalActDone(polity_id="polity:founded:x:1", act="back", subject="office:ruler", value="npc:x",
-                                 day=6))),
+                                 day=6),
+              c.DiplomacyMoved(polity_id="polity:founded:x:1", day=6, relations={"a|b": {"state": "rival"}}))),
+        (c.BoardMoved(polity_id="polity:founded:x:1", shares={"hero": 60, "npc:x": 40}, controller="hero"),
+         reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
+             "origin": {"kind": "runtime"}, "kit": "corporate", "shares": {"npc:y": 60, "npc:x": 40}})])[0]),
         *((change, reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
             "origin": {"kind": "runtime"}, "offices": {"office:ruler": {"kind": "ruler", "holder": "npc:x"}}})])[0])
           for change in (

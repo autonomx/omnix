@@ -135,7 +135,10 @@ def decide(simulation: Mapping[str, Any], polity_id: str, matter: Mapping[str, A
             aye = _decree(simulation, polity_id, polity, name, issue, day)
             all_votes[holder or "ruler"] = "for" if aye else "against"
         else:
-            aye, votes = _council(simulation, polity, name, issue)
+            from app.apps.rpg.rules.politics import corporate
+
+            aye, votes = (corporate.board_vote(simulation, polity, polity_id, name, issue)  # weighted by shares
+                          if corporate.is_corporate(polity) else _council(simulation, polity, name, issue))
             all_votes.update(votes)
             if aye and form == K.RULER_AND_COUNCIL and _s(polity.get("vetoed")) != name:
                 holder, bloc = _ruler(polity)

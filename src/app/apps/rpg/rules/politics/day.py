@@ -12,7 +12,11 @@ For each polity, by id:
    households. A matter with nothing to answer it costs the opposite of ``answered``.
 4. **Succession** for its vacant offices (``succession.fill``).
 5. At the world week's end, **a challenge** if its legitimacy is below 25 (``challenges.weekly``), and its
-   settlements' **allegiance** and **secession** (``allegiance``).
+   settlements' **allegiance** and **secession** (``allegiance``), its vassals' **loyalty** and a corporation's
+   **dividend** (``relations``, ``corporate``).
+6. At its sitting, before its matter, **the offers made to it** are answered (``relations.answer``); a diplomatic
+   decision carries its policy, relation or offer (``relations.carried``). Each day, an accepted sale paid in full
+   moves sovereignty (``relations.sales_settled``).
 
 A world without politics does nothing here.
 """
@@ -35,9 +39,11 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.politics import allegiance as L
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import challenges as C
+from app.apps.rpg.rules.politics import corporate as O
 from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
@@ -48,7 +54,11 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "export_ban": "a ban on carrying staples out", "emergency_levy": "an emergency levy for relief",
                   "watch_up": "a larger watch", "crackdown": "a crackdown and a curfew", "ignore": "leaving it be",
                   "tax_up": "a heavier market tax", "watch_down": "a smaller watch", "customs_up": "heavier customs",
-                  "customs_down": "lighter customs"}
+                  "customs_down": "lighter customs", "embargo": "an embargo", "lift": "lifting its embargo",
+                  "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
+                  "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
+                  "revoking a vassal's ground", "appease": "appeasing a vassal"}
+ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler"}
 
@@ -102,39 +112,41 @@ def _here(simulation: Mapping[str, Any], polity_id: str) -> bool:
 
 
 def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], day: int, legitimacy: int
-         ) -> tuple[StateChange, str]:
+         ) -> tuple[list[StateChange], str]:
     kit = _kit(row)
     matter = _d(row.get("matter")) or I.matter(simulation, polity_id, day)
     next_sitting = day + max(1, _int(row.get("sits"), kit.sits.get(_s(row.get("form")), 7)))
     if not matter:
-        return PolicyDecided(polity_id=polity_id, day=day, decision={"issue": "", "outcome": "nothing pressed"},
-                             legitimacy=legitimacy, next_sitting=next_sitting), ""
+        return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": "", "outcome": "nothing pressed"},
+                              legitimacy=legitimacy, next_sitting=next_sitting)], ""
     issue = _s(matter.get("issue"))
     if not _s(matter.get("proposal")):  # no means to answer
         moved = max(0, min(100, legitimacy + G.effect(kit, "answered", 1, base=-K.CAUSES["answered"])))
-        return PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "no means"},
-                             legitimacy=moved, next_sitting=next_sitting), \
+        return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "no means"},
+                              legitimacy=moved, next_sitting=next_sitting)], \
             f"{row.get('name') or polity_id} has no means to answer {ISSUE_WORDS.get(issue, issue)}."
     outcome = V.decide(simulation, polity_id, matter, day)
     if outcome.vetoed:
-        return PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
-                            next_sitting=next_sitting), \
+        return [PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
+                             next_sitting=next_sitting)], \
             f"The ruler of {row.get('name') or polity_id} vetoes {PROPOSAL_WORDS.get(outcome.vetoed, outcome.vetoed)}."
     if not outcome.passed:
-        return PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "rejected",
-                                                                     "votes": dict(outcome.votes)},
-                             legitimacy=legitimacy, next_sitting=next_sitting), \
+        return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "rejected",
+                                                                      "votes": dict(outcome.votes)},
+                              legitimacy=legitimacy, next_sitting=next_sitting)], \
             f"{row.get('name') or polity_id} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
     proposal = I.PROPOSALS[outcome.passed]
     gained = G.effect(kit, "answered", 1) if proposal.effects.get(issue) else 0
     lost = sum(G.effect(kit, "defied", 1) for _ in outcome.defied)
     moved = max(0, min(100, legitimacy + gained + lost))
+    target = _s(matter.get("target"))
     decision = {"issue": issue, "outcome": "passed", "proposal": outcome.passed, "votes": dict(outcome.votes),
-                **({"defied": list(outcome.defied)} if outcome.defied else {})}
-    return PolicyDecided(polity_id=polity_id, day=day, decision=decision,
-                         policies=_policies(simulation, polity_id, proposal),
-                         obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
-                         legitimacy=moved, next_sitting=next_sitting), \
+                **({"defied": list(outcome.defied)} if outcome.defied else {}), **({"target": target} if target else {})}
+    policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day) if proposal.diplomatic
+                         else (_policies(simulation, polity_id, proposal), []))
+    return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
+                          obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
+                          legitimacy=moved, next_sitting=next_sitting), *carried], \
         f"{row.get('name') or polity_id} decides on {PROPOSAL_WORDS.get(outcome.passed, outcome.passed)}."
 
 
@@ -148,6 +160,7 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     changes: list[StateChange] = []
     lines: list[str] = []
     days = max(1, week(simulation))
+    changes += R.sales_settled(simulation, day)
     for polity_id, row in sorted(S.polities(simulation).items()):
         row = _d(row)
         legitimacy, causes = G.moved(simulation, polity_id, day, week_end=week_end)
@@ -167,8 +180,12 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             politics = S.section(simulation)
             seen = {**simulation, "politics": {**politics, S.POLITIES: {
                 **S.polities(simulation), polity_id: {**row, "legitimacy": legitimacy}}}}
-            change, line = _sit(seen, polity_id, {**row, "legitimacy": legitimacy}, day, legitimacy)
-            changes.append(change)
+            answered, said = R.answer(seen, polity_id, day)
+            changes += answered
+            if here and said:
+                lines.append(f"{row.get('name') or polity_id} has {', '.join(said)}.")
+            decided, line = _sit(seen, polity_id, {**row, "legitimacy": legitimacy}, day, legitimacy)
+            changes += decided
             if here and line:
                 lines.append(line)
         if week_end:
@@ -179,6 +196,8 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
                 lines.append(f"{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
             changes += L.weekly(simulation, polity_id, day, days)
             changes += L.secession(simulation, polity_id, day, days)
+            changes += R.weekly_loyalty(simulation, polity_id, day)
+            changes += O.dividend(simulation, polity_id, day)
     return changes, lines
 
 

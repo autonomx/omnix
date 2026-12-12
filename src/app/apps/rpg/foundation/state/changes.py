@@ -1319,6 +1319,32 @@ class PoliticalActDone(_Change):
     until: int = Field(default=0, ge=0)
 
 
+class DiplomacyMoved(_Change):
+    """Between polities (politics.md, section 15): relations by ``a|b``, vassalage contracts by ``liege>vassal`` and
+    offers by id, each row set or, as None, removed; and the obligations an accepted offer or a decision requests
+    (tribute, an appeasement, a sale's price). ``polity_id`` names the polity whose day it is."""
+
+    type: Literal["diplomacy_moved"] = "diplomacy_moved"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    relations: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    vassalages: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    offers: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class BoardMoved(_Change):
+    """A corporation's shares and control (politics.md, section 17): the holders' shares after a purchase with the
+    controller they make ("" for none), or the week's dividend as obligations to its holders (``shares`` None: they
+    stay). Refused for a polity that keeps no shares, or shares that don't add up to what it had."""
+
+    type: Literal["board_moved"] = "board_moved"
+    polity_id: str = Field(min_length=1)
+    shares: dict[str, int] | None = None
+    controller: str = ""
+    obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
 class DuesOpened(_Change):
     """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
     market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
@@ -2469,7 +2495,8 @@ StateChange = Annotated[
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
-    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone
+    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | DiplomacyMoved
+    | BoardMoved
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid

@@ -101,8 +101,14 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
     """Who fills the vacant office and how: (holder, how); ("", "regency") when no one may."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 
+    from app.apps.rpg.rules.politics import corporate
+
     row = S.polity(simulation, polity_id)
     office = _d(_d(row.get("offices")).get(office_id))
+    if corporate.is_corporate(row) and _s(office.get("kind")) == "ruler":  # the controller names the chief (17)
+        named = corporate.named_chief(simulation, row, polity_id)
+        if named:
+            return named, "appointed"
     backed = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate"))
     candidates = eligible(simulation, polity_id, office)
     if candidates:

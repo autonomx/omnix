@@ -99,8 +99,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
             "day, serve the rest, pick the lock or slip past the turnkey; read the wanted board, take in a wanted "
             "person who yielded, hand them over, or claim a reward", frozenset({"law"})),
     "politics": ("work on a polity's government, aimed at one of its choices listed in SCENE: petition an office "
-                 "holder on an issue, call in a holder's favour or bribe them for a vote, or back a person for a "
-                 "vacant office", frozenset({"politics"})),
+                 "holder on an issue, call in a holder's favour or bribe them for a vote, back a person for a "
+                 "vacant office, or buy a person's shares of a corporation", frozenset({"politics"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.

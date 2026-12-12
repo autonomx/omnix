@@ -6,7 +6,8 @@
 - ``crime``: 20 for each running pressure there of the economy's ``unrest`` kind (crime, bandits, raids), at most 60;
 - ``beasts``: the highest creature pressure's severity there;
 - ``treasury``: 100 × (1 − cash ÷ four weeks of its standing obligations), 0 with none;
-- ``trade``: 60 for an embargo against it;
+- ``trade``: 60 for an embargo against it (a world's law, or a neighbour's policy);
+- ``security``, ``ambition`` and ``loyalty``: between polities (``relations.signals``), each with its target;
 - ``order``: 50 for each running unrest there.
 
 An issue counts where the polity holds the policy authority of one of its proposals (section 4); only those are
@@ -14,8 +15,9 @@ eligible. **The matter** is the highest issue at 30 or more (ties by the list's 
 (Q-374): a proposal the polity can't fund for its first week is never brought; the rest rank by effect, the kit's
 preference and the legitimacy it would win back. The best is brought, the second is the alternative.
 
-The issues and proposals of later build steps (``security``, ``ambition`` and ``loyalty``; ``import``, ``bounty``,
-``pardon``, ``embargo``, ``lift``, ``levy``, ``sell``) wait for the war, diplomacy and hero's-acts steps.
+A **diplomatic** proposal names the matter's target and is brought only where its kit allows it and its own
+condition holds (``relations.bringable``). The proposals of later build steps (``import``, ``bounty``, ``pardon``,
+``levy``, ``sell``, ``war``, ``replace``) wait for the war and hero's-government steps.
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import state as S
 
 ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order")
@@ -47,6 +50,8 @@ class Proposal:
     policies: Mapping[str, Any]  # what it sets at each settlement of the ground: {policy: value}
     funds_itself: bool = False
     relief: bool = False  # a week's relief paid from the treasury to the households
+    diplomatic: bool = False  # aimed at the matter's target polity (relations.carried)
+    kits: tuple[str, ...] = ()  # the kits that may bring it; every kit when empty
 
 
 PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
@@ -61,6 +66,18 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     Proposal("watch_down", A.SOVEREIGN, {"treasury": 2}, {"guards": "down"}, funds_itself=True),
     Proposal("customs_up", A.CUSTOMS, {"treasury": 2}, {"customs": "heavy"}, funds_itself=True),
     Proposal("customs_down", A.CUSTOMS, {"trade": 2}, {"customs": "light"}),
+    Proposal("embargo", A.MARKET, {"trade": 2}, {}, diplomatic=True),
+    Proposal("lift", A.MARKET, {"trade": 3}, {}, diplomatic=True),
+    Proposal("alliance", A.SOVEREIGN, {"security": 2}, {}, diplomatic=True),
+    Proposal("tribute", A.SOVEREIGN, {"security": 2}, {}, diplomatic=True),
+    Proposal("demand_tribute", A.SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
+             kits=("warlord", "clan", "feudal", "imperial")),
+    Proposal("vassalage", A.SOVEREIGN, {"ambition": 3}, {}, diplomatic=True,
+             kits=("feudal", "imperial", "warlord", "clan")),
+    Proposal("sovereignty_sale", A.SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
+             kits=("feudal", "imperial", "republic", "corporate", "civic")),
+    Proposal("revoke", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True, kits=("feudal", "imperial")),
+    Proposal("appease", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -129,11 +146,12 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     cash = _book.cash_of(_d(_sections.world_economy_of(simulation)), A.treasury_of_polity(polity_id))
     treasury = 0 if not weekly else max(0, 100 - 100 * cash // max(1, 4 * weekly))
     laws = _l(economy_of(_world(simulation)).get("laws"))
-    trade = 60 if any(_s(_d(row).get("kind")) == "embargo" and _s(_d(row).get("faction")) == polity_id for row in laws) else 0
+    embargoed = any(_s(_d(row).get("kind")) == "embargo" and _s(_d(row).get("faction")) == polity_id for row in laws)
+    trade = 60 if embargoed or "trade" in R.signals(simulation, polity_id)[1] else 0
     unrest = G.unrest_at(simulation, day)
     order = 50 * sum(1 for row in unrest.values() if _s(row.get("place")) in set(places) | regions)
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
-             "order": order}
+             "order": order, **R.signals(simulation, polity_id)[0]}
     return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
 
 
@@ -168,7 +186,16 @@ def affordable(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal
     return cash >= 7 * sum(relief_daily(simulation, G.ground_settlements(simulation, polity_id)).values())
 
 
-def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str) -> list[str]:
+def available(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal, target: str = "") -> bool:
+    """It may be brought: its authority held, its kit allowed, and a diplomatic one's condition on its target."""
+    if proposal.kits and _s(S.polity(simulation, polity_id).get("kit")) not in proposal.kits:
+        return False
+    if not may_bring(simulation, polity_id, proposal):
+        return False
+    return not proposal.diplomatic or R.bringable(simulation, polity_id, proposal.name, target)
+
+
+def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str, target: str = "") -> list[str]:
     """The proposals the polity may bring on ``issue``, available and best first (Q-374): effect, the kit's preference,
     and the legitimacy it would win back, ties by the list's order."""
     kit = K.KITS.get(_s(S.polity(simulation, polity_id).get("kit"))) or K.kit_of({}, "")
@@ -177,7 +204,7 @@ def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str) -> list[st
     scored = []
     for index, name in enumerate(ORDER):
         proposal = PROPOSALS[name]
-        if issue not in proposal.effects or not may_bring(simulation, polity_id, proposal):
+        if issue not in proposal.effects or not available(simulation, polity_id, proposal, target):
             continue
         if not affordable(simulation, polity_id, proposal):
             continue
@@ -187,8 +214,9 @@ def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str) -> list[st
     return [name for _, _, name in sorted(scored)]
 
 
-def eligible(simulation: Mapping[str, Any], polity_id: str, issue: str) -> bool:
-    return any(issue in PROPOSALS[name].effects and may_bring(simulation, polity_id, PROPOSALS[name]) for name in ORDER)
+def eligible(simulation: Mapping[str, Any], polity_id: str, issue: str, target: str = "") -> bool:
+    return any(issue in PROPOSALS[name].effects and available(simulation, polity_id, PROPOSALS[name], target)
+               for name in ORDER)
 
 
 PETITION_PRESSURE = 20
@@ -201,16 +229,18 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
     petition = _d(S.polity(simulation, polity_id).get("petition"))  # a petition heard: +20 on its issue (section 13)
     if _s(petition.get("issue")) in ISSUES:
         pressing[_s(petition["issue"])] = min(100, pressing.get(_s(petition["issue"]), 0) + PETITION_PRESSURE)
+    targets = R.signals(simulation, polity_id)[1]
     best = max((issue for issue in ISSUES if issue in pressing and pressing[issue] >= MATTER_AT
-                and eligible(simulation, polity_id, issue)),
+                and eligible(simulation, polity_id, issue, targets.get(issue, ""))),
                key=lambda issue: (pressing[issue], -ISSUES.index(issue)), default="")
     if not best:
         return {}
-    names = ranked(simulation, polity_id, best)
+    names = ranked(simulation, polity_id, best, targets.get(best, ""))
     return {"issue": best, "pressure": pressing[best], "proposal": names[0] if names else "",
-            "alternative": names[1] if len(names) > 1 else ""}
+            "alternative": names[1] if len(names) > 1 else "",
+            **({"target": targets[best]} if targets.get(best) else {})}
 
 
 __all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PETITION_PRESSURE", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
-           "affordable", "eligible", "law_places", "matter", "may_bring", "ranked", "relief_daily", "signals",
+           "affordable", "available", "eligible", "law_places", "matter", "may_bring", "ranked", "relief_daily", "signals",
            "weekly_obligations"]

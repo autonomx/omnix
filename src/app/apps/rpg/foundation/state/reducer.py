@@ -97,6 +97,8 @@ from .changes import (
     AuthorityChanged,
     ChallengeResolved,
     PoliticalActDone,
+    DiplomacyMoved,
+    BoardMoved,
     RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
@@ -783,6 +785,55 @@ def _politics_moved(writer: _Writer,
     writer.set(_POLITICS, held)
 
 
+def _diplomacy_moved(writer: _Writer, change: DiplomacyMoved) -> None:
+    """Relations, vassalages and offers patched, a None removing a row, and the obligations requested (section 15).
+    A polity the campaign doesn't keep, or an obligation already requested, is refused."""
+    held = dict(writer.get(_POLITICS) or {})
+    if not isinstance(dict(held.get("polities") or {}).get(change.polity_id), dict):
+        raise ChangeRejected(f"{change.polity_id} is no polity")
+    for part, patch in (("relations", change.relations), ("vassalages", change.vassalages), ("offers", change.offers)):
+        if not patch:
+            continue
+        table = dict(held.get(part) or {})
+        for key, row in sorted(patch.items()):
+            if row is None:
+                table.pop(key, None)
+            else:
+                table[key] = copy_state(row)
+        held[part] = dict(sorted(table.items()))
+    if change.obligations:
+        obligations = dict(held.get("obligations") or {})
+        if set(obligations) & set(change.obligations):
+            raise ChangeRejected("an obligation is requested once")
+        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+    writer.set(_POLITICS, held)
+
+
+def _board_moved(writer: _Writer, change: BoardMoved) -> None:
+    held = dict(writer.get(_POLITICS) or {})
+    polities = dict(held.get("polities") or {})
+    row = polities.get(change.polity_id)
+    if not isinstance(row, dict) or not isinstance(row.get("shares"), dict):
+        raise ChangeRejected(f"{change.polity_id} keeps no shares")
+    if change.shares is not None:
+        if any(value < 0 for value in change.shares.values()) or sum(change.shares.values()) != sum(
+                int(value) for value in row["shares"].values()):
+            raise ChangeRejected("a corporation's shares are moved, never made")
+        row = {**copy_state(row), "shares": {key: value for key, value in sorted(change.shares.items()) if value}}
+        if change.controller:
+            row["controller"] = change.controller
+        else:
+            row.pop("controller", None)
+        polities[change.polity_id] = dict(sorted(row.items()))
+        held["polities"] = polities
+    if change.obligations:
+        obligations = dict(held.get("obligations") or {})
+        if set(obligations) & set(change.obligations):
+            raise ChangeRejected("an obligation is requested once")
+        held["obligations"] = dict(sorted({**obligations, **copy_state(change.obligations)}.items()))
+    writer.set(_POLITICS, held)
+
+
 def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
     row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
     if not isinstance(row, dict) or row.get("state") not in {"travelling", "waiting", "returning"}:
@@ -1150,6 +1201,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _polity(writer, change)
     elif isinstance(change, (OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone)):
         _politics_moved(writer, change)
+    elif isinstance(change, DiplomacyMoved):
+        _diplomacy_moved(writer, change)
+    elif isinstance(change, BoardMoved):
+        _board_moved(writer, change)
     elif isinstance(change, TreasuryRequested):
         _book_moved(writer, lambda book: _treasury_requested(book, change))
     elif isinstance(change, DuesOpened):
