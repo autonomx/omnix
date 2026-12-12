@@ -1,7 +1,7 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 10 built on branch `rpg-politics` (2026-12-12); the agent code review is next.** Step 5 carries the issues and proposals
+to 10 built on branch `rpg-politics` (2026-12-12); in agent code review.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
 rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
@@ -38,7 +38,12 @@ runtime polities named by the world's `naming` templates; the polity, court and 
 Politics tab; the map's sovereign colours, occupations, sieges and known forces; the editor's Polities page; and
 proclamations and battle tellings as checked proposals (`rules/politics/tellings.py`). Two simplifications for review:
 the map draws a ring per place rather than filled region borders, and the Polities page edits offices and blocs as
-JSON. The three bundles' polities (step 4) are
+JSON. Review round 1 fixed: the close reads its sittings' and its week's changes before the war's day (a peace
+accepted at a sitting held), sieges lifted when their force or war ends, one levy a war, a new sovereign taking the
+law and watch its kit `takes`, a petition kept until the next announcement, the hero's fief (`politics:grant`), board
+votes by the hero's will and a controlling hero as chief executive, one office a person a day, and the court card's
+week of payments. An open owner question: the hero's backing (`BACKING` × 100) outweighs any other candidate's support,
+so a candidate the hero backs always wins. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

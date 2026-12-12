@@ -33,7 +33,13 @@ function PolityCard({ card }: { card: RpgPolityCardPreview }) {
           {card.sitting.proposals.length ? ` (${card.sitting.proposals.join(' or ')})` : ''}.
         </p>
       ) : null}
+      {card.policies.length ? (
+        <ul aria-label="Policies here">
+          {card.policies.map((row) => <li key={row.policy}>{row.policy.replace(/_/g, ' ')}: {row.value.replace(/_/g, ' ')}</li>)}
+        </ul>
+      ) : null}
       {card.relations.length ? <p>{card.relations.map((row) => `${row.state} with ${row.with}`).join('; ')}.</p> : null}
+      {card.vassalages.length ? <p>{card.vassalages.map((row) => `${row.vassal}, vassal of ${row.liege}`).join('; ')}.</p> : null}
       {card.wars.length ? <p>At war with {card.wars.join(', ')}.</p> : null}
     </section>
   );

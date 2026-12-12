@@ -39,11 +39,14 @@ function PolityForm({ block, name, onSave, saving }: { block: Block | null; name
       return;
     }
     setError('');
-    onSave({
+    const saved: Block = {
       ...(block ?? {}), ...parsed, kit, form,
       ground: ground.split(',').map((item) => item.trim()).filter(Boolean),
-      ...(seat ? { seat } : {}), ...(liege ? { liege } : {}),
-    });
+      ...(seat.trim() ? { seat: seat.trim() } : {}), ...(liege.trim() ? { liege: liege.trim() } : {}),
+    };
+    if (!seat.trim()) delete saved.seat; // an emptied field clears what was there
+    if (!liege.trim()) delete saved.liege;
+    onSave(saved);
   };
 
   return (

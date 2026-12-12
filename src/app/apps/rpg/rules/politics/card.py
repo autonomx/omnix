@@ -50,8 +50,9 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
     if not row:
         return card
     kit = K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")
+    known = {**met, "hero": "you"}  # the hero's own office is theirs
     holders = [{"office": _s(_d(office).get("title")),
-                **({"name": met[_s(_d(office).get("holder"))]} if _s(_d(office).get("holder")) in met else {}),
+                **({"name": known[_s(_d(office).get("holder"))]} if _s(_d(office).get("holder")) in known else {}),
                 **({"vacant": True} if not _s(_d(office).get("holder")) else {})}
                for _, office in sorted(_d(row.get("offices")).items())]
     words = _d(row.get("words"))
@@ -105,6 +106,17 @@ def _public(value: int) -> str:
     return {-2: "firmly against", -1: "against", 0: "undecided", 1: "for", 2: "firmly for"}[max(-2, min(2, value))]
 
 
+def _payments(obligation: Mapping[str, Any], day: int) -> int:
+    """How many times an obligation falls due in the week from ``day``: on its first day, and a standing one every
+    ``every`` days after, through ``until`` (as the economy executes them)."""
+    start = int(obligation.get("day") or 0)
+    until = obligation.get("until")
+    every = max(1, int(obligation.get("every") or 1))
+    return sum(1 for when in range(day, day + 7)
+               if when >= start and (until is None or when <= int(until))
+               and (when == start or (obligation.get("standing") and (when - start) % every == 0)))
+
+
 def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, Any]]:
     """The court card of each polity the hero rules."""
     from app.apps.rpg.rules.politics import government, war
@@ -123,15 +135,16 @@ def court_cards(simulation: Mapping[str, Any], *, day: int) -> list[dict[str, An
         blocs = [{"name": _s(_d(bloc).get("name")) or bid,
                   "stance": _public(int(_d(_d(bloc).get("public")).get(issue) or 0))}
                  for bid, bloc in sorted(_d(row.get("blocs")).items())] if issue else []
-        due = [ob for ob in S.part(simulation, S.OBLIGATIONS).values()
-               if _s(_d(ob).get("payer")) == A.treasury_of_polity(pid) and int(_d(ob).get("day") or 0) <= day + 7]
+        due = [(_d(ob), _payments(_d(ob), day)) for ob in S.part(simulation, S.OBLIGATIONS).values()
+               if _s(_d(ob).get("payer")) == A.treasury_of_polity(pid)]
+        due = [(ob, times) for ob, times in due if times]
         forces = [{"strength": int(force.get("strength") or 0), "at": places.get(_s(force.get("at")), _s(force.get("at"))),
                    "orders": _s(_d(force.get("orders")).get("kind")),
                    **({"commanded": True} if _s(force.get("commander")) == government.HERO else {})}
                   for _, force in sorted(war.forces(simulation).items()) if _s(force.get("polity")) == pid]
         card = {"polity": _s(row.get("name")) or pid, "office": _s(_d(_d(row.get("offices")).get(office)).get("title")),
                 "treasury": _treasury(book, pid), "due": len(due),
-                "due_total": sum(int(_d(ob).get("amount") or 0) for ob in due), "forces": forces,
+                "due_total": sum(int(ob.get("amount") or 0) * times for ob, times in due), "forces": forces,
                 "orders": {ISSUE_WORDS.get(_s(key), _s(key)): PROPOSAL_WORDS.get(_s(value), _s(value))
                            for key, value in sorted(_d(row.get("orders")).items())}}
         if matter:

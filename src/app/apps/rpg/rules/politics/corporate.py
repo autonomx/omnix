@@ -4,9 +4,11 @@
   under its own id, which neither vote nor take dividends).
 - **The board** (``board``: 5, 7 or 9 seats, 7 by default) is apportioned among the voting holders by largest
   remainder (ties by id). **Every board vote is weighted** by the holder's voting shares: a person votes their own
-  leaning, a bloc its own, a polity its ruler's; the hero's shares abstain until the hero's government (step 9).
+  leaning, a bloc its own, a polity its ruler's; the hero's by their will (``sitting.hero_will``: their decision at
+  court, else their standing order on the issue), abstaining where they left none.
 - **Control:** a holder of more than half the voting shares controls the board (``controller``); a controlling person
-  names the chief executive when the office falls vacant, a controlling polity one of its people.
+  names the chief executive when the office falls vacant, a controlling polity one of its people, and a controlling
+  hero takes the office themselves.
 - **A share's price** is the treasury's cash ÷ 100 × legitimacy (its *confidence*) ÷ 60 (the corporation's property
   joins it with the hero's government). A holder sells for the price × (10 + greed) ÷ 10.
 - **Dividends,** at the world week's end: half the week's net income above four weeks of obligations, paid per voting
@@ -68,7 +70,7 @@ def controller_of(shares: Mapping[str, int], polity_id: str) -> str:
 def board_vote(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id: str, proposal: str, issue: str
                ) -> tuple[bool, dict[str, str]]:
     """The board's weighted vote on a proposal: (passed, each seated holder's vote)."""
-    from app.apps.rpg.rules.politics.sitting import _ruler, member_sum
+    from app.apps.rpg.rules.politics.sitting import _ruler, hero_will, member_sum
 
     held = voting(row, polity_id)
     blocs = _d(row.get("blocs"))
@@ -76,9 +78,12 @@ def board_vote(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id:
     weight = {"for": 0, "against": 0}
     for holder in seats(row, polity_id):
         if holder == HERO:
-            votes[holder] = "abstains"
-            continue
-        if holder in blocs:
+            will = hero_will(row, issue)
+            if will is None:
+                votes[holder] = "abstains"
+                continue
+            total = 1 if will == proposal else -1
+        elif holder in blocs:
             total = member_sum(simulation, row, person="", bloc=holder, proposal=proposal, issue=issue)
         elif holder in S.polities(simulation):
             ruler, bloc = _ruler(S.polity(simulation, holder))
@@ -93,12 +98,12 @@ def board_vote(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id:
 
 def named_chief(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id: str) -> str:
     """Who a controller names to the vacant chief executive's office: a person themselves, a polity its first
-    person; "" when no one controls it or the hero does."""
+    person, the hero themselves; "" when no one controls it."""
     from app.apps.rpg.rules.politics.succession import alive, members
 
     controller = controller_of(_d(row.get("shares")), polity_id)
     if not controller or controller == HERO:
-        return ""
+        return controller
     if controller in S.polities(simulation):
         return next(iter(members(simulation, controller)), "")
     return controller if alive(simulation, controller) else ""

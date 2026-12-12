@@ -646,6 +646,7 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
         row.update(legitimacy=change.legitimacy, causes=copy_state(change.causes))
     elif isinstance(change, SittingAnnounced):
         row["matter"] = copy_state(change.matter)
+        row.pop("petition", None)  # read into the matter; one made after it waits for the next announcement
     else:
         decisions = {key: value for key, value in dict(held.get("decisions") or {}).items()
                      if isinstance(value, dict) and change.day - int(value.get("day") or 0) < DECISIONS_KEPT_DAYS}
@@ -654,8 +655,7 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                   {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
         held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
         row["next_sitting"] = change.next_sitting
-        row.pop("petition", None)  # the hero's petition, swayed votes and court decision last one sitting
-        row.pop("swayed", None)
+        row.pop("swayed", None)  # the hero's swayed votes and court decision last one sitting
         row.pop("court", None)
         if isinstance(change, PolicyVetoed):
             row["vetoed"] = change.proposal

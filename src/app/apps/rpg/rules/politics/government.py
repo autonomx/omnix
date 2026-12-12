@@ -17,6 +17,10 @@ what is open where the hero stands, ``act`` resolves one; ``acts`` carries both 
 
 - **Serve** ``politics:serve:<polity>:<office>``: a vacant officer's or seat's office, offered by a ruler present who
   trusts the hero 50 or more.
+- **A fief** ``politics:grant:<polity>:<settlement>``: holding an office in a polity whose kit may ``grant``, the hero
+  asks its ruler, present and trusting them 50 or more, for a settlement of its ground other than its seat; the ruler
+  grants it (``relations.granted``) and the hero rules it as a vassal polity, under a vassalage owing dues. One fief:
+  a hero who rules a polity already isn't offered it.
 - **Stand** ``politics:stand:<polity>:<office>``: for a vacant chosen or elected office in the ground the hero is in,
   where a bloc of 15 or more backs them (a person of it trusts the hero 25 or more): the hero is a candidate, their
   support the backing blocs' influence and their own backing.
@@ -39,7 +43,6 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
-    AuthorityChanged,
     HeroPoliticsMoved,
     OfficeFilled,
     PolityFounded,
@@ -51,6 +54,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
 
@@ -124,6 +128,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
     held = {pid for pid, row in S.polities(simulation).items()
             if any(_s(_d(office).get("holder")) == HERO for office in _d(_d(row).get("offices")).values())}
+    ruling = bool(rules(simulation))
     for pid, row in sorted(S.polities(simulation).items()):
         row = _d(row)
         ruler = next((_s(_d(item).get("holder")) for _, item in sorted(_d(row.get("offices")).items())
@@ -141,21 +146,32 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                     and backing_blocs(simulation, pid):
                 out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
                             {"kind": "stand", "polity": pid, "office": office_id}))
-    for pid, _ in rules(simulation):
+        fief = _fief(simulation, pid) if pid in held and ruler in present and not ruling else ""
+        if fief and _trust(simulation, ruler) >= SERVE_TRUST:
+            place = _s(_d(_d(_world(simulation).get("locations")).get(fief)).get("name")) or fief
+            who = _s(_d(_d(_world(simulation).get("npcs")).get(ruler)).get("name")) or "the ruler"
+            out.append((f"politics:grant:{pid}:{fief}", f"Ask {who} for {place} as a fief",
+                        {"kind": "grant", "polity": pid, "place": fief, "ruler": ruler}))
+    from app.apps.rpg.rules.politics import corporate
+
+    ruled = [pid for pid, _ in rules(simulation)]
+    boards = [pid for pid, row in sorted(S.polities(simulation).items()) if pid not in ruled
+              and corporate.is_corporate(_d(row)) and HERO in corporate.seats(_d(row), pid)]
+    for pid in [*ruled, *boards]:  # the hero's court, and their board seats' votes (section 17)
         row = S.polity(simulation, pid)
         matter = _d(row.get("matter"))
         if not matter or A.sovereign_of(simulation, here) != pid:
             continue
         issue = _s(matter.get("issue"))
-        for proposal in (_s(matter.get("proposal")), _s(matter.get("alternative")), ""):
-            if proposal or matter.get("proposal"):
-                words = PROPOSAL_WORDS.get(proposal, proposal) if proposal else "none of it"
-                out.append((f"politics:decide:{pid}:{proposal or 'none'}", f"Decide on {words} at court",
-                            {"kind": "decide", "polity": pid, "issue": issue, "proposal": proposal}))
-                if proposal:
-                    out.append((f"politics:order:{pid}:{issue}:{proposal}",
-                                f"Order your steward to choose {words} whenever this comes up",
-                                {"kind": "order", "polity": pid, "issue": issue, "proposal": proposal}))
+        brought = [name for name in dict.fromkeys((_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
+        for proposal in [*brought, ""] if brought else []:  # a matter with no means to answer has nothing to decide
+            words = PROPOSAL_WORDS.get(proposal, proposal) if proposal else "none of it"
+            out.append((f"politics:decide:{pid}:{proposal or 'none'}", f"Decide on {words} at court",
+                        {"kind": "decide", "polity": pid, "issue": issue, "proposal": proposal}))
+            if proposal:
+                out.append((f"politics:order:{pid}:{issue}:{proposal}",
+                            f"Order your steward to choose {words} whenever this comes up",
+                            {"kind": "order", "polity": pid, "issue": issue, "proposal": proposal}))
     at_war = {}
     for fid, force in sorted(war.forces(simulation).items()):
         if _s(force.get("at")) == here:
@@ -184,6 +200,19 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
             out.append((f"politics:found:{here}:{kit}", f"Found your own {kit} rule here",
                         {"kind": "found", "place": here, "kit": kit}))
     return out
+
+
+def _fief(simulation: Mapping[str, Any], polity_id: str) -> str:
+    """The settlement a polity's ruler may grant as a fief: the first of its ground, by id, other than its seat; ""
+    where its kit may not grant or the world keeps as many new polities as it may."""
+    from app.apps.rpg.rules.politics import polities as P
+    from app.apps.rpg.rules.politics import war
+
+    row = S.polity(simulation, polity_id)
+    if "grant" not in (K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")).moves or not P.may_make(simulation):
+        return ""
+    seat = war.seat_of(simulation, polity_id)
+    return next((sid for sid in sorted(G.ground_settlements(simulation, polity_id)) if sid != seat), "")
 
 
 def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -271,6 +300,14 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
         office = _d(_d(row.get("offices")).get(need["office"]))
         return [OfficeFilled(polity_id=pid, office_id=need["office"], holder=HERO, how="appointed", day=day)], \
             [f"You take the office of {_s(office.get('title')) or need['office']}."], (), False
+    if kind == "grant":
+        from app.apps.rpg.rules.politics.relations import granted
+
+        changes = granted(simulation, pid, HERO, need["place"], day)
+        if not changes:
+            return [], ["Not now: that ground is not the ruler's to give."], (), True
+        place = _s(_d(_d(_world(simulation).get("locations")).get(need["place"])).get("name")) or need["place"]
+        return changes, [f"You kneel and rise lord of {place}: yours to rule, as a vassal owing dues."], (), False
     if kind == "stand":
         return [PoliticalActDone(polity_id=pid, act="back", subject=need["office"], value=HERO, day=day)], \
             ["You stand for the office, and your backers spread the word."], (), False
@@ -358,7 +395,7 @@ def _found(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: 
               "next_sitting": day + _int(record.get("sits"), 7)}
     cost = capital(simulation)
     return [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
-            AuthorityChanged(scope=place, authority={A.SOVEREIGN: new_id}),
+            *A.won(simulation, place, new_id, kit.takes, day),
             PurseChanged(delta_copper=-cost, reason="founding", counterparty=A.treasury_of_polity(new_id))], \
         [f"You found {record['name']}, and rule it."], (), False
 

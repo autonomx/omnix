@@ -195,28 +195,42 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             changes += decided
             if here and line:
                 lines.append(line)
-        if week_end:
-            challenge, kind = C.weekly(simulation, polity_id, day, days, legitimacy, _kit(row).challenges)
-            changes += challenge
+    from app.apps.rpg.rules.crime.record import applied
+
+    state = applied(simulation, changes)  # the week and the war read what the sittings decided (one close, in order)
+    if week_end:
+        weekly: list[StateChange] = []
+        for polity_id, row in sorted(S.polities(state).items()):
+            row = _d(row)
+            here = _here(state, polity_id)
+            messenger = "" if here else MESSENGER
+            challenge, kind = C.weekly(state, polity_id, day, days, _int(row.get("legitimacy"), 50),
+                                       _kit(row).challenges)
+            weekly += challenge
             if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
                 outcome = "" if challenge[0].success else ", and fails"
                 lines.append(f"{messenger}{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
-            changes += L.weekly(simulation, polity_id, day, days)
-            changes += L.secession(simulation, polity_id, day, days)
-            changes += R.weekly_loyalty(simulation, polity_id, day)
-            changes += O.dividend(simulation, polity_id, day)
+            weekly += L.weekly(state, polity_id, day, days)
+            weekly += R.weekly_loyalty(state, polity_id, day)
+            weekly += O.dividend(state, polity_id, day)
+        state = applied(state, weekly)
+        changes += weekly
+        for polity_id in sorted(S.polities(state)):  # each break-away is seen by the next (the cap on new polities)
+            seceded = L.secession(state, polity_id, day, days)
+            if seceded:
+                state, changes = applied(state, seceded), changes + seceded
     from app.apps.rpg.rules.politics import war
 
-    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
+    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(state).items()}
     for change in changes:  # a war declared on a polity the hero rules
         if isinstance(change, WarMoved):
             for row in change.wars.values():
                 if row and _int(_d(row).get("since"), -1) == day and _s(_d(row).get("b")) in ruled:
                     lines.append(f"{MESSENGER}{names.get(_s(row['a']), _s(row['a']))} declares war on "
                                  f"{names.get(_s(row['b']), _s(row['b']))}.")
-    fought, said = war.day(simulation, day=day, week=days, week_end=week_end)
+    fought, said = war.day(state, day=day, week=days, week_end=week_end)
     changes += fought
-    lines += _war_words(simulation, said, ruled)
+    lines += _war_words(state, said, ruled)
     return changes, lines
 
 

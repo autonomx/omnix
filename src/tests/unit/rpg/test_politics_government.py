@@ -8,6 +8,7 @@ import copy
 from unittest.mock import patch
 
 from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.politics import acts as H
 from app.apps.rpg.rules.politics import authority as A
@@ -17,7 +18,7 @@ from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import war as W
 from app.apps.rpg.rules.politics.day import MESSENGER, close
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _polity, _town
-from tests.unit.rpg.test_politics_diplomacy import HAVEN
+from tests.unit.rpg.test_politics_diplomacy import HAVEN, HAVEN_TOWN
 from tests.unit.rpg.test_politics_war import WEEK, _at_war, _of
 
 MATTER = {"issue": "crime", "proposal": "watch_up", "alternative": "crackdown"}
@@ -216,9 +217,10 @@ def test_founding_needs_the_hold_the_sworn_the_support_and_the_capital() -> None
     with patch("app.apps.rpg.rules.economy.trade.purse", return_value=10**9):
         acted = H.act(simulation, found, turn_key="5", day=day + P.HOLD_DAYS)
     assert not acted.refused, acted.lines
-    founded, treasury, authority, paid = acted.changes
+    founded, treasury, authority, *watch, paid = acted.changes
     assert isinstance(founded, c.PolityFounded) and isinstance(treasury, c.TreasuryRequested)
-    assert authority.authority == {A.SOVEREIGN: founded.polity_id}
+    assert authority.authority[A.SOVEREIGN] == founded.polity_id  # and the law and market its kit takes (section 4)
+    assert all(isinstance(change, c.WarMoved) and change.watch_overlay for change in watch)
     assert paid.delta_copper == -P.capital(simulation)
     ruler = next(row for row in founded.polity["offices"].values() if row["kind"] == "ruler")
     assert ruler["holder"] == "hero"
@@ -231,3 +233,36 @@ def test_a_ruler_away_hears_by_messenger() -> None:
     with patch("app.apps.rpg.rules.politics.issues.matter", return_value={**MATTER}):
         _, lines = close(_sim(document), day=sitting - 3)
     assert any(line.startswith(MESSENGER) and "steward" in line for line in lines)
+
+
+def test_a_matter_without_an_alternative_offers_each_choice_once() -> None:
+    document = _ruled()
+    _polity(document)["matter"] = {**MATTER, "alternative": "", "sitting": _polity(document)["next_sitting"]}
+    ids = [offer_id for offer_id, _ in H.choices(_sim(document))]
+    assert len(ids) == len(set(ids)) and f"politics:decide:{COUNCIL}:none" in ids
+
+
+def test_a_ruler_present_grants_an_office_holder_a_fief() -> None:
+    document = copy.deepcopy(_governed())
+    row = _polity(document)
+    row["kit"], row["form"], row["seat"] = "feudal", "ruler", _town(document)
+    row["offices"]["office:ruler"] = {"title": "lord", "kind": "ruler", "holder": "npc:bran", "bloc": "bloc:traders"}
+    row["offices"]["office:clerk"] = {"title": "steward", "kind": "officer", "holder": "hero"}
+    _sim(document)["relationship_state"] = {"npc:bran": {"trust": 60}}
+    assert not [offer_id for offer_id, _ in H.choices(_sim(document)) if offer_id.startswith("politics:grant:")]
+    settlements = _sim(document)["world_model"]["economy"]["settlements"]  # a second market in the council's ground
+    settlements[HAVEN_TOWN] = {**settlements[_town(document)], "anchor": HAVEN_TOWN}
+    book = _sim(document)["world_economy"]
+    for account, part in ((coin_book.treasury_of(HAVEN_TOWN), coin_book.TREASURIES),
+                          (coin_book.households_of(HAVEN_TOWN), coin_book.HOUSEHOLDS)):
+        book = coin_book.opened(book, part, account)  # as the economy opens a market's accounts
+    _sim(document)["world_economy"] = book
+    [grant] = [offer_id for offer_id, _ in H.choices(_sim(document)) if offer_id.startswith("politics:grant:")]
+    assert grant == f"politics:grant:{COUNCIL}:{HAVEN_TOWN}"
+    acted = H.act(_sim(document), grant, turn_key="5", day=_day(document))
+    after = reduce(document, acted.changes)[0]
+    [(fief, _)] = P.rules(_sim(after))
+    place = grant.removeprefix(f"politics:grant:{COUNCIL}:")
+    assert fief != COUNCIL and A.sovereign_of(_sim(after), place) == fief
+    assert _sim(after)["politics"]["vassalages"][f"{COUNCIL}>{fief}"]["state"] == "active"
+    assert not [offer_id for offer_id, _ in H.choices(_sim(after)) if offer_id.startswith("politics:grant:")]

@@ -175,7 +175,7 @@ def levy_bands(simulation: Mapping[str, Any], polity_id: str) -> int:
     return max(1, households // BAND)
 
 
-def _seat(simulation: Mapping[str, Any], polity_id: str) -> str:
+def seat_of(simulation: Mapping[str, Any], polity_id: str) -> str:
     row = S.polity(simulation, polity_id)
     ground = G.ground_settlements(simulation, polity_id)
     seat = A.settlement_of(_world(simulation), _s(row.get("seat"))) or _s(row.get("seat"))
@@ -195,12 +195,12 @@ def raised(simulation: Mapping[str, Any], polity_id: str, day: int, war_id: str 
     """A levy at the polity's seat, ready after ``RAISE_DAYS``, with its upkeep; None at the caps or with no seat."""
     from app.apps.rpg.rules.economy.pricing import median_meal
 
-    seat = _seat(simulation, polity_id)
+    seat = seat_of(simulation, polity_id)
     mine = [row for row in forces(simulation).values() if _s(row.get("polity")) == polity_id]
     if not seat or len(mine) >= FORCES_A_POLITY or len(forces(simulation)) >= FORCES_A_WORLD:
         return None
     bands = levy_bands(simulation, polity_id)
-    force_id = f"force:{polity_id}:{day}"
+    force_id = f"force:{polity_id}:{day}" + (f":{war_id}" if war_id else "")  # one a day, and one for each war
     kit = _kit(simulation, polity_id)
     upkeep = bands * BAND * max(1, median_meal(_world(simulation)))
     return WarMoved(polity_id=polity_id, day=day, forces={force_id: {
@@ -339,7 +339,10 @@ def _sustain(run: _Day) -> None:
         if morale < 20:
             strength -= max(1, strength // 5)
         force.update(morale=max(0, min(100, morale)), supply=supply, strength=max(0, strength))
-        run.set("forces", fid, force if strength > 0 else None)
+        if strength <= 0:
+            run.set("forces", fid, None)
+        elif force != run.forces[fid]:
+            run.set("forces", fid, force)
 
 
 def _orders(run: _Day) -> None:
@@ -478,13 +481,25 @@ def _watch_bands(simulation: Mapping[str, Any], place: str) -> int:
     return guards // BAND + 1
 
 
+def _lifted(run: _Day) -> None:
+    """A siege ends when its force is gone or has left the place, or its polity is no longer at war with the place's
+    sovereign."""
+    for siege_id, siege in sorted(run.sieges.items()):
+        place, force = _s(siege.get("place")), run.forces.get(_s(siege.get("by"))) or {}
+        polity, sovereign = _s(force.get("polity")), A.sovereign_of(run.simulation, place)
+        if not force or _s(force.get("at")) != place or polity == sovereign or not run.at_war(polity, sovereign):
+            run.set("sieges", siege_id, None)
+
+
 def _sieges(run: _Day) -> None:
+    _lifted(run)
     for fid, force in sorted(run.forces.items()):
         orders = _d(force.get("orders"))
         place, polity = _s(orders.get("target")), _s(force.get("polity"))
         if _s(force.get("at")) != place or _s(orders.get("objective")) != "capture" or not place:
             continue
-        if A.occupier_of(run.simulation, place) == polity:
+        sovereign = A.sovereign_of(run.simulation, place)
+        if A.occupier_of(run.simulation, place) == polity or sovereign == polity or not run.at_war(polity, sovereign):
             continue
         defenders = [other for other, row in run.forces.items() if _s(row.get("at")) == place
                      and run.at_war(polity, _s(row.get("polity")))]
@@ -593,8 +608,16 @@ def ended(simulation: Mapping[str, Any], war_id: str, day: int, *, ceded: str = 
     for place in sorted(_d(war.get("occupied"))):
         _liberated(run, war_id, place)
     if ceded:
-        run.authority.append(AuthorityChanged(scope=ceded, authority={A.SOVEREIGN: to, A.OCCUPIER: None, A.LAW: None,
-                                                                       A.RESISTANCE: None}))
+        takes = _kit(simulation, to).takes
+        run.authority.append(AuthorityChanged(scope=ceded, authority={
+            A.LAW: None, **A.taken(takes, to), A.OCCUPIER: None, A.RESISTANCE: None}))
+        for location, row in sorted((A.watch_taken(simulation, ceded, to) if A.LAW in takes else {}).items()):
+            run.set("watch_overlay", location, row)
+    for siege_id, siege in sorted(run.sieges.items()):  # its sieges lifted
+        force = run.forces.get(_s(siege.get("by"))) or {}
+        sides = {_s(force.get("polity")), A.sovereign_of(run.simulation, _s(siege.get("place")))}
+        if not force or _s(force.get("war")) == war_id or sides == {a, b}:
+            run.set("sieges", siege_id, None)
     for fid, force in sorted(run.forces.items()):
         if _s(force.get("war")) == war_id:
             run.set("forces", fid, None)
@@ -629,6 +652,7 @@ def day(simulation: Mapping[str, Any], *, day: int, week: int, week_end: bool
         return [], []
     run = _Day(simulation, day)
     _sustain(run)
+    _lifted(run)  # before the defenders' orders, which march to relieve a siege
     _orders(run)
     _march(run)
     _battles(run)
@@ -644,4 +668,4 @@ def day(simulation: Mapping[str, Any], *, day: int, week: int, week_end: bool
 
 
 __all__ = ["BAND", "RAISE_DAYS", "blockaded", "captive_vacant", "day", "declared", "ended", "enemies", "forces",
-           "levy_bands", "raised", "score", "wars"]
+           "levy_bands", "raised", "score", "seat_of", "wars"]

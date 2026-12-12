@@ -71,3 +71,20 @@ def test_the_map_colours_each_place_by_its_sovereign_and_marks_a_siege_and_known
     assert {"place": town, "side": _sim(document)["politics"]["polities"][HAVEN]["name"], "strength": attacker["strength"]} \
         .items() <= next(row for row in drawn["forces"] if row["strength"] == attacker["strength"]).items()
     assert _map_politics(copy.deepcopy({"simulation_state": {}})) == {}
+
+
+def test_the_court_counts_this_weeks_payments_and_the_heros_office_is_theirs() -> None:
+    from app.apps.rpg.rules.politics import authority as A
+
+    document = _ruled()
+    day = document["runtime_state"]["day_turned"]
+    treasury = A.treasury_of_polity(COUNCIL)
+    _sim(document)["politics"].setdefault("obligations", {}).update({
+        "old": {"payer": treasury, "day": max(0, day - 20), "amount": 500},
+        "daily": {"payer": treasury, "day": day, "standing": True, "every": 1, "amount": 10},
+        "over": {"payer": treasury, "day": max(0, day - 9), "standing": True, "every": 1, "until": max(0, day - 2),
+                 "amount": 7}})
+    view = player_session_view(document)["politics"]
+    [court] = view["courts"]
+    assert (court["due"], court["due_total"]) == (1, 70)
+    assert {"office": "reeve", "name": "you"} in view["here"]["holders"]

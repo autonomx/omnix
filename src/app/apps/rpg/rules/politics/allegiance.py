@@ -21,7 +21,6 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
     AllegianceMoved,
-    AuthorityChanged,
     PolityFounded,
     StateChange,
     TreasuryRequested,
@@ -96,7 +95,7 @@ def _local_leader(simulation: Mapping[str, Any], polity_id: str, settlement: str
 
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     world = _d(_sections.world_model_of(simulation))
-    for bloc in _d(S.polity(simulation, polity_id).get("blocs")).values():
+    for _, bloc in sorted(_d(S.polity(simulation, polity_id).get("blocs")).items()):  # by id, as stored or not
         if _int(_d(bloc).get("influence")) <= 30:
             continue
         for person in sorted(_s(npc) for npc in _l(_d(bloc).get("members"))):
@@ -142,7 +141,7 @@ def secession(simulation: Mapping[str, Any], polity_id: str, day: int, week: int
         record = {**record, "origin": {"kind": "runtime", "cause": "secession", "founder": leader, "day": day},
                   "next_sitting": day + _int(record.get("sits"), 7)}
         out += [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
-                AuthorityChanged(scope=settlement, authority={A.SOVEREIGN: new_id}),
+                *A.won(simulation, settlement, new_id, kit.takes, day),
                 AllegianceMoved(settlement_id=settlement, value=START, low_since=None)]
     return out
 

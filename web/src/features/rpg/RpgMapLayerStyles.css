@@ -129,6 +129,16 @@
     text-anchor: middle;
   }
 
+  .rpg-map-embargo {
+    fill: var(--c-yellow-270);
+    font-size: 80px;
+    font-weight: 700;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--c-slate-630);
+    stroke-width: 8;
+  }
+
   .rpg-map-label {
     fill: var(--c-yellow-270);
     font-family: Georgia, 'Times New Roman', serif;

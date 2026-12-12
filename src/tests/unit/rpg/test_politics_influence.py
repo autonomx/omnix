@@ -149,12 +149,13 @@ def test_a_settlement_long_below_minus_fifty_with_a_local_leader_may_secede() ->
     _sim(document)["world_model"]["npcs"]["npc:mira"]["home_location_id"] = town
     document = reduce(document, [c.AllegianceMoved(settlement_id=town, value=-80, low_since=_day(document))])[0]
     with patch("app.apps.rpg.foundation.core.determinism.rng_for", return_value=_Fires()):
-        founded, treasury, authority, reset = L.secession(_sim(document), COUNCIL, day, WEEK)
+        founded, treasury, authority, *watch, reset = L.secession(_sim(document), COUNCIL, day, WEEK)
     assert isinstance(founded, c.PolityFounded) and founded.polity["origin"]["cause"] == "secession"
     assert founded.polity["offices"]["office:ruler"]["holder"] == "npc:mira"
     assert isinstance(treasury, c.TreasuryRequested) and treasury.polity_id == founded.polity_id
-    after = reduce(document, [founded, treasury, authority, reset])[0]
+    after = reduce(document, [founded, treasury, authority, *watch, reset])[0]
     assert A.sovereign_of(_sim(after), town) == founded.polity_id
+    assert A.law_authority_of(_sim(after), town) == founded.polity_id  # the frontier's kit takes the law
     assert A.treasury_of_polity(founded.polity_id) in _sim(after)["world_economy"]["treasuries"]
     assert L.of(_sim(after), town) == {"value": L.START, "low_since": None}
     calm = copy.deepcopy(document)
@@ -218,3 +219,26 @@ def test_a_petition_heard_adds_pressure_at_the_next_sitting() -> None:
     assert I.signals(simulation, COUNCIL, day)["scarcity"] == 20 and I.matter(simulation, COUNCIL, day) == {}
     heard = reduce(document, [c.PoliticalActDone(polity_id=COUNCIL, act="petition", subject="scarcity", day=day)])[0]
     assert I.matter(_sim(heard), COUNCIL, day)["issue"] == "scarcity"
+
+
+def test_a_petition_made_after_the_announcement_waits_for_the_next() -> None:
+    """The announcement reads a petition into its matter; one made after it outlives the sitting (section 18)."""
+    document = _governed()
+    day = _day(document)
+    heard = reduce(document, [c.PoliticalActDone(polity_id=COUNCIL, act="petition", subject="scarcity", day=day)])[0]
+    sat = reduce(heard, [c.PolicyDecided(polity_id=COUNCIL, day=day, decision={"proposal": ""}, legitimacy=50,
+                                         next_sitting=day + 7)])[0]
+    assert _sim(sat)["politics"]["polities"][COUNCIL]["petition"]["issue"] == "scarcity"
+    announced = reduce(sat, [c.SittingAnnounced(polity_id=COUNCIL, matter={"issue": "scarcity"})])[0]
+    assert "petition" not in _sim(announced)["politics"]["polities"][COUNCIL]
+
+
+def test_one_person_fills_one_office_on_a_day() -> None:
+    document = copy.deepcopy(_governed())
+    offices = _sim(document)["politics"]["polities"][COUNCIL]["offices"]
+    for office_id in ("office:a", "office:b"):
+        offices[office_id] = {"title": office_id, "kind": "officer", "holder": "", "vacant": True,
+                              "succession": "heir", "eligibility": "member"}
+    filled = [change.holder for change in U.fill(_sim(document), COUNCIL, _day(document))
+              if change.office_id in ("office:a", "office:b")]
+    assert len(filled) == 2 and filled[0] != filled[1]

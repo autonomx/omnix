@@ -200,3 +200,62 @@ def test_war_waits_for_its_pressure_and_never_comes_when_calm() -> None:
     assert R.bringable(simulation, HAVEN, "war", COUNCIL)  # Turbulent: at 45
     settings["politics"] = "calm"
     assert not R.bringable(simulation, HAVEN, "war", COUNCIL)
+
+
+def test_a_peace_accepted_at_a_sitting_holds_through_the_same_close() -> None:
+    """The close reads what its sittings decided: the war's forces stay home, its sieges lifted, and the ceded town's
+    law and watch go to the new sovereign by its kit (section 4)."""
+    from app.apps.rpg.rules.politics import day as D
+    from app.apps.rpg.rules.politics import kits as K
+
+    document = _occupied()
+    town, day = _town(document), _day(document) + 6
+    [war_id] = _sim(document)["politics"]["wars"]
+    _sim(document)["politics"]["wars"][war_id]["won"] = {HAVEN: 2, COUNCIL: 0}
+    document, _ = _war_day(document, day)
+    _sim(document)["politics"]["polities"][COUNCIL]["next_sitting"] = day + 1
+    for force in _forces(document).values():
+        force["supply"] = 5  # the war's day would write it back, refilled, had it read the state before the peace
+    changes, _ = D.close(_sim(document), day=day + 1)
+    document = reduce(document, changes)[0]
+    assert A.sovereign_of(_sim(document), town) == HAVEN
+    assert _forces(document) == {} and not _sim(document)["politics"].get("sieges") and not W.blockaded(_sim(document))
+    kit = K.KITS[_sim(document)["politics"]["polities"][HAVEN]["kit"]]
+    if A.LAW in kit.takes:
+        assert A.law_authority_of(_sim(document), town) == HAVEN
+        assert {row["group_id"] for row in A.watch_rows(_sim(document)) if row.get("location_id") == town} <= {HAVEN}
+
+
+def test_a_siege_is_lifted_when_its_war_ends() -> None:
+    document, _ = _at_war()
+    day, town = _day(document) + 5, _town(document)
+    fid, attacker = _of(document, HAVEN)
+    defender_id, _ = _of(document, COUNCIL)
+    del _sim(document)["politics"]["forces"][defender_id]
+    _sim(document)["politics"]["forces"][fid] = {**attacker, "at": town, "ready": 0, "strength": 1}
+    document, _ = _war_day(document, day)
+    assert W.blockaded(_sim(document)) == {town}
+    document, _ = _war_day(document, _day(document) + W.WHITE_PEACE_DAYS)
+    assert W.blockaded(_sim(document)) == set()
+
+
+def test_a_siege_is_lifted_when_its_force_is_gone() -> None:
+    document, _ = _at_war()
+    day, town = _day(document) + 5, _town(document)
+    fid, attacker = _of(document, HAVEN)
+    defender_id, _ = _of(document, COUNCIL)
+    del _sim(document)["politics"]["forces"][defender_id]
+    _sim(document)["politics"]["forces"][fid] = {**attacker, "at": town, "ready": 0, "strength": 1}
+    document, _ = _war_day(document, day)
+    del _sim(document)["politics"]["forces"][fid]
+    document, _ = _war_day(document, day + 1)
+    assert W.blockaded(_sim(document)) == set()
+
+
+def test_two_levies_of_one_polity_on_one_day_both_stand() -> None:
+    document = _linked(households=80)
+    sim, day = _sim(document), _day(document)
+    levy = W.raised(sim, COUNCIL, day)
+    declared = W.declared(sim, HAVEN, COUNCIL, "ambition", day)
+    document = reduce(document, [levy, *declared])[0]
+    assert sum(1 for row in _forces(document).values() if row["polity"] == COUNCIL) == 2

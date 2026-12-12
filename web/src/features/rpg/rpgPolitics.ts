@@ -11,6 +11,9 @@ export interface RpgPolityCardPreview {
   /** Authorities here that are not the sovereign's: law, market, customs, an occupier. */
   differs: Array<{ authority: string; holder: string }>;
   relations: Array<{ with: string; state: string }>;
+  /** Its policies in force here, as the policy and its setting. */
+  policies: Array<{ policy: string; value: string }>;
+  vassalages: Array<{ liege: string; vassal: string }>;
   wars: string[];
   sitting?: { day: number; matter?: string; proposals: string[] };
 }
@@ -65,6 +68,9 @@ function polityCard(value: unknown): RpgPolityCardPreview | undefined {
     })),
     differs: records(card.differs).map((row) => ({ authority: text(row.authority), holder: text(row.holder) })),
     relations: records(card.relations).map((row) => ({ with: text(row.with), state: text(row.state) })),
+    policies: Object.entries(recordValue(card.policies) ?? {}).flatMap(([policy, value]) =>
+      typeof value === 'string' || typeof value === 'number' ? [{ policy, value: String(value) }] : []),
+    vassalages: records(card.vassalages).map((row) => ({ liege: text(row.liege), vassal: text(row.vassal) })),
     wars: texts(card.wars),
     ...(sitting ? { sitting: { day: count(sitting.day), ...(text(sitting.matter) ? { matter: text(sitting.matter) } : {}), proposals: texts(sitting.proposals) } } : {}),
   };

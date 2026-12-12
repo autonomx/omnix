@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { rpgWorldAuthoringClient } from './api/rpgWorldAuthoringClient';
@@ -7,7 +7,7 @@ import { RpgWorldPolitiesPanel } from './RpgWorldPolitiesPanel';
 const topic = {
   topic_id: 'factions', draft_revision: 3, content_hash: 'sha256:abc',
   content: { entities: [
-    { id: 'faction:council', name: 'The Town Council', polity: { kit: 'civic', form: 'council', ground: ['region:town'] } },
+    { id: 'faction:council', name: 'The Town Council', polity: { kit: 'civic', form: 'council', ground: ['region:town'], liege: 'faction:crown' } },
     { id: 'faction:thieves', name: 'The Night Hands' },
   ] },
 };
@@ -23,6 +23,7 @@ describe('RpgWorldPolitiesPanel', () => {
     const council = await screen.findByRole('form', { name: 'Polity: The Town Council' });
     expect(screen.getByRole('form', { name: 'Polity: The Night Hands' })).toHaveTextContent('Make it a polity');
     fireEvent.change(council.querySelector('select') as HTMLSelectElement, { target: { value: 'republic' } });
+    fireEvent.change(within(council).getByRole('textbox', { name: 'Liege (a faction id)' }), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save polity' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
@@ -30,6 +31,7 @@ describe('RpgWorldPolitiesPanel', () => {
     expect([worldId, topicId, entityId]).toEqual(['world:1', 'factions', 'faction:council']);
     expect(body).toMatchObject({ expected_draft_revision: 3, expected_content_hash: 'sha256:abc',
       changes: { polity: { kit: 'republic', form: 'council', ground: ['region:town'], offices: {}, blocs: {} } } });
+    expect((body as { changes: { polity: Record<string, unknown> } }).changes.polity).not.toHaveProperty('liege');
   });
 
   it('says so when the world has no factions topic', async () => {

@@ -150,7 +150,7 @@ const POLITY_COLOURS = 8;
 /**
  * Who governs what this map shows (politics.md, section 21): each place ringed in its sovereign's colour (a place
  * the map shows by its region takes the region's), an occupied place hatched in its occupier's, a siege marked, and
- * the forces the hero knows of flagged with their bands.
+ * the forces the hero knows of flagged with their bands, and the embargoes in force listed in the map's corner.
  */
 export function RpgMapPoliticsLayer({ definition, politics }: { definition: RpgMapDefinition; politics: RpgMapPolitics }) {
   const fronts = new Set(politics.fronts ?? []);
@@ -204,6 +204,16 @@ export function RpgMapPoliticsLayer({ definition, politics }: { definition: RpgM
           </text>
         );
       })}
+      {(politics.embargoes ?? []).map((pair, index) => (
+        <text
+          className="rpg-map-embargo"
+          key={pair}
+          x={definition.bounds.x + 60}
+          y={definition.bounds.y + 120 + index * 110}
+        >
+          Embargo: {pair}
+        </text>
+      ))}
     </g>
   );
 }

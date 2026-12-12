@@ -33,7 +33,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import AuthorityChanged, DiplomacyMoved, DuesClosed, DuesOpened, StateChange
+from app.apps.rpg.foundation.state.changes import DiplomacyMoved, DuesClosed, DuesOpened, StateChange
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
@@ -265,7 +265,7 @@ def revoked(simulation: Mapping[str, Any], liege: str, vassal: str, day: int) ->
                                                          "ended": day}},
         relations={key(liege, vassal): {"state": RIVAL, "since": day, "why": "revoked"}})]
     for sid in G.ground_settlements(simulation, vassal):
-        out.append(AuthorityChanged(scope=sid, authority={A.SOVEREIGN: liege}))
+        out += A.won(simulation, sid, liege, _kit(simulation, liege).takes, day)
         if _book.DUES in _book.record(_d(_sections.world_economy_of(simulation)), _book.treasury_of(sid)):
             out.append(DuesClosed(settlement_id=sid, payee=A.treasury_of_polity(liege)))
     return out
@@ -293,7 +293,7 @@ def granted(simulation: Mapping[str, Any], liege: str, holder: str, settlement: 
             DiplomacyMoved(polity_id=liege, day=day, vassalages={f"{liege}>{new_id}": {
                 "liege": liege, "vassal": new_id, "state": "active", "since": day, "owes": {"dues": DUES_K},
                 "loyalty": LOYALTY_START}}),
-            AuthorityChanged(scope=settlement, authority={A.SOVEREIGN: new_id}),
+            *A.won(simulation, settlement, new_id, kit.takes, day),
             DuesOpened(settlement_id=settlement, payee=A.treasury_of_polity(liege), share_k=DUES_K)]
 
 
@@ -432,7 +432,8 @@ def sales_settled(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         result = _s(_d(rows.get(f"{day}:sale:{offer_id}")).get("result"))
         moved: list[StateChange] = [DiplomacyMoved(polity_id=_s(offer.get("to")), day=day, offers={offer_id: None})]
         if result == "paid":
-            moved.append(AuthorityChanged(scope=_s(offer.get("settlement")), authority={A.SOVEREIGN: _s(offer.get("from"))}))
+            buyer = _s(offer.get("from"))
+            moved += A.won(simulation, _s(offer.get("settlement")), buyer, _kit(simulation, buyer).takes, day)
         out += moved
     return out
 

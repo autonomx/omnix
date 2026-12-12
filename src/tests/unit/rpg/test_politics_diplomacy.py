@@ -196,3 +196,14 @@ def test_a_weighted_board_vote_and_the_weeks_dividend() -> None:
     [paid] = O.dividend(simulation, HAVEN, _day(document))
     amounts = sorted(row["amount"] for row in paid.obligations.values())
     assert amounts == [80, 120]  # half of the week's 400, by voting share
+
+
+def test_the_heros_board_seats_vote_by_their_will_and_their_control_names_them_chief() -> None:
+    document = _corporation({"hero": 60, "npc:mira": 40})
+    simulation = _sim(document)
+    row = simulation["politics"]["polities"][HAVEN]
+    simulation["npc_profiles"] = {"npc:mira": {"stances": {"scarcity": 2}}}
+    assert O.board_vote(simulation, row, HAVEN, "relief", "scarcity") == (True, {"hero": "abstains", "npc:mira": "for"})
+    row["orders"] = {"scarcity": "tax_cut"}
+    assert O.board_vote(simulation, row, HAVEN, "relief", "scarcity") == (False, {"hero": "against", "npc:mira": "for"})
+    assert O.named_chief(simulation, row, HAVEN) == "hero"

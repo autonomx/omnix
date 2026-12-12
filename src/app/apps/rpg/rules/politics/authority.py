@@ -203,6 +203,41 @@ def watch_rows(simulation: Mapping[str, Any], world: Mapping[str, Any] | None = 
     return out
 
 
+def taken(takes: tuple[str, ...], polity_id: str) -> dict[str, str | None]:
+    """The authorities a polity takes with ground it wins (section 4), by its kit's ``takes``: the sovereignty; the
+    law, where it takes it; the market back to the sovereign (an explicit market authority cleared), where it takes
+    it. An occupation is the war's to end."""
+    out: dict[str, str | None] = {SOVEREIGN: polity_id}
+    if LAW in takes:
+        out[LAW] = polity_id
+    if MARKET in takes:
+        out[MARKET] = None
+    return out
+
+
+def watch_taken(simulation: Mapping[str, Any], place: str, polity_id: str) -> dict[str, dict[str, Any]]:
+    """The overlay rows that put the place's authored watch in the service of a polity that took its law: the same
+    people, the same jail, its group the polity's."""
+    world = _world(simulation)
+    return {_s(_d(row).get("location_id")): {**_d(row), "group_id": polity_id}
+            for row in _l(world.get("watch"))
+            if _s(_d(row).get("location_id")) and place in (_s(_d(row).get("location_id")),
+                                                            settlement_of(world, _s(_d(row).get("location_id"))))}
+
+
+def won(simulation: Mapping[str, Any], place: str, polity_id: str, takes: tuple[str, ...], day: int) -> list[Any]:
+    """Ground won without a war (a sale, a grant, a revocation, a secession, a founding): the authorities taken, and
+    the watch where the law is. An occupied place's law and watch stay the occupier's until the war ends."""
+    from app.apps.rpg.foundation.state.changes import AuthorityChanged, WarMoved
+
+    takes = tuple(kind for kind in takes if kind != LAW) if occupier_of(simulation, place) else takes
+    out: list[Any] = [AuthorityChanged(scope=place, authority=taken(takes, polity_id))]
+    watch = watch_taken(simulation, place, polity_id) if LAW in takes else {}
+    if watch:
+        out.append(WarMoved(polity_id=polity_id, day=day, watch_overlay=watch))
+    return out
+
+
 def world_with_watch(simulation: Mapping[str, Any], world: Mapping[str, Any]) -> dict[str, Any]:
     """The world model with its watch rows as they hold today; the same object where nothing overlays them."""
     if not S.watch_overlay(simulation):
@@ -213,4 +248,5 @@ def world_with_watch(simulation: Mapping[str, Any], world: Mapping[str, Any]) ->
 __all__ = ["AUTHORITIES", "CUSTOMS", "LAW", "MARKET", "OCCUPIER", "POLICY_AUTHORITY", "RESISTANCE", "SOVEREIGN",
            "chain", "customs_authority_of", "law_authority_of", "market_authority_of", "market_authority_set",
            "may_set", "occupier_of", "policy_authority_of", "region_of", "resistance_of", "revenue_recipient",
-           "settlement_of", "sovereign_of", "treasury_of_polity", "watch_rows", "world_with_watch"]
+           "settlement_of", "sovereign_of", "taken", "treasury_of_polity", "watch_rows", "watch_taken", "won",
+           "world_with_watch"]

@@ -105,8 +105,10 @@ def _level(simulation: Mapping[str, Any], person: str) -> int:
     return _int(_d(_people(simulation).get(person)).get("level"), 1)
 
 
-def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: int) -> tuple[str, str]:
-    """Who fills the vacant office and how: (holder, how); ("", "regency") when no one may."""
+def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: int,
+           taken: frozenset[str] = frozenset()) -> tuple[str, str]:
+    """Who fills the vacant office and how: (holder, how); ("", "regency") when no one may. ``taken`` are those given
+    another office the same day: one office each."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 
     from app.apps.rpg.rules.politics import corporate
@@ -118,7 +120,7 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
         if named:
             return named, "appointed"
     backed = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate"))
-    candidates = eligible(simulation, polity_id, office)
+    candidates = [person for person in eligible(simulation, polity_id, office) if person not in taken]
     how = _s(office.get("succession"))
     if backed == HERO and how in ("chosen", "elected") and HERO not in candidates:
         from app.apps.rpg.rules.politics.government import backing_blocs
@@ -167,11 +169,13 @@ def vacancies(simulation: Mapping[str, Any], polity_id: str, day: int | None = N
 def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateChange]:
     """Succession for every vacant office of the polity: ``OfficeFilled`` for each that changes."""
     out: list[StateChange] = []
+    taken: set[str] = set()
     for office_id in vacancies(simulation, polity_id, day):
-        holder, how = choose(simulation, polity_id, office_id, day)
+        holder, how = choose(simulation, polity_id, office_id, day, frozenset(taken))
         office = _d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id))
         if holder == _s(office.get("holder")) and (holder or office.get("regency") is True):
             continue
+        taken.add(holder)
         out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=how, day=day))
     return out
 

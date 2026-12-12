@@ -14,6 +14,8 @@ const session = {
       place: 'location:town', sovereign: 'the Town Council', form: 'a council', differs: [{ authority: 'law', holder: 'the Watch' }],
       holders: [{ office: 'reeve', name: 'Bran' }, { office: 'market seat', vacant: true }, { office: 'clerk' }],
       legitimacy: { word: 'mandate', tier: 'held' }, relations: [{ with: 'Frost Haven', state: 'rival' }],
+      policies: { curfew: 'dusk', guards: 'large', ignored: { nested: true } },
+      vassalages: [{ liege: 'the Town Council', vassal: 'the Ford' }],
       wars: ['Frost Haven'], sitting: { day: 9, matter: 'crime on its streets', proposals: ['a larger watch'] },
     },
     courts: [{
@@ -38,6 +40,9 @@ describe('RpgPoliticsCards', () => {
     const here = screen.getByRole('region', { name: 'Who governs here' });
     expect(here).toHaveTextContent('the Town Council');
     expect(here).toHaveTextContent('Law kept by the Watch');
+    expect(screen.getByRole('list', { name: 'Policies here' })).toHaveTextContent('curfew: dusk');
+    expect(here).toHaveTextContent('the Ford, vassal of the Town Council');
+    expect(here).not.toHaveTextContent('nested');
     expect(here).toHaveTextContent('reeve Bran');
     expect(here).toHaveTextContent('clerk someone you have not met');
     expect(here).toHaveTextContent('Sits next on day 9, on crime on its streets');
@@ -64,7 +69,7 @@ describe('RpgPoliticsCards', () => {
 
 describe('RpgMapPoliticsLayer', () => {
   it('rings each place in its sovereign\'s colour, hatches an occupier and flags known forces', () => {
-    const definition = { objects: [
+    const definition = { bounds: { x: 0, y: 0, width: 1000, height: 1000 }, objects: [
       { location_id: 'location:town', x: 100, y: 100 }, { location_id: 'location:haven', x: 400, y: 100 }, { location_id: null, x: 0, y: 0 },
     ] } as unknown as RpgMapDefinition;
     render(
@@ -76,6 +81,7 @@ describe('RpgMapPoliticsLayer', () => {
             occupied: { 'location:town': { by: 'Frost Haven', colour: 1 } },
             fronts: ['location:town'],
             forces: [{ place: 'location:town', side: 'Frost Haven', colour: 1, strength: 8 }],
+            embargoes: ['Frost Haven and the Town Council'],
           }}
         />
       </svg>,
@@ -85,5 +91,6 @@ describe('RpgMapPoliticsLayer', () => {
     expect(screen.getByRole('img', { name: 'Occupied by Frost Haven' })).toHaveClass('is-occupied');
     expect(screen.getByRole('img', { name: 'Under siege' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Frost Haven: 8 bands' })).toHaveTextContent('8');
+    expect(screen.getByText('Embargo: Frost Haven and the Town Council')).toBeInTheDocument();
   });
 });
