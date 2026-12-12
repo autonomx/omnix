@@ -196,7 +196,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "sitting_announced": "politics", "policy_decided": "politics", "policy_vetoed": "politics", "dues_opened": "economy",
     "office_filled": "politics", "allegiance_moved": "politics", "authority_changed": "politics",
     "challenge_resolved": "politics", "political_act_done": "politics", "diplomacy_moved": "politics",
-    "board_moved": "politics", "war_moved": "politics",
+    "board_moved": "politics", "war_moved": "politics", "hero_politics_moved": "politics",
     "dues_closed": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
     "contract_settled": "economy", "economic_event_started": "economy",
     "loan_changed": "economy", "holding_changed": "economy", "law_recorded": "economy",

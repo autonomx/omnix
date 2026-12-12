@@ -149,11 +149,13 @@ def test_a_settlement_long_below_minus_fifty_with_a_local_leader_may_secede() ->
     _sim(document)["world_model"]["npcs"]["npc:mira"]["home_location_id"] = town
     document = reduce(document, [c.AllegianceMoved(settlement_id=town, value=-80, low_since=_day(document))])[0]
     with patch("app.apps.rpg.foundation.core.determinism.rng_for", return_value=_Fires()):
-        founded, authority, reset = L.secession(_sim(document), COUNCIL, day, WEEK)
+        founded, treasury, authority, reset = L.secession(_sim(document), COUNCIL, day, WEEK)
     assert isinstance(founded, c.PolityFounded) and founded.polity["origin"]["cause"] == "secession"
     assert founded.polity["offices"]["office:ruler"]["holder"] == "npc:mira"
-    after = reduce(document, [founded, authority, reset])[0]
+    assert isinstance(treasury, c.TreasuryRequested) and treasury.polity_id == founded.polity_id
+    after = reduce(document, [founded, treasury, authority, reset])[0]
     assert A.sovereign_of(_sim(after), town) == founded.polity_id
+    assert A.treasury_of_polity(founded.polity_id) in _sim(after)["world_economy"]["treasuries"]
     assert L.of(_sim(after), town) == {"value": L.START, "low_since": None}
     calm = copy.deepcopy(document)
     _sim(calm).setdefault("campaign_rules", {}).setdefault("settings", {})["politics"] = "calm"

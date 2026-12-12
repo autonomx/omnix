@@ -17,6 +17,9 @@ Each works on a holder of a polity's office who is present:
   for it: their support at the succession gains ``succession.BACKING``.
 - **Buy shares** ``politics:shares:<polity>:<npc>``, from a present person holding a corporation's shares: all of
   them, at their asking price (``corporate.asking``); control moves with them (section 17).
+
+The acts of war and government (serve, stand, the court, battle, siege, founding) are ``government``'s, offered and
+resolved through here.
 """
 from __future__ import annotations
 
@@ -117,6 +120,7 @@ class Offer:
     person: str
     office: str = ""
     issue: str = ""
+    need: tuple[tuple[str, str], ...] = ()  # an act of war or government: what ``government.act`` reads
 
 
 def offers(simulation: Mapping[str, Any]) -> list[Offer]:
@@ -170,6 +174,11 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
                 out.append(Offer(f"{PREFIX}back:{pid}:{office_id}:{npc}",
                                  f"Back {_name(simulation, npc)} for {_s(office.get('title')) or office_id}", "back",
                                  pid, npc, office_id))
+    from app.apps.rpg.rules.politics import government
+
+    for offer_id, offer_name, need in government.offers(simulation, present):
+        out.append(Offer(offer_id, offer_name, "government", need.get("polity", ""), "",
+                         need=tuple(sorted(need.items()))))
     return out
 
 
@@ -191,6 +200,11 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
     if offer is None:
         return Acted(lines=["That isn't open to you here and now."], refused=True)
     kind, pid, npc, office_id = offer.kind, offer.polity, offer.person, offer.office
+    if kind == "government":
+        from app.apps.rpg.rules.politics import government
+
+        changes, lines, rolls, refused = government.act(simulation, dict(offer.need), turn_key=turn_key, day=day)
+        return Acted(changes, lines, minutes=0 if refused else MINUTES, refused=refused, rolls=rolls)
     row = S.polity(simulation, pid)
     name, until = _name(simulation, npc), _int(row.get("next_sitting"), day)
     if kind == "shares":

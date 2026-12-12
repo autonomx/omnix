@@ -57,7 +57,7 @@ MECHANIC_OWNERS = {
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
     "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
     "law": "app.apps.rpg.rules.crime.dealings",  # paying, turning oneself in, the cells (crime-and-law.md, 9, 10)
-    "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing (politics.md, 18)
+    "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -296,7 +296,8 @@ def _examples(doc: dict) -> list:
                                  day=6),
               c.DiplomacyMoved(polity_id="polity:founded:x:1", day=6, relations={"a|b": {"state": "rival"}}),
               c.WarMoved(polity_id="polity:founded:x:1", day=6, forces={"force:x": {
-                  "polity": "polity:founded:x:1", "strength": 2}}))),
+                  "polity": "polity:founded:x:1", "strength": 2}}),
+              c.HeroPoliticsMoved(hero={"holding": {"place": "settlement:x", "since": 6}}))),
         (c.BoardMoved(polity_id="polity:founded:x:1", shares={"hero": 60, "npc:x": 40}, controller="hero"),
          reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
              "origin": {"kind": "runtime"}, "kit": "corporate", "shares": {"npc:y": 60, "npc:x": 40}})])[0]),

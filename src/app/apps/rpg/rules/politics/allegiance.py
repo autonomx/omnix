@@ -19,7 +19,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import AllegianceMoved, AuthorityChanged, PolityFounded, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    AllegianceMoved,
+    AuthorityChanged,
+    PolityFounded,
+    StateChange,
+    TreasuryRequested,
+)
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
@@ -135,7 +141,7 @@ def secession(simulation: Mapping[str, Any], polity_id: str, day: int, week: int
             "form": next((form for form in kit.forms if form != K.COUNCIL), kit.forms[0])}})  # its founder rules
         record = {**record, "origin": {"kind": "runtime", "cause": "secession", "founder": leader, "day": day},
                   "next_sitting": day + _int(record.get("sits"), 7)}
-        out += [PolityFounded(polity_id=new_id, polity=record),
+        out += [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
                 AuthorityChanged(scope=settlement, authority={A.SOVEREIGN: new_id}),
                 AllegianceMoved(settlement_id=settlement, value=START, low_since=None)]
     return out

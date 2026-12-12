@@ -6,7 +6,8 @@ political day succession fills it:
 - **Candidates** are the people eligible for it (``eligibility``): ``member``, anyone tied to the polity (its office
   holders, its watch, its blocs' named members, the world's members of its group); ``seat_holder``, its seats'
   holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's kin
-  named on their row. The hero's backed candidate counts among them where eligible.
+  named on their row. The hero's backed candidate counts among them where eligible; the hero counts for a ``chosen``
+  or ``elected`` office they stand for (``government``), their support the backing blocs' (each its influence × 5).
 - **``chosen`` and ``elected``:** support is each candidate's closeness to the blocs' private stances, weighed by
   their influence, plus the hero's backing. The highest wins, ties by id.
 - **``contest``** and **``seized``:** candidates fight, by level and a seeded roll (``politics:succession``, keyed by
@@ -26,6 +27,7 @@ from app.apps.rpg.foundation.state.changes import OfficeFilled, StateChange
 from app.apps.rpg.rules.politics import state as S
 
 BACKING = 30  # the support the hero's backing adds (section 18)
+HERO = "hero"
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -81,6 +83,12 @@ def support(simulation: Mapping[str, Any], polity_id: str, candidate: str, backe
     """A candidate's support: closeness to each bloc's private stances (2 a point of agreement on each issue both
     hold), weighed by the bloc's influence, plus the hero's backing."""
     row = S.polity(simulation, polity_id)
+    if candidate == HERO:
+        from app.apps.rpg.rules.politics.government import backing_blocs
+
+        blocs = _d(row.get("blocs"))
+        total = sum(5 * _int(_d(blocs.get(bid)).get("influence")) for bid in backing_blocs(simulation, polity_id))
+        return total + (BACKING * 100 if backed == HERO else 0)
     stances = _d(_d(_d(_sections.npc_profiles_of(simulation)).get(candidate)).get("stances"))
     total = 0
     for bloc in _d(row.get("blocs")).values():
@@ -111,8 +119,13 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
             return named, "appointed"
     backed = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate"))
     candidates = eligible(simulation, polity_id, office)
+    how = _s(office.get("succession"))
+    if backed == HERO and how in ("chosen", "elected") and HERO not in candidates:
+        from app.apps.rpg.rules.politics.government import backing_blocs
+
+        if backing_blocs(simulation, polity_id):  # the hero stands (section 19)
+            candidates = [*candidates, HERO]
     if candidates:
-        how = _s(office.get("succession"))
         if how in ("contest", "seized"):
             seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
             rng = rng_for(seed, day, "politics:succession", stable_sub_index(f"{polity_id}:{office_id}"))

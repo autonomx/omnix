@@ -275,7 +275,7 @@ def granted(simulation: Mapping[str, Any], liege: str, holder: str, settlement: 
     """The ``grant`` move (section 8): ground given to a holder, who rules it as a runtime vassal polity of the
     liege's kit, under a vassalage owing dues; [] where the liege isn't sovereign there, may not grant, or the
     campaign keeps as many runtime polities as it may."""
-    from app.apps.rpg.foundation.state.changes import PolityFounded
+    from app.apps.rpg.foundation.state.changes import PolityFounded, TreasuryRequested
     from app.apps.rpg.rules.politics import polities as P
 
     kit = _kit(simulation, liege)
@@ -289,7 +289,7 @@ def granted(simulation: Mapping[str, Any], liege: str, holder: str, settlement: 
         "kit": kit.id, "ground": [settlement], "form": next((f for f in kit.forms if f != K.COUNCIL), kit.forms[0])}})
     record = {**record, "origin": {"kind": "runtime", "cause": "grant", "founder": holder, "day": day},
               "next_sitting": day + _int(record.get("sits"), 7)}
-    return [PolityFounded(polity_id=new_id, polity=record),
+    return [PolityFounded(polity_id=new_id, polity=record), TreasuryRequested(polity_id=new_id),
             DiplomacyMoved(polity_id=liege, day=day, vassalages={f"{liege}>{new_id}": {
                 "liege": liege, "vassal": new_id, "state": "active", "since": day, "owes": {"dues": DUES_K},
                 "loyalty": LOYALTY_START}}),

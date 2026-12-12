@@ -1,7 +1,7 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 8 built on branch `rpg-politics` (2026-12-12), steps 9 and 10 next.** Step 5 carries the issues and proposals
+to 9 built on branch `rpg-politics` (2026-12-12), step 10 next.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
 rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
@@ -23,7 +23,16 @@ for the balance suites to tune: a levy is a band for every ten households; a for
 feudal, imperial, warlord and clan kits, else none; a walled place is a town or a city; a peace is refused while the
 loser's bands outnumber the winner's. Deferred to step 9 with the hero's presentation: battle scenes and tactics,
 siege acts, hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate after a coup and
-fallen people's deaths; allies called to a war and `marriage` wait with them. The three bundles' polities (step 4) are
+fallen people's deaths; allies called to a war and `marriage` wait with them. Step 9 brings the hero at war and in
+power (`rules/politics/government.py`, offered through the `politics` acts): a battle scene of three checks, each
+±10% to their side's power that night; tactics for a host they command (a ruler of a kit that leads its host commands
+it, is never captured, and fights at their level); scouting, a sally and an opened gate at a siege, the gate a
+`sabotage` offence; taking an office from a trusting ruler, standing for a chosen or elected one with a bloc behind
+them; the court's choice, standing orders and the steward at their sitting, their veto and their seat (which abstains
+unattended); founding a rule of their own (the hold, the sworn, local support and eight weeks of office pay as
+capital); and word by messenger to a ruler away. Runtime polities open their treasury when founded. Still deferred:
+hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate, fallen people's deaths, allies
+in a war, `marriage`, and a bribe's exposure. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

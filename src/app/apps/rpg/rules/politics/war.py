@@ -1,4 +1,4 @@
-"""War, deterministic and without the hero's scenes (politics.md, sections 14 to 16; Q-346, Q-363). Pure.
+"""War, deterministic, with the hero's part read from their acts (politics.md, sections 14 to 16; Q-346, Q-363). Pure.
 
 Run once at each day's close, after the polities' own days (``day``), it returns ``WarMoved`` and the authority
 changes of occupation and peace:
@@ -31,8 +31,13 @@ changes of occupation and peace:
   (``relations.answer``); after 60 days with neither side past half, a white peace ends it: occupations end and the
   forces go home.
 
-Deferred to the hero's presentation (step 9): battle scenes and tactics, the hero's siege acts, hostile forces met on
-the road, partisans' encounters, a levy's lost output and a fallen person's death.
+**The hero's part** (``government``): a battle scene's bonus or cost to their side's power where they fought; the
+tactic they ordered a host they command (a ruler of a kit that leads its host commands it, is never captured, and
+fights at their level): ``hold`` +20% holding the place, ``charge`` +20% attacking with its own losses doubled,
+``flank`` +25%, ``feint`` +15%; and a gate they opened, which gives the place to the besieger that night. Each counts
+for the close of the day it was done (or the next). A new siege is a ``besieged`` event.
+
+Deferred: hostile forces met on the road, partisans' encounters, a levy's lost output and a fallen person's death.
 """
 from __future__ import annotations
 
@@ -54,6 +59,7 @@ FORCES_A_POLITY, FORCES_A_WORLD, BATTLES_A_DAY = 3, 12, 4
 SURRENDER_DAYS, HOLD_DAYS, CAPTIVE_DAYS, WHITE_PEACE_DAYS = 5, 3, 14, 60
 NEED = {"conquest": 60}
 NEED_ELSE = 40
+HERO = "hero"
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -182,7 +188,7 @@ def _commander(simulation: Mapping[str, Any], polity_id: str) -> str:
         return ""
     ruler = next((_s(_d(office).get("holder")) for _, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items())
                   if _s(_d(office).get("kind")) == "ruler"), "")
-    return "" if ruler == "hero" else ruler
+    return ruler  # the hero commands their own host (section 16)
 
 
 def raised(simulation: Mapping[str, Any], polity_id: str, day: int, war_id: str = "") -> WarMoved | None:
@@ -237,11 +243,37 @@ def declared(simulation: Mapping[str, Any], polity_id: str, target: str, issue: 
 # -- the day -----------------------------------------------------------------------------------------------------
 
 
-def _power(simulation: Mapping[str, Any], force: Mapping[str, Any], place: str, *, walled_bonus: bool) -> int:
-    level = _int(_d(_d(_world(simulation).get("npcs")).get(_s(force.get("commander")))).get("level"))
+def _level(simulation: Mapping[str, Any], commander: str) -> int:
+    if commander == HERO:
+        from app.apps.rpg.rules.ecology import hero_level
+
+        return hero_level(simulation)
+    return _int(_d(_d(_world(simulation).get("npcs")).get(commander)).get("level"))
+
+
+def tactic_of(force: Mapping[str, Any], day: int) -> str:
+    """The tactic the hero ordered a force they command, for the battle the day it was ordered closes."""
+    return _s(force.get("tactic")) if _int(force.get("tactic_day"), -9) >= day - 1 else ""
+
+
+def _power(simulation: Mapping[str, Any], force: Mapping[str, Any], place: str, *, walled_bonus: bool,
+           holding: bool = False, day: int = -9) -> int:
+    from app.apps.rpg.rules.politics.government import TACTICS
+
+    level = _level(simulation, _s(force.get("commander")))
     total = _int(force.get("strength")) * _int(force.get("quality"), 2) * _int(force.get("morale"), MORALE) * 1000 // 50
     total = total * (1000 + min(200, 20 * level)) // 1000
+    tactic = tactic_of(force, day)
+    if tactic and (tactic != "hold" or holding) and (tactic != "charge" or not holding):
+        total = total * (1000 + TACTICS[tactic]) // 1000
     return total * 1500 // 1000 if walled_bonus else total
+
+
+def hero_at(simulation: Mapping[str, Any], what: str, place: str, day: int) -> dict[str, Any]:
+    """The hero's part in the day's war at ``place`` (``battle``: their side and its bonus; ``gate``: whom they opened
+    it to), recorded the day the close runs or the day before; {} when none."""
+    row = _d(S.part(simulation, S.HERO).get(what))
+    return row if _s(row.get("place")) == place and _int(row.get("day"), -9) >= day - 1 else {}
 
 
 def _walled(simulation: Mapping[str, Any], place: str) -> bool:
@@ -348,14 +380,23 @@ def _battle(run: _Day, place: str, sides: dict[str, list[str]]) -> None:
     holder = A.occupier_of(run.simulation, place) or A.sovereign_of(run.simulation, place)
     rng = _rng(run.simulation, run.day, "war:battle", place)
     walled = _walled(run.simulation, place)
-    power = {side: sum(_power(run.simulation, run.forces[fid], place, walled_bonus=walled and side == holder)
+    power = {side: sum(_power(run.simulation, run.forces[fid], place, walled_bonus=walled and side == holder,
+                              holding=side == holder, day=run.day)
                        for fid in sides[side]) for side in (first, second)}
+    fought = hero_at(run.simulation, "battle", place, run.day)
+    if _s(fought.get("side")) in power:  # the hero's battle scene (section 16)
+        side = _s(fought["side"])
+        power[side] = max(0, power[side] * (1000 + _int(fought.get("bonus_k"))) // 1000)
     power[first] = power[first] * (850 + rng.randrange(301)) // 1000
     winner, loser = (first, second) if power[first] >= power[second] else (second, first)
     lost = _losses(sum(_int(run.forces[fid].get("strength")) for fid in sides[loser]), 200 + rng.randrange(301))
-    _spread(run, sides[loser], lost)
-    if lost // 3:  # the winner loses a third as many bands, rounded down
-        _spread(run, sides[winner], lost // 3)
+    charged = any(tactic_of(run.forces[fid], run.day) == "charge" for fid in sides[loser])
+    _spread(run, sides[loser], min(lost * (2 if charged else 1), sum(_int(run.forces[fid].get("strength"))
+                                                                     for fid in sides[loser])))
+    if lost // 3:  # the winner loses a third as many bands, rounded down; a charge doubles its own losses
+        doubled = any(tactic_of(run.forces[fid], run.day) == "charge" for fid in sides[winner])
+        _spread(run, sides[winner], min(lost // 3 * (2 if doubled else 1),
+                                        sum(_int(run.forces[fid].get("strength")) for fid in sides[winner])))
     war_id = run.war_of(first, second)
     if war_id:
         war = dict(run.wars[war_id])
@@ -367,7 +408,7 @@ def _battle(run: _Day, place: str, sides: dict[str, list[str]]) -> None:
         if force is None:
             continue
         commander = _s(force.get("commander"))
-        if commander and _rng(run.simulation, run.day, "war:commander", fid).randrange(4) == 0:
+        if commander and commander != HERO and _rng(run.simulation, run.day, "war:commander", fid).randrange(4) == 0:
             run.set("captives", commander, {"captor": winner, "polity": loser, "since": run.day, "held_at": place,
                                             "rank": "commander"})
             force = {**force, "commander": ""}
@@ -453,6 +494,11 @@ def _sieges(run: _Day) -> None:
         siege = run.sieges.get(siege_id) or {"place": place, "by": fid, "since": run.day}
         if siege_id not in run.sieges:
             run.set("sieges", siege_id, siege)
+            run.events.append({"kind": "besieged", "place": place, "by": polity})
+        if _s(hero_at(run.simulation, "gate", place, run.day).get("for")) == polity:  # the hero opened a gate
+            run.set("sieges", siege_id, None)
+            _occupy(run, place, polity, fid)
+            continue
         days = run.day - _int(siege.get("since"))
         if _s(orders.get("kind")) == "hold":  # a corporation holds a district until it's theirs
             if days >= HOLD_DAYS:

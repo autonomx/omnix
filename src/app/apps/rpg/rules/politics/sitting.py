@@ -11,6 +11,10 @@ bloc's (the same way) × its influence ÷ 25, plus 1 toward acting when legitima
 - **``ruler_and_council``:** the council votes as above, and the ruler may veto what passed once, when their own sum
   is against it. A vetoed proposal returns at the next sitting, where the ruler can't veto it.
 
+**The hero** (section 19) decides as ruler by their court's choice on the matter (``court``), else their standing
+order for its issue (``orders``); with neither, their steward decides as any ruler would. Their choice against what a
+council passed is their veto. A seat the hero holds votes by the same choice, and abstains without one.
+
 A decision answering its matter wins ``answered``; one passed against a bloc above 30 influence costs ``defied``; a
 matter with no means to answer costs the opposite of ``answered``. The members' public votes are kept with it; their
 private leanings never leave the rules.
@@ -30,6 +34,7 @@ from app.apps.rpg.rules.politics.issues import PROPOSALS
 LEAN_TO_ACT_BELOW = 40
 DEFIED_ABOVE = 30
 SEAT_KINDS = ("chair", "seat")
+HERO = "hero"
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -91,11 +96,24 @@ def _ruler(polity: Mapping[str, Any]) -> tuple[str, str]:
     return _s(row.get("holder")), _s(row.get("bloc")) or strongest
 
 
+def hero_will(polity: Mapping[str, Any], issue: str) -> str | None:
+    """The hero's choice on a matter of ``issue``: the court's ("" for neither proposal), else the standing order;
+    None when they left none."""
+    court = _d(polity.get("court"))
+    if court and _s(court.get("issue")) == issue:
+        return _s(court.get("proposal"))
+    order = _d(polity.get("orders")).get(issue)
+    return _s(order) if order is not None else None
+
+
 def _decree(simulation: Mapping[str, Any], polity_id: str, polity: Mapping[str, Any], proposal: str, issue: str,
             day: int) -> bool:
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 
     holder, bloc = _ruler(polity)
+    will = hero_will(polity, issue) if holder == HERO else None
+    if will is not None:
+        return will == proposal
     total = member_sum(simulation, polity, person=holder, bloc=bloc, proposal=proposal, issue=issue)
     if total:
         return total > 0
@@ -108,7 +126,13 @@ def _council(simulation: Mapping[str, Any], polity: Mapping[str, Any], proposal:
     votes: dict[str, str] = {}
     chair = None
     for member, person, bloc, is_chair in _seats(polity):
-        aye = member_sum(simulation, polity, person=person, bloc=bloc, proposal=proposal, issue=issue) > 0
+        if person == HERO:
+            will = hero_will(polity, issue)
+            if will is None:  # absent with no order: the hero's seat abstains
+                continue
+            aye = will == proposal
+        else:
+            aye = member_sum(simulation, polity, person=person, bloc=bloc, proposal=proposal, issue=issue) > 0
         votes[member] = "for" if aye else "against"
         if is_chair:
             chair = aye
@@ -142,11 +166,14 @@ def decide(simulation: Mapping[str, Any], polity_id: str, matter: Mapping[str, A
             all_votes.update(votes)
             if aye and form == K.RULER_AND_COUNCIL and _s(polity.get("vetoed")) != name:
                 holder, bloc = _ruler(polity)
-                if holder and member_sum(simulation, polity, person=holder, bloc=bloc, proposal=name, issue=issue) < 0:
+                will = hero_will(polity, issue) if holder == HERO else None
+                if (will is not None and will != name) or (
+                        will is None and holder and
+                        member_sum(simulation, polity, person=holder, bloc=bloc, proposal=name, issue=issue) < 0):
                     return Outcome(vetoed=name, votes=all_votes)
         if aye:
             return Outcome(passed=name, votes=all_votes, defied=_defied(polity, name, issue))
     return Outcome(votes=all_votes)
 
 
-__all__ = ["DEFIED_ABOVE", "LEAN_TO_ACT_BELOW", "Outcome", "decide", "member_sum"]
+__all__ = ["DEFIED_ABOVE", "hero_will", "LEAN_TO_ACT_BELOW", "Outcome", "decide", "member_sum"]

@@ -100,6 +100,7 @@ from .changes import (
     DiplomacyMoved,
     BoardMoved,
     WarMoved,
+    HeroPoliticsMoved,
     RUNTIME_POLITIES_MOST,
     DuesOpened,
     DuesClosed,
@@ -653,8 +654,9 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
                   {"day": change.day, "polity": change.polity_id, "vetoed": change.proposal, "votes": dict(change.votes)})
         held["decisions"] = dict(sorted({**decisions, f"{change.day}:{change.polity_id}": record}.items()))
         row["next_sitting"] = change.next_sitting
-        row.pop("petition", None)  # the hero's petition and swayed votes last one sitting
+        row.pop("petition", None)  # the hero's petition, swayed votes and court decision last one sitting
         row.pop("swayed", None)
+        row.pop("court", None)
         if isinstance(change, PolicyVetoed):
             row["vetoed"] = change.proposal
         else:
@@ -739,6 +741,10 @@ def _challenge_resolved(held: dict[str, Any], row: dict[str, Any], change: Chall
 def _political_act(row: dict[str, Any], change: PoliticalActDone) -> None:
     if change.act == "petition":
         row["petition"] = {"issue": change.subject, "proposal": change.value, "day": change.day}
+    elif change.act == "decide":  # the court's decision, for the next sitting
+        row["court"] = {"issue": change.subject, "proposal": change.value, "day": change.day}
+    elif change.act == "order":
+        row["orders"] = dict(sorted({**dict(row.get("orders") or {}), change.subject: change.value}.items()))
     elif change.act == "back":
         row["backed"] = dict(sorted({**dict(row.get("backed") or {}),
                                      change.subject: {"candidate": change.value, "day": change.day}}.items()))
@@ -1245,6 +1251,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _board_moved(writer, change)
     elif isinstance(change, WarMoved):
         _war_moved(writer, change)
+    elif isinstance(change, HeroPoliticsMoved):
+        held = dict(writer.get(_POLITICS) or {})
+        writer.set(_POLITICS, {**held, "hero": copy_state(change.hero)})
     elif isinstance(change, TreasuryRequested):
         _book_moved(writer, lambda book: _treasury_requested(book, change))
     elif isinstance(change, DuesOpened):

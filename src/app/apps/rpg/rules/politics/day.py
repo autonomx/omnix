@@ -35,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     PolicyVetoed,
     SittingAnnounced,
     StateChange,
+    WarMoved,
 )
 from app.apps.rpg.rules.politics import allegiance as L
 from app.apps.rpg.rules.politics import authority as A
@@ -161,6 +162,10 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     lines: list[str] = []
     days = max(1, week(simulation))
     changes += R.sales_settled(simulation, day)
+    from app.apps.rpg.rules.politics import government
+
+    ruled = {pid for pid, _ in government.rules(simulation)}  # word of these reaches the hero wherever they are
+    changes += government.held(simulation, day)
     for polity_id, row in sorted(S.polities(simulation).items()):
         row = _d(row)
         legitimacy, causes = G.moved(simulation, polity_id, day, week_end=week_end)
@@ -169,13 +174,15 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
         changes += U.fill(simulation, polity_id, day)
         sitting = _int(row.get("next_sitting"), -1)
         here = _here(simulation, polity_id)
+        messenger = "" if here else MESSENGER
         if sitting - day == I.ANNOUNCE_DAYS:
             matter = I.matter(simulation, polity_id, day)
             if matter:
                 changes.append(SittingAnnounced(polity_id=polity_id, matter={**matter, "sitting": sitting}))
-                if here:
-                    lines.append(f"Word is posted: {row.get('name') or polity_id} sits in {I.ANNOUNCE_DAYS} days on "
-                                 f"{ISSUE_WORDS.get(matter['issue'], matter['issue'])}.")
+                if here or polity_id in ruled:
+                    lines.append(f"{messenger or 'Word is posted: '}{row.get('name') or polity_id} sits in "
+                                 f"{I.ANNOUNCE_DAYS} days on {ISSUE_WORDS.get(matter['issue'], matter['issue'])}."
+                                 + (" Decide it at court, or your steward will." if polity_id in ruled else ""))
         if sitting == day:  # the sitting sees the day's legitimacy (section 10, step 11)
             politics = S.section(simulation)
             seen = {**simulation, "politics": {**politics, S.POLITIES: {
@@ -191,35 +198,60 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
         if week_end:
             challenge, kind = C.weekly(simulation, polity_id, day, days, legitimacy, _kit(row).challenges)
             changes += challenge
-            if here and challenge and isinstance(challenge[0], ChallengeResolved):
+            if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
                 outcome = "" if challenge[0].success else ", and fails"
-                lines.append(f"{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
+                lines.append(f"{messenger}{row.get('name') or polity_id} {CHALLENGE_WORDS.get(kind, kind)}{outcome}.")
             changes += L.weekly(simulation, polity_id, day, days)
             changes += L.secession(simulation, polity_id, day, days)
             changes += R.weekly_loyalty(simulation, polity_id, day)
             changes += O.dividend(simulation, polity_id, day)
     from app.apps.rpg.rules.politics import war
 
+    names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
+    for change in changes:  # a war declared on a polity the hero rules
+        if isinstance(change, WarMoved):
+            for row in change.wars.values():
+                if row and _int(_d(row).get("since"), -1) == day and _s(_d(row).get("b")) in ruled:
+                    lines.append(f"{MESSENGER}{names.get(_s(row['a']), _s(row['a']))} declares war on "
+                                 f"{names.get(_s(row['b']), _s(row['b']))}.")
     fought, said = war.day(simulation, day=day, week=days, week_end=week_end)
     changes += fought
-    lines += _war_words(simulation, said)
+    lines += _war_words(simulation, said, ruled)
     return changes, lines
 
 
-WAR_WORDS = {"battle": "{winner} wins a battle against {loser} here.",
-             "occupied": "{by} takes the town; its law holds it now.",
-             "liberated": "The town rises and throws out its occupiers."}
+MESSENGER = "A messenger rides in: "
+WAR_WORDS = {"battle": "{winner} wins a battle against {loser} at {place}.",
+             "besieged": "{by} lays siege to {place}.",
+             "occupied": "{by} takes {place}; its law holds it now.",
+             "liberated": "{place} rises and throws out its occupiers."}
 
 
-def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]]) -> list[str]:
-    """What the hero hears of the day's war at the settlement they are in."""
+def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], ruled: set[str] = frozenset()
+               ) -> list[str]:
+    """What the hero hears of the day's war: at the settlement they are in, and by messenger in the ground of a polity
+    they rule."""
     from app.apps.rpg.rules import routines
 
+    world = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
-    here = A.settlement_of(_d(_sections.world_model_of(simulation)), location) or location
+    here = A.settlement_of(world, location) or location
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
-    return [WAR_WORDS[event["kind"]].format(**{key: names.get(value, value) for key, value in event.items()})
-            for event in events if here and event.get("place") == here and event.get("kind") in WAR_WORDS]
+    places = {pid: _s(_d(row).get("name")) or pid for pid, row in _d(world.get("locations")).items()}
+    out = []
+    for event in events:
+        place = event.get("place", "")
+        if event.get("kind") not in WAR_WORDS:
+            continue
+        if here and place == here:
+            prefix = ""
+        elif A.sovereign_of(simulation, place) in ruled:
+            prefix = MESSENGER
+        else:
+            continue
+        words = {key: names.get(value, value) for key, value in event.items()}
+        out.append(prefix + WAR_WORDS[event["kind"]].format(**{**words, "place": places.get(place, place)}))
+    return out
 
 
 __all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close"]

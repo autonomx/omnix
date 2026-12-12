@@ -1306,17 +1306,28 @@ class ChallengeResolved(_Change):
 
 
 class PoliticalActDone(_Change):
-    """The hero works on a polity (politics.md, section 18): a petition put to its next sitting, a vote swayed by a
-    favour or a bribe until a day, or a candidate backed for a vacant or coming office."""
+    """The hero works on a polity (politics.md, sections 18 and 19): a petition put to its next sitting, a vote swayed
+    by a favour or a bribe until a day, a candidate backed for a vacant or coming office (the hero standing is the
+    hero backed); and, holding its rule, the court's decision on the matter (``decide``: the issue and the proposal,
+    "" to reject it) or a standing order for an issue (``order``)."""
 
     type: Literal["political_act_done"] = "political_act_done"
     polity_id: str = Field(min_length=1)
-    act: Literal["petition", "favour", "bribe", "back"]
+    act: Literal["petition", "favour", "bribe", "back", "decide", "order"]
     subject: str = Field(min_length=1)  # the issue, the person swayed or the office backed
     value: str = ""  # the proposal sought, the leaning or the candidate
     amount: int = 0
     day: int = Field(ge=0)
     until: int = Field(default=0, ge=0)
+
+
+class HeroPoliticsMoved(_Change):
+    """The hero's own political record (politics.md, sections 16 and 19), set whole: the ungoverned place their band
+    holds and since when (founding), their part in the day's battle (its place, side and the power their fights
+    added, in thousandths), and the siege acts of the day (a place scouted, a gate opened)."""
+
+    type: Literal["hero_politics_moved"] = "hero_politics_moved"
+    hero: dict[str, Any] = Field(default_factory=dict)
 
 
 class DiplomacyMoved(_Change):
@@ -2514,7 +2525,7 @@ StateChange = Annotated[
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
     | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | DiplomacyMoved
-    | BoardMoved | WarMoved
+    | BoardMoved | WarMoved | HeroPoliticsMoved
     | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
