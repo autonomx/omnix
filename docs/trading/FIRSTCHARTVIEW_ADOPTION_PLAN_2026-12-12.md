@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-6 built (sections 7 to 13); FCV-7 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-7 built (sections 7 to 14); FCV-8 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -306,3 +306,37 @@ compared by layout (section 13) and Omnix's own look test holds its picture.
   - Trading browser tests: 22 pass. A new look test, "watchlist and symbol details", records dark and light.
   - The trading visual baselines were re-recorded and checked by eye.
   - FCV-0's harness: 14 of 14.
+
+## 14. FCV-7: the chrome around the chart (2026-12-12)
+
+- **The top bar** (`fcv/chrome.css`) is FirstChartView's: one flat 40 px bar with 14 px controls and no borders, thin
+  dividers between groups, the active interval in blue, and a 4 px grey separator under it. The symbol sits in their
+  grey pill without the venue line. The brand keeps its mark, and its name stays for screen readers.
+- **The workspace** works like FirstChartView's layout name (`persistence/TradingWorkspaceSwitcher.tsx`). The
+  workspace's name opens a menu of saved workspaces with create, rename, duplicate, open in a new window and delete.
+  It replaces the select and the four buttons. The menu is `fcv/ListSwitcher.tsx`, which the watchlist heading
+  (FCV-6) now uses as well.
+- **The right rail is the only switch for the side panels**, as in FirstChartView. The panel's grid of ten tabs is
+  gone, and each panel is a named region ("Alerts panel"). The rail gained Research, the one panel it lacked. The
+  rail and the dock take FirstChartView's colours: 44 px of icon buttons, with the open panel's button tinted.
+- **The chart's title line** ("BTCUSDT · 1H · BINANCE"), **the session tabs, the range bar** and **the
+  paper-trading bar** use their type: 14 px and 13 px, flat buttons and the separators.
+- **The legend's prices keep two decimals** (`71,190.00`, as the axis shows them; `convertedPrice`), and finer
+  prices keep their precision.
+- **Not done, on purpose:**
+  - The chart's header still floats over the chart. Its symbol, compare and trade buttons are per chart in Omnix's
+    multi-chart layouts. The price scale's top margin therefore stays 20% (section 9).
+  - Dialogs keep their layout. FCV-1 already gave them FirstChartView's typeface and palette.
+  - The top bar still scrolls sideways when Omnix's extra controls overflow it: chart count, grid, provider,
+    workspace status, panels, export and import, shortcuts and focus. FirstChartView has none of these controls.
+- **Found, not changed:** with the e2e mocks, opening the paper-trading dock fails. The mock snapshot has no
+  `balances`, and `TradingTerminalDock` reads them without a guard. The real API always sends them.
+- **Checks:**
+  - The trading unit suite: 197 files, 1,401 tests.
+  - Typecheck and eslint: no errors. The `TradingWorkspace` length ratchet went down from 607 to 600.
+  - Trading browser tests: 24 pass. `trading-terminal` now switches panels from the rail, makes a workspace from
+    the menu, and checks the 40 px bar.
+  - The look baselines (terminal and watchlist) and the trading visual baselines were re-recorded and checked by
+    eye.
+  - FCV-0's harness: 14 of 14. Its first view now matches FirstChartView's region by region: the top bar, the left
+    rail, the chart, the range bar and the right rail.

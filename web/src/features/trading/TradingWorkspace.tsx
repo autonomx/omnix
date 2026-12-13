@@ -14,6 +14,7 @@ import { TradingChartGrid } from './TradingChartGrid';
 import { chartBindingId, useTradingProviders } from './liveChartFeed';
 import { TradingIndicatorManager } from './TradingIndicatorManager';
 import { TradingSidePanel } from './TradingSidePanel';
+import { TradingWorkspaceSwitcher } from './persistence/TradingWorkspaceSwitcher';
 import { TradingSideRail } from './TradingSideRail';
 import type { TradingSideTab } from './TradingSidePanel';
 import type { CoreIndicatorId } from './indicators/coreIndicators';
@@ -67,6 +68,8 @@ import './TradingToolFullscreen.css';
 import { usePaperTicketRequests } from './paperTicketRequests';
 import './TradingSessionTabs.css';
 import './TradingChartLayoutPicker.css';
+// FirstChartView's chrome (FCV-7) after the older looks it restyles.
+import './fcv/chrome.css';
 
 const TradingReplayPanel = lazy(() => import('./TradingReplayPanel').then((module) => ({ default: module.TradingReplayPanel })));
 const TradingScannerPanel = lazy(() => import('./TradingScannerPanel').then((module) => ({ default: module.TradingScannerPanel })));
@@ -520,22 +523,17 @@ export function TradingWorkspace({ module }: { module: OmnixModuleDefinition }) 
           <div><strong id="trading-title">{module.label}</strong><small>Research &amp; paper terminal</small></div>
         </div>
 
+        {/* FirstChartView's layout name (FCV-7): the workspace's name opens a menu of workspaces and their actions. */}
         <div className="trading-workspace-switcher">
-          <select
-            aria-label="Saved Trading workspace"
-            value={persistence.activeWorkspaceId}
-            onChange={(event) => void persistence.selectWorkspace(event.target.value)}
+          <TradingWorkspaceSwitcher
+            persistence={persistence}
             disabled={!workspaceHydrated}
-          >
-            {persistence.workspaces.map((workspace) => (
-              <option key={workspace.workspaceId} value={workspace.workspaceId}>{workspace.name}</option>
-            ))}
-          </select>
-          <button type="button" aria-label="Create workspace" onClick={createWorkspace} disabled={!workspaceHydrated}>+</button>
-          <button type="button" aria-label="Rename workspace" onClick={renameWorkspace} disabled={!workspaceHydrated}>Rename</button>
-          <button type="button" aria-label="Duplicate workspace" onClick={duplicateWorkspace} disabled={!workspaceHydrated}>Duplicate</button>
-          <button type="button" aria-label="Open workspace in a new window" title="Open in a new window" onClick={() => openTradingWindow(persistence.activeWorkspaceId)} disabled={!workspaceHydrated}>⧉</button>
-          <button type="button" aria-label="Delete workspace" onClick={deleteWorkspace} disabled={!workspaceHydrated || persistence.workspaces.length <= 1}>Delete</button>
+            onCreate={createWorkspace}
+            onRename={renameWorkspace}
+            onDuplicate={duplicateWorkspace}
+            onOpenWindow={() => openTradingWindow(persistence.activeWorkspaceId)}
+            onDelete={deleteWorkspace}
+          />
         </div>
 
         <div className="trading-layout-switcher" role="group" aria-label="Chart count and grid">
@@ -752,7 +750,6 @@ export function TradingWorkspace({ module }: { module: OmnixModuleDefinition }) 
                 providerBindings={providerBindings}
                 interval={activeChart.interval}
                 selectedTab={sidePanelTab}
-                onTabChange={setSidePanelTab}
                 paperAccountId={paperAccountId}
                 onPaperAccountChange={setPaperAccountId}
                 indicators={activeChart.indicators}

@@ -14,6 +14,7 @@ const railTabs: Array<{ id: TradingSideTab; label: string; icon: TradingIconName
   { id: 'alerts', label: 'Alerts', icon: 'alerts' },
   { id: 'indicators', label: 'Indicators', icon: 'indicators' },
   { id: 'news', label: 'News', icon: 'news' },
+  { id: 'research', label: 'Research', icon: 'magic' },
   { id: 'layout', label: 'Layout', icon: 'layout' },
 ];
 

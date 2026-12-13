@@ -138,9 +138,15 @@ export function price(value?: string | null): string {
   return parsed.toLocaleString(undefined, { maximumFractionDigits: digits });
 }
 
+/**
+ * A legend or table price in the scale's currency. It keeps at least two decimals, as the price axis and
+ * FirstChartView's legend show them (`52,436.70`, not `52,436.7`; FCV-7), and up to `price`'s precision.
+ */
 export function convertedPrice(value: string | number | null | undefined, multiplier: number): string {
-  const parsed = Number(value ?? 0);
-  return price(Number.isFinite(parsed) ? String(parsed * multiplier) : null);
+  const parsed = Number(value ?? 0) * multiplier;
+  if (!Number.isFinite(parsed)) return '—';
+  const digits = Math.abs(parsed) >= 1_000 ? 2 : Math.abs(parsed) >= 1 ? 4 : 6;
+  return parsed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: digits });
 }
 
 export function intervalMinutes(interval: string): number {

@@ -278,11 +278,6 @@
     box-shadow: inset 2px 0 var(--c-blue-630);
   }
 
-  :root[data-omnix-appearance='light'] .trading-side-panel > nav {
-    border-color: var(--trading-light-line-soft);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-side-panel > nav button,
   :root[data-omnix-appearance='light'] .trading-side-rail nav button {
     border-right-color: var(--trading-light-line-soft);
   }

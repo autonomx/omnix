@@ -59,7 +59,7 @@ for (const appearance of ['dark', 'light'] as const) {
       await openTerminal(page, appearance);
       await page.getByRole('button', { name: 'Right panel', exact: true }).click();
       const side = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-      await side.getByRole('tab', { name: 'Alerts', exact: true }).click();
+      await page.getByRole('complementary', { name: 'Trading side panel rail' }).getByRole('button', { name: 'Alerts', exact: true }).click();
       await side.getByRole('button', { name: 'Add alert' }).click();
       const dialog = page.getByRole('dialog', { name: /Create alert on BTCUSDT/ });
       await expect(dialog).toBeVisible();
