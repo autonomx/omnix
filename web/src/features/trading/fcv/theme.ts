@@ -135,3 +135,8 @@ export const fcvChart: Record<FcvAppearance, FcvChartTokens> = {
 export function currentFcvAppearance(root: HTMLElement | null = typeof document === 'undefined' ? null : document.documentElement): FcvAppearance {
   return root?.dataset.omnixAppearance === 'light' ? 'light' : 'dark';
 }
+
+/** FirstChartView's indicator colours (FCV-4): its lines for SMA, EMA, Bollinger Bands, RSI and MACD, and RSI's levels. */
+export const FCV_INDICATOR_COLORS = {
+  sma: '#d9a126', ema: '#2962ff', bollinger: '#9970d9', rsi: '#8b5cf6', macd: '#2962ff', signal: '#e5a529', level: '#b7a9ce',
+} as const;

@@ -86,9 +86,12 @@ test('a second chart follows the first chart\'s crosshair and date range', async
   // The crosshair on the first chart puts the second chart's legend on the same bar.
   await page.mouse.move(area.x + area.width * 0.5, area.y + area.height * 0.5);
   const hovered = first.locator('.trading-chart-ohlc');
-  await expect(hovered).not.toHaveAttribute('data-legend-time', 'latest');
-  const time = await hovered.getAttribute('data-legend-time');
-  await expect(second.locator('.trading-chart-ohlc')).toHaveAttribute('data-legend-time', time ?? '');
+  const followed = second.locator('.trading-chart-ohlc');
+  await expect.poll(async () => {
+    const time = await hovered.getAttribute('data-legend-time');
+    const other = await followed.getAttribute('data-legend-time');
+    return time !== 'latest' && time === other ? 'same bar' : `${time} / ${other}`;
+  }).toBe('same bar');
 
   // Panning the first chart moves the second one's dates.
   await moveOff(page);

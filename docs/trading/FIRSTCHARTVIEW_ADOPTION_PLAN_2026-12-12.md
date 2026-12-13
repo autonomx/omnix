@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-3 built (sections 7 to 10); FCV-4 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-4 built (sections 7 to 11); FCV-5 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -203,3 +203,27 @@ streamed ticker messages to the fixture.
   crosshair (its legend on the same bar) and date range.
 - **Checks:** trading unit suite (191 files, 1,365 tests), trading typecheck, eslint; trading look baselines (8) pass
   unchanged.
+
+## 11. FCV-4: indicators and Pine in FirstChartView's look (2026-12-12)
+
+- **Their plot channel is the chart's series.** Omnix keeps computing its indicators and Pine scripts and draws them
+  as series on the same chart (section 9), so FCV-4 changes how they look, not where they are drawn.
+- **Colours** (`fcv/theme.ts`, `FCV_INDICATOR_COLORS`): FirstChartView's for SMA, EMA, Bollinger Bands, RSI, MACD
+  and its signal, and RSI's levels; Omnix's own for the studies FirstChartView doesn't have. A colour the user set
+  still wins.
+- **On the chart:** an indicator line has no crosshair dot and no name tag, as in FirstChartView; the name shows
+  beside its value label only when the user puts its labels on the price scale.
+- **The legend** (`TradingChartPanelLegend.tsx`, `fcv/indicatorLegend.ts`): a compact row per indicator in its
+  own colour, its name and inputs ("SMA 20 close"), then settings and remove; hiding and the source show while
+  the row is hovered or focused. A Pine script's row shows its plot values at the crosshair, or the latest, as
+  FirstChartView's script rows do. The chart's readout gains FirstChartView's "Vol", which follows the crosshair.
+- **Decided under the owner's 2026-12-12 direction:** the legend starts open, as FirstChartView's does, replacing
+  2026-11-24's "starts minimized to its count" (the toggle still minimizes it). Raised with the owner in the FCV-4
+  report.
+- **Fixed on the way:** a synced crosshair now moves the other chart's legend (the library fires no event for a
+  crosshair set in code, so the adapter tells its listeners itself); a pane's controls stay below the chart header
+  when the pane is alone on the chart (they were under it in full-screen RSI).
+- **Checks:** trading unit suite (192 files, 1,370 tests, the indicator goldens and Pine suites among them), trading
+  typecheck, eslint; `trading-terminal` now passes all 8 (its smoke and pane tests failed before FCV-4 on the
+  minimized legend); chart view (3) and the trading baselines pass; trading look baselines re-recorded. The FCV-0
+  harness gains an indicators step (SMA and RSI through each app's menu).

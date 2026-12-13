@@ -16,6 +16,8 @@ export type ReferenceApp = {
   drawingToolbar(page: Page): Locator;
   toolName: Record<DrawingTool, string>;
   drawings(page: Page): Promise<unknown[]>;
+  /** Adds SMA and RSI through the app's own indicator menu. */
+  addIndicators(page: Page): Promise<void>;
 };
 
 export const VIEWPORT = { width: 1512, height: 827 };
@@ -67,6 +69,14 @@ export const firstChartView: ReferenceApp = {
     await page.goto(`${fcvBaseURL}/chart`);
     await expect(page.locator('.tv-lightweight-charts').first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(2_000);
+  },
+  async addIndicators(page) {
+    await page.getByRole('button', { name: /^Indicators/ }).first().click();
+    const dialog = page.locator('.indicator-dialog');
+    await expect(dialog).toBeVisible();
+    for (const name of ['Simple Moving Average', 'Relative Strength Index']) await dialog.getByRole('button', { name }).first().click();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
   },
   drawingToolbar: (page) => page.locator('.drawing-toolbar'),
   toolName: { trend: 'Trend line', horizontal: 'Horizontal line', fib: 'Fibonacci retracement', rectangle: 'Rectangle' },
@@ -139,6 +149,16 @@ export const omnix: ReferenceApp = {
     await expect(page.locator('.trading-chart-panel').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.tv-lightweight-charts').first()).toBeVisible();
     await page.waitForTimeout(2_000);
+  },
+  async addIndicators(page) {
+    // The picker closes on each pick.
+    for (const name of ['SMA', 'RSI']) {
+      const technical = page.getByRole('group', { name: 'Technical indicators' });
+      if (!(await technical.isVisible())) await page.locator('.trading-indicator-manager').getByRole('button', { name: 'Indicators' }).click();
+      await technical.getByRole('button', { name: new RegExp(`^${name} \\d+$`) }).click({ timeout: 5_000 });
+    }
+    if (await page.getByRole('group', { name: 'Technical indicators' }).isVisible()) await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
   },
   drawingToolbar: (page) => page.getByRole('toolbar', { name: 'Chart drawing tools' }).or(page.locator('[aria-label="Chart drawing tools"]')).first(),
   toolName: { trend: 'Trend line', horizontal: 'Horizontal line', fib: 'Fib retracement', rectangle: 'Rectangle' },

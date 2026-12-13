@@ -112,6 +112,17 @@ for (const app of referenceApps) {
       await page.keyboard.press('Escape');
     });
 
+    test('indicators: SMA and RSI, their legends and panes', async ({ page }) => {
+      await app.open(page);
+      await app.addIndicators(page);
+      await page.mouse.move(2, 2);
+      await snap(page, app, '09-indicators-a-added', 'page');
+      const hover = await at(page, 0.55, 0.45);
+      await page.mouse.move(hover.x, hover.y, { steps: 6 });
+      await page.waitForTimeout(250);
+      await snap(page, app, '09-indicators-b-crosshair', 'page');
+    });
+
     for (const tool of ['trend', 'horizontal', 'fib', 'rectangle'] as DrawingTool[]) {
       test(`drawing: ${tool} by clicks, select, drag a handle, delete`, async ({ page }) => {
         await app.open(page);

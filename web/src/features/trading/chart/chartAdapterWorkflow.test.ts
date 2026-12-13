@@ -36,6 +36,9 @@ const chartMock = {
   }),
   removeSeries: vi.fn(),
   clearCrosshairPosition: vi.fn(),
+  setCrosshairPosition: vi.fn(),
+  subscribeCrosshairMove: vi.fn(),
+  unsubscribeCrosshairMove: vi.fn(),
   priceScale: () => ({ width: () => 64 }),
   panes: () => paneRects.map((rect) => ({
     getHeight: () => rect.height,
@@ -161,6 +164,18 @@ describe('chart adapter workflow hooks (TVP-2.5)', () => {
     expect(clicks).toEqual([Date.UTC(2026, 0, 1, 2)]);
     stop();
     expect(chartMock.unsubscribeClick).toHaveBeenCalledWith(handler);
+  });
+
+  it("tells its crosshair listeners of a crosshair set from another chart, which the library doesn't (FCV-4)", () => {
+    const adapter = new TradingChartAdapter(document.createElement('div'));
+    const points: unknown[] = [];
+    const stop = adapter.onCrosshair((point) => points.push(point));
+    adapter.setCrosshair({ time: 3600 as never, price: 101, pointer: true });
+    adapter.setCrosshair(null);
+    expect(points).toEqual([{ time: 3600, price: 101 }, null]);
+    stop();
+    adapter.setCrosshair(null);
+    expect(points).toHaveLength(2);
   });
 
   it('tells which pane a double-click landed on', () => {

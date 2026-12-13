@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketBar } from '../tradingTypes';
-import { barAtChartTime, legendQuote } from './useCrosshairBar';
+import { barAtChartTime, legendQuote, legendVolume } from './useCrosshairBar';
 
 const bar = (minute: number, open: string, close: string): MarketBar => ({
   start_time: `2026-12-10T12:0${minute}:00+00:00`, open, high: '110', low: '90', close, volume: '1',
@@ -28,5 +28,11 @@ describe('the crosshair legend', () => {
     expect(legendQuote(bars[1]).change).toBe(-2);
     expect(legendQuote(bars[2])).toEqual({ change: 0, changePercent: 0, direction: 'positive' });
     expect(legendQuote(bars[3]).changePercent).toBe(0);
+  });
+
+  it('writes the volume compactly, as FirstChartView does', () => {
+    expect(legendVolume({ ...bars[0], volume: '216.7' } as MarketBar)).toBe('216.7');
+    expect(legendVolume({ ...bars[0], volume: '1240000' } as MarketBar)).toBe('1.24M');
+    expect(legendVolume({ ...bars[0], volume: null } as unknown as MarketBar)).toBe('—');
   });
 });

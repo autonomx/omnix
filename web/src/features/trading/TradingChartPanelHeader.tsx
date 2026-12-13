@@ -10,7 +10,7 @@ import { drawingToolDefinition } from './drawings/tools/registry';
 import { ChartCopyImageButton, ChartMarketStatusBadges, ChartSnapshotLinkButton } from './TradingChartWorkflowControls';
 import { ChartLinkGroupButton } from './ChartLinkGroupButton';
 import { useTradingStore } from './tradingStore';
-import { barAtChartTime, legendQuote, useCrosshairTime } from './chart/useCrosshairBar';
+import { barAtChartTime, legendQuote, legendVolume, useCrosshairTime } from './chart/useCrosshairBar';
 import { PRODUCT_NAME } from '../../shared/productIdentity';
 
 /** The chart's header: symbol, quote, interval and chart controls. */
@@ -74,6 +74,7 @@ export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
               <span>L <b>{convertedPrice(legendBar.low, priceScaleMultiplier)}</b></span>
               <span>C <b>{convertedPrice(legendBar.close, priceScaleMultiplier)}</b></span>
               <span className={legend.direction}>{legend.change >= 0 ? '+' : ''}{convertedPrice(legend.change, priceScaleMultiplier)} ({legend.changePercent >= 0 ? '+' : ''}{legend.changePercent.toFixed(2)}%)</span>
+              <span className="trading-chart-volume">Vol <b className={legend.direction}>{legendVolume(legendBar)}</b></span>
               <ChartTradeButtons instrumentId={instrumentId} bindingId={resolvedBinding?.binding_id ?? null} lastPrice={latestClose > 0 ? latestClose : null} replayMode={replayMode} />
             </div>
           ) : null}

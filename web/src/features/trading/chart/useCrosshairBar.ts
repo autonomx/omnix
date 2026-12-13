@@ -24,6 +24,14 @@ export function legendQuote(bar: MarketBar): { change: number; changePercent: nu
   return { change, changePercent: open > 0 ? (close / open - 1) * 100 : 0, direction: close >= open ? 'positive' : 'negative' };
 }
 
+const COMPACT_VOLUME = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
+
+/** A bar's volume as FirstChartView's legend writes it ("Vol 216.7", "Vol 1.24M"); a dash when the bar has none. */
+export function legendVolume(bar: MarketBar): string {
+  const volume = Number(bar.volume);
+  return Number.isFinite(volume) && volume >= 0 && bar.volume !== null && bar.volume !== undefined && bar.volume !== '' ? COMPACT_VOLUME.format(volume) : '—';
+}
+
 /** The time (epoch seconds) of the bar under the crosshair, or null when the crosshair is off the bars. */
 export function useCrosshairTime(adapter: TradingChartAdapter | null): number | null {
   const [time, setTime] = useState<number | null>(null);

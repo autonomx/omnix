@@ -36,7 +36,7 @@ import { indicatorOutputs, indicatorPaneScale, type CoreIndicatorId, type CoreIn
 import type { MarketBar } from '../tradingTypes';
 import type { TradingComparisonPlacement } from '../tradingComparisons';
 import { formatTradingChartTick, formatTradingChartTime } from '../tradingTime';
-import { fcvChart, type FcvAppearance } from '../fcv/theme';
+import { FCV_INDICATOR_COLORS, fcvChart, type FcvAppearance } from '../fcv/theme';
 
 // The terminal's chart colours (W-3): TradingView-like candles, axis text, grid and scale borders.
 // Candles and volume keep one colour in both appearances (fcv/theme.ts).
@@ -577,22 +577,34 @@ function displayBars(bars: readonly MarketBar[], type: TradingChartType): readon
   return bars;
 }
 
+/** An output's colour when it sets none: FirstChartView's (FCV-4) for its studies, Omnix's own for the rest. */
 function indicatorColor(output: IndicatorOutput): string {
   if (output.key.startsWith('bull-market-band:sma')) return '#ff6b6b';
   if (output.key.startsWith('bull-market-band:ema')) return '#40ad50';
   if (output.key.includes('support') || output.key.includes('value-area-low')) return '#20c997';
   if (output.key.includes('resistance') || output.key.includes('value-area-high')) return '#ff6b6b';
   if (output.key.includes('poc')) return '#ffd43b';
+  if (output.key.startsWith('bollinger')) return FCV_INDICATOR_COLORS.bollinger;
   if (output.key.includes('upper')) return '#74c0fc';
   if (output.key.includes('lower')) return '#74c0fc';
   if (output.key.includes('middle')) return '#a5d8ff';
-  if (output.key.includes('signal')) return '#ff922b';
-  if (output.key.includes('histogram')) return '#20c997';
+  if (output.key.includes('signal')) return FCV_INDICATOR_COLORS.signal;
+  if (output.key.includes('histogram')) return '#26a69a';
+  if (output.key.startsWith('macd')) return FCV_INDICATOR_COLORS.macd;
+  if (output.key.startsWith('rsi')) return FCV_INDICATOR_COLORS.rsi;
   if (output.key.startsWith('atr')) return '#ffa94d';
   if (output.key.startsWith('vwap')) return '#ffd43b';
-  if (output.key.startsWith('sma')) return '#ffd43b';
-  if (output.key.startsWith('ema')) return '#e599f7';
+  if (output.key.startsWith('sma')) return FCV_INDICATOR_COLORS.sma;
+  if (output.key.startsWith('ema')) return FCV_INDICATOR_COLORS.ema;
   return '#5c7cfa';
+}
+
+/**
+ * An indicator series' name on the chart: FirstChartView names none there (FCV-4), so the name shows only beside the
+ * value label when the output's labels are on the price scale; the legend names it otherwise.
+ */
+function indicatorSeriesTitle(output: IndicatorOutput): string {
+  return output.valuesInStatusLine !== false && output.labelsOnPriceScale === true ? output.title : '';
 }
 
 /** The pane an output is drawn in: null for the price pane, else its indicator's (or its source's) pane id. */
@@ -754,6 +766,8 @@ export class TradingChartAdapter {
   private chartType: TradingChartType;
   private readonly revisions = new Map<number, number>();
   private readonly viewportListeners = new Set<() => void>();
+  /** Crosshair listeners, told also of a crosshair set from another chart, for which the library fires no event. */
+  private readonly crosshairListeners = new Set<(point: TradingCrosshairPoint | null) => void>();
   private readonly priceSeriesPrimitives = new Set<ISeriesPrimitive<Time>>();
   /** Script fills (TVP-11.1), by output key: the primitive on each fill's hidden series. */
   private readonly fillPrimitives = new Map<string, FillBandPrimitive>();
@@ -1210,7 +1224,7 @@ export class TradingChartAdapter {
       time: timestamp(point.time), open: point.open ?? point.value, high: point.high ?? point.value, low: point.low ?? point.value, close: point.value,
       ...(point.color ? { color: point.color, wickColor: point.color, borderColor: point.color } : {}),
     }));
-    series.applyOptions({ title: output.valuesInStatusLine === false ? '' : output.title, lastValueVisible: output.labelsOnPriceScale === true, priceScaleId, ...indicatorPriceFormat(output.precision) });
+    series.applyOptions({ title: indicatorSeriesTitle(output), lastValueVisible: output.labelsOnPriceScale === true, priceScaleId, ...indicatorPriceFormat(output.precision) });
     this.noteSeriesTimes(`indicator:${output.key}`, data);
     series.setData(data);
   }
@@ -1262,7 +1276,7 @@ export class TradingChartAdapter {
         const lineStyle = indicatorLineStyle(output.lineStyle);
         const commonOptions = {
           color,
-          title: output.valuesInStatusLine === false ? '' : output.title,
+          title: indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           ...indicatorPriceFormat(output.precision),
@@ -1301,7 +1315,7 @@ export class TradingChartAdapter {
       if (columns) {
         (series as ISeriesApi<'Histogram'>).applyOptions({
           color: output.color ?? indicatorColor(output),
-          title: output.valuesInStatusLine === false || output.kind === 'background' ? '' : output.title,
+          title: output.kind === 'background' ? '' : indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           priceScaleId,
@@ -1311,10 +1325,11 @@ export class TradingChartAdapter {
         const lineStyle = indicatorLineStyle(output.lineStyle);
         (series as ISeriesApi<'Line'>).applyOptions({
           color: output.color ?? indicatorColor(output),
-          title: output.valuesInStatusLine === false ? '' : output.title,
+          title: indicatorSeriesTitle(output),
           lastValueVisible: output.labelsOnPriceScale === true,
           priceLineVisible: false,
           lineWidth: output.lineWidth ?? 1,
+          crosshairMarkerVisible: false,
           priceScaleId,
           ...indicatorLineShape(output),
           ...(lineStyle === undefined ? {} : { lineStyle }),
@@ -2046,9 +2061,23 @@ export class TradingChartAdapter {
       listener(typeof price === 'number' ? { time: parameter.time, price: price / this.priceScaleMultiplier } : null);
     };
     this.chart.subscribeCrosshairMove(handler);
-    return () => this.chart.unsubscribeCrosshairMove(handler);
+    this.crosshairListeners.add(listener);
+    return () => {
+      this.chart.unsubscribeCrosshairMove(handler);
+      this.crosshairListeners.delete(listener);
+    };
   }
-  setCrosshair(point: TradingCrosshairPoint | null): void { this.assertActive(); if (point === null) this.chart.clearCrosshairPosition(); else this.chart.setCrosshairPosition(point.price * this.priceScaleMultiplier, point.time, this.priceSeries); }
+  /**
+   * Shows the crosshair where another chart's is (sync). The library fires no crosshair event for a position set this
+   * way, so the listeners are told here: the legend follows a synced crosshair as it follows the pointer (FCV-4).
+   */
+  setCrosshair(point: TradingCrosshairPoint | null): void {
+    this.assertActive();
+    if (point === null) this.chart.clearCrosshairPosition();
+    else this.chart.setCrosshairPosition(point.price * this.priceScaleMultiplier, point.time, this.priceSeries);
+    const synced = point === null ? null : { time: point.time, price: point.price };
+    for (const listener of [...this.crosshairListeners]) listener(synced);
+  }
   onVisibleRange(listener: (range: TradingVisibleRange | null) => void): () => void { this.assertActive(); const handler = (range: TradingVisibleRange | null) => listener(range); this.chart.timeScale().subscribeVisibleTimeRangeChange(handler); return () => this.chart.timeScale().unsubscribeVisibleTimeRangeChange(handler); }
   onViewportChange(listener: () => void): () => void {
     this.assertActive();
@@ -2124,7 +2153,7 @@ export class TradingChartAdapter {
     };
   }
   api(): IChartApi { this.assertActive(); return this.chart; }
-  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.chart.remove(); }
+  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.crosshairListeners.clear(); this.chart.remove(); }
   /**
    * The x coordinate of a logical index. Lightweight Charts returns 0 for a
    * fractional logical index, so a time between bars (another interval's
