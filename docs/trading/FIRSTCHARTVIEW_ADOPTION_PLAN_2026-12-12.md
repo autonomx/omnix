@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0, FCV-1 and FCV-2 built (sections 7, 8, 9); FCV-3 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-3 built (sections 7 to 10); FCV-4 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -183,3 +183,23 @@ streamed ticker messages to the fixture.
   match FirstChartView's.
 - **Left for later packages:** the legend's price format drops trailing zeros (`52,436.7`; FCV-7); the legend's volume
   and the order items in the context menu (FCV-3/4).
+
+## 10. FCV-3: Omnix's overlays on the new chart (2026-12-12)
+
+- **The overlays stay on the same chart.** Since FCV-2 kept `chartAdapter`'s chart, alerts, order lines, positions,
+  the AI range, script tables, the price-scale plus, event markers, the volume profile, compare symbols, replay and
+  sync keep projecting through it; their tests pass unchanged.
+- **Their look follows FirstChartView's:** working orders are dotted lines in its gain green (buys) and loss red
+  (sells), with labels on its surface and text colours (`chart/ChartPriceHandle.css`); positions take its accent for
+  the entry, gain for the target and loss for the stop (`TradingPositionOverlay.css`). FirstChartView draws no alert
+  lines, so Omnix's keep their own amber.
+- **The chart menu gains FirstChartView's order items:** sell or buy at the price under the menu, named a limit or a
+  stop against the last price as FirstChartView names them (`contextualOrderType`), and "Add order… at the price",
+  a limit on the side the price allows. Each only fills the paper ticket (`chartOrderPrefill`); the ticket, its
+  confirmation and the server's risk rules place the order, as for the hotkeys. FirstChartView's "Sell 1 / Buy 1"
+  drops the quantity, which Omnix's risk rule sets.
+- **Browser checks** (`tests/e2e/trading-chart-view.spec.ts`): the legend follows the crosshair and rests on the
+  latest bar; a drag pans; replay keeps the chart from panning; with two charts, the second follows the first's
+  crosshair (its legend on the same bar) and date range.
+- **Checks:** trading unit suite (191 files, 1,365 tests), trading typecheck, eslint; trading look baselines (8) pass
+  unchanged.
