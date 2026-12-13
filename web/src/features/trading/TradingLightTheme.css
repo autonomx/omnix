@@ -131,65 +131,6 @@
     background: var(--trading-light-surface);
   }
 
-  :root[data-omnix-appearance='light'] .trading-watchlist-columns {
-    border-color: var(--trading-light-line-soft);
-    color: var(--trading-light-muted);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist li {
-    border-color: var(--trading-light-line-soft);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist li.active,
-  :root[data-omnix-appearance='light'] .trading-watchlist-symbol-cell > button:hover,
-  :root[data-omnix-appearance='light'] .trading-watchlist-section-cell > button:hover {
-    background: var(--accent-slate-970-2);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist li.selected {
-    background: color-mix(in srgb, var(--c-blue-630) 14%, transparent);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-symbol-cell > button strong,
-  :root[data-omnix-appearance='light'] .trading-watchlist-section-cell > button strong {
-    color: var(--trading-light-text);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-price {
-    color: var(--c-blue-390);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-change.positive {
-    color: var(--c-teal-520);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-change.negative {
-    color: var(--c-red-560);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-change.neutral {
-    color: var(--c-blue-490);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-row-actions {
-    border-color: var(--trading-light-line);
-    background: color-mix(in srgb, var(--c-neutral-1000) 98%, transparent);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--c-blue-390) 18%, transparent);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-row-actions button {
-    border-color: var(--trading-light-line);
-    background: var(--c-neutral-960);
-    color: var(--c-blue-440);
-  }
-
-  :root[data-omnix-appearance='light'] .trading-watchlist-row-actions button:hover,
-  :root[data-omnix-appearance='light'] .trading-watchlist-row-actions button:focus-visible {
-    border-color: color-mix(in srgb, var(--c-blue-630) 58%, transparent);
-    background: var(--c-slate-950);
-    color: var(--c-blue-460-2);
-  }
-
   :root[data-omnix-appearance='light'] .trading-chart-shell {
     background: var(--trading-light-bg);
   }

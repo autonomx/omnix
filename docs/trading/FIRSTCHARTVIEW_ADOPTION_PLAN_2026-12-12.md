@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-5 built (sections 7 to 12); FCV-6 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-6 built (sections 7 to 13); FCV-7 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -72,7 +72,7 @@ Each in its own `fcv/<wp>` branch off `tradeview`, reviewed on its full diff, me
 | **FCV-3 Overlays on the new chart** | alerts, order lines, positions, AI range, script tables, price-scale plus, event markers, volume profile, compare, replay, sync | each overlay's existing tests pass on the new chart; replay and multi-chart sync checked in a browser |
 | **FCV-4 Indicators and Pine** | Omnix's indicators and Pine plots, panes, legends and settings drawn through their plot channel | indicator and Pine suites pass; legends and pane controls match their look |
 | **FCV-5 Drawing tools** | their toolbar, flyouts, placement, magnet and selected-drawing bar over Omnix's drawing model, which already had nearly all their tools (section 12; was: their tools and a converter); the six tools Omnix lacked | FCV-0's tool scripts match; saved drawings, their alerts, the object tree, templates and clipboard unchanged |
-| **FCV-6 Watchlist and details** | their watchlist rows, sections, switcher, price flash and symbol-details card, carrying Omnix's columns, flags, indicator columns, import and multiple lists | Omnix's watchlist tests pass on the new view; FCV-0 screenshots match |
+| **FCV-6 Watchlist and details** | their watchlist rows, sections, switcher, price flash and symbol-details card, carrying Omnix's columns, flags, indicator columns, import and multiple lists | Omnix's watchlist tests pass on the new view; a look test records it, dark and light (FirstChartView's own watchlist stays empty under the fixture, section 7) |
 | **FCV-7 The rest of the chrome** | top bar, right rail, range bar, bottom panel tabs, dialogs restyled to theirs | FCV-0 screenshots match region by region |
 | **FCV-8 Gates and merge** | full web suite, build, trading e2e, desktop build smoke, parity ledger re-checked | `tradeview` merged to `main` |
 
@@ -114,8 +114,9 @@ outside request FirstChartView makes is refused, and its exchange streams are si
 for its drawings) and `report.html` (the two side by side). 12 runs, about 1.2 minutes.
 
 **Known gap.** FirstChartView's watchlist and quote boxes stay empty under the fixture: its live quotes come
-through its in-browser exchange client, which needs Binance's market list. FCV-6 adds a trimmed market list and
-streamed ticker messages to the fixture.
+through its in-browser exchange client's WebSocket streams, which the harness keeps silent. FCV-6 tried serving a
+trimmed market list and 24-hour tickers; neither fills the watchlist without the streams, so the watchlist is
+compared by layout (section 13) and Omnix's own look test holds its picture.
 
 **Differences found** (FirstChartView first; each becomes an acceptance item of the work package named):
 
@@ -267,3 +268,41 @@ streamed ticker messages to the fixture.
   checked by eye. FCV-0's harness, 14 of 14: Omnix's two-click trend line, fib and rectangle now store two
   distinct points in `#2962ff`, as FirstChartView's do. Omnix still snaps anchors to bar times where FirstChartView
   keeps the exact pointer time.
+
+## 13. FCV-6: the watchlist and the symbol details (2026-12-12)
+
+- **Kept:** Omnix's watchlist model, saved lists, sections, flags and flag lists, indicator columns, sorting,
+  keyboard selection, import, export and the advanced view. FCV-6 changes how the list looks and is switched.
+- **The heading** (`TradingWatchlistSwitcher.tsx`): the open list's name is a button, as in FirstChartView. Its
+  menu lists every watchlist with its symbol count and a check on the open one, then the flag lists, then create,
+  rename and delete. It replaces the `<select>`. Add and the options menu are icon buttons (`plus`, `more`).
+- **Columns:** Last, Chg and Chg% by default (`DEFAULT_WATCHLIST_COLUMNS`), as FirstChartView shows them. A saved
+  column choice is kept. A caption shows its sort arrow only when the list is sorted by it, or when pointed at.
+- **The price tick** (`TradingWatchlistPrice.tsx`): when the Last price moves, its cell flashes green or red for
+  0.65 s, as FirstChartView's does. A first price, a missing price or a new symbol never flashes. Reduced motion
+  turns it off.
+- **The symbol details card** (`TradingWatchlistDetails.tsx`) sits under the list and shows the chart's symbol,
+  whether or not the open list holds it:
+  - the name, quote currency and venue, and the asset class and instrument type;
+  - the last price, large, with the change and change % since the interval opened;
+  - "Live crypto market" for crypto;
+  - volume, high and low for the interval.
+
+  The watchlist quotes the chart's symbol for it.
+- **The look:** FirstChartView's sizes on the `--fcv-*` tokens, light and dark, in the overrides layer:
+  - a 46 px heading, 14 px captions and rows of 31 px;
+  - a red edge on the selected row;
+  - green and red for gains and losses.
+
+  In the side panel the watchlist runs edge to edge. The old light-theme and typography watchlist rules are removed.
+- **Not adopted:**
+  - The details card's layout, notes and settings buttons.
+  - The 30-day average volume. Omnix has no such quote.
+  - The "expand" button. The advanced view stays in the options menu.
+- **Checks:**
+  - The trading unit suite: 197 files, 1,399 tests. The watchlist tests now use the switcher, and new tests cover
+    switching, default columns, the details card and the price tick.
+  - Typecheck and eslint: no errors.
+  - Trading browser tests: 22 pass. A new look test, "watchlist and symbol details", records dark and light.
+  - The trading visual baselines were re-recorded and checked by eye.
+  - FCV-0's harness: 14 of 14.
