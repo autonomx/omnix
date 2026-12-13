@@ -233,6 +233,28 @@ export function comparisonLabel(instrument: { display_symbol: string; venue: str
   return `${instrument.display_symbol} · ${instrument.venue}`;
 }
 
+/**
+ * The name heading the chart's legend, as FirstChartView's: "Bitcoin / USDT" for a crypto pair, the instrument's name
+ * where it has one of its own, otherwise its ticker.
+ */
+export function chartLegendName(
+  instrument: { display_symbol: string; name?: string | null; asset_class?: string | null; base_currency?: string | null; quote_currency?: string | null } | undefined,
+  fallback: string,
+): string {
+  if (!instrument) return fallback;
+  const named = instrument.name && instrument.name !== instrument.display_symbol ? instrument.name : null;
+  if (instrument.asset_class?.toLowerCase() === 'crypto' && instrument.base_currency) {
+    const base = comparisonCurrencyNames[instrument.base_currency] ?? named ?? instrument.base_currency;
+    return instrument.quote_currency ? `${base} / ${instrument.quote_currency}` : base;
+  }
+  return named ?? instrument.display_symbol;
+}
+
+/** A venue as FirstChartView names one in the legend: "Binance" for BINANCE; short codes (NYSE, IBKR) stay as they are. */
+export function chartLegendVenue(venue: string): string {
+  return venue.replace(/\b[A-Z]{5,}\b/g, (word) => word[0] + word.slice(1).toLowerCase());
+}
+
 export function chartHistoryLimit(
   instrumentId: string,
   interval: string,

@@ -95,9 +95,11 @@ describe('TradingSideRail', () => {
     render(<TradingSideRail activeTab="watchlist" collapsed={false} onSelectTab={onSelectTab} onToggle={vi.fn()} />);
     const names = screen.getByRole('navigation', { name: 'Trading side panel shortcuts' }).querySelectorAll('button');
     expect([...names].map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Omnix Scripts', 'Object tree', 'Trade', 'Symbol Intelligence', 'Automatic Journal', 'Evidence',
-      'Watchlist', 'Alerts', 'Indicators', 'News', 'Research', 'Layout',
+      'Watchlist', 'Alerts', 'Object tree', 'Indicators', 'Research', 'Symbol Intelligence', 'Evidence', 'News', 'Trade',
+      'Automatic Journal', 'Omnix Scripts', 'Layout',
     ]);
+    // FirstChartView's first group: the watchlist, alerts and object tree, apart from the rest.
+    expect([...names].filter((button) => button.dataset.railGroup === 'top')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Research' }));
     expect(onSelectTab).toHaveBeenCalledWith('research');
   });

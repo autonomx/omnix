@@ -74,6 +74,7 @@ export const TRADING_COMMANDS = [
   { id: 'chart.snapshot', label: 'Chart snapshot: copy its link', group: 'Chart', scope: 'chart', defaultKeys: ['alt+s'] },
   { id: 'chart.snapshotDownload', label: 'Save chart image (download PNG)', group: 'Chart', scope: 'chart', defaultKeys: ['mod+alt+s'] },
   { id: 'chart.addAlert', label: 'Add alert at the last price', group: 'Chart', scope: 'chart', defaultKeys: ['alt+a'] },
+  { id: 'chart.settings', label: 'Chart settings', group: 'Chart', scope: 'chart', defaultKeys: [] },
   { id: 'chart.goToDate', label: 'Go to date', group: 'Chart', scope: 'chart', defaultKeys: ['alt+g'] },
   // Bar replay (TVP-8.1), TradingView's keys.
   { id: 'replay.playPause', label: 'Replay: play or pause', group: 'Replay', scope: 'chart', defaultKeys: ['shift+arrowdown'], keyContext: 'chart' },
