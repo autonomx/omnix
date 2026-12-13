@@ -1,14 +1,15 @@
 # Talk around you: people who talk among themselves, and the hero who listens in or joins
 
-Status: **second draft, 2026-12-13; forwarded review 1 taken; not yet agent-reviewed against `main`; ready for owner
-decisions; not built.** The owner raised it on 2026-12-13: "for a living world, i would like npcs, party members, to
+Status: **fourth draft, 2026-12-13; forwarded reviews 1 to 3 taken (rounds 2 and 3: "architecture approved"); not
+yet agent-reviewed against `main` (its checklist is in section 15); ready for owner decisions; not built.** The owner
+raised it on 2026-12-13: "for a living world, i would like npcs, party members, to
 converse with each other or with me like mantella mod in skyrim … though i dont want their conversation to pollute
 the main conversation view as to distract from the main game, while i would be able to converse, interject with the
 npcs and even gain quests through them."
 
 It covers:
 
-- **conversations:** two or three people within the hero's earshot talking among themselves, companions included;
+- **conversations:** two people within the hero's earshot talking among themselves, companions included;
 - **its own channel:** where they appear on the play screen, apart from the scene;
 - **hearing:** what the hero learns by being there, and when;
 - **joining in:** the hero speaking into a conversation, and the quests that can come of it;
@@ -44,6 +45,38 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Conversation identity** | at most one conversation a turn, so `talk:<revision>:<place>` is unique; tests for several conversations, rewinds, retries and late jobs (sections 3, 15) |
 | **Later extensions:** conversations that evolve, companions' relationships, opportunities | recorded as later work, each expressing committed state and never changing it (section 13) |
 
+- **Forwarded review round 2, of the second draft (2026-12-13): "architecture approved; make five refinements before
+  handing it to an implementation agent".** Each is taken in this third draft:
+
+| Finding | Where it is answered |
+|---|---|
+| **What the hero learns vs what was said:** the fallback gist, or six lines that never state it, can leave the hero knowing what the conversation never told them | **`must_say`** apart from **`may_say`**: what the hero learns must be said by its holder, and the check requires it; the gist always states the `must_say` (sections 3, 4, 8); Q-437 revised |
+| **The permission table covers four of seven kinds** | a row for each kind: what its owner may say, and what the others may react to or repeat (section 3); Q-437 revised |
+| **A new thread with no lines yet isn't unread** | the browser keeps whether a thread was opened and its line count then: new until opened, unread again when lines arrive after (section 5); Q-433 revised |
+| **Closed threads have no stated store** | a conversation that gave the hero something writes a journal entry when it is heard; others leave `open` for a bounded `recent` list of 20; lines in the turn narrations; the journal's projection combines them (sections 5, 8) |
+| **Both speakers should speak; the starvation counter when a kind has no topic** | at least one line each, the holder first on the topic (section 8); a kind with no topic at that moment is neither counted nor reset (section 3); Q-435 revised |
+
+Round 2 recommends deferring voice (Q-442), which is this note's recommendation too: later, step 6.
+
+- **Forwarded review round 3, of the third draft (2026-12-13): "architecturally approved, with a small final
+  revision before the agent review against `main`".** Each finding is taken in this fourth draft; the three that
+  name the repository were checked on `main`:
+
+| Finding | Where it is answered |
+|---|---|
+| **The holder is undefined for `pair` and `small_talk`**, yet the holder speaks first and is joining's default | a **`lead_speaker`** for every conversation, chosen by code for each kind; the lead opens the topic and is joining's default addressee; holders stay holders of what they own (section 3); Q-437, Q-438 revised |
+| **Three speakers named but never specified** | **two speakers** in this version; a topic about someone present who isn't speaking isn't chosen; three-person talk is later work (sections 3, 13); Q-434 revised |
+| **`must_say` for `pair` teaches the hero nothing** | each `must_say` has a purpose: **`learn`** (the hero gains it: `hook`, `news`) or **`topic`** (it grounds the talk, or makes a pointer understood, and creates no knowledge) (section 3); Q-437 revised |
+| **`heard` isn't bounded** | the document keeps the last **300** (`HEARD_KEPT`, an engine constant); what the hero learned stays with its owners for the campaign; an older conversation leaves the journal's *Overheard* (section 8); Q-433 revised |
+| **A hook's ⚑ when `note_lead` refuses** | the ⚑ only when a lead was noted; the fact is learned either way (section 4) |
+| **How much of a quest overhearing tells** | its hook and objective, never its reward, terms or an offer: stated in Q-437 for the owner to decide |
+| **Gists for every kind** | a gist made by code for each kind, from named fields, each tested (section 3) |
+| **Joining's second speaker** | their own `may_say` and, attributed, what was said in the conversation (section 6) |
+| **Displayable only in the valid timeline** | checked on `main`: a rewind writes a new revision whose document is an earlier one's (rewind.md), so an undone turn's records leave the document, and revisions only grow, so an id never recurs; the rule: a conversation is shown only if its id is in the current document (section 8) |
+| **Banter's occasion inferred, not reused** | checked on `main`: banter's occasion is `voice._occasion` (a rest, or a move of 60 minutes or more, `JOURNEY_MINUTES`); the ambient step calls it, made public, rather than its own test (section 3) |
+| **Each companion's side of the split deed** | checked on `main`: `pair_split` keeps only the deed, but each member's relation row keeps its last bond moves with their deed and sign (`relationship_state.<id>.history`); a side is told only while that move is still kept (section 3) |
+| **An agent-review checklist** | section 15 |
+
 **Decided:** none yet. **Open:** Q-432 to Q-443, with recommendations (section 12).
 
 ## 0. Why: what the engine has today
@@ -53,11 +86,13 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   reveal and offer; one model call phrases the line, which ends with `OFFERS:` and `REMEMBERS:` lines; the line is
   checked against the plan. Every quoted part of a talk answer is taken as the addressee's (`lore_links.spoken_spans`).
 - **Companions speak between turns** (party.md, 8): one reaction or interjection a turn, chosen by code, in the turn's
-  narration. **Banter** is built (`rules/party/voice.banter`, chosen in `rules/party/deeds.py`): at a full rest or
-  a journey's end, at the `banter` setting's chance ("Companion talk": off, fewer, normal, more), the pair whose
+  narration. **Banter** is built (`rules/party/voice.banter`, chosen in `rules/party/deeds.py`): on its occasion
+  (`voice._occasion`: a rest, or a move that took `JOURNEY_MINUTES`, 60, or more), at the `banter` setting's chance ("Companion talk": off, fewer, normal, more), the pair whose
   regard is furthest from even talk among themselves. It **rides the narration call** (`member_banter`,
   `narration/narrative_engine/writer.py`), so it appears in the main scene. Q-170 had given camp banter "its own call,
-  optional and off the critical path"; the build put it in the narration to add no call.
+  optional and off the critical path"; the build put it in the narration to add no call. A pair's last split deed is
+  kept by kind (`party_state.pair_split`); each member's own judgement of a deed is a bond move kept, with its deed
+  and sign, in their relation row's last moves (`relationship_state.<id>.history`, `RegardChanged`).
 - **The line writer's second speaker isn't built.** party.md's `MEMBER:` field, a separate output for a companion's
   line in a talk answer, waits because the line is written before the deeds rule judges the turn, so no code knows
   the member's reaction in time.
@@ -116,10 +151,11 @@ speakers' own voices, with when it was said. Nothing in the main scene changes.
 **Earshot.** Out in the market square, the hero hears nobody's talk but their own companions'. The square is the
 whole open heart of the town; the drovers at the far stalls are out of earshot.
 
-**Learning by being there.** One drover knows the toll was doubled by the reeve's man, not the reeve, and tells the
-other. Because the hero was in the room and awake, they now know it, as if someone had told them: the journal lists
-it under *Overheard*, with where and from whom. The other drover only grumbles and asks who the man is: he didn't know,
-and the lines never make him know more.
+**Learning by being there.** One drover, Harl, knows the toll was doubled by the reeve's man, not the reeve, and
+tells the other; the thread always shows him saying it, even before its lines are written ("Harl tells the other
+drover that the reeve's man doubled the bridge toll without the reeve's leave"). Because the hero was in the room
+and awake, they now know it, as if someone had told them: the journal lists it under *Overheard*, with where and from
+whom. The other drover only grumbles and asks who the man is: he didn't know, and the lines never make him know more.
 
 **Joining in.** The player clicks *Join in* on the drovers' thread and types "Who's the reeve's man?". It is an
 ordinary talk turn, addressed to the drover who raised it, who answers as his plan allows. The other drover adds a
@@ -158,6 +194,9 @@ Across every world:
   them.
 - **A conversation changes no one but the hero.** The people in it learn nothing from each other, gain no memory,
   and move no regard; it voices state, never writes it (section 13).
+- **Not a second simulation.** This reveals the life the world's rules already keep (news, family, politics, the
+  economy, companions, quests); it never makes a life of its own through dialogue. As those rules grow, conversations
+  read them; they never stand in for them.
 - **One owner per mechanic.** Talk is the dialogue step's; leads are `rules/quest/leads.py`'s; rumours and word are
   `rules/rumours.py`'s (the news plan's `rules/word/` once built); banter's choice and companions' reactions are the
   party's; memories are people's memory's; silence about crimes is crime's. This note's rule owns only choosing and
@@ -186,8 +225,8 @@ its talk is that place's: a conversation in the back room isn't heard in the com
 the hero's place:
 
 - the place's `talk` isn't `none`, and the `ambient_talk` setting isn't off;
-- the hero is awake and not in a fight, and the turn isn't one of banter's occasions (a rest, or a move of an hour or
-  more: section 7);
+- the hero is awake and not in a fight, and the turn isn't one of banter's occasions, as banter's own reader decides
+  it (`voice._occasion`, made public as `voice.occasion`; never a second test of the step's own: section 7);
 - no conversation began at this place within the last **60 in-game minutes**, and fewer than **3** are open here;
 - a seeded roll at the setting's chance passes: fewer 25%, normal 50%, more 75% (section 10);
 - a topic exists (below) with speakers for it.
@@ -196,8 +235,10 @@ The cap is by game time, not by turns: ten quick talk turns at the bar don't mak
 most one conversation (this step makes one; banter, on its own occasions, makes the only other kind), so its id is
 unique.
 
-**Who talks** (Q-434): two people, or three when a third person present is the one the topic is about, from those
-`routines.whereabouts` puts at the hero's place at the turn's end minute, awake, within earshot:
+**Who talks** (Q-434): **two people**, from those `routines.whereabouts` puts at the hero's place at the turn's end
+minute, awake, within earshot. Conversations of three are later work (section 13); in this version, a topic about
+someone present who would not be one of its two speakers isn't chosen, so no one is talked about in their hearing
+without a say. The speakers:
 
 - the people of the place and companions alike, where the place is a `room` (a companion talking to a local is the
   most living part); only companions where it is `party`;
@@ -210,7 +251,7 @@ unique.
 
 | Kind | Read from | The hero learns (section 4) |
 |---|---|---|
-| `hook` | a speaker's knowledge fact marked as a hook, `shares: freely`, whose lead `note_lead` would allow now | the fact, and the lead |
+| `hook` | a speaker's knowledge fact marked as a hook, `shares: freely`, whose lead `note_lead` would allow now | the fact; and a lead, when `note_lead` notes one |
 | `news` | a rumour at the place the hero hasn't heard (`world.active_rumors`; the news plan's word that has reached the settlement, in its telling, once built) | the rumour, and the facts its telling carries |
 | `quest` | a quest a speaker's plan would offer (`plan._offerable`) | a pointer, ⚑: never the offer |
 | `worry` | an unhidden goal of a speaker's, or a need at its worst | nothing; a pointer if a quest answers it |
@@ -229,35 +270,80 @@ noticers decide who talks of those, crime-and-law.md), never `threatened`, `saw_
 - each place keeps, per kind, how many times in a row that kind had a topic and was passed over (`passed`);
 - a kind passed over **3** times goes first, the earliest in the order among such kinds;
 - otherwise, the first kind in the order with a topic;
-- the chosen kind's count is reset; every other kind that had a topic is counted up.
+- when a conversation is made, the chosen kind's count is reset, and every other kind that **had a topic at that
+  moment** is counted up. A kind with no topic then (no news at the place that hour) is neither counted nor reset: the
+  count measures chances it was eligible for and lost, so it keeps its place in line until it has something to say.
 
 So a busy inn with a new hook every hour still talks of its news, its worries and the hero now and then. A topic not
 spoken of at this place in the last 7 days is chosen before one that was (`said`); within a kind, the topic newest in
 the world first, then by id.
 
-**Speakers for the topic:** the fact's holder and one other present; the rumour's teller (a local) and one other; the
-worried one and one other; two companions for `pair`; any two for `small_talk`.
+**The lead speaker** (Q-437). Every conversation has a **`lead_speaker`**, chosen by code: the one who opens the
+topic, and joining's default addressee (section 6). Where a topic has one holder, the holder leads; where it hasn't,
+code picks. The **other speaker**: for `pair`, the pair's other companion; otherwise one present and eligible, a
+local before a companion, then by a seeded pick (`talk:<place>:second`).
 
-**What each speaker may say** (Q-437). The plan gives each speaker their own list, and nothing else:
+| Kind | Holder | `lead_speaker` |
+|---|---|---|
+| `hook` | the fact's knower | the holder |
+| `news` | the rumour's teller, a local | the holder |
+| `quest` | the person whose quest it is | the holder |
+| `worry` | the worried one | the holder |
+| `the_hero` | the memory's owner | the holder |
+| `pair` | each companion, of their own side | the companion whose kept bond move at the split deed was the larger (the angrier or the warmer opens), ties and unkept moves by id |
+| `small_talk` | no one | a local before a companion, then a seeded pick (`talk:<place>:lead`) |
 
-| What | Who may say it |
-|---|---|
-| **the topic's fact or rumour** | its holder only: the fact's knower (`shares: freely`, no `trust_needed`), the rumour's teller |
-| **what was said before them** | anyone after the holder has said it in the thread: they may react to it, ask about it, or repeat it as the holder's ("so Harl says"), never add to it |
-| **tellable memories** | the person whose memory it is |
-| **common knowledge** of the place, and the speakers' public profiles | anyone (`plan._common_knowledge`, `for_the_model`) |
-| **a fact `when_trusted` or `never`, a secret, a hidden goal, a leaning** | no one |
+**What each speaker must and may say** (Q-437). The plan gives each speaker their own lists, and nothing else:
 
-The order matters: the holder speaks first on the topic, so the others' reactions come after it.
+- **`must_say`**: the least the conversation has to put into words. It belongs to the lead speaker, who says it, first
+  on the topic. The check requires it in their lines (section 8), and the gist always states it. Each item has a
+  **purpose**:
+  - **`learn`**: the hero gains it when the conversation is heard (`hook`, `news`): what the hero knows and what the
+    thread shows can't differ;
+  - **`topic`**: it grounds the conversation, or makes a pointer understood (`quest`, `worry`, `the_hero`, `pair`). It
+    creates no knowledge: only a `learn` item is ever a hearing change (section 4).
+- **`may_say`**: what a speaker is allowed to say besides, grounded in what they hold.
+- **what the others may do with it:** once the lead has said it, the other speaker may react to it, ask about it, or
+  repeat it as the lead's ("so Harl says"), never add to it.
+
+By kind:
+
+| Kind | `must_say` (the lead's), and its purpose | `may_say` (the lead's) | The other speaker |
+|---|---|---|---|
+| `hook` | the fact (`shares: freely`, no `trust_needed`); `learn` | how it touches them; common knowledge of the people and places it names | react, ask, repeat as hearsay; nothing about the fact beyond what was said |
+| `news` | the rumour as its telling carries it, with the facts the telling carries; `learn` | where they heard it; common knowledge of what it names | the same |
+| `quest` | the need, as the quest's public summary states it: its hook and objective, as the quest log would show them once offered; `topic` | how it weighs on them | the same; never the reward, a price, terms, or asking anyone to take it on |
+| `worry` | their unhidden goal, or their need at its worst, as stated (a brother gone, nothing to eat); `topic` | how they feel about it | the same; never a cause, a place or a fact about it that the world doesn't hold ("he went to the mill" only if a fact says so and its holder may say it) |
+| `the_hero` | the deed, as the tellable memory records it (its kind, subject and day); `topic` | what they made of it | react; if they also hold a tellable memory of the same deed, tell it their own way |
+| `pair` | the deed that split them, by its kind (`pair_split`), when their regard is below even; nothing when it isn't; `topic` | their own side of it: approving or objecting, by the sign of their own bond move at that deed while their relation row still keeps it (`relationship_state.<id>.history`), else no side; their regard as a tone (sniping, easy, even) | the same as the lead, of their own side: each companion holds their own side, and neither states the other's |
+| `small_talk` | nothing | anyone: the weather and the season as the place's environment shows them; what the sky will do only from a local of the region (`forecast.told`, as `plan.WEATHER` gives it); the place's trade by its role and description; the day's part | the same |
+
+For every kind, anyone may also use **common knowledge** of the place and the speakers' public profiles
+(`plan._common_knowledge`, `for_the_model`). No one, in any kind, says a fact `when_trusted` or `never`, a secret, a
+hidden goal or a leaning (a companion's leanings judge deeds, but are never sent to the model).
 
 **What it never is:** a secret; a quest offered; a price, a promise or a threat; a plan between foes against the hero
 (eavesdropping on plots is later work, section 13).
 
 **The plan** is committed as `ConversationHeard` (section 8): its id (`talk:<revision>:<place>`, so a conversation
 written for an undone turn names a revision the new timeline doesn't have, as `lead_id` does), the place, the minute,
-the speakers, the topic kind and its reference, each speaker's list, what the hero learns, and a **gist**: one
-sentence code writes from the topic, in the world's words for its people ("The drovers grumble about the bridge
-toll."). The gist is shown at once, before any line is written, and is what the thread says if the lines never come.
+the speakers and the lead, the topic kind and its reference, each speaker's `must_say` and `may_say`, what the hero
+learns, and a **gist**: one sentence code writes from the plan, in the world's words for its people. The gist **always
+states the `must_say`**, attributed to the lead speaker, from named fields only, never from the model:
+
+| Kind | Gist | From |
+|---|---|---|
+| `hook` | *Harl tells Bren that* the reeve's man doubled the bridge toll without the reeve's leave. | the fact's own text |
+| `news` | *Maren tells Dace that* the ferry has stopped running. | the rumour's telling's text |
+| `quest` | *Harl talks of* the bridge toll: someone must bring the reeve the toll-keeper's ledger. | the quest's hook and objective |
+| `worry` | *Old Maren worries aloud:* her grandson hasn't come back. | the goal's or the need's text |
+| `the_hero` | *Bren tells of* the day the hero won a fight against the Red Hand. | the memory's kind, subject and day, by code's phrase for the kind |
+| `pair` | *Dace and Ines argue over* the deserter let go. | the deed's kind, by code's phrase for it; with no split, *Dace and Ines talk on the road.* |
+| `small_talk` | *Maren and Bren talk about* the weather. | the subject picked |
+
+The gist is shown at once, before any line is written, and is what the thread says if the lines never come, so
+whatever happens to the lines, the thread shows what the hero learned from it. World text in a gist (a fact's, a
+rumour's, a quest's) is shown as the world wrote it, as the journal shows it today.
 
 ## 4. Hearing
 
@@ -266,9 +352,11 @@ toll."). The gist is shown at once, before any line is written, and is what the 
 
 - a `news` topic: `RumourHeard` with `source: "overheard"` (once the news plan is built, `WordHeard` at the place's
   telling) and the facts its telling carries (`FactLearned`);
-- a `hook` topic: `KnowledgeShared` from its holder, and `note_lead` with the fact as its topic, so the lead is noted
-  under every limit it has today (one a turn, none pending, the daily cap). A lead is to its holder, and its story's
-  quest is offered by them when the hero next talks to them (`story_turn`);
+- a `hook` topic: `KnowledgeShared` from its holder, always; and `note_lead` with the fact as its topic, so a lead is
+  noted under every limit it has today (one a turn, none pending, the daily cap). A lead is to its holder, and its
+  story's quest is offered by them when the hero next talks to them (`story_turn`). The thread's ⚑ and the journal's
+  lead mark are shown **only when a `LeadNoted` was committed**: where `note_lead` refused (a lead already noted this
+  turn, one pending, the cap), the hero still knows the fact, and nothing promises work;
 - a `quest` or `worry` topic: no change beyond the record. The ⚑ points at someone who would offer the hero work if
   asked. It is re-read (`plan._offerable`) each time the strip or the journal shows it and when the hero joins:
   where the quest has gone, been offered or been taken, the ⚑ is gone and the journal's pointer lapses;
@@ -278,7 +366,8 @@ Reading a thread is not a turn and changes nothing (Q-436). Listening takes no g
 conversation already passed it.
 
 **The journal** gains *Overheard*: each conversation that gave the hero something (a fact, a rumour, a lead, a
-pointer), with the gist, where, when, who and its lines once written.
+pointer), with the gist, where, when, who and its lines once written; it is recorded when it is heard (`heard`,
+section 8).
 
 ## 5. The channel
 
@@ -289,15 +378,20 @@ pointer), with the gist, where, when, who and its lines once written.
 - **Listen** opens the lines, the speakers' names and tints as the scene marks quotes, with the in-game time.
 - **Join in** (section 6).
 - Threads close when the hero leaves the place, when they are joined, or 3 in-game hours after they began. A closed
-  thread leaves the strip. It stays readable in the journal's *Overheard* when it gave the hero something, and
-  otherwise among the last 20 closed threads of the campaign there; older ones are gone from view.
+  thread leaves the strip. It stays readable in the journal's *Overheard* when it gave the hero something (among the last
+  300), and otherwise among the last 20 closed threads (section 8 says where each part is kept).
 - The strip is shown while either "Talk around you" or "Companion talk" is on (section 7).
 
-**The read marker** (Q-433) is presentation only. The browser keeps, per campaign, the ids of threads the player has
-opened, and the line count they had then, in `localStorage` (as the dice and narration style are), the last 200.
-A thread is unread when it has lines the player hasn't opened. The marker is never in the document, never sent with a
-turn, and nothing but the strip reads it: opening, closing and rereading a thread changes no state and makes no
-revision. On another device, threads show as unread once.
+**The read marker** (Q-433) is presentation only. The browser keeps, per campaign, in `localStorage` (as the dice and
+narration style are), for each thread the player has opened: that it was opened, and how many lines it had then; the
+last 200 threads. A thread is **unread**:
+
+- from when it appears until the player opens it, whether or not its lines have been written (the gist alone is new);
+- again, when it has more lines than it had when last opened (lines that arrived after a look at the gist).
+
+The marker is never in the document, never sent with a turn, and nothing but the strip and the journal read it:
+opening, closing and rereading a thread changes no state and makes no revision. On another device, threads show as
+unread once.
 
 **Late lines.** The lines of a conversation are attached to its id, wherever it is shown. Lines that finish after
 the thread closed (the hero left, or joined) appear in the journal if it is listed there; they never reopen a thread,
@@ -312,18 +406,18 @@ prose; the scene may describe the room as busy, as it does today.
 
 **Join in** (Q-438) makes the next line a talk turn with:
 
-- the addressee: by default, the topic's holder (the fact's knower, the rumour's teller, the worried one); the player
-  may pick another speaker instead;
+- the addressee: by default, the conversation's `lead_speaker` (section 3); the player may pick the other speaker
+  instead;
 - `joining`: the conversation's id, sent with the turn. The addressee's dialogue plan is told what was being said, **as
-  far as they know it**: the holder, the topic and what they may tell; anyone else, only what the holder said in the
-  thread, as the holder's, so they can react, repeat it as hearsay, point to the holder, or say they don't know. The
-  plan decides what they reveal and offer exactly as it does today, so a quest offered here is offered by
-  `offers.py`'s rules, by the person whose quest it is;
-- **the second speaker:** one other speaker of the conversation may add one line. Code chooses them before the call
-  (the holder when the addressee isn't; otherwise the other speaker; of two others, the one the topic names first),
-  and the line writer returns it in a separate output field, `ALSO:`, beside `OFFERS:` and `REMEMBERS:`. `lore_links`
-  attaches it to that person, gives it their tint and voice, and keeps it out of the addressee's spoken spans. The
-  second line is checked against the second speaker's own list (section 3) and plan: it may share only what they
+  far as they know it**: the lead, the topic and what they may tell; the other speaker, only what the lead said in the
+  thread, as the lead's, so they can react, repeat it as hearsay, point to the lead, or say they don't know. The plan
+  decides what they reveal and offer exactly as it does today, so a quest offered here is offered by `offers.py`'s
+  rules, by the person whose quest it is;
+- **the second speaker:** the conversation's other speaker may add one line, chosen by code before the call. The line
+  writer returns it in a separate output field, `ALSO:`, beside `OFFERS:` and `REMEMBERS:`. `lore_links` attaches it
+  to that person, gives it their tint and voice, and keeps it out of the addressee's spoken spans. The second line is
+  checked against what that speaker may say: their own `may_say` (section 3) and plan, and, **attributed**, what was
+  said in the conversation they were part of (the lead's `must_say`, as the lead's). It may share only what they
   share freely, and never offers. When the second speaker is a companion, this is party.md's `MEMBER:` field, built
   with this rule (here the topic is committed before the call, so the timing problem in section 0 doesn't arise). A
   companion's line counts as the turn's one member speaker (party.md, 8): a reaction or interjection that turn takes
@@ -364,46 +458,78 @@ hero's deed**, part of the turn's story. A romance scene stays a scene (party.md
 **A new section, `ambient_talk`, in `simulation_state`** (a new document version; keys named once in
 `foundation/state/sections.py` and `access.py`; kept in the document's key order):
 
-- `open`: `{conversation id: {place, minute, speakers, kind, about, may_say, learns, gist, pointer}}`, the open
-  threads, at most 3 per place;
+- `open`: `{conversation id: {place, minute, speakers, lead, kind, about, must_say, may_say, learns, gist,
+  pointer}}`, the open threads, at most 3 per place;
+- `heard`: `{conversation id: {place, minute, speakers, lead, kind, about, learns, gist}}`, the last **300**
+  conversations that gave the hero something (a fact, a rumour, a lead, a pointer), written when it is heard, oldest
+  dropped (`HEARD_KEPT`, an engine constant). What the hero learned is never in this record alone: the fact, the
+  rumour, the lead and the quest stay with their own owners for the campaign, so dropping an old record loses only
+  its place in the journal's *Overheard*;
+- `recent`: the last **20** closed conversations that gave the hero nothing, in the same form, oldest dropped;
 - `said`: `{place: {topic key: minute}}`, what was spoken of where, for 7 days;
 - `passed`: `{place: {kind: count}}`, for the bounded-starvation rule;
 - `last`: `{place: minute}`, when the last ambient conversation began there (banter's don't count).
 
-Closed conversations leave `open`; what they gave the hero is already in the hero's knowledge and the journal. The
-read marker is the browser's (section 5).
+**Where a conversation is kept** (Q-433):
+
+| Part | Kept by | For how long |
+|---|---|---|
+| the plan, while it is open | `open` (`ConversationHeard`) | until it closes (`ConversationJoined`, `ConversationClosed`) |
+| its record, when it gave the hero something | `heard`, written by `ConversationHeard` | the last 300; what it gave, with its owners, for the campaign |
+| its record, when it gave nothing | `recent`, written by its closing change | the last 20 |
+| its lines | `omnix_rpg_turn_narrations`, by conversation id | as long as that store keeps a turn's narration; where it no longer has them, the record's gist stands in, and states the `must_say` |
+| whether the player has read it | the browser (section 5) | the last 200 |
+
+The journal's *Overheard* is a projection: it reads `heard` and `recent` from the document and joins the lines by
+id. The game's own journal (`player_journal`, rebuilt each turn and capped at 200 entries) isn't used to keep them.
+Nothing else in the document keeps a conversation, and every list is bounded.
+
+**Shown only in the valid timeline.** A conversation is displayable only if its id is in the current document's
+`open`, `heard` or `recent`. Lines are only ever joined to such a record, never listed from the narration store by
+themselves. This holds on `main`'s rewind (rewind.md): a rewind writes a new revision whose document is an earlier
+revision's, so an undone turn's records leave the document with it, while the narration store's bookkeeping goes on
+(its lines stay, unjoined); and revisions only grow, so `talk:<revision>:<place>` never names two conversations, in
+one timeline or across a rewind.
+
+If the owner wants every overheard conversation readable for the whole campaign, the record would move to a store
+of its own outside the document (a table by campaign and conversation id, written with the turn); Q-433 asks.
 
 **The lines** are not in the document. They are written by an `rpg.narration` job of kind `ambient_conversation`
 (priority 20, below the player's turn), after the turn commits, and kept in `omnix_rpg_turn_narrations` under the
 conversation's id, as a deferred narration is: no change, no revision. The job is enqueued once per conversation id
-(a repeat returns the same job). A conversation from an undone turn is never shown: its id names a revision the
-timeline no longer has.
+(a repeat returns the same job); a retry is the same job's second call, and a result for an id that already has lines
+is ignored. A conversation from an undone turn is never shown (above).
 
 **The writer** is given: each speaker's public profile (`for_the_model`: description, manner, values, unhidden
-goals; never a secret, a leaning or a hidden goal), **each speaker's own list** (section 3), the topic, the order (the
-holder first on it), the gist, the place and the hour, and the world's era and voice. It writes 2 to 6 lines, each
-marked with its speaker by the output's form (a speaker id per line), not by quotes in prose.
+goals; never a secret, a leaning or a hidden goal), **each speaker's `must_say` and `may_say`** (section 3), the
+topic, the order (the lead first on it), the gist, the place and the hour, and the world's era and voice. It writes
+2 to 6 lines, at least one per speaker, each marked with its speaker by the output's form (a speaker id per line), not
+by quotes in prose.
 
-**The check** (Q-441), per line and in order:
+**The check** (Q-441), over the reply as a whole and per line, in order:
 
-- the line's speaker is one of the conversation's;
-- what it states is on **its speaker's** list, or was said earlier in the thread by the one whose it is, and is
-  attributed to them; the same claim matching by subject the talk line and the narration use (Q-14);
+- **everyone speaks:** at least one line from each speaker; the lead speaker speaks first on the topic;
+- **the `must_say` is said:** the lead's lines state it, by the same claim matching by subject the talk line and
+  the narration use (Q-14); a reply that leaves it out fails;
+- each line's speaker is one of the conversation's;
+- what a line states is on **its speaker's** `must_say` or `may_say`, or was said earlier in the thread by the one
+  whose it is, and is attributed to them; nothing is stated before the lead has said it;
 - no secret (`names_a_secret_here`), no price, promise, offer or threat;
 - the hero is never quoted; if present, they may be looked at or mentioned, never given words.
 
 A failing reply is asked again **once**, with the reason (the RPG's rule: no canned line while the model is up). The
 budget is two calls a conversation. If the second fails too, or the model is unavailable, the thread shows its gist
-alone; what the hero learned was committed with the turn either way.
+alone. What the hero learned was committed with the turn either way, and the thread shows it either way: in the
+lead's lines, or in the gist.
 
 **Owners:**
 
 - **`rules/ambient_talk.py`**, a pure rule with a node in `scripts/rpg_system_map_data.py`: earshot, when a
-  conversation starts, who, the kind and its fairness, each speaker's list, what the hero learns, the gist, closing
+  conversation starts, who, the kind and its fairness, each speaker's `must_say` and `may_say`, what the hero learns, the gist, closing
   threads.
 - **`CONSEQUENCE_OWNERS`: the conversation step, last in `turn_consequences`**, after `broker_outcomes` (and after
   the news plan's deed step once built, so a deed done this turn can already be talked of).
-- **The dialogue step** gains `joining`, the hearsay a non-holder is given, and the `ALSO:` field
+- **The dialogue step** gains `joining`, the hearsay the other speaker is given, and the `ALSO:` field
   (`session/turn/dialogue.py`, `lore_links`).
 - **The narration job** gains the conversation's prompt and per-speaker check, as a new kind of request; the prompt
   is versioned like the narrator's.
@@ -413,8 +539,9 @@ alone; what the hero learned was committed with the turn either way.
   (`note_lead`), offers (`offers.py`), banter's choice (`voice.banter`), memories (people's memory: overhearing makes
   no memory in this version), crime's witnesses.
 
-**Changes:** `ConversationHeard` (the plan, section 3), `ConversationJoined`, `ConversationClosed` (left, lapsed,
-pushed out); the rest are today's changes.
+**Changes:** `ConversationHeard` (the plan, section 3; it writes `open`, and `heard` when it gave the hero
+something), `ConversationJoined` and `ConversationClosed` (left, lapsed, pushed out; each moves a conversation that
+gave nothing into `recent`); the rest are today's changes.
 
 **Settings:** `ambient_talk`, "Talk around you" (off, fewer, normal, more; default normal), in the play settings
 beside "Companion talk".
@@ -444,13 +571,13 @@ open-air camp of a town's own (`room`). The editor's place page gains the field.
 
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
-| Q-432 | **Code plans, the model phrases.** A conversation's speakers, topic, each speaker's list, what the hero learns and a gist decided by a pure rule and committed in the turn; lines written after it, off the turn's path, checked, and kept outside the document like a deferred narration? | Yes. | step 1 (must settle) |
-| Q-433 | **Its own channel.** *(Revised.)* An *Around you* strip in the player rail, collapsed, with an unread dot from a read marker the browser keeps, never the campaign; the narrator never told of conversations; closed threads readable in the journal (those that gave the hero something, and the last 20 others)? (Alternatives: a panel in the bar beside the Journal; bubbles over people on the local map, later.) | Yes, the rail strip. | step 3 (must settle) |
-| Q-434 | **Earshot and who talks.** *(Revised.)* Earshot by a place's `talk`: `room` (a building, a camp) everyone there, `party` (a town's open ground, other sites) only companions among themselves, `none` by an author; two or three people awake within it, companions included; never the hero's addressee that turn, someone hidden or held, or a foe; a child only in small talk? | Yes. | step 1 (must settle) |
-| Q-435 | **What about.** *(Revised.)* A closed list of kinds (hook, news, quest, worry, the hero, pair, small talk) in that order of preference, each from committed state; a kind passed over three times at a place goes first; a topic not repeated at a place within 7 days; only tellable memories (a fight won, a quest done, a gift)? | Yes. | step 1 |
+| Q-432 | **Code plans, the model phrases.** A conversation's speakers, topic, each speaker's `must_say` and `may_say`, what the hero learns and a gist stating the `must_say` decided by a pure rule and committed in the turn; lines written after it, off the turn's path, checked, and kept outside the document like a deferred narration? | Yes. | step 1 (must settle) |
+| Q-433 | **Its own channel.** *(Revised.)* An *Around you* strip in the player rail, collapsed, with an unread dot from a read marker the browser keeps, never the campaign (new until opened, unread again when lines arrive after); the narrator never told of conversations; closed threads readable in the journal, from bounded records in the document (the last 300 that gave the hero something, the last 20 others; what was learned stays with its owners for the campaign) with their lines from the turn narrations, shown only while their record is in the current document? (Alternatives: a panel in the bar beside the Journal; bubbles over people on the local map, later. If every overheard conversation must stay readable for the whole campaign: a store of its own outside the document.) | Yes, the rail strip, and bounded records. | step 1 for the records, step 3 for the strip (must settle) |
+| Q-434 | **Earshot and who talks.** *(Revised.)* Earshot by a place's `talk`: `room` (a building, a camp) everyone there, `party` (a town's open ground, other sites) only companions among themselves, `none` by an author; two people awake within it, companions included (three later), and no topic about someone present who isn't one of them; never the hero's addressee that turn, someone hidden or held, or a foe; a child only in small talk? | Yes. | step 1 (must settle) |
+| Q-435 | **What about.** *(Revised.)* A closed list of kinds (hook, news, quest, worry, the hero, pair, small talk) in that order of preference, each from committed state; a kind passed over three times at a place goes first, counting only chances when it had a topic; a topic not repeated at a place within 7 days; only tellable memories (a fight won, a quest done, a gift)? | Yes. | step 1 |
 | Q-436 | **Hearing in the turn.** What a conversation gives the hero is heard when it is committed, the hero being within earshot and awake; reading a thread is free and changes nothing? (Alternative: a *listen* turn that takes a few minutes.) | Yes, heard in the turn. | step 1 (must settle) |
-| Q-437 | **What overhearing can give, and what each speaker may say.** *(Revised.)* A rumour of the place, a fact shared freely, a hook that notes a lead under today's limits, a pointer (⚑) to someone with work, re-read when shown; never a secret, a fact waiting on trust, or a quest offer; each speaker may state only their own list, and react to or repeat (as hearsay) what was said before them; the people in a conversation learn nothing from each other? | Yes. | step 1 (must settle) |
-| Q-438 | **Joining in.** *(Revised.)* A talk turn to the topic's holder (or a speaker the player picks, told only what they heard), the plan deciding as today; one other speaker adds one line through a separate output field, chosen by code, checked against their own list; a companion's line counts as the turn's one member speaker? | Yes. | step 4 |
+| Q-437 | **What overhearing can give, and what each speaker may say.** *(Revised.)* A rumour of the place, a fact shared freely, a hook that notes a lead under today's limits, a pointer (⚑) to someone with work, re-read when shown; never a secret, a fact waiting on trust, or a quest offer; a hook's ⚑ only when a lead was noted; **overhearing a quest tells its hook and objective, never its reward, terms or an offer**; every conversation has a `lead_speaker` chosen by code, who opens the topic and says its `must_say`, which the lines must state and the gist always states, each item marked `learn` (the hero gains it: hook, news) or `topic` (it grounds the talk, and creates no knowledge); the other speaker says only their own `may_say`, by a row for each kind, and reacts to or repeats (as hearsay) what the lead said; both speak; the people in a conversation learn nothing from each other? | Yes; and yes to the quest's hook and objective (enough to be worth asking about, nothing of its terms). | step 1 (must settle) |
+| Q-438 | **Joining in.** *(Revised.)* A talk turn to the conversation's lead speaker (or the other speaker if the player picks them, told only what the lead said, as hearsay), the plan deciding as today; the conversation's other speaker adds one line through a separate output field, checked against their own `may_say` and, attributed, what was said in the conversation; a companion's line counts as the turn's one member speaker? | Yes. | step 4 |
 | Q-439 | **Banter on the channel.** *(Revised.)* Camp and journey's-end banter becomes a thread instead of a part of the narration, its occasions and choice unchanged, under its own setting, never held back by the ambient caps, as Q-170 first had it; reactions, interjections and romance scenes stay in the scene? | Yes. Raised as a question, not reopened in code. | step 5 |
 | Q-440 | **How often.** *(Revised.)* One ambient conversation per place per in-game hour, three open, none asleep, fighting or on banter's occasions; a setting, "Talk around you" (off, fewer 25%, normal 50%, more 75%; default normal), apart from "Companion talk"? | Yes, as first values. | step 1 |
 | Q-441 | **Without the model.** *(Revised.)* One call and at most one retry with the reason (a budget of two); after that, or with the model unavailable, the thread shows its gist (written by code) alone, and what it gave the hero is still heard? | Yes. | step 2 |
@@ -470,6 +597,8 @@ starvation count, the 7 days, the 3 hours a thread stays open, the 20 closed thr
 - Conversations away from the hero: people talking where the hero isn't makes nothing the hero could ever know.
 - Conversations that change the world: no one learns from another, agrees to anything, sells anything or falls out
   in a thread. Knowledge moves only to the hero; regard moves only at deeds (party.md, 8).
+- Conversations of three: a third person who is the topic's subject joining in, with their own lists, the lead still
+  first. Later; in this version, a topic about someone present who isn't speaking isn't chosen.
 - Group meetings, negotiations, agreements between the world's people.
 - Talking out loud to a group in a live call. The live call stays one to one.
 - Memories of being overheard, or of the hero joining in beyond what talk records today.
@@ -504,31 +633,66 @@ fact is learned, nothing else changes.
 - **when:** a conversation only with the hero awake, not fighting, and not on banter's occasions; the hour's cap by
   game minutes, not turns; three open at most; the setting's chances and off; the roll seeded by place and minute; at
   most one conversation a turn.
-- **who:** speakers from whereabouts at the turn's end; companions with locals; the addressee, the hidden, the held
-  and foes never; a child only in `small_talk`, and no topic about a child.
+- **who:** two speakers from whereabouts at the turn's end; companions with locals; the addressee, the hidden, the
+  held and foes never; a child only in `small_talk`, and no topic about a child; a topic about someone present who
+  wouldn't speak never chosen.
+- **the lead speaker:** the holder for `hook`, `news`, `quest`, `worry` and `the_hero`; for `pair`, the companion
+  with the larger kept bond move at the split deed, ties and unkept moves by id; for `small_talk`, a local before a
+  companion, then the seeded pick; the other speaker likewise; both stable on replay.
 - **what about:** each kind from its state; the order; the bounded-starvation rule (a kind passed over three times
-  going first, its count reset, the others counted up); a topic repeated within 7 days chosen after a fresh one;
+  going first, its count reset, the others with a topic counted up, a kind with no topic neither counted nor reset);
+  a topic repeated within 7 days chosen after a fresh one;
   `when_trusted` and `never` facts and secrets never chosen; only tellable memories, never a confidence or a crime's;
   a quest topic carrying a pointer and no offer.
-- **each speaker's list:** the holder alone given the topic's fact; the others given it only as said before them;
-  common knowledge for all.
-- **hearing:** a news topic heard (`RumourHeard`, `source: "overheard"`) and its facts known; a hook topic shared and
-  its lead noted, and not noted when `note_lead` refuses (a lead pending, the daily cap, a fight); nothing learned
-  from the other kinds; no person's knowledge, memory or regard changed; the journal's *Overheard*.
+- **each speaker's lists:** for each of the seven kinds, the lead's `must_say` and `may_say` and the other speaker's
+  as its row says; the lead alone given the topic's fact; the other given it only as the lead said it; common
+  knowledge for both; a `worry` giving no cause or place the world doesn't hold; a `pair` giving each companion their
+  own side from their own kept bond move at the deed, no side once it is no longer kept, never the other's or a
+  leaning; `small_talk` with no `must_say` and a forecast only from a local.
+- **`must_say`'s purposes:** `learn` for `hook` and `news`, and only those make hearing changes; `topic` for `quest`,
+  `worry`, `the_hero` and `pair`, making none.
+- **the gist:** for each kind, the sentence of section 3's table from its named fields, attributed to the lead,
+  stating the `must_say` (a fact's text, a rumour's telling, a quest's hook and objective, a goal's or need's text, a
+  memory's kind, subject and day, a deed's kind); who and what about for `small_talk` and a `pair` with no split.
+- **hearing:** a news topic heard (`RumourHeard`, `source: "overheard"`) and its facts known; a hook topic shared
+  always, its lead noted and its ⚑ shown, and with `note_lead` refusing (a lead already noted this turn, one
+  pending, the daily cap) the fact known and no ⚑; nothing learned from the other kinds; no person's knowledge,
+  memory or regard changed; the journal's *Overheard*.
 - **pointers:** re-read when shown and when joined; gone when the quest is offered, taken or gone.
 - **records:** the id holds the revision and is unique; threads closed on leaving, joining, lapsing and being pushed
-  out by banter; `said`, `passed` and `last` pruned.
-- **join in:** the holder by default; another speaker told only what the holder said, as hearsay; an offer only
-  through `offers.py`, by its owner; the second speaker chosen by code, their line in `ALSO:`, attached by
-  `lore_links`, out of the addressee's spans, checked against their own list; a companion's line yielding to a
-  reaction or interjection that turn; refused when a speaker has gone.
-- **lines:** the check refusing a line by a non-speaker, a fact off its speaker's list, a fact stated by someone
-  before its holder said it, an unattributed repeat, a secret, a price, a promise, an offer, the hero quoted; one
+  out by banter; a conversation that gave the hero something in `heard` from when it is heard, the 301st dropping the
+  oldest while what it gave stays with its owners; one that gave nothing in `recent` from when it closes, the 21st
+  dropping the oldest; `said`, `passed` and `last` pruned.
+- **the valid timeline:** a conversation shown only while its id is in the current document; after a rewind, the
+  undone turn's record gone with its document and its lines, still in the narration store, never joined; ids from
+  revisions on either side of a rewind never equal.
+- **join in:** the lead by default; the other speaker told only what the lead said, as hearsay; an offer only
+  through `offers.py`, by its owner; the second speaker's line in `ALSO:`, attached by `lore_links`, out of the
+  addressee's spans, checked against their own `may_say` and attributed hearsay of the conversation; a companion's
+  line yielding to a reaction or interjection that turn; refused when a speaker has gone.
+- **lines:** the check refusing a reply in which a speaker never speaks, the lead isn't first on the topic, or the
+  `must_say` is never stated; a line by a non-speaker, a fact off its speaker's lists, a fact stated by the other
+  before the lead said it, an unattributed repeat, a secret, a price, a promise, an offer, the hero quoted; one
   retry with the reason and no third call; the gist alone after it or with the model unavailable; the job enqueued
-  once per id; a conversation from an undone turn never shown.
-- **banter and the settings:** banter under "Companion talk" with "Talk around you" off, and the reverse; banter not
-  counted toward the hour, closing the oldest of three open; (if Q-439 is taken) banter's choice unchanged, made a
-  `pair` conversation, the narrator no longer told `member_banter`.
+  once per id, a duplicate result ignored.
+- **banter and the settings:** the ambient step reading banter's occasion from `voice.occasion` alone (a rest; a move
+  of 60 minutes or more; a long wait without a move is not one); banter under "Companion talk" with "Talk around you"
+  off, and the reverse; banter not counted toward the hour, closing the oldest of three open; (if Q-439 is taken)
+  banter's choice unchanged, made a `pair` conversation, the narrator no longer told `member_banter`.
+
+**To verify in the agent review against `main`** (round 3's checklist; three already checked, marked):
+
+| Component | What to verify |
+|---|---|
+| `DialoguePlan` | it can give one speaker's facts, `shares` and trust without another's, and nothing hidden |
+| `plan._common_knowledge` | precise enough for each kind's `may_say`, and openly stated only |
+| `plan._offerable` | can be read for a pointer without making an offer or any change |
+| `voice.banter`, `voice._occasion` | reusable unchanged; `_occasion` public as `voice.occasion` (checked: a rest, or a move of `JOURNEY_MINUTES`, 60) |
+| `pair_split`, `relationship_state.<id>.history` | each companion's committed side of the split deed (checked: the deed by kind in `pair_split`; each member's move, deed and sign in their last moves, `HISTORY_KEPT`) |
+| `rng_for`, `stable_sub_index` | the seeds named here stable across replay and across turns |
+| the turn narrations and the `rpg.narration` job | one job per id, a retry, a duplicate or late result handled idempotently |
+| rewind | an undone turn's records leave the document (checked: rewind.md, a new revision with an earlier document; revisions only grow) |
+| `note_lead`'s refusals | readable as "noted or not" for the ⚑, in the same step |
 
 **Playthrough scenarios (`src/tests/rpg/playthrough`):**
 
@@ -540,8 +704,8 @@ fact is learned, nothing else changes.
 4. Overheard news: the rumour heard and its fact known, the journal listing it; asking the same person for news
    afterwards doesn't tell it again.
 5. A quest from overhearing: a hook overheard, a lead noted, the story's quest offered by its holder at the next
-   talk.
-6. Joining in: the drovers' toll; the holder answers on the topic, the second drover adds a line, the thread closes;
+   talk; a second hook overheard while that lead is pending, its fact known and no ⚑.
+6. Joining in: the drovers' toll; the lead answers on the topic, the second drover adds a line, the thread closes;
    a pointer's quest offered on asking; a pointer whose quest was taken elsewhere showing no ⚑.
 7. Variety: an evening at an inn where a hook is always available; news, a worry and the hero still come up within
    the starvation bound.
@@ -552,29 +716,44 @@ fact is learned, nothing else changes.
 11. Rewind: a turn that made a conversation undone; its lines never appear, and the replayed turn's conversation has
     a new id.
 12. Off: both settings off; no conversations, the strip hidden, the golden unchanged except the document version.
+13. What was learned is what was said: a hook and a news conversation whose lines are written, whose first reply
+    leaves the `must_say` out and is asked again, and whose lines never come (the model unavailable); in each, the
+    thread (lines or gist) states what the hero learned.
+14. Both speak: every conversation's lines have each speaker at least once, the lead first on the topic; a `pair`
+    conversation has both companions' sides, its lead the one more moved; a `small_talk` conversation led by a local.
+15. The journal across time: 310 conversations that gave something, the last 300 listed and every fact they gave
+    still known; 25 that gave nothing, the last 20 listed; a conversation whose lines the turn narrations no longer
+    keep, shown by its gist.
+16. A quest overheard: its hook and objective in the thread, no reward or terms; asking its owner offers it as today.
 
 **The published-world golden** changes at build step 1 (the section, the version), explained in its commit.
 
-**Web tests:** the strip's rows, unread from the read marker and cleared by opening without a request to the server,
+**Web tests:** the strip's rows; a new thread unread before its lines exist, cleared by opening without a request to
+the server, unread again when lines arrive after; the journal's *Overheard* joining records and lines;
 Listen, Join in sending `joining`, closing on leaving, late lines in the journal, shown while either setting is on;
 the scene showing no thread.
 
 **Model gates** (Haiku, low effort, as the RPG's gates run): the per-speaker check's pass rate on the dialogue quality
-benchmark's places, and the speakers' voices told apart; the join-in answer continuing the topic, and a non-holder
-answering only with hearsay.
+benchmark's places, and the speakers' voices told apart; the join-in answer continuing the topic, and the other
+speaker answering only with hearsay.
 
 ## 16. Build order
 
 1. **Conversations and hearing.** The section, the document version and upgrade; `rules/ambient_talk.py`: earshot,
-   when, who, the kinds and their fairness, each speaker's list, what the hero learns, the gist; the consequence
-   step; hearing through today's changes and `note_lead`; closing; the setting. Threads have gists only.
-2. **Lines.** The `ambient_conversation` request: the prompt, the per-speaker check, the one retry, storage in the
-   turn narrations, rewind, late lines.
-3. **The channel.** The rail's *Around you*, the read marker, the observer projection, the event, the journal's
-   *Overheard* with closed threads.
-4. **Joining in.** `joining` on the talk turn, the holder's topic or a non-holder's hearsay in the plan, the `ALSO:`
-   field and its check, party.md's `MEMBER:` with it, pointers re-read.
-5. **Banter on the channel,** if Q-439 is taken; both settings together.
+   when (banter's occasion read from `voice.occasion`), two speakers and the lead, the kinds and their fairness, each
+   kind's `must_say` (with its purpose) and `may_say` by speaker, what the hero learns, each kind's gist; the
+   consequence step; hearing through today's changes and `note_lead`, the ⚑ only on a lead noted; `heard` (300) and
+   `recent` (20); closing; the setting. Threads have gists only, and already show everything the hero learns.
+2. **Lines.** The `ambient_conversation` request: the prompt, the check (both speakers, the lead first, the
+   `must_say` stated, each line on its speaker's lists), the one retry, storage in the turn narrations, rewind, late
+   lines.
+3. **The channel.** The rail's *Around you*, the read marker (new until opened, unread again on new lines), the
+   observer projection, the event, the journal's *Overheard* as a projection of `heard`, `recent` and the lines,
+   shown only for records in the current document.
+4. **Joining in.** `joining` on the talk turn, the lead's topic or the other speaker's hearsay in the plan, the
+   `ALSO:` field and its check, party.md's `MEMBER:` with it, pointers re-read; tests with the lead and the other
+   speaker addressed, a speaker gone and a stale pointer.
+5. **Banter on the channel,** if Q-439 is taken; both settings, each on with the other off; both companions speaking.
 6. **Later:** voice (Q-442); bubbles on the local map; eavesdropping with stealth; the later topics of section 13.
 
 ## 17. The test of success

@@ -28,6 +28,24 @@
       "name": "Hollis Nakagawa (Vesper-9: City of Borrowed Minds)",
       "description": "an older man, soft, breathy and discreet",
       "source": "designed"
+    },
+    "Lucho-Ferreira-Vesper-9-City-of-Borrow-ba60ca": {
+      "castable": true,
+      "name": "Lucho Ferreira (Vesper-9: City of Borrowed Minds)",
+      "description": "a cheerful man, warm, quick, breathless baritone",
+      "source": "designed"
+    },
+    "Sabeth-Quill-Vesper-9-City-of-Borrow-88b25d": {
+      "castable": true,
+      "name": "Sabeth Quill (Vesper-9: City of Borrowed Minds)",
+      "description": "a tall woman, husky, dry, crisp and calm",
+      "source": "designed"
+    },
+    "Teodor-Blaine-Vesper-9-City-of-Borrow-87c757": {
+      "castable": true,
+      "name": "Teodor Blaine (Vesper-9: City of Borrowed Minds)",
+      "description": "a quiet man, soft, hushed, slow and careful",
+      "source": "designed"
     }
   }
 }
