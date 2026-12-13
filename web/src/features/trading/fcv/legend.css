@@ -452,4 +452,51 @@
   :root[data-omnix-appearance] .trading-workspace .trading-indicator-pane-controls button[aria-label^='Close']:hover {
     color: var(--fcv-loss);
   }
+
+  /* The price scale's currency: a chip the scale's width at its very top, opaque, so a tick label under it is hidden
+     instead of overprinted (it sat 38px down, under the corner row that has since moved off the scale). */
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-controls.is-right .trading-y-axis-currency-row {
+    top: 2px;
+    right: 0;
+    width: var(--trading-price-scale-width, 64px);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--fcv-surface);
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-controls.is-left .trading-y-axis-currency-row {
+    top: 2px;
+    box-shadow: none;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger {
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    height: 22px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--fcv-text);
+    font: 500 11px/22px var(--fcv-font);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger:is(:hover, [aria-expanded='true']) {
+    background: var(--fcv-hover);
+    color: var(--fcv-text);
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-trigger > span[aria-hidden='true'] {
+    color: var(--fcv-muted);
+    font-size: 10px;
+  }
+
+  :root[data-omnix-appearance] .trading-workspace .trading-chart-panel .trading-y-axis-currency-menu {
+    top: 28px;
+  }
 }

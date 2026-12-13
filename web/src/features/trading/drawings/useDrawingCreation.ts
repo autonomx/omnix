@@ -54,6 +54,11 @@ export function useDrawingCreation(definition: DrawingToolDefinition | undefined
     return () => window.removeEventListener('keydown', cancel);
   }, [active, creation]);
 
+  /** A drag tool with `minWidth` waits for an end point that far sideways from its start. */
+  const tooNarrow = (start: PointerPoint, end: PointerPoint) => (
+    creation?.gesture === 'drag' && creation.minWidth !== undefined && Math.abs(end.x - start.x) < creation.minWidth
+  );
+
   const finish = (points: PointerPoint[]) => {
     replace(null);
     complete(points.map(anchorOf));
@@ -67,7 +72,10 @@ export function useDrawingCreation(definition: DrawingToolDefinition | undefined
         return;
       case 'drag': {
         const current = draftRef.current;
-        if (current && awaitingSecondClick.current) finish([current[0], point]);
+        if (current && awaitingSecondClick.current) {
+          if (tooNarrow(current[0], point)) return;
+          finish([current[0], point]);
+        }
         else replace([point, point]);
         return;
       }
@@ -104,7 +112,8 @@ export function useDrawingCreation(definition: DrawingToolDefinition | undefined
       if (awaitingSecondClick.current) return;
       const [start, end] = current;
       // A press released where it started places the first point; the second click places the other (FirstChartView).
-      if (Math.hypot(end.x - start.x, end.y - start.y) < CLICK_SLOP) {
+      // A drag straight up or down, for a tool that needs width, waits for a second click as well.
+      if (Math.hypot(end.x - start.x, end.y - start.y) < CLICK_SLOP || tooNarrow(start, end)) {
         awaitingSecondClick.current = true;
         return;
       }

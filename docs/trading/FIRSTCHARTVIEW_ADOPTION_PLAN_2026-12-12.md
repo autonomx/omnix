@@ -408,6 +408,12 @@ compared by layout (section 13) and Omnix's own look test holds its picture.
   close"), the active chart's alerts marked by an accent edge.
 - **Session tabs:** the new-tab "+" sits at the bar's right edge; the hint became its tooltip.
 - **The indicator legend starts minimized** to its count, at the owner's direction; the toggle opens it.
+- **Fibonacci retracements need width** (`drawings/useDrawingCreation.ts`, `fibonacci.ts`): a `drag` tool may declare
+  `minWidth`, and the retracement does (24 px). A drag straight up or down, or a second click in the start's column,
+  leaves the drawing waiting for a point further sideways. Only its labels had shown, with its levels zero long. A
+  retracement already saved in one column draws its levels 24 px wide.
+- **The price scale's currency** (`fcv/legend.css`): "USDT ⌄" is a chip the scale's width at its very top, opaque, so a
+  tick label under it is hidden, not overprinted. It had sat 38 px down, over the scale's top price.
 - **The bottom bar** (`fcv/TradingPanelBar.tsx`): FirstChartView's "Trading panel | Paper Trading | Strategy Tester"
   under the chart. It opens or closes the paper-trading dock and opens the strategy tester. The dock's own "Paper
   Trading" label gave way to it. In dark, the selected tab uses a lighter blue (5.2:1), because FirstChartView's is 3.6:1.
