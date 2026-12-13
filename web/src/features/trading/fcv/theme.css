@@ -23,6 +23,7 @@
     --fcv-faint: #92969a;
     --fcv-accent: #2962ff;
     --fcv-accent-wash: #eef3ff;
+    --fcv-on-accent: #ffffff;
     --fcv-gain: #089981;
     --fcv-loss: #f23645;
   }
@@ -43,6 +44,7 @@
     --fcv-faint: #6a6d78;
     --fcv-accent: #2962ff;
     --fcv-accent-wash: #142a5c;
+    --fcv-on-accent: #ffffff;
     --fcv-gain: #089981;
     --fcv-loss: #f23645;
   }

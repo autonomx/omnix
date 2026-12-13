@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-7 built (sections 7 to 14); FCV-8 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-8 done (sections 7 to 15); `tradeview` merged into `main` locally, not pushed.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -340,3 +340,32 @@ compared by layout (section 13) and Omnix's own look test holds its picture.
     eye.
   - FCV-0's harness: 14 of 14. Its first view now matches FirstChartView's region by region: the top bar, the left
     rail, the chart, the range bar and the right rail.
+
+## 15. FCV-8: the gates and the merge (2026-12-12)
+
+- **Fixed while gating:**
+  - Vitest no longer collects FCV-0's Playwright harness. `tests/fcv-reference/**` joins `tests/e2e/**` in
+    `vitest.config.ts`'s exclude.
+  - FCV-3 had moved the order and position labels onto the accent colour, and their white text then broke the
+    appearance contract. They now use a new token, `--fcv-on-accent` (white in both appearances, in `theme.ts`
+    and `theme.css`).
+  - Two parity-ledger entries still pointed at the chart header for the selected drawing's lock, hide and colour
+    controls, which FCV-5 had moved to `TradingDrawingEditBar.tsx`. They now point there.
+- **Gates:**
+  - **Web unit suite:** 666 files and 3,823 tests; all pass except two that also fail on `main`. The appearance
+    contract flags six RPG rules (`RpgQuestLog.css`, `RpgTacticalGrid.css`), whose files are unchanged on
+    `main`. `RpgVoicesPanel` sees a stray live-call diagnostics request in full runs only and passes alone.
+  - **Build:** `npm --prefix web run build` passes.
+  - **Typecheck:** passes.
+  - **Trading browser tests:** `trading-terminal`, chart view, the look tests and the trading visual baselines,
+    24 in all, pass.
+  - **Desktop:** typecheck, build, and 14 unit tests pass.
+  - **Parity ledger:** valid. It stands at 100%, with no daily or weekly feature missing. Its pytest checks and
+    the system-map test pass.
+  - **FCV-0's harness:** 14 of 14.
+- **Merge:** `tradeview` merged into `main` locally. Pushing waits for the owner.
+- **For the owner:**
+  - FCV-4 made the legend start open. This replaces the decision of 2026-11-24 that it starts minimized.
+  - FCV-2 and FCV-5 kept Omnix's chart and drawing model under FirstChartView's look and behaviour, rather than
+    vendoring their React chart and drawing code.
+  - FCV-5 left out the ruler, zoom selection, hiding indicators and positions from the rail, and the emoji picker.

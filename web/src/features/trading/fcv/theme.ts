@@ -32,6 +32,8 @@ export type FcvInterfaceTokens = {
   accent: string;
   /** A tinted background for the accent: a selected tab, an info chip. */
   accentWash: string;
+  /** Text on an accent-filled control (an order label, a primary button): white in both appearances. */
+  onAccent: string;
   gain: string;
   loss: string;
 };
@@ -73,6 +75,7 @@ export const fcvInterface: Record<FcvAppearance, FcvInterfaceTokens> = {
     faint: '#92969a',
     accent: '#2962ff',
     accentWash: '#eef3ff',
+    onAccent: '#ffffff',
     gain: '#089981',
     loss: '#f23645',
   },
@@ -89,6 +92,7 @@ export const fcvInterface: Record<FcvAppearance, FcvInterfaceTokens> = {
     faint: '#6a6d78',
     accent: '#2962ff',
     accentWash: '#142a5c',
+    onAccent: '#ffffff',
     gain: '#089981',
     loss: '#f23645',
   },
