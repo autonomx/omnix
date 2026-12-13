@@ -369,3 +369,59 @@ compared by layout (section 13) and Omnix's own look test holds its picture.
   - FCV-2 and FCV-5 kept Omnix's chart and drawing model under FirstChartView's look and behaviour, rather than
     vendoring their React chart and drawing code.
   - FCV-5 left out the ruler, zoom selection, hiding indicators and positions from the rail, and the emoji picker.
+
+## 16. After the merge: the legend, top bar, bottom bar and rail as FirstChartView's (2026-12-12)
+
+- **The chart's info section** (`TradingChartPanelHeader.tsx`, `TradingChartPanelLegend.tsx`, `fcv/legend.css`):
+  FirstChartView's lines over the chart's top left. The coin mark and "Bitcoin / USDT · 1D · Binance" in 16px
+  (`chartLegendName`, `chartLegendVenue`), the flag when the symbol is flagged, and the "Open" and "Real-time" chips
+  (`marketStatusChipLabel`, `feedStatusLabel`; the full "Market open 24/7" is the chip's tooltip). The bar's OHLC follows
+  in its colour, then the sell and buy boxes with the spread or the quote currency between them, then "Vol". The
+  indicator rows sit right under it, with icon buttons for settings and remove. Omnix's compare and link-group buttons
+  show while the title line is hovered or focused. The stream dot gave way to the feed chip.
+- **The top bar** (`TradingWorkspace.tsx`, `fcv/chrome.css`): FirstChartView's controls in its order across the bar.
+  Its symbol pill, the feed, add chart, the interval, chart type, indicators and replay are on the left. The layout,
+  the workspace name over its save state, focus and the Trade pill are on the right. Omnix's other controls follow past
+  the right edge, and the bar scrolls sideways to them: chart select, favourite, remove chart, grid, data feed, panels,
+  export, import and the analysis tools. The symbol pill had lost its grey to a more specific rule; it has it again.
+- **The top bar, second pass** (`fcv/TopBar.tsx`, `fcv/activeChartStream.ts`, `fcv/chrome.css`): closer to
+  FirstChartView's own bar, item by item. The symbol pill ends in the candles icon in a white circle. The feed reads the
+  active chart's stream ("● Live", "Polling", …) with the provider as its tooltip. The interval is one menu
+  (`TradingIntervalMenu part="menu"`), and the chart type is its icon alone. Alert (`chart.addAlert`) sits before
+  Replay, and undo and redo follow it. The layout is an 18 px square, with the workspace name over a short "Saved".
+  On the right are quick search (the command palette), chart settings (a new `chart.settings` command), focus, PNG
+  snapshot and the journal, then Trade. FirstChartView's 23 px dividers sit after the feed, interval and chart type,
+  before undo and before the right group. The quick interval buttons and the chart-count select moved into the
+  extras. The bar shows no scrollbar, which had cut into its 40 px: the wheel scrolls it sideways (`scrollTopBarByWheel`).
+- **Market data information** (`fcv/MarketDataDrawer.tsx`, `fcv/activeChartFeed.ts`): the feed button opens
+  FirstChartView's sheet for the active chart. It shows the provider and its feed type, the stream state, any
+  fallback, the feed symbol, freshness, real-time scope, usage and "data as of", and the symbol's other feeds. Under
+  "Historical data" it gives the loaded candles, their first and last times, and "Pull history". That plans the load
+  with the chart's go-to-date plan, without scrolling, and says when the feed has nothing older. The sheet also links
+  to the symbol search and to market data settings.
+- **The chart's corner** (`TradingChartPanelHeader.tsx`, `fcv/legend.css`): the drawing undo and redo, PNG, copy, link,
+  feed chips and focus are one row. It ends at the price scale's measured edge (`--trading-price-scale-width`, from
+  `mainPriceScaleBox`); the row had covered the scale's top price. It shows while the chart is hovered or focused.
+  The indicator panes' toolbars use the same edge, with icons in FirstChartView's flat controls.
+- **Alerts** (`TradingAlertsPanel.tsx`, `fcv/alerts.css`): underline tabs with a quiet count, shown only when the log
+  has entries; a toolbar of thin-stroke icons; flat rows with the coin mark and the trigger in words ("Once per bar
+  close"), the active chart's alerts marked by an accent edge.
+- **Session tabs:** the new-tab "+" sits at the bar's right edge; the hint became its tooltip.
+- **The indicator legend starts minimized** to its count, at the owner's direction; the toggle opens it.
+- **Fibonacci retracements need width** (`drawings/useDrawingCreation.ts`, `fibonacci.ts`): a `drag` tool may declare
+  `minWidth`, and the retracement does (24 px). A drag straight up or down, or a second click in the start's column,
+  leaves the drawing waiting for a point further sideways. Only its labels had shown, with its levels zero long. A
+  retracement already saved in one column draws its levels 24 px wide.
+- **The price scale's currency** (`fcv/legend.css`): "USDT ⌄" is a chip the scale's width at its very top, opaque, so a
+  tick label under it is hidden, not overprinted. It had sat 38 px down, over the scale's top price.
+- **The bottom bar** (`fcv/TradingPanelBar.tsx`): FirstChartView's "Trading panel | Paper Trading | Strategy Tester"
+  under the chart. It opens or closes the paper-trading dock and opens the strategy tester. The dock's own "Paper
+  Trading" label gave way to it. In dark, the selected tab uses a lighter blue (5.2:1), because FirstChartView's is 3.6:1.
+- **The right rail** (`TradingSideRail.tsx`): FirstChartView's grouping and sizes. Watchlist, alerts and the object
+  tree are at the top, and the rest follow after a gap. The buttons are 34 px, with 24 px icons in a thin stroke, and the
+  open panel is grey. The collapse toggle moved to the foot.
+- **Checks:** the trading unit suite (201 files, 1,428 tests), the orphan-CSS check, the trading typecheck and eslint
+  (`TradingWorkspace` 596 of its 600 lines). The trading browser tests pass: `trading-terminal`, chart view and the
+  look tests, 22 in all. The legend checks now read "Ethereum / USDT", and they open the minimized legend first. The terminal look baselines and the trading visual baselines were
+  re-recorded and checked by eye. The trading accessibility check still fails only on the watchlist's column headers,
+  as it did before this change.

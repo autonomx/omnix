@@ -47,6 +47,7 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   await expect(symbolSearch).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Focus this chart' })).toHaveCount(1);
   await expect(page.getByRole('group', { name: 'Indicator legend' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Expand indicator legend' }).click();
   await page.getByRole('button', { name: 'Hide SMA 20 overlay' }).click();
   await expect(page.getByRole('button', { name: 'Show SMA 20 overlay' })).toBeVisible();
   await page.getByRole('button', { name: 'Show SMA 20 overlay' }).click();
@@ -85,8 +86,8 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   const secondChartSymbolSearch = page.getByRole('dialog', { name: 'Symbol search' });
   await secondChartSymbolSearch.getByRole('textbox', { name: 'Search symbols' }).fill('ETH');
   await secondChartSymbolSearch.getByRole('button', { name: /ETHUSDT/ }).click();
-  await expect(secondChart).toContainText('ETHUSDT');
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('BTCUSDT');
+  await expect(secondChart).toContainText('Ethereum / USDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Bitcoin / USDT');
   await expect(page.getByRole('button', { name: 'Focus this chart' })).toHaveCount(3);
   await page.getByLabel('Grid columns').selectOption('columns-3');
 
@@ -204,6 +205,9 @@ test('indicator panes expose close, minimize, and reorder controls', async ({ pa
     await page.mouse.up();
   }
   const indicatorLegend = page.getByRole('group', { name: 'Indicator legend' });
+  // The legend starts minimized to its count.
+  await expect(indicatorLegend.getByRole('button', { name: 'Open RSI 14 settings' })).toHaveCount(0);
+  await indicatorLegend.getByRole('button', { name: 'Expand indicator legend' }).click();
   await expect(indicatorLegend.getByRole('button', { name: 'Open RSI 14 settings' })).toBeVisible();
   await expect(indicatorLegend.getByRole('button', { name: 'Hide RSI 14 indicator' })).toBeVisible();
   await indicatorLegend.getByRole('button', { name: 'Collapse indicator legend' }).click();
@@ -252,6 +256,8 @@ test('selecting an indicator alert loads the missing indicator on its chart', as
   const state = await installTradingMocks(page);
   await page.goto('/trading');
 
+  // The legend starts minimized; open it to read the chart's indicators.
+  await page.locator('.trading-chart-panel.active').getByRole('button', { name: 'Expand indicator legend' }).click();
   await page.getByRole('button', { name: 'Right panel', exact: true }).click();
   const sidePanel = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
   await page.getByRole('complementary', { name: 'Trading side panel rail' }).getByRole('button', { name: 'Alerts', exact: true }).click();
@@ -321,13 +327,13 @@ test('chart session tabs isolate symbols and can be closed', async ({ page }) =>
   const symbolSearch = page.getByRole('dialog', { name: 'Symbol search' });
   await symbolSearch.getByRole('textbox', { name: 'Search symbols' }).fill('ETH');
   await symbolSearch.getByRole('button', { name: /ETHUSDT/ }).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('ETHUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Ethereum / USDT');
 
   const sessionTabs = tabs.getByRole('button', sessionTab);
   await sessionTabs.nth(0).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('BTCUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Bitcoin / USDT');
   await sessionTabs.nth(1).click();
-  await expect(page.locator('.trading-chart-panel').first()).toContainText('ETHUSDT');
+  await expect(page.locator('.trading-chart-panel').first()).toContainText('Ethereum / USDT');
 
   page.once('dialog', (dialog) => dialog.accept());
   await tabs.getByRole('button', { name: /Close ETHUSDT chart session/ }).click();

@@ -16,10 +16,10 @@ import { SelectedVisibleRange, TradingChartPanelProps, TradingContextMenuState, 
 
 /** The panel's refs, store selections and UI state. */
 /**
- * The indicator legend starts open, a compact row per indicator, as FirstChartView's does (FCV-4, under the owner's
- * 2026-12-12 direction to take its look; it replaces 2026-11-24's "starts minimized"). The toggle still minimizes it.
+ * The indicator legend starts minimized to its count, so the chart stays clear (the owner's 2026-12-12 direction,
+ * which restores 2026-11-24's "starts minimized" after a morning open as FirstChartView's). The toggle opens it.
  */
-export const INDICATOR_LEGEND_STARTS_COLLAPSED = false;
+export const INDICATOR_LEGEND_STARTS_COLLAPSED = true;
 
 export function useChartPanelState(ws: TradingChartPanelProps) {
   const { chartId, indicators, instrumentId, interval, onActivate, sessionId } = ws;

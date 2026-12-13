@@ -14,6 +14,11 @@ data, indicators, alerts, trading and AI features (owner decision 2026-12-12; pl
 | File | From upstream | What it is |
 |---|---|---|
 | `theme.ts`, `theme.css` | values from `src/app/globals.css`, `src/app/reference-match.css`, `src/components/chart.tsx` (adapted) | the interface and chart palette in light; Omnix's own dark variant in the same structure; the Inter Variable typeface |
+| `legend.css` | values from `src/app/globals.css`, `src/app/reference-match.css`, `src/app/typography.css` (adapted) | the chart's info section: name, chips, OHLC, sell and buy boxes, volume and indicator rows |
+| `TopBar.tsx`, `activeChartFeed.ts` | `src/components/workspace-app.tsx`, `src/app/reference-match.css` (adapted) | the top bar's feed ("● Live"), Alert, undo and redo, quick search, chart settings, fullscreen, snapshot and journal buttons |
+| `MarketDataDrawer.tsx`, `marketData.css` | `src/components/market-data-dialog.tsx`, `src/components/history-controls.tsx`, `src/app/globals.css` (adapted) | "Market data information", opened from the feed button: the active chart's feed, provenance and loaded history |
+| `alerts.css` | `src/app/globals.css`, `src/app/reference-match.css` (adapted) | the alerts panel: underline tabs, icon toolbar, flat rows |
+| `TradingPanelBar.tsx`, `panelBar.css` | `src/components/workspace-app.tsx`, `src/app/backtesting.css` (adapted) | the trading bar under the chart: Trading panel, Paper Trading, Strategy Tester |
 
 Not adopted, by owner decision FCV-Q3: its JavaScript strategy scripting, backtester, paper trading and the Vhatkar
 indicator. Nor its data layer (Supabase, ccxt, its server routes) or analytics.

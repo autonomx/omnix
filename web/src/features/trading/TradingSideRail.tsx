@@ -3,20 +3,22 @@ import { TradingIcon, type TradingIconName } from './icons/tradingIcons';
 import './TradingSideRail.css';
 import { PRODUCT_NAME } from '../../shared/productIdentity';
 
+// FirstChartView's rail: the watchlist, alerts and object tree at the top; the rest after a gap (FIRST_GROUP).
 const railTabs: Array<{ id: TradingSideTab; label: string; icon: TradingIconName }> = [
-  { id: 'pine', label: `${PRODUCT_NAME} Scripts`, icon: 'braces' },
-  { id: 'objects', label: 'Object tree', icon: 'object-tree' },
-  { id: 'paper', label: 'Trade', icon: 'trade' },
-  { id: 'intelligence', label: 'Symbol Intelligence', icon: 'symbol-intelligence' },
-  { id: 'journal', label: 'Automatic Journal', icon: 'journal' },
-  { id: 'prospective', label: 'Evidence', icon: 'evidence' },
   { id: 'watchlist', label: 'Watchlist', icon: 'watchlist' },
   { id: 'alerts', label: 'Alerts', icon: 'alerts' },
+  { id: 'objects', label: 'Object tree', icon: 'object-tree' },
   { id: 'indicators', label: 'Indicators', icon: 'indicators' },
-  { id: 'news', label: 'News', icon: 'news' },
   { id: 'research', label: 'Research', icon: 'magic' },
+  { id: 'intelligence', label: 'Symbol Intelligence', icon: 'symbol-intelligence' },
+  { id: 'prospective', label: 'Evidence', icon: 'evidence' },
+  { id: 'news', label: 'News', icon: 'news' },
+  { id: 'paper', label: 'Trade', icon: 'trade' },
+  { id: 'journal', label: 'Automatic Journal', icon: 'journal' },
+  { id: 'pine', label: `${PRODUCT_NAME} Scripts`, icon: 'braces' },
   { id: 'layout', label: 'Layout', icon: 'layout' },
 ];
+const FIRST_GROUP = 3;
 
 export function TradingSideRail({
   activeTab,
@@ -41,9 +43,10 @@ export function TradingSideRail({
         <TradingIcon name={collapsed ? 'chevron-left' : 'chevron-right'} size={16} />
       </button>
       <nav aria-label="Trading side panel shortcuts">
-        {railTabs.map((tab) => (
+        {railTabs.map((tab, index) => (
           <button
             key={tab.id}
+            data-rail-group={index < FIRST_GROUP ? 'top' : undefined}
             type="button"
             className={activeTab === tab.id ? 'active' : undefined}
             aria-label={tab.label}
@@ -58,7 +61,7 @@ export function TradingSideRail({
               if (collapsed) onToggle();
             }}
           >
-            <span aria-hidden="true"><TradingIcon name={tab.icon} /></span>
+            <span aria-hidden="true"><TradingIcon name={tab.icon} size={24} /></span>
           </button>
         ))}
       </nav>

@@ -9,6 +9,7 @@ import { TradingIndicatorSettings } from './TradingIndicatorSettings';
 import { comparisonPercent } from './tradingChartPanelModel';
 import { legendIndicatorColor, legendIndicatorSource, legendPlotValues } from './fcv/indicatorLegend';
 import { useCrosshairTime } from './chart/useCrosshairBar';
+import { TradingIcon } from './icons/tradingIcons';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
 
 /** The legend: indicators and comparisons. */
@@ -57,7 +58,7 @@ export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
                   title={`${visible ? 'Hide' : 'Show'} ${label}`}
                   onClick={() => onToggleIndicatorVisibility(indicator.id)}
                 >
-                  {visible ? '◉' : '○'}
+                  <TradingIcon name={visible ? 'eye' : 'eye-off'} size={14} />
                 </button>
                 <button
                   type="button"
@@ -65,25 +66,25 @@ export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
                   title={`Open ${label} settings`}
                   onClick={() => setSettingsIndicator(indicator)}
                 >
-                  ⚙
-                 </button>
-                 <button
-                   type="button"
-                   className="trading-overlay-indicator-optional"
-                   aria-label={`Open ${label} source code`}
-                   title={`Open ${label} source code`}
-                   onClick={() => onOpenPineScript(indicator.id)}
-                 >
-                   {'{}'}
-                 </button>
-                 <button
-                   type="button"
-                   className="trading-overlay-indicator-delete"
+                  <TradingIcon name="settings" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="trading-overlay-indicator-optional"
+                  aria-label={`Open ${label} source code`}
+                  title={`Open ${label} source code`}
+                  onClick={() => onOpenPineScript(indicator.id)}
+                >
+                  <TradingIcon name="braces" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="trading-overlay-indicator-delete"
                   aria-label={`Delete ${label} ${kind}`}
                   title={`Delete ${label}`}
                   onClick={() => onToggleIndicator(indicator.id)}
                 >
-                  ×
+                  <TradingIcon name="close" size={14} />
                 </button>
               </div>
             );
@@ -97,20 +98,26 @@ export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
                 aria-pressed={comparison.visible}
                 title={`${comparison.visible ? 'Hide' : 'Show'} ${comparison.label}`}
                 onClick={() => onUpdateComparisons(comparisons.map((item) => item.instrumentId === comparison.instrumentId ? { ...item, visible: !comparison.visible } : item))}
-              >{comparison.visible ? '◉' : '○'}</button>
+              >
+                <TradingIcon name={comparison.visible ? 'eye' : 'eye-off'} size={14} />
+              </button>
               <button
                 type="button"
                 aria-label={`Open comparison settings for ${comparison.label}`}
                 title="Add or change comparison"
                 onClick={() => setCompareDialogOpen(true)}
-              >⚙</button>
+              >
+                <TradingIcon name="settings" size={14} />
+              </button>
               <button
                 type="button"
                 className="trading-overlay-indicator-delete"
                 aria-label={`Remove comparison ${comparison.label}`}
                 title={`Remove ${comparison.label}`}
                 onClick={() => onUpdateComparisons(comparisons.filter((item) => item.instrumentId !== comparison.instrumentId))}
-              >×</button>
+              >
+                <TradingIcon name="close" size={14} />
+              </button>
             </div>
           )) : null}
           <button

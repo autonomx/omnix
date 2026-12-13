@@ -51,7 +51,8 @@ export type DrawingPropertyField =
 /**
  * How a drawing is created.
  * - `click`: one anchor on pointer down.
- * - `drag`: two anchors, pointer down to pointer up.
+ * - `drag`: two anchors, pointer down to pointer up. With `minWidth` (pixels) the anchors must lie that far apart
+ *   sideways: a drawing whose shape spans its anchors' times is not placed in one column.
  * - `click-click`: one anchor per click. With `anchors` the drawing completes on
  *   that click; without it, a double click completes it (at least `minAnchors`).
  *   Escape cancels.
@@ -63,7 +64,7 @@ export type DrawingPropertyField =
  */
 export type DrawingCreation = { snap?: boolean } & (
   | { gesture: 'click' }
-  | { gesture: 'drag' }
+  | { gesture: 'drag'; minWidth?: number }
   | { gesture: 'click-click'; anchors?: number; minAnchors?: number }
   | { gesture: 'freehand'; minAnchors?: number; simplifyTolerance?: number }
 );
