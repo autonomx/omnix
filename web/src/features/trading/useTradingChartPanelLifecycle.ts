@@ -27,12 +27,12 @@ function isDrag(press: ChartPress, event: PointerEvent): boolean {
 }
 
 /**
- * Whether a press keeps the selected drawing selected: on a drawing, the drawing manager, the context menu, or a panel
- * that belongs to the selected drawing (AI Range's). Any other press deselects it, so such a panel, which shows only
- * while its drawing is selected, would close before its button's click.
+ * Whether a press keeps the selected drawing selected: on a drawing, the drawing manager, its floating bar (FCV-5), the
+ * context menu, or a panel that belongs to the selected drawing (AI Range's). Any other press deselects it, so such a
+ * panel, which shows only while its drawing is selected, would close before its button's click.
  */
 export function keepsDrawingSelection(element: Element | null): boolean {
-  return Boolean(element?.closest('[data-drawing-id], .trading-drawing-manager, .trading-chart-context-menu, .trading-ai-range-panel'));
+  return Boolean(element?.closest('[data-drawing-id], .trading-drawing-manager, .trading-drawing-editbar, .trading-chart-context-menu, .trading-ai-range-panel'));
 }
 
 /** The chart adapter: creation, streaming, appearance and viewport. */

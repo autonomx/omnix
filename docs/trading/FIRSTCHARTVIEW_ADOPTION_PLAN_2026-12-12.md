@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-4 built (sections 7 to 11); FCV-5 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 to FCV-5 built (sections 7 to 12); FCV-6 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -51,7 +51,8 @@ silently:
 - **The chart view is adopted as behaviour, not as their component (changed in FCV-2, section 9).** Their view's
   panning, zooming, axis drags and resets are the chart library's own handling with their options; their custom
   pointer code serves drawings only. So Omnix's `chartAdapter` keeps the chart, takes their options and hands
-  the pointer back to the library, and their `TradingChart` component comes in with the drawing tools (FCV-5).
+  the pointer back to the library. Their `TradingChart` component never comes in: FCV-5 kept Omnix's drawing model
+  too (section 12).
 - **Omnix's indicators and Pine draw through their plot channel.** Omnix keeps computing them; their chart draws
   them as it draws its custom plots. Their built-in indicator maths isn't used.
 - **One drawing model:** theirs. Omnix's `drawings` documents keep their record ids and their API; their payload
@@ -70,7 +71,7 @@ Each in its own `fcv/<wp>` branch off `tradeview`, reviewed on its full diff, me
 | **FCV-2 Chart view** | their chart options and the library's own interactions inside `chartAdapter` (section 9; was: their `TradingChart` component, which moves to FCV-5); the legend follows the crosshair | pan, zoom, scales, crosshair and chart types match FCV-0's record; Omnix's chart tests ported or retired with reason |
 | **FCV-3 Overlays on the new chart** | alerts, order lines, positions, AI range, script tables, price-scale plus, event markers, volume profile, compare, replay, sync | each overlay's existing tests pass on the new chart; replay and multi-chart sync checked in a browser |
 | **FCV-4 Indicators and Pine** | Omnix's indicators and Pine plots, panes, legends and settings drawn through their plot channel | indicator and Pine suites pass; legends and pane controls match their look |
-| **FCV-5 Drawing tools** | their 91 tools, toolbar, flyouts, settings dialogs and object manager replace Omnix's; the converter; AI range tool and Copilot drawings on the new model; drawing alerts, object tree, templates, clipboard, layouts on the new model | every saved drawing type converts; FCV-0's tool scripts match; drawing alerts fire |
+| **FCV-5 Drawing tools** | their toolbar, flyouts, placement, magnet and selected-drawing bar over Omnix's drawing model, which already had nearly all their tools (section 12; was: their tools and a converter); the six tools Omnix lacked | FCV-0's tool scripts match; saved drawings, their alerts, the object tree, templates and clipboard unchanged |
 | **FCV-6 Watchlist and details** | their watchlist rows, sections, switcher, price flash and symbol-details card, carrying Omnix's columns, flags, indicator columns, import and multiple lists | Omnix's watchlist tests pass on the new view; FCV-0 screenshots match |
 | **FCV-7 The rest of the chrome** | top bar, right rail, range bar, bottom panel tabs, dialogs restyled to theirs | FCV-0 screenshots match region by region |
 | **FCV-8 Gates and merge** | full web suite, build, trading e2e, desktop build smoke, parity ledger re-checked | `tradeview` merged to `main` |
@@ -81,8 +82,8 @@ Order: 0 → 1 → 2 → 3 and 4 → 5 → 6 → 7 → 8. FCV-5 depends on FCV-2
 
 - **The chart swap touches everything on the chart.** FCV-3 keeps each overlay's tests as the measure; nothing is
   deleted until its replacement passes them.
-- **Saved drawings.** The converter is tested against every Omnix tool type and a copy of real saved documents
-  before FCV-5 merges.
+- **Saved drawings.** Settled by FCV-5 keeping Omnix's drawing model (section 12): no converter, so saved drawings
+  load unchanged.
 - **Their code is dense** (long lines, few comments). It is reformatted on vendoring so reviews can read it.
 - **Upstream changes.** FirstChartView is three commits old. The vendored copy records the upstream commit
   (`04928fc`); later upstream changes are pulled deliberately, never automatically.
@@ -158,7 +159,7 @@ streamed ticker messages to the fixture.
   drawings only. Omnix had switched the library's handling off and rebuilt it (a pan that moved time and price
   together, its own wheel and axis-drag zoom, a fit of every bar on load). FCV-2 therefore removes Omnix's rebuilt
   handling and gives the pointer back to the library with FirstChartView's options, inside `chart/chartAdapter.ts`,
-  instead of swapping in their React chart now. Their `TradingChart` arrives with the drawing tools in FCV-5.
+  instead of swapping in their React chart now. (FCV-5 then kept Omnix's drawing model as well; section 12.)
 - **Options taken** (`chartAdapter.ts`): bar spacing 7, right offset 6, minimum bar spacing 1; price scale at least
   76 px wide with an 8% bottom margin; panning by drag with the cursor tool only (off while a drawing tool or
   replay owns the pointer, `setPanEnabled`); axis drags and double-click resets on; kinetic scrolling for touch only;
@@ -227,3 +228,42 @@ streamed ticker messages to the fixture.
   typecheck, eslint; `trading-terminal` now passes all 8 (its smoke and pane tests failed before FCV-4 on the
   minimized legend); chart view (3) and the trading baselines pass; trading look baselines re-recorded. The FCV-0
   harness gains an indicators step (SMA and RSI through each app's menu).
+
+## 12. FCV-5: the drawing tools (2026-12-12)
+
+- **Approach change: no new drawing model, no converter.** Omnix's registry already had 85 of FirstChartView's 91
+  tools, with alerts, templates, the object tree, the clipboard and Copilot's drawings on them. So FCV-5 keeps Omnix's
+  model and tool ids and gives them FirstChartView's arrangement and behaviour. Saved drawings load as they are, with
+  their ids and alerts, which is what FCV-Q2 asked of the converter.
+- **The catalogue** (`fcv/drawingCatalog.ts`): FirstChartView's seven families, its order, its section headings
+  and menu names ("Trendline", "Fib retracement") over Omnix's tools. A tool's accessible name stays its registered
+  label. Every registered tool is in the catalogue once, except Omnix's dot (a cursor choice) and the AI range (its
+  own button); the registry test holds that.
+- **The rail** (`TradingDrawingTools.tsx`): cursors, the seven families, ranges, AI range, magnet, stay in drawing
+  mode, lock, hide, remove, then sync and the favourites switch at the foot. Each family button places the tool
+  last used from it; its chevron opens the flyout, with search, section headings, favourite stars (up to 24,
+  stored as tool ids; the older `group:label` entries are read) and arrow-key movement. Styled after their rail
+  and flyouts on the FirstChartView tokens, light and dark. The old rail's light-theme and typography rules are
+  removed.
+- **Placement:** a two-point tool takes two clicks or a press-drag-release, as FirstChartView's does
+  (`useDrawingCreation.ts`). A press that moves less than 4 px places the first point and the second click the
+  other. Escape drops a half-placed drawing.
+- **The magnet** (FirstChartView's weak and strong, `drawingPointer.ts`): an anchor on a bar moves to the bar's
+  nearest open, high, low or close; weak only within 14 px. Kept with the other drawing settings in this browser.
+- **The selected drawing's bar** (`TradingDrawingEditBar.tsx`): floats over the chart's top centre with the
+  drawing's name, its text, FirstChartView's four swatches, then settings, duplicate, delete and deselect. Omnix's
+  custom colour, line width, dash, lock and hide ride along. These controls left the chart header.
+- **New tools:** pin, table (rows edited in settings), image (two corners; a picture up to 512 KB from a file,
+  kept as a data URL), post (a card with its address), idea, and the anchored volume profile (from its bar
+  through the last loaded bar). The image needed a new shape kind in both renderers; the canvas repaints when a
+  picture finishes loading.
+- **Remove** clears the active chart's drawings through a new command, `drawing.removeAll` (no default keys).
+- **Default colour:** FirstChartView's `#2962ff` for new drawings; stored drawings keep their own.
+- **Not adopted:** FirstChartView's ruler, zoom selection, hiding indicators or positions from the rail, and its
+  emoji picker (Omnix's icon and emoji tools keep their settings). Each is a separate Omnix feature to build, not a
+  restyle.
+- **Checks:** trading unit suite (196 files, 1,395 tests), typecheck, eslint (no errors); `trading-terminal` 8 and
+  chart view 4 (two-click placement and the edit bar added); trading look and visual baselines re-recorded and
+  checked by eye. FCV-0's harness, 14 of 14: Omnix's two-click trend line, fib and rectangle now store two
+  distinct points in `#2962ff`, as FirstChartView's do. Omnix still snaps anchors to bar times where FirstChartView
+  keeps the exact pointer time.

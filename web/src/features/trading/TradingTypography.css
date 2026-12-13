@@ -31,20 +31,6 @@
     font-size: 0.5rem;
   }
 
-  .trading-workspace .trading-tools button,
-  .trading-workspace .trading-drawing-tool-group > button {
-    font-size: 1.125rem;
-  }
-
-  .trading-workspace .trading-drawing-tool-menu header {
-    font-size: 0.6875rem;
-  }
-
-  .trading-workspace .trading-drawing-tool-shortcut,
-  .trading-workspace .trading-drawing-tool-soon {
-    font-size: 0.625rem;
-  }
-
   .trading-workspace .trading-price-scale-menu-row,
   .trading-workspace .trading-chart-context-menu button {
     font-size: 0.75rem;
@@ -96,9 +82,6 @@
 
 /* Declarations that must win over every other layer. */
 @layer overrides {
-  .trading-workspace .trading-drawing-tool-item {
-    font-size: 0.75rem;
-  }
 
   .trading-workspace .trading-alert-options-menu button {
     font-size: 0.6875rem;

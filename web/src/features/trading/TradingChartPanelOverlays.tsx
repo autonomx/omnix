@@ -17,6 +17,7 @@ import { TradingDrawingOverlay } from './drawings/TradingDrawingOverlay';
 import { convertedPrice, indicatorContextLabel, isAlertIndicatorId, price, rightOffsetOptions } from './tradingChartPanelModel';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
 import { ChartWorkflowSettings } from './TradingChartWorkflowControls';
+import { TradingDrawingEditBar } from './TradingDrawingEditBar';
 
 /** Drawings, alerts, positions, the data table, object tree and settings. */
 export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
@@ -38,6 +39,7 @@ export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
         interval={interval}
         tool={active ? drawingTool : 'cursor'}
         snapMode={drawingSnapMode}
+        magnet={drawingToolSettings.magnet}
         drawings={drawings.state.drawings}
         selectedId={drawings.state.selectedId}
         onAdd={(drawing) => { if (drawingsHidden) toggleDrawingsHidden(); drawings.add(drawing); }}
@@ -68,6 +70,7 @@ export function ChartPanelOverlays({ ws }: { ws: TradingChartPanelModel }) {
         } : undefined}
         onContextMenu={active ? contextMenuActions.open : undefined}
       />
+      <TradingDrawingEditBar ws={ws} />
       <TradingChartAlertOverlay
         adapter={adapter}
         instrumentId={instrumentId}

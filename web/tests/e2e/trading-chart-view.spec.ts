@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { installTradingMocks } from './support/tradingMocks';
 
 /*
- * FirstChartView's chart view on Omnix's chart (FCV-2, FCV-3): the chart pans itself, the legend follows the
+ * FirstChartView's chart view on Omnix's chart (FCV-2, FCV-3, FCV-5): the chart pans itself, the legend follows the
  * crosshair, replay keeps the chart still, and a second chart follows the first's crosshair and date range.
  */
 
@@ -100,4 +100,32 @@ test('a second chart follows the first chart\'s crosshair and date range', async
   await drag(page, { x: area.x + area.width * 0.6, y: area.y + area.height * 0.5 }, 200);
   await moveOff(page);
   await expect.poll(async () => Buffer.compare(before, await secondCanvas.screenshot())).not.toBe(0);
+});
+
+test('two clicks place a trend line, and the selected drawing gets the floating bar (FCV-5)', async ({ page }) => {
+  await installTradingMocks(page);
+  await page.goto('/trading');
+  const chart = page.locator('.trading-chart-panel').first();
+  await expect(chart.locator('.trading-chart-ohlc')).toBeVisible();
+  const area = await chartArea(page, chart);
+  const from = { x: area.x + area.width * 0.3, y: area.y + area.height * 0.7 };
+  const to = { x: area.x + area.width * 0.6, y: area.y + area.height * 0.3 };
+
+  await page.getByRole('button', { name: 'Trend line · two clicks' }).click();
+  await page.mouse.click(from.x, from.y);
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.click(to.x, to.y);
+  const line = chart.locator('.trading-drawing-overlay g[data-drawing-id]');
+  await expect(line).toHaveCount(1);
+  // Not the zero-length line a press-and-release used to leave.
+  const bounds = await line.boundingBox();
+  expect(bounds && bounds.width).toBeGreaterThan(100);
+
+  await page.mouse.click((from.x + to.x) / 2, (from.y + to.y) / 2);
+  const bar = chart.getByRole('toolbar', { name: 'Selected drawing' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Set drawing color #f23645' }).click();
+  await expect(bar.getByRole('button', { name: 'Set drawing color #f23645' })).toHaveAttribute('aria-pressed', 'true');
+  await bar.getByRole('button', { name: 'Deselect drawing' }).click();
+  await expect(bar).toHaveCount(0);
 });

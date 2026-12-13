@@ -2,11 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { downloadUrl } from '../../shared/download';
 import { convertedPrice, intervalLabel } from './tradingChartPanelModel';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
-import { chartPalette } from './chartPalette';
 import { ChartTradeButtons } from './ChartTradeButtons';
-import { DrawingPropertiesButton } from './drawings/DrawingPropertiesButton';
-import { DrawingStyleControls } from './drawings/DrawingStyleControls';
-import { drawingToolDefinition } from './drawings/tools/registry';
 import { ChartCopyImageButton, ChartMarketStatusBadges, ChartSnapshotLinkButton } from './TradingChartWorkflowControls';
 import { ChartLinkGroupButton } from './ChartLinkGroupButton';
 import { useTradingStore } from './tradingStore';
@@ -18,7 +14,7 @@ export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
   const {
     active, adapter, adapterRef, bars, chartFocusMode, chartId, chartNumber, chartQuery, drawings,
     instrumentId, interval, latest, latestClose, onOpenSymbolSearch, priceScaleMultiplier, provenance, replayMode, resolvedBinding,
-    selectedDrawing, setCompareDialogOpen, streamStatus, panes,
+    setCompareDialogOpen, streamStatus, panes,
   } = ws;
   const linkGroup = useTradingStore((state) => state.charts.find((chart) => chart.chartId === chartId)?.linkGroup);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -111,24 +107,6 @@ export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
                 <span role="status">Drawing conflict</span>
                 <button type="button" onClick={() => void drawings.resolveConflict('reload')}>Reload server</button>
                 <button type="button" onClick={() => void drawings.resolveConflict('overwrite')}>Overwrite server</button>
-              </>
-            ) : null}
-            {selectedDrawing ? (
-              <>
-                <input aria-label="Drawing color" type="color" value={selectedDrawing.style?.color ?? chartPalette.cyan} onChange={(event) => drawings.updateSelected({ style: { ...(selectedDrawing.style ?? { lineWidth: 2, lineStyle: 'solid' }), color: event.target.value } })} />
-                <DrawingStyleControls drawing={selectedDrawing} onChange={(style) => drawings.updateSelected({ style })} />
-                <button type="button" aria-pressed={Boolean(selectedDrawing.locked)} onClick={() => drawings.updateSelected({ locked: !selectedDrawing.locked })}>{selectedDrawing.locked ? 'Unlock' : 'Lock'}</button>
-                <button type="button" aria-pressed={Boolean(selectedDrawing.hidden)} onClick={() => drawings.updateSelected({ hidden: !selectedDrawing.hidden })}>{selectedDrawing.hidden ? 'Show' : 'Hide'}</button>
-                {drawingToolDefinition(selectedDrawing.toolType)?.editableText ? <input aria-label="Drawing text" type="text" value={selectedDrawing.text ?? ''} onChange={(event) => drawings.updateSelected({ text: event.target.value })} /> : null}
-                <DrawingPropertiesButton
-                  key={selectedDrawing.drawingId}
-                  drawing={selectedDrawing}
-                  interval={interval}
-                  onChange={(properties, mergeKey) => drawings.updateSelected({ properties }, mergeKey)}
-                  onVisibilityChange={(visibility, mergeKey) => drawings.updateSelected({ visibility }, mergeKey && `visibility:${mergeKey}`)}
-                  onApplyTemplate={(style, properties) => drawings.updateSelected({ style, properties })}
-                />
-                <button type="button" onClick={() => drawings.removeSelected()} aria-label="Delete selected drawings" title="Delete selected drawings">×</button>
               </>
             ) : null}
           </div>

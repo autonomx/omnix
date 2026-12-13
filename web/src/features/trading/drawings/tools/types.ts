@@ -15,7 +15,8 @@ import { guardToolCall } from './guard';
  */
 export type DrawingPoint = { time: string; price: number; screen?: { x: number; y: number } };
 export type DrawingStyle = { color: string; lineWidth: number; lineStyle: 'solid' | 'dashed' };
-export const DEFAULT_DRAWING_STYLE: DrawingStyle = { color: '#66d9e8', lineWidth: 2, lineStyle: 'solid' };
+/** FirstChartView's default drawing colour (FCV-5); stored drawings keep their own. */
+export const DEFAULT_DRAWING_STYLE: DrawingStyle = { color: '#2962ff', lineWidth: 2, lineStyle: 'solid' };
 
 export type ScreenPoint = { x: number; y: number };
 
@@ -43,6 +44,8 @@ export type DrawingPropertyField =
   | { key: string; label: string; type: 'select'; options: readonly { value: string; label: string }[] }
   | { key: string; label: string; type: 'color' }
   | { key: string; label: string; type: 'text' }
+  /** A picture chosen from a file, stored as a data URL ('' for none). */
+  | { key: string; label: string; type: 'image' }
   | { key: string; label: string; type: 'records'; fields: readonly DrawingRecordField[]; newRecord: DrawingPropertyRecord };
 
 /**
@@ -86,6 +89,7 @@ export type DrawingToolGroupId =
   | 'arrows'
   | 'shapes'
   | 'text-and-notes'
+  | 'content'
   | 'emojis';
 
 /**
@@ -122,6 +126,8 @@ export type DrawingShape =
   | ({ kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number } & ShapePaint)
   | ({ kind: 'path'; commands: readonly PathCommand[] } & ShapePaint)
   | ({ kind: 'marker'; x: number; y: number; radius: number } & ShapePaint)
+  /** A raster picture (the Image tool, FCV-5): a data URL or an http(s) address, drawn into its box. */
+  | ({ kind: 'image'; x: number; y: number; width: number; height: number; href: string } & ShapePaint)
   | ({
     kind: 'text';
     x: number;
