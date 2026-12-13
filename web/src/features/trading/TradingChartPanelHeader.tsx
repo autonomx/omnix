@@ -2,25 +2,26 @@ import { useLayoutEffect, useRef } from 'react';
 import { downloadUrl } from '../../shared/download';
 import { convertedPrice, intervalLabel } from './tradingChartPanelModel';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
-import { chartPalette } from './chartPalette';
 import { ChartTradeButtons } from './ChartTradeButtons';
-import { DrawingPropertiesButton } from './drawings/DrawingPropertiesButton';
-import { DrawingStyleControls } from './drawings/DrawingStyleControls';
-import { drawingToolDefinition } from './drawings/tools/registry';
 import { ChartCopyImageButton, ChartMarketStatusBadges, ChartSnapshotLinkButton } from './TradingChartWorkflowControls';
 import { ChartLinkGroupButton } from './ChartLinkGroupButton';
 import { useTradingStore } from './tradingStore';
+import { barAtChartTime, legendQuote, legendVolume, useCrosshairTime } from './chart/useCrosshairBar';
 import { PRODUCT_NAME } from '../../shared/productIdentity';
 
 /** The chart's header: symbol, quote, interval and chart controls. */
 export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
   const {
-    active, adapterRef, change, changePercent, chartFocusMode, chartId, chartNumber, chartQuery, direction, drawings,
+    active, adapter, adapterRef, bars, chartFocusMode, chartId, chartNumber, chartQuery, drawings,
     instrumentId, interval, latest, latestClose, onOpenSymbolSearch, priceScaleMultiplier, provenance, replayMode, resolvedBinding,
-    selectedDrawing, setCompareDialogOpen, streamStatus, panes,
+    setCompareDialogOpen, streamStatus, panes,
   } = ws;
   const linkGroup = useTradingStore((state) => state.charts.find((chart) => chart.chartId === chartId)?.linkGroup);
   const headerRef = useRef<HTMLElement | null>(null);
+  // The OHLC readout follows the crosshair, as FirstChartView's legend does, and rests on the latest bar.
+  const crosshairTime = useCrosshairTime(adapter);
+  const legendBar = (crosshairTime === null ? null : barAtChartTime(bars, crosshairTime)) ?? latest;
+  const legend = legendBar ? legendQuote(legendBar) : null;
   // The header floats over the chart; controls pinned to the chart's top read its height to sit below it.
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -62,13 +63,14 @@ export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
             <ChartMarketStatusBadges ws={ws} />
             <ChartLinkGroupButton chartId={chartId} group={linkGroup} />
           </div>
-          {latest ? (
-            <div className="trading-chart-ohlc">
-              <span>O <b>{convertedPrice(latest.open, priceScaleMultiplier)}</b></span>
-              <span>H <b>{convertedPrice(latest.high, priceScaleMultiplier)}</b></span>
-              <span>L <b>{convertedPrice(latest.low, priceScaleMultiplier)}</b></span>
-              <span>C <b>{convertedPrice(latest.close, priceScaleMultiplier)}</b></span>
-              <span className={direction}>{change >= 0 ? '+' : ''}{convertedPrice(change, priceScaleMultiplier)} ({changePercent >= 0 ? '+' : ''}{changePercent.toFixed(2)}%)</span>
+          {legendBar && legend ? (
+            <div className={`trading-chart-ohlc is-${legend.direction}`} data-legend-time={legendBar === latest ? 'latest' : legendBar.start_time}>
+              <span>O <b>{convertedPrice(legendBar.open, priceScaleMultiplier)}</b></span>
+              <span>H <b>{convertedPrice(legendBar.high, priceScaleMultiplier)}</b></span>
+              <span>L <b>{convertedPrice(legendBar.low, priceScaleMultiplier)}</b></span>
+              <span>C <b>{convertedPrice(legendBar.close, priceScaleMultiplier)}</b></span>
+              <span className={legend.direction}>{legend.change >= 0 ? '+' : ''}{convertedPrice(legend.change, priceScaleMultiplier)} ({legend.changePercent >= 0 ? '+' : ''}{legend.changePercent.toFixed(2)}%)</span>
+              <span className="trading-chart-volume">Vol <b className={legend.direction}>{legendVolume(legendBar)}</b></span>
               <ChartTradeButtons instrumentId={instrumentId} bindingId={resolvedBinding?.binding_id ?? null} lastPrice={latestClose > 0 ? latestClose : null} replayMode={replayMode} />
             </div>
           ) : null}
@@ -105,24 +107,6 @@ export function ChartPanelHeader({ ws }: { ws: TradingChartPanelModel }) {
                 <span role="status">Drawing conflict</span>
                 <button type="button" onClick={() => void drawings.resolveConflict('reload')}>Reload server</button>
                 <button type="button" onClick={() => void drawings.resolveConflict('overwrite')}>Overwrite server</button>
-              </>
-            ) : null}
-            {selectedDrawing ? (
-              <>
-                <input aria-label="Drawing color" type="color" value={selectedDrawing.style?.color ?? chartPalette.cyan} onChange={(event) => drawings.updateSelected({ style: { ...(selectedDrawing.style ?? { lineWidth: 2, lineStyle: 'solid' }), color: event.target.value } })} />
-                <DrawingStyleControls drawing={selectedDrawing} onChange={(style) => drawings.updateSelected({ style })} />
-                <button type="button" aria-pressed={Boolean(selectedDrawing.locked)} onClick={() => drawings.updateSelected({ locked: !selectedDrawing.locked })}>{selectedDrawing.locked ? 'Unlock' : 'Lock'}</button>
-                <button type="button" aria-pressed={Boolean(selectedDrawing.hidden)} onClick={() => drawings.updateSelected({ hidden: !selectedDrawing.hidden })}>{selectedDrawing.hidden ? 'Show' : 'Hide'}</button>
-                {drawingToolDefinition(selectedDrawing.toolType)?.editableText ? <input aria-label="Drawing text" type="text" value={selectedDrawing.text ?? ''} onChange={(event) => drawings.updateSelected({ text: event.target.value })} /> : null}
-                <DrawingPropertiesButton
-                  key={selectedDrawing.drawingId}
-                  drawing={selectedDrawing}
-                  interval={interval}
-                  onChange={(properties, mergeKey) => drawings.updateSelected({ properties }, mergeKey)}
-                  onVisibilityChange={(visibility, mergeKey) => drawings.updateSelected({ visibility }, mergeKey && `visibility:${mergeKey}`)}
-                  onApplyTemplate={(style, properties) => drawings.updateSelected({ style, properties })}
-                />
-                <button type="button" onClick={() => drawings.removeSelected()} aria-label="Delete selected drawings" title="Delete selected drawings">×</button>
               </>
             ) : null}
           </div>

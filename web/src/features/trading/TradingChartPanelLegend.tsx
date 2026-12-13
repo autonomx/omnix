@@ -7,15 +7,18 @@ import { TradingIndicatorPaneControls } from './TradingIndicatorPaneControls';
 import { TradingIndicatorObjectToolbar } from './TradingIndicatorObjectToolbar';
 import { TradingIndicatorSettings } from './TradingIndicatorSettings';
 import { comparisonPercent } from './tradingChartPanelModel';
+import { legendIndicatorColor, legendIndicatorSource, legendPlotValues } from './fcv/indicatorLegend';
+import { useCrosshairTime } from './chart/useCrosshairBar';
 import type { TradingChartPanelModel } from './useTradingChartPanel';
 
 /** The legend: indicators and comparisons. */
 export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
   const {
-    comparisons, indicatorLegendCollapsed, legendComparisons, legendCount, legendIndicators,
+    adapter, comparisons, indicatorLegendCollapsed, indicatorOutputs, legendComparisons, legendCount, legendIndicators,
     onOpenPineScript, onToggleIndicator, onToggleIndicatorVisibility, onUpdateComparisons, setCompareDialogOpen,
     setIndicatorLegendCollapsed, setSettingsIndicator,
   } = ws;
+  const crosshairTime = useCrosshairTime(adapter ?? null);
   return (
     <>
       {legendCount > 0 ? (
@@ -30,11 +33,25 @@ export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
             const visible = indicator.visible !== false;
             const docked = indicatorUsesSeparatePane(indicator.id);
             const kind = docked ? 'indicator' : 'overlay';
+            const source = legendIndicatorSource(indicator);
+            const color = legendIndicatorColor(indicator.id, indicatorOutputs ?? []);
             return (
-              <div key={indicator.id} className={`trading-overlay-indicator${visible ? ' active' : ' hidden'}`}>
-                <span className="trading-overlay-indicator-label">{label}</span>
+              <div
+                key={indicator.id}
+                className={`trading-overlay-indicator${visible ? ' active' : ' hidden'}`}
+                style={color ? { '--trading-legend-color': color } as React.CSSProperties : undefined}
+              >
+                <span className="trading-overlay-indicator-label"><span>{label}</span>{source ? <span className="trading-overlay-indicator-source"> {source}</span> : null}</span>
+                {isScriptIndicatorId(indicator.id) && visible ? (
+                  <span className="trading-overlay-indicator-values">
+                    {legendPlotValues(indicator.id, indicatorOutputs ?? [], crosshairTime).map((plot) => (
+                      <span key={plot.key} style={plot.color ? { color: plot.color } : undefined} title={plot.title}>{plot.value}</span>
+                    ))}
+                  </span>
+                ) : null}
                 <button
                   type="button"
+                  className="trading-overlay-indicator-optional"
                   aria-label={`${visible ? 'Hide' : 'Show'} ${label} ${kind}`}
                   aria-pressed={visible}
                   title={`${visible ? 'Hide' : 'Show'} ${label}`}
@@ -52,6 +69,7 @@ export function ChartPanelLegend({ ws }: { ws: TradingChartPanelModel }) {
                  </button>
                  <button
                    type="button"
+                   className="trading-overlay-indicator-optional"
                    aria-label={`Open ${label} source code`}
                    title={`Open ${label} source code`}
                    onClick={() => onOpenPineScript(indicator.id)}

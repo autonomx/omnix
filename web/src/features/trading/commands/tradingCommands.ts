@@ -99,6 +99,8 @@ export const TRADING_COMMANDS = [
   { id: 'drawing.paste', label: 'Paste drawings', group: 'Drawings', scope: 'chart', defaultKeys: ['mod+v'], keyContext: 'chart' },
   // TradingView's Ctrl+Alt+H (Ctrl on macOS too, where ⌘⌥H hides other apps); see decision TVP-2.2 (keys).
   { id: 'drawing.hideAll', label: 'Hide or show all drawings', group: 'Drawings', scope: 'chart', defaultKeys: ['ctrl+alt+h'] },
+  // FCV-5: the drawing toolbar's Remove button (FirstChartView's), for the active chart.
+  { id: 'drawing.removeAll', label: 'Remove all drawings on this chart', group: 'Drawings', scope: 'chart', defaultKeys: [] },
   { id: 'drawing.nudgeLeft', label: 'Move selected drawings one bar left', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowleft'], keyContext: 'chart', repeatable: true, shadows: ['chart.moveLeft'] },
   { id: 'drawing.nudgeRight', label: 'Move selected drawings one bar right', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowright'], keyContext: 'chart', repeatable: true, shadows: ['chart.moveRight'] },
   { id: 'drawing.nudgeUp', label: 'Move selected drawings up', group: 'Drawings', scope: 'drawing', defaultKeys: ['arrowup'], keyContext: 'chart', repeatable: true },

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { drawingToolGroups, TradingDrawingTools } from '../TradingDrawingTools';
+import { DRAWING_CATALOG, FAMILY_ICONS } from '../fcv/drawingCatalog';
+import { TradingDrawingTools } from '../TradingDrawingTools';
 import { TradingSideRail } from '../TradingSideRail';
 import { TRADING_ICON_NAMES, TradingIcon } from './tradingIcons';
 
@@ -17,10 +18,8 @@ describe('trading icons', () => {
 
   it('gives every drawing toolbar group and tool an icon that exists', () => {
     const known = new Set<string>(TRADING_ICON_NAMES);
-    for (const group of drawingToolGroups) {
-      expect(known.has(group.icon), group.id).toBe(true);
-      for (const item of group.items) expect(known.has(item.icon), item.label).toBe(true);
-    }
+    for (const [family, icon] of Object.entries(FAMILY_ICONS)) expect(known.has(icon), family).toBe(true);
+    for (const entry of DRAWING_CATALOG) expect(known.has(entry.icon), entry.tool).toBe(true);
   });
 
   it('renders the drawing toolbar and the side rail with icons, not text characters', () => {

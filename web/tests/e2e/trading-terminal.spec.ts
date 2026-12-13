@@ -19,15 +19,16 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   await expect.poll(() => pageErrors, { message: 'Trading must initialize without browser exceptions' }).toEqual([]);
   await expect(page.locator('.trading-chart-ohlc').first()).toBeVisible();
   await expect(page.locator('.trading-terminal-header .trading-command-bar')).toBeAttached();
-  await expect(page.locator('.trading-terminal-header')).toHaveCSS('height', '42px');
+  await expect(page.locator('.trading-terminal-header')).toHaveCSS('height', '40px');
   const sideRail = page.getByRole('complementary', { name: 'Trading side panel rail' });
   await expect(sideRail).toBeVisible();
   await expect(sideRail.getByRole('button', { name: 'Expand right panel' })).toBeVisible();
   await page.getByRole('button', { name: 'Right panel', exact: true }).click();
   const sidePanel = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-  await expect(sidePanel.getByRole('tab', { name: 'Alerts', exact: true })).toBeVisible();
-  await sidePanel.getByRole('tab', { name: 'Alerts', exact: true }).click();
-  await expect(sidePanel.locator('.trading-alerts-panel')).toBeVisible();
+  // FirstChartView's right rail switches the side panels (FCV-7); the panel has no tab row.
+  await expect(sidePanel.getByRole('tablist', { name: 'Trading side panel sections' })).toHaveCount(0);
+  await sideRail.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await expect(sidePanel.getByRole('region', { name: 'Alerts panel' }).locator('.trading-alerts-panel')).toBeVisible();
   await sidePanel.getByRole('tab', { name: /Log/ }).click();
   await expect(sidePanel.locator('.trading-alert-log-panel')).toBeVisible();
   await sidePanel.getByRole('tablist', { name: 'Trading alerts sections' }).getByRole('tab', { name: 'Alerts', exact: true }).click();
@@ -90,14 +91,15 @@ test('Trading terminal smoke covers flexible layout, saved workspaces, drawings,
   await page.getByLabel('Grid columns').selectOption('columns-3');
 
   page.once('dialog', (dialog) => dialog.accept('Swing Research'));
-  await page.getByRole('button', { name: 'Create workspace' }).click();
-  await expect(page.getByLabel('Saved Trading workspace')).toContainText('Swing Research');
+  await page.getByRole('button', { name: 'Switch workspace' }).click();
+  await page.getByRole('menuitem', { name: 'Create workspace' }).click();
+  await expect(page.getByRole('button', { name: 'Switch workspace' })).toContainText('Swing Research');
 
   await page.getByRole('button', { name: 'Favorite active instrument' }).click();
   await expect(page.getByRole('button', { name: 'Remove active instrument from favorites' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Lines' }).click();
-  await page.getByRole('menu', { name: 'Lines' }).getByRole('menuitem', { name: 'Trend line', exact: true }).click();
+  await page.getByRole('button', { name: 'Trend tools' }).click();
+  await page.getByRole('menu', { name: 'Trend tools' }).getByRole('menuitem', { name: 'Trend line', exact: true }).click();
   const overlay = page.locator('.trading-chart-panel.active .trading-drawing-overlay');
   const box = await overlay.boundingBox();
   // The chart header floats over the top of the chart; draw on the chart below it.
@@ -252,7 +254,7 @@ test('selecting an indicator alert loads the missing indicator on its chart', as
 
   await page.getByRole('button', { name: 'Right panel', exact: true }).click();
   const sidePanel = page.getByRole('complementary', { name: 'Trading side panel', exact: true });
-  await sidePanel.getByRole('tab', { name: 'Alerts', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Trading side panel rail' }).getByRole('button', { name: 'Alerts', exact: true }).click();
   await sidePanel.getByRole('button', { name: 'Add alert' }).click();
 
   const alertDialog = page.getByRole('dialog', { name: /Create alert on BTCUSDT/ });

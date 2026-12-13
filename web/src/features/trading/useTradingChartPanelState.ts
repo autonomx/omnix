@@ -15,8 +15,11 @@ import { readTradingTimezoneId } from './tradingTime';
 import { SelectedVisibleRange, TradingChartPanelProps, TradingContextMenuState, readTradingRightOffset } from './tradingChartPanelModel';
 
 /** The panel's refs, store selections and UI state. */
-/** The indicator legend starts minimized to its count so it doesn't cover the chart (owner 2026-11-24). */
-export const INDICATOR_LEGEND_STARTS_COLLAPSED = true;
+/**
+ * The indicator legend starts open, a compact row per indicator, as FirstChartView's does (FCV-4, under the owner's
+ * 2026-12-12 direction to take its look; it replaces 2026-11-24's "starts minimized"). The toggle still minimizes it.
+ */
+export const INDICATOR_LEGEND_STARTS_COLLAPSED = false;
 
 export function useChartPanelState(ws: TradingChartPanelProps) {
   const { chartId, indicators, instrumentId, interval, onActivate, sessionId } = ws;

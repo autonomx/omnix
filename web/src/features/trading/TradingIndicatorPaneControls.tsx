@@ -45,7 +45,8 @@ export function TradingIndicatorPaneControls({
     <div
       className="trading-overlay-indicator-controls trading-indicator-pane-controls"
       style={{
-        top: Math.max(2, geometry.top + 4),
+        // Below the chart header, which floats over the chart's top, when the pane starts under it (a pane on its own).
+        top: `max(${Math.max(2, geometry.top + 4)}px, calc(var(--trading-chart-header-height, 0px) + 4px))`,
         right: 64,
         left: 'auto',
         display: 'flex',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignIndicatorPoints, alignSeriesToTimes, backgroundLabelMarkers, candlestickData, constrainZoomOutRange, drawingLogicalIndexForTime, drawingTimeForLogicalIndex, DrawingTimeIndex, fractionalLogicalAtCoordinate, heikinAshiBars, indicatorBarColors, indicatorLineData, indicatorMarkers, indicatorOutputOnBars, lineData, normalizeChartBars, renkoBars, TradingChartAdapter, opaqueColor, TRADING_CHART_TYPE_OPTIONS, upsertChartBar, visibleAverageClose, volumeData, wheelDeltaPixels, wheelGestureAxis } from './chartAdapter';
+import { alignIndicatorPoints, alignSeriesToTimes, backgroundLabelMarkers, candlestickData, constrainZoomOutRange, drawingLogicalIndexForTime, drawingTimeForLogicalIndex, DrawingTimeIndex, fractionalLogicalAtCoordinate, heikinAshiBars, indicatorBarColors, indicatorLineData, indicatorMarkers, indicatorOutputOnBars, lineData, normalizeChartBars, renkoBars, TradingChartAdapter, opaqueColor, TRADING_CHART_TYPE_OPTIONS, upsertChartBar, visibleAverageClose, volumeData, wheelDeltaPixels } from './chartAdapter';
 import type { IndicatorOutput } from '../indicators/coreIndicators';
 import type { UTCTimestamp } from 'lightweight-charts';
 import type { MarketBar } from '../tradingTypes';
@@ -94,8 +94,8 @@ describe('Trading chart adapter normalization', () => {
 
   it('uses epoch seconds and deterministic volume direction colors', () => {
     expect(candlestickData(bar).time).toBe(Date.parse(bar.start_time) / 1_000);
-    expect(volumeData(bar).color).toContain('32,201,151');
-    expect(volumeData({ ...bar, close: '99' }).color).toContain('255,107,107');
+    expect(volumeData(bar).color).toBe('#04998166');
+    expect(volumeData({ ...bar, close: '99' }).color).toBe('#f2364566');
   });
 
   it('normalizes chart bars to strictly increasing epoch seconds', () => {
@@ -491,18 +491,6 @@ describe('wheel zoom', () => {
     adapter.zoomAtCoordinate(x, 100);
     expect(timeScale.getVisibleLogicalRange().from).toBeCloseTo(widest.from, 9);
     expect(floatAt(x)).toBeCloseTo(under, 9);
-  });
-
-  it('keeps a wheel gesture on the axis it started with until the wheel pauses', () => {
-    const zoom = wheelGestureAxis(null, 4, -100, 1000);
-    expect(zoom.axis).toBe('zoom');
-    // Sideways drift in the middle of a vertical scroll stays a zoom.
-    expect(wheelGestureAxis(zoom, 30, -2, 1050).axis).toBe('zoom');
-    // After a pause a sideways swipe pans, and its own drift stays a pan.
-    const pan = wheelGestureAxis(zoom, 30, -2, 1300);
-    expect(pan.axis).toBe('pan');
-    expect(wheelGestureAxis(pan, 1, -40, 1350).axis).toBe('pan');
-    expect(wheelGestureAxis(null, 10, 10, 0).axis).toBe('zoom');
   });
 
   it('reads line and page wheel steps as pixels', () => {

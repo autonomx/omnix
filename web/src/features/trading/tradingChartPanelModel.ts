@@ -87,8 +87,8 @@ export type CustomVisibleRange = {
 export type SelectedVisibleRange = number | null | CustomVisibleRange;
 
 export const rightOffsetStorageKey = 'omnix.trading.chart.right-offset';
-export const rightOffsetOptions = [0, 5, DEFAULT_TRADING_RIGHT_OFFSET, 20, 50] as const;
-export const Y_AXIS_DRAG_ZOOM_SENSITIVITY = 2;
+/** Right margins offered, in bars; the default is FirstChartView's (FCV-2), and 10, the earlier default, stays valid. */
+export const rightOffsetOptions = [0, 3, DEFAULT_TRADING_RIGHT_OFFSET, 10, 20, 50] as const;
 
 export function readTradingRightOffset(): number {
   if (typeof window === 'undefined') return DEFAULT_TRADING_RIGHT_OFFSET;
@@ -138,9 +138,15 @@ export function price(value?: string | null): string {
   return parsed.toLocaleString(undefined, { maximumFractionDigits: digits });
 }
 
+/**
+ * A legend or table price in the scale's currency. It keeps at least two decimals, as the price axis and
+ * FirstChartView's legend show them (`52,436.70`, not `52,436.7`; FCV-7), and up to `price`'s precision.
+ */
 export function convertedPrice(value: string | number | null | undefined, multiplier: number): string {
-  const parsed = Number(value ?? 0);
-  return price(Number.isFinite(parsed) ? String(parsed * multiplier) : null);
+  const parsed = Number(value ?? 0) * multiplier;
+  if (!Number.isFinite(parsed)) return '—';
+  const digits = Math.abs(parsed) >= 1_000 ? 2 : Math.abs(parsed) >= 1 ? 4 : 6;
+  return parsed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: digits });
 }
 
 export function intervalMinutes(interval: string): number {
