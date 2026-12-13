@@ -87,8 +87,8 @@ export type CustomVisibleRange = {
 export type SelectedVisibleRange = number | null | CustomVisibleRange;
 
 export const rightOffsetStorageKey = 'omnix.trading.chart.right-offset';
-export const rightOffsetOptions = [0, 5, DEFAULT_TRADING_RIGHT_OFFSET, 20, 50] as const;
-export const Y_AXIS_DRAG_ZOOM_SENSITIVITY = 2;
+/** Right margins offered, in bars; the default is FirstChartView's (FCV-2), and 10, the earlier default, stays valid. */
+export const rightOffsetOptions = [0, 3, DEFAULT_TRADING_RIGHT_OFFSET, 10, 20, 50] as const;
 
 export function readTradingRightOffset(): number {
   if (typeof window === 'undefined') return DEFAULT_TRADING_RIGHT_OFFSET;

@@ -135,7 +135,14 @@ export type TradingComparisonData = {
   visible: boolean;
   bars: readonly MarketBar[];
 };
-export const DEFAULT_TRADING_RIGHT_OFFSET = 10;
+/** Bars of empty space right of the latest bar, and the default bar width in pixels: FirstChartView's (FCV-2). */
+export const DEFAULT_TRADING_RIGHT_OFFSET = 6;
+const CHART_PRICE_SCALE_MARGINS = { top: 0.2, bottom: 0.08 };
+export const DEFAULT_TRADING_BAR_SPACING = 7;
+
+const GROUPED_PRICE = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Prices on the axis, the crosshair and the last-price label with thousands separators, as FirstChartView shows them. */
+export const groupedPriceFormat = { type: 'custom' as const, minMove: 0.01, formatter: (price: number) => GROUPED_PRICE.format(price) };
 const INDICATOR_CANDLE_UP = '#089981';
 const INDICATOR_CANDLE_DOWN = '#f23645';
 type PriceSeries =
@@ -169,19 +176,6 @@ export function wheelDeltaPixels(delta: number, deltaMode: number, pageSize: num
   if (deltaMode === 1) return delta * WHEEL_LINE_PIXELS;
   if (deltaMode === 2) return delta * pageSize;
   return delta;
-}
-
-export type WheelGesture = { axis: 'pan' | 'zoom'; at: number };
-const WHEEL_GESTURE_GAP_MS = 200;
-
-/**
- * Whether a wheel event pans or zooms time. A gesture keeps the axis it starts with until the wheel
- * pauses: a trackpad's vertical scroll carries sideways drift, and panning on it moved the chart
- * left and right mid-zoom. A new gesture pans only when it is mostly sideways.
- */
-export function wheelGestureAxis(previous: WheelGesture | null, deltaX: number, deltaY: number, at: number): WheelGesture {
-  if (previous && at - previous.at >= 0 && at - previous.at < WHEEL_GESTURE_GAP_MS) return { axis: previous.axis, at };
-  return { axis: Math.abs(deltaX) > Math.abs(deltaY) ? 'pan' : 'zoom', at };
 }
 
 /**
@@ -763,8 +757,6 @@ export class TradingChartAdapter {
   private readonly priceSeriesPrimitives = new Set<ISeriesPrimitive<Time>>();
   /** Script fills (TVP-11.1), by output key: the primitive on each fill's hidden series. */
   private readonly fillPrimitives = new Map<string, FillBandPrimitive>();
-  /** Bar-click listeners (time sync), also told of clicks the pan handling takes (`clickAt`). */
-  private readonly barClickListeners = new Set<(timeMs: number) => void>();
   private readonly comparisonViewportHandler = () => {
     this.renderComparisonSeries();
     this.renderViewportAverage();
@@ -807,24 +799,33 @@ export class TradingChartAdapter {
         fixLeftEdge: false,
         fixRightEdge: false,
         rightOffset: DEFAULT_TRADING_RIGHT_OFFSET,
+        barSpacing: DEFAULT_TRADING_BAR_SPACING,
+        minBarSpacing: 1,
       },
+      // FirstChartView's chart view (FCV-2): panning, wheel zoom, axis drags and axis double-click resets are the
+      // chart library's own, with FirstChartView's scale width and bottom margin; Omnix adds no pointer handling of its
+      // own on the chart. The top margin stays the library's 20% while the chart header floats over the chart's top
+      // (FirstChartView's 10% would put the newest candles under it); FCV-7 moves the header and takes 10%.
+      rightPriceScale: { borderColor: fcvChart.dark.border, minimumWidth: 76, scaleMargins: CHART_PRICE_SCALE_MARGINS },
+      leftPriceScale: { borderColor: fcvChart.dark.border, minimumWidth: 76, scaleMargins: CHART_PRICE_SCALE_MARGINS },
       handleScale: {
         mouseWheel: true,
         pinch: true,
-        axisPressedMouseMove: { time: false, price: false },
+        axisPressedMouseMove: { time: true, price: true },
         axisDoubleClickReset: { time: true, price: true },
       },
       handleScroll: {
         mouseWheel: true,
-        pressedMouseMove: false,
+        pressedMouseMove: true,
         horzTouchDrag: true,
         vertTouchDrag: true,
       },
-      kineticScroll: { mouse: true, touch: true },
+      kineticScroll: { mouse: false, touch: true },
     });
     this.setTimezone('UTC');
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.comparisonViewportHandler);
     this.priceSeries = this.createPriceSeries(chartType);
+    this.applyPriceFormat(chartType);
     this.volumeSeries = this.chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, priceLineVisible: false });
     this.volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   }
@@ -948,6 +949,7 @@ export class TradingChartAdapter {
     this.chartType = type;
     this.sessionPriceLine = null;
     this.priceSeries = this.createPriceSeries(type);
+    this.applyPriceFormat(type);
     this.priceSeries.applyOptions({ lastValueVisible: this.latestValueLabelVisible });
     for (const primitive of this.priceSeriesPrimitives) this.priceSeries.attachPrimitive(primitive);
     this.renderSessionPriceLine();
@@ -988,8 +990,60 @@ export class TradingChartAdapter {
     this.volumeSeries.setData(volume);
     this.noteSeriesTimes('volume', volume);
     this.renderComparisonSeries();
-    if (fit) this.fitContent();
+    if (fit) this.showLatest();
     else if (visibleRange) this.chart.timeScale().setVisibleLogicalRange(visibleRange);
+  }
+
+  /**
+   * New bars (another symbol or interval) open as FirstChartView opens them: the default bar spacing, scrolled to
+   * the latest bar, prices auto-scaled. `fitContent` still fits every bar when asked to.
+   */
+  showLatest(): void {
+    this.assertActive();
+    const timeScale = this.chart.timeScale();
+    timeScale.applyOptions({ barSpacing: DEFAULT_TRADING_BAR_SPACING, rightOffset: this.rightOffset });
+    timeScale.scrollToRealTime();
+    this.chart.priceScale(this.priceScaleSide).setAutoScale(true);
+    this.maxZoomOutRange = null;
+  }
+
+  /**
+   * Whether dragging the chart pans it. Off while a drawing tool or replay's bar selection owns the pointer, as in
+   * FirstChartView; the axes stay draggable.
+   */
+  setPanEnabled(enabled: boolean): void {
+    this.assertActive();
+    this.chart.applyOptions({ handleScroll: { pressedMouseMove: enabled, horzTouchDrag: enabled, vertTouchDrag: enabled } });
+  }
+
+  /** Keeps the scale of each indicator pane the user dragged, so recomputed indicators don't reset it. */
+  rememberIndicatorScaleRanges(): void {
+    this.assertActive();
+    this.indicatorPaneIds.forEach((paneId, index) => {
+      const priceScale = this.panePriceScale(index + 1);
+      const range = priceScale?.options().autoScale === false ? priceScale.getVisibleRange() : null;
+      if (range) this.indicatorScaleRanges.set(paneId, { from: range.from, to: range.to });
+    });
+  }
+
+  /** Whether the main price scale fits the visible bars; dragging its axis turns that off. */
+  mainPriceScaleAutoScale(): boolean {
+    this.assertActive();
+    return this.chart.priceScale(this.priceScaleSide).options().autoScale !== false;
+  }
+
+  /**
+   * Tells viewport listeners the view moved. The chart reports time-range changes itself but not price-axis drags
+   * or wheel steps, so the panel calls this after its own pointer and wheel events (FCV-2).
+   */
+  viewportChanged(): void {
+    this.assertActive();
+    this.notifyViewportChange();
+  }
+
+  private applyPriceFormat(type: TradingChartType): void {
+    if (isVolumeColumnType(type)) return;
+    this.priceSeries.applyOptions({ priceFormat: groupedPriceFormat });
   }
 
   setIndicators(bars: readonly MarketBar[], indicators: readonly CoreIndicatorInstance[]): void {
@@ -1681,34 +1735,6 @@ export class TradingChartAdapter {
     timeScale.setVisibleLogicalRange({ from: constrained.from + 0.5, to: constrained.to - 0.5 });
   }
 
-  panTimeByPixels(deltaX: number): void {
-    this.assertActive();
-    if (!Number.isFinite(deltaX) || deltaX === 0) return;
-    const timeScale = this.chart.timeScale();
-    const range = timeScale.getVisibleLogicalRange();
-    if (!range) return;
-
-    // Use the current bar spacing instead of converting the range endpoints
-    // back to coordinates. Once a drag moves past the loaded data, the chart
-    // clamps both out-of-range logical coordinates to the same edge, making
-    // that coordinate-based calculation return zero and stopping the drag.
-    const pixelsPerLogical = timeScale.options().barSpacing;
-    if (!Number.isFinite(pixelsPerLogical) || pixelsPerLogical <= 0) return;
-    const logicalDelta = deltaX / pixelsPerLogical;
-    timeScale.setVisibleLogicalRange({ from: range.from - logicalDelta, to: range.to - logicalDelta });
-  }
-
-  panPriceScaleByPixels(deltaY: number): void {
-    this.assertActive();
-    this.panPanePriceScaleByPixels(0, deltaY);
-  }
-
-  panPriceScaleByPixelsAtCoordinate(y: number, deltaY: number): void {
-    this.assertActive();
-    if (!Number.isFinite(y)) return;
-    this.panPanePriceScaleByPixels(this.paneIndexAtCoordinate(y), deltaY);
-  }
-
   indicatorPaneIdAtCoordinate(y: number): string | null {
     this.assertActive();
     const paneIndex = this.paneIndexAtCoordinate(y);
@@ -1759,21 +1785,6 @@ export class TradingChartAdapter {
     return this.indicatorValueFromCoordinate(id, clientY - chartRect.top);
   }
 
-  private panPanePriceScaleByPixels(paneIndex: number, deltaY: number): void {
-    if (!Number.isFinite(deltaY) || deltaY === 0) return;
-    const priceScale = this.panePriceScale(paneIndex);
-    const range = priceScale?.getVisibleRange();
-    const paneHeight = this.chart.panes()[paneIndex]?.getHeight() ?? this.chart.chartElement().getBoundingClientRect().height;
-    if (!priceScale || !range || !Number.isFinite(paneHeight) || paneHeight <= 0) return;
-    const priceDelta = deltaY / paneHeight * (range.to - range.from);
-    priceScale.setAutoScale(false);
-    const nextRange = { from: range.from - priceDelta, to: range.to - priceDelta };
-    priceScale.setVisibleRange(nextRange);
-    const paneId = paneIndex > 0 ? this.indicatorPaneIds[paneIndex - 1] : undefined;
-    if (paneId) this.indicatorScaleRanges.set(paneId, nextRange);
-    this.notifyViewportChange();
-  }
-
   private paneIndexAtCoordinate(y: number): number {
     if (!Number.isFinite(y)) return 0;
     const chartRect = this.chart.chartElement().getBoundingClientRect();
@@ -1804,27 +1815,6 @@ export class TradingChartAdapter {
       if (this.indicatorSeriesPanes.get(key) === paneIndex) return series.coordinateToPrice(localY);
     }
     return null;
-  }
-
-  zoomPriceScaleAtCoordinate(y: number, deltaY: number): void {
-    this.assertActive();
-    const paneIndex = this.paneIndexAtCoordinate(y);
-    const priceScale = this.panePriceScale(paneIndex);
-    if (!priceScale) return;
-    const range = priceScale.getVisibleRange();
-    const anchor = this.paneValueAtCoordinate(paneIndex, y);
-    if (!range || anchor === null || !Number.isFinite(deltaY)) return;
-    const normalizedDelta = Math.max(-0.35, Math.min(0.35, deltaY / 500));
-    const factor = Math.exp(normalizedDelta);
-    const nextRange = {
-      from: anchor - (anchor - range.from) * factor,
-      to: anchor + (range.to - anchor) * factor,
-    };
-    priceScale.setAutoScale(false);
-    priceScale.setVisibleRange(nextRange);
-    const paneId = paneIndex > 0 ? this.indicatorPaneIds[paneIndex - 1] : undefined;
-    if (paneId) this.indicatorScaleRanges.set(paneId, nextRange);
-    this.notifyViewportChange();
   }
 
   isPriceScaleCoordinate(x: number): boolean {
@@ -2031,38 +2021,14 @@ export class TradingChartAdapter {
     return () => this.chart.unsubscribeClick(handler);
   }
 
-  /**
-   * A click on a bar of the chart: its time in milliseconds (time sync, TVP-4.2). Mouse presses on the chart are taken
-   * by its pan handling, which reports a press without a drag through `clickAt`; the chart's own click event covers the
-   * presses it lets through (touch, replay).
-   */
+  /** A click on a bar of the chart: its time in milliseconds (time sync, TVP-4.2), from the chart's own click event. */
   onBarClick(listener: (timeMs: number) => void): () => void {
     this.assertActive();
     const handler = (parameter: { time?: Time }) => {
       if (typeof parameter.time === 'number') listener(parameter.time * 1000);
     };
     this.chart.subscribeClick(handler);
-    this.barClickListeners.add(listener);
-    return () => {
-      this.chart.unsubscribeClick(handler);
-      this.barClickListeners.delete(listener);
-    };
-  }
-
-  /** A click at a pane x that the chart's pan handling took: the bar under it, if any, to the bar-click listeners. */
-  clickAt(x: number): void {
-    this.assertActive();
-    const logical = this.chart.timeScale().coordinateToLogical(x);
-    if (logical === null) return;
-    // Only a bar the chart has (as the chart's own click event gives), not the empty space before or after them.
-    const index = Math.round(logical);
-    const timeIndex = this.timeIndex();
-    if (index < 0 || index >= timeIndex.length) return;
-    const time = timeIndex.timeForLogicalIndex(index);
-    if (time === null) return;
-    const timeMs = Date.parse(time);
-    if (!Number.isFinite(timeMs)) return;
-    for (const listener of [...this.barClickListeners]) listener(timeMs);
+    return () => this.chart.unsubscribeClick(handler);
   }
 
   onCrosshair(listener: (point: TradingCrosshairPoint | null) => void): () => void {
@@ -2158,7 +2124,7 @@ export class TradingChartAdapter {
     };
   }
   api(): IChartApi { this.assertActive(); return this.chart; }
-  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.barClickListeners.clear(); this.chart.remove(); }
+  destroy(): void { if (this.destroyed) return; this.restoreFullscreenPaneHeights(); this.destroyed = true; this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.comparisonViewportHandler); this.revisions.clear(); this.bars = []; this.priceTimes = []; this.seriesTimes.clear(); this.invalidateDrawingTimes(); this.indicatorOutputs = []; this.comparisonData = []; this.indicatorSeries.clear(); this.indicatorMarkerPlugins.clear(); this.comparisonSeries.clear(); this.comparisonSeriesPanes.clear(); this.comparisonSeriesOptions.clear(); this.viewportListeners.clear(); this.chart.remove(); }
   /**
    * The x coordinate of a logical index. Lightweight Charts returns 0 for a
    * fractional logical index, so a time between bars (another interval's

@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **fourth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 and FCV-1 built (sections 7, 8); FCV-2 next.**
+Status: **fifth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0, FCV-1 and FCV-2 built (sections 7, 8, 9); FCV-3 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -48,6 +48,10 @@ silently:
   own, or they are theirs).
 - **Their `ChartHandle` gains access to the chart and its main series,** so Omnix's overlays keep projecting by
   the chart's own coordinates.
+- **The chart view is adopted as behaviour, not as their component (changed in FCV-2, section 9).** Their view's
+  panning, zooming, axis drags and resets are the chart library's own handling with their options; their custom
+  pointer code serves drawings only. So Omnix's `chartAdapter` keeps the chart, takes their options and hands
+  the pointer back to the library, and their `TradingChart` component comes in with the drawing tools (FCV-5).
 - **Omnix's indicators and Pine draw through their plot channel.** Omnix keeps computing them; their chart draws
   them as it draws its custom plots. Their built-in indicator maths isn't used.
 - **One drawing model:** theirs. Omnix's `drawings` documents keep their record ids and their API; their payload
@@ -63,7 +67,7 @@ Each in its own `fcv/<wp>` branch off `tradeview`, reviewed on its full diff, me
 |---|---|---|
 | **FCV-0 Reference harness** | Playwright scripts that run the same gestures on both apps (each tool's placement, select, drag a handle, Shift, Esc, Delete, undo; wheel zoom, scale drags, double-click reset, crosshair, context menu, flyouts, keys) and record screenshots and resulting state | runs against FirstChartView and today's Omnix; the record of differences committed |
 | **FCV-1 Vendor and theme** | `fcv/` module, attribution; Inter Variable; their palette and `reference-match.css` values as the trading workspace's tokens | the workspace renders in their font and palette; no visual change to non-trading pages |
-| **FCV-2 Chart view** | their `TradingChart` replaces `chartAdapter`'s chart inside Omnix's chart panel, fed by Omnix's feeds; their interactions; chart types; their candle countdown | pan, zoom, scales, crosshair and chart types match FCV-0's record; Omnix's chart tests ported or retired with reason |
+| **FCV-2 Chart view** | their chart options and the library's own interactions inside `chartAdapter` (section 9; was: their `TradingChart` component, which moves to FCV-5); the legend follows the crosshair | pan, zoom, scales, crosshair and chart types match FCV-0's record; Omnix's chart tests ported or retired with reason |
 | **FCV-3 Overlays on the new chart** | alerts, order lines, positions, AI range, script tables, price-scale plus, event markers, volume profile, compare, replay, sync | each overlay's existing tests pass on the new chart; replay and multi-chart sync checked in a browser |
 | **FCV-4 Indicators and Pine** | Omnix's indicators and Pine plots, panes, legends and settings drawn through their plot channel | indicator and Pine suites pass; legends and pane controls match their look |
 | **FCV-5 Drawing tools** | their 91 tools, toolbar, flyouts, settings dialogs and object manager replace Omnix's; the converter; AI range tool and Copilot drawings on the new model; drawing alerts, object tree, templates, clipboard, layouts on the new model | every saved drawing type converts; FCV-0's tool scripts match; drawing alerts fire |
@@ -146,3 +150,36 @@ streamed ticker messages to the fixture.
   baselines (8) and the app's trading baselines (2) re-recorded and reviewed. The other 24 failures in
   `visual-baselines`, `trading-terminal` and `accessibility` fail the same way on the commit before this work.
 - **Left for later packages:** type sizes and spacing per region (FCV-2, 6, 7); the default drawing colour (FCV-5).
+
+## 9. FCV-2: the chart view (2026-12-12)
+
+- **The change of approach.** FCV-0 showed that FirstChartView's view (pan, wheel zoom, axis drags, double-click
+  resets, kinetic touch) is lightweight-charts' own handling with a handful of options; its own pointer code handles
+  drawings only. Omnix had switched the library's handling off and rebuilt it (a pan that moved time and price
+  together, its own wheel and axis-drag zoom, a fit of every bar on load). FCV-2 therefore removes Omnix's rebuilt
+  handling and gives the pointer back to the library with FirstChartView's options, inside `chart/chartAdapter.ts`,
+  instead of swapping in their React chart now. Their `TradingChart` arrives with the drawing tools in FCV-5.
+- **Options taken** (`chartAdapter.ts`): bar spacing 7, right offset 6, minimum bar spacing 1; price scale at least
+  76 px wide with an 8% bottom margin; panning by drag with the cursor tool only (off while a drawing tool or
+  replay owns the pointer, `setPanEnabled`); axis drags and double-click resets on; kinetic scrolling for touch only;
+  prices with thousands separators (`groupedPriceFormat`). The first view shows the latest bars at the default
+  spacing (`showLatest`), not every bar fitted.
+- **Kept from Omnix, on purpose:** the price scale's top margin stays 20% while the chart header floats over the
+  chart's top (FirstChartView's 10% puts the newest candles under the header; FCV-7 moves the header and takes
+  10%); the time axis keeps Omnix's time-zone setting (FirstChartView uses the browser's) but reads 24-hour.
+- **Omnix's side of a press** (`useTradingChartPanelLifecycle.ts`) only watches: it clears selections, closes the hand
+  on the press (the grabbing cursor), and after a drag, wheel step or axis double-click tells the overlays and the
+  price-scale menu what moved (`viewportChanged`, `rememberIndicatorScaleRanges`, `mainPriceScaleAutoScale`). The
+  chart shows its own crosshair cursor; the open-hand cursor at rest is gone.
+- **The legend follows the crosshair** (`chart/useCrosshairBar.ts`, `TradingChartPanelHeader.tsx`) and rests on the
+  latest bar; its change is the bar's close less its open, as FirstChartView's is.
+- **Removed:** the replay wheel-zoom hook, the custom pan and axis-zoom helpers and their wheel-gesture test, the
+  y-axis drag sensitivity constant, and `clickAt` (a click now reaches the chart, whose own click event serves the
+  time link). The drawing overlay's wheel zoom stays until FCV-5 replaces the overlay.
+- **Checks:** trading unit suite (190 files, 1,361 tests), trading and full typecheck, eslint (one existing
+  long-function warning, shorter than before); trading look baselines (6 of 8 changed) re-recorded and reviewed; the
+  app's trading baselines pass unchanged; `trading-terminal` fails the same three tests, at the same steps, as on
+  the commit before; the FCV-0 harness (12) passes, and its first view, crosshair, pan and price-axis drag now
+  match FirstChartView's.
+- **Left for later packages:** the legend's price format drops trailing zeros (`52,436.7`; FCV-7); the legend's volume
+  and the order items in the context menu (FCV-3/4).
