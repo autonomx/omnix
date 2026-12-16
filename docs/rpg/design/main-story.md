@@ -1,12 +1,12 @@
 # Main story: a campaign's grand arc, written act by act as the hero plays
 
 Status: **built, on main since d61c0753d5 (2026-12-09).** Where it stands (reviews, model gates, the finale gate
-passed on run 7) is in `../current-state.md`. The plan below is kept as written. The owner decided the shape as Q-91 to Q-95, the details as Q-96 to Q-103, and an
-expanding story as Q-104 to Q-109, several story threads at once as Q-110 to Q-114 (Q-94 reversed), and the
-sample's review as Q-115 to Q-118, and the plan's last review as Q-119 to Q-122 (roadmap §7). A
-sample arc for Aurelia is in `main-story-sample-aurelia.md`. The owner approved it as the model gate's quality
-benchmark (Q-122). The rule that governs all of it does not change: deterministic code decides what happens, and the
-model proposes (roadmap §4, §7).
+passed on run 7) is in `../current-state.md`. The plan below is kept as written. The owner decided the shape as Q-91
+to Q-95, the details as Q-96 to Q-103, and an expanding story as Q-104 to Q-109, several story threads at once as
+Q-110 to Q-114 (Q-94 reversed), and the sample's review as Q-115 to Q-118, and the plan's last review as Q-119 to
+Q-122 (roadmap §7). A sample arc for Aurelia is in `main-story-sample-aurelia.md`. The owner approved it as the model
+gate's quality benchmark (Q-122). The rule that governs all of it does not change: deterministic code decides what
+happens, and the model proposes (roadmap §4, §7).
 
 A campaign can have a main story that starts small and grows into an epic. The hero arrives needing work and a room,
 helps find a missing merchant, and only later learns that the merchant carried letters between nobles. The letters
