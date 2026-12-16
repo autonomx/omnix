@@ -142,7 +142,7 @@ The four strict xfails in the playthrough suite:
   rolls shown as dice; an action that needs a roll is offered first (difficulty shown, no turn taken) and rolled by
   the player's click; two display settings, Click to roll and Dice animation.
 - Main story (Q-91 to Q-122 decided 2026-12-08; [main-story.md](design/main-story.md)): built through the first
-  milestone, uncommitted (2026-12-08), document version 27. The `arc` section and its 22 changes, the `rules/arc/`
+  milestone, committed d61c0753d5 (2026-12-09) and on main, document version 27. The `arc` section and its 22 changes, the `rules/arc/`
   package (threads, setup, acts, turn, clock, growth, choices, view), the story pace setting, the act, start, move,
   sequel and growth writers (`narration/game_master/arc_call.py`, five prompts), the act fold with the scope ladder,
   the runway, the returning-person check, reveals and retitles, route coherence, crossings and merges, the way
