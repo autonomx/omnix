@@ -5,7 +5,7 @@ SATISFIED; every finding checked against the code, and all but one held and are 
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
 its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT
 SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; forwarded review 3 taken (three
-clarifications); ready for owner decisions; not built.** The owner asked
+clarifications); **agent round 9 SATISFIED**; ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -135,6 +135,12 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Important:** the first reading of the caravans skipped the current day by "after `brought_through`", unstated | the cut-in day stated: events on or before it are ignored, the next day's are the first read (sections 3, 9) |
 | clarify: how imported rows at the import's revision are on the line, which has no parent row for a root | the line's query is seeded with the current revision itself; no root needs a row (section 5) |
 | tests: a new game mid-season, World lives turned On mid-campaign, a late settlement; the cut-in day and the next; export, import, open, commit, both shown | section 12 |
+- **Agent review round 9 (2026-12-17): SATISFIED.** The three clarifications hold: a campaign's revision only
+  rises, so rows at the current revision are on its line, and a restore to a save point before the build counts no
+  stale rows; the population's units show a settlement coming into the world; the cut-in day fits the catch-up
+  rules. Its three minor points are taken: the goldens' `LivesSeason` and `WordCaravansRead` changes named; a
+  caravan on the road at the build, lost after the cut-in day, still making its lost word; a test of a restore to a
+  save point made before the build (sections 3, 12).
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -286,7 +292,9 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
 - **the cut-in day:** the day word first reads the caravans, `brought_through` absent, is set as
   `brought_through` and read as already done: departures and arrivals on or before it are ignored, and the first
   caravan events read are the next day's. So no caravan already on the road at the build brings anything (it has
-  no cargo), with no attempt to tell two events of that one day apart;
+  no cargo), with no attempt to tell two events of that one day apart. Such a caravan lost after the cut-in day
+  still makes its lost word (section 3's lost caravan): the loss is read after `brought_through`, and its word
+  needs no cargo;
 - word's day rule reads every caravan row whose `departed` day falls after `word.brought_through` (one economy change
   can span days, so a departure is read on the day word sees it, from the origin's arrivals on or before `departed`),
   and stores `word.cargo[<caravan id>]`: `{origin, destination, departed, words: [{word, band, named}]}`, the
@@ -821,7 +829,8 @@ A new document version. The upgrade:
   - each root insert starting a line: a transfer import and a legacy restore; the gate's allowlist of roots and its
     refusal of an `UPDATE` setting `revision` without `record_revision`;
   - the parents written by every revision path and surviving compaction: a restore of a pinned save point below
-    compaction's base counting the right rows;
+    compaction's base counting the right rows; a restore of a save point made before the build counting only the
+    rows written after the restore;
   - transfer exporting only the current line's rows, an import taking its own revision, text clamped, bad rows
     refused; deletion and retention;
   - **the imported line:** a campaign with several chronicle rows exported and imported, its chronicle opened at
@@ -844,7 +853,9 @@ A new document version. The upgrade:
    rows.
 
 **The published-world golden** changes at the version and where a new game's World lives makes events in the
-golden's days; explained in the commit. **The production-turn golden** likewise.
+golden's days, and shows `LivesSeason` changes with no events: each settlement's baseline on its first day rule,
+and the cursor moved at each season's turn, World lives On or Off; and `WordCaravansRead` from the cut-in day on.
+Each is named in the commit. **The production-turn golden** likewise.
 
 **Model gates:** the newborn-name proposal (Haiku low: in the world's script and register, no existing name, no
 other world's names); the game master's direction, area, story and arc calls with the digest (proposals fold at the
