@@ -428,3 +428,39 @@ def test_a_rulers_messenger_hears_a_war_declared_on_them_at_their_own_seat() -> 
     war = c.WarMoved(polity_id="p:a", day=NOW, wars={"w:1": {"a": "p:a", "b": "p:b", "since": NOW}})
     heard = [change for change in WorldWord.politics_word(sim, sim, [war], [], day=NOW) if isinstance(change, c.WordHeard)]
     assert [(change.how, change.settlement) for change in heard] == [("messenger", "hills")]
+
+
+# -- build step 6: challengers and what people say of you ---------------------------------------------------------------
+
+from app.apps.rpg.rules.word import challengers as Challengers  # noqa: E402
+
+
+def _famous_and_brave(document: dict) -> dict:
+    sim = _sim(document)
+    deeds = [_deed(sim, f"fight:{n}", "defeated", 5, subjects=[f"npc:x{n}"]) for n in range(4)]
+    return reduce(document, deeds)[0]
+
+
+def test_a_famous_brave_hero_draws_a_challenger_at_most_once_a_season(monkeypatch) -> None:
+    from app.apps.rpg.rules.combat import runtime_core
+
+    monkeypatch.setattr(runtime_core, "deterministic_roll", lambda *_args, **_kw: 1)
+    document = _famous_and_brave(_document())
+    sim = _sim(document)
+    assert Rep.reputation(sim, "millbrook", NOW)["level"] == "famous"
+    card = Challengers.due(sim, "road", turn_key="1")
+    assert card is not None and card["kind"] == "hostile" and card["challenger"] is True
+    document, _ = reduce(document, [c.ChallengerMet(day=NOW)])
+    assert Challengers.due(_sim(document), "road", turn_key="2") is None  # one a season
+    assert Challengers.due(_sim(_document()), "road", turn_key="1") is None  # unknown: no one comes
+
+
+def test_what_people_say_of_you_and_a_persons_card() -> None:
+    from app.apps.rpg.edge.api.payloads.player_view import _heard_of_you, _reputation
+
+    sim = _sim(_millbrook(_document()))
+    rows = _reputation(sim)
+    assert [(row["place_id"], row["level"]) for row in rows] == [("millbrook", "known")]
+    assert rows[0]["known_for"] == ["brave", "helpful"] and rows[0]["said"]
+    assert _heard_of_you(sim, "npc:smith")["heard_of_you"]
+    assert _heard_of_you(sim, "npc:trapper") == {}  # Ashford hasn't heard yet on the day

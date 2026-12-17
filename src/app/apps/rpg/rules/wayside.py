@@ -30,6 +30,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    ChallengerMet,
     EncounterAdvanced,
     EncounterEnded,
     EncounterOpened,
@@ -338,6 +339,11 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
             or _s(encounter_of(simulation).get("place")) == here
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
         return None
+    from app.apps.rpg.rules.word.challengers import due as challenger_due
+
+    challenger = challenger_due(simulation, here, turn_key=turn_key)  # a famous hero's challenger (news, Q-418)
+    if challenger is not None:
+        return challenger
     cards = usable(simulation, region)
     if not cards:
         return None
@@ -499,6 +505,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
             lines += [*([f"They want {coins(toll, simulation)} to let you pass."] if toll else []), *met.lines]
             changes, minutes = list(met.changes), met.minutes
     opened: list[StateChange] = [
+        *([ChallengerMet(day=routines.clock(simulation) // routines.MINUTES_PER_DAY)] if card.get("challenger") else []),
         EncounterOpened(encounter=encounter, people=people),
         PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *encounter["strangers"]])))]
     return [*opened, *changes], [line for line in lines if line], minutes

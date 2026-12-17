@@ -222,6 +222,22 @@ describe('RpgWorldRail', () => {
     expect(screen.queryByText('What Nadi Vale remembers')).not.toBeInTheDocument();
   });
 
+  it('shows what a person has heard of the hero and what people say of them, as hearsay', () => {
+    const here = {
+      people: ['Tam'], exits: [],
+      talkTo: [{ id: 'npc:tam', name: 'Tam', heardOfYou: ['You beat The Red Hand (today, at Millbrook)'] }],
+      saidOfYou: [{ placeId: 'millbrook', place: 'Millbrook', level: 'known', knownFor: ['brave'],
+        said: ['You beat The Red Hand (today, at Millbrook)'] }],
+    };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+
+    const heard = screen.getByRole('list', { name: 'What Tam has heard of you' });
+    expect(within(heard).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'You beat The Red Hand (today, at Millbrook)']);
+    const said = screen.getByRole('list', { name: 'What people say of you' });
+    expect(within(said).getByRole('listitem').textContent).toContain('Millbrook: known, known as brave');
+  });
+
   it('shows what a person asks, with Pay and the ways to convince them, and a met ask as ready', () => {
     const onSelectCommand = vi.fn();
     const here = {

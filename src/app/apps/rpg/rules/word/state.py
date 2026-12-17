@@ -8,7 +8,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 
 RECORDS, WORDS, HELD, DUE, HEARD, TRIED, EXPOSED = "records", "words", "held", "due", "heard", "tried", "exposed"
-KEYS = (RECORDS, WORDS, HELD, DUE, HEARD, TRIED, EXPOSED)
+CHALLENGED = "challenged"  # the days a famous hero's challengers were met (section 7, Q-418)
+KEYS = (RECORDS, WORDS, HELD, DUE, HEARD, TRIED, EXPOSED, CHALLENGED)
 HERO = "hero"
 BANDS = ("here", "near", "far", "distant")  # best first
 
@@ -57,8 +58,8 @@ def about_hero(row: Mapping[str, Any]) -> bool:
 def empty() -> dict[str, Any]:
     """A campaign begun with word: its records complete from the start (section 7)."""
     return {RECORDS: {"upgraded": False, "day": 0, "people_before": [], "dead_before": []}, WORDS: {}, HELD: {},
-            DUE: {}, HEARD: {}, TRIED: {}, EXPOSED: {}}
+            DUE: {}, HEARD: {}, TRIED: {}, EXPOSED: {}}  # ``challenged`` made on the first one met
 
 
-__all__ = ["BANDS", "DUE", "EXPOSED", "HEARD", "HELD", "HERO", "KEYS", "RECORDS", "TRIED", "WORDS", "about_hero",
+__all__ = ["BANDS", "CHALLENGED", "DUE", "EXPOSED", "HEARD", "HELD", "HERO", "KEYS", "RECORDS", "TRIED", "WORDS", "about_hero",
            "empty", "exposed", "heard", "part", "records", "section", "transmissions", "tried", "word", "words"]

@@ -217,6 +217,7 @@ from .changes import (
     LieExposed,
     BoastTried,
     WordDropped,
+    ChallengerMet,
     GuardSet,
     PreferenceNoted,
     DirectionAnswered,
@@ -2947,7 +2948,8 @@ def _law_section(writer: _Writer) -> dict[str, Any]:
     return dict(held) if isinstance(held, dict) else {}
 
 
-_WORD_CHANGES = (WordMade, WordTransmitted, WordHushed, WordHeard, LieExposed, BoastTried, WordDropped)
+_WORD_CHANGES = (WordMade, WordTransmitted, WordHushed, WordHeard, LieExposed, BoastTried, WordDropped,
+                 ChallengerMet)
 
 
 def _word_part(writer: _Writer, key: str) -> dict[str, Any]:
@@ -3008,6 +3010,9 @@ def _word(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bra
         if change.settlement in tried:
             raise ChangeRejected(f"a boast of {change.word_id} was tried at {change.settlement} already")
         writer.set(_WORD + ("tried", change.word_id), [*tried, change.settlement])
+    elif isinstance(change, ChallengerMet):
+        met = [day for day in writer.get(_WORD + ("challenged",)) or () if isinstance(day, int)]
+        writer.set(_WORD + ("challenged",), [*met, change.day][-4:])
     elif isinstance(change, WordDropped):
         gone = set(change.word_ids)
         for key in ("words", "heard", "held", "due", "tried"):

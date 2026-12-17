@@ -2,7 +2,7 @@
 
 Status: **tenth draft, 2026-12-17; forwarded reviews 1 and 2 taken; agent-reviewed against `main`'s code in 10
 rounds, the third, fourth and tenth SATISFIED (the fifth to the ninth, after politics, war and travel modes merged,
-every finding taken). Build steps 1 to 5 built 2026-12-17 on branch `rpg-word` (document version 51), on Claude's
+every finding taken). Build steps 1 to 6 built 2026-12-17 on branch `rpg-word` (document version 51), on Claude's
 recommendations for Q-408 to Q-430, which the owner has not answered one by one; see "As built" (section 20).** The owner
 raised it on 2026-12-11: "ive been thinking about news and rumor system. how news/rumors/reputation spreads", and
 asked for this note after a first sketch in conversation.
@@ -1389,8 +1389,16 @@ and why.
 
 ## 20. As built (2026-12-17, branch `rpg-word`)
 
-Steps 1 to 5 are built; step 6 (challengers, the "what people say of you" panel, a person's card) is later, as planned.
-Where the build departs from the text above, or fills in what it left open:
+Steps 1 to 5 are built, and step 6 too, at the owner's word (2026-12-17: "build all of step 6", against Q-418's
+"later"): **challengers** (`rules/word/challengers.py`: a code-made hostile wayside card, one stranger, offered where
+the hero is `famous` at the nearest settlement and known there as `deadly` or `brave`, at most one a season,
+`ChallengerMet` recording the day; wayside owns it once met), **what people say of you** by place (the player view's
+`reputation`, each settlement the hero has been to that has heard of them, shown in the world rail), and **the word on a
+person's card** (`heard_of_you`, up to two hearsay lines). Its first values and limits: "a season" is a fixed 60 days
+(`challengers.SEASON_DAYS`), not the world calendar's own; the `challenged` list is part of version 51's word section
+but made on the first challenger met, so a new campaign's stored shape is unchanged; no test yet drives a challenger
+through `wayside.due` to `open_encounter` (the rule and its season are tested directly). Where the build departs from the text above, or fills in
+what it left open:
 
 - **Modules.** `rules/word/` holds `state.py` (the section's keys), `travel.py`, `records.py` (the one maker, and
   `DEATH_CHANGES`), `telling.py`, `reputation.py`, `tales.py` and `day.py` as planned, and two more: `deeds.py` (the

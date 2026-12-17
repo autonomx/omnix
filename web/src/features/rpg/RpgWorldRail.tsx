@@ -8,7 +8,7 @@ import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { LOADING_LOCATION } from './rpgUiState';
-import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSaidOfYouPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgWorldRail.css';
 
@@ -76,6 +76,37 @@ function RpgHereMemories({ person }: { person: RpgPersonHerePreview }) {
           <li key={memory.id || `${memory.day}-${memory.text}`}>
             <span className="rpg-here-memory-day">Day {memory.day}</span>
             <span>{memory.text}{memory.promise ? ` (promise ${PROMISE_LABELS[memory.promise] ?? memory.promise})` : ''}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** What a person here has heard of the hero, as hearsay (news-and-reputation.md, 7); read-only. */
+function RpgHereHeardOf({ person }: { person: RpgPersonHerePreview }) {
+  if (!person.heardOfYou?.length) return null;
+  return (
+    <details className="rpg-here-memory">
+      <summary>What {person.name} has heard of you</summary>
+      <ul aria-label={`What ${person.name} has heard of you`}>
+        {person.heardOfYou.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
+      </ul>
+    </details>
+  );
+}
+
+/** What people say of the hero, place by place (news-and-reputation.md, 7): a level and traits in words, hearsay. */
+function RpgSaidOfYou({ places }: { places?: RpgSaidOfYouPreview[] }) {
+  if (!places?.length) return null;
+  return (
+    <details className="rpg-here-memory">
+      <summary>What people say of you</summary>
+      <ul aria-label="What people say of you">
+        {places.map((row) => (
+          <li key={row.placeId}>
+            <strong>{row.place}</strong>: {row.level}{row.knownFor.length ? `, known as ${row.knownFor.join(', ')}` : ''}
+            {row.said.map((line, index) => <div key={`${index}-${line}`}>{line}</div>)}
           </li>
         ))}
       </ul>
@@ -228,6 +259,8 @@ export function RpgWorldRail({
         ) : <p className="rpg-here-empty">No one else is here.</p>}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
+        {(here.talkTo ?? []).map((person) => <RpgHereHeardOf key={`heard-${person.id}`} person={person} />)}
+        <RpgSaidOfYou places={here.saidOfYou} />
         {(here.talkTo ?? []).map((person) => <RpgHereLike key={`like-${person.id}`} person={person} sessionId={selectedSessionSummary.id} />)}
         {here.exits.length ? (
           <>

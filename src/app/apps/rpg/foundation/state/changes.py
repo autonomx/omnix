@@ -997,6 +997,13 @@ class BoastTried(_Change):
     settlement: str = Field(min_length=1)
 
 
+class ChallengerMet(_Change):
+    """A famous hero's challenger met on the road (section 7, Q-418): its day, so another comes at most a season on."""
+
+    type: Literal["challenger_met"] = "challenger_met"
+    day: int = Field(default=0, ge=0)
+
+
 class WordDropped(_Change):
     """The world's old word dropped (section 13, Q-425)."""
 
@@ -2880,7 +2887,7 @@ StateChange = Annotated[
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
-    | WordHeard | LieExposed | BoastTried | WordDropped | InventionAdded | AreaDetailed | SiteFound
+    | WordHeard | LieExposed | BoastTried | WordDropped | ChallengerMet | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

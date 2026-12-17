@@ -465,12 +465,22 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const asks = buildAsks(recordValue(row)?.asks);
     const like = buildLike(recordValue(row)?.like);
     const look = personLookOf(recordValue(row)?.look);
+    const heardOfYou = names(recordValue(row)?.heard_of_you);
     return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
+      ...(heardOfYou.length ? { heardOfYou } : {}),
       ...(like ? { like } : {}), ...(look ? { look } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';
-  return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith };
+  const saidOfYou = firstArray((session as Record<string, unknown>).reputation).flatMap((row) => {
+    const record = recordValue(row);
+    const placeId = firstString(record?.place_id);
+    const level = firstString(record?.level);
+    return placeId && level ? [{ placeId, place: firstString(record?.place) ?? placeId, level,
+      knownFor: names(record?.known_for), said: names(record?.said) }] : [];
+  });
+  return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
+    ...(saidOfYou.length ? { saidOfYou } : {}) };
 }
 
 /** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */

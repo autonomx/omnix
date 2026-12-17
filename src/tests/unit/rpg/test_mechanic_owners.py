@@ -271,6 +271,7 @@ def _word_examples(doc: dict, here: str) -> list:
         (c.LieExposed(lie_id="w:1", settlement=here, day=0), with_word),
         (c.BoastTried(word_id="w:1", settlement=here), with_word),
         (c.WordDropped(word_ids=["w:1"]), with_word),
+        (c.ChallengerMet(day=3), doc),
     ]
 
 

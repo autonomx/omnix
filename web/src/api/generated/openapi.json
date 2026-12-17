@@ -11049,6 +11049,30 @@
         "title": "ChallengeResolved",
         "type": "object"
       },
+      "ChallengerMet": {
+        "additionalProperties": false,
+        "description": "A famous hero's challenger met on the road (section 7, Q-418): its day, so another comes at most a season on.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "challenger_met",
+            "default": "challenger_met",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "day"
+        ],
+        "title": "ChallengerMet",
+        "type": "object"
+      },
       "ChangePercentSource": {
         "additionalProperties": false,
         "description": "Close against the close ``lookback_bars`` earlier, in percent.",
@@ -86958,6 +86982,7 @@
                   "caravan_spared": "#/components/schemas/CaravanSpared",
                   "cases_compacted": "#/components/schemas/CasesCompacted",
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
+                  "challenger_met": "#/components/schemas/ChallengerMet",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
@@ -87497,6 +87522,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/WordDropped"
+                },
+                {
+                  "$ref": "#/components/schemas/ChallengerMet"
                 },
                 {
                   "$ref": "#/components/schemas/InventionAdded"
