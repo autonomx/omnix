@@ -95,6 +95,30 @@ def test_a_secret_and_an_amount_fail() -> None:
     assert "price" in _check("A: The reeve's man doubled the bridge toll.\nB: Two silver for a cart now.")
 
 
+def test_a_names_word_counts_only_written_as_a_name_and_idioms_claim_no_time() -> None:
+    """Found by the model gate (2026-12-17): "the Open Ruin" is a place, "the door stood open" is not; "this time of
+    year" and "a bed for the night" say no time."""
+    world = WorldWords(actors=frozenset({"liora", "orik", "harrow", "open", "ruin"}))
+    ok = ("A: The reeve's man doubled the bridge toll.\n"
+          "B: Doubled? The bridge is a ruin, and the gate stands open this time of year. A bed for the night costs enough.")
+    assert check(PLAN, _lines(ok), names=NAMES, place="the Grove", world=world) == ""
+    named = "A: The reeve's man doubled the bridge toll.\nB: Doubled? They'll be paying it at the Open Ruin next."
+    assert "adds someone or somewhere (open, ruin)" in check(PLAN, _lines(named), names=NAMES, place="the Grove",
+                                                             world=world)
+    assert "adds a time" in _check("A: The reeve's man doubled the bridge toll.\nB: Doubled? Since last year?")
+
+
+def test_a_pairs_tone_is_shown_never_said() -> None:
+    """A companion pair's must_say is how the two get on: the writer gets it as a TONE, and A need not say it."""
+    pair = {**PLAN, "kind": "pair", "must_say": {"speaker": A, "text": "they snipe at each other", "purpose": "topic"}}
+    text = prompt(pair, profiles={}, place="the Grove", hour="evening", world_voice={})
+    assert '"TONE"' in text.rpartition("CONVERSATION: ")[2] and '"MUST_SAY"' not in text.rpartition("CONVERSATION: ")[2]
+    sniping = "A: The bridge is old and needs mending, not that you'd notice.\nB: Trade has been slow, and so are you."
+    assert check(pair, read_reply(sniping, pair), names=NAMES, place="the Grove", world=WORLD) == ""
+    added = "A: The bridge is old.\nB: Trade was slow since Harrow came."
+    assert "adds" in check(pair, read_reply(added, pair), names=NAMES, place="the Grove", world=WORLD)
+
+
 def test_the_prompt_fences_world_text_and_carries_the_reason() -> None:
     text = prompt(PLAN, profiles={A: {"manner": "brisk"}, B: {}}, place="the Grove", hour="evening",
                   world_voice={"tone": "grim"}, reason="A speaks first")

@@ -636,8 +636,8 @@
     "version": "1"
   },
   "rpg.talk_lines": {
-    "sha256": "2871ce2582fabc85b74f870fecad9cc9019ae21a883dd54dad5f3d41a7fb41d3",
-    "version": "1"
+    "sha256": "72394ecce38be93f8aa9fb089d5dd36d4f6e4dfc5e286b4e1846eedfbbe48f03",
+    "version": "3"
   },
   "rpg.turn_intent.readings": {
     "sha256": "e537c4f91ae048b3a9eb314ace361a5e38a05368c6dfc0b39608e5f4d595d684",

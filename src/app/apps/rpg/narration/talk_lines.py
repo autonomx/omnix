@@ -28,19 +28,24 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "3"
 MIN_LINES, MAX_LINES = 2, 6
 TIMEOUT_SECONDS = 45.0
 _PROMPT = prompt_template(
     "rpg.talk_lines", PROMPT_VERSION,
     "You write a few lines of talk overheard in a role-playing campaign: two people talking among themselves, "
-    "not to the hero. Speaker A leads and speaks first on the topic; speaker B answers. Write 2 to 6 short lines, "
-    "each on its own line, starting with A: or B:, at least one for each. A states MUST_SAY in their own words, "
-    "whole: every part of it, adding nothing to it. Each speaker says only what is on their own MAY_SAY list, or "
-    "what the other already said (as theirs: \"so you say\"). Never add a cause, a motive, a number, a time or a "
-    "person that their list does not hold. B never says MUST_SAY before A does, and never adds to it. No prices, "
-    "no promises, no offers of work, no threats. The hero is there but says nothing. Speak in the speakers' own "
-    "manner and the world's voice. Reply with the lines only. " + WORLD_DATA_RULE + "\nCONVERSATION: ",
+    "not to the hero. Speaker A leads and speaks first; speaker B answers. Write 2 to 6 short lines, each on its "
+    "own line, starting with A: or B:, at least one for each. When A has a MUST_SAY, A says it in their own words, "
+    "whole: every part of it and every name, number and time in it, adding nothing to it; it may be a note (a want, a "
+    "worry) rather than a sentence, so A says what it means as a person would, never reading it out. When A has a TONE instead, it is how the two get "
+    "on: let it show in what they say, never say it. Each speaker says only what is on their own MAY_SAY list, or "
+    "what the other already said, as the other's. Never add a cause, a motive, a number, a time or a person that "
+    "their list does not hold. B never says MUST_SAY before A does, and never adds to it. B answers A as people do "
+    "(a question, a doubt, agreement, a remark from their own MAY_SAY), not by repeating A's words. Add no detail of "
+    "your own: no other day, season, count, place or reason. Use a MAY_SAY item only "
+    "where it fits the talk; never recite the place or a list. No prices, no promises, no offers of work, no "
+    "threats. The hero is there but says nothing. Speak in the speakers' own manner and the world's voice. Reply "
+    "with the lines only. " + WORLD_DATA_RULE + "\nCONVERSATION: ",
 )
 _LINE = re.compile(r"^\s*\**\s*([AB])\s*\**\s*[:\-–—]\s*(.+?)\s*$")
 _WORD = re.compile(r"[a-z0-9']+")
@@ -59,6 +64,8 @@ _CAUSES = re.compile(r"\b(?:because|on account of|due to|so that|in order to|to 
 _FORBIDDEN = re.compile(r"\b(?:i promise|i swear|i'?ll pay|i will pay|i'?ll give you|i will give you|take the job|"
                         r"take on the job|we'?ll pay|reward(?:s|ed)?|or else|i'?ll kill|i will kill|you'?ll regret)\b")
 _OFFERING = re.compile(r"\b(?:i can sell|i'?ll sell|for sale|i have work|there'?s work for you|i could use your help)\b")
+_IDIOMS = re.compile(r"\b(?:this|that) time of (?:the )?year\b|\bfor the night\b", re.IGNORECASE)  # no time claimed
+_NAME = re.compile(r"\b[A-Z][A-Za-z'\u2019-]*")
 _ATTRIBUTION = frozenset({"says", "said", "say", "saying", "tells", "told", "heard", "reckon"})
 
 
@@ -145,11 +152,14 @@ def _anchors(text: str, world: WorldWords) -> set[str]:
 
 
 def _added(text: str, grounded: set[str], world: WorldWords) -> tuple[str, list[str]]:
-    """The first kind of claim ``text`` adds that ``grounded`` doesn't hold: a number, a time or an actor."""
+    """The first kind of claim ``text`` adds that ``grounded`` doesn't hold: a number, a time or an actor (a word of
+    the world's names, written as a name: "the Open Ruin", not "the door stood open")."""
+    text = _IDIOMS.sub(" ", text)
+    capitals = _raw(" ".join(_NAME.findall(text)))
     loose = [word for word in sorted(_raw(text)) if _stem(word) not in grounded]
     for kind, test in (("a number", lambda word: word in _NUMBERS or word.isdigit()),
                        ("a time", lambda word: word in _TIMES),
-                       ("someone or somewhere", lambda word: _stem(word) in world.actors)):
+                       ("someone or somewhere", lambda word: _stem(word) in world.actors and word in capitals)):
         if added := [word for word in loose if test(word)]:
             return kind, added
     return "", []
@@ -175,8 +185,11 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
     if _s(lines[0].get("speaker")) != lead:
         return "A speaks first"
     must_text = _s(_d(plan.get("must_say")).get("text"))
-    must, anchors = words(must_text), _anchors(must_text, world)
     may = _d(plan.get("may_say"))
+    if _tone(plan):  # a pair's TONE is shown, never said: nothing to state, and its words are both speakers'
+        may = {npc: [*_l(may.get(npc)), must_text] for npc in speakers}
+        must_text = ""
+    must, anchors = words(must_text), _anchors(must_text, world)
     # who is talking, where and when ("tonight" is the night the writer was told)
     shared = words(" ".join([*map(_s, names.values()), place, hour, "tonight" if "night" in hour else ""]))
     held = {lead: must | shared, other: set(shared)}
@@ -212,7 +225,7 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
         if speaker == lead:
             said_by_lead |= mine
             said = said or (anchors <= said_by_lead and _covered(must, said_by_lead) >= 0.6)
-    if not said:
+    if must and not said:
         return "A never says MUST_SAY whole: every name, number and time in it, and what happened"
     return ""
 
@@ -244,6 +257,11 @@ def check_also(text: str, *, own: Sequence[str], heard: Sequence[Mapping[str, An
     return ""
 
 
+def _tone(plan: Mapping[str, Any]) -> bool:
+    """A companion pair's ``must_say`` is how the two get on (``rules/ambient_talk._pair_topic``): a tone to show."""
+    return _s(plan.get("kind")) == "pair"
+
+
 def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, hour: str,
            world_voice: Mapping[str, Any], reason: str = "") -> str:
     """The writer's prompt: the plan and each speaker's public profile, fenced as world data."""
@@ -255,7 +273,8 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
         "WHERE": place, "WHEN": hour, "TOPIC": _s(plan.get("kind")).replace("_", " "), "GIST": _s(plan.get("gist")),
         "WORLD": dict(world_voice),
         "A": {"name": _s(names.get(lead)), "profile": _d(profiles.get(lead)),
-              "MUST_SAY": _s(_d(plan.get("must_say")).get("text")), "MAY_SAY": list(_l(may.get(lead)))},
+              ("TONE" if _tone(plan) else "MUST_SAY"): _s(_d(plan.get("must_say")).get("text")),
+              "MAY_SAY": list(_l(may.get(lead)))},
         "B": {"name": _s(names.get(other)), "profile": _d(profiles.get(other)), "MAY_SAY": list(_l(may.get(other)))},
     }
     # The refusal's reason quotes the refused lines' words: it goes before the fenced data, as the dialogue writer's
