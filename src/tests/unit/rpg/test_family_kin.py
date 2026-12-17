@@ -438,7 +438,15 @@ def test_a_minor_heir_with_no_one_to_act_for_them_leaves_a_regency_never_a_child
     ruled, _ = reduce(_doc(sim), filled)
     ruled["simulation_state"]["world_model"]["npcs"]["npc:reeve"]["dead"] = True  # the regent dies, no one else
     lost = succession.fill(ruled["simulation_state"], "p", 12)
-    assert [(change.holder, change.how) for change in lost if change.office_id == "o"] == [("", "regency")]
+    assert [(change.holder, change.how) for change in lost if change.office_id == "o"] == [("", "heir_waits")]
+    waiting, _ = reduce(ruled, lost)
+    held = waiting["simulation_state"]["politics"]["polities"]["p"]["offices"]["o"]
+    assert (held["holder"], held["last_holder"]) == ("", "npc:lord")  # the line stays the lord's, not the child's
+    sim = waiting["simulation_state"]
+    sim["world_model"]["npcs"]["npc:aunt"] = _person("npc:aunt")
+    sim["politics"]["polities"]["p"]["offices"]["r"] = {"kind": "officer", "holder": "npc:aunt"}
+    back = succession.fill(sim, "p", 13)
+    assert [(change.holder, change.regent) for change in back if change.office_id == "o"] == [("npc:kid", "npc:aunt")]
 
 
 def test_a_feud_cause_leaves_its_relation_wherever_it_was_set():

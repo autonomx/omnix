@@ -92,10 +92,9 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
-        kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5)
-        if kept is not None:
-            return bool(kept["runner"]) and _s(provider.get("location_id")) == location and (
-                provider.get("stands") is True or not present or kept["runner"] in present)
+        kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
+        if kept is not None:  # it stands where it stood while someone runs it, their day kept whole
+            return bool(kept["runner"]) and _s(provider.get("location_id")) == location
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
         if provider.get("stands") is True:

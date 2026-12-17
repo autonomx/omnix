@@ -221,6 +221,11 @@ def test_a_proposed_family_is_kept_only_when_code_can_make_it_whole():
     broken = propose_hero_family(world, "an orphan", proposer=lambda _: {"relatives": [{"who": "child", "name": "Pip"}]})
     assert broken["family"] is None and "spouse" in broken["refused"]
     assert propose_hero_family(world, "  ", proposer=answer)["family"] is None
+    together = {"relatives": [{"who": "parent", "name": "Ada"}, {"who": "parent", "name": "Bo"},
+                              {"who": "step_parent", "name": "Cy"}]}  # parents still wed, and a step-parent wed too
+    assert propose_hero_family(world, "a remarriage", proposer=lambda _: together)["family"] is None
+    parted = propose_hero_family(world, "a remarriage", proposer=lambda _: {**together, "parents": "ended"})
+    assert parted["family"] and parted["family"]["parents"] == "ended"
 
 
 def _stall_world(fay_at: str = "loc:home") -> dict:
@@ -251,10 +256,11 @@ def test_a_dead_sellers_stall_is_run_for_their_child_and_pays_the_child():
     kept = _after(sim, made)
     kept["world_model"]["npcs"]["npc:ida"]["dead"] = True
     stall = kept["world_model"]["providers"]["npc:ida"]
-    assert [row["provider_id"] for row in trade._providers_here(kept)] == ["npc:ida"]  # Fay stands at it
-    assert trade._paid_to(kept, stall) == "npc:hal"  # its takings are the child's, never the runner's
     away = {**kept, "present_npc_state": {"location_id": "loc:market", "present_npc_ids": ["npc:gil"]}}
-    assert trade._providers_here(away) == []
+    assert [row["provider_id"] for row in trade._providers_here(away)] == ["npc:ida"]  # Fay keeps it, at home or not
+    assert trade._paid_to(kept, stall) == "npc:hal"  # its takings are the child's, never the runner's
+    kept["world_model"]["npcs"]["npc:fay"]["dead"] = True
+    assert trade._providers_here(kept) == []  # no one left to run it
 
 
 def test_a_child_heirs_stall_closes_with_no_grown_kin_to_run_it():
@@ -262,8 +268,10 @@ def test_a_child_heirs_stall_closes_with_no_grown_kin_to_run_it():
     from app.apps.rpg.rules.family import news
 
     sim = _stall_world(fay_at="loc:mill")  # the other parent lives elsewhere: no one at the child's home
+    sim["world_economy"]["holders"]["npc:ida"]["cash"] = 0  # nothing left, yet the child's account is opened
     made = news.estates(sim, [c.PersonFinished(npc_id="npc:ida")])
     assert [change.runner for change in made if isinstance(change, c.StallKept)] == [""]
     kept = _after(sim, made)
     assert trade._providers_here(kept) == []
     assert K.kept_stall(kept, "npc:ida") == {"heir": "npc:hal", "runner": ""}
+    assert "npc:hal" in kept["world_economy"]["holders"]

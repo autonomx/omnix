@@ -35,6 +35,7 @@ from app.apps.rpg.rules.politics import state as S
 
 BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
 HERO = "hero"
+HEIR_WAITS = "heir_waits"  # a regency over a living child with no regent (the reducer keeps its line)
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -152,10 +153,11 @@ def regencies(simulation: Mapping[str, Any], polity_id: str, day: int, skip: fro
                                     day=day))
         elif is_minor(simulation, holder) and not (regent and alive(simulation, regent)):
             found = regent_for(simulation, polity_id, office, holder)
-            # no one to act for the child: the seats govern without the office until someone may (a regency)
+            # no one to act for the child: the seats govern without the office until someone may (a regency); the
+            # line's predecessor is kept, so the child is the line's first heir again once a regent may be found
             out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how="regent", day=day,
                                     regent=found) if found else
-                       OfficeFilled(polity_id=polity_id, office_id=office_id, holder="", how="regency", day=day))
+                       OfficeFilled(polity_id=polity_id, office_id=office_id, holder="", how=HEIR_WAITS, day=day))
     return out
 
 

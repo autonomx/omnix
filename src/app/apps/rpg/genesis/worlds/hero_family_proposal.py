@@ -15,6 +15,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.state.family_book import FamilyRefused
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.family.hero_kin import MOST, NAME_MOST, WHO, KinRefused, hero_kin
 from app.prompts import prompt_template
 
@@ -82,9 +84,12 @@ def checked_family(answer: Mapping[str, Any]) -> tuple[dict[str, Any] | None, st
         if row["who"] == "child" and not row.get("grown") and keeper:
             out["lives_with"] = keeper
         sent.append(out)
+    scratch = {"world_model": {"locations": {}, "npcs": {}}, "family": {}}
     try:
-        hero_kin({"world_model": {"locations": {}}}, sent, band=band)
-    except KinRefused as exc:
+        made = hero_kin(scratch, sent, band=band)
+        if made is not None:  # the reducer's own checks (one partner each, section 3), as the launch will meet them
+            reduce({"manifest": {}, "state": {}, "simulation_state": scratch, "runtime_state": {}}, [made])
+    except (KinRefused, ChangeRejected, FamilyRefused) as exc:
         return None, str(exc)
     return {"band": band, "relatives": relatives, **({"parents": parents} if parents and first_parent else {})}, ""
 

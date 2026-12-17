@@ -735,8 +735,8 @@ def _office_filled(row: dict[str, Any], change: OfficeFilled) -> None:
     if not isinstance(office, dict):
         raise ChangeRejected(f"{change.polity_id} has no office {change.office_id}")
     office = copy_state(office)
-    if office.get("holder") and office.get("holder") != change.holder:
-        office["last_holder"] = office["holder"]
+    if office.get("holder") and office.get("holder") != change.holder and change.how != "heir_waits":
+        office["last_holder"] = office["holder"]  # a child waiting for a regent keeps the line's predecessor
     if change.regent:
         if not change.holder or change.regent == change.holder:
             raise ChangeRejected(f"{change.office_id}'s regent must act for another holder")
@@ -1160,11 +1160,13 @@ _FAMILY = ("simulation_state", "family")
 
 def _estate(writer: _Writer, change: EstateSettled) -> None:
     """A dead person's estate executed by the economy (family.md, 5, Q-401): their account's coin to the heir's
-    account (opened for them where they hold none, in the dead's part), or to the settlement's treasury; then the
-    estate recorded by family."""
+    account (opened for them where they hold none, in the dead's part; always for a child heir, whose kept stall pays
+    into it), or to the settlement's treasury; then the estate recorded by family."""
     dead, payee = change.npc_id, change.heir or change.treasury
 
     def settled(book: dict[str, Any]) -> dict[str, Any]:
+        if change.held and change.heir and not _book.part_of(book, change.heir):  # a child's, for what is kept for them
+            book = _book.opened(book, _book.part_of(book, dead) or _book.HOLDERS, change.heir)
         if not payee or not change.amount:
             return book
         if _book.cash_of(book, dead) < change.amount:

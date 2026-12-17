@@ -192,13 +192,16 @@ answer is a change to what is built. Built:
     small tree of kin, a marriage's state, carers, requests and feuds, and the family acts, each a command;
   - the estate's stall run for a child heir (`StallKept`, `news.stall_runner`, `kinship.kept_stall`): a dead
     seller's stalls kept in the child's name, run by their guardian or the grown close kin at the child's home
-    (never the hero), open only while the runner stands at them, their takings paid to the child's account (where
-    the estate opened one, else the stall's own as before); with no such adult the stall closes; the heir runs it
-    once grown;
+    (never the hero), standing where they stood while the runner lives, their takings paid to the child's account
+    (which the estate always opens for a child heir); with no such adult the stall closes; the heir runs it once
+    grown;
   - the model's proposed family from the hero's background (`genesis/worlds/hero_family_proposal.py`, prompt
     `rpg.worlds_hero_family.system`, `POST /api/rpg/worlds/{world_id}/hero-family/proposal`): the wizard's
     "Suggest from my background" reads the background and backstory, and code keeps the proposal only when
-    `hero_kin` can make it whole; it fills the form, for the player to keep, edit or clear.
+    `hero_kin` and the reducer's partner check can make it whole; it fills the form, for the player to keep, edit
+    or clear;
+  - a regency over a living child left with no regent (`how` `heir_waits`) keeps the line's predecessor, so the
+    child is the line's first heir again once someone may act for them.
 
 **Deferred** (recorded, not dropped):
 

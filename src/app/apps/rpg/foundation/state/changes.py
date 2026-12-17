@@ -1262,7 +1262,8 @@ class OfficeFilled(_Change):
     """Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
     holder is a regency, the seats governing without the office. The hero's backing for it is spent. A minor heir
     holds it under a ``regent`` who acts for them until they are grown (family.md, section 10); "" for none, which
-    also ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged)."""
+    also ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged). ``how``
+    ``heir_waits`` is a regency over a living child left with no regent: its ``last_holder`` stays the line's."""
 
     type: Literal["office_filled"] = "office_filled"
     polity_id: str = Field(min_length=1)
