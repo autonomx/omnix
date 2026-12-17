@@ -103,6 +103,9 @@ class ReadingSlots(BaseModel):
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,
     # or a vow), or ends it. Code decides what the ask comes to.
     romance: Literal["", "ask", "part"] = ""
+    # Family (family.md, sections 6 to 8), on a party reading aimed at a person: a wedding asked of a partner, a
+    # marriage ended, a home made with them or kept by them, a child asked of a partner, a child adopted or fostered.
+    kin: Literal["", "wed", "end_marriage", "home", "keep_home", "child", "adopt", "foster"] = ""
     # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
     # names, as said ("50 silver"); code reads the amount in the world's money.
     finance: Literal["", "borrow", "repay", "lend"] = ""

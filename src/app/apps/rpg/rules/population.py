@@ -187,7 +187,9 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
     secrets = " ".join(_s(text) for text in _l(inputs.get("secrets"))).casefold()
     kept: list[dict[str, Any]] = []
     dropped: list[str] = []
-    for raw in _l(_d(answer).get("people")):
+    numbered: dict[int, str] = {}  # each kept person's number in the call's list (1 first), for ties' ``of``
+    asked_ties: dict[str, tuple[str, Any]] = {}
+    for number, raw in enumerate(_l(_d(answer).get("people")), start=1):
         person = _d(raw)
         name = " ".join(_s(person.get("name")).split())
         why = ("no name" if not name else
@@ -212,8 +214,12 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
         # Who they are, the world's like their name (real-people.md, 1): kept only as the checks allow; without it
         # they are read at 3 until the profile job writes one.
         profile, _ = checked_profile(_d(person.get("profile")), world_model, _l(inputs.get("secrets")))             if isinstance(person.get("profile"), Mapping) else ({}, "")
-        hire = _hire(person.get("hire"), inputs)
-        kept.append({"id": npc_id, "name": name,
+        age = _age(person.get("age"))
+        hire = _hire(person.get("hire"), inputs) if age is None or age >= ADULT_YEARS else {}  # never a child's
+        numbered[number] = npc_id
+        if _s(person.get("tie")):
+            asked_ties[npc_id] = (_s(person.get("tie")), person.get("of"))
+        kept.append({"id": npc_id, "name": name, **({"age": age} if age is not None else {}),
                      "job": _s(person.get("job")).strip()[:CAPS["job"]], "workplace": workplace,
                      "household": _s(person.get("household")).strip()[:CAPS["household"]],
                      "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells,
@@ -239,10 +245,58 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
             continue
         if place in places and part in PARTS and 0 <= count <= MAX_CROWD:
             crowd.setdefault(place, {})[part] = count
+    _tie_kept(kept, numbered, asked_ties, _s(unit.get("id")), dropped)  # before anything reorders them
     people = sorted(kept, key=lambda person: (not person["sells"], kept.index(person)))  # traders first: slice one
     package = {"unit": {key: unit.get(key) for key in ("id", "kind", "size", "anchor", "places")},
                "people": people, "crowd": crowd}
     return {**package, "digest": package_digest(package)}, dropped, ""
+
+
+ADULT_YEARS = 18
+# A population tie (family.md, section 3): what this person is to the other, and what the other is to them.
+POPULATION_TIES = {"partner": "partner", "spouse": "partner", "parent": "child", "child": "parent", "sibling": "sibling"}
+PARENT_GAP = 12  # a parent at least this many years older than their child, where both ages are given
+
+
+def _age(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 100 else None
+
+
+def _tie_kept(kept: list[dict[str, Any]], numbered: Mapping[int, str], asked: Mapping[str, tuple[str, Any]],
+              unit_id: str, dropped: list[str]) -> None:
+    """Each kept person's asked tie resolved to the other's id (``kin``, the world's view), or dropped with why: the
+    other kept and of the same household, the ages in order, one partner each. A wrong tie goes, never the person."""
+    by_id = {person["id"]: person for person in kept}
+    partnered: set[str] = set()
+    made: set[frozenset[str]] = set()  # a pair both of whom name the tie keep it once
+    for person in kept:
+        if person["id"] not in asked:
+            continue
+        word, of = asked[person["id"]]
+        other = by_id.get(numbered.get(of, "")) if isinstance(of, int) and not isinstance(of, bool) else None
+        view = POPULATION_TIES.get(word)
+        if other is not None and frozenset((person["id"], other["id"])) in made:
+            continue
+        mine, theirs = person.get("age"), (other or {}).get("age")
+        older = ((theirs, mine) if word == "child" else (mine, theirs)) if word in ("parent", "child") else None
+        why = ("no such tie" if view is None else
+               "its other person is not kept" if other is None or other is person else
+               "its other person is of another household" if not person["household"]
+               or person["household"] != other["household"] else
+               "the parent is not old enough" if older and None not in older and older[0] - older[1] < PARENT_GAP else
+               "one partner each" if view == "partner" and (person["id"] in partnered or other["id"] in partnered)
+               else "")
+        if why:
+            dropped.append(f"{person['name']}'s tie: {why}")
+            continue
+        kind = "parent" if view in ("parent", "child") else view
+        a, b = sorted((person["id"], other["id"]))
+        row: dict[str, Any] = {"id": f"kin:{unit_id}:{a}:{b}:{kind}", "tie": view, "with": other["id"]}
+        if view == "partner":
+            row["state"] = "wed" if word == "spouse" else "couple"
+            partnered.update((person["id"], other["id"]))
+        made.add(frozenset((person["id"], other["id"])))
+        person["kin"] = [*person.get("kin", []), row]
 
 
 def _fills(person: Mapping[str, Any], needs: set[tuple[str, str]]) -> bool:
@@ -345,6 +399,31 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     return made
 
 
+def _family_fields(simulation: Mapping[str, Any], person: Mapping[str, Any], made: dict[str, Any]) -> dict[str, Any]:
+    """A folded person's kin and age (family.md, sections 3 and 4): their ties as the package resolved them; a birth
+    day from their age on a seeded birthday; or, in a package made without ages, a band their own words give them,
+    and then no hire offer."""
+    from app.apps.rpg.rules.family.ages import band_by_words, born_from_age
+
+    row = made["npc"]
+    kin = [_d(item) for item in _l(person.get("kin")) if _d(item)]
+    if kin:
+        row["kin"] = kin
+    age = _age(person.get("age"))
+    if age is not None:
+        row["born"] = born_from_age(simulation, _s(row.get("id")), age)
+        young = age < ADULT_YEARS
+    else:
+        band, stage = band_by_words(simulation, _s(person.get("job")), workplace=_s(person.get("workplace")))
+        if band:
+            row["age_band"], row["stage"] = band, stage
+        young = bool(band)
+    if young:
+        routine = made["routine"]
+        routine["goals"] = [goal for goal in _l(routine.get("goals")) if not _d(goal).get("hire")]
+    return made
+
+
 def _offer(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> dict[str, Any]:
     kind, label = _s(row.get("kind")), _s(row.get("name"))
     offer_id = f"{npc_id}:{_slug(label)}-{_hash(label.casefold(), 4)}"
@@ -396,7 +475,7 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
         else:
             names.add(name.casefold())
             people = {**people, npc_id: True}
-            rows.append(_rows(person, {**unit, "places": places}, locations))
+            rows.append(_family_fields(simulation, person, _rows(person, {**unit, "places": places}, locations)))
     crowd = {place: {part: int(count) for part, count in _d(counts).items() if part in PARTS}
              for place, counts in _d(payload.get("crowd")).items() if place in places}
     # Who each comes in as (real-people.md, 1): their profile, checked again against the campaign's own secrets.

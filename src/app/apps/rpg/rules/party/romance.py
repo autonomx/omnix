@@ -177,6 +177,7 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
+    from app.apps.rpg.rules.family.kin import vow_refused
     from app.apps.rpg.rules.party.members import active_members, bond
     from app.apps.rpg.rules.settings import romance_on
 
@@ -213,7 +214,7 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         reason = ("it can go no further while they are not travelling with you" if npc_id not in active
                   else "they don't feel that sure yet" if affection < COMMITTED_AT
                   else "their trust in you is not that deep yet" if not at_least(trust, DEVOTED)
-                  else _story_behind(simulation, npc_id))
+                  else _story_behind(simulation, npc_id) or vow_refused(simulation, npc_id))
         if reason:
             return not_yet(reason)
         return RequestOutcome([RomanceStageChanged(npc_id=npc_id, name=name, stage="committed", day=day)],
@@ -438,6 +439,7 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     saw of another romance; then the stages that follow from them: interest come or gone, and a romance ended by
     falling affection or a breaking deed."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
+    from app.apps.rpg.foundation.state.kinship import is_minor
     from app.apps.rpg.rules.party.deeds import BREAKING_DEED
     from app.apps.rpg.rules.settings import romance_on
 
@@ -448,8 +450,8 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     lines: list[str] = []
     moved: dict[str, int] = {}
     for npc_id, moves in sources(simulation, changes).items():
-        if not open_to_romance(profile_of(simulation, npc_id)):
-            continue
+        if not open_to_romance(profile_of(simulation, npc_id)) or is_minor(simulation, npc_id):
+            continue  # never a child or a youth (family.md, 4)
         name = _name(simulation, npc_id)
         gained, counted = gained_today(_relation(simulation, npc_id), day)
         counted = set(counted)

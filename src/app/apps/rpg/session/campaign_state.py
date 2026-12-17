@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 50
+CURRENT_SCHEMA_VERSION = 51
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -664,6 +664,15 @@ def _to_v50_day_scheduler(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_day_scheduler(document)
 
 
+def _to_v51_family(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 51 (docs/rpg/design/family.md, build step 1): the ``family`` section, saves already committed given
+    their tie or a grandfathered conflict, and children found by their words taken out of harm
+    (``session/upgrades/family.py``)."""
+    from app.apps.rpg.session.upgrades.family import upgrade_family
+
+    return upgrade_family(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -713,6 +722,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (48, _to_v48_brokers),
     (49, _to_v49_travel_modes),
     (50, _to_v50_day_scheduler),
+    (51, _to_v51_family),
 )
 
 

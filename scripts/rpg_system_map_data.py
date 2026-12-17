@@ -434,6 +434,32 @@ NODES = [
                 "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
                 "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
          docs=["docs/rpg/design/politics.md"]),
+    node("family", "Family & kin", "rules",
+         "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's "
+         "people, population's households and play; the tie graph, partner states, ages, bands and shields read in "
+         "foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change "
+         "against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' "
+         "kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where "
+         "the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin "
+         "do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a "
+         "fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to "
+         "heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, "
+         "adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state "
+         "machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules.",
+         [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
+                                           A + "rules/family/kin.py", A + "rules/family/outcomes.py",
+                                           A + "rules/family/safety.py", A + "rules/family/ages.py",
+                                           A + "rules/family/checks.py", A + "rules/family/news.py",
+                                           A + "rules/family/acts.py", A + "rules/family/home.py",
+                                           A + "session/upgrades/family.py"],
+         invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
+                     "stands; every reducer branch on PARTNER_WRITES holds it.",
+                     "No change on HARMS names a child or a youth: the reducer refuses it, whatever path reached it.",
+                     "A world's tie is never edited: a change in play is a family.tie_changes record by its id.",
+                     "Wider kin are read, never stored; only lineage_of decides anything from ended ties."],
+         tests=["src/tests/unit/rpg/test_family_kin.py", "src/tests/unit/rpg/test_family_home.py",
+                "src/tests/unit/rpg/test_mechanic_owners.py"],
+         docs=["docs/rpg/design/family.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's "
@@ -679,6 +705,9 @@ EDGE_ROWS = [
     ("economy", "state", "uses", "StateChange values"),
     ("crime", "state", "uses", "StateChange values"),
     ("politics", "state", "uses", "the politics section"),
+    ("family", "state", "uses", "the family section and kinship"),
+    ("politics", "family", "uses", "lineage for kin eligibility"),
+    ("party", "family", "uses", "a vow refused while another partner stands"),
     ("economy", "politics", "uses", "effective laws over the derived profile"),
     ("crime", "politics", "uses", "watch rows"),
     ("people_rules", "state", "uses", "StateChange values"),

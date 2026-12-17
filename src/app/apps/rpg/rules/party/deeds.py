@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import AT_EASE, FRIEND, LEAVING, STRAINED, at_least, tier
+from app.apps.rpg.foundation.state.kinship import shields_of
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     BribeTaken,
@@ -251,7 +252,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         now = bond(simulation, npc_id)
         before = now - sum(change.delta for change in committed)
         broken = next((deed for deed in deeds if deed.kind in _VIOLENT and (npc_id, deed.kind) in seen
-                       and shielded(simulation, profile.shields, deed.target)), None)
+                       and shielded(simulation, shields_of(simulation, npc_id, profile.shields), deed.target)), None)
         if broken is not None:
             made += [RegardChanged(npc_id=npc_id, name=name, delta=BREAKING, reason=BREAKING_DEED, deed=broken.kind),
                      CompanionLeft(npc_id=npc_id, reason="breaking_deed", home_id=_home(simulation, npc_id))]

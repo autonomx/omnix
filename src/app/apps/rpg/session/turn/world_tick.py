@@ -143,6 +143,9 @@ def _turn_over(work: _Working, day: int) -> None:
     from app.apps.rpg.rules.brokers.board import brokers_day
 
     work.fold(*brokers_day(work.simulation, before=before, after=after))
+    from app.apps.rpg.rules.family.news import family_day
+
+    work.fold(*family_day(work.simulation, before=before, after=after))  # kin's news on its day (family.md, 5)
     if market_days:
         work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
 

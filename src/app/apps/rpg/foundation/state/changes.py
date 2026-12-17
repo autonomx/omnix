@@ -1490,7 +1490,7 @@ class TradeRemembered(_Change):
     copper: int = Field(default=0, ge=0)
 
 
-MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw"]
+MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw", "heard"]  # heard: kin's news (family.md, 5)
 MemoryStatus = Literal["", "open", "kept", "broken"]
 
 
@@ -2789,6 +2789,227 @@ class TripClosed(_Change):
     reason: str = ""
 
 
+# -- family (docs/rpg/design/family.md) -------------------------------------------------------------------------------
+
+KinEnd = Literal["death", "parted", "annulled"]
+
+
+class KinTied(_Change):
+    """A tie made in play (family.md, section 3): ``{"id", "kind", "a", "b", "since", "source": "made"}`` with its
+    ``state``, ``by``, ``as`` or ``half``. Its id comes from its cause (``kin:committed:<person>:<day>``, ...), never
+    from a place in a list; the reducer refuses one it has, and a partner tie ``partner_free`` refuses."""
+
+    type: Literal["kin_tied"] = "kin_tied"
+    tie: dict[str, Any] = Field(min_length=1)
+
+
+class KinUntied(_Change):
+    """A tie ended (section 3): a world's tie through ``family.tie_changes``, the campaign's own in place."""
+
+    type: Literal["kin_untied"] = "kin_untied"
+    tie_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    why: KinEnd
+
+
+class ConflictTold(_Change):
+    """The upgrade's grandfathered double commitments (section 3, Q-407) told to the player, once."""
+
+    type: Literal["conflict_told"] = "conflict_told"
+    npc_ids: tuple[str, ...] = Field(min_length=1)
+
+
+class ConflictResolved(_Change):
+    """A grandfathered conflict resolved: one romance ended; the one left, if it remains, gets its ``tie``."""
+
+    type: Literal["conflict_resolved"] = "conflict_resolved"
+    npc_id: str = Field(min_length=1)
+    tie: dict[str, Any] = Field(default_factory=dict)
+
+
+class RebandedTold(_Change):
+    """The people the upgrade found to be children, and took out of play (section 4), told to the player, once."""
+
+    type: Literal["rebanded_told"] = "rebanded_told"
+    npc_ids: tuple[str, ...] = Field(min_length=1)
+
+
+class WordPassed(_Change):
+    """People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each."""
+
+    type: Literal["word_passed"] = "word_passed"
+    npc_ids: tuple[str, ...] = Field(min_length=1)
+
+
+class KinNewsSent(_Change):
+    """News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:
+    ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``."""
+
+    type: Literal["kin_news_sent"] = "kin_news_sent"
+    records: list[dict[str, Any]] = Field(min_length=1)
+
+
+class KinLearned(_Change):
+    """News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts
+    their grief (``grief``: ``{"since", "until", "angry"}``) where the news is of a death."""
+
+    type: Literal["kin_learned"] = "kin_learned"
+    record_id: str = Field(min_length=1)
+    delivered: bool = True
+    day: int = Field(ge=0)
+    grief: dict[str, Any] = Field(default_factory=dict)
+
+
+class NewsHeard(_Change):
+    """Landed news written into the recipients' memories (a ``heard`` memory each), the records marked."""
+
+    type: Literal["news_heard"] = "news_heard"
+    record_ids: tuple[str, ...] = Field(min_length=1)
+
+
+class FeudSworn(_Change):
+    """An avenger for a death the hero is blamed for (section 5): ``{"id", "avenger", "victim", "since", "until",
+    "means"}``, one per death."""
+
+    type: Literal["feud_sworn"] = "feud_sworn"
+    feud: dict[str, Any] = Field(min_length=1)
+
+
+class FeudMet(_Change):
+    """An avenger met on the road, once (section 5): they fight, or are talked down."""
+
+    type: Literal["feud_met"] = "feud_met"
+    feud_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class FeudEnded(_Change):
+    """A feud over: the avenger dead, paid, forgiving, or a year gone."""
+
+    type: Literal["feud_ended"] = "feud_ended"
+    feud_id: str = Field(min_length=1)
+    why: Literal["died", "paid", "forgave", "lapsed"]
+    day: int = Field(ge=0)
+
+
+class Wed(_Change):
+    """A couple wed (family.md, section 6, Q-379): their ``partner`` tie turned ``wed`` (a world's through
+    ``tie_changes``), the partner's kin the hero's in-laws; the reducer's partner check holds."""
+
+    type: Literal["wed"] = "wed"
+    tie_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    place: str = ""
+
+
+class MarriageEnded(_Change):
+    """A marriage ended (section 6, Q-404) by the hero, the spouse or both: the tie ended (``parted``), or
+    ``separated`` where the world's customs say marriages can't end."""
+
+    type: Literal["marriage_ended"] = "marriage_ended"
+    tie_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    by: Literal["hero", "them", "both"]
+    separated: bool = False
+
+
+class MarriageAsked(_Change):
+    """A spouse's request to end the marriage (section 6), standing from ``day``; ``withdrawn`` clears it."""
+
+    type: Literal["marriage_asked"] = "marriage_asked"
+    npc_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    why: str = ""
+    withdrawn: bool = False
+
+
+class HomeSet(_Change):
+    """The hero's home (section 7, Q-397): ``{"place", "kind", "holding_id", "settlement", "since"}``, and who keeps
+    it (``keeper``: a spouse at home)."""
+
+    type: Literal["home_set"] = "home_set"
+    home: dict[str, Any] = Field(min_length=1)
+
+
+class HomeLost(_Change):
+    """The home lost (section 7): a house seized or sold, a rent lapsed; the residents go by rule."""
+
+    type: Literal["home_lost"] = "home_lost"
+    day: int = Field(ge=0)
+    why: str = Field(min_length=1)
+
+
+class HouseholdOwed(_Change):
+    """The household's expenses for a week (section 7): ``paid`` from the hero's purse (its ``PurseChanged`` beside
+    it), else ``arrears`` in days added. Never a cause for a carer to leave or a child to be taken in."""
+
+    type: Literal["household_owed"] = "household_owed"
+    day: int = Field(ge=0)
+    amount: int = Field(ge=0)
+    paid: bool = True
+
+
+class ChildExpected(_Change):
+    """A couple expecting (section 8, Q-386): ``{"id", "parents", "day", "due"}``; nothing ends a term early."""
+
+    type: Literal["child_expected"] = "child_expected"
+    expecting: dict[str, Any] = Field(min_length=1)
+
+
+class ChildBorn(_Change):
+    """A child born on the due day (section 8): a new person of the world (``person``, their row with ``born``),
+    tied ``by: birth`` to both parents (``ties``), their care begun (``care``)."""
+
+    type: Literal["child_born"] = "child_born"
+    expecting_id: str = Field(min_length=1)
+    person: dict[str, Any] = Field(min_length=1)
+    ties: list[dict[str, Any]] = Field(min_length=1)
+    care: dict[str, Any] = Field(default_factory=dict)
+
+
+class CareChanged(_Change):
+    """A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the
+    carers counted."""
+
+    type: Literal["care_changed"] = "care_changed"
+    npc_id: str = Field(min_length=1)
+    care: dict[str, Any] = Field(min_length=1)
+
+
+class ClosenessChanged(_Change):
+    """A child's closeness with a parent or guardian (section 8), 0 to 100, for a ``reason``, once a day a source."""
+
+    type: Literal["closeness_changed"] = "closeness_changed"
+    npc_id: str = Field(min_length=1)
+    with_id: str = Field(min_length=1)
+    delta: int
+    reason: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class MilestoneReached(_Change):
+    """A child's milestone, committed by code on its seeded day, then told (section 8)."""
+
+    type: Literal["milestone_reached"] = "milestone_reached"
+    npc_id: str = Field(min_length=1)
+    kind: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class EstateSettled(_Change):
+    """A dead person's estate to its heir (section 5, Q-401): family names the heir (``estate_heirs_of``), the economy
+    executes it, the dead's account's coin moved to the heir's (opened for them where they hold none), held for a
+    child until they are adult. ``heir`` "" leaves it to the settlement's treasury (``treasury``)."""
+
+    type: Literal["estate_settled"] = "estate_settled"
+    npc_id: str = Field(min_length=1)
+    heir: str = ""
+    treasury: str = ""
+    amount: int = Field(default=0, ge=0)
+    day: int = Field(ge=0)
+    held: bool = False
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -2832,7 +3053,10 @@ StateChange = Annotated[
     | BoardPosted | BoardLapsed | OpportunityRegistered | OpportunityClaimed | OpportunitiesCompacted | JobTaken
     | JobTakenByOthers | BrokerReportRequested | JobEnded | JobCompleted | JobWithdrawn | OpportunityEnded | JobLoud
     | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
-    | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded,
+    | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
+    | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
+    | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
+    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | CareChanged | ClosenessChanged | MilestoneReached,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

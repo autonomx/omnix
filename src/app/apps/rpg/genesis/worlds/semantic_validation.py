@@ -150,7 +150,17 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
-                                regions)
+                                regions) + _kin_findings(canon)
+
+
+def _kin_findings(canon: Mapping[str, Any]) -> tuple[str, ...]:
+    """Its people's kin (family.md, section 3): tie records with ids, to people it has, one partner each, parents
+    older than their children, no one their own ancestor."""
+    from app.apps.rpg.rules.family.checks import kin_findings
+
+    from .lore_sections import lore_rows
+
+    return tuple(kin_findings(lore_rows(canon, "characters")))
 
 
 def _politics_findings(canon: Mapping[str, Any], locations: Mapping[str, str], regions: set[str]) -> tuple[str, ...]:

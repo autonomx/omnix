@@ -25,6 +25,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.kinship import minors  # re-exported: the set itself (family.md, section 4)
 from app.apps.rpg.foundation.state.changes import (
     CombatStarted,
     CombatAdvanced,
@@ -155,6 +156,7 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
             for way, _ in step_ways(step):
                 found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
                                 or (condition.get("give") and condition.get("target"))) for condition in way)
+    found |= minors(simulation)  # every child and youth (family.md, section 4, Q-387)
     return {npc for npc in found if npc and npc != "anyone"}
 
 
@@ -290,7 +292,7 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([DirectionAnswered(direction_id=direction_id, status="could_not", turn=turn, reason=reason)])
 
 
-__all__ = ["COMPLICATIONS_PER_SCENE", "DIRECTIONS_STANDING", "DIRECTION_LENGTH", "EVENTS_PER_DAY", "STALL_TURNS", "USUAL",
+__all__ = ["COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING", "DIRECTION_LENGTH", "EVENTS_PER_DAY", "STALL_TURNS", "USUAL",
            "WISHES", "allows", "awaits", "counted", "direction", "directions", "events_today", "fold_direction", "give_direction",
            "meaningful", "note_preference", "panel_view", "protected", "stall", "standing", "stands", "tracked", "wishes",
            "withdraw_direction"]

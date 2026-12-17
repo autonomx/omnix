@@ -17,6 +17,7 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.kinship import shields_of
 from app.apps.rpg.foundation.state.changes import (
     AskClosed,
     AskGranted,
@@ -96,7 +97,7 @@ def ties(simulation: Mapping[str, Any], npc_id: str) -> int:
     found += 1 if any(word in duty for word in GUARD_WORDS) else 0
     place = home(simulation, npc_id)
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    shielded_here = [row for row in profile_of(simulation, npc_id).shields
+    shielded_here = [row for row in shields_of(simulation, npc_id, profile_of(simulation, npc_id).shields)
                      if place and row in people and _s(_d(people[row]).get("location_id")) == place]
     return found + (1 if shielded_here else 0)
 
@@ -131,7 +132,7 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.party.deeds import shielded
     from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, SAW_KILLING, THREATENED, memories_of, today
 
-    shields = profile_of(simulation, npc_id).shields
+    shields = shields_of(simulation, npc_id, profile_of(simulation, npc_id).shields)
     now = today(simulation)
     return any(_s(row.get("event")) in {ATTACKED, THREATENED}
                or (_s(row.get("event")) in {SAW_ATTACK, SAW_KILLING} and shielded(simulation, shields, _s(row.get("subject")))

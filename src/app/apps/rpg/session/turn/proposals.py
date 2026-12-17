@@ -114,6 +114,12 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
             dropped.append((proposal, f"no rule owns proposals of the kind {proposal.kind!r}"))
             continue
         payload = proposal.payload
+        from app.apps.rpg.rules.family.safety import refused_proposal
+
+        young = refused_proposal(_d(_sections.simulation_state_of(document)), proposal.kind, payload)
+        if young:  # every fold-in refuses a proposal that makes a minor a victim, by ids (family.md, 4, Q-387)
+            dropped.append((proposal, young))
+            continue
         if proposal.kind == "gm_direction":  # whether the proposals answering the direction folded in, this turn
             payload = {**payload, "folded": [row.proposal_id for row in folded]}
         try:

@@ -5,9 +5,10 @@ political day succession fills it:
 
 - **Candidates** are the people eligible for it (``eligibility``): ``member``, anyone tied to the polity (its office
   holders, its watch, its blocs' named members, the world's members of its group); ``seat_holder``, its seats'
-  holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's kin
-  named on their row. The hero's backed candidate counts among them where eligible; the hero counts for a ``chosen``
-  or ``elected`` office they stand for (``government``), their support the backing blocs' (each its influence × 5).
+  holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's line
+  (family's ``lineage_of`` under the lineage rule in force, family.md section 10). The hero's backed candidate
+  counts among them where eligible; the hero counts for a ``chosen`` or ``elected`` office they stand for
+  (``government``), their support the backing blocs' (each its influence × 5).
 - **``chosen`` and ``elected``:** support is each candidate's closeness to the blocs' private stances, weighed by
   their influence, plus the hero's backing. The highest wins, ties by id.
 - **``contest``** and **``seized``:** candidates fight, by level and a seeded roll (``politics:succession``, keyed by
@@ -70,8 +71,10 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str,
     elif rule == "bloc_backed":
         found = {_s(npc) for bloc in _d(row.get("blocs")).values() for npc in _l(_d(bloc).get("members"))}
     elif rule == "kin":
+        from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+
         last = _s(office.get("last_holder"))
-        found = {_s(npc) for npc in _l(_d(_people(simulation).get(last)).get("kin"))}
+        found = set(lineage_of(simulation, last, lineage_rule(simulation, office))) if last else set()
     else:
         found = set(members(simulation, polity_id))
     if rule != "seat_holder":  # one office each, but a ruler may come from the seats

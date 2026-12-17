@@ -18,6 +18,8 @@ from app.apps.rpg.foundation.safe_values import copy_state
 from . import coin_book as _book
 from . import broker_book as _broker_book
 from . import law_book as _law_book
+from . import family_book as _family_book
+from . import kinship as _kinship
 from .sections import Purse, copper_in
 
 from .bond import HISTORY_KEPT, tier
@@ -159,7 +161,9 @@ from .changes import (
     EncounterOpened,
     EcologyAdvanced,
     EncounterAdvanced,
+    ChildBorn,
     EncounterEnded,
+    EstateSettled,
     ArcActLinked,
     ArcCandidateDropped,
     ArcCandidateKept,
@@ -1026,7 +1030,79 @@ def _world_place(writer: _Writer, location_id: str) -> dict[str, Any]:
     return dict(place) if isinstance(place, dict) else {}
 
 
+# Every change type that acts against a person, and where the people are named in it (family.md, section 4, Q-387).
+HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_finished", "person_delivered",
+         "threat_answered", "pocket_tried", "war_moved",
+         # and what no child is drawn into: the party and its wounds and deaths, and romance (section 4)
+         "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
+         "feud_sworn")  # no child swears a feud: an avenger meets the hero in a fight
+_NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
+                "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene")
+
+
+def harmed(change: StateChange) -> list[str]:
+    """The people a ``HARMS`` change acts against, nested values included: a fight's person rows, the cells, a
+    threat, a pocket, war's captives."""
+    if isinstance(change, CombatAdvanced):
+        participants = change.combat_state.get("participants") if isinstance(change.combat_state, dict) else None
+        return sorted({str(row.get("npc_id")) for row in (participants or {}).values()
+                       if isinstance(row, dict) and row.get("npc_id") and row.get("kind") in ("person", None)})
+    if isinstance(change, CombatStarted):
+        return sorted(str(actor) for actor in change.participants)
+    if isinstance(change, CombatantHpChanged):
+        return [change.actor_id]
+    if change.type in _NAMED_BY_ID:
+        return [str(getattr(change, "npc_id", "") or "")]
+    if change.type == "feud_sworn":
+        return [str(getattr(change, "feud", {}).get("avenger") or "")]
+    if isinstance(change, WarMoved):
+        return sorted(str(person) for person, row in change.captives.items() if row is not None)
+    return []
+
+
+def _refuse_harm(writer: _Writer, change: StateChange) -> None:
+    """No change acts against a child or a youth, whatever path reached the reducer (family.md, 4, Q-387)."""
+    if change.type not in HARMS:
+        return
+    simulation = writer.get(("simulation_state",)) or {}
+    minors = [person for person in harmed(change) if _kinship.is_minor(simulation, person)]
+    if minors:
+        raise ChangeRejected(f"no rule harms a child: {', '.join(minors)}")
+
+
+def _family(writer: _Writer, change: StateChange) -> None:
+    """A family change (family.md, 13): the ``family`` section's, opened when first written."""
+    try:
+        writer.set(_FAMILY, _family_book.apply(writer.get(_FAMILY) or {}, writer.get(("simulation_state",)) or {},
+                                               change))
+    except _family_book.FamilyRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+_FAMILY = ("simulation_state", "family")
+
+
+def _estate(writer: _Writer, change: EstateSettled) -> None:
+    """A dead person's estate executed by the economy (family.md, 5, Q-401): their account's coin to the heir's
+    account (opened for them where they hold none, in the dead's part), or to the settlement's treasury; then the
+    estate recorded by family."""
+    dead, payee = change.npc_id, change.heir or change.treasury
+
+    def settled(book: dict[str, Any]) -> dict[str, Any]:
+        if not payee or not change.amount:
+            return book
+        if _book.cash_of(book, dead) < change.amount:
+            raise _book.BookRefused(f"{dead}'s estate holds less than {change.amount}")
+        if change.heir and not _book.part_of(book, change.heir):
+            book = _book.opened(book, _book.part_of(book, dead) or _book.HOLDERS, change.heir)
+        return _book.transfer(book, dead, payee, change.amount)
+
+    _book_moved(writer, settled)
+    _family(writer, change)
+
+
 def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    _refuse_harm(writer, change)
     if isinstance(change, PurseChanged):
         total = _copper(writer.get(_PLAYER + ("currency",)) or writer.get(_STORE + ("currency",))) + change.delta_copper
         if total < 0:
@@ -1554,6 +1630,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _travel(writer, change)
     elif isinstance(change, _BROKER_CHANGES):
         _brokers(writer, change)
+    elif isinstance(change, EstateSettled):
+        _estate(writer, change)
+    elif isinstance(change, ChildBorn):  # a new person of the world, then family's record (family.md, 8)
+        child = str(change.person.get("id") or "")
+        if not child.startswith("person:born:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
+            raise ChangeRejected(f"{child or '?'} is no new person")
+        writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+        _family(writer, change)
+    elif isinstance(change, _family_book.FAMILY_CHANGES):
+        _family(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):
         _group_member(writer, change)
     elif isinstance(change, PersonDeepened):
@@ -2251,6 +2337,28 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(_WORLD + ("quests", entry_id), dict(change.row))
 
 
+def _kin_kept(writer: _Writer, npc_id: str, rows: list[Any]) -> list[dict[str, Any]]:
+    """A folded person's ``kin`` rows less any partner tie the one-partner invariant refuses, read against the world
+    as folded so far (family.md, section 3): population's breach is dropped, as its package check drops one."""
+    simulation = writer.get(("simulation_state",)) or {}
+    kept: list[dict[str, Any]] = []
+    partnered = False
+    for row in rows:
+        row = dict(row) if isinstance(row, dict) else {}
+        tie = _kinship.tie_from_view(npc_id, row, source="population")
+        if tie is None:
+            continue
+        if tie["kind"] == "partner" and tie["state"] in _kinship.CURRENT:
+            other = _kinship.other_end(tie, npc_id)
+            if partnered or _kinship.partner_free(simulation, npc_id, tie["state"], other=other) or (
+                    other in _kinship.people(simulation)
+                    and _kinship.partner_free(simulation, other, tie["state"], other=npc_id)):
+                continue
+            partnered = True
+        kept.append(row)
+    return kept
+
+
 def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     """A slice of a town's made people joins the world model (population.md, 4): each person, their day, and for a
     trader their stall and offers, with the kinds of trade added to the place's services; the unit's record notes
@@ -2268,6 +2376,8 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
         npc_id = str(npc.get("id") or "")
         if not npc_id or writer.get(_WORLD + ("npcs", npc_id)) is not None:
             raise ChangeRejected(f"{npc_id or 'a made person'} is already one of the world's people")
+        if npc.get("kin"):  # a tie that would give someone a second partner is dropped, never the person (family.md, 3)
+            npc["kin"] = _kin_kept(writer, npc_id, list(npc.get("kin") or ()))
         writer.set(_WORLD + ("npcs", npc_id), npc)
         routines.append(dict(made.get("routine") or {"npc_id": npc_id, "schedule": [], "goals": []}))
         added.append(npc_id)

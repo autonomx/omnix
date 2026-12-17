@@ -1,9 +1,9 @@
 # Family: kin, marriage, a home, children and heirs
 
 Status: **seventh draft, 2026-12-17; forwarded reviews 1 to 3 taken; agent review against the code SATISFIED in its
-third round; brought up to date with `main` after the politics merge; the owner's answers to section 15 next; not
-built.** The
-owner asked for it on 2026-12-11: "lets plan out family and marriage for rpg". It is the note the party plan
+third round; brought up to date with `main` after the politics merge. Being built on branch `rpg-family`
+(2026-12-17) on section 15's recommended answers, which the owner has not yet given: see "Build status" below.**
+The owner asked for it on 2026-12-11: "lets plan out family and marriage for rpg". It is the note the party plan
 promised (Q-174: "a somewhat deep romance system, and later a family system"; Q-181: family "deferred to its own
 design, built on committed relationships, not bundled into romance"), and it answers what the politics plan left
 waiting on it: `kin` eligibility, `heir` succession and the `marriage` move (politics.md, sections 6 and 8, Q-360).
@@ -149,6 +149,29 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | the news plan expects weddings and births as word | family calls the word maker when news is built (section 13) |
 | a wed hero courting no further than `interested` is a change to romance's rule | listed among romance's changes (section 13) |
 | a "set-back `born` day" left in section 11; the launch citation stale | sections 9, 11 |
+
+**Build status (2026-12-17, branch `rpg-family`).** The owner asked for the plan to be built. Section 15's questions
+are still open, so the build takes each **recommended** answer, as earlier RPG lanes did. An owner's different
+answer is a change to what is built. Built:
+
+- **Steps 1 and 2** as planned: kinship, the section (document version 51) and its upgrade, ties and readers, ages
+  and bands, the partner invariant, children's safety (`HARMS`, the classification gate, `protected()`, fold-ins,
+  claims, resolution); word passing, news and grief, feuds, estates.
+- **Steps 3 and 4, a first slice:** the `kin` mechanic (wed, end a marriage, set and keep a home, ask for a child,
+  adopt, foster), a spouse's request from their ended romance granted the next day, a home lost when its holding
+  ends, births on the due day, care's state machine (`cared`, `grace`, `taken_in`), milestones, household expenses,
+  and the Family and Family pace settings.
+
+**Deferred** (later slices; recorded, not dropped):
+
+- the wedding and family scenes (model calls), the feast's cost;
+- paid carers and their wages, the strain count, a breaking deed's request, and in-laws' regard;
+- the child's naming act (a born child is "your child" until then), seeded temper, apprenticeship, and the home
+  rest's closeness;
+- crime's private bounty (a feud acts through the road avenger only), and the estate's stall run for a child heir
+  (the coin is held for them);
+- step 5's full wizard step, step 6's requests to politics beyond `lineage_of` (the regent, matches, relation
+  causes), and step 7's editor and cards.
 
 **Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
 to the news and reputation plan, drafted alongside; the next free number is Q-432.

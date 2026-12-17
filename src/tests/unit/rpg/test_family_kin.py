@@ -1,0 +1,317 @@
+"""Family, build step 1 (docs/rpg/design/family.md): the tie graph, the partner invariant, ages and bands, children's
+safety in the reducer and the owners, lineage for politics, population's ties and ages, and the upgrade."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.reducer import HARMS, ChangeRejected, harmed, reduce
+from app.apps.rpg.rules.family import ages, kin, safety
+from app.apps.rpg.rules.family.outcomes import family_consequences
+
+
+def _person(name: str, **extra) -> dict:
+    return {"id": name, "name": name.split(":")[-1].title(), "location_id": "loc:square", **extra}
+
+
+def _simulation(people: dict, *, family: dict | None = None, day: int = 10) -> dict:
+    return {"world_model": {"npcs": people, "locations": {}}, "environment": {"absolute_minutes": day * 1440},
+            "family": family or {}}
+
+
+def _doc(simulation: dict) -> dict:
+    return {"manifest": {}, "state": {}, "simulation_state": simulation, "runtime_state": {}}
+
+
+HOUSE = {
+    "npc:ada": _person("npc:ada", kin=[{"id": "kin:ada-bryn", "tie": "partner", "with": "npc:bryn", "state": "wed"},
+                                       {"id": "kin:ada-cal", "tie": "child", "with": "npc:cal"}]),
+    "npc:bryn": _person("npc:bryn", kin=[{"id": "kin:bryn-cal", "tie": "child", "with": "npc:cal"}]),
+    "npc:cal": _person("npc:cal", born={"day": -9 * 360, "exact": True},
+                       kin=[{"id": "kin:cal-dee", "tie": "sibling", "with": "npc:dee"}]),
+    "npc:dee": _person("npc:dee", age_band="youth"),
+    "npc:eve": _person("npc:eve", kin=[{"id": "kin:eve-ada", "tie": "child", "with": "npc:ada"}]),  # Ada's mother
+}
+
+
+def test_ties_merge_world_rows_and_read_both_ways():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    tie = K.ties(sim)["kin:ada-bryn"]
+    assert (tie["kind"], tie["a"], tie["b"], tie["state"], tie["source"]) == ("partner", "npc:ada", "npc:bryn", "wed",
+                                                                             "authored")
+    assert K.ties(sim)["kin:ada-cal"]["a"] == "npc:ada"  # Ada is Cal's parent
+    assert K.current_partner(sim, "npc:bryn") == "npc:ada"
+    assert K.close_kin(sim, "npc:cal") == {"npc:ada": "parent", "npc:bryn": "parent", "npc:dee": "sibling"}
+
+
+def test_kin_of_reads_wider_kin_and_never_stores_them():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    found = kin.kin_of(sim, "npc:cal")
+    assert found["npc:eve"]["word"] == "grandparent"
+    assert found["npc:ada"]["close"] is True and found["npc:eve"]["close"] is False
+    assert kin.kin_of(sim, "npc:bryn")["npc:eve"]["word"] == "parent_in_law"
+
+
+def test_a_tie_with_a_missing_end_is_ignored():
+    people = copy.deepcopy(HOUSE)
+    people["npc:ada"]["kin"].append({"id": "kin:ada-ghost", "tie": "sibling", "with": "pop:x:ghost"})
+    assert "kin:ada-ghost" not in K.ties(_simulation(people))
+
+
+def test_partner_invariant_holds_at_the_reducer():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    assert K.partner_free(sim, "npc:ada", "couple") == "npc:ada already has a partner"
+    tie = {"id": "kin:committed:npc:ada:10", "kind": "partner", "a": "hero", "b": "npc:ada", "state": "couple"}
+    with pytest.raises(ChangeRejected):
+        reduce(_doc(sim), [c.KinTied(tie=tie)])
+    ok = {**tie, "id": "kin:committed:npc:dee:10", "b": "npc:eve"}
+    document, _ = reduce(_doc(sim), [c.KinTied(tie=ok)])
+    with pytest.raises(ChangeRejected):  # an id is never reused
+        reduce(document, [c.KinTied(tie=ok)])
+
+
+def test_a_separated_partner_may_not_wed_again():
+    people = copy.deepcopy(HOUSE)
+    people["npc:ada"]["kin"][0]["state"] = "separated"
+    sim = _simulation(people)
+    assert K.current_partner(sim, "npc:ada") == ""
+    assert K.partner_free(sim, "npc:ada", "couple") == ""
+    assert "separated" in K.partner_free(sim, "npc:ada", "wed")
+    sim["world_model"]["family_customs"] = {"separated_may_partner": False}
+    assert K.partner_free(sim, "npc:ada", "couple")
+
+
+def test_kin_untied_ends_a_world_tie_through_tie_changes():
+    document, _ = reduce(_doc(_simulation(copy.deepcopy(HOUSE))), [c.KinUntied(tie_id="kin:ada-bryn", day=10,
+                                                                               why="parted")])
+    family = document["simulation_state"]["family"]
+    assert family["tie_changes"]["kin:ada-bryn"] == {"ended": 10, "why": "parted"}
+    assert "kin" in document["simulation_state"]["world_model"]["npcs"]["npc:ada"]  # the world's row is untouched
+    assert K.current_partner(document["simulation_state"], "npc:ada") == ""
+    assert kin.kin_history_of(document["simulation_state"], "npc:ada")[0]["word"] == "former partner"
+
+
+def test_bands_from_birth_dates_and_stored_bands():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    assert K.band_and_stage(sim, "npc:cal") == ("child", "young_child")
+    assert K.band_of(sim, "npc:dee") == "youth"
+    assert K.band_of(sim, "npc:ada") == "adult"
+    assert K.minors(sim) == {"npc:cal", "npc:dee"}
+    assert K.years_may_be_said(sim, "npc:cal") and not K.years_may_be_said(sim, "npc:dee")
+    assert K.band_of(sim, "npc:cal", day=10 + 4 * 360) == "youth"  # everyone with a birth date ages
+
+
+def test_shields_resolve_close_kin_with_the_authored():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    assert K.shields_of(sim, "npc:ada", ["group:smiths"]) == ["group:smiths", "npc:bryn", "npc:cal", "npc:eve"]
+
+
+def test_the_reducer_refuses_every_harm_to_a_minor():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    fight = {"active": True, "participants": {"npc:cal": {"actor_id": "npc:cal", "npc_id": "npc:cal", "kind": "person",
+                                                          "side": "enemy"}}}
+    for change in (c.CombatAdvanced(combat_state=fight), c.PersonFinished(npc_id="npc:dee", name="Dee")):
+        assert change.type in HARMS and set(harmed(change)) & {"npc:cal", "npc:dee"}
+        with pytest.raises(ChangeRejected, match="no rule harms a child"):
+            reduce(_doc(sim), [change])
+    adult = {"active": True, "participants": {"npc:ada": {"actor_id": "npc:ada", "npc_id": "npc:ada",
+                                                          "kind": "person", "side": "enemy"}}}
+    reduce(_doc(sim), [c.CombatAdvanced(combat_state=adult)])
+
+
+def test_fold_ins_and_the_narrator_never_make_a_minor_a_victim():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    quest = {"steps": [{"conditions": [{"defeat": "npc:cal"}]}]}
+    assert safety.refused_proposal(sim, "gm_quest_offer", quest)
+    assert not safety.refused_proposal(sim, "gm_quest_offer", {"giver_id": "npc:cal", "steps": []})
+    assert safety.refused_proposal(sim, "gm_complication", {"target": "npc:dee"})
+    assert safety.harm_claimed("The blade cuts Cal down. Ada weeps.", safety.minor_names(sim)) == ["Cal"]
+    assert safety.harm_claimed("Cal laughs at the dog.", safety.minor_names(sim)) == []
+
+
+def test_lineage_walks_through_the_dead_in_birth_order():
+    people = {
+        "npc:lord": _person("npc:lord", kin=[
+            {"id": "kin:l-a", "tie": "child", "with": "npc:elder"},
+            {"id": "kin:l-b", "tie": "child", "with": "npc:younger"},
+            {"id": "kin:l-c", "tie": "child", "with": "npc:adopted", "by": "adoption"}]),
+        "npc:elder": _person("npc:elder", dead=True, born={"day": -40 * 360},
+                             kin=[{"id": "kin:e-g", "tie": "child", "with": "npc:grandchild"}]),
+        "npc:younger": _person("npc:younger", born={"day": -30 * 360}),
+        "npc:grandchild": _person("npc:grandchild", born={"day": -20 * 360}),
+        "npc:adopted": _person("npc:adopted", born={"day": -35 * 360}),
+    }
+    sim = _simulation(people)
+    assert kin.lineage_of(sim, "npc:lord") == ["npc:elder", "npc:grandchild", "npc:younger"]
+    assert kin.lineage_of(sim, "npc:lord", "blood_and_adoption") == [
+        "npc:elder", "npc:grandchild", "npc:adopted", "npc:younger"]
+
+
+def test_politics_kin_eligibility_reads_the_line():
+    from app.apps.rpg.rules.politics import succession
+
+    people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-h", "tie": "child", "with": "npc:heir"}]),
+              "npc:heir": _person("npc:heir")}
+    sim = _simulation(people)
+    sim["politics"] = {"polities": {"p": {"offices": {"o": {"kind": "ruler", "holder": "", "last_holder": "npc:lord",
+                                                             "eligibility": "kin"}}}}}
+    office = sim["politics"]["polities"]["p"]["offices"]["o"]
+    assert succession.eligible(sim, "p", office) == ["npc:heir"]
+
+
+def test_vows_make_a_couple_and_endings_part_it():
+    sim = _simulation(copy.deepcopy(HOUSE))
+    made, _ = family_consequences(sim, [c.RomanceStageChanged(npc_id="npc:eve", stage="committed", day=10)])
+    assert [change.tie["id"] for change in made] == ["kin:committed:npc:eve:10"]
+    document, _ = reduce(_doc(sim), made)
+    sim = document["simulation_state"]
+    assert K.current_partner(sim, "hero") == "npc:eve"
+    again, _ = family_consequences(sim, [c.RomanceStageChanged(npc_id="npc:eve", stage="committed", day=12)])
+    assert again == []  # an existing partner tie stands as it is
+    ended, _ = family_consequences(sim, [c.RomanceEnded(npc_id="npc:eve", by="hero", reason="parted", day=14,
+                                                        until=44)])
+    assert ended == [c.KinUntied(tie_id="kin:committed:npc:eve:10", day=14, why="parted")]
+
+
+def test_child_words_are_narrow():
+    sim = _simulation({})
+    assert ages.band_by_words(sim, "stable boy") == ("child", "young_child")
+    assert ages.band_by_words(sim, "page") == ("youth", "adolescent")
+    assert ages.band_by_words(sim, "page", member=True) == ("", "")
+    for word in ages.NEVER:
+        assert ages.band_by_words(sim, word) == ("", "")
+    assert ages.band_by_words(sim, "the miller's son") == ("", "")
+    assert ages.band_by_words(sim, "the miller's son", workplace="home") == ("child", "young_child")
+
+
+def test_population_ties_resolve_to_ids_before_the_sort():
+    from app.apps.rpg.rules.population import _tie_kept
+
+    kept = [{"id": "pop:u:a", "name": "A", "household": "Mills", "age": 40},
+            {"id": "pop:u:b", "name": "B", "household": "Mills", "age": 8},
+            {"id": "pop:u:c", "name": "C", "household": "Fords", "age": 30}]
+    dropped: list[str] = []
+    _tie_kept(kept, {1: "pop:u:a", 2: "pop:u:b", 3: "pop:u:c"},
+              {"pop:u:b": ("child", 1), "pop:u:c": ("partner", 1)}, "u", dropped)
+    assert kept[1]["kin"] == [{"id": "kin:u:pop:u:a:pop:u:b:parent", "tie": "parent", "with": "pop:u:a"}]
+    assert "kin" not in kept[2] and "another household" in dropped[0]
+
+
+def test_the_upgrade_ties_the_first_vow_and_grandfathers_the_second():
+    from app.apps.rpg.session.upgrades.family import upgrade_family
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    del sim["family"]
+    sim["relationship_state"] = {"npc:eve": {"romance": {"stage": "committed", "since": 3}},
+                                 "npc:ada": {"romance": {"stage": "committed", "since": 5}}}
+    sim["world_model"]["npcs"]["npc:urchin"] = _person("npc:urchin", role="street urchin")
+    document = upgrade_family(_doc(sim))
+    family = document["simulation_state"]["family"]
+    assert list(family["ties"]) == ["kin:upgrade:npc:eve"]
+    assert family["conflicts"] == {"npc:ada": {"day": 5, "told": False}}
+    assert family["rebanded"]["npc:urchin"]["told"] is False
+    assert upgrade_family(document) == document  # idempotent
+    made, lines = family_consequences(document["simulation_state"], [])
+    assert {change.type for change in made} == {"conflict_told", "rebanded_told"} and len(lines) == 2
+
+
+def test_the_bundle_checks_refuse_a_breach_of_kin():
+    from app.apps.rpg.rules.family.checks import kin_findings
+
+    people = [
+        {"id": "npc:a", "kin": ["npc:b"]},  # the flat form
+        {"id": "npc:b", "born": {"day": 100}, "kin": [{"tie": "child", "with": "npc:c"},
+                                                      {"id": "kin:b-c", "tie": "child", "with": "npc:c"}]},
+        {"id": "npc:c", "born": {"day": 50}, "kin": [{"id": "kin:c-d", "tie": "partner", "with": "npc:d"},
+                                                     {"id": "kin:c-e", "tie": "partner", "with": "npc:e",
+                                                      "state": "wed"}]},
+        {"id": "npc:d"}, {"id": "npc:e", "kin": [{"id": "kin:e-x", "tie": "sibling", "with": "npc:nobody"}]},
+    ]
+    assert kin_findings(people) == ["kin:kin:b-c:parent_younger_than_child", "kin:kin:e-x:no_person:npc:nobody",
+                                    "kin:npc:a:flat_form", "kin:npc:b:tie_without_id",
+                                    "kin:npc:c:more_than_one_partner"]
+    assert kin_findings([{"id": "npc:a", "kin": [{"id": "kin:a-b", "tie": "partner", "with": "npc:b"}]},
+                         {"id": "npc:b"}]) == []
+
+
+def test_profiles_keep_marriage_and_children_wishes():
+    from app.apps.rpg.rules.dialogue.profiles import _profile_from, as_record, children_wish, marriage_wish
+
+    profile = _profile_from({"bio": "x", "marriage": "for_house", "children": "nonsense"})
+    assert (marriage_wish(profile), children_wish(profile)) == ("for_house", "willing")
+    assert as_record(profile)["marriage"] == "for_house" and "children" not in as_record(profile)
+
+
+def test_word_passes_from_kin_once():
+    from app.apps.rpg.rules.family.news import word_passing
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    sim["relationship_state"] = {"npc:bryn": {"trust": -37}, "npc:cal": {"trust": 12}}
+    made = word_passing(sim, [c.PresenceChanged(location_id="loc:square", present_npc_ids=("npc:ada",))])
+    assert made[0] == c.WordPassed(npc_ids=("npc:ada",))
+    assert (made[1].npc_id, made[1].delta, made[1].reason, made[1].deed) == ("npc:ada", -7, "kin_word", "npc:bryn")
+    document, _ = reduce(_doc(sim), made)
+    assert word_passing(document["simulation_state"], [c.DialogueExchanged(npc_id="npc:ada")]) == []
+
+
+def test_a_death_sends_news_before_its_ties_end_and_it_lands_on_its_day():
+    from app.apps.rpg.rules.family.news import family_day, news_of
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    sim["player_state"] = {"location_id": "loc:square"}
+    sim["present_npc_state"] = {"location_id": "loc:square", "present_npc_ids": ["npc:ada"]}
+    killed, _ = reduce(_doc(sim), [c.PersonFinished(npc_id="npc:ada", name="Ada")])
+    sim = killed["simulation_state"]
+    made = news_of(sim, [c.PersonFinished(npc_id="npc:ada", name="Ada")])
+    sent, untied = made[0], made[1:]
+    assert [row["to"] for row in sent.records] == ["npc:bryn", "npc:eve", "npc:cal"]  # partner, parent, child
+    assert {row["tie"] for row in sent.records} == {"partner", "parent", "child"}
+    assert all(row["due"] == 11 and row["blamed"] is False for row in sent.records)  # no one else saw it
+    assert {change.tie_id for change in untied} == {"kin:ada-bryn", "kin:ada-cal", "kin:eve-ada"}
+    document, _ = reduce(killed, made)
+    assert K.close_kin(document["simulation_state"], "npc:bryn") == {"npc:cal": "child"}
+    assert family_day(document["simulation_state"], before=9 * 1440, after=10 * 1440) == ([], [])
+    landed, _ = family_day(document["simulation_state"], before=10 * 1440, after=11 * 1440)
+    assert {change.type for change in landed} == {"kin_learned"}
+    document, _ = reduce(document, landed)
+    from app.apps.rpg.rules.dialogue.disposition import state_of_mind
+
+    document["simulation_state"]["environment"]["absolute_minutes"] = 11 * 1440
+    assert state_of_mind(document["simulation_state"], "npc:bryn") == "grieving"
+
+
+def test_news_of_a_killing_blames_the_hero_and_may_swear_a_feud():
+    from app.apps.rpg.rules.family.news import FeudEnded, _landing
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    sim["npc_profiles"] = {"npc:bryn": {"bio": "x", "temperament": {"temper": 5}}}
+    row = {"to": "npc:bryn", "about": "npc:ada", "event": "killed", "tie": "partner", "blamed": True}
+    found = {}
+    for seed in range(40):
+        sim["rng_seed"] = seed
+        made, _ = _landing(sim, "news:x", row, 12, set())
+        found[seed] = [change.type for change in made]
+    assert all(types[:2] == ["kin_learned", "regard_changed"] for types in found.values())
+    assert any("feud_sworn" in types for types in found.values())
+    assert not all("feud_sworn" in types for types in found.values())
+    del FeudEnded
+
+
+def test_news_to_someone_dead_first_is_undelivered():
+    from app.apps.rpg.rules.family.news import _landing
+
+    people = copy.deepcopy(HOUSE)
+    people["npc:bryn"]["dead"] = True
+    made, _ = _landing(_simulation(people), "news:x", {"to": "npc:bryn", "event": "died"}, 12, set())
+    assert made == [c.KinLearned(record_id="news:x", delivered=False, day=12)]
+
+
+def test_estate_heirs_go_partner_line_parents_siblings():
+    from app.apps.rpg.rules.family.news import estate_heirs_of
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    assert estate_heirs_of(sim, "npc:ada") == ["npc:bryn", "npc:cal", "npc:eve"]
+    assert estate_heirs_of(sim, "npc:cal")[:3] == ["npc:ada", "npc:bryn", "npc:dee"]

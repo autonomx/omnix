@@ -1,0 +1,142 @@
+"""Family, build steps 3 and 4 (docs/rpg/design/family.md, sections 6 to 8): the wedding, a marriage's end, a home,
+a child expected and born, care's state machine, milestones and a home lost."""
+from __future__ import annotations
+
+import copy
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.family import acts, home
+from app.apps.rpg.rules.family.outcomes import family_consequences
+
+DAY = 10
+COUPLE = {"id": "kin:committed:npc:fay:3", "kind": "partner", "a": "hero", "b": "npc:fay", "state": "couple",
+          "since": 3, "source": "made"}
+
+
+def _person(name: str, **extra) -> dict:
+    return {"id": name, "name": name.split(":")[-1].title(), "location_id": "loc:home", **extra}
+
+
+def _simulation(*, family: dict | None = None, day: int = DAY, where: str = "loc:home") -> dict:
+    people = {"npc:fay": _person("npc:fay"), "npc:gil": _person("npc:gil", location_id="loc:mill",
+                                                                 kin=[{"id": "kin:gil-fay", "tie": "child",
+                                                                       "with": "npc:fay"}]),
+              "npc:hal": _person("npc:hal", age_band="child")}
+    return {"world_model": {"npcs": people, "locations": {}}, "environment": {"absolute_minutes": day * 1440},
+            "player_state": {"location_id": where}, "relationship_state": {"npc:fay": {"trust": 40},
+                                                                           "npc:gil": {"trust": 10}},
+            "family": family or {}}
+
+
+def _doc(simulation: dict) -> dict:
+    return {"manifest": {}, "state": {}, "simulation_state": simulation, "runtime_state": {}}
+
+
+def _after(simulation: dict, changes: list) -> dict:
+    document, _ = reduce(_doc(copy.deepcopy(simulation)), list(changes))
+    return document["simulation_state"]
+
+
+def test_a_couple_weds_and_the_marriage_can_end():
+    sim = _simulation(family={"ties": {COUPLE["id"]: COUPLE}})
+    asked = acts.act(sim, "npc:fay", "wed")
+    assert not asked.refused and any(isinstance(change, c.Wed) for change in asked.changes)
+    wed = _after(sim, asked.changes)
+    assert K.partner_tie(wed, K.HERO, "npc:fay")["state"] == "wed"
+    assert acts.act(wed, "npc:fay", "wed").refused
+    ended = acts.act(wed, "npc:fay", "end_marriage")
+    assert [change.by for change in ended.changes if isinstance(change, c.MarriageEnded)] == ["hero"]
+    assert any(isinstance(change, c.RegardChanged) and change.delta == acts.LEAVER_COST for change in ended.changes)
+    assert not K.current_partner(_after(wed, ended.changes), K.HERO)
+
+
+def test_no_wedding_without_a_vow_and_none_with_a_child():
+    sim = _simulation()
+    assert acts.act(sim, "npc:fay", "wed").refused
+    assert acts.act(sim, "npc:hal", "wed").refused  # a child: never
+    off = {**sim, "family": {"ties": {COUPLE["id"]: COUPLE}}, "campaign_rules": {"settings": {"family": "off"}}}
+    assert acts.act(off, "npc:fay", "wed").refused
+
+
+def test_a_spouse_request_stands_a_day_then_ends_it():
+    sim = _simulation(family={"ties": {COUPLE["id"]: {**COUPLE, "state": "wed"}}})
+    ended = c.RomanceEnded(npc_id="npc:fay", by="them", reason="unhappy", day=DAY, until=DAY + 30)
+    made, _ = family_consequences(sim, [ended])
+    assert [type(change) for change in made] == [c.MarriageAsked]
+    asked = _after(sim, made)
+    assert home.requests_day(asked, DAY)[0] == []  # not the same day
+    granted, said = home.requests_day(asked, DAY + 1)
+    assert [change.by for change in granted] == ["them"] and said
+
+
+def test_a_child_is_expected_and_born_on_the_due_day():
+    sim = _simulation(family={"ties": {COUPLE["id"]: COUPLE}, "home": {"place": "loc:home", "kind": "partner",
+                                                                        "since": 1}})
+    asked = acts.act(sim, "npc:fay", "child")
+    expecting = next(change for change in asked.changes if isinstance(change, c.ChildExpected))
+    due = expecting.expecting["due"]
+    assert due == DAY + acts.TERM_DAYS["brisk"]
+    waiting = _after(sim, asked.changes)
+    assert home.births(waiting, due - 1)[0] == []
+    born, lines = home.births({**waiting, "environment": {"absolute_minutes": due * 1440}}, due)
+    child = f"person:born:hero:{due}"
+    assert any(isinstance(change, c.ChildBorn) and change.person["id"] == child for change in born) and lines
+    after = _after(waiting, born)
+    assert K.close_kin(after, child) == {"hero": "parent", "npc:fay": "parent"}
+    assert after["family"]["care"][child]["state"] == "cared"  # the hero is at the home
+    assert after["family"]["closeness"][child]["hero"]["value"] == home.BORN_AT_HOME
+    assert K.is_minor(after, child)
+
+
+def test_care_goes_to_grace_then_taken_in_by_kin():
+    family = {"home": {"place": "loc:home", "kind": "partner", "since": 1},
+              "care": {"npc:hal": {"state": "cared", "since": 1, "home": "loc:home"}},
+              "ties": {"kin:hal-fay": {"id": "kin:hal-fay", "kind": "parent", "a": "npc:fay", "b": "npc:hal",
+                                       "by": "birth", "since": 1, "source": "made"}}}
+    sim = _simulation(family=family, where="loc:road")
+    sim["world_model"]["npcs"]["npc:fay"]["location_id"] = "loc:mill"  # no one at home
+    graced, said = home.care_day(sim, DAY)
+    assert graced[0].care["state"] == "grace" and said
+    waiting = _after(sim, graced)
+    assert home.care_day(waiting, DAY + 3)[0] == []
+    taken, _ = home.care_day(waiting, DAY + home.GRACE_DAYS)
+    assert taken[0].care == {**taken[0].care, "state": "taken_in", "by": "npc:fay"}
+    back = _after(waiting, taken)
+    assert home.care_day(back, DAY + 20)[0] == []  # taken in: nothing worse
+    sim["player_state"]["location_id"] = "loc:home"
+    assert home.care_day(sim, DAY)[0] == []  # the hero at home is enough
+
+
+def test_milestones_fall_on_their_seeded_day_once():
+    family = {"born": {"npc:hal": {"day": 0, "exact": True, "in_play": True}},
+              "care": {"npc:hal": {"state": "cared", "since": 0, "home": "loc:home"}}}
+    sim = _simulation(family=family, day=40)
+    reached, lines = home.milestones_day(sim, 40)
+    assert {change.kind for change in reached} == {"first_word", "first_steps"} and lines
+    assert home.milestones_day(_after(sim, reached), 41)[0] == []
+
+
+def test_a_home_whose_holding_ends_is_lost_and_the_keeper_takes_the_children():
+    family = {"home": {"place": "loc:home", "kind": "holding", "holding_id": "h:1", "since": 1, "keeper": "npc:fay"},
+              "care": {"npc:hal": {"state": "cared", "since": 1, "home": "loc:home"}}}
+    sim = _simulation(family=family)
+    sold = c.HoldingChanged(holding_id="h:1", record={"state": "seized"})
+    made, lines = family_consequences(sim, [sold])
+    assert isinstance(made[0], c.HomeLost) and made[0].why == "seized" and lines
+    moved = next(change for change in made if isinstance(change, c.CareChanged))
+    assert moved.care["with"] == "npc:fay" and moved.care["state"] == "cared"
+    after = _after(sim, made)
+    assert after["family"]["home"] == {} and home.able_carers(after, "npc:hal") == ["npc:fay"]
+
+
+def test_taking_in_an_orphan_needs_a_home():
+    sim = _simulation()
+    assert acts.act(sim, "npc:hal", "adopt").refused
+    homed = {**sim, "family": {"home": {"place": "loc:home", "kind": "partner", "since": 1}}}
+    taken = acts.act(homed, "npc:hal", "adopt")
+    assert not taken.refused
+    after = _after(homed, taken.changes)
+    assert K.close_kin(after, "npc:hal")["hero"] == "parent"
+    assert after["family"]["care"]["npc:hal"]["state"] == "cared"

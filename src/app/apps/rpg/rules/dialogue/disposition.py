@@ -20,6 +20,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.kinship import grief_of, shields_of
 from app.apps.rpg.rules.dialogue.profiles import Profile, open_to_romance, profile_of
 
 LADDER = (10, 13, 16, 19, 22)  # easy, moderate, hard, very hard, heroic (checks.md)
@@ -187,11 +188,15 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """How they are right now (section 4, version 2), by the first that holds: ``worried`` when a pressure on their
-    place has escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. It shapes how
+    """How they are right now (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
+    while a death they heard of is fresh (family.md, section 5); ``worried`` when a pressure on their place has
+    escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. It shapes how
     they answer, never what they grant."""
     from app.apps.rpg.rules import routines
 
+    grief = grief_of(simulation, npc_id)
+    if grief:
+        return "grieving, angry" if grief.get("angry") else "grieving"
     if _pressed(simulation, npc_id):
         return "worried"
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
@@ -230,6 +235,8 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     if manner in [_s(row) for row in _l(_manner_held(simulation, npc_id).get("counted"))]:
         return None
     points = manner_points(profile_of(simulation, npc_id), manner)
+    if manner == "flirting" and grief_of(simulation, npc_id):
+        points = -1  # no flirting lands with someone grieving (family.md, section 5)
     if not points:
         return None
     return MannerLanded(npc_id=npc_id, manner=manner, points=points,
@@ -245,7 +252,7 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     score += trust_points(_trust(simulation, npc_id)) + _standing_points(simulation, npc_id)
     score += GOAL_POINTS if _goal_match(simulation, npc_id, subject) else 0
     score += INTEREST_POINTS if _interest_match(profile, subject) else 0
-    score += SHIELD_POINTS if set(profile.shields) & set(subject.concerns) else 0
+    score += SHIELD_POINTS if set(shields_of(simulation, npc_id, profile.shields)) & set(subject.concerns) else 0
     score += PRESSURE_POINTS if _pressed(simulation, npc_id) else 0
     score += REFERRAL if subject.referred else 0
     if subject.kind == "recruit":  # the party's own points: ties and help (party.md, 1)
@@ -412,6 +419,8 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
     said = answer(score, subject.weight, refusable=subject.kind in {"fact", "recruit"})
     if subject.kind == "way" and subject.item:  # an item way is always an ask, whatever the willingness (section 3)
         said = "ask"
+    if said == "ask" and not held and grief_of(simulation, npc_id):
+        said = "refuse"  # a grieving person makes no asks (family.md, section 5)
     if held:
         if said == "give":
             return Decision("give", "now_willing", willingness=score, close_not_needed=_s(held.get("ask_id")))
