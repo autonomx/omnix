@@ -380,8 +380,9 @@ speakers:
 - never the hero's addressee this turn: they are talking to the hero;
 - never someone hidden, or held by the law, or a foe;
 - **a child**, once family is built (family.md, 4), takes part only in `small_talk`, and no topic is about a child.
-  The restriction is by topic kind, which code assigns, never by reading the text. `main` has no child: until family
-  builds one, the rule has nothing to read, and its gate waits with it.
+  The restriction is by topic kind, which code assigns, never by reading the text. Built with family (2026-12-17):
+  the kinds other than `small_talk` read the speakers who are not `kinship.minors`, and drop a topic whose subjects
+  (its ids, and the people its `must_say` names) include one.
 
 **What about** (Q-435): a closed list of topic kinds, each read from committed state:
 
@@ -976,7 +977,7 @@ fact is learned, no setting is written, nothing else changes. "Talk around you" 
 - **who:** two speakers from whereabouts at the turn's end, none asleep; companions with locals; the addressee, the
   hidden, the held and foes never; the hero never; a topic about another person present who wouldn't speak never
   chosen, and a `the_hero` topic chosen with the hero present. (A child only in `small_talk`, and no topic about a
-  child: written with family's children, when family is built.)
+  child: `test_a_child_speaks_only_in_small_talk_and_no_topic_is_about_one`.)
 - **the lead speaker:** the holder for `hook`, `quest`, `worry` and `the_hero`; for `news`, a local by
   `talk:<place>:lead`, and no `news` topic with no local there; for `pair`, the companion
   with the larger kept bond move at the split deed by absolute size (−5 before +3), a tie by id, one kept its owner,

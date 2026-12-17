@@ -517,3 +517,44 @@ def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
     assert gist.startswith("Liora tells Orik what people say of the hero: ")
     assert "wolf" in topics[0].subjects  # whom its words are about: never talked of in their hearing
     assert topics[0].row["standing"] in talk._lists(_sim(document), topics[0], LIORA, ORIK)[ORIK]
+
+
+# -- the merged-features review (2026-12-17) -------------------------------------------------------------------------
+
+def test_a_child_speaks_only_in_small_talk_and_no_topic_is_about_one() -> None:
+    """Q-434: once family makes children, a child is a speaker only in small talk, and never the subject of talk."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    document = _room()
+    _sim(document)["world_model"]["npcs"][ORIK]["age_band"] = "child"
+    assert K.is_minor(_sim(document), ORIK)
+    assert _heard(_step(document)).plan["kind"] == "small_talk"
+
+
+def test_a_fresh_topic_of_any_kind_comes_before_one_spoken_of_this_week() -> None:
+    """Q-435: not repeated at a place within 7 days while anything fresh is there to talk of."""
+    document = _room()
+    start = int(_sim(document)["environment"]["absolute_minutes"])
+    keys = []
+    for hour in range(5):
+        document = _at(document, start + hour * 60)
+        made = _step(document, revision=REVISION + hour)  # one turn each, its own thread
+        keys.append(_heard(made).topic_key)
+        document = _apply(document, made)
+    assert len(set(keys)) == len(keys), keys
+
+
+def test_a_lapsed_thread_is_over_though_no_turn_closed_it() -> None:
+    """Section 6: time passed in world ticks closes nothing; a thread past its hours is neither shown nor joined."""
+    document, thread = _joined_room()
+    minute = int(_sim(document)["environment"]["absolute_minutes"])
+    document = _at(document, minute + talk.OPEN_MINUTES)
+    assert talk.joinable(_sim(document), thread, LIORA) == "That conversation is over."
+    assert talk.threads_here(_sim(document)) == []
+
+
+def test_no_one_taken_in_and_no_new_talk_while_the_hero_joins_one() -> None:
+    escorted = _room()
+    _sim(escorted).setdefault("law", {})["escort"] = {"npc_id": ORIK}
+    assert _step(escorted) == []  # Orik walks with the hero under escort: held, not a speaker
+    assert _step(_room(), [c.ConversationJoined(conversation_id="talk:1:x")]) == []

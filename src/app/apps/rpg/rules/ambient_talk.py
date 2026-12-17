@@ -23,15 +23,17 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     ConversationClosed,
     ConversationHeard,
+    ConversationJoined,
     DialogueExchanged,
     KnowledgeShared,
     LeadNoted,
@@ -145,9 +147,12 @@ def _here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: st
     from app.apps.rpg.rules.crime.notice import asleep
     from app.apps.rpg.rules.hero_knowledge import world_entries
 
+    from app.apps.rpg.foundation.state import law_book as _law
+
     world = _d(_sections.world_model_of(simulation))
     found = routines.whereabouts(simulation, minute, hero_at=place)
     party = routines.with_hero(simulation)
+    escorted = _s(_d(_d(_sections.law_of(simulation)).get(_law.ESCORT)).get("npc_id"))  # taken in: held, if walking
     present = {npc_id for npc_id, where in found.items() if where.location_id == place} | set(party)
     names = _names(simulation)
     entries = world_entries(simulation)
@@ -156,9 +161,10 @@ def _here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: st
     for npc_id in candidates:
         entry = _d(entries.get(npc_id))
         where = found.get(npc_id)
-        if (npc_id == addressee or not names.get(npc_id) or entry.get("hidden") is True or entry.get("secret") is True
+        if (npc_id == addressee or npc_id == escorted or not names.get(npc_id) or entry.get("hidden") is True or entry.get("secret") is True
                 or _person(simulation, npc_id).get("dead") is True or (where is not None and where.activity == "held")
-                or asleep(world, npc_id, minute) or _foe(simulation, npc_id)):
+                or asleep(world, npc_id, minute) or _foe(simulation, npc_id)
+                or K.stage_of(simulation, npc_id) == "infant"):  # a babe in arms makes no talk
             continue
         pool.append(npc_id)
     members = set(routines.companions(simulation))
@@ -366,7 +372,8 @@ def _the_hero(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
         for row in _memories(simulation, npc_id):
             deed = _deed(row)
             # The one beaten is never talked of in their hearing, as any other subject (section 3).
-            found.append(_Topic(kind="the_hero", key=f"memory:{_s(row.get('memory_id'))}",
+            # Keyed by the deed, not the witness's memory: a fight seen by many is talked of once a week here.
+            found.append(_Topic(kind="the_hero", key=f"deed:{_s(row.get('event'))}:{int(row.get('day') or 0)}:{deed}",
                                 about=_s(row.get("memory_id")), holder=npc_id, subjects=_named_in(world, deed),
                                 must_say=f"{deed}, {_days_ago(simulation, int(row.get('day') or 0))}", row=row))
     found.sort(key=lambda topic: (-int(topic.row.get("day") or 0), topic.about))
@@ -723,22 +730,39 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
         return closed, []
     if _roll(simulation, minute, f"talk:{here}", here).randrange(100) >= _chance(simulation):
         return closed, []
+    if any(isinstance(change, ConversationJoined) for change in changes):
+        return closed, []  # the hero is in a conversation this turn: no other begins around them
     addressee = next((change.npc_id for change in reversed(changes) if isinstance(change, DialogueExchanged)), "")
     people = _here(simulation, here, minute, hearing=hearing, addressee=addressee)
     if len(people.pool) < 2:
         return closed, []
+    # A child speaks only in small talk, and no topic is about one (Q-434): the other kinds read the grown alone.
+    young = K.minors(simulation)
+    grown = replace(people, pool=[npc for npc in people.pool if npc not in young],
+                    locals=[npc for npc in people.locals if npc not in young],
+                    companions=[npc for npc in people.companions if npc not in young])
+    world = _d(_sections.world_model_of(simulation))
     said = _d(_d(talk.get("said")).get(here))
     fresh_since = minute - SAID_DAYS * 24 * 60
     # No topic whose MUST_SAY names a secret here, whatever reader found it: it would be the gist, shown as it is.
-    topics = {kind: [topic for topic in _READERS[kind](simulation, people)
+    topics = {kind: [topic for topic in _READERS[kind](simulation, people if kind == "small_talk" else grown)
                      if not names_a_secret_here(simulation, topic.must_say)] for kind in KINDS}
+    for kind in KINDS:
+        for topic in topics[kind]:  # whoever its words name is talked of, whatever ids its reader gave
+            topic.subjects = topic.subjects | _named_in(world, topic.must_say)
+    topics = {kind: [topic for topic in rows if kind == "small_talk" or not topic.subjects & young]
+              for kind, rows in topics.items()}
     available = [kind for kind in KINDS if topics[kind]]
     passed = _d(_d(talk.get("passed")).get(here))
-    for kind in _ordered_kinds(available, passed):
-        ordered = sorted(topics[kind], key=lambda topic: isinstance(said.get(topic.key), int)
-                         and said[topic.key] > fresh_since)  # a fresh topic before one spoken of this week
-        for topic in ordered:
-            speakers = _lead_and_other(simulation, people, topic)
+
+    def stale(topic: _Topic) -> bool:
+        return isinstance(said.get(topic.key), int) and said[topic.key] > fresh_since
+
+    # A topic not spoken of here this week first, of any kind; one that was only when nothing fresh is (Q-435).
+    for again in (False, True):
+        for kind, topic in ((kind, topic) for kind in _ordered_kinds(available, passed) for topic in topics[kind]
+                            if stale(topic) == again):
+            speakers = _lead_and_other(simulation, people if kind == "small_talk" else grown, topic)
             if speakers is None:
                 continue
             lead, other = speakers
@@ -766,7 +790,7 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
     from app.apps.rpg.rules import routines
 
     row = open_threads(simulation).get(conversation_id)
-    if row is None:
+    if row is None or _lapsed(simulation, row):
         return "That conversation is over."
     place = _s(row.get("place"))
     if place != routines.hero_location(simulation):
@@ -780,6 +804,13 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
     if any(npc not in pool for npc in speakers):
         return "One of them is no longer there to talk to."
     return ""
+
+
+def _lapsed(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """A thread past its three hours, closed or not yet (time passed in world ticks closes nothing)."""
+    from app.apps.rpg.rules.routines import clock
+
+    return int(row.get("minute") or 0) + OPEN_MINUTES <= clock(simulation)
 
 
 def _own_side(row: Mapping[str, Any], npc_id: str) -> list[str]:
@@ -872,7 +903,8 @@ def threads_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
-    rows = sorted(((key, row) for key, row in open_threads(simulation).items() if _s(row.get("place")) == here),
+    rows = sorted(((key, row) for key, row in open_threads(simulation).items()
+                   if _s(row.get("place")) == here and not _lapsed(simulation, row)),
                   key=lambda item: (int(item[1].get("minute") or 0), item[0]))
     return [view(simulation, talk_record(key, row)) for key, row in rows]
 

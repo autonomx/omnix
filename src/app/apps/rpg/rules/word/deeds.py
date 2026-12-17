@@ -173,7 +173,6 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         people = [_s(row.get("npc_id")) for row in foes if _s(row.get("kind")) == "person"]
         maker.make(f"fight:{revision}", "defeated", subjects=subjects, witnesses=[*maker.present, *people],
                    onlookers=maker.present)
-    gifts = 0
     for change in changes:
         if isinstance(change, YieldedSettled) and not change.finished and seen is not None:
             maker.make(f"spared:{change.npc_id}:{maker.day}", "spared", subjects=[change.npc_id],
@@ -191,8 +190,8 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             maker.make(f"death:{change.npc_id}", "died", actor="", subjects=[change.npc_id],
                        witnesses=maker.present, onlookers=maker.present, weight=None, named=True)
         elif isinstance(change, ItemRemoved) and change.to_npc and seen is not None:
-            gifts += 1
-            maker.make(f"gave:{change.to_npc}:{maker.minute}:{gifts}", "gave", subjects=[change.to_npc],
+            # one word a recipient a day: a string of trifles is one gift talked of, not fame by the handful
+            maker.make(f"gave:{change.to_npc}:{maker.day}", "gave", subjects=[change.to_npc],
                        witnesses=[*maker.present, change.to_npc], onlookers=maker.present)
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
             quest = _quest(simulation, change.quest_id)

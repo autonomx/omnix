@@ -63,9 +63,10 @@ def means_of_word(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's means of word: its own (``world_model.means_of_word``, or its words' ``means``, section 12; every
     settlement when it names no coverage), else its era's; {} for none."""
     world = world_of(simulation)
-    own = _d(world.get("means_of_word")) or _d(_d(world.get("word_words")).get("means"))
-    if own:
-        return {"coverage": "all", **own}
+    written = _d(world.get("word_words"))
+    if world.get("means_of_word") is not None or written.get("means") is not None:
+        own = _d(world.get("means_of_word")) or _d(written.get("means"))
+        return {"coverage": "all", "divisor": 1, **own}
     from app.apps.rpg.rules.eras import era_of
 
     return dict(ERA_MEANS.get(era_of(world), {}))
@@ -174,6 +175,8 @@ def arrival_days(simulation: Mapping[str, Any], origin: str, minute: int | None 
     days it takes: 0 within the origin's settlement, else the quickest open path's (at least 1), then the means of
     word's divisor where it covers both (and 1 day where it bypasses routes and no path joins them). With
     ``messengers``, ``NO_ROUTE_DAYS`` to a settlement no open path joins."""
+    if not origin:
+        return {}  # a word held where no settlement was reachable: no place to start from
     world = world_of(simulation)
     home = unit(world, origin)
     sources = set(places_of(world, home)) | {origin}

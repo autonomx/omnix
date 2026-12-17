@@ -65,7 +65,7 @@ class _Words:
         place = places[0]
         made, _ = R.told(self.simulation, word_id, text, places, source="politics", weight=weight, act=act,
                          actor=actor, subjects=subjects, day=self.day, minute=self.minute, pending=self.changes,
-                         hero_at=self.here)
+                         hero_at=self.here, hero_hears=actor not in {S.HERO, "player"})
         self.changes += made
         if messenger and made and not any(isinstance(change, WordHeard) for change in made):
             settlement = T.unit(T.world_of(self.simulation), messenger_at or place)  # the ruled polity's seat
@@ -128,7 +128,8 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
                                f"{_person(simulation, holder)} takes office in {_name(simulation, change.polity_id)}.",
                                _s(row.get("seat")), weight=_office_weight(row, old.get(office)), act="took_office",
                                actor=holder, subjects=[change.polity_id])
-        elif isinstance(change, OfficeFilled) and change.holder and change.how != "appointed":
+        elif (isinstance(change, OfficeFilled) and change.holder
+              and change.how not in ("appointed", "regent", "came_of_age")):  # a regency's turn: no new holder
             row = _polity(simulation, change.polity_id)
             office = _d(_d(row.get("offices")).get(change.office_id))
             words.tell(f"office:took_office:{change.polity_id}:{change.office_id}:{change.holder}:{change.day}",

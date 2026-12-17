@@ -71,7 +71,11 @@ def candidate(simulation: Mapping[str, Any], polity_id: str) -> str:
     from app.apps.rpg.rules.politics import kits
     from app.apps.rpg.rules.politics.succession import members
 
+    from app.apps.rpg.rules.settings import family_on
+
     kit = kits.KITS.get(_kit(simulation, polity_id))
+    if not family_on(simulation):  # no match with Family Off (Q-395)
+        return ""
     if kit is None or "marriage" not in kit.moves or conflicts(simulation) or not _free(simulation, K.HERO):
         return ""
     declined = _d(K.family_of(simulation).get("matches_declined")).get(polity_id)

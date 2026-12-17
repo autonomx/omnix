@@ -35,6 +35,16 @@ class FamilyRefused(ValueError):
     """A family change the graph can't take."""
 
 
+
+def _partner_gone(held: dict[str, Any], tie: Mapping[str, Any]) -> None:
+    """A partner tie ended, parted or by a death (section 6): neither of the pair still asks to end it, and neither
+    keeps the hero's home (the home stays with whoever owns it)."""
+    pair = (_s(tie.get("a")), _s(tie.get("b")))
+    held["requests"] = {npc: row for npc, row in _d(held.get("requests")).items() if npc not in pair}
+    home = _d(held.get("home"))
+    if home and _s(home.get("keeper")) in pair:
+        held["home"] = {**home, "keeper": ""}
+
 def _tie_checked(simulation: Mapping[str, Any], tie: Mapping[str, Any]) -> dict[str, Any]:
     """A made tie, whole and allowed: its kind and ends, its id new, and for a partner the one-partner check."""
     row = dict(tie)
@@ -84,6 +94,8 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         else:
             changes = _d(held.get("tie_changes"))
             held["tie_changes"] = {**changes, change.tie_id: {**_d(changes.get(change.tie_id)), **ended}}
+        if tie.get("kind") == "partner":
+            _partner_gone(held, tie)
     elif isinstance(change, ConflictTold):
         conflicts = _d(held.get("conflicts"))
         if not all(npc in conflicts for npc in change.npc_ids):
@@ -168,9 +180,7 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
             raise FamilyRefused(f"{change.tie_id} is no standing marriage")
         _tie_moved(held, simulation, change.tie_id, {"state": "separated", "separated": change.day}
                    if change.separated else {"ended": change.day, "why": "parted", "ended_by": change.by})
-        requests = _d(held.get("requests"))
-        held["requests"] = {npc: row for npc, row in requests.items()
-                            if npc not in (_s(tie.get("a")), _s(tie.get("b")))}
+        _partner_gone(held, tie)
     elif isinstance(change, MarriageAsked):
         requests = _d(held.get("requests"))
         held["requests"] = ({npc: row for npc, row in requests.items() if npc != change.npc_id} if change.withdrawn
@@ -199,6 +209,8 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         held["born"] = {**_d(held.get("born")), child: {**_d(change.person.get("born")), "in_play": True}}
         for tie in change.ties:
             checked = dict(tie)
+            if checked.get("kind") != "parent" or _s(checked.get("b")) != child or not _s(checked.get("a")):
+                raise FamilyRefused(f"a birth's tie is a parent's to {child}")  # never a way to write a partner
             if _s(checked.get("id")) in kinship.ties(simulation, include_ended=True) or _s(
                     checked.get("id")) in _d(held.get("ties")):
                 raise FamilyRefused(f"{checked.get('id')} is a tie already")

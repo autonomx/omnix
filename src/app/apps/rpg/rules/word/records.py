@@ -151,10 +151,11 @@ def hero_known_at(simulation: Mapping[str, Any], settlement: str, day: int) -> b
 
 def releases(simulation: Mapping[str, Any], row: Mapping[str, Any], origins: Iterable[str], *, day: int,
              weight: int, named: bool, minute: int | None = None, kind: str = "release", start_band: str = "here",
-             teller: str = "world") -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+             teller: str = "world", always: bool = False) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """A word's first transmissions from ``origins`` (places or settlements): one per settlement, the earliest; a place
     in none starts at the nearest settlement by open path, due on the days its people would take to get there (at least
-    1). Returns (transmissions now, ``due`` rows for later)."""
+    1). A deed's word goes there only within its weight's reach (section 3); a source's (``always``) always does.
+    Returns (transmissions now, ``due`` rows for later)."""
     world = T.world_of(simulation)
     now: dict[str, dict[str, Any]] = {}
     later: dict[str, int] = {}
@@ -167,7 +168,7 @@ def releases(simulation: Mapping[str, Any], row: Mapping[str, Any], origins: Ite
                                                  named=named, start_band=start_band, teller=teller, minute=minute)
             continue
         nearest, days = T.nearest_settlement(simulation, origin, minute)
-        if nearest and days <= T.reach_of(weight) and nearest not in now:
+        if nearest and (always or days <= T.reach_of(weight)) and nearest not in now:
             later[nearest] = min(later.get(nearest, day + days), day + max(1, days))
     due = [{"settlement": settlement, "day": when, "weight": weight, "named": named, "kind": kind,
             "start_band": start_band, "teller": teller} for settlement, when in sorted(later.items()) if settlement not in now]
@@ -192,7 +193,7 @@ def hear(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: s
         return [], ""
     before = _d((heard or {}).get(word_id)) or S.heard(simulation, word_id)
     band_better = Tl.better(told["band"], _s(before.get("band")))
-    name_better = told["named"] and before.get("named") is not True
+    name_better = told["named"] and before.get("named") is not True and bool(_s(row.get("actor")))  # no actor: no name
     if not (band_better or name_better):
         return [], ""
     band = told["band"] if band_better else _s(before.get("band"))
@@ -230,7 +231,7 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
     row = word_row(word_id=word_id, act=act, day=day, minute=minute, source=source, actor=actor, subjects=subjects,
                    place=first, settlement=T.settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
                    text=text, text_id=text_id, facts=facts, told_at=places)
-    sent, due = releases(simulation, row, places, day=day, weight=weight, named=named, minute=minute)
+    sent, due = releases(simulation, row, places, day=day, weight=weight, named=named, minute=minute, always=True)
     changes: list[StateChange] = [made(row, sent, due=due)]
     if not hero_hears:
         return changes, []

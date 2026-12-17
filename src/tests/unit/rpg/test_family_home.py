@@ -258,3 +258,51 @@ def test_an_elder_hero_with_no_kin_keeps_the_band_and_absent_people_are_not_wed(
     away = _simulation(family={"ties": {COUPLE["id"]: COUPLE}})
     away["present_npc_state"]["present_npc_ids"] = []
     assert acts.act(away, "npc:fay", "wed").refused
+
+
+# -- the merged-features review (2026-12-17) -------------------------------------------------------------------------
+
+WED = {**COUPLE, "state": "wed"}
+
+
+def test_a_marriage_ended_leaves_the_home_with_its_owner():
+    """Section 7: a home that is the hero's keeps no ex as its keeper; the ex's own home is lost to the hero."""
+    own = _simulation(family={"ties": {WED["id"]: WED}, "home": {"place": "loc:home", "kind": "holding",
+                                                                 "holding_id": "h:1", "since": 1, "keeper": "npc:fay"}})
+    after = _after(own, acts.act(own, "npc:fay", "end_marriage").changes)
+    assert after["family"]["home"]["place"] == "loc:home" and after["family"]["home"]["keeper"] == ""
+    theirs = _simulation(family={"ties": {WED["id"]: WED}, "home": {"place": "loc:home", "kind": "partner",
+                                                                    "holding_id": "", "since": 1, "keeper": "npc:fay"}})
+    ended = acts.act(theirs, "npc:fay", "end_marriage")
+    assert any(isinstance(change, c.HomeLost) for change in ended.changes)
+    assert _after(theirs, ended.changes)["family"]["home"] == {}
+
+
+def test_a_spouses_granted_request_ends_the_romance_and_a_death_ends_the_request():
+    sim = _simulation(family={"ties": {WED["id"]: WED}, "requests": {"npc:fay": {"day": DAY, "why": "strain"}},
+                              "home": {"place": "loc:home", "kind": "holding", "holding_id": "h:1", "since": 1,
+                                       "keeper": "npc:fay"}})
+    sim["relationship_state"]["npc:fay"]["romance"] = {"stage": "committed", "since": 3}
+    granted, _ = home.requests_day(sim, DAY + 1)
+    assert [change.by for change in granted if isinstance(change, c.RomanceEnded)] == ["them"]
+    dead = _after(sim, [c.KinUntied(tie_id=WED["id"], day=DAY, why="death")])
+    assert dead["family"]["requests"] == {} and dead["family"]["home"]["keeper"] == ""
+
+
+def test_a_births_ties_are_only_its_parents_and_two_born_one_day_are_two_people():
+    expecting = {"e1": {"id": "e1", "parents": ["hero", "npc:fay"], "due": DAY},
+                 "e2": {"id": "e2", "parents": ["hero", "npc:gil"], "due": DAY}}
+    sim = _simulation(family={"expecting": expecting, "home": {"place": "loc:home", "kind": "holding",
+                                                               "holding_id": "h:1", "since": 1}})
+    made, _ = home.births(sim, DAY)
+    born = [change.person["id"] for change in made if isinstance(change, c.ChildBorn)]
+    assert len(born) == 2 and len(set(born)) == 2
+    _after(sim, made)  # both are committed
+    bad = c.ChildBorn(expecting_id="e1", person={"id": "person:x", "born": {"day": DAY}},
+                      ties=[{"id": "kin:x", "kind": "partner", "a": "hero", "b": "npc:fay"}])
+    import pytest
+
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected
+
+    with pytest.raises(ChangeRejected):
+        _after(sim, [bad])

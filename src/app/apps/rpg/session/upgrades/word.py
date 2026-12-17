@@ -9,7 +9,7 @@ What a campaign is given once:
 - **Its rumours, moved:** each group of copies sharing a stem becomes one word, ``act: told``, its source, text and text
   id and the facts its beat set, with one ``release`` per settlement that held a copy, on the upgrade day, reaching
   only itself; a copy at a place in no settlement goes to the nearest settlement by open path. The hero's ``heard`` for
-  a rumour any copy of which was heard: band ``here``, unnamed. ``active_rumors`` is then gone.
+  a rumour any copy of which was heard: band ``here``, as named as it was told. ``active_rumors`` is then gone.
 - **Crime's notice** for each open case without one, from today's figures (the old ``word_days`` over every route, two
   way, 60 minutes where a time can't be read), so no warrant already known somewhere stops being known, or starts.
 
@@ -104,7 +104,7 @@ def _rumours(simulation: dict[str, Any], section: dict[str, Any], day: int) -> N
                                   "days": {settlement: 0}} for settlement in settlements]
         section["words"][stem] = word
         if any(row.get("heard") is True for row in rows) and settlements:
-            section["heard"][stem] = {"band": "here", "named": False, "day": day, "settlement": settlements[0],
+            section["heard"][stem] = {"band": "here", "named": True, "day": day, "settlement": settlements[0],
                                       "how": "asked"}
 
 

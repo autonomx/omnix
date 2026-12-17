@@ -50,7 +50,7 @@ def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
             continue
         before = S.heard(simulation, word_id)
         if before and not Tl.better(told["band"], _s(before.get("band"))) and not (
-                told["named"] and before.get("named") is not True):
+                told["named"] and before.get("named") is not True and _s(row.get("actor"))):  # no actor: no name
             continue
         out.append({**row, "settlement": settlement, "_weight": told["weight"]})
     out.sort(key=lambda row: (-int(row["_weight"]), -int(row.get("day") or 0), _s(row.get("id"))))

@@ -75,8 +75,17 @@ def _first_weight(row: Mapping[str, Any]) -> int:
 
 
 def _has_crier(simulation: Mapping[str, Any], settlement: str) -> bool:
-    place = _d(_d(T.world_of(simulation).get("locations")).get(settlement))
-    return place.get("crier") is True or _s(place.get("kind") or place.get("type")).casefold() in CRIER_KINDS
+    """A town's or city's crier (section 9): its ground's kind or size, as a launched world keeps it (``land``); a
+    settlement that is no place (a district, by its region's id) has one."""
+    from app.apps.rpg.rules.survival import land_of
+
+    places = _d(T.world_of(simulation).get("locations"))
+    if settlement not in places:
+        return bool(settlement)
+    place = _d(places.get(settlement))
+    land = land_of(place)
+    kinds = {_s(value).casefold() for value in (place.get("kind"), place.get("type"), land.get("kind"), land.get("size"))}
+    return place.get("crier") is True or bool(kinds & CRIER_KINDS)
 
 
 def _label(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
@@ -103,13 +112,13 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         named = _named_here(simulation, row, settlement, day, known=known) if reached else False
         if reached and not named and _claimable(row):
             out.append((f"{PREFIX}claim:{word_id}", f"Say it was you: {_label(simulation, row)}"))
-        if reached and mine and row.get("true") is not False and named:
+        if reached and mine and row.get("true") is not False and named and _s(row.get("act")) in R.HERO_ACTS:
             if settlement not in S.tried(simulation, word_id):
                 out.append((f"{PREFIX}boast:{word_id}", f"Tell it grander: {_label(simulation, row)}"))
             out.append((f"{PREFIX}deny:{word_id}", f"Deny it: {_label(simulation, row)}"))
         if not reached and (mine or S.heard(simulation, word_id)):
             out.append((f"{PREFIX}carry:{word_id}", f"Tell them: {_label(simulation, row)}"))
-        if reached and _has_crier(simulation, settlement) and not any(
+        if reached and (mine or S.heard(simulation, word_id)) and _has_crier(simulation, settlement) and not any(
                 _s(item.get("kind")) == "crier" and _s(item.get("origin")) == settlement
                 for item in S.transmissions(row)):
             out.append((f"{PREFIX}crier:{word_id}", f"Pay {_crier_name(simulation)} to cry: {_label(simulation, row)}"))

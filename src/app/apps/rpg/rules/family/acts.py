@@ -172,7 +172,10 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
         ended, said = ending(simulation, npc_id, by="hero", reason="marriage_ended")
         made += ended
         told += said
-    return RequestOutcome(made, told)
+    from app.apps.rpg.rules.family.home import parted
+
+    lost, said = parted(simulation, npc_id, day)  # the home stays with whoever owns it
+    return RequestOutcome([*made, *lost], [*told, *said])
 
 
 def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:

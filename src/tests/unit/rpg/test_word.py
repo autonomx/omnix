@@ -285,6 +285,9 @@ def test_the_upgrade_moves_rumours_and_marks_a_running_campaign() -> None:
     row = word["words"]["r:1"]
     assert sorted(item["origin"] for item in row["transmissions"]) == ["ashford", "millbrook"]
     assert word["heard"]["r:1"]["band"] == "here" and "active_rumors" not in _sim(upgraded)
+    from app.apps.rpg.rules.rumours import news_here
+
+    assert "r:1" not in [row["id"] for row in news_here(_sim(upgraded), "millbrook")]  # heard: not news again
     assert word["records"]["upgraded"] is True and "npc:red" in word["records"]["people_before"]
     assert upgrade_word(copy.deepcopy(upgraded)) == upgraded
 
@@ -568,3 +571,67 @@ def test_a_beats_reach_and_its_facts_told_to_are_authored() -> None:
     assert "reach" not in GoalBeat.model_validate({"id": "b2"}).model_dump(mode="json")
     with pytest.raises(pydantic.ValidationError):
         GoalBeat.model_validate({"id": "b3", "reach": 6})
+
+
+# -- the merged-features review (2026-12-17) -------------------------------------------------------------------------
+
+def test_a_launched_towns_crier_is_read_from_its_ground_and_a_district_has_one() -> None:
+    sim = _sim(_document())
+    sim["world_model"]["locations"]["millbrook"] = {"name": "Millbrook", "kind": "location",
+                                                    "land": {"settlement": "millbrook", "kind": "town"}}
+    assert Tales._has_crier(sim, "millbrook")
+    sim["world_model"]["locations"]["millbrook"]["land"] = {"settlement": "millbrook", "kind": "", "size": "city"}
+    assert Tales._has_crier(sim, "millbrook") and Tales._has_crier(sim, "region:docks")
+    assert not Tales._has_crier(sim, "fen")  # a village has none
+
+
+def test_a_sources_weight_one_word_in_the_wilds_reaches_the_nearest_settlement() -> None:
+    made, _ = R.told(_sim(_document()), "gm:1", "Wolves on the north road.", ["road"], source="rumour", weight=1)
+    word = next(change for change in made if isinstance(change, c.WordMade))
+    assert [row["settlement"] for row in word.due] == ["millbrook"]
+    assert T.arrival_days(_sim(_document()), "") == {}  # a word with nowhere to start reaches nowhere
+
+
+def test_the_heros_own_office_isnt_news_to_them_and_a_regency_takes_no_office(monkeypatch: pytest.MonkeyPatch
+                                                                             ) -> None:
+    from app.apps.rpg.rules.word import world as W
+
+    monkeypatch.setattr(W, "_polity", lambda simulation, polity_id: {
+        "name": "Millbrook", "seat": "millbrook", "offices": {"ruler": {"kind": "ruler"}}})
+    sim = _sim(_document())  # the hero is at Millbrook, the seat
+
+    def word(change: c.StateChange) -> list:
+        return W.politics_word(sim, sim, [change], [], day=NOW)
+
+    chosen = word(c.OfficeFilled(polity_id="polity:x", office_id="ruler", holder=S.HERO, how="chosen", day=NOW))
+    assert [change for change in chosen if isinstance(change, c.WordMade)]
+    assert not [change for change in chosen if isinstance(change, c.WordHeard)]  # their own office: not news to them
+    for how in ("came_of_age", "regent"):
+        regency = word(c.OfficeFilled(polity_id="polity:x", office_id="ruler", holder="npc:reeve", how=how, day=NOW))
+        assert not [change for change in regency if isinstance(change, c.WordMade)]
+    other = word(c.OfficeFilled(polity_id="polity:x", office_id="ruler", holder="npc:reeve", how="chosen", day=NOW))
+    assert [change for change in other if isinstance(change, c.WordHeard)]  # someone else's: heard there
+
+
+def test_a_written_means_of_word_with_nothing_faster_switches_the_eras_off() -> None:
+    sim = _sim(_document())
+    sim["world_model"]["genre"] = "cyberpunk"
+    assert T.means_of_word(sim)  # the era's feeds
+    sim["world_model"]["word_words"] = {"means": {}}
+    assert T.means_of_word(sim) == {"coverage": "all", "divisor": 1}
+
+
+def test_gifts_are_one_word_a_recipient_a_day_and_only_deeds_are_boasted_or_denied() -> None:
+    from app.apps.rpg.rules.word.deeds import deeds
+
+    sim = _sim(_document())
+    gifts = [c.ItemRemoved(item_id=f"bread:{n}", to_npc="npc:smith") for n in range(3)]
+    made, _ = deeds(sim, gifts, seen={"awake": ["npc:smith", "npc:reeve"]})
+    assert len([change for change in made if isinstance(change, c.WordMade)]) == 1
+    document = _document()
+    wed = R.word_row(word_id="family:wed:t", act="told", day=NOW, minute=NOW * DAY, source="family", actor=S.HERO,
+                     place="millbrook", settlement="millbrook", text="The stranger and Tam the smith were wed.")
+    document = reduce(document, [R.made(wed, [T.transmission(_sim(document), kind="release", origin="millbrook",
+                                                             day=NOW, weight=3, named=True, start_band="here")])])[0]
+    acts = [act for act, _ in Tales.choices(_sim(document))]
+    assert not [act for act in acts if act.endswith(":family:wed:t") and (":boast:" in act or ":deny:" in act)]

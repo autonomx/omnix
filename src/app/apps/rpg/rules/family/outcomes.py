@@ -80,13 +80,15 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
                     made.append(ConflictResolved(npc_id=other, tie=couple_tie(other, change.day) if remains else {}))
                     if remains:
                         lines.append(f"Only one vow binds you now: to {_name(simulation, other)}.")
-    made += _home_lost(simulation, changes, lines)
+    lost = _home_lost(simulation, changes, lines)
+    made += lost
     made += in_laws(simulation, changes)
     from app.apps.rpg.rules.family.scenes import scenes
 
-    together, said = scenes(simulation, changes)  # home rests, family scenes, gifts (sections 7, 8)
-    made += together
-    lines += said
+    if not lost:  # a home lost this turn is no home to rest at (it would be set again from the turn's start)
+        together, said = scenes(simulation, changes)  # home rests, family scenes, gifts (sections 7, 8)
+        made += together
+        lines += said
     for change in changes:  # a death resolves a conflict as an ending does (Q-407)
         dead = _s(getattr(change, "npc_id", "")) if change.type in DEATH_CHANGES else ""
         if not dead or not held:

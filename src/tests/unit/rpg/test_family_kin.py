@@ -457,3 +457,27 @@ def test_a_feud_cause_leaves_its_relation_wherever_it_was_set():
     caused, _ = reduce(_doc(sim), [c.RelationCaused(key="a|b", cause_id="feud:x", cause={"state": "rival"})])
     ended = feud_rival(caused["simulation_state"], {"id": "feud:x", "avenger": "npc:gone"}, open_=False)
     assert [(change.key, change.cause) for change in ended] == [("a|b", None)]  # the avenger holds no office now
+
+
+def test_two_kin_killed_the_same_day_swear_one_feud_and_post_one_price(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review 2026-12-17: two deaths reaching one avenger the same day swore two feuds and posted a price twice,
+    which the law refused, failing every turn across that midnight."""
+    from app.apps.rpg.rules.crime import bounties
+    from app.apps.rpg.rules.family.news import family_day
+
+    monkeypatch.setattr(bounties, "private_posted", lambda sim, avenger: [c.BountyPosted(
+        law_id=f"private:{avenger}", bounty_id="b1", amount=1, from_account="acct", day=12)])
+    news = {"news:a": {"to": "npc:bryn", "about": "npc:ada", "event": "killed", "tie": "partner", "blamed": True,
+                       "status": "due", "due": 12},
+            "news:b": {"to": "npc:bryn", "about": "npc:cal", "event": "killed", "tie": "child", "blamed": True,
+                       "status": "due", "due": 12}}
+    swore = 0
+    for seed in range(40):
+        sim = _simulation(copy.deepcopy(HOUSE), family={"news": copy.deepcopy(news)})
+        sim["npc_profiles"] = {"npc:bryn": {"bio": "x", "temperament": {"temper": 5}}}
+        sim["rng_seed"] = seed
+        made, _ = family_day(sim, before=11 * 1440, after=12 * 1440)
+        sworn = [change for change in made if change.type == "feud_sworn"]
+        assert len(sworn) <= 1 and len([change for change in made if change.type == "bounty_posted"]) == len(sworn)
+        swore += len(sworn)
+    assert swore  # a hot temper still swears one

@@ -135,6 +135,7 @@ def births(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
     lines: list[str] = []
     home = home_of(simulation)
     place = _s(home.get("place"))
+    taken = set(K.people(simulation))
     for expecting_id, row in sorted(_d(K.family_of(simulation).get("expecting")).items()):
         row = _d(row)
         if int(row.get("due") or 0) > day:
@@ -142,7 +143,12 @@ def births(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
         parents = sorted(_s(parent) for parent in _l(row.get("parents")) if _s(parent))
         if not parents:
             continue
-        child = f"person:born:{parents[0]}:{day}"
+        child = base = f"person:born:{parents[0]}:{day}"
+        count = 1
+        while child in taken:  # two born the same day to one parent (two partners' terms) are two people
+            count += 1
+            child = f"{base}:{count}"
+        taken.add(child)
         other = next((parent for parent in parents if parent != K.HERO), "")
         where, with_whom_lives = _born_home(simulation, row, other, place)
         person = {"id": child, "name": CHILD_NAME, "unnamed": True, "role": "", "description": "",
@@ -402,7 +408,27 @@ def requests_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCha
             made += ended(simulation, tie)
         lines.append(f"{_name(simulation, npc_id)} has ended your marriage." if not separated else
                      f"{_name(simulation, npc_id)} has left you: separated, still married by their custom.")
+        from app.apps.rpg.rules.party.romance import PAST, ending, stage_of
+
+        if stage_of(simulation, npc_id) in PAST:  # the romance ends with it, as the hero's own ending does
+            over, said = ending(simulation, npc_id, by="them", reason="marriage_ended")
+            made += over
+            lines += said
+        lost, said = parted(simulation, npc_id, day)
+        made += lost
+        lines += said
     return made, lines
+
+
+def parted(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[StateChange], list[str]]:
+    """A marriage ended or separated (Q-404): the home stays with whoever owns it. A home that was the partner's own
+    is lost to the hero, its children going with their keeper as from any lost home; the reducer drops the partner
+    as keeper of a home that is the hero's."""
+    home = home_of(simulation)
+    theirs = _s(_d(K.people(simulation).get(npc_id)).get("location_id"))
+    if _s(home.get("kind")) != "partner" or (_s(home.get("keeper")) != npc_id and theirs != _s(home.get("place"))):
+        return [], []
+    return home_lost(simulation, day, f"it was {_name(simulation, npc_id)}'s home")
 
 
 def home_lost(simulation: Mapping[str, Any], day: int, why: str) -> tuple[list[StateChange], list[str]]:

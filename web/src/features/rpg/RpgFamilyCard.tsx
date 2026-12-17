@@ -13,8 +13,8 @@ export function RpgFamilyCard({ family, onSelectCommand }: { family: RpgFamilyCa
       {family.bond ? <p>{family.bond.charAt(0).toUpperCase() + family.bond.slice(1)}</p> : null}
       {family.children.length ? (
         <ul className="rpg-family-children">
-          {family.children.map((child) => (
-            <li key={child.name + child.stage}>
+          {family.children.map((child, index) => (
+            <li key={`${index}:${child.name}`}>
               <strong>{child.unnamed ? 'Your child, not yet named' : child.name}</strong>
               {STAGE_WORDS[child.stage] ? `, ${STAGE_WORDS[child.stage]}` : ''}{child.care ? `: ${child.care}` : ''}
             </li>

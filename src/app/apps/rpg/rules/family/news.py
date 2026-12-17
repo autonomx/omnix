@@ -232,13 +232,18 @@ def _landing(simulation: Mapping[str, Any], record_id: str, row: Mapping[str, An
     if delta:
         made.append(RegardChanged(npc_id=to, name=_name(simulation, to), delta=delta, reason=f"kin_{event}",
                                   deed=about))
-    if angry and about not in sworn and tie in KILLED_REGARD and not K.is_minor(simulation, to):
+    from app.apps.rpg.rules.settings import family_on
+
+    # One feud a victim, and one an avenger at a time: two kin's deaths landing the same day swear one, and post one
+    # price (a second on the same head is refused by the law). No new feud with Family Off (Q-395).
+    if (angry and about not in sworn and f"by:{to}" not in sworn and tie in KILLED_REGARD
+            and not K.is_minor(simulation, to) and family_on(simulation)):
         seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
-        roll = rng_for(seed, day, "family:feud", stable_sub_index(to)).randrange(100)
+        roll = rng_for(seed, day, "family:feud", stable_sub_index(f"{to}:{about}")).randrange(100)
         if roll < FEUD_CHANCE[_temper(simulation, to)]:
             from app.apps.rpg.rules.crime.bounties import private_posted
 
-            sworn.add(about)
+            sworn.update({about, f"by:{to}"})
             priced = private_posted(simulation, to)  # a price on the hero's head, if they can pay (crime's)
             from app.apps.rpg.rules.family.matches import feud_rival
 
@@ -257,6 +262,8 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
     day = after // K.MINUTES_PER_DAY
     family = _family(simulation)
     sworn = {_s(_d(row).get("victim")) for row in _d(family.get("feuds")).values()}
+    sworn |= {f"by:{_s(_d(row).get('avenger'))}" for row in _d(family.get("feuds")).values()
+              if _d(row).get("status") == "open"}  # an avenger with an open feud swears no second
     made: list[StateChange] = []
     lines: list[str] = []
     for record_id, row in sorted(_d(family.get("news")).items()):
