@@ -10,6 +10,8 @@ export interface RpgFormValues {
   card?: Record<string, unknown>;
   /** The person here the typed line is said to (their id), when the player picked one. */
   addressee?: string;
+  /** An overheard conversation the line joins (ambient-talk.md, 6), said to ``addressee``. */
+  joining?: string;
 }
 
 export interface PendingRpgTurnSubmission {
@@ -235,6 +237,7 @@ export function rpgTurnJobRequest(sessionId: string | null, values: RpgFormValue
       command: values.command,
       ...(values.card ? { card: values.card } : {}),
       ...(values.addressee && !values.card ? { addressee: values.addressee } : {}),
+      ...(values.addressee && values.joining && !values.card ? { joining: values.joining } : {}),
       determinism_policy: 'replay_preserving',
     },
     stages: [

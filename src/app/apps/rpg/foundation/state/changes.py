@@ -1510,6 +1510,9 @@ class MemoryNoted(_Change):
     importance: int = Field(default=2, ge=1, le=5)
     status: MemoryStatus = ""  # a promise's: open, kept or broken
     keep: int = Field(default=50, ge=1)
+    # A fight won that crime charged as the hero's assault (ambient-talk.md, 3): never told in company. Kept on the row
+    # only when set, so no stored memory is reshaped.
+    assault: bool = False
 
 
 class ConditionsChanged(_Change):
@@ -2789,6 +2792,44 @@ class TripClosed(_Change):
     reason: str = ""
 
 
+# -- talk around the hero (docs/rpg/design/ambient-talk.md, section 8) ---------------------------------------------
+
+
+class ConversationHeard(_Change):
+    """A conversation within the hero's earshot (ambient-talk.md, 3), planned by code: ``plan`` holds its speakers,
+    lead, kind, ``about``, each speaker's ``must_say`` and ``may_say``, what the hero ``learns``, its ``gist``, its
+    ``pointer`` and ``lead``, and whether it ``gave`` the hero anything. It opens at ``place_id``; ``topic_key`` is
+    what it was about, for the place's week of topics. An ambient one counts toward the hour (``last``) and carries
+    the place's starvation counts (``passed``); banter's (``banter``) does neither."""
+
+    type: Literal["conversation_heard"] = "conversation_heard"
+    conversation_id: str = Field(min_length=1, max_length=200)
+    place_id: str = Field(min_length=1)
+    minute: int = Field(ge=0)
+    plan: dict[str, Any] = Field(default_factory=dict)
+    topic_key: str = ""
+    passed: dict[str, int] = Field(default_factory=dict)
+    banter: bool = False
+
+
+class ConversationJoined(_Change):
+    """The hero joined a conversation (ambient-talk.md, 6): it closes into the talk. ``also_by``: the other speaker
+    whose added line passed its check, or none; a companion's is the turn's one member speaker (party.md, 8)."""
+
+    type: Literal["conversation_joined"] = "conversation_joined"
+    conversation_id: str = Field(min_length=1, max_length=200)
+    also_by: str = ""
+
+
+class ConversationClosed(_Change):
+    """A conversation closed (ambient-talk.md, 5): the hero left its place (``left``), it lapsed after three hours
+    (``lapsed``), or banter pushed it out of a place's three (``pushed``)."""
+
+    type: Literal["conversation_closed"] = "conversation_closed"
+    conversation_id: str = Field(min_length=1, max_length=200)
+    reason: Literal["left", "lapsed", "pushed"] = "lapsed"
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -2832,7 +2873,8 @@ StateChange = Annotated[
     | BoardPosted | BoardLapsed | OpportunityRegistered | OpportunityClaimed | OpportunitiesCompacted | JobTaken
     | JobTakenByOthers | BrokerReportRequested | JobEnded | JobCompleted | JobWithdrawn | OpportunityEnded | JobLoud
     | OwedCollected | JobWordsWritten | StoryPrepared | WorkersNamed | GroupMemberAdded | BrokerKeeperSet
-    | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded,
+    | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
+    | ConversationHeard | ConversationJoined | ConversationClosed,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

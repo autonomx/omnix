@@ -228,6 +228,15 @@ def _fallen(changes: Sequence[StateChange]) -> list[dict[str, Any]]:
             if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) <= 0]
 
 
+def _assault(changes: Sequence[StateChange]) -> bool:
+    """Whether the fight won this turn was the hero's assault, as crime charged it: ``charged`` with no ``law`` (an
+    assault is recorded when the fight starts, ``rules/crime/acts.fight_offences``; resisting the watch is charged with
+    a law). Its win is then never told in company (ambient-talk.md, 3)."""
+    fight = next((change for change in reversed(changes) if isinstance(change, CombatAdvanced)), None)
+    state = _d(fight.combat_state) if fight is not None else {}
+    return state.get("charged") is True and not _s(state.get("law"))
+
+
 def _item_name(simulation: Mapping[str, Any], item_id: str) -> str:
     for row in _l(_d(_sections.world_model_of(simulation)).get("items")):
         if _s(_d(row).get("id")) == item_id and _s(_d(row).get("name")):
@@ -243,11 +252,11 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     day = today(simulation)
     noted: list[StateChange] = []
 
-    def note(npc_id: str, event: str, subject: str, text: str, *, tag: str = "") -> None:
+    def note(npc_id: str, event: str, subject: str, text: str, *, tag: str = "", assault: bool = False) -> None:
         if npc_id in people:
             noted.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, tag or event), day=day, kind="saw",
                                      subject=subject, event=event, text=text[:MAX_TEXT], importance=IMPORTANCE[event],
-                                     keep=keep))
+                                     keep=keep, assault=assault))
 
     attacked = [change.npc_id for change in changes if isinstance(change, RegardChanged) and change.reason == "attacked"]
     for change in changes:
@@ -277,6 +286,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                 if other != change.npc_id:
                     note(other, SAW_KILLING, change.npc_id, f"I saw the hero kill {victim}, who had yielded.")
     fallen = _fallen(changes)
+    assault = _assault(changes)
     if fallen:
         names = ", ".join(dict.fromkeys(_s(row.get("name")) for row in fallen if _s(row.get("name"))))
         beaten = {_s(row.get("npc_id")) for row in fallen if _s(row.get("kind")) == "person"}
@@ -284,7 +294,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                       _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))]
         for npc_id in dict.fromkeys([*companions, *routines.present_now(simulation)[1]]):
             if names and npc_id and npc_id not in beaten:
-                note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.")
+                note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.", assault=assault)
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     for change in changes:

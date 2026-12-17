@@ -16,4 +16,7 @@ def test_rpg_turn_jobs_are_registered_by_the_rpg_feature() -> None:
     assert report.input_model.__name__ == "RpgReportJobInput"
     assert narration.input_model.__name__ == "RpgNarrationJobInput"
     assert scene_lore.input_model.__name__ == "RpgSceneLoreJobInput"
-    assert registry.types() == ("rpg.game_master", "rpg.narration", "rpg.report.last10", "rpg.scene_lore", "rpg.turn")
+    assert registry.types() == ("rpg.director", "rpg.game_master", "rpg.narration", "rpg.report.last10", "rpg.scene_lore",
+                                "rpg.talk_lines", "rpg.turn", "rpg.world_voices.describe", "rpg.world_voices.design")
+    talk_lines = registry.require("rpg.talk_lines")
+    assert talk_lines.max_attempts == 2 and talk_lines.input_model.__name__ == "RpgTalkLinesJobInput"

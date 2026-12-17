@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
+import { RpgAroundYou } from './RpgAroundYou';
+import type { RpgTalkThread } from './api/rpgTalkClient';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
@@ -21,6 +23,10 @@ interface RpgPlayerRailProps {
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
   onSelectCommand?: (command: string) => void;
   partyMembers: RpgPartyMemberPreview[];
+  /** The live campaign, for the "Around you" strip (ambient-talk.md, 5); none for a preview. */
+  sessionId?: string;
+  onJoinTalk?: (thread: RpgTalkThread, addressee: string) => void;
+  onPlayTalk?: (thread: RpgTalkThread) => void;
   survival: RpgSurvivalPreview;
 }
 
@@ -45,6 +51,9 @@ export function RpgPlayerRail({
   onApplyLoadoutAction,
   onSelectCommand,
   partyMembers,
+  sessionId,
+  onJoinTalk,
+  onPlayTalk,
   survival,
 }: RpgPlayerRailProps) {
   const railClassName = className ? `rpg-left-rail ${className}` : 'rpg-left-rail';
@@ -95,6 +104,8 @@ export function RpgPlayerRail({
           </button>
         ) : null}
       </section>
+
+      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onPlay={onPlayTalk} sessionId={sessionId} /> : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 

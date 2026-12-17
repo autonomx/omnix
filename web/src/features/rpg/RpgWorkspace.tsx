@@ -38,6 +38,7 @@ import type { RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
 import { useJob } from '../../shared/useJob';
 import { useRpgAddressee } from './useRpgAddressee';
+import { speakTalk } from './rpgVoices';
 
 const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'replay-inventory'],
@@ -46,6 +47,8 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
   ['feature', 'rpg', 'tactical-grid'],
   ['feature', 'rpg', 'hermes-suggestions'],
+  // The conversations around the hero (ambient-talk.md, 5) change with every turn.
+  ['feature', 'rpg', 'around-you'],
   ['feature', 'rpg', 'hermes-route-decision'],
   ['feature', 'rpg', 'hermes-turn-readout'],
   ['feature', 'rpg', 'hermes-execution-ledger'],
@@ -523,6 +526,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
+            sessionId={selectedLiveSessionId ?? undefined}
+            onJoinTalk={(thread, addressee) => talk.join?.(addressee, thread.id)}
+            onPlayTalk={(thread) => void speakTalk(selectedLiveSessionId ?? '', thread)}
             survival={survival}
           />
         )}
@@ -570,7 +576,16 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               onQuickAction={(action) => (action.card && selectedLiveSessionId
                 ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
                 : selectCommand(action.command))}
-              onSubmit={handleSubmit((values) => createJobMutation.mutate({ ...values, addressee: talk.addressee }))}
+              onSubmit={handleSubmit((values) => {
+                createJobMutation.mutate({ ...values, addressee: talk.addressee, joining: talk.joining }, {
+                  onError: (error) => {  // the conversation ended, or the hero moved: the strip shows it as it stands
+                    if (error instanceof ApiError && error.status === 409 && error.body.includes('rpg_talk_not_joinable')) {
+                      void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'around-you'] });
+                    }
+                  },
+                });
+                talk.spendJoining?.();  // the line that joins is sent once; then it is ordinary talk
+              })}
               onTurnApplied={refreshAfterTurn}
               quickActions={responseOptions}
               talk={talk}

@@ -86,6 +86,8 @@ class RpgTurnResponse(_OpenContract):
     outcome: TurnOutcome | None = None
     # What the play screen tells the player beside the turn: the storyteller unavailable (RQ-8.8).
     notices: list[dict[str, str]] = Field(default_factory=list)
+    # The "Around you" strip (ambient-talk.md, 5): shown, its threads with their lines' state.
+    around_you: dict[str, Any] = Field(default_factory=dict)
 
 
 def attach_turn_outcome(payload: dict[str, Any], outcome: TurnOutcome) -> dict[str, Any]:

@@ -88,4 +88,6 @@ def test_two_members_talk_among_themselves_only_at_a_rest_or_a_journeys_end() ->
     assert all(voice.banter(simulation, rest, turn_key=str(key)) is None for key in range(20))
     document, _ = reduce(_document(_party()), [reaction])
     after = document["simulation_state"]
-    assert quiet_members(after) == [] and member_reaction(after)["with_id"] == INES
+    # banter is a thread on the conversation channel (ambient-talk.md, 7): the narrator is told nothing of it, and
+    # neither member is quoted in the scene
+    assert quiet_members(after) == [DACE, INES] and member_reaction(after) == {}

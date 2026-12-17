@@ -498,6 +498,10 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
         if isinstance(payload.get("visible_response"), dict) and result.get("narration_after_commit") is not True:
             payload["visible_response"] = _linked(payload["visible_response"], session_id, session,
                                                   revision=result.get("state_revision"))
+        from app.apps.rpg.session.around_you import around_you
+
+        # The "Around you" strip (ambient-talk.md, 5): the open threads at the hero's place, with their lines.
+        payload["around_you"] = around_you(session_id, session or {})
         from app.apps.rpg.foundation.model_calls import current_model_failures
 
         if current_model_failures():

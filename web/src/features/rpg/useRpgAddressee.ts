@@ -7,6 +7,8 @@ interface RpgAddresseePick {
   focus: string;
   /** The person picked; '' when the player cleared the pick. */
   id: string;
+  /** An overheard conversation the next line joins (ambient-talk.md, 6); sent once, then spent. */
+  joining?: string;
 }
 
 /** The people a typed line can be said to, the one it goes to ('' for none), and how to pick another. */
@@ -14,6 +16,12 @@ export interface RpgTalkTo {
   addressee: string;
   people: RpgPersonHerePreview[];
   pick: (id: string) => void;
+  /** The conversation the next line joins, said to ``addressee``; '' when none. */
+  joining?: string;
+  /** Join in (ambient-talk.md, 6): the next line goes to one of a conversation's speakers, and joins it. */
+  join?: (id: string, conversationId: string) => void;
+  /** The line that joined was sent: the next one is ordinary talk with the addressee. */
+  spendJoining?: () => void;
 }
 
 /**
@@ -34,5 +42,13 @@ export function useRpgAddressee(here: RpgHerePreview, sessionId: string, onPicke
     setPicked({ sessionId, focus, id: id === addressee ? '' : id });
     onPicked?.();
   };
-  return { addressee, people, pick };
+  const join = (id: string, conversationId: string) => {
+    setPicked({ sessionId, focus, id, joining: conversationId });
+    onPicked?.();
+  };
+  const joining = current && picked?.joining && picked.id === addressee ? picked.joining : '';
+  const spendJoining = () => {
+    if (picked?.joining) setPicked({ ...picked, joining: '' });
+  };
+  return { addressee, people, pick, joining, join, spendJoining };
 }

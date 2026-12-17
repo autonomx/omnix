@@ -1049,6 +1049,8 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    (`party_state.pair_split`). **It rides the narration call**, as reactions do, rather than a separate camp call:
    no added latency, and the narration's checks (quiet members, quotes by those here, claims) already hold it. Both
    may be quoted; the hero is never quoted. A romance scene taking the occasion first waits for step 8.
+   **Since ambient talk (ambient-talk.md, 7; Q-439)** banter is no longer told to the narrator: the conversation
+   step makes the committed banter a `pair` thread under "Around you", and both members stay quiet in the scene.
    Camp confidences need nothing new (section 7).
 6. **Their own story:** personal stories, written and authored, and the arc writer's view of them (Q-146).
    **Built** (`rules/party/stories.py`, a step of the turn's end before witnessing). The first active member at

@@ -217,12 +217,15 @@ NODES = [
     node("off_turn_jobs", "Off-turn jobs", "session",
          "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, "
          "people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), "
-         "rpg.world_voices.describe/design, the last-ten-turn report. Their results are proposals or side tables, "
+         "rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked "
+         "after the turn into omnix_rpg_talk_lines), the last-ten-turn report. Their results are proposals or side tables, "
          "never a campaign write.",
          [A + "session/jobs/", A + "session/director_drafts.py", A + "session/lore_review.py"],
-         key_files=[A + "session/jobs/game_master_job.py", A + "session/jobs/director_job.py", A + "session/jobs/world_voices_job.py"],
+         key_files=[A + "session/jobs/game_master_job.py", A + "session/jobs/director_job.py", A + "session/jobs/world_voices_job.py",
+                    A + "session/jobs/talk_lines_job.py"],
          invariants=["Off the turn's path: no latency, no turn's model calls; one job per committed revision and purpose (idempotency key)."],
-         tests=["src/tests/unit/rpg/test_game_master.py", "src/tests/unit/rpg/test_director_writing.py"]),
+         tests=["src/tests/unit/rpg/test_game_master.py", "src/tests/unit/rpg/test_director_writing.py",
+                "src/tests/unit/rpg/test_talk_lines.py", "src/tests/persistence/test_rpg_talk_lines_integration.py"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
          "seeded tie-break), the player's choices, and a world's designed voices. Presentation, kept outside the document.",
@@ -436,14 +439,22 @@ NODES = [
          docs=["docs/rpg/design/politics.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
-         "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's "
-         "routines through the day.",
+         "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's "
+         "routines through the day, and the talk within the hero's earshot (ambient_talk: two people's conversation "
+         "planned by code, the last consequence step; what the hero overhears is heard in the turn; its lines are "
+         "written after it by narration/talk_lines.py, checked speaker by speaker, shown by session/around_you.py).",
          [A + "rules/dialogue/", A + "rules/people_memory.py", A + "rules/secrets.py", A + "rules/rumours.py",
-          A + "rules/population.py", A + "rules/routines.py"],
-         key_files=[A + "rules/dialogue/plan.py", A + "rules/dialogue/disposition.py", A + "rules/secrets.py", A + "rules/routines.py"],
-         invariants=["secrets.py is the one filter between a world's secrets and anything shown or sent to a model."],
-         tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_secrets.py", "src/tests/unit/rpg/test_routines.py"],
-         docs=["docs/rpg/design/dialogue.md", "docs/rpg/design/real-people.md", "docs/rpg/design/routines.md"]),
+          A + "rules/population.py", A + "rules/routines.py", A + "rules/ambient_talk.py"],
+         key_files=[A + "rules/dialogue/plan.py", A + "rules/dialogue/disposition.py", A + "rules/secrets.py", A + "rules/routines.py",
+                    A + "rules/ambient_talk.py"],
+         invariants=["secrets.py is the one filter between a world's secrets and anything shown or sent to a model.",
+                     "A conversation the hero overhears is planned by code and committed in the turn: its speakers, its "
+                     "topic, what each may say and what the hero learns; the model only phrases it afterwards "
+                     "(ambient-talk.md)."],
+         tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_secrets.py", "src/tests/unit/rpg/test_routines.py",
+                "src/tests/unit/rpg/test_ambient_talk.py"],
+         docs=["docs/rpg/design/dialogue.md", "docs/rpg/design/real-people.md", "docs/rpg/design/routines.md",
+               "docs/rpg/design/ambient-talk.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds.",
@@ -477,7 +488,7 @@ NODES = [
     node("repositories", "Repositories", "foundation",
          "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, "
          "patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and "
-         "generation, voices and speech audio, profiles, portraits, director drafts, lore review; save packages.",
+         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines); save packages.",
          [A + "foundation/persistence/"], key_files=[A + "foundation/persistence/document_parts.py", A + "foundation/persistence/rpg_repository.py",
                                                      A + "foundation/persistence/rpg_proposal_repository.py",
                                                      A + "foundation/persistence/foreground_submission_repository.py",
@@ -627,7 +638,7 @@ EDGE_ROWS = [
     ("dialogue", "model_access", "calls", "the line, written beside the intent call"),
     ("dialogue", "presentation", "calls", "narration drafts, lore-link quotes"),
     ("commit", "postgres", "sql", "persist_foreground_turn: one unit of work"),
-    ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master"),
+    ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"),
     ("commit", "committed_narration", "calls", "the narration lifecycle stage"),
     ("campaign_store", "repositories", "sql", "session_records: load and save documents"),
     ("campaign_store", "state", "uses", "typed sections; upcasters"),
@@ -690,7 +701,7 @@ EDGE_ROWS = [
     ("repositories", "postgres", "sql", "omnix_rpg_* tables"),
     ("model_access", "providers", "calls", "provider service: counted calls, foreground priority"),
     ("job_worker", "postgres", "sql", "claims jobs (SKIP LOCKED, leases)"),
-    ("job_worker", "off_turn_jobs", "runs", "rpg.game_master, rpg.director, rpg.world_voices.*"),
+    ("job_worker", "off_turn_jobs", "runs", "rpg.game_master, rpg.director, rpg.world_voices.*, rpg.talk_lines"),
     ("job_worker", "committed_narration", "runs", "rpg.narration"),
     ("job_worker", "turn_route", "runs", "rpg.turn (fallback)"),
 ]
@@ -744,8 +755,9 @@ FLOWS = [
          S("postgres", "One unit of work: changed document parts and revision, turn row and patch, interaction, submission, "
                        "consumed proposals, map events, a pending delivery",
            files=[A + "foundation/persistence/document_parts.py"]),
-         S("off_turn_jobs", "after_commit queues rpg.game_master when the turn calls for it", frm="commit",
-           files=[A + "session/jobs/game_master_job.py"]),
+         S("off_turn_jobs", "after_commit queues rpg.game_master when the turn calls for it, and rpg.talk_lines for each "
+           "conversation the hero overheard (ambient-talk.md)", frm="commit",
+           files=[A + "session/jobs/game_master_job.py", A + "session/jobs/talk_lines_job.py"]),
          S("turn_route", "Publishes committed and the outcome; the response returns at the commit, narration pending", frm="commit",
            files=[A + "edge/api/turn_pipeline.py", A + "narration/presentation/turn_outcome.py"]),
          S("web_turn", "The outcome card renders at once", frm="web_api", files=[W + "RpgStoryScene.tsx"]),

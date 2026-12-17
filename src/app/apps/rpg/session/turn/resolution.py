@@ -682,7 +682,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
-                   "scene": answer.scene} if answer.line else None)
+                   "scene": answer.scene, **({"also": dict(answer.also)} if answer.also else {})}
+                  if answer.line else None)
         from app.apps.rpg.rules.quest.leads import note_lead
 
         # What was said may start a game master's story (dynamic-quests.md, 1): judged by the rules, not the words.

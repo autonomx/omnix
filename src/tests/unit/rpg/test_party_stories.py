@@ -6,7 +6,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.narration.game_master.arc_call import _personal
 from app.apps.rpg.narration.game_master.story_call import _lead_view
-from app.apps.rpg.rules.dialogue.plan import _offerable
+from app.apps.rpg.rules.dialogue.plan import offerable
 from app.apps.rpg.rules.party import stories
 from app.apps.rpg.rules.player.requests import accept_quest
 from app.apps.rpg.rules.quest import story
@@ -76,8 +76,8 @@ def test_an_authors_personal_story_comes_first_even_with_stories_off_and_is_neve
     world["npcs"][LIORA]["personal_story"] = "quest:ferry-oath"
     npc = world["npcs"][LIORA]
     assert "quest:ferry-oath" not in {row.get("quest_id") or row.get("id") or row.get("title")
-                                      for row in _offerable(_sim(document), world, npc, LIORA)}
-    assert all(row.get("title") != "The Ferry Oath" for row in _offerable(_sim(document), world, npc, LIORA))
+                                      for row in offerable(_sim(document), world, npc, LIORA)}
+    assert all(row.get("title") != "The Ferry Oath" for row in offerable(_sim(document), world, npc, LIORA))
     made, lines = _opened(document)
     assert [change.type for change in made] == ["quest_offered"] and made[0].quest["personal_of"] == LIORA
     assert lines == ["Liora Fen has something of their own to ask of you: The Ferry Oath."]

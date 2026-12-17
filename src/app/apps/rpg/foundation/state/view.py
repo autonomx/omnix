@@ -12,6 +12,7 @@ from typing import Any
 
 from .sections import (
     SECTIONS,
+    AmbientTalkSection,
     ArcSection,
     BrokersSection,
     CombatSection,
@@ -130,6 +131,10 @@ class CampaignStateView:
     @cached_property
     def politics(self) -> PoliticsSection:
         return PoliticsSection.from_document(self.document)
+
+    @cached_property
+    def ambient_talk(self) -> AmbientTalkSection:
+        return AmbientTalkSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

@@ -1134,10 +1134,14 @@ def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     return shown
 
 
+# An overheard conversation's plan as a turn's report carries it: its speakers, kind and gist, not its lists.
+_HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave")
+
+
 def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced
+    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard
 
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
@@ -1158,6 +1162,8 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"location_id": "", "activity": ""})
     if isinstance(change, FactSet) and change.fact_id.startswith(("quest:gm:", "arc:")) and not change.known:
         return change.model_copy(update={"value": "", "told": ""})  # a story's or a thread's own fact (main-story.md)
+    if isinstance(change, ConversationHeard):  # who talked of what, never what each may say (ambient-talk.md, 5)
+        return change.model_copy(update={"plan": {key: change.plan[key] for key in _HEARD_PUBLIC if key in change.plan}})
     if change.type.startswith("arc_"):
         from app.apps.rpg.rules.arc.view import public_arc_change
 

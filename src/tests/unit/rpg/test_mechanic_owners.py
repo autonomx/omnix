@@ -90,7 +90,9 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.crime.consequences",  # memories and regard of crimes (crime-and-law.md, 7)
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
                       # its answers to the quests ended (guilds-and-fixers.md, 9)
-                      "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes")
+                      "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
+                      # the talk within the hero's earshot, last of all (ambient-talk.md, 8)
+                      "app.apps.rpg.rules.ambient_talk")
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -458,6 +460,7 @@ def _examples(doc: dict) -> list:
         *_people_examples(doc, npc),
         *_law_examples(doc, npc, bread, market),
         *_travel_examples(doc),
+        *_talk_examples(doc),
         *_broker_examples(doc, npc),
     ]
 
@@ -594,6 +597,15 @@ def _travel_examples(doc: dict) -> list:
         (c.TripEventResolved(trip_id="t1", resolved_at=600), opened),
         (c.TripClosed(trip_id="t1", reason="arrived"), opened),
     ]
+
+
+def _talk_examples(doc: dict) -> list:
+    """Talk around the hero (ambient-talk.md, section 8): a conversation heard, joined and closed."""
+    heard = c.ConversationHeard(conversation_id="talk:1:p", place_id="p", minute=600, topic_key="small:day",
+                                plan={"speakers": ["a", "b"], "kind": "small_talk", "gave": False})
+    opened, _ = reduce(doc, [heard])
+    return [(heard, doc), (c.ConversationJoined(conversation_id="talk:1:p", also_by="b"), opened),
+            (c.ConversationClosed(conversation_id="talk:1:p", reason="left"), opened)]
 
 
 def _people_examples(doc: dict, npc: str) -> list:

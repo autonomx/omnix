@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.persistence.rpg_map_instance_repository import Post
 from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import PostgresRpgMapInteriorDesignRepository
 from app.apps.rpg.foundation.persistence.rpg_creature_portrait_repository import PostgresRpgCreaturePortraitRepository
 from app.apps.rpg.foundation.persistence.rpg_item_description_repository import PostgresRpgItemDescriptionRepository
+from app.apps.rpg.foundation.persistence.rpg_talk_lines_repository import PostgresRpgTalkLinesRepository
 from app.apps.rpg.foundation.persistence.rpg_person_profile_repository import (
     PostgresRpgPersonProfileExtensionRepository,
     PostgresRpgPersonProfileRepository,
@@ -60,6 +61,7 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgCreaturePortraitRepository, PostgresRpgCreaturePortraitRepository, "rpg_creature_portraits"),
     RepositorySpec(PostgresRpgWorldPopulationRepository, PostgresRpgWorldPopulationRepository, "rpg_world_population"),
     RepositorySpec(PostgresRpgItemDescriptionRepository, PostgresRpgItemDescriptionRepository, "rpg_item_descriptions"),
+    RepositorySpec(PostgresRpgTalkLinesRepository, PostgresRpgTalkLinesRepository, "rpg_talk_lines"),
     RepositorySpec(PostgresRpgPersonProfileRepository, PostgresRpgPersonProfileRepository, "rpg_person_profiles"),
     RepositorySpec(PostgresRpgPersonProfileExtensionRepository, PostgresRpgPersonProfileExtensionRepository,
                    "rpg_person_profile_extensions"),

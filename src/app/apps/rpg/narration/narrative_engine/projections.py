@@ -33,11 +33,34 @@ def block_quotes(block: NarrativeBlock) -> list[dict[str, Any]]:
     return found
 
 
-def scene_metadata(scene: str, speaker_id: str, words: str) -> dict[str, Any]:
-    """A person's answer as one scene, for its canonical block (scene-prose.md, 2): every quoted part theirs."""
+def with_also(scene: str, npc: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    """A person's answer as one scene, and, in a conversation joined, the other speaker's one added line after it
+    (ambient-talk.md, 6): the scene's text and its quotes, the answer's all its speaker's, the added line's its own
+    speaker's (their tint and voice), never in the answer's spans."""
     from app.apps.rpg.narration.lore_links import spoken_spans
 
-    return {"source": SCENE_SOURCE, "scene": True, "quotes": spoken_spans(scene, speaker_id), "words": words}
+    speaker_id = str(npc.get("speaker_id") or "")
+    quotes = spoken_spans(scene, speaker_id)
+    also = npc.get("also") if isinstance(npc.get("also"), dict) else {}
+    line, also_id = str(also.get("line") or "").strip(), str(also.get("speaker_id") or "")
+    if not line or not also_id:
+        return scene, quotes
+    added = f'{str(also.get("speaker") or "").strip() or "Another"} adds, "{line}"'
+    start = len(scene) + 2 if scene else 0
+    joined = f"{scene}\n\n{added}" if scene else added
+    quotes += [{**span, "start": span["start"] + start, "end": span["end"] + start}
+               for span in spoken_spans(added, also_id)]
+    return joined, quotes
+
+
+def scene_metadata(scene: str, speaker_id: str, words: str,
+                   quotes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """A person's answer as one scene, for its canonical block (scene-prose.md, 2): every quoted part theirs, unless
+    ``quotes`` says otherwise (a conversation joined: ``with_also``)."""
+    from app.apps.rpg.narration.lore_links import spoken_spans
+
+    return {"source": SCENE_SOURCE, "scene": True,
+            "quotes": quotes if quotes is not None else spoken_spans(scene, speaker_id), "words": words}
 
 
 def _told(blocks: tuple[NarrativeBlock, ...]) -> tuple[str, list[dict[str, Any]]]:
@@ -68,9 +91,13 @@ def scene_visible_response(scene: str, npc: dict[str, Any], aftermath: str = "")
     messages: list[dict[str, Any]] = [{"kind": "npc_dialogue", "speaker": str(npc.get("speaker") or "NPC"),
                                        "speaker_id": speaker_id, "text": str(npc.get("line") or ""),
                                        "in_scene": True}]
+    also = npc.get("also") if isinstance(npc.get("also"), dict) else {}
+    if also.get("line") and also.get("speaker_id"):  # a conversation joined: the other speaker's one line
+        messages.append({"kind": "npc_dialogue", "speaker": str(also.get("speaker") or ""),
+                         "speaker_id": str(also["speaker_id"]), "text": str(also["line"]), "in_scene": True})
     if aftermath:
         messages.append({"kind": "narration", "speaker": "Omnix (Narrator)", "text": aftermath})
-    spans = spoken_spans(scene, speaker_id)
+    scene, spans = with_also(scene, npc) if also else (scene, spoken_spans(scene, speaker_id))
     return {"narration": scene, "messages": messages,
             "plain_text": "\n\n".join(part for part in (scene, aftermath) if part),
             **({"voices": {"narration": spans}} if spans else {}), "npc": dict(npc)}

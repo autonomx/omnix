@@ -1,6 +1,7 @@
 import { ApiError, omnixApiClient, type ApiRequestOptions, type CreateJobRequest, type JobRecord } from '../../../api/client';
 import { unwrap } from '../../../api/http';
 import { api } from './gateway';
+import { keepAroundYou } from './rpgTalkClient';
 import { withRpgGenesisContract } from './rpgGenesisPresentation';
 
 import type { components } from './generated';
@@ -326,6 +327,7 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
   const command = stringValue(asRecord(requestRecord.input_payload).command);
   const card = asRecord(requestRecord.input_payload).card;
   const addressee = stringValue(asRecord(requestRecord.input_payload).addressee);
+  const joining = stringValue(asRecord(requestRecord.input_payload).joining);
   if (!sessionId || !command) {
     return { applied: false, job: null };
   }
@@ -336,7 +338,7 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
       // A card clicked plays the reading it carries (EV-9); its command is what the log shows. A typed line goes to
       // the person the player picked, when they picked one.
       body: card && typeof card === 'object' ? { command, card: card as Record<string, unknown> }
-        : addressee ? { command, addressee } : { command },
+        : addressee ? { command, addressee, ...(joining ? { joining } : {}) } : { command },
     })) as RpgTurnResponse;
   } catch (error) {
     if (isNotFound(error)) {
@@ -344,5 +346,6 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
     }
     throw error;
   }
+  keepAroundYou(sessionId, (result as { around_you?: unknown }).around_you);  // the strip, as the turn left it
   return { applied: true, job: result.job_id ? await omnixApiClient.getJob(result.job_id) : null };
 }

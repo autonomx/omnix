@@ -14,11 +14,11 @@ import logging
 import re
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar, copy_context
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import MANNERS, DialogueExchanged, StateChange
+from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
@@ -34,7 +34,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "27",
+    "rpg.ai_compact_dialogue.plan", "28",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -114,7 +114,15 @@ _LINE_PROMPT = prompt_template(
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
     "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
-    "or saying of theirs again. " + WORLD_DATA_RULE
+    "or saying of theirs again. "
+    "When joining_talk is set, the hero has just joined a conversation the speaker was having with joining_talk's "
+    "with, about talking_of: what their_own holds they may say as their own; what heard_here holds was said by "
+    "another, and they only react to it, repeat it as that person's (\"as she says\"), point to them, or say they "
+    "know no more, never telling it as their own. When also_may_add is set, write one more hidden line, after "
+    "REMEMBERS and before REPLIES: " + "ALSO: \"...\"" + ", one short line also_may_add's speaker adds, in double "
+    "quotes, from their their_own, or repeating what their heard_here holds as the one's who said it, offering "
+    "nothing and naming no price; or ALSO: alone when they would stay quiet. Their words are never in the scene. "
+    + WORLD_DATA_RULE
     + "\nLENGTH: {v1}\nPLAYER: {v0}{v2}\nPLAN: ",
 )
 # A line that cannot stand as written is asked for once more, told why; the answer is never sent back (it may hold
@@ -154,6 +162,8 @@ OFFERS_TOKENS = 80  # the OFFERS line's share of the answer's budget
 REMEMBERS_MARK = "REMEMBERS:"  # after it: what the speaker would remember of the exchange (rules/people_memory.py)
 REMEMBERS_TOKENS = 120  # the REMEMBERS line's share
 REPLIES_MARK = "REPLIES:"  # last: what the hero might say next (rules/dialogue/replies.py)
+ALSO_MARK = "ALSO:"  # in a conversation joined, before REPLIES: the other speaker's one line (ambient-talk.md, 6)
+ALSO_TOKENS = 80
 REPLIES_TOKENS = 90  # the REPLIES line's share
 
 
@@ -169,6 +179,9 @@ class DialogueResolution:
     # quoted part is theirs. ``line`` is their words alone, which the rules read.
     scene: str = ""
     replies: tuple[str, ...] = ()  # what the hero might say next, as the rules offer it (rules/dialogue/replies.py)
+    # In a conversation joined (ambient-talk.md, 6): the other speaker's one added line, when it passed its check:
+    # ``{"speaker_id", "speaker", "line"}``.
+    also: dict[str, str] = field(default_factory=dict)
 
 
 def _clean(raw: Any, speaker: str) -> str:
@@ -221,12 +234,13 @@ def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held
     if offered:  # what the last answer offered beyond the plan, as data: its words may echo the world's
         context["offered_but_not_theirs"] = list(offered)
     length, max_tokens = DIALOGUE_LENGTHS[current_narration_style()]  # the player's Narration setting
-    options = {**_LINE_OPTIONS, "max_tokens": max_tokens + OFFERS_TOKENS + REMEMBERS_TOKENS + REPLIES_TOKENS}
+    also = ALSO_TOKENS if plan.joining.get("also") else 0
+    options = {**_LINE_OPTIONS, "max_tokens": max_tokens + OFFERS_TOKENS + REMEMBERS_TOKENS + REPLIES_TOKENS + also}
     # The plan's world text, as data, last; why the last answer could not be used comes before it.
     prompt = _LINE_PROMPT.format(v0=text[:500], v1=length, v2=_AGAIN[again].text if again else "") + world_data(context)
     try:
         if narration_draft_active() and not held:  # the line is shown as it is written (Q-12)
-            return _streamed_line(gateway, prompt, plan.speaker_name, options)
+            return _streamed_line(gateway, prompt, plan.speaker_name, options, joining=bool(plan.joining))
         raw = gateway.generate(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options)
     except Exception:
         logger.warning("rpg_dialogue_line_failed speaker=%s", plan.speaker_id, exc_info=True)
@@ -234,12 +248,14 @@ def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held
     return _s(raw)
 
 
-def _streamed_line(gateway: Any, prompt: str, speaker: str, options: dict[str, Any]) -> str:
+def _streamed_line(gateway: Any, prompt: str, speaker: str, options: dict[str, Any], *, joining: bool = False) -> str:
     """The line as the model writes it, published to the turn's draft as it grows; the whole line is returned."""
     parts: list[str] = []
     for chunk in gateway.generate_stream(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options):
         parts.append(_s(chunk.get("text")))
-        partial = _clean(_spoken(_offers_split(_remembers_split(_replies_split("".join(parts))[0])[0])[0]), speaker)
+        said = _replies_split("".join(parts))[0]
+        said = _also_split(said)[0] if joining else said  # an ALSO line only where a conversation was joined
+        partial = _clean(_spoken(_offers_split(_remembers_split(said)[0])[0]), speaker)
         if partial:  # the scene as it grows: what they do, then their words in quotes (never the last lines)
             publish_narration_draft(partial)
     return "".join(parts)
@@ -284,6 +300,21 @@ def _replies_split(raw: str) -> tuple[str, list[str] | None]:
     return raw[: found.start()] + rest, read_replies(tail)
 
 
+def _also_split(raw: str) -> tuple[str, str]:
+    """The written answer (with its ``OFFERS:`` and ``REMEMBERS:`` lines) and the other speaker's added words
+    (``ALSO:``, a line of its own, in a conversation joined; ambient-talk.md, 6), unquoted; "" when there are none."""
+    found = _ALSO_LINE.search(raw)
+    if found is None:
+        return raw, ""
+    after = raw[found.end():]
+    other = _OTHER_LAST_LINE.search(after)
+    tail, rest = (after[: other.start()], after[other.start():]) if other else (after, "")
+    quoted = _QUOTED.findall(tail)
+    words = " ".join(part.strip() for part in quoted) if quoted else tail.strip().strip('"').strip()
+    return raw[: found.start()] + rest, words[:MAX_LINE]
+
+
+_ALSO_LINE = re.compile(r"^[ \t]*also\s*:", re.IGNORECASE | re.MULTILINE)
 _REPLIES_LINE = re.compile(r"^[ \t]*replies\s*:", re.IGNORECASE | re.MULTILINE)
 _BARE_REPLIES = re.compile(r'^[ \t]*\{\s*"replies"', re.MULTILINE)
 _OTHER_LAST_LINE = re.compile(r'^[ \t]*(?:offers\s*:|remembers\s*:|\{\s*"(?:offers|memories)")',
@@ -300,7 +331,7 @@ def _spoken(text: str) -> str:
     """An answer as it grows, without the start of an ``OFFERS:``, ``REMEMBERS:`` or ``REPLIES:`` line not yet written
     whole (or of one written without its mark)."""
     text = _OPEN_BRACE_LINE.sub("", text)
-    for mark in (OFFERS_MARK, REMEMBERS_MARK, REPLIES_MARK):
+    for mark in (OFFERS_MARK, REMEMBERS_MARK, ALSO_MARK, REPLIES_MARK):
         for size in range(len(mark) - 1, 0, -1):
             if text.endswith(mark[:size]):
                 return text[:-size]
@@ -334,6 +365,66 @@ class HeldReply:
 
 
 _HELD: ContextVar[HeldReply | None] = ContextVar("RPG_HELD_REPLY", default=None)
+# The conversation the turn joins (ambient-talk.md, 6), as ``rules/ambient_talk.joining`` tells it, with its
+# addressee; empty on any other turn.
+_JOINING: ContextVar[dict[str, Any]] = ContextVar("RPG_JOINING", default={})
+
+
+def start_joining(session: Mapping[str, Any], session_id: str, conversation_id: str, addressee: str) -> str:
+    """The turn joins ``conversation_id``, speaking to ``addressee``: why it can't (checked when the turn runs), or
+    "" with the joining context set for this turn's line. The lines already stored are context for how the talk went,
+    never knowledge."""
+    from app.apps.rpg.rules.ambient_talk import joinable, joining
+
+    _JOINING.set({})
+    if not conversation_id:
+        return ""
+    simulation = _d(_sections.simulation_state_of(session))
+    reason = joinable(simulation, conversation_id, addressee)
+    if reason:
+        return reason
+    _JOINING.set({**joining(simulation, conversation_id, addressee, lines=_stored_lines(session_id, conversation_id)),
+                  "addressee": addressee})
+    return ""
+
+
+def end_joining() -> None:
+    _JOINING.set({})
+
+
+def _stored_lines(session_id: str, conversation_id: str) -> list[dict[str, Any]]:
+    """The conversation's stored lines, if written; none when the read fails (the gist and plan stand)."""
+    try:
+        from app.persistence.unit_of_work import unit_of_work
+        from app.runtime.tenant_context import current_tenant
+
+        with unit_of_work() as work:
+            row = work.rpg_talk_lines.rows(current_tenant(), session_id, [conversation_id]).get(conversation_id)
+            work.rollback()
+    except Exception:
+        logger.warning("rpg_talk_lines_read_failed conversation=%s", conversation_id, exc_info=True)
+        return []
+    return list((row or {}).get("lines") or [])
+
+
+def _joined(plan: DialoguePlan | None) -> DialoguePlan | None:
+    """The plan with the joined conversation's context, when it is this turn's and the speaker is its addressee."""
+    joining = _JOINING.get()
+    if plan is None or not joining or joining.get("addressee") != plan.speaker_id:
+        return plan
+    from dataclasses import replace
+
+    return replace(plan, joining={key: value for key, value in joining.items() if key != "addressee"})
+
+
+def _joined_topics(speaker_id: str, topics: tuple[str, ...]) -> tuple[str, ...]:
+    """The line's topics, with the joined conversation's ``about`` among them (``build_plan`` reveals only facts in
+    its topics)."""
+    joining = _JOINING.get()
+    about = _s(joining.get("about"))
+    if not joining or joining.get("addressee") != speaker_id or not about or about in topics:
+        return topics
+    return (*topics, about)
 _REPLIES = ThreadPoolExecutor(max_workers=4, thread_name_prefix="rpg-held-reply")
 
 
@@ -356,8 +447,8 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
         return None
     simulation = _d(_sections.simulation_state_of(session))
     hero = _sections.hero_of(session)
-    plan = build_plan(simulation, speaker_id, text, hero=hero,
-                      revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
+    plan = _joined(build_plan(simulation, speaker_id, text, hero=hero, topics=_joined_topics(speaker_id, ()),
+                              revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
     if plan is None:
         _HELD.set(None)
         return None
@@ -458,6 +549,7 @@ class _Answer:
     shown: bool = False
     proposed: tuple[dict[str, Any], ...] = ()
     replies: tuple[str, ...] = ()
+    also: str = ""  # the other speaker's added words, as written (checked by ``_also``)
 
 
 def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str | None) -> _Answer:
@@ -472,12 +564,14 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         if raw is None:  # the model could not be reached: no second try
             break
         rest, replies = _replies_split(raw)
+        rest, also = _also_split(rest) if plan.joining else (rest, "")  # ALSO: only in a conversation joined
         rest, proposed = _remembers_split(rest)
         answer, reading = _offers_split(rest)
         written = _clean(answer, plan.speaker_name)
         scene_text, words = _scene(written)
         fault, beyond = _fault(plan, written, words, reading, scene)
-        tries.append((fault, _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text))))
+        tries.append((fault, _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text),
+                                     also)))
         if not fault:
             break
     for allowed in ("", "wares", "offers"):
@@ -498,8 +592,9 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     speaker_id = speaker_for(simulation, _d(_sections.runtime_state_of(session)), target_id)
     hero = _sections.hero_of(session)
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
-    plan = (build_plan(simulation, speaker_id, text, topics=topics, step=accepted_step(simulation, speaker_id, step),
-                       hero=hero, revision=revision, manner=manner) if speaker_id else None)
+    plan = _joined(build_plan(simulation, speaker_id, text, topics=_joined_topics(speaker_id, topics),
+                              step=accepted_step(simulation, speaker_id, step), hero=hero, revision=revision,
+                              manner=manner) if speaker_id else None)
     if plan is None:
         return None
     scene = _scene_as_known(simulation, session, plan, hero)
@@ -526,20 +621,48 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         told.append(f"They sell {', '.join(plan.wares)}.")
     # Who hears the hero's name in this exchange, and knows it from now on (Q-128).
     heard = hears_hero_name(simulation, speaker_id, _s(hero.get("name")), text, line or "")
+    also = _also(simulation, plan, shown.also) if keeps else {}
+    joined = ([ConversationJoined(conversation_id=_s(plan.joining.get("conversation_id")),
+                                  also_by=also.get("speaker_id", ""))] if plan.joining else [])
+    if also:
+        told.append(f"{also['speaker']} adds a word of their own.")
     if not line:
-        return DialogueResolution([*plan_changes(plan), *([heard] if heard else [])], [*told, plan.fallback_beat()],
-                                  speaker_id, plan.speaker_name, "", written_by_model=False)
+        return DialogueResolution([*plan_changes(plan), *([heard] if heard else []), *joined],
+                                  [*told, plan.fallback_beat()], speaker_id, plan.speaker_name, "",
+                                  written_by_model=False)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
                                                       npc_line=line, step=plan.step,
                                                       manner=manner if manner in MANNERS else ""),
-               *([heard] if heard else [])]
+               *([heard] if heard else []), *joined]
     # What the speaker will remember of the exchange, as the writer proposed it and the rules decide (memory.md).
     changes += remembered(simulation, speaker_id, proposed, about=plan.memory_subjects, secrets=plan.secrets,
                           said=text[:500],
                           revision=revision)
     return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, scene=scene_text,
-                              replies=shown.replies if keeps else ())
+                              replies=shown.replies if keeps else (), also=also)
 
 
-__all__ = ["DialogueResolution", "HeldReply", "hold_reply", "resolve_dialogue", "settle_held_reply", "speaker_for",
+def _also(simulation: Mapping[str, Any], plan: DialoguePlan, words: str) -> dict[str, str]:
+    """The other speaker's added line, when it passes its check (ambient-talk.md, 6): their own, and attributed,
+    what was heard here; no secret, price or offer. A line that fails is dropped, and the answer stands without it."""
+    from app.apps.rpg.narration.talk_lines import check_also, world_words
+    from app.apps.rpg.rules.consequences import names_a_secret_here
+    from app.apps.rpg.rules.economy import currency
+
+    other = _d(plan.joining.get("also"))
+    if not words or not _s(other.get("speaker_id")) or names_a_secret_here(simulation, words):
+        return {}
+    world = _d(_sections.world_model_of(simulation))
+    reason = check_also(words, own=[_s(text) for text in _l(other.get("their_own"))],
+                        heard=[_d(row) for row in _l(other.get("heard_here"))],
+                        names=[_s(other.get("speaker")), plan.speaker_name], place=_s(other.get("where")),
+                        hour=_s(other.get("when")), coins=tuple(currency.units(world)),
+                        world=world_words(world))
+    if reason:
+        logger.info("rpg_talk_also_dropped speaker=%s reason=%s", other.get("speaker_id"), reason)
+        return {}
+    return {"speaker_id": _s(other["speaker_id"]), "speaker": _s(other.get("speaker")), "line": words}
+
+
+__all__ = ["DialogueResolution", "HeldReply", "end_joining", "hold_reply", "start_joining", "resolve_dialogue", "settle_held_reply", "speaker_for",
            "take_held_reply", "under_way"]

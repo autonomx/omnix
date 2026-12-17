@@ -313,7 +313,13 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     closed, closed_lines = lapsed(simulation, changes)  # an open ultimatum at a rest is refused
     made += [*paired, *closed]
     lines += [*paired_lines, *closed_lines]
-    if reaction[0] and not any(isinstance(change, CompanionLeft) and change.npc_id == reaction[2] for change in made):
+    if _member_spoke_in_talk(simulation, changes):
+        # A companion spoke the added line of a conversation the hero joined (ambient-talk.md, 6): the turn's one
+        # member speaker. No reaction, interjection or banter is spoken; last turn's reaction is still cleared, and
+        # the judgements above still moved their regard, unspoken.
+        if _d(_party(simulation)).get("reaction"):
+            made.append(PartyReacted())
+    elif reaction[0] and not any(isinstance(change, CompanionLeft) and change.npc_id == reaction[2] for change in made):
         # One reaction a turn, the larger move (party.md, 8): the narrator may quote this member, and only them.
         made.append(PartyReacted(npc_id=reaction[2], deed=reaction[3], approves=reaction[0] > 0))
         lines.insert(0, f"{reaction[1]} approves of what you just did." if reaction[0] > 0
@@ -330,6 +336,15 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     elif _d(_party(simulation)).get("reaction"):
         made.append(PartyReacted())  # last turn's reaction is over
     return made, lines
+
+
+def _member_spoke_in_talk(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
+    """Whether the turn's joined conversation gave its added line to a companion (``ConversationJoined.also_by``)."""
+    from app.apps.rpg.foundation.state.changes import ConversationJoined
+
+    members = {_s(row.get("npc_id")) for row in active_members(simulation)}
+    return any(isinstance(change, ConversationJoined) and change.also_by and change.also_by in members
+               for change in changes)
 
 
 def _interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[PartyReacted, str] | None:

@@ -43,9 +43,15 @@ def member(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:
     return next((row for row in all_members(simulation) if row.get("npc_id") == npc_id), None)
 
 
+def relation(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """A person's relation row with the hero: their trust, and their last bond moves with the deed and leaning that
+    made each (``history``, newest last)."""
+    return _d(_d(simulation.get("relationship_state")).get(npc_id))
+
+
 def bond(simulation: Mapping[str, Any], npc_id: str) -> int:
     """A member's bond: their trust with the hero, the relation row's one number (party.md, 2)."""
-    row = _d(_d(simulation.get("relationship_state")).get(npc_id))
+    row = relation(simulation, npc_id)
     try:
         return int(row.get("trust") or row.get("score") or 0)
     except (TypeError, ValueError):
@@ -65,5 +71,5 @@ def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {**_d(_d(world.get("npcs")).get(npc_id)), **_d(_d(_sections.npc_index_of(simulation)).get(npc_id))}
 
 
-__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "limit", "member",
+__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "limit", "member", "relation",
            "person", "waiting_members"]

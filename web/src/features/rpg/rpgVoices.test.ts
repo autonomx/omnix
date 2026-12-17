@@ -1,15 +1,19 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
+import { narrationBlocks, speakResponse, speakTalk, stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
 
 const sink = vi.hoisted(() => ({
   pushed: [] as number[][],
   ended: 0,
   stopped: 0,
   heard: null as (() => void) | null,
+  call: false,
+  callListeners: new Set<() => void>(),
 }));
 
 vi.mock('../assistant', () => ({
+  liveCallOpen: () => sink.call,
+  onLiveCallChange: (listener: () => void) => { sink.callListeners.add(listener); return () => sink.callListeners.delete(listener); },
   openPcmSink: async () => ({
     push: (samples: Int16Array) => { sink.pushed.push(Array.from(samples)); },
     end: () => new Promise<void>((resolve) => { sink.ended += 1; sink.heard = resolve; }),
@@ -32,7 +36,7 @@ describe('speakResponse', () => {
   afterEach(() => {
     stopSpeaking();
     vi.unstubAllGlobals();
-    Object.assign(sink, { pushed: [], ended: 0, stopped: 0, heard: null });
+    Object.assign(sink, { pushed: [], ended: 0, stopped: 0, heard: null, call: false });
   });
 
   it('streams each sentence into one sink as it arrives, asking for the next before the first is heard', async () => {
@@ -68,6 +72,43 @@ describe('speakResponse', () => {
     sink.heard?.();
     expect(await outcome).toBe('played');
     await vi.waitFor(() => expect(speaking.result.current).toBeNull());
+  });
+
+  it('reads an overheard conversation in each speaker\'s voice, and never during a live call', async () => {
+    const plans: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { url, body } = await asked(input, init);
+      if (url.endsWith('/speech-plan')) plans.push(body);
+      return new Response(JSON.stringify({ detail: { error: 'speech_unavailable' } }), { status: 503 });
+    }));
+    const thread = { id: 'talk:1', lines: [{ speaker: 'npc:liora', text: 'The ferry stopped.' },
+      { speaker: 'npc:orik', text: 'Since spring?' }] };
+    sink.call = true;
+    expect(await speakTalk('campaign:test', thread)).toBe('silent');
+    expect(plans).toEqual([]);  // nothing asked of the speech service during a call
+    sink.call = false;
+    await speakTalk('campaign:test', thread);
+    expect(JSON.parse(plans[0]).blocks).toEqual([{ speaker_id: 'npc:liora', text: 'The ferry stopped.' },
+      { speaker_id: 'npc:orik', text: 'Since spring?' }]);
+  });
+
+  it('stops a conversation being read when a live call opens, and lets the call go after', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((await asked(input, init)).url.endsWith('/speech-plan')) {
+        return new Response(JSON.stringify({ segments: [{ speaker_id: 'npc:liora', sentences: ['The ferry stopped.'] }] }),
+          { status: 200 });
+      }
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(pcm(1, 2));
+        controller.close();
+      } }), { status: 200, headers: { 'X-Omnix-Sample-Rate': '24000' } });
+    }));
+    const heard = speakTalk('campaign:test', { id: 't1', lines: [{ speaker: 'npc:liora', text: 'The ferry stopped.' }] });
+    await vi.waitFor(() => expect(sink.heard).not.toBeNull());  // it is being heard
+    sink.call = true;
+    sink.callListeners.forEach((listener) => listener());
+    expect(await heard).toBe('stopped');
+    expect(sink.callListeners.size).toBe(0);
   });
 
   it('is silent when the service cannot speak a sentence, and lets the sink go', async () => {

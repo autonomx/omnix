@@ -547,10 +547,12 @@ def _adopt_compact_provider_dialogue(
     block_id = f"{request_id}:provider-line"
     # Their answer is one scene, every quote in it theirs (scene-prose.md, 2): one block of kind dialogue, its quotes
     # and words in its metadata. An answer written before scenes (an older result) is its words, quoted.
-    from app.apps.rpg.narration.narrative_engine.projections import scene_metadata, scene_visible_response
+    from app.apps.rpg.narration.narrative_engine.projections import scene_metadata, scene_visible_response, with_also
     from app.apps.rpg.session.turn.dialogue import quoted_scene
 
     scene = str(visible.get("scene") or "").strip() or quoted_scene(line)
+    # A conversation joined: the other speaker's one added line after the answer, in their own voice (ambient-talk.md, 6).
+    scene, quotes = with_also(scene, {**dict(npc), "speaker_id": speaker_id})
     response = CanonicalNarrativeResponse(
         response_id=f"narrative:{session_id}:{turn_id}:1",
         request_id=request_id,
@@ -566,7 +568,7 @@ def _adopt_compact_provider_dialogue(
                 purpose=BeatPurpose.DIRECT_ANSWER,
                 speaker_id=speaker_id,
                 text=scene,
-                metadata=scene_metadata(scene, speaker_id, line),
+                metadata=scene_metadata(scene, speaker_id, line, quotes),
             ),
         ),
         evidence_used=(),
@@ -595,6 +597,11 @@ def _adopt_compact_provider_dialogue(
     aftermath = clean_text(visible.get("aftermath"))
     shown = scene_visible_response(clean_text(projected_visible.get("narration")),
                                    {"speaker": speaker, "speaker_id": speaker_id, "line": line}, aftermath)
+    if isinstance(npc.get("also"), Mapping) and _mapping(npc["also"]).get("line"):  # its message, after the answer's
+        also = _mapping(npc["also"])
+        shown["messages"].insert(1, {"kind": "npc_dialogue", "speaker": clean_text(also.get("speaker")),
+                                     "speaker_id": clean_text(also.get("speaker_id")),
+                                     "text": clean_text(also.get("line")), "in_scene": True})
     messages = [{**message, "block_id": block_id if message["kind"] == "npc_dialogue" else f"{request_id}:aftermath",
                  "sequence": 0 if message["kind"] == "npc_dialogue" else 1} for message in shown["messages"]]
     projected_visible.update({"messages": messages, "plain_text": shown["plain_text"]})

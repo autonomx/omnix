@@ -145,6 +145,7 @@ def _fallback_payload(
         "content": text,
         "outcome": _compact_outcome(payload.get("outcome")),
         "state": _compact_state(payload.get("state")),
+        "around_you": _around_you_without_lines(payload.get("around_you")),
         "timing": _numeric_dict(payload.get("timing"), max_items=12),
         "response_budget": {
             "compacted": True,
@@ -182,6 +183,8 @@ def _absolute_fallback(
             },
             "response": text,
             "content": text,
+            # The strip's threads are never dropped silently (ambient-talk.md, 5): the rail re-reads the session.
+            "around_you": {"dropped": True} if payload.get("around_you") else {},
             "response_budget": {
                 "compacted": True,
                 "fallback": True,
@@ -191,6 +194,17 @@ def _absolute_fallback(
             },
         }
     )
+
+
+def _around_you_without_lines(value: Any) -> dict[str, Any]:
+    """The "Around you" strip in a shortened reply: its threads kept, their lines left out and marked so, for the rail
+    to read them by id (ambient-talk.md, 5); never dropped silently."""
+    strip = _dict(value)
+    if not strip:
+        return {}
+    threads = [{key: item for key, item in _dict(thread).items() if key != "lines"}
+               for thread in (strip.get("threads") or ())[:6] if isinstance(thread, dict)]
+    return {"shown": strip.get("shown") is True, "threads": threads, "lines_dropped": True}
 
 
 def _compact_outcome(value: Any) -> dict[str, Any]:

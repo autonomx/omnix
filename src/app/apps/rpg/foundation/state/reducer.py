@@ -12,6 +12,7 @@ quest it does not know) raises ``ChangeRejected``; resolvers check before they p
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
@@ -147,6 +148,7 @@ from .changes import (
     EconomicEventStarted,
     HoldingChanged,
     LawRecorded,
+    ConversationClosed, ConversationHeard, ConversationJoined,
     RideAdded, RideFuelAdded, RideFuelUsed, RideHireExtended, RideMarked, RideMoved, RideNightsNoted, TripClosed,
     TripEventResolved, TripMoved, TripOpened,
     ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
@@ -1552,6 +1554,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _law(writer, change)
     elif isinstance(change, _TRAVEL_CHANGES):
         _travel(writer, change)
+    elif isinstance(change, _TALK_CHANGES):
+        _ambient_talk(writer, change)
     elif isinstance(change, _BROKER_CHANGES):
         _brokers(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):
@@ -1951,7 +1955,8 @@ def _note_memory(writer: _Writer, change: MemoryNoted) -> None:
     rows = [dict(row) for row in writer.get(path) or () if isinstance(row, dict)
             and (row.get("kind"), row.get("subject"), row.get("event", "")) != key]
     rows.append({"memory_id": change.memory_id, "day": change.day, "kind": change.kind, "subject": change.subject,
-                 "event": change.event, "text": change.text, "importance": change.importance, "status": change.status})
+                 "event": change.event, "text": change.text, "importance": change.importance, "status": change.status,
+                 **({"assault": True} if change.assault else {})})
     if len(rows) > change.keep:
         ranked = sorted(range(len(rows)), key=lambda index: (-int(rows[index].get("importance") or 0), -index))
         kept = set(ranked[: change.keep])
@@ -2780,6 +2785,59 @@ def _present_interaction(writer: _Writer, change: InteractionPresented) -> None:
         raise ChangeRejected("the recent interaction is no record")
     rows[index] = {**rows[index], **copy_state(change.fields)}
     writer.set(_RUNTIME + ("recent_interactions",), rows)
+
+
+# -- talk around the hero (docs/rpg/design/ambient-talk.md, section 8) ---------------------------------------------
+
+_TALK = ("simulation_state", "ambient_talk")
+_TALK_CHANGES = (ConversationHeard, ConversationJoined, ConversationClosed)
+HEARD_KEPT = 300  # the conversations that gave the hero something, kept for the journal's Overheard
+RECENT_KEPT = 20  # the closed conversations that gave the hero nothing, kept for it too
+SAID_MINUTES = 7 * 24 * 60  # how long a place remembers what was spoken of there
+# A conversation's record once it leaves ``open``: what the journal re-reads from (its lists only the writer and
+# joining need, while it is open).
+RECORD_FIELDS = ("place", "minute", "speakers", "lead_speaker", "kind", "about", "learns", "gist", "pointer", "lead")
+
+
+def _talk_section(writer: _Writer) -> dict[str, Any]:
+    held = writer.get(_TALK)
+    return dict(held) if isinstance(held, dict) else {}
+
+
+def talk_record(conversation_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
+    """A conversation's record, as ``heard`` and ``recent`` keep it."""
+    return {"id": conversation_id, **{key: copy_state(row[key]) for key in RECORD_FIELDS if key in row}}
+
+
+def _ambient_talk(writer: _Writer, change: StateChange) -> None:
+    talk = _talk_section(writer)
+    opened = {key: dict(row) for key, row in dict(talk.get("open") or {}).items() if isinstance(row, dict)}
+    if isinstance(change, ConversationHeard):
+        if change.conversation_id in opened:
+            raise ChangeRejected(f"{change.conversation_id} is open already")
+        row = {"place": change.place_id, "minute": change.minute, **copy_state(change.plan)}
+        opened[change.conversation_id] = row
+        said = {place: {key: minute for key, minute in dict(kept).items()
+                        if isinstance(minute, int) and minute > change.minute - SAID_MINUTES}
+                for place, kept in dict(talk.get("said") or {}).items() if isinstance(kept, dict)}
+        if change.topic_key:
+            said[change.place_id] = {**said.get(change.place_id, {}), change.topic_key: change.minute}
+        talk["said"] = {place: kept for place, kept in said.items() if kept}
+        if not change.banter:
+            talk["last"] = {**dict(talk.get("last") or {}), change.place_id: change.minute}
+            talk["passed"] = {**dict(talk.get("passed") or {}), change.place_id: dict(change.passed)}
+        if row.get("gave") is True:
+            heard = [dict(item) for item in talk.get("heard") or () if isinstance(item, dict)]
+            talk["heard"] = [*heard, talk_record(change.conversation_id, row)][-HEARD_KEPT:]
+    else:
+        row = opened.pop(change.conversation_id, None)
+        if row is None:
+            raise ChangeRejected(f"no open conversation {change.conversation_id}")
+        if row.get("gave") is not True:
+            recent = [dict(item) for item in talk.get("recent") or () if isinstance(item, dict)]
+            talk["recent"] = [*recent, talk_record(change.conversation_id, row)][-RECENT_KEPT:]
+    talk["open"] = opened
+    writer.set(_TALK, talk)
 
 
 # -- travel modes (docs/rpg/design/travel-modes.md, sections 9, 10 and 12) -------------------------------------------

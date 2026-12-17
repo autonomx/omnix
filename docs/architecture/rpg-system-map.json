@@ -633,7 +633,7 @@
       "id": "off_turn_jobs",
       "label": "Off-turn jobs",
       "layer": "session",
-      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
+      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked after the turn into omnix_rpg_talk_lines), the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
       "paths": [
         "src/app/apps/rpg/session/jobs/",
         "src/app/apps/rpg/session/director_drafts.py",
@@ -642,14 +642,17 @@
       "key_files": [
         "src/app/apps/rpg/session/jobs/game_master_job.py",
         "src/app/apps/rpg/session/jobs/director_job.py",
-        "src/app/apps/rpg/session/jobs/world_voices_job.py"
+        "src/app/apps/rpg/session/jobs/world_voices_job.py",
+        "src/app/apps/rpg/session/jobs/talk_lines_job.py"
       ],
       "invariants": [
         "Off the turn's path: no latency, no turn's model calls; one job per committed revision and purpose (idempotency key)."
       ],
       "tests": [
         "src/tests/unit/rpg/test_game_master.py",
-        "src/tests/unit/rpg/test_director_writing.py"
+        "src/tests/unit/rpg/test_director_writing.py",
+        "src/tests/unit/rpg/test_talk_lines.py",
+        "src/tests/persistence/test_rpg_talk_lines_integration.py"
       ]
     },
     {
@@ -1201,33 +1204,38 @@
       "id": "people_rules",
       "label": "People & dialogue",
       "layer": "rules",
-      "summary": "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's routines through the day.",
+      "summary": "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's routines through the day, and the talk within the hero's earshot (ambient_talk: two people's conversation planned by code, the last consequence step; what the hero overhears is heard in the turn; its lines are written after it by narration/talk_lines.py, checked speaker by speaker, shown by session/around_you.py).",
       "paths": [
         "src/app/apps/rpg/rules/dialogue/",
         "src/app/apps/rpg/rules/people_memory.py",
         "src/app/apps/rpg/rules/secrets.py",
         "src/app/apps/rpg/rules/rumours.py",
         "src/app/apps/rpg/rules/population.py",
-        "src/app/apps/rpg/rules/routines.py"
+        "src/app/apps/rpg/rules/routines.py",
+        "src/app/apps/rpg/rules/ambient_talk.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/dialogue/plan.py",
         "src/app/apps/rpg/rules/dialogue/disposition.py",
         "src/app/apps/rpg/rules/secrets.py",
-        "src/app/apps/rpg/rules/routines.py"
+        "src/app/apps/rpg/rules/routines.py",
+        "src/app/apps/rpg/rules/ambient_talk.py"
       ],
       "invariants": [
-        "secrets.py is the one filter between a world's secrets and anything shown or sent to a model."
+        "secrets.py is the one filter between a world's secrets and anything shown or sent to a model.",
+        "A conversation the hero overhears is planned by code and committed in the turn: its speakers, its topic, what each may say and what the hero learns; the model only phrases it afterwards (ambient-talk.md)."
       ],
       "tests": [
         "src/tests/unit/rpg/test_dialogue_plan.py",
         "src/tests/unit/rpg/test_secrets.py",
-        "src/tests/unit/rpg/test_routines.py"
+        "src/tests/unit/rpg/test_routines.py",
+        "src/tests/unit/rpg/test_ambient_talk.py"
       ],
       "docs": [
         "docs/rpg/design/dialogue.md",
         "docs/rpg/design/real-people.md",
-        "docs/rpg/design/routines.md"
+        "docs/rpg/design/routines.md",
+        "docs/rpg/design/ambient-talk.md"
       ]
     },
     {
@@ -1336,7 +1344,7 @@
       "id": "repositories",
       "label": "Repositories",
       "layer": "foundation",
-      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review; save packages.",
+      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines); save packages.",
       "paths": [
         "src/app/apps/rpg/foundation/persistence/"
       ],
@@ -2020,7 +2028,7 @@
       "from": "commit",
       "to": "off_turn_jobs",
       "kind": "enqueues",
-      "label": "after_commit: rpg.game_master"
+      "label": "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"
     },
     {
       "id": "commit->committed_narration:calls",
@@ -2433,7 +2441,7 @@
       "from": "job_worker",
       "to": "off_turn_jobs",
       "kind": "runs",
-      "label": "rpg.game_master, rpg.director, rpg.world_voices.*"
+      "label": "rpg.game_master, rpg.director, rpg.world_voices.*, rpg.talk_lines"
     },
     {
       "id": "job_worker->committed_narration:runs",
@@ -2695,9 +2703,10 @@
         },
         {
           "node": "off_turn_jobs",
-          "action": "after_commit queues rpg.game_master when the turn calls for it",
+          "action": "after_commit queues rpg.game_master when the turn calls for it, and rpg.talk_lines for each conversation the hero overheard (ambient-talk.md)",
           "files": [
-            "src/app/apps/rpg/session/jobs/game_master_job.py"
+            "src/app/apps/rpg/session/jobs/game_master_job.py",
+            "src/app/apps/rpg/session/jobs/talk_lines_job.py"
           ],
           "n": 24,
           "from": "commit",
@@ -3897,6 +3906,7 @@
     "src/app/apps/rpg/narration/world_data.py": "presentation",
     "src/app/apps/rpg/rules/": "rules_core",
     "src/app/apps/rpg/rules/ability_use.py": "combat",
+    "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
     "src/app/apps/rpg/rules/budgets.py": "hero",
     "src/app/apps/rpg/rules/combat/": "combat",

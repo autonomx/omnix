@@ -50,6 +50,8 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgSessionListResponse,
     RpgSessionMutationResponse,
     RpgTurnDraftResponse,
+    RpgOverheardResponse,
+    RpgTalkLinesResponse,
 )
 from app.apps.rpg.edge.api.web_contracts_settings import RpgSettingsResponse
 from app.apps.rpg.edge.api.route_contracts import (
@@ -82,6 +84,8 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     # The person present the player picked to say a typed line to (their npc id); the line goes to them unless it
     # names someone else.
     addressee: str | None = Field(default=None, max_length=200)
+    # An overheard conversation the line joins (ambient-talk.md, 6): its id; the addressee is one of its speakers.
+    joining: str | None = Field(default=None, max_length=200)
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -495,12 +499,15 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         from app.apps.rpg.session.turn.narration_timing import with_narrations
 
         session = dict(with_narrations(session))  # turns narrated after their commit read theirs from the table
+        from app.apps.rpg.session.around_you import around_you
+
         return _with_rpg_response_surface(
             {
                 "ok": True,
                 "session_id": session_id,
                 "session": session,
                 "game": session.get("state", {}),
+                "around_you": around_you(session_id, session),  # the strip's threads (ambient-talk.md, 5)
             }
         )
 
@@ -570,6 +577,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         direction = raw_payload.pop("direction", None)
         story = raw_payload.pop("story", None)
         addressee = str(raw_payload.pop("addressee", None) or "").strip()
+        joining = str(raw_payload.pop("joining", None) or "").strip()
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -599,7 +607,8 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             session_id=session_id,
             command=command,
             request=http_request,
-            action={"turn_kind": "player_text", "addressee": addressee} if addressee else None,
+            action=({"turn_kind": "player_text", "addressee": addressee, **({"joining": joining} if joining else {})}
+                    if addressee else None),
         )
 
     @router.post(
@@ -686,6 +695,33 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         from app.apps.rpg.narration.narration_drafts import read_narration_draft
 
         return read_narration_draft(session_id, submission_id)
+
+    @router.get(
+        "/api/rpg/sessions/{session_id}/talk-lines",
+        tags=["rpg-session"],
+        responses=documented(RpgTalkLinesResponse),
+    )
+    def rpg_talk_lines(session_id: str, ids: str = Query(default="", max_length=4000)) -> dict[str, Any]:
+        """Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's
+        document lists (ambient-talk.md, 5). With no ids, the "Around you" strip itself, which the rail re-reads
+        after each turn and while a thread is pending."""
+        from app.apps.rpg.session.around_you import around_you, lines_by_ids
+
+        session = _session_or_404(session_id)
+        if not ids.strip():
+            return {"ok": True, "lines": {}, "around_you": around_you(session_id, session)}
+        return {"ok": True, "lines": lines_by_ids(session_id, session, ids.split(","))}
+
+    @router.get(
+        "/api/rpg/sessions/{session_id}/overheard",
+        tags=["rpg-session"],
+        responses=documented(RpgOverheardResponse),
+    )
+    def rpg_overheard(session_id: str) -> dict[str, Any]:
+        """The journal's *Overheard*: what the hero overheard, newest first, with lines where written."""
+        from app.apps.rpg.session.around_you import overheard
+
+        return {"ok": True, "overheard": overheard(session_id, _session_or_404(session_id))}
 
     @router.get(
         "/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream",

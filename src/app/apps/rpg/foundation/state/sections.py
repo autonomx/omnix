@@ -621,6 +621,25 @@ class BrokersSection(Section):
                    extensions=_split(held, {"opportunities", "boards", "record", "taken"}))
 
 
+class AmbientTalkSection(Section):
+    """Talk around the hero (docs/rpg/design/ambient-talk.md, section 8): the open conversations, the records of those
+    heard (the last 300 that gave the hero something, the last 20 others), and the bookkeeping that paces them."""
+
+    PATHS = (("simulation_state", "ambient_talk"),)
+
+    open: dict[str, Any] = Field(default_factory=dict)
+    heard: list[Any] = Field(default_factory=list)
+    recent: list[Any] = Field(default_factory=list)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> AmbientTalkSection:
+        held = _mapping(read_path(document, ("simulation_state", "ambient_talk")))
+        return cls(open=_mapping(held.get("open")),
+                   heard=[row for row in held.get("heard") or () if isinstance(row, dict)],
+                   recent=[row for row in held.get("recent") or () if isinstance(row, dict)],
+                   extensions=_split(held, {"open", "heard", "recent"}))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -661,6 +680,7 @@ SECTIONS: dict[str, type[Section]] = {
     "passage": PassageSection,
     "brokers": BrokersSection,
     "politics": PoliticsSection,
+    "ambient_talk": AmbientTalkSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

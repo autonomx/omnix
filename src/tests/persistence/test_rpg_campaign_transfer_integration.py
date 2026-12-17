@@ -67,6 +67,17 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
         turn("go to Starfall Village")
         turn("go to Wayfarers' Guild")  # a drawn room: its local grid is the campaign's own, made from the drawing
         before = client.get(f"/api/rpg/sessions/{session_id}").json()["session"]
+        # Overheard lines (ambient-talk.md, 8): those of a conversation the document lists travel, written, and
+        # arrive closed; those of one it no longer lists stay behind.
+        from app.apps.rpg.session.persistence import campaign_transfer
+
+        monkeypatch.setattr(campaign_transfer, "_talk_listed", lambda _document: ["talk:1:loc:here"])
+        said = [{"speaker": "npc:a", "text": "The toll doubled."}, {"speaker": "npc:b", "text": "Doubled?"}]
+        with unit_of_work() as work:
+            for conversation in ("talk:1:loc:here", "talk:1:loc:gone"):
+                work.rpg_talk_lines.make(current_tenant(), session_id, conversation, revision=1, minute=60)
+                work.rpg_talk_lines.store(current_tenant(), session_id, conversation, said)
+            work.commit()
 
         exported = client.get(f"/api/rpg/sessions/{session_id}/export")
         assert exported.status_code == 200
@@ -78,6 +89,8 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
         drawn = [row for row in transfer["map_instances"] if row["map_id"].startswith(f"drawn:{session_id}:")]
         assert drawn and all(row["definition"]["map_id"] == row["map_id"] for row in drawn)  # the grid travels with it
         assert before["state"]["current_map_instance_id"] in {row["map_instance_id"] for row in drawn}
+        assert transfer["talk_lines"] == [{"conversation_id": "talk:1:loc:here", "revision": 1, "minute": 60,
+                                           "lines": said}]
 
         refused = client.post("/api/rpg/sessions/import", json=package)
         assert refused.status_code == 409 and refused.json()["detail"]["error"] == "rpg_campaign_already_in_library"
@@ -99,6 +112,11 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
                     for row in drawn]
             work.rollback()
         assert [grid and grid["definition_hash"] for grid in kept] == [row["definition_hash"] for row in drawn]
+        with unit_of_work() as work:
+            talk = work.rpg_talk_lines.rows(current_tenant(), session_id, ["talk:1:loc:here", "talk:1:loc:gone"])
+            work.rollback()
+        assert list(talk) == ["talk:1:loc:here"] and talk["talk:1:loc:here"]["closed"]
+        assert talk["talk:1:loc:here"]["lines"] == said
 
         played = turn("look around")  # and it plays on, in its world, on its local map
         assert played.get("ok") is not False

@@ -215,6 +215,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "ride_fuel_added": "inventory", "ride_nights_noted": "inventory", "ride_marked": "inventory",
     "ride_hire_extended": "inventory", "trip_opened": "passage", "trip_moved": "passage",
     "trip_event_resolved": "passage", "trip_closed": "passage",
+    # talk around the hero (ambient-talk.md, section 8)
+    "conversation_heard": "ambient_talk", "conversation_joined": "ambient_talk", "conversation_closed": "ambient_talk",
     # brokers of paid work (guilds-and-fixers.md, 15): the brokers section's; a group's new member is the world's
     **{kind: "brokers" for kind in (
         "broker_membership_changed", "renown_changed", "promotion_offered", "promotion_withdrawn", "grade_changed",

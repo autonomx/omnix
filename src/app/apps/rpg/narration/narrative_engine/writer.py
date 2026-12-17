@@ -227,13 +227,6 @@ def writer_payload(
                 "and what is between them, never bodies; any intimacy fades to black. Give the companion one to three "
                 "short marked quotes in their own manner; the hero is described, never quoted. Add no fact, promise, "
                 "secret or stage the evidence does not hold.")
-        elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("with_id"):
-            payload["member_banter"] = {"speaker_id": str(reaction["speaker_id"]),
-                                        "with_id": str(reaction["with_id"]), "about": str(reaction.get("about") or "")}
-            payload["forbidden_rules"].append(
-                "member_banter is two companions talking among themselves, as its about says: give them two to four "
-                "short marked quotes between them, in their own manners, adding no fact, promise or secret the "
-                "evidence does not hold; the hero is described, never quoted.")
         elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("about"):
             payload["member_interjection"] = {"speaker_id": str(reaction["speaker_id"]),
                                               "about": str(reaction.get("about") or "")}

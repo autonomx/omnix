@@ -387,3 +387,22 @@ def test_finishing_someone_a_member_shields_is_a_breaking_deed() -> None:
     assert RegardChanged(npc_id=DACE, name="Dace", delta=deeds.BREAKING, reason="breaking_deed",
                          deed="finished") in made
     assert any(isinstance(change, CompanionLeft) and change.npc_id == DACE for change in made)
+
+
+def test_a_companion_who_added_a_line_to_a_joined_conversation_is_the_turns_one_member_speaker() -> None:
+    # ambient-talk.md, 6: the deed still moves their regard, but no reaction is spoken that turn.
+    from app.apps.rpg.foundation.state.changes import ConversationJoined
+
+    simulation = _simulation(members=[_member(DACE), _member(INES)], trust={DACE: 20, INES: 20},
+                             profiles={DACE: _profile({"law": "for"}), INES: _profile({"daring": "for"})})
+    simulation["ambient_talk"] = {"open": {"talk:5:x": {"place": "loc:x", "minute": 1, "speakers": [INES, "npc:a"],
+                                                         "kind": "small_talk", "gave": False}},
+                                  "heard": [], "recent": [], "said": {}, "passed": {}, "last": {}}
+    _, made, lines = _turn(simulation, [PurseChanged(delta_copper=-12, reason="toll"),
+                                        ConversationJoined(conversation_id="talk:5:x", also_by=INES)])
+    assert _moves(made, INES) == [(-4, "deed", "toll", "daring")]
+    assert not any(isinstance(change, PartyReacted) and change.npc_id for change in made)
+    assert not any("objects to" in line for line in lines)
+    _, made, _ = _turn(simulation, [PurseChanged(delta_copper=-12, reason="toll"),
+                                    ConversationJoined(conversation_id="talk:5:x", also_by="npc:a-local")])
+    assert PartyReacted(npc_id=INES, deed="toll", approves=False) in made  # a local's line takes no member's turn

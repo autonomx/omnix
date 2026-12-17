@@ -36,4 +36,20 @@ describe('useRpgAddressee', () => {
     rerender({ scene: here('npc:static', [talkTo[0]]) }); // Nadi left
     expect(result.current.addressee).toBe('');
   });
+
+  it('joining a conversation picks its speaker for one line, then it is ordinary talk', () => {
+    const { result } = renderHook(({ scene }) => useRpgAddressee(scene, 'session-1'), {
+      initialProps: { scene: here('npc:static') },
+    });
+    expect(result.current.joining).toBe('');
+    act(() => result.current.join?.('npc:nadi', 'talk:3:loc:yard'));
+    expect(result.current.addressee).toBe('npc:nadi');
+    expect(result.current.joining).toBe('talk:3:loc:yard');
+    act(() => result.current.spendJoining?.());
+    expect(result.current.addressee).toBe('npc:nadi');
+    expect(result.current.joining).toBe('');
+    act(() => result.current.join?.('npc:nadi', 'talk:3:loc:yard'));
+    act(() => result.current.pick('npc:static'));  // another pick: the join is let go
+    expect(result.current.joining).toBe('');
+  });
 });

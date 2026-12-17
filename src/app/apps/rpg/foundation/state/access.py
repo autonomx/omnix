@@ -242,6 +242,13 @@ def passage_of(simulation: Any) -> Any:
     return _kept(simulation, "passage")
 
 
+def ambient_talk_of(simulation: Any) -> Any:
+    """Talk around the hero (ambient-talk.md, section 8): ``{"open": {conversation id: plan}, "heard": [record],
+    "recent": [record], "said": {place: {topic key: minute}}, "passed": {place: {kind: count}}, "last": {place:
+    minute}}``. Read through ``rules/ambient_talk.py``."""
+    return _kept(simulation, "ambient_talk")
+
+
 def brokers_of(simulation: Any) -> Any:
     """Brokers of paid work (guilds-and-fixers.md, section 15): ``{"opportunities", "counters", "closed", "boards",
     "record", "taken", "workers"}``. Read through ``rules/brokers/state.py``."""
@@ -320,6 +327,7 @@ FIELD_ACCESSORS = {
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "passage": passage_of,
+    "ambient_talk": ambient_talk_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
@@ -328,7 +336,7 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "passage_of", "memory_state_of", "needs_of",

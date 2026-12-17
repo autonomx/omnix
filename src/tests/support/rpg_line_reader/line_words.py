@@ -274,7 +274,7 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
         _goal_id,
         _goal_words,
         _goals,
-        _offerable,
+        offerable,
         _stemmed,
         offer_key,
     )
@@ -297,20 +297,20 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
     topics += [_goal_id(goal) for goal in touched if _goal_id(goal)]
     work = bool(_WORK.search(text.casefold()))
     pressing = _goal_words(touched[0] if touched else goals[0]) if goals else set()
-    offerable = []
-    for quest in _offerable(simulation, world, npc, speaker_id):
+    fits = []
+    for quest in offerable(simulation, world, npc, speaker_id):
         steps = " ".join(_s(_d(step).get("summary")) for step in _l(quest.get("steps")))
         told = (_s(quest.get("title")) if _s(quest.get("tier")) == "finale"
                 else f"{_s(quest.get('title'))} {_s(quest.get('objective'))} {steps}")
         about = _stemmed(meaning_words(told)) - _stemmed(named)
         fitting = 0 if _s(quest.get("tier")) == "finale" else 1
-        offerable.append((len(about & asked), fitting, len(about & pressing), quest))
-    on_a_goal = bool(touched) and any(row[0] for row in offerable)
+        fits.append((len(about & asked), fitting, len(about & pressing), quest))
+    on_a_goal = bool(touched) and any(row[0] for row in fits)
     on_their_quest = any(row[0] >= 2 and _s(row[3].get("giver_id") or row[3].get("offered_by")) == speaker_id
-                         for row in offerable)
-    offerable = [row for row in offerable if row[1] or row[0] >= 2]
-    if offerable and (work or on_a_goal or on_their_quest):
-        quest = max(offerable, key=lambda row: row[:3])[3]
+                         for row in fits)
+    fits = [row for row in fits if row[1] or row[0] >= 2]
+    if fits and (work or on_a_goal or on_their_quest):
+        quest = max(fits, key=lambda row: row[:3])[3]
         topics.append(_s(quest.get("quest_id") or quest.get("id")))
     elif work:
         topics.append(WORK)

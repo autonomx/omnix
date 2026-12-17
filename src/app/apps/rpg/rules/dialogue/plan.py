@@ -102,6 +102,9 @@ class DialoguePlan:
     sent_by: tuple[str, ...] = ()  # who sent the hero to them (a way's sent_by that holds): they expect the hero
     romance: str = ""  # where a romance with the hero stands, in words (party.md, 10): never a number
     coins: tuple[Any, ...] = ()  # the world's money (world-economy.md, 3), read in the line; none: gold, silver, copper
+    # A conversation the hero joins (ambient-talk.md, 6): what was being said, as far as the speaker knows it, and
+    # the other speaker's two parts for their one added line (``rules/ambient_talk.joining``).
+    joining: dict[str, Any] = field(default_factory=dict)
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -126,6 +129,10 @@ class DialoguePlan:
             "common_knowledge": [dict(known) for known in self.common_knowledge],
             "wares": list(self.wares), "past_trades_with_hero": list(self.dealings),
             "remembers_of_hero": list(self.remembers), "memory_subjects": dict(self.memory_subjects),
+            "joining_talk": {key: self.joining[key] for key in ("with", "talking_of", "their_own", "heard_here")
+                             if self.joining.get(key)},
+            "also_may_add": {key: value for key, value in dict(self.joining.get("also") or {}).items()
+                             if key != "speaker_id" and value},
         }.items() if value}
 
     def fallback_line(self) -> str:
@@ -209,7 +216,7 @@ def _goal_words(goal: Mapping[str, Any]) -> set[str]:
     return _stemmed({_s(topic).casefold() for topic in _l(goal.get("topics"))} | _words(_s(goal.get("summary"))))
 
 
-def _common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_id: str) -> tuple[dict[str, Any], ...]:
+def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_id: str) -> tuple[dict[str, Any], ...]:
     """What anyone here may know of the places, groups, people and things the line asks about: a place's own
     description and who lives there; a person's calling and where they are found (the playtest: Liora, asked about the
     Moonroot Ruins, knew "not much beyond the name"); a thing's kind and what it does. Never a secret: only what the
@@ -367,7 +374,7 @@ def _names_in_step(quest: Mapping[str, Any], speaker_id: str) -> bool:
                for way, _ in step_ways(steps[stage]) for condition in way)
 
 
-def _offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapping[str, Any],
+def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapping[str, Any],
                speaker_id: str) -> list[dict[str, Any]]:
     """The quests the speaker may offer: theirs, or one no one gives at their place or, from someone whose work is
     handing out work, anywhere; the log's on offer and the world's not in it yet; never one the world's facts close."""
@@ -380,7 +387,7 @@ def _offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Map
     owned = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     unlogged = [{**_d(row), "status": "available"} for quest_id, row in _d(world.get("quests")).items()
                 if quest_id not in in_log and quest_id not in owned]
-    offerable = []
+    found = []
     for quest in [*logged, *unlogged]:
         if not quest_open(simulation, quest):  # its facts close it to the hero (rules/consequences.py)
             continue
@@ -388,8 +395,8 @@ def _offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Map
         giver = _s(quest.get("giver_id") or quest.get("offered_by"))
         if quest.get("status") == "available" and (giver == speaker_id or (not giver and (here in places
                                                                                           or hands_out_work))):
-            offerable.append(quest)
-    return offerable
+            found.append(quest)
+    return found
 
 
 def offer_key(offer: Mapping[str, Any]) -> str:
@@ -420,7 +427,7 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(world, speaker_id, frozenset())
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
-              for quest in _offerable(simulation, world, npc, speaker_id)]
+              for quest in offerable(simulation, world, npc, speaker_id)]
     from app.apps.rpg.rules.dialogue.asks import unresolved_ask
     from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
 
@@ -512,10 +519,10 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     quest_offer: dict[str, str] = {}
     new_quests: dict[str, dict[str, Any]] = {}  # an offered quest the log does not have yet, with its row
     here = _s(npc.get("location_id"))
-    offerable = _offerable(simulation, world, npc, speaker_id)
+    on_offer = offerable(simulation, world, npc, speaker_id)
     in_log = {_s(_d(quest).get("quest_id") or _d(quest).get("id"))
               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
-    named = [quest for quest in offerable if _s(quest.get("quest_id") or quest.get("id")) in asked]
+    named = [quest for quest in on_offer if _s(quest.get("quest_id") or quest.get("id")) in asked]
     asked_goals = [goal for goal in goals if _goal_id(goal) in asked]
     quest = named[0] if named else None
     if quest is None and (WORK in asked or asked_goals):
@@ -523,7 +530,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         # most after (routines.md); a finale is offered only when asked about by name (a newcomer was offered the
         # Hollow Meridian for work in general).
         pressing = _goal_topics(asked_goals[0] if asked_goals else goals[0]) if goals else set()
-        pool = [row for row in offerable if _s(row.get("tier")) != "finale"]
+        pool = [row for row in on_offer if _s(row.get("tier")) != "finale"]
 
         def fit(row: Mapping[str, Any]) -> tuple[int, int]:
             steps = " ".join(_s(_d(step).get("summary")) for step in _l(row.get("steps")))
@@ -540,7 +547,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         if quest_id not in in_log:
             new_quests[quest_id] = quest
     hero_quests = _hero_quests(simulation, world, speaker_id)
-    common = _common_knowledge(world, topics, speaker_id)
+    common = common_knowledge(world, topics, speaker_id)
     settled, revealed = _settled_now(simulation, speaker_id, carried)
     on_sale: list[dict[str, Any]] = []
     offers = [_d(offer) for offer in _l(_d(world.get("offers")).get(speaker_id))
@@ -759,5 +766,5 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
 
 
 __all__ = ["WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
-           "line_names_the_wares", "names_an_amount", "offer_key",
+           "line_names_the_wares", "common_knowledge", "names_an_amount", "offer_key", "offerable",
            "plan_changes", "speaker_topics", "stance_toward_hero"]

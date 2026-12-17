@@ -7,7 +7,9 @@ narrations. Its ``transfer`` section carries what the campaign plays from beside
 - its binding to a world (the world, revision, release and opening it was launched from);
 - its local maps as they stand (a drawn room's grid with its definition: the campaign's own, made from a design kept
   outside the document), and its canonical narrative responses;
-- the proposals still pending for its next turn to fold in (EV-11).
+- the proposals still pending for its next turn to fold in (EV-11);
+- the written lines of the overheard conversations its document lists (ambient-talk.md, 8), imported closed: an
+  imported row has no claims and never reads pending.
 
 Importing writes all of it in one transaction, under the campaign's own id. A campaign already in this library is
 refused (``rpg_campaign_already_in_library``): its ids run through its document, and a copy under another id is
@@ -57,6 +59,7 @@ def export_campaign(session_id: str) -> dict[str, Any]:
             if str(row["map_id"]).startswith(DRAWN_PREFIX)}
         responses = work.narrative_responses.list_campaign(context, session_id, limit=2_000)
         proposals = work.rpg_proposals.pending(context, session_id, through_revision=2**31 - 1)
+        talk_lines = work.rpg_talk_lines.written(context, session_id, _talk_listed(document))
         work.rollback()
     package = build_campaign_save_package(document)
     package["transfer"] = {
@@ -78,8 +81,31 @@ def export_campaign(session_id: str) -> dict[str, Any]:
         "narrative_responses": [response.as_dict() for response in responses],
         "proposals": [{key: row[key] for key in ("proposal_id", "kind", "source", "reason", "payload")}
                       for row in proposals],
+        "talk_lines": [{key: row[key] for key in ("conversation_id", "revision", "minute", "lines")}
+                       for row in talk_lines],
     }
     return package
+
+
+def _talk_listed(document: Any) -> list[str]:
+    """The conversations a campaign document lists (``open``, ``heard``, ``recent``): only their lines travel."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.ambient_talk import records
+
+    simulation = sections.simulation_state_of(document) if isinstance(document, Mapping) else None
+    return [str(row["id"]) for row in records(simulation or {}) if row.get("id")]
+
+
+def _talk_rows(transfer: Mapping[str, Any], listed: list[str]) -> list[dict[str, Any]]:
+    """The package's written lines, for the conversations its document lists, each line a speaker and a text."""
+    found: list[dict[str, Any]] = []
+    for row in transfer.get("talk_lines") or ():
+        row = _mapping(row)
+        lines = [{"speaker": str(line.get("speaker") or "")[:200], "text": str(line.get("text") or "")[:1000]}
+                 for line in (row.get("lines") or ())[:6] if isinstance(line, Mapping)]
+        if str(row.get("conversation_id") or "") in listed and lines:
+            found.append({**row, "lines": lines})
+    return found
 
 
 def import_campaign(package: Any) -> dict[str, Any]:
@@ -179,6 +205,7 @@ def import_campaign(package: Any) -> dict[str, Any]:
             work.rpg_proposals.put(context, campaign_id=campaign_id, proposal_id=str(row["proposal_id"]),
                                    kind=str(row["kind"]), source=str(row["source"]), after_revision=0,
                                    payload=_mapping(row.get("payload")), reason=str(row.get("reason") or ""))
+        work.rpg_talk_lines.put_imported(context, campaign_id, _talk_rows(transfer, _talk_listed(document)))
         work.commit()
     session = load_session_from_postgres(campaign_id)
     return {"ok": True, "session_id": campaign_id, "session": session}

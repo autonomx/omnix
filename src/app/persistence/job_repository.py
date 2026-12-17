@@ -229,6 +229,22 @@ class PostgresJobRepository(_BaseJobRepository):
         ).fetchall()
         return [row[0] for row in rows]
 
+    def live_job_ids(self, context: TenantContext, job_ids: list[str]) -> list[str]:
+        """Those of these jobs, in this workspace, that may still run on their own: queued, leased, running,
+        waiting, retrying or asked to cancel. A paused job is not (it waits on someone), nor one that ended or was never
+        made."""
+        ids = [job_id for job_id in dict.fromkeys(job_ids) if job_id]
+        if not ids:
+            return []
+        rows = self.connection.execute(
+            """SELECT id FROM omnix_jobs
+                WHERE workspace_id = %s AND id = ANY(%s)
+                  AND status IN ('queued', 'leased', 'running', 'waiting', 'retrying', 'cancel_requested')
+                LIMIT %s""",
+            (context.workspace_id, ids, len(ids)),
+        ).fetchall()
+        return [row[0] for row in rows]
+
     def tts_job_running(self) -> bool:
         """Whether a TTS job of any workspace is running under a live lease."""
         return self.connection.execute(

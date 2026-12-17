@@ -131,8 +131,8 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
     return document, met
 
 
-def turn_consequences(document: dict[str, Any],
-                      applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
+                      player: bool = True) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
@@ -141,7 +141,8 @@ def turn_consequences(document: dict[str, Any],
     what the world's people saw the hero do,
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md); last, what the deeds the
     members saw did to their bond (rules/party/deeds.py, party.md, 2), and to affection (rules/party/romance.py,
-    party.md, 10). First of all, the wayside
+    party.md, 10); and, last of all, the talk within the hero's earshot (rules/ambient_talk.py, ambient-talk.md), never
+    in a world-tick turn (``player`` false). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything; then those who yielded in a fight won and
     were not finished, let go (rules/combat/yielded.py, Q-182); members past a lowered party size left waiting
@@ -163,6 +164,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
     from app.apps.rpg.rules.economy.story import shortage_offers
+    from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
@@ -235,7 +237,11 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
                  # the brokers' answers to every quest ended and offence identified this turn, last of all
                  # (guilds-and-fixers.md, 9)
-                 lambda simulation: broker_outcomes(simulation, [*applied, *changes])):
+                 lambda simulation: broker_outcomes(simulation, [*applied, *changes]),
+                 # the talk within the hero's earshot, after every other step, so a deed done this turn can be
+                 # talked of and the turn's banter is a thread (ambient-talk.md, 8)
+                 lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
+                                                  player=player)):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)
@@ -304,8 +310,9 @@ def run_planned_turn(
     quest_lines: list[str] = []
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied)
-    elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere
-        document, quested, quest_lines = turn_consequences(document, list(folded.changes))
+    elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere;
+        # no one's talk is overheard on such a turn (ambient-talk.md, 3: the player's turn in the world only)
+        document, quested, quest_lines = turn_consequences(document, list(folded.changes), player=False)
     applied += quested
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
@@ -387,7 +394,9 @@ def run_planned_turn(
         speech = resolution.speech
         resolved["response_mode"] = result["response_mode"] = "dialogue"
         resolved["target_id"] = speech["speaker_id"]
-        result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"]}
+        result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"],
+                         # the other speaker's one added line, in a conversation joined (ambient-talk.md, 6)
+                         **({"also": dict(speech["also"])} if speech.get("also") else {})}
         aftermath = " ".join([*seen, *_story(quest_lines)])
         result["first_call_semantic_advisory"] = {
             "source": "compact_grounded_dialogue_v1",
@@ -460,7 +469,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         changes.extend(tick_changes)
         tick_changes = [*lived.changes, *tick_changes]
     if ticks or folded.changes:  # a deadline may run out away; what the load folded in leads where it leads
-        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes])
+        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False)
         changes.extend(quested)
         seen = [*seen, *quest_lines]
     document, known = _knowledge(document, changes)
@@ -880,17 +889,29 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         ctx.result.setdefault("trace_id", ctx.trace_id)
         ctx.resolved = True
         return ctx
-    from app.apps.rpg.session.turn.dialogue import hold_reply, settle_held_reply
+    from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
 
     text = _s(ctx.player_input)
     # The person the player picked to say the line to (the play screen's names), if one is here.
     addressee = present_addressee(session, _s(_d(ctx.action).get("addressee")))
-    hold_reply(session, text, addressee=addressee)  # a conversation under way: written beside the intent call (EV-9)
+    # Joining a conversation overheard (ambient-talk.md, 6): checked now, not when the button was shown.
+    # The joining context is set for this turn alone: let go however the turn ends, a failure here included.
+    try:
+        refused = start_joining(session, _s(ctx.session_id), _s(_d(ctx.action).get("joining")), addressee)
+        if not refused:
+            hold_reply(session, text, addressee=addressee)  # a conversation under way: written beside the intent call (EV-9)
+    except BaseException:
+        end_joining()
+        raise
+    if refused:
+        end_joining()
+        return _refused(ctx, "rpg_talk_not_joinable", 409, refused)
     try:
         planned, reading = plan_player_text(session, text, addressee=addressee)
         resolution = resolve_turn(planned, session, text)
     finally:
         held = settle_held_reply()
+        end_joining()
     if resolution is None:  # the rule found nothing to do here: the attempt is told, and changes nothing
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
     offer = roll_offer(session, resolution, offer_card(planned, reading))

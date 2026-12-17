@@ -958,7 +958,24 @@ class RpgLaunchResponse(TypedDict, total=False):
     creation_server_trace: NotRequired[dict[str, Any]]
     creation_job: NotRequired[dict[str, Any]]
     creation_progress: NotRequired[dict[str, Any]]
+    around_you: NotRequired[dict[str, Any]]  # the strip's threads (ambient-talk.md, 5)
     error: NotRequired[str]
+
+
+class RpgTalkLinesResponse(TypedDict, total=False):
+    """Conversations' lines by id, each with its state: written, pending or gist; with no ids asked, the "Around
+    you" strip (ambient-talk.md, 5)."""
+
+    ok: Required[bool]
+    lines: Required[dict[str, Any]]
+    around_you: NotRequired[dict[str, Any]]
+
+
+class RpgOverheardResponse(TypedDict, total=True):
+    """The journal's *Overheard*, newest first (ambient-talk.md, 4)."""
+
+    ok: bool
+    overheard: list[dict[str, Any]]
 
 
 class RpgTurnDraftResponse(TypedDict, total=True):

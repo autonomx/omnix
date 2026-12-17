@@ -265,10 +265,10 @@ def scene_due(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     at affection 60 and bond ``friend`` (their scene makes them ``together``). ``moved``: this turn's affection
     moves, not yet in ``simulation``."""
     from app.apps.rpg.rules.party.members import active_members, bond
-    from app.apps.rpg.rules.party.voice import _occasion
+    from app.apps.rpg.rules.party.voice import occasion
     from app.apps.rpg.rules.settings import romance_on
 
-    if not romance_on(simulation) or not _occasion(changes):
+    if not romance_on(simulation) or not occasion(changes):
         return None
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
     for row in active_members(simulation):
@@ -291,7 +291,7 @@ _SCENE_ABOUT = {"courting": "a quiet moment alone with the hero, new to courting
 
 def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> tuple[list[StateChange], list[str]]:
     """The pending scene, as the turn's one party speaker; it waits when a member already spoke this turn."""
-    from app.apps.rpg.rules.party.voice import _occasion
+    from app.apps.rpg.rules.party.voice import occasion
 
     if any(isinstance(change, PartyReacted) and change.npc_id for change in changes):
         return [], []
@@ -304,7 +304,7 @@ def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: i
     if stage != stage_of(simulation, npc_id):
         made.append(RomanceStageChanged(npc_id=npc_id, name=name, stage=stage, day=day))
     made += [RomanceScene(npc_id=npc_id, name=name, stage=stage, day=day),  # type: ignore[arg-type]
-             PartyReacted(npc_id=npc_id, scene=stage, about=f"{_SCENE_ABOUT[stage]}, {_occasion(changes)}")]
+             PartyReacted(npc_id=npc_id, scene=stage, about=f"{_SCENE_ABOUT[stage]}, {occasion(changes)}")]
     return made, [f"You and {name} have a quiet moment together."]
 
 

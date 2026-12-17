@@ -240,6 +240,9 @@ def persist_foreground_turn(
     from app.apps.rpg.session.jobs.game_master_job import after_commit
 
     after_commit(session_id, result, session, state_revision)  # the game master, when the turn calls for it (EV-0)
+    from app.apps.rpg.session.jobs.talk_lines_job import queue_lines
+
+    queue_lines(session_id, result, state_revision)  # the lines of the conversations it made (ambient-talk.md, 8)
 
     return {
         "idempotent_replay": bool(persisted.get("idempotent_replay")),

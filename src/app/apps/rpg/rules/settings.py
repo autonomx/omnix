@@ -165,6 +165,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("banter", "party", "Companion talk",
             "How often your companions talk among themselves when you rest or reach the end of a journey.",
             _FREQUENCY, harder=0),
+    # Ambient-talk.md, section 10 (Q-440): the chance a turn at a place brings a conversation within the hero's
+    # earshot. Not a difficulty. A campaign made before it reads Off; a new game starts at Normal (``preset``).
+    Setting("ambient_talk", "party", "Talk around you",
+            "How often the people around you talk among themselves where you can hear them, in the Around you strip. "
+            "What you overhear, you know. Off: you learn only by talking to people.",
+            (Option("off", "Off", 0), Option("fewer", "Fewer", 25), Option("normal", "Normal", 50),
+             Option("more", "More", 75)), default="off", harder=0),
     # party.md, 4 (Q-183): off by default; on, a member down when a fight ends may die of it. Locked on in hardcore.
     Setting("companion_deaths", "party", "Companions can die",
             "Whether a companion brought down in a fight may die of it. Off: they fall unconscious and come round "
@@ -205,8 +212,9 @@ _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
            world_activity: str = "standard", new_game: bool = False) -> dict[str, str]:
     """The settings a campaign starts with, from the New Game wizard's choices. ``new_game``: a campaign begun now,
-    which takes its weather from the difficulty (an older campaign given its settings by an upgrade keeps Off)."""
-    weather = {"weather": _WEATHER.get(difficulty, "normal")} if new_game else {}
+    which takes its weather from the difficulty and its talk around the hero at Normal (an older campaign given its
+    settings by an upgrade keeps both Off)."""
+    weather = {"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal"} if new_game else {}
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
 

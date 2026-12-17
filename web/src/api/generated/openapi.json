@@ -15200,6 +15200,41 @@
         "title": "ContractTaken",
         "type": "object"
       },
+      "ConversationClosed": {
+        "additionalProperties": false,
+        "description": "A conversation closed (ambient-talk.md, 5): the hero left its place (``left``), it lapsed after three hours\n(``lapsed``), or banter pushed it out of a place's three (``pushed``).",
+        "properties": {
+          "conversation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "lapsed",
+            "enum": [
+              "left",
+              "lapsed",
+              "pushed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation_closed",
+            "default": "conversation_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "type",
+          "reason"
+        ],
+        "title": "ConversationClosed",
+        "type": "object"
+      },
       "ConversationEnded": {
         "additionalProperties": false,
         "description": "A person who won't hear another word from the hero until ``until`` (a campaign minute: the next day's start).",
@@ -15227,6 +15262,96 @@
           "type"
         ],
         "title": "ConversationEnded",
+        "type": "object"
+      },
+      "ConversationHeard": {
+        "additionalProperties": false,
+        "description": "A conversation within the hero's earshot (ambient-talk.md, 3), planned by code: ``plan`` holds its speakers,\nlead, kind, ``about``, each speaker's ``must_say`` and ``may_say``, what the hero ``learns``, its ``gist``, its\n``pointer`` and ``lead``, and whether it ``gave`` the hero anything. It opens at ``place_id``; ``topic_key`` is\nwhat it was about, for the place's week of topics. An ambient one counts toward the hour (``last``) and carries\nthe place's starvation counts (``passed``); banter's (``banter``) does neither.",
+        "properties": {
+          "banter": {
+            "default": false,
+            "title": "Banter",
+            "type": "boolean"
+          },
+          "conversation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "passed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Passed",
+            "type": "object"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "plan": {
+            "additionalProperties": true,
+            "title": "Plan",
+            "type": "object"
+          },
+          "topic_key": {
+            "default": "",
+            "title": "Topic Key",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation_heard",
+            "default": "conversation_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "place_id",
+          "minute",
+          "type",
+          "topic_key",
+          "banter"
+        ],
+        "title": "ConversationHeard",
+        "type": "object"
+      },
+      "ConversationJoined": {
+        "additionalProperties": false,
+        "description": "The hero joined a conversation (ambient-talk.md, 6): it closes into the talk. ``also_by``: the other speaker\nwhose added line passed its check, or none; a companion's is the turn's one member speaker (party.md, 8).",
+        "properties": {
+          "also_by": {
+            "default": "",
+            "title": "Also By",
+            "type": "string"
+          },
+          "conversation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation_joined",
+            "default": "conversation_joined",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "type",
+          "also_by"
+        ],
+        "title": "ConversationJoined",
         "type": "object"
       },
       "CopilotAction": {
@@ -39587,6 +39712,11 @@
         "additionalProperties": false,
         "description": "Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory\nthey keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories\nper person, as the rule read it), least important first and, between equals, oldest first.",
         "properties": {
+          "assault": {
+            "default": false,
+            "title": "Assault",
+            "type": "boolean"
+          },
           "day": {
             "default": 0,
             "minimum": 0,
@@ -39675,7 +39805,8 @@
           "event",
           "importance",
           "status",
-          "keep"
+          "keep",
+          "assault"
         ],
         "title": "MemoryNoted",
         "type": "object"
@@ -58505,6 +58636,18 @@
             ],
             "title": "Direction"
           },
+          "joining": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joining"
+          },
           "message": {
             "anyOf": [
               {
@@ -61330,6 +61473,11 @@
       },
       "RpgLaunchResponse": {
         "properties": {
+          "around_you": {
+            "additionalProperties": true,
+            "title": "Around You",
+            "type": "object"
+          },
           "creation_job": {
             "additionalProperties": true,
             "title": "Creation Job",
@@ -61532,6 +61680,11 @@
       },
       "RpgLoadoutActionResponse": {
         "properties": {
+          "around_you": {
+            "additionalProperties": true,
+            "title": "Around You",
+            "type": "object"
+          },
           "creation_job": {
             "additionalProperties": true,
             "title": "Creation Job",
@@ -64138,6 +64291,29 @@
         "title": "RpgOperationsTurnClass",
         "type": "object"
       },
+      "RpgOverheardResponse": {
+        "description": "The journal's *Overheard*, newest first (ambient-talk.md, 4).",
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "overheard": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Overheard",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "overheard"
+        ],
+        "title": "RpgOverheardResponse",
+        "type": "object"
+      },
       "RpgPersonWhereabouts": {
         "properties": {
           "activity": {
@@ -66349,6 +66525,31 @@
         "title": "RpgTacticalResponse",
         "type": "object"
       },
+      "RpgTalkLinesResponse": {
+        "description": "Conversations' lines by id, each with its state: written, pending or gist; with no ids asked, the \"Around\nyou\" strip (ambient-talk.md, 5).",
+        "properties": {
+          "around_you": {
+            "additionalProperties": true,
+            "title": "Around You",
+            "type": "object"
+          },
+          "lines": {
+            "additionalProperties": true,
+            "title": "Lines",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "lines"
+        ],
+        "title": "RpgTalkLinesResponse",
+        "type": "object"
+      },
       "RpgTravelMeansChoice": {
         "additionalProperties": false,
         "properties": {
@@ -66468,6 +66669,11 @@
       "RpgTurnResponse": {
         "additionalProperties": true,
         "properties": {
+          "around_you": {
+            "additionalProperties": true,
+            "title": "Around You",
+            "type": "object"
+          },
           "canonical_narrative_response": {
             "anyOf": [
               {
@@ -86907,7 +87113,10 @@
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
+                  "conversation_closed": "#/components/schemas/ConversationClosed",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
+                  "conversation_heard": "#/components/schemas/ConversationHeard",
+                  "conversation_joined": "#/components/schemas/ConversationJoined",
                   "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
@@ -87913,6 +88122,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/BrokerFaded"
+                },
+                {
+                  "$ref": "#/components/schemas/ConversationHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/ConversationJoined"
+                },
+                {
+                  "$ref": "#/components/schemas/ConversationClosed"
                 }
               ]
             },
@@ -114143,6 +114361,52 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/overheard": {
+      "get": {
+        "description": "The journal's *Overheard*: what the hero overheard, newest first, with lines where written.",
+        "operationId": "rpg_overheard_api_rpg_sessions__session_id__overheard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOverheardResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Overheard Api Rpg Sessions  Session Id  Overheard Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Overheard",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/rename": {
       "post": {
         "operationId": "rpg_rename_session_api_rpg_sessions__session_id__rename_post",
@@ -114602,6 +114866,63 @@
           }
         },
         "summary": "Rpg Speech Plan",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/talk-lines": {
+      "get": {
+        "description": "Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's\ndocument lists (ambient-talk.md, 5). With no ids, the \"Around you\" strip itself, which the rail re-reads\nafter each turn and while a thread is pending.",
+        "operationId": "rpg_talk_lines_api_rpg_sessions__session_id__talk_lines_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 4000,
+              "title": "Ids",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTalkLinesResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Talk Lines Api Rpg Sessions  Session Id  Talk Lines Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Talk Lines",
         "tags": [
           "rpg-session"
         ]

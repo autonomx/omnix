@@ -1,0 +1,74 @@
+/* RpgAroundYou's own styles: the "Around you" strip in the player rail (ambient-talk.md, 5). */
+@layer features {
+  .rpg-around-you .rpg-list-stack {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-talk-row {
+    align-items: baseline;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.2rem 0;
+    text-align: start;
+    width: 100%;
+  }
+
+  .rpg-talk-row-gist {
+    color: var(--fg-slate-730);
+    flex-basis: 100%;
+    font-size: 0.85rem;
+  }
+
+  .rpg-talk-unread {
+    background: var(--accent-500, currentColor);
+    border-radius: 50%;
+    display: inline-block;
+    height: 0.45rem;
+    width: 0.45rem;
+  }
+
+  .rpg-talk-flag {
+    color: var(--fg-amber-700, inherit);
+  }
+
+  .rpg-talk-open {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.2rem 0 0.4rem;
+  }
+
+  .rpg-talk-when,
+  .rpg-talk-waiting {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+  }
+
+  .rpg-talk-lines {
+    display: grid;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-talk-line strong {
+    color: var(--fg-slate-730);
+  }
+
+  .rpg-talk-lead strong {
+    color: var(--fg-neutral-1000);
+  }
+
+  .rpg-talk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+}

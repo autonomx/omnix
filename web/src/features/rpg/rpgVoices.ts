@@ -7,7 +7,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
-import { openPcmSink, type PcmSink } from '../assistant';
+import { liveCallOpen, onLiveCallChange, openPcmSink, type PcmSink } from '../assistant';
 
 const AUTOPLAY_KEY = 'omnix:rpg:voice-autoplay';
 
@@ -189,4 +189,18 @@ export function stopSpeaking(): void {
   stopCurrent?.();
   stopCurrent = null;
   if (speaking) setSpeaking(null);
+}
+
+/** An overheard conversation read aloud (ambient-talk.md, Q-442): its stored lines, each in its speaker's designed
+ * voice, only when the player presses Play and never during a live call. It plays what is stored and makes nothing. */
+export function speakTalk(sessionId: string, thread: { id: string; lines: { speaker: string; text: string }[] }):
+  Promise<RpgSpeechOutcome> {
+  if (liveCallOpen()) return Promise.resolve('silent');
+  const key = `talk:${thread.id}`;
+  // A call opened while it is read stops it, wherever the player is on the screen.
+  const letGo = onLiveCallChange(() => {
+    if (liveCallOpen() && speaking?.keys.includes(key)) stopSpeaking();
+  });
+  return speakResponse(sessionId, thread.lines.map((line) => ({ speakerId: line.speaker, text: line.text })), [key])
+    .finally(letGo);
 }

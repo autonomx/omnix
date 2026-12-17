@@ -86,7 +86,8 @@ def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
     turn committed. They may still be described, by what the turn committed."""
     party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
     reaction = _d(party.get("reaction"))
-    speaking = {_s(reaction.get("npc_id")), _s(reaction.get("with_id"))}  # banter: the two talking
+    # banter is a thread on the conversation channel (ambient-talk.md, 7; Q-439), not the scene: its two stay quiet
+    speaking = set() if _s(reaction.get("with_id")) else {_s(reaction.get("npc_id"))}
     return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - speaking - {""})
 
 
@@ -100,8 +101,8 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
         return {}
     if _s(reaction.get("scene")):  # a romance scene with the hero (party.md, 10): the stage, never a number
         return {"speaker_id": speaker, "scene": _s(reaction.get("scene")), "about": _s(reaction.get("about"))}
-    if _s(reaction.get("with_id")):  # banter: the two talking, and how
-        return {"speaker_id": speaker, "with_id": _s(reaction.get("with_id")), "about": _s(reaction.get("about"))}
+    if _s(reaction.get("with_id")):  # banter: a thread on the conversation channel (Q-439), not the narrator's
+        return {}
     if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
         return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
     return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
