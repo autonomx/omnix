@@ -3,8 +3,8 @@
 Status: **fifth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
-its minor points taken; forwarded review 2 taken (one blocking, two important); agent round 6 NOT SATISFIED and taken;
-ready for owner decisions; not built.** The owner asked
+its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT SATISFIED and
+taken; ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -111,6 +111,15 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Blocking:** a cargo could pin a word for ever: caravans leave a town weekly on routes often longer than a week, and a cargo took words with no brought transmission left or past their clock | a cargo takes only a word with a brought transmission left whose clock still runs at the departure; a word's life is then bounded (section 3) |
 | **Important:** nothing wrote `word.cargo` or `brought_through` (AL019) | the change `WordCaravansRead`, reduced as `challenged` is, with its `_examples`, `CHANGE_WRITES` and `HARMS` entries (sections 3, 9) |
 | minor: a long economy catch-up can create and prune a caravan word never sees; `due <= day`, not `==`; `lives` reduces between its two steps as `home_day` does; what stops a second chronicle insert when `submission_open` skips the replay check; citations | sections 3, 4, 5, 12 |
+
+- **Agent review round 7 (2026-12-17): NOT SATISFIED; 1 important, 2 minor.** Every round-6 fix holds against the
+  code, and the life bound holds once a brought arrival restarts the clock (a brought telling is never taken into a
+  cargo, and each departure needs a brought transmission left). Taken:
+
+| Finding | Where it is answered |
+|---|---|
+| **Important:** in a catch-up, a cargo taken and told in one reading, of a word eligible at `departed` and past its clock today, puts a `WordTransmitted` and a `WordDropped` of one word in one list, and the reducer refuses the tick | the reading runs before `_dropped` and passes it its cargoes and transmissions as pending (section 3), with a test |
+| minor: a turned-back caravan pins a word for twice its route plus its wait; one reading taking and clearing one cargo | the bound stated with the way home; a cargo taken and told in one reading is never stored (section 3); tests (section 12) |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -269,11 +278,21 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
 - **a word in a cargo is never dropped:** `_dropped` skips it, as it skips held and due words. It is bounded: six a
   caravan, and the caravans on the road are the economy's, bounded by its trips. Since only a word whose clock
   still runs is taken, caravans leaving a town every week can't keep an old word pinned for ever: a word's life is
-  at most its last arrival plus 60 days plus one journey (a caravan's waits are capped, `WAIT_DAYS`,
-  `caravans.py:99-108`), and its brought arrivals, at most three, each restart the clock once;
+  at most its last arrival plus 60 days plus one pinned journey (out, up to `WAIT_DAYS` of waiting, and, for a
+  caravan turned back, the way home, `caravans.py:99-108`), and its brought arrivals, at most three, each restart
+  the clock once (a word's life is at most its last arrival by weight A, plus 60, plus three times P + 60, plus P,
+  where P is the longest pinned journey);
 - word's reading of the caravans is one change of its own, **`WordCaravansRead`** (`{through, taken, cleared}`:
   the day read through, the cargoes taken, the cargoes cleared), reduced into `brought_through` and `cargo` as
-  `challenged` has its own path (`reducer.py:3276-3277`); the brought transmissions it tells are `WordTransmitted`;
+  `challenged` has its own path (`reducer.py:3276-3277`); the brought transmissions it tells are `WordTransmitted`.
+  A cargo taken and told in the same reading is never stored: it is left out of `taken` and `cleared`;
+- **the reading's place in word's day** (`day.daily`, `day.py:122-127`, whose list the tick reduces once,
+  `world_tick.py:153`): after the releases and exposures, **before `_dropped`**, and its cargoes and brought
+  transmissions are passed to `_dropped` as pending, as `_exposures` is given the changes before it. `_dropped`
+  reads the document as it was before the day's list, so without this a cargo taken and told in one catch-up
+  reading, of a word eligible at `departed` and past its clock today, would put a `WordTransmitted` and a
+  `WordDropped` of one word in one list, and the reducer would refuse the tick (`reducer.py:3234-3236`). A word
+  in a pending cargo or brought in the reading is not dropped that day;
 - **at the caravan's arrival** at its destination, word judges each cargo word against the destination as it is
   then (improving on it, and the word's three brought transmissions not used), brings the best three at the band
   stored and the journey's, and clears the cargo;
@@ -703,7 +722,12 @@ A new document version. The upgrade:
     of that town past its clock or with its three brought transmissions used: taken by no cargo, and dropped;
   - a caravan that leaves and arrives inside one economy change of a few days, its cargo taken and told in the
     same reading; a catch-up longer than a caravan's life and pruning, the caravan unseen and nothing made;
-  - `WordCaravansRead` reduced into `brought_through` and `cargo`, its `_examples` and `CHANGE_WRITES` entries;
+  - `WordCaravansRead` reduced into `brought_through` and `cargo`, its `_examples` and `CHANGE_WRITES` entries; a
+    cargo taken and told in one reading never stored;
+  - **the same reading and the drop:** a catch-up in which a caravan leaves and arrives, carrying a word eligible at
+    `departed` and past its clock today: the word brought, not dropped, and the tick not refused;
+  - a word brought three times, then dropped at its latest arrival plus 60, and taken by no cargo after its third;
+  - a caravan turned back keeping its cargo pinned until it comes home, and clearing it then;
   - a person moved twice in one day bringing word from the place before the first move only;
   - the arrival stored and unchanged when a road later closes; a brought arrival keeping the word 60 days at its
     destination, and no longer;
