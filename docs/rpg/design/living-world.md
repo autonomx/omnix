@@ -1,11 +1,11 @@
 # The living world: word brought by travellers, the world's people's own lives, and a chronicle
 
-Status: **fifth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
+Status: **sixth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
 its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT
-SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; ready for owner decisions; not
-built.** The owner asked
+SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; forwarded review 3 taken (three
+clarifications); ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -125,6 +125,16 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   conflict with `_due` or `_exposures`. Its two minor points are taken: the reading is given the day's releases as
   pending, so a word released today at an origin is in a cargo leaving today; a lie brought today is exposed at the
   next day's reading, dated from its arrival, which is accepted (section 3).
+- **Forwarded review round 3 (2026-12-17): "approve the architecture; add the seasonal-cursor and first-read
+  boundary rules, and make the transfer-root behaviour explicit; then ready for implementation".** Each point holds:
+  the draft left them implicit. Taken in this sixth draft:
+
+| Finding | Where it is answered |
+|---|---|
+| **Important:** `family.lives.season` had no initial value: a new game opening mid-year, World lives turned On after years Off, and a settlement appearing late could each read as a backlog of seasons | a settlement with no cursor gets the current season as its baseline, no rolls; a new game's opening season is not processed; the season step moves the cursors while World lives is Off, so turning it On rolls nothing for the past (section 4) |
+| **Important:** the first reading of the caravans skipped the current day by "after `brought_through`", unstated | the cut-in day stated: events on or before it are ignored, the next day's are the first read (sections 3, 9) |
+| clarify: how imported rows at the import's revision are on the line, which has no parent row for a root | the line's query is seeded with the current revision itself; no root needs a row (section 5) |
+| tests: a new game mid-season, World lives turned On mid-campaign, a late settlement; the cut-in day and the next; export, import, open, commit, both shown | section 12 |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -273,6 +283,10 @@ at most three, so the latest of them plus 60 days is the most it is kept for.
 by its arrival that word may be gone: `_dropped` drops a word 60 days after its last arrival (`day.py:202-216`) and a
 route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo** when it leaves:
 
+- **the cut-in day:** the day word first reads the caravans, `brought_through` absent, is set as
+  `brought_through` and read as already done: departures and arrivals on or before it are ignored, and the first
+  caravan events read are the next day's. So no caravan already on the road at the build brings anything (it has
+  no cargo), with no attempt to tell two events of that one day apart;
 - word's day rule reads every caravan row whose `departed` day falls after `word.brought_through` (one economy change
   can span days, so a departure is read on the day word sees it, from the origin's arrivals on or before `departed`),
   and stores `word.cargo[<caravan id>]`: `{origin, destination, departed, words: [{word, band, named}]}`, the
@@ -292,14 +306,14 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
   `challenged` has its own path (`reducer.py:3276-3277`); the brought transmissions it tells are `WordTransmitted`.
   A cargo taken and told in the same reading is never stored: it is left out of `taken` and `cleared`;
 - **the reading's place in word's day** (`day.daily`, `day.py:122-127`, whose list the tick reduces once,
-  `world_tick.py:153`): after the releases and exposures, given their changes as pending (so a word released
-  today at a caravan's origin is in the cargo of a caravan leaving today), **before `_dropped`**, and its cargoes
-  and brought transmissions are passed to `_dropped` as pending, as `_exposures` is given the changes before it.
-  `_dropped` reads the document as it was before the day's list, so without this a cargo taken and told in one catch-up
-  reading, of a word eligible at `departed` and past its clock today, would put a `WordTransmitted` and a
-  `WordDropped` of one word in one list, and the reducer would refuse the tick (`reducer.py:3234-3236`). A word
-  in a pending cargo or brought in the reading is not dropped that day. A lie brought today is exposed at the next
-  day's reading, since `_exposures` runs first, dated from its arrival (`R.expose`); this is accepted;
+  `world_tick.py:153`): after the releases and exposures, given their changes as pending (so a word released today at
+  a caravan's origin is in the cargo of a caravan leaving today), **before `_dropped`**, and its cargoes and brought
+  transmissions are passed to `_dropped` as pending, as `_exposures` is given the changes before it. `_dropped` reads
+  the document as it was before the day's list, so without this a cargo taken and told in one catch-up reading, of a
+  word eligible at `departed` and past its clock today, would put a `WordTransmitted` and a `WordDropped` of one word
+  in one list, and the reducer would refuse the tick (`reducer.py:3234-3236`). A word in a pending cargo or brought
+  in the reading is not dropped that day. A lie brought today is exposed at the next day's reading, since
+  `_exposures` runs first, dated from its arrival (`R.expose`); this is accepted;
 - **at the caravan's arrival** at its destination, word judges each cargo word against the destination as it is
   then (improving on it, and the word's three brought transmissions not used), brings the best three at the band
   stored and the journey's, and clears the cargo;
@@ -361,7 +375,8 @@ are not word that is brought: they keep their own days (Q-409, Q-430).
    `world_tick.py:239-246`);
 2. **a season's turn:** each settlement whose people are in the world (population folded or authored), in id
    order, whose season has turned since it was last processed, is processed **once a season**: pairing, weddings,
-   new terms and deaths of age, only while World lives is On.
+   new terms and deaths of age, only while World lives is On. While it is Off, the step still runs and only moves
+   each settlement's cursor to the current season (`LivesSeason`), with no rolls.
 
 `family_day`'s result is reduced once (`world_tick.py:148`), so `lives` reduces its births before its season's
 turn, as `home_day` reduces between its steps (`home.py:483-489`): the season's turn counts the day's newborns
@@ -371,6 +386,15 @@ among the couple's children, the open terms and the settlement's `MAX_COUNT`.
 count, plus the season), so a world's own uneven seasons, and a long absence crossing many, are each counted once
 and in order. Chances are stated **a year** and converted by each season's length (`1 − (1 − p)^(length ÷ the
 year's days)`), so six seasons a year or four come to the same thing.
+
+**The cursor's baseline.** An empty cursor never means "every season since the calendar began". A settlement
+with no entry in `family.lives.season` (every settlement of a new game on its first day, of an upgraded campaign,
+and a settlement whose people first come into the world later) gets the **current absolute season index as its
+baseline**, by a `LivesSeason`, with no rolls, and is first processed when the next season's turn is crossed. **A
+new game's opening season is not processed**, even when the calendar opens at a season's first day: the first
+pairings, weddings, terms and deaths of age come at the next turn. Since the step moves the cursors while World
+lives is Off, turning it On after years of play rolls nothing for the years gone: the first processing is the
+next season's turn. No settlement receives a backlog of seasons it wasn't processed for.
 
 **Who may take part** (Q-453). Never a minor; never anyone in `direction.protected()` (companions, the people open
 quests need, minors); never the main story's cast (`arc/threads.cast_of`), a
@@ -554,7 +578,12 @@ of these roots, so a new path can't be added without its parent or a decision th
 takes a connection, not only the repository, since archiving runs on a raw `database.transaction()` connection
 (`session_records.py:359`). A revision made before the build has no row: the line stops there, which is correct,
 since the chronicle starts empty (Q-463). Compaction never touches the table. The reader finds the line in one
-recursive query from the current revision (or keeps it cached per campaign), never a read per revision.
+recursive query from the current revision (or keeps it cached per campaign), never a read per revision. **The
+query is seeded with the current revision itself,** whether or not it has a row in `omnix_rpg_chronicle_lines`,
+and walks parents while rows exist. So a root (an imported campaign's revision, a new campaign's first) counts its
+own rows at once, and after the next turn records it as that turn's parent, the walk reaches it and still counts
+them. No root needs a row of its own, so the four root inserts stay without `record_revision`, as the gate's
+allowlist has them.
 
 **Who reads it** (Q-460, Q-461):
 
@@ -570,7 +599,8 @@ recursive query from the current revision (or keeps it cached per campaign), nev
 import starts a campaign with one line, so rows from abandoned lines would otherwise all count. On import, every row
 takes the import's own revision (the old revision numbers mean nothing in the new campaign), its text is clamped,
 and the rows are validated as the talk rows are (`campaign_transfer.py:96-106`), so an edited file can't put
-anything into the game master's prompts that a turn didn't write.
+anything into the game master's prompts that a turn didn't write. The import's revision is the new campaign's root,
+the line's query starts there (above), so the imported history is on the imported line from the first read.
 
 **Retention.** The table cascades with its campaign and workspace, and campaign deletion and retention (migration
 0171's rules) cover it.
@@ -619,7 +649,8 @@ turns already played is possible only from document version 53, and a partial hi
 - the World lives setting;
 - word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
   day word read the caravans), a key named once in `rules/word/state.py`, made when first needed as `challenged`
-  is: absent, it starts at the current day, so caravans that arrived before the build bring nothing; and `cargo`
+  is: absent, it is set to the current day and that day is read as done (the cut-in day, section 3), so caravans
+  that left or arrived on or before it bring nothing; and `cargo`
   (`{caravan id: {origin, destination, departed, words: [{word, band, named}]}}`, section 3), named and made the
   same way.
 
@@ -724,7 +755,9 @@ A new document version. The upgrade:
     departure, which without the cargo would have been dropped on the road; a word told at the origin after the
     departure not brought; a cargo of at most six, judged against the destination at the arrival; the cargo
     cleared at the arrival, the homecoming, the loss and a row gone, and the word dropped by its clock afterwards;
-    a caravan on the road at the build bringing nothing;
+    a caravan on the road at the build bringing nothing; **the cut-in day:** a caravan that leaves or arrives on the
+    day `brought_through` is first set read as done and bringing nothing, and one that leaves the next day taking
+    its cargo and bringing it;
   - **no word pinned for ever:** caravans leaving a town every week, each on a route longer than a week, and a word
     of that town past its clock or with its three brought transmissions used: taken by no cargo, and dropped;
   - a caravan that leaves and arrives inside one economy change of a few days, its cargo taken and told in the
@@ -750,6 +783,10 @@ A new document version. The upgrade:
   - the caps a year by activity; chances converted by season length (six default seasons and a world's four uneven
     ones giving the same year); the absolute season index processing each season once, in order, across a long
     absence;
+  - **the cursor's baseline:** a new game opening mid-season, and one opening on a season's first day, rolling
+    nothing until the next season's turn; an upgraded campaign played years with World lives Off, then turned On,
+    rolling nothing for the years gone and first processed at the next turn; a settlement whose people first come
+    into the world late in a campaign given the current season as its baseline, with no backlog;
   - the world's terms kept in `family.lives.expecting`, never read by the hero's births; `PersonBorn` on the due day
     whatever turn crosses it, its own id, never `in_play`, ageing on the world's calendar; a parent dying during the
     term; the population's cap at expecting; `name_child` refusing a world child; a name proposed, checked (refused
@@ -787,6 +824,9 @@ A new document version. The upgrade:
     compaction's base counting the right rows;
   - transfer exporting only the current line's rows, an import taking its own revision, text clamped, bad rows
     refused; deletion and retention;
+  - **the imported line:** a campaign with several chronicle rows exported and imported, its chronicle opened at
+    once showing them all; then a turn committing a new event, and the chronicle showing both the imported history
+    and the new event on the imported line; the line query seeded with a current revision that has no lines row;
   - persistence tests on scratch PostgreSQL (`OMNIX_TEST_DATABASE_URL` set literally).
 - **the upgrade:** a campaign at the previous version gains `family.lives` empty and World lives Off; nothing else
   moves; JSONB key order kept.
