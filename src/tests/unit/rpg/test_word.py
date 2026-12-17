@@ -525,7 +525,9 @@ def test_familys_events_are_word_at_the_wedding_and_the_home() -> None:
     matched = words["family:wed:kin:match:1"]  # a house's match: word where the hero is, about the hero
     assert matched["actor"] == S.HERO and matched["text"].startswith("The stranger and ") and "by match" in matched["text"]
     heard = [change.word_id for change in made if isinstance(change, c.WordHeard)]
-    assert heard == ["family:wed:kin:wed:x"]  # the hero is at Millbrook: the wedding is heard; their own child isn't news
+    # Others' wedding is the world's (the lives tick, on its day): never heard where the hero ends the turn, but as its
+    # word reaches them (living-world.md, section 5); their own child isn't news
+    assert heard == []
     again, _ = deeds(_sim(reduce(document, made)[0]), [wed])
     assert not [change for change in again if isinstance(change, c.WordMade)]  # one word an event
 

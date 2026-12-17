@@ -93,7 +93,7 @@ class PostgresRpgChronicleRepository:
 
     def on_line(self, context: TenantContext, campaign_id: str, revision: int, *,
                 limit: int = LINE_MOST) -> list[dict[str, Any]]:
-        """The rows on ``revision``'s line of descent, newest first (by revision, then in order)."""
+        """The rows on ``revision``'s line of descent, newest first (by revision, then the latest written first)."""
         found = self.connection.execute(
             "WITH RECURSIVE line(revision) AS ("
             " SELECT %s::bigint"
@@ -103,7 +103,7 @@ class PostgresRpgChronicleRepository:
             f" SELECT {', '.join('chronicle.' + column for column in _COLUMNS)}"
             " FROM omnix_rpg_chronicle chronicle JOIN line ON chronicle.revision = line.revision"
             " WHERE chronicle.workspace_id = %s AND chronicle.campaign_id = %s"
-            " ORDER BY chronicle.revision DESC, chronicle.ordinal LIMIT %s",
+            " ORDER BY chronicle.revision DESC, chronicle.ordinal DESC LIMIT %s",
             (int(revision), context.workspace_id, campaign_id, context.workspace_id, campaign_id,
              max(1, min(LINE_MOST, int(limit)))),
         ).fetchall()

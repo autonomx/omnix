@@ -211,9 +211,11 @@ def select(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Se
            seen_taken: bool) -> list[dict[str, Any]]:
     """The turn's chronicle rows, in order: events, then words. ``before``: the turn-start simulation; ``simulation``:
     as the turn leaves it; ``seen_taken``: the hero's presence was captured before the world's tick (never on a
-    world tick's own turn)."""
-    from app.apps.rpg.foundation.state.changes import WordHeard, WordMade
+    world tick's own turn). A rewind or a restore is no event: it makes none (Q-459, Q-462)."""
+    from app.apps.rpg.foundation.state.changes import RevisionRestored, WordHeard, WordMade
 
+    if any(isinstance(change, RevisionRestored) for change in changes):
+        return []
     seen = {_s(_d(change.word).get("id")) for change in changes
             if seen_taken and isinstance(change, WordMade) and _s(_d(change.word).get("source")) == "seen"}
     there = {change.word_id for change in changes if isinstance(change, WordHeard) and change.how == "there"}

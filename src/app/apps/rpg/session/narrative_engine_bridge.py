@@ -91,6 +91,15 @@ def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"market_words": words} if words else {}
 
 
+def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
+    """Who of the world's people is dead, has wed, has a child, for the claim check that refuses a narration claiming
+    one that wasn't committed (living-world.md, section 6)."""
+    from app.apps.rpg.rules.family.claims import facts
+
+    found = facts(_sections.simulation_state_of(session))
+    return {"life_facts": found} if found else {}
+
+
 def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
     """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
     (family.md, section 4, Q-387)."""
@@ -386,6 +395,7 @@ def _request(
             # The market's shortages and plenty, for the claim check (world-economy.md, 17).
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
+            **_life_facts(_mapping(result.get("session"))),
             **_known_stories(result),
             **_reputation_here(result),
             **_gear_facts(result),

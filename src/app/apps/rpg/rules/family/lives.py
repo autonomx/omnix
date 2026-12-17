@@ -331,8 +331,8 @@ def _terms(simulation: Mapping[str, Any], settlement: str, couples: list[tuple[s
         pair = sorted((_s(tie.get("a")), _s(tie.get("b"))))
         if tie_id in open_ties or (tie.get("state") != "wed" and not couple_may):
             continue
-        if any(K.band_of(simulation, person) != "adult" for person in pair):
-            continue
+        if any(K.band_of(simulation, person) != "adult" or not _aged(simulation, person) for person in pair):
+            continue  # a person with no age makes no birth (section 4's bounds)
         if any(children_wish(_profile(simulation, person)) not in WILLING for person in pair):
             continue
         open_own = sum(1 for row in expecting.values() if _s(_d(row).get("tie")) == tie_id)
@@ -394,6 +394,11 @@ def after_deaths(simulation: Mapping[str, Any], deaths: Sequence[StateChange]) -
     from app.apps.rpg.rules.family.news import estates, news_of
 
     return [*estates(simulation, deaths), *news_of(simulation, deaths)] if deaths else []
+
+
+def _aged(simulation: Mapping[str, Any], person: str) -> bool:
+    """The person has an age: a birth date or clock start, or an authored age band."""
+    return bool(K.born_of(simulation, person)) or _s(_d(K.people(simulation).get(person)).get("age_band")) in K.BANDS
 
 
 def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

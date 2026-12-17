@@ -273,10 +273,13 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             continue
         text = text[:1].upper() + text[1:]  # a sentence, whoever leads it ("the stranger" included)
         hero = S.HERO in people or "player" in people
+        # a world's wedding, birth or death on a day of the tick is never heard where the hero ends the turn: they
+        # learn it as its word reaches them (living-world.md, section 5)
+        offscreen = isinstance(change, (Wed, PersonBorn, PersonDied))
         weight = 2 if any(R.notable(simulation, person) for person in people if person not in {S.HERO, "player"}) else 1
         act = "died" if word_id.startswith("family:died:") else "told"
         word, _ = R.told(simulation, word_id, text, [place], source="family", weight=weight, act=act,
                          actor=S.HERO if hero else "", subjects=[p for p in people if p not in {S.HERO, "player"}],
-                         day=day, pending=[*pending, *made], hero_hears=not hero)
+                         day=day, pending=[*pending, *made], hero_hears=not hero and not offscreen)
         made += word
     return made

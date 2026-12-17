@@ -82,12 +82,27 @@ def test_a_turn_writes_its_rows_and_parent_once(database, campaign) -> None:
     context, campaign_id = campaign
     _commit(database, context, campaign_id, 1, [_row("first")])
     _commit(database, context, campaign_id, 2, [_row("second"), _row("also second")])
-    assert _line(database, context, campaign_id, 2) == ["second", "also second", "first"]
+    assert _line(database, context, campaign_id, 2) == ["also second", "second", "first"]  # newest first
     replay = _commit(database, context, campaign_id, 2, [_row("again")], submission="submit:2")
     assert replay["idempotent_replay"] is True
     with pytest.raises(RevisionConflict):  # a stale commit writes nothing
         _commit(database, context, campaign_id, 2, [_row("stale")], submission="submit:stale")
-    assert _line(database, context, campaign_id, 2) == ["second", "also second", "first"]
+    assert _line(database, context, campaign_id, 2) == ["also second", "second", "first"]
+
+
+def test_an_out_of_turn_save_and_archiving_keep_the_line(database, campaign) -> None:
+    from app.apps.rpg.session.persistence.session_records import archive_session_in_postgres, save_session_to_postgres
+
+    context, campaign_id = campaign
+    _commit(database, context, campaign_id, 1, [_row("r1")])
+    _commit(database, context, campaign_id, 2, [_row("r2")])
+    edited = _start(campaign_id)  # a settings change: a new revision outside a turn
+    edited["runtime_state"]["state_revision"] = 3
+    edited["manifest"]["turn_count"] = 3
+    save_session_to_postgres(edited)
+    assert _line(database, context, campaign_id, 3) == ["r2", "r1"]
+    assert archive_session_in_postgres(campaign_id)["ok"] is True
+    assert _line(database, context, campaign_id, 4) == ["r2", "r1"]
 
 
 def test_the_line_of_descent_through_a_rewind_and_a_restore(database, campaign) -> None:

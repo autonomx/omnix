@@ -423,3 +423,108 @@ def test_a_death_of_age_is_word_where_they_died_and_no_child_dies_of_it() -> Non
     sim["world_model"]["npcs"]["npc:kid"] = _person("npc:kid", "Kid", age_band="child")
     with pytest.raises(ChangeRejected):
         reduce({"simulation_state": sim}, [c.PersonDied(npc_id="npc:kid", day=DAY)])
+
+
+# --- review round 1: exclusions, season lengths, ages, a rewind's names -----------------------------------------------
+
+
+def test_the_protected_the_cast_keepers_officeholders_and_the_courted_are_never_paired(monkeypatch) -> None:
+    from app.apps.rpg.rules import direction
+    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.rules.brokers import world as brokers
+    from app.apps.rpg.rules.party import romance
+    from app.apps.rpg.rules.politics import state as politics
+
+    _always(monkeypatch)
+    monkeypatch.setattr(direction, "protected", lambda _sim, **_kw: {"npc:ada"})
+    monkeypatch.setattr(threads, "threads", lambda _sim: [{"id": "thread:1"}])
+    monkeypatch.setattr(threads, "cast_of", lambda _row: {"npc:bram"})
+    monkeypatch.setattr(brokers, "brokers", lambda _sim: [{"id": "broker:1"}])
+    monkeypatch.setattr(brokers, "keepers", lambda _row: ["npc:cora"])
+    monkeypatch.setattr(politics, "polities", lambda _sim: {"p:1": {"offices": {"o:1": {"holder": "npc:dov"}}}})
+    monkeypatch.setattr(romance, "stage_of", lambda _sim, npc: "courting" if npc == "npc:edda" else "none")
+    sim = _cursor_behind(_simulation())
+    assert {"npc:ada", "npc:bram", "npc:cora", "npc:dov", "npc:edda"} <= lives.excluded(sim)
+    paired = {person for change in lives.season_turn(sim, DAY) if isinstance(change, c.KinTied)
+              for person in (change.tie["a"], change.tie["b"])}
+    assert paired and not paired & {"npc:ada", "npc:bram", "npc:cora", "npc:dov", "npc:edda"}
+
+
+def test_kin_within_three_ties_are_never_paired(monkeypatch) -> None:
+    _always(monkeypatch)
+    people = {"npc:ada": _person("npc:ada", "Ada"), "npc:bram": _person("npc:bram", "Bram"),
+              **{link: _person(link, link[4:].upper(), settled=True) for link in ("npc:x", "npc:y", "npc:z")}}
+
+    def chain(*links: str) -> dict:
+        return {f"kin:{one}:{other}": {"id": f"kin:{one}:{other}", "kind": "sibling", "a": one, "b": other,
+                                       "since": 1, "source": "made"} for one, other in zip(links, links[1:])}
+
+    cousins = _cursor_behind(_simulation(people, family={"ties": chain("npc:ada", "npc:x", "npc:y", "npc:bram")}))
+    assert not [change for change in lives.season_turn(cousins, DAY) if isinstance(change, c.KinTied)]
+    far = _cursor_behind(_simulation(people, family={"ties": chain("npc:ada", "npc:x", "npc:y", "npc:z",
+                                                                   "npc:bram")}))
+    assert [change for change in lives.season_turn(far, DAY) if isinstance(change, c.KinTied)]
+
+
+def test_six_seasons_or_four_uneven_come_to_the_same_year() -> None:
+    for lengths in ([60] * 6, [100, 80, 120, 60]):
+        stays = 1.0
+        for length in lengths:
+            stays *= 1 - lives.chance(0.3, {"length": length, "year_days": 360})
+        assert abs((1 - stays) - 0.3) < 1e-9
+
+
+def test_a_couple_with_no_ages_expects_no_child(monkeypatch) -> None:
+    _always(monkeypatch)
+    people = {npc: {"id": npc, "name": name, "location_id": "loc:square"}
+              for npc, name in (("npc:ada", "Ada"), ("npc:bram", "Bram"))}
+    sim = _wed(_cursor_behind(_simulation(people)), "npc:ada", "npc:bram")
+    assert not [change for change in lives.season_turn(sim, DAY) if isinstance(change, c.LivesExpected)]
+
+
+def test_after_a_rewind_every_waiting_newborn_is_queued_again_at_its_revision(monkeypatch) -> None:
+    store, order = _Names(), []
+
+    class _Work:
+        rpg_lives_names = store
+
+        def commit(self) -> None:
+            pass
+
+    @contextlib.contextmanager
+    def unit():
+        yield _Work()
+
+    class _Jobs:
+        def create_job_once(self, request, *, idempotency_key):
+            order.append(idempotency_key)
+            return type("Job", (), {"id": "job-1"})()
+
+    monkeypatch.setattr(sys.modules["app.persistence.unit_of_work"], "unit_of_work", unit)
+    monkeypatch.setattr(sys.modules["app.runtime.tenant_context"], "current_tenant", lambda: object())
+    sim = _newborn()
+    child = lives.waiting(sim)[0]
+    store.make(None, "c", child, birth_revision=10)  # its name was proposed, then undone by the rewind
+    rewind = {"turn_pipeline": {"changes": [{"type": "revision_restored", "source_revision": 11}]}}
+    assert lives_names_job.queue_names("c", rewind, {"simulation_state": sim}, 13, job_store=_Jobs()) == [child]
+    assert order == [f"lives_name:c:{child}:13"]
+    assert lives_names_job.queue_names("c", {}, {"simulation_state": sim}, 14, job_store=_Jobs()) == []
+
+
+def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subject() -> None:
+    from app.apps.rpg.rules.family import claims
+
+    sim = _elders()
+    sim["world_model"]["npcs"]["npc:old"]["dead"] = True
+    known = claims.facts(sim)
+    assert known["Old Tam"] == {"dead": True, "wed": True, "parent": True}
+    assert known["Pell"] == {"dead": False, "wed": False, "parent": False}
+    assert claims.claimed("Old Tam died in the night; the bells rang for him.", known) == []  # committed
+    assert claims.claimed("Pell died at the mill.", known) == ["Pell died"]
+    assert claims.claimed("They mourn Pell at the inn.", known) == ["Pell died"]
+    assert claims.claimed("Pell and Bram were wed at dawn.", known) == ["Pell wed"]
+    assert claims.claimed("A child was born to Pell.", known) == ["Pell had a child"]
+    assert claims.claimed("Mara and Pell were married last spring.", known) == ["Pell wed"]  # Mara was wed
+    # Named beside such a word, never its subject: nothing claimed of them.
+    assert claims.claimed("Pell's father died years ago. Pell weeps at a wedding.", known) == []
+    assert claims.claimed("Pell watched the dog that died.", known) == []

@@ -214,7 +214,7 @@ def import_campaign(package: Any) -> dict[str, Any]:
         # The chronicle's rows at the import's own revision, the new campaign's root; cleaned as a turn's are.
         imported = work.rpg.get_campaign(context, campaign_id) or {}
         work.rpg_chronicle.put_imported(context, campaign_id, int(imported.get("revision") or 0),
-                                        [_mapping(row) for row in (transfer.get("chronicle") or ())[:2000]])
+                                        [_mapping(row) for row in list(transfer.get("chronicle") or ())[-2000:]])
         work.commit()
     session = load_session_from_postgres(campaign_id)
     return {"ok": True, "session_id": campaign_id, "session": session}

@@ -79,6 +79,25 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
                 work.rpg_talk_lines.store(current_tenant(), session_id, conversation, said)
             work.commit()
 
+        # The chronicle (living-world.md, section 5): the current line's rows travel, and read as they did.
+        from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows
+
+        def line() -> list[str]:
+            with unit_of_work() as work:
+                found = work.rpg_chronicle.on_line(current_tenant(), session_id, int(
+                    work.rpg.get_campaign(current_tenant(), session_id, read_only=True)["revision"]))
+                work.rollback()
+            return [row["text"] for row in found]
+
+        with unit_of_work() as work:
+            revision = int(work.rpg.get_campaign(current_tenant(), session_id, read_only=True)["revision"])
+            insert_rows(work.connection, current_tenant().workspace_id, session_id, revision,
+                        [{"kind": "word", "act": "told", "text": text, "weight": 2, "day": 1}
+                         for text in ("older news", "newer news")])
+            work.commit()
+        chronicled = line()
+        assert chronicled[:2] == ["newer news", "older news"]
+
         exported = client.get(f"/api/rpg/sessions/{session_id}/export")
         assert exported.status_code == 200
         assert exported.headers["content-disposition"].endswith('.omnix-campaign.json"')
@@ -117,6 +136,8 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
             work.rollback()
         assert list(talk) == ["talk:1:loc:here"] and talk["talk:1:loc:here"]["closed"]
         assert talk["talk:1:loc:here"]["lines"] == said
+        assert [row["text"] for row in transfer["chronicle"]] == list(reversed(chronicled))  # oldest first
+        assert line() == chronicled  # the imported line, opened at once, newest first as before
 
         played = turn("look around")  # and it plays on, in its world, on its local map
         assert played.get("ok") is not False

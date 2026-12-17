@@ -170,3 +170,27 @@ def test_the_game_masters_digest_is_the_seasons_most_notable_and_the_scenes_at_m
     assert "old, about Ada" in texts and "old, in town" in texts
     assert sum(1 for text in texts if text.startswith("recent")) == 12  # the twelve most notable of the season
     assert all(set(row) == {"day", "text"} for row in digest)
+
+
+def test_a_rewind_or_a_restore_makes_no_rows() -> None:
+    at_war = _simulation(politics={"wars": {"war:1": {"id": "war:1", "sides": ["p:a", "p:b"]}}})
+    restored = c.RevisionRestored(source_revision=9, document={})
+    assert chronicle.select(at_war, _simulation(), [restored], seen_taken=True) == []
+    assert chronicle.select(_simulation(), _simulation(), [restored, _word("w:big", weight=2)], seen_taken=True) == []
+
+
+def test_an_offscreen_birth_wedding_or_death_is_not_witnessed_where_the_hero_ends_the_turn() -> None:
+    from app.apps.rpg.rules.word.world import family_word
+
+    sim = _simulation(player_state={"location_id": "loc:square"})
+    tie = {"id": "kin:ab", "kind": "partner", "state": "wed", "a": "npc:ada", "b": "npc:bram", "since": 1, "wed": DAY}
+    sim["family"] = {"ties": {"kin:ab": tie}}
+    child = {"id": "person:lives:npc:ada:40", "name": "", "location_id": "loc:square", "born": {"day": DAY}}
+    events = [c.PersonDied(npc_id="npc:ada", place="loc:square", day=DAY - 2, name="Ada"),
+              c.Wed(tie_id="kin:ab", day=DAY - 3, place="loc:town"),
+              c.PersonBorn(person=child, expecting_id="lives:kin:ab:1", ties=[{"id": "kin:p", "kind": "parent", "a": "npc:bram",
+                                                "b": child["id"], "since": DAY, "source": "lives"}])]
+    word = family_word(sim, events)
+    assert not [change for change in word if isinstance(change, c.WordHeard)]
+    rows = chronicle.select(sim, sim, [*events, *word], seen_taken=True)
+    assert rows and not any(row["witnessed"] for row in rows)

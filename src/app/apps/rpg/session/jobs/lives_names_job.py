@@ -49,17 +49,24 @@ def born(result: Mapping[str, Any]) -> list[str]:
             if (child := _s(_d(row.get("person")).get("id")))]
 
 
+def restored(result: Mapping[str, Any]) -> bool:
+    """The committed turn was a rewind or a restore (a ``revision_restored`` change)."""
+    return any(isinstance(row, Mapping) and row.get("type") == "revision_restored"
+               for row in _l(_d(result.get("turn_pipeline")).get("changes")))
+
+
 def queue_names(session_id: str, result: Mapping[str, Any], document: Mapping[str, Any], revision: int, *,
                 job_store: Any = None) -> list[str]:
-    """A naming row and job for each newborn the turn bore, and for each waiting with no row at all; never fails the
-    turn. The children queued."""
+    """A naming row and job for each newborn the turn bore, and for each waiting with no row at all; after a rewind or
+    a restore, for every one waiting, at this revision (its earlier proposal was dropped as undone, section 4); never
+    fails the turn. The children queued."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules.family.lives import waiting
 
     try:
         now = born(result)
         others = [child for child in waiting(_d(sections.simulation_state_of(document))) if child not in now]
-        if others:
+        if others and not restored(result):
             from app.persistence.unit_of_work import unit_of_work
             from app.runtime.tenant_context import current_tenant
 
@@ -188,5 +195,5 @@ def run_lives_name_job(run: JobRun[RpgLivesNameJobInput]) -> JobResult:
                                    "child_id": request.child_id, **report},))
 
 
-__all__ = ["JOB_TYPE", "MAX_ATTEMPTS", "PRIORITY", "RpgLivesNameJobInput", "TIMEOUT_SECONDS", "born", "give",
+__all__ = ["JOB_TYPE", "MAX_ATTEMPTS", "PRIORITY", "RpgLivesNameJobInput", "TIMEOUT_SECONDS", "born", "give", "restored",
            "job_key", "queue_names", "run_lives_name_job", "write_name"]

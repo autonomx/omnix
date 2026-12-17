@@ -322,7 +322,8 @@ def run_planned_turn(
     applied = [*folded.changes, *resolution.changes, *lived.changes, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []
-    if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # step 5: what it led to
+    seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
+    if seen_taken:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by)
     elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere;
         # no one's talk is overheard on such a turn (ambient-talk.md, 3: the player's turn in the world only)
@@ -402,7 +403,7 @@ def run_planned_turn(
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
-        **_chronicled(session, document, applied, seen_taken=True),
+        **_chronicled(session, document, applied, seen_taken=seen_taken),
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.

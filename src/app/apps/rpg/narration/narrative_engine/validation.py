@@ -350,6 +350,19 @@ class NarrativeValidator:
                         "claimed_harm_to_minor", f"The prose claims harm to a child: {', '.join(harmed)}.",
                         block.block_id))
 
+        lives = request.metadata.get("life_facts")
+        if isinstance(lives, Mapping) and lives:  # the world's people's weddings, births and deaths, by subject
+            from app.apps.rpg.rules.family.claims import claimed  # (living-world.md, section 6; Q-14)
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may repeat a rumour; the narrator may not
+                    continue
+                wrong = claimed(block.text, lives)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
+                        block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,
