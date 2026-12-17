@@ -244,9 +244,9 @@ def household_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCh
     if purse(simulation) >= amount:
         to = market_trade.payee(simulation, coin_book.households_of(settlement), "sink:households")
         return [PurseChanged(delta_copper=-amount, reason="household expenses", counterparty=to),
-                HouseholdOwed(day=day, amount=amount, paid=True)], []
+                HouseholdOwed(day=day, amount=amount, paid=True, days=week)], []
     owed = int(_d(K.family_of(simulation).get("household")).get("arrears") or 0) + week
-    return [HouseholdOwed(day=day, amount=amount, paid=False)], [
+    return [HouseholdOwed(day=day, amount=amount, paid=False, days=week)], [
         f"The household's week went unpaid; {owed} days are owed now."]
 
 

@@ -5491,6 +5491,10 @@ export interface components {
          *     carers counted.
          */
         CareChanged: {
+            /** Born */
+            born?: {
+                [key: string]: unknown;
+            };
             /** Care */
             care: {
                 [key: string]: unknown;
@@ -8502,6 +8506,11 @@ export interface components {
             amount: number;
             /** Day */
             day: number;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
             /**
              * Paid
              * @default true

@@ -10256,6 +10256,11 @@
         "additionalProperties": false,
         "description": "A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the\ncarers counted.",
         "properties": {
+          "born": {
+            "additionalProperties": true,
+            "title": "Born",
+            "type": "object"
+          },
           "care": {
             "additionalProperties": true,
             "minProperties": 1,
@@ -31088,6 +31093,12 @@
             "title": "Day",
             "type": "integer"
           },
+          "days": {
+            "default": 7,
+            "minimum": 1,
+            "title": "Days",
+            "type": "integer"
+          },
           "paid": {
             "default": true,
             "title": "Paid",
@@ -31104,7 +31115,8 @@
           "day",
           "amount",
           "type",
-          "paid"
+          "paid",
+          "days"
         ],
         "title": "HouseholdOwed",
         "type": "object"

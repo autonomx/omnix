@@ -120,7 +120,9 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     return RequestOutcome(made, [f"You and {name} are wed, before those who came to see it."], minutes=60)
 
 
-def end_marriage(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
+def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bool = True) -> RequestOutcome:
+    """The hero ends a marriage (Q-404); the romance ends with it, as romance's ``part`` at a spouse does
+    (``with_romance`` false where the romance's ending is what brought this)."""
     name, day = _name(simulation, npc_id), K.today(simulation)
     tie = K.partner_tie(simulation, K.HERO, npc_id)
     if tie.get("state") != "wed":
@@ -135,9 +137,15 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
             if kin not in (K.HERO, npc_id) and _trust(simulation, kin) is not None:
                 made.append(RegardChanged(npc_id=kin, name=_name(simulation, kin), delta=KIN_LEAVER_COST,
                                           reason="marriage_left"))
-    told = (f"You and {name} are separated: still married by their custom, and neither may marry again."
-            if separated else f"Your marriage to {name} is ended.")
-    return RequestOutcome(made, [told])
+    told = [f"You and {name} are separated: still married by their custom, and neither may marry again."
+            if separated else f"Your marriage to {name} is ended."]
+    from app.apps.rpg.rules.party.romance import PAST, ending, stage_of
+
+    if with_romance and stage_of(simulation, npc_id) in PAST:
+        ended, said = ending(simulation, npc_id, by="hero", reason="marriage_ended")
+        made += ended
+        told += said
+    return RequestOutcome(made, told)
 
 
 def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
@@ -197,6 +205,18 @@ def ask_child(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
                           [f"{name} says yes. A child is coming, in {term} days."])
 
 
+def clock_start(simulation: Mapping[str, Any], npc_id: str, day: int) -> dict[str, Any]:
+    """An approximate child's clock start when taken in (section 4, Q-403): from the middle of their stage, on the
+    world's calendar, never an exact age; nothing for a child who has a birth date already (they keep it)."""
+    if K.born_of(simulation, npc_id):
+        return {}
+    ages = {**K.AGES, **{key: value for key, value in _d(K.customs(simulation).get("ages")).items()
+                         if isinstance(value, int) and not isinstance(value, bool) and value > 0}}
+    middle = {"infant": K.INFANT_YEARS / 2, "young_child": (K.INFANT_YEARS + ages["youth"]) / 2,
+              "adolescent": (ages["youth"] + ages["adult"]) / 2}.get(K.stage_of(simulation, npc_id, day), 0)
+    return {"day": day - int(middle * K.year_days(simulation)), "exact": False} if middle else {}
+
+
 def take_in(simulation: Mapping[str, Any], npc_id: str, *, way: str) -> RequestOutcome:
     name, day = _name(simulation, npc_id), K.today(simulation)
     if not K.is_minor(simulation, npc_id):
@@ -222,7 +242,8 @@ def take_in(simulation: Mapping[str, Any], npc_id: str, *, way: str) -> RequestO
     return RequestOutcome([KinTied(tie=tie), ClosenessChanged(npc_id=npc_id, with_id=K.HERO, delta=start,
                                                               reason="taken_in", day=day),
                            CareChanged(npc_id=npc_id, care={"state": "cared", "since": day,
-                                                            "home": _s(home_of(simulation).get("place"))})],
+                                                            "home": _s(home_of(simulation).get("place"))},
+                                       born=clock_start(simulation, npc_id, day))],
                           [f"{name} is yours to raise now." if way == "adopt" else f"{name} is in your care now."])
 
 

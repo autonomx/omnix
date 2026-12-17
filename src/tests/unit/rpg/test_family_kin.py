@@ -326,3 +326,48 @@ def test_estate_heirs_go_partner_line_parents_siblings():
     sim = _simulation(copy.deepcopy(HOUSE))
     assert estate_heirs_of(sim, "npc:ada") == ["npc:bryn", "npc:cal", "npc:eve"]
     assert estate_heirs_of(sim, "npc:cal")[:3] == ["npc:ada", "npc:bryn", "npc:dee"]
+
+
+def test_news_sent_once_an_event_a_day_and_two_deaths_end_a_shared_tie_once():
+    from app.apps.rpg.rules.family.news import news_of
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    deaths = [c.PersonFinished(npc_id="npc:ada", name="Ada"), c.PersonFinished(npc_id="npc:bryn", name="Bryn")]
+    made = news_of(sim, deaths)
+    untied = [change.tie_id for change in made if isinstance(change, c.KinUntied)]
+    assert len(untied) == len(set(untied)) and "kin:ada-bryn" in untied
+    document, _ = reduce(_doc(sim), made)  # no tie ended twice
+    records = made[0].records
+    sent_twice = news_of({**sim, "family": {"news": {row["id"]: row for row in records}}}, deaths[:1])
+    assert not any(isinstance(change, c.KinNewsSent) for change in sent_twice)
+
+
+def test_a_minor_of_the_line_is_passed_for_a_kin_office():
+    from app.apps.rpg.rules.politics import succession
+
+    people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-a", "tie": "child", "with": "npc:kid"},
+                                                            {"id": "kin:l-b", "tie": "child", "with": "npc:grown"}]),
+              "npc:kid": _person("npc:kid", born={"day": -10 * 360}), "npc:grown": _person("npc:grown", born={
+                  "day": -5 * 360 - 30 * 360})}
+    sim = _simulation(people)
+    office = {"kind": "ruler", "holder": "", "last_holder": "npc:lord", "eligibility": "kin"}
+    sim["politics"] = {"polities": {"p": {"offices": {"o": office}}}}
+    assert succession.eligible(sim, "p", office) == ["npc:grown"]
+
+
+def test_the_upgrade_takes_a_child_out_of_fight_romance_and_vows():
+    from app.apps.rpg.session.upgrades.family import upgrade_family
+
+    sim = _simulation(copy.deepcopy(HOUSE))
+    del sim["family"]
+    sim["world_model"]["npcs"]["npc:urchin"] = _person("npc:urchin", role="street urchin")
+    sim["relationship_state"] = {"npc:urchin": {"romance": {"stage": "committed", "since": 2}}}
+    sim["combat_state"] = {"active": True, "participants": {
+        "ally:1": {"actor_id": "npc:urchin", "side": "ally"}, "foe:1": {"npc_id": "npc:eve", "side": "enemy"}},
+        "initiative_order": [{"actor_id": "ally:1"}, {"actor_id": "foe:1"}], "current_actor_id": "ally:1"}
+    document = upgrade_family(_doc(sim))
+    after = document["simulation_state"]
+    assert "ties" not in after["family"]  # a vow to someone now a child makes no tie
+    assert after["relationship_state"]["npc:urchin"]["romance"]["stage"] == "none"
+    assert set(after["combat_state"]["participants"]) == {"foe:1"}
+    assert after["family"]["rebanded"]["npc:urchin"]["out_of"] == ["romance", "fight"]

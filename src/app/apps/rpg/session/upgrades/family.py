@@ -10,8 +10,9 @@ What a running campaign is given once, moving no number:
   an approximate band and stage (a party member only by the child words). One already in play is taken out of what
   they are in, moving nothing else: out of the party (the gear the hero lent them back in the pack, as
   ``CompanionLeft`` returns it), out of a stored fight (its participants and order, the turn moved on, the fight
-  ended if no foe is left), and out of any open quest that needs an act against them (failed). Each is recorded in
-  ``family.rebanded``, told once at the first turn.
+  ended if no foe is left), out of any romance with the hero (its stage back to none; a vow to a child makes no
+  tie), and out of any open quest that needs an act against them (failed). Each is recorded in ``family.rebanded``,
+  told once at the first turn.
 
 Deterministic and idempotent: a document that has a ``family`` section is left alone.
 """
@@ -26,11 +27,11 @@ MINUTES_PER_DAY = 24 * 60
 _AGAINST = ("defeat", "deliver_person")  # a quest step's acts against a person
 
 
-def _vows(simulation: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _vows(simulation: dict[str, Any], young: set[str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     relations = _d(simulation.get("relationship_state"))
     committed = sorted((int(_d(_d(row).get("romance")).get("since") or 0), _s(npc))
                        for npc, row in relations.items()
-                       if _s(_d(_d(row).get("romance")).get("stage")) == "committed")
+                       if _s(_d(_d(row).get("romance")).get("stage")) == "committed" and _s(npc) not in young)
     if not committed:
         return [], {}
     (day, first), later = committed[0], committed[1:]
@@ -40,14 +41,19 @@ def _vows(simulation: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, A
     return [tie], {npc: {"day": since, "told": False} for since, npc in later}
 
 
-def _out_of_the_fight(simulation: dict[str, Any], young: set[str]) -> bool:
+def _out_of_the_fight(simulation: dict[str, Any], young: set[str]) -> set[str]:
+    """The young taken out of a stored fight (a foe keyed by ``npc_id``, a companion by ``actor_id``): who left it."""
     combat = _sections.combat_state_of(simulation)
     if not isinstance(combat, dict) or combat.get("active") is not True:
-        return False
+        return set()
     participants = _d(combat.get("participants"))
-    gone = {key for key, row in participants.items() if _s(_d(row).get("npc_id")) in young}
+    found = {key: next(person for person in (_s(_d(row).get("npc_id")), _s(_d(row).get("actor_id")), _s(key))
+                       if person in young)
+             for key, row in participants.items()
+             if young & {_s(_d(row).get("npc_id")), _s(_d(row).get("actor_id")), _s(key)}}
+    gone = set(found)
     if not gone:
-        return False
+        return set()
     combat["participants"] = {key: row for key, row in participants.items() if key not in gone}
     order = [row for row in _l(combat.get("initiative_order")) if _s(_d(row).get("actor_id")) not in gone]
     combat["initiative_order"] = order
@@ -56,7 +62,7 @@ def _out_of_the_fight(simulation: dict[str, Any], young: set[str]) -> bool:
     if not any(_s(_d(row).get("side")) == "enemy" for row in combat["participants"].values()):
         combat["active"] = False
         combat["ended_reason"] = "no_foe_left"
-    return True
+    return set(found.values())
 
 
 def _quests_against(simulation: dict[str, Any], young: set[str]) -> list[str]:
@@ -83,12 +89,6 @@ def upgrade_family(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict) or isinstance(simulation.get("family"), dict):
         return document
-    ties, conflicts = _vows(simulation)
-    family: dict[str, Any] = {}
-    if ties:
-        family["ties"] = {tie["id"]: tie for tie in ties}
-    if conflicts:
-        family["conflicts"] = conflicts
     world = _sections.world_model_of(simulation)
     people = _d(_d(world).get("npcs"))
     members = set(companions(simulation))
@@ -101,7 +101,19 @@ def upgrade_family(document: dict[str, Any]) -> dict[str, Any]:
         if band:
             row["age_band"], row["stage"] = band, stage
             young[npc_id] = {"day": today, "told": False, "out_of": []}
+    ties, conflicts = _vows(simulation, set(young))  # a vow to someone now banded a child makes no tie
+    family: dict[str, Any] = {}
+    if ties:
+        family["ties"] = {tie["id"]: tie for tie in ties}
+    if conflicts:
+        family["conflicts"] = conflicts
     simulation["family"] = family
+    relations = _d(simulation.get("relationship_state"))
+    for npc_id in sorted(young):
+        romance = _d(_d(relations.get(npc_id)).get("romance"))
+        if _s(romance.get("stage")) not in ("", "none"):
+            relations[npc_id]["romance"] = {**romance, "stage": "none"}
+            young[npc_id]["out_of"].append("romance")
     if not young:
         return document
     for npc_id in sorted(set(young) & members):
@@ -111,9 +123,8 @@ def upgrade_family(document: dict[str, Any]) -> dict[str, Any]:
         except ChangeRejected:
             continue
     simulation = _sections.simulation_state_of(document)
-    if _out_of_the_fight(simulation, set(young)):
-        for npc_id in young:
-            young[npc_id]["out_of"].append("fight")
+    for npc_id in sorted(_out_of_the_fight(simulation, set(young))):
+        young[npc_id]["out_of"].append("fight")
     for quest_id in _quests_against(simulation, set(young)):
         try:
             document, _ = reduce(document, [QuestStatusChanged(quest_id=quest_id, status="failed")], owned=True)

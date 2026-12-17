@@ -2947,6 +2947,7 @@ class HouseholdOwed(_Change):
     day: int = Field(ge=0)
     amount: int = Field(ge=0)
     paid: bool = True
+    days: int = Field(default=7, ge=1)  # the world's week, the days an unpaid one adds to the arrears
 
 
 class ChildExpected(_Change):
@@ -2986,6 +2987,7 @@ class CareChanged(_Change):
     type: Literal["care_changed"] = "care_changed"
     npc_id: str = Field(min_length=1)
     care: dict[str, Any] = Field(min_length=1)
+    born: dict[str, Any] = Field(default_factory=dict)  # an approximate child's clock start when taken in (Q-403)
 
 
 class ClosenessChanged(_Change):

@@ -85,7 +85,11 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str,
         from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
 
         last = _s(office.get("last_holder"))
+        from app.apps.rpg.foundation.state.kinship import is_minor
+
         found = set(lineage_of(simulation, last, lineage_rule(simulation, office))) if last else set()
+        # a child or youth holds no office (family.md, 4); until a regent can hold it for them (10), they are passed
+        found = {person for person in found if not is_minor(simulation, person)}
     else:
         found = set(members(simulation, polity_id))
     if rule != "seat_holder":  # one office each, but a ruler may come from the seats

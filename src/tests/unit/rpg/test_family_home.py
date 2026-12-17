@@ -202,3 +202,47 @@ def test_the_person_card_tells_kin_the_hero_has_met_and_the_bond():
     assert told["family"] == "your spouse" and told["kin"] == ["Gil, their parent"]
     del sim["relationship_state"]["npc:gil"]
     assert "kin" not in _kin_lines(sim, "npc:fay")  # kin the hero hasn't met are not told
+
+
+def test_a_wed_hero_courts_no_one_past_interested():
+    from app.apps.rpg.rules.party import romance
+
+    sim = _simulation(family={"ties": {COUPLE["id"]: {**COUPLE, "state": "wed"}}})
+    assert romance.wed_elsewhere(sim, "npc:gil") and not romance.wed_elsewhere(sim, "npc:fay")
+    assert not romance.wed_elsewhere(_simulation(family={"ties": {COUPLE["id"]: COUPLE}}), "npc:gil")
+
+
+def test_an_approximate_child_taken_in_grows_from_the_middle_of_their_stage():
+    homed = _simulation(family={"home": {"place": "loc:home", "kind": "partner", "since": 1}})
+    taken = acts.act(homed, "npc:hal", "adopt")
+    care = next(change for change in taken.changes if isinstance(change, c.CareChanged))
+    assert care.born["exact"] is False and care.born["day"] < DAY
+    after = _after(homed, taken.changes)
+    assert K.stage_of(after, "npc:hal") == "young_child" and not K.born_of(after, "npc:hal")["exact"]
+    assert K.stage_of(after, "npc:hal", DAY + 7 * 360) == "adolescent"  # they grow on
+
+
+def test_unpaid_household_weeks_count_the_world_week():
+    after = _after(_simulation(), [c.HouseholdOwed(day=10, amount=5, paid=False, days=6)])
+    assert after["family"]["household"]["arrears"] == 6
+
+
+def test_the_hero_ending_a_marriage_ends_the_romance_too():
+    sim = _simulation(family={"ties": {COUPLE["id"]: {**COUPLE, "state": "wed"}}})
+    sim["relationship_state"]["npc:fay"]["romance"] = {"stage": "committed", "since": 3}
+    ended = acts.act(sim, "npc:fay", "end_marriage")
+    assert [change.by for change in ended.changes if isinstance(change, c.RomanceEnded)] == ["hero"]
+    made, _ = family_consequences(_after(sim, ended.changes), [c.RomanceEnded(
+        npc_id="npc:fay", by="hero", reason="marriage_ended", day=DAY, until=DAY + 30)])
+    assert not any(isinstance(change, c.MarriageEnded) for change in made)  # ended once
+
+
+def test_a_death_resolves_a_grandfathered_conflict():
+    sim = _simulation(family={"ties": {COUPLE["id"]: COUPLE}, "conflicts": {"npc:gil": {"day": 4, "told": True}}})
+    sim["relationship_state"]["npc:gil"]["romance"] = {"stage": "committed", "since": 4}
+    made, lines = family_consequences(sim, [c.PersonFinished(npc_id="npc:fay", name="Fay")])
+    resolved = next(change for change in made if isinstance(change, c.ConflictResolved))
+    assert resolved.npc_id == "npc:gil" and resolved.tie["b"] == "npc:gil" and lines
+    killed = _after(sim, [c.PersonFinished(npc_id="npc:fay", name="Fay")])
+    after = _after(killed, family_consequences(killed, [c.PersonFinished(npc_id="npc:fay", name="Fay")])[0])
+    assert K.current_partner(after, K.HERO) == "npc:gil" and not after["family"]["conflicts"]

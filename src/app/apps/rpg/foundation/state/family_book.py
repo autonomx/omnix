@@ -174,7 +174,7 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         held["home_lost"] = {"day": change.day, "why": change.why}
     elif isinstance(change, HouseholdOwed):
         held["household"] = {"last_day": change.day, "arrears": 0 if change.paid
-                             else int(_d(held.get("household")).get("arrears") or 0) + 7}
+                             else int(_d(held.get("household")).get("arrears") or 0) + change.days}
     elif isinstance(change, ChildExpected):
         expecting, expecting_id = _d(held.get("expecting")), _s(change.expecting.get("id"))
         if not expecting_id or expecting_id in expecting:
@@ -206,6 +206,10 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
             held["care"] = {**_d(held.get("care")), **{key: dict(_d(row)) for key, row in change.care.items()}}
     elif isinstance(change, CareChanged):
         held["care"] = {**_d(held.get("care")), change.npc_id: dict(change.care)}
+        if change.born:
+            if kinship.born_of(simulation, change.npc_id):
+                raise FamilyRefused(f"{change.npc_id} has a birth date already")
+            held["born"] = {**_d(held.get("born")), change.npc_id: {**dict(change.born), "exact": False}}
     elif isinstance(change, ClosenessChanged):
         closeness = _d(held.get("closeness"))
         row = _d(_d(closeness.get(change.npc_id)).get(change.with_id))

@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.foundation.state.changes import (
     ConflictResolved, ConflictTold, HoldingChanged, KinTied, KinUntied, MarriageAsked, RebandedTold, RomanceEnded,
     RomanceStageChanged, StateChange,
@@ -80,6 +81,21 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
                     if remains:
                         lines.append(f"Only one vow binds you now: to {_name(simulation, other)}.")
     made += _home_lost(simulation, changes, lines)
+    for change in changes:  # a death resolves a conflict as an ending does (Q-407)
+        dead = _s(getattr(change, "npc_id", "")) if change.type in DEATH_CHANGES else ""
+        if not dead or not held:
+            continue
+        if dead in held and dead not in resolved:
+            made.append(ConflictResolved(npc_id=dead))
+            resolved.add(dead)
+        elif dead not in held and K.partner_tie(simulation, K.HERO, dead):
+            for other in sorted(set(held) - resolved):
+                resolved.add(other)
+                remains = stage_of(simulation, other) == "committed" and K.alive(simulation, other)
+                made.append(ConflictResolved(npc_id=other, tie=couple_tie(other, K.today(simulation)) if remains
+                                             else {}))
+                if remains:
+                    lines.append(f"Only one vow binds you now: to {_name(simulation, other)}.")
     untold = sorted(npc for npc, row in held.items() if not _d(row).get("told") and npc not in resolved)
     if untold:
         made.append(ConflictTold(npc_ids=tuple(untold)))
@@ -102,7 +118,7 @@ def _marriage_asked(simulation: Mapping[str, Any], change: RomanceEnded, tie: Ma
         return [MarriageAsked(npc_id=change.npc_id, day=change.day, why=change.reason)]
     from app.apps.rpg.rules.family.acts import end_marriage
 
-    return list(end_marriage(simulation, change.npc_id).changes)
+    return list(end_marriage(simulation, change.npc_id, with_romance=False).changes)
 
 
 def _home_lost(simulation: Mapping[str, Any], changes: Sequence[StateChange], lines: list[str]) -> list[StateChange]:

@@ -157,17 +157,23 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
     day, place = K.today(simulation), _hero_place(simulation)
     records: list[dict[str, Any]] = []
     untied: list[StateChange] = []
+    sent = set(_d(_family(simulation).get("news")))  # one record an event a day: a second the same day adds nothing
+    ending: set[str] = set()  # two deaths in a turn that share a tie end it once
     for person, event, blamed in _events(simulation, changes):
         for other, tie in _hearers(simulation, person):
-            if not K.alive(simulation, other):
+            record_id = f"news:{event}:{person}:{other}:{day}"
+            if not K.alive(simulation, other) or record_id in sent:
                 continue
+            sent.add(record_id)
             home = _s(_d(_people(simulation).get(other)).get("location_id"))
-            records.append({"id": f"news:{event}:{person}:{other}:{day}", "about": person, "event": event,
+            records.append({"id": record_id, "about": person, "event": event,
                             "day": day, "place": place, "to": other, "home": home, "tie": tie,
                             "due": due_day(simulation, day, place, home), "blamed": blamed})
         if event in ("killed", "died"):
-            untied += [KinUntied(tie_id=_s(tie.get("id")), day=day, why="death")
-                       for tie in K.ties_of(simulation, person)]
+            for tie in K.ties_of(simulation, person):
+                if _s(tie.get("id")) not in ending:
+                    ending.add(_s(tie.get("id")))
+                    untied.append(KinUntied(tie_id=_s(tie.get("id")), day=day, why="death"))
     return ([KinNewsSent(records=records)] if records else []) + untied
 
 

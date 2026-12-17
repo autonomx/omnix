@@ -173,6 +173,16 @@ def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
     return "" if _today(simulation) - since >= TOGETHER_DAYS else "you have not been together long enough"
 
 
+def wed_elsewhere(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the hero is wed to someone other than ``npc_id``: a wed hero courts no one past ``interested``
+    (family.md, section 6, Q-381)."""
+    from app.apps.rpg.foundation.state import kinship
+
+    partner = kinship.current_partner(simulation, kinship.HERO)
+    return bool(partner) and partner != npc_id and kinship.partner_tie(
+        simulation, kinship.HERO, partner).get("state") == "wed"
+
+
 def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
@@ -200,6 +210,8 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         until = int(romance_held(_relation(simulation, npc_id)).get("until") or 0)
         return not_yet("it is too soon after it ended" if day < until else "they don't feel that way about you")
     if stage == "interested":
+        if wed_elsewhere(simulation, npc_id):
+            return not_yet("you are married, and it goes no further than this while you are")
         if not at_least(trust, FRIEND):
             return not_yet("they don't know you well enough yet")
         if affection < COURTING_AT:
@@ -240,6 +252,9 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
     return made, [f"{name} stays with you, but it hurts, and they don't hide it."]
 
 
+ending = _ending  # family's end of a marriage ends the romance the same way (family.md, section 6, Q-404)
+
+
 def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero ends a romance with ``npc_id`` (the ``romance`` reading's ``part``): one at ``courting`` or more.
     Someone only drawn to the hero has no romance to end (``interested`` is not one), and nothing begins or ends
@@ -278,7 +293,8 @@ def scene_due(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             continue
         stage = stage_of(simulation, npc_id)
         affection = _affection(simulation, npc_id) + (moved or {}).get(npc_id, 0)
-        if stage == "courting" and affection >= TOGETHER_AT and at_least(bond(simulation, npc_id), FRIEND):
+        if (stage == "courting" and affection >= TOGETHER_AT and at_least(bond(simulation, npc_id), FRIEND)
+                and not wed_elsewhere(simulation, npc_id)):
             return npc_id, "together"
         if stage in PAST and _s(romance_held(_relation(simulation, npc_id)).get("scene")) != stage:
             return npc_id, stage
@@ -532,7 +548,7 @@ def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving
 
 __all__ = ["ABANDONED_AFFECTION", "COMMITTED_AT", "COOLDOWN_DAYS", "COURTING_AT", "DAY_MOST", "DEED", "DEED_DOWN",
            "DEED_UP", "END_AFFECTION", "ENDS_BELOW", "FIGHT", "INTERESTED_AT", "TOGETHER_AT", "TOGETHER_DAYS", "ask",
-           "JEALOUSY", "JEALOUS_BOND", "JEALOUS_PAIR", "SEEN", "part", "scene_due", "stage_of", "told",
+           "JEALOUSY", "JEALOUS_BOND", "JEALOUS_PAIR", "SEEN", "ending", "part", "wed_elsewhere", "scene_due", "stage_of", "told",
            "FIGHT_AFFECTION", "FLIRT", "FLIRT_PLAIN", "FLIRT_SOFT", "FLIRT_SORE", "GIFT", "GIFT_AFFECTION", "ONCE_A_DAY",
            "STEP_AFFECTION", "STORY_ABANDONED", "STORY_END", "STORY_STEP", "TALK", "TALK_AFFECTION", "romance_consequences",
            "sources"]
