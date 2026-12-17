@@ -153,3 +153,20 @@ def test_no_migration_moves_a_revision() -> None:
     for path in (ROOT / "src").rglob("migrations/*.sql"):
         text = path.read_text(encoding="utf-8")
         assert not any(_SETS_REVISION.search(match.group(1)) for match in _UPDATE.finditer(text)), path.name
+
+
+def test_the_game_masters_digest_is_the_seasons_most_notable_and_the_scenes_at_most_twenty() -> None:
+    from app.apps.rpg.narration.game_master.chronicle_digest import DIGEST_MOST, chosen
+
+    sim = _simulation(present_npc_state={"location_id": "loc:square", "present_npc_ids": ["npc:ada"]})
+    recent = [{"day": DAY - 1, "weight": weight, "text": f"recent {index}", "subjects": [], "settlement": "loc:far"}
+              for index, weight in enumerate([1, 3, 2] * 6)]
+    scene = [{"day": 2, "weight": 1, "text": "old, about Ada", "subjects": ["npc:ada"], "settlement": "loc:far"},
+             {"day": 1, "weight": 1, "text": "old, in town", "subjects": [], "settlement": "loc:town"},
+             {"day": 1, "weight": 1, "text": "old, elsewhere", "subjects": [], "settlement": "loc:far"}]
+    digest = chosen(sim, [*recent, *scene])
+    texts = [row["text"] for row in digest]
+    assert len(digest) <= DIGEST_MOST and "old, elsewhere" not in texts
+    assert "old, about Ada" in texts and "old, in town" in texts
+    assert sum(1 for text in texts if text.startswith("recent")) == 12  # the twelve most notable of the season
+    assert all(set(row) == {"day", "text"} for row in digest)

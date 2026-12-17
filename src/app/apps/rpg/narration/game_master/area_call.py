@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import TYPE_RULE
+from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.prompts import prompt_template
 
@@ -27,7 +28,7 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "2",
+    "rpg.game_master.area", "3",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
@@ -43,7 +44,7 @@ _PROMPT = prompt_template(
     "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "
     "when it is met) and \"signature\" (the name of its own treasure), \"lair\": {{\"name\", \"description\", "
     "\"play\": {{\"roads\": [{{\"to\", \"travel_time\"}}]}}, \"site\": {{\"theme\", \"rooms\"}}}}}}. A rumour or lore is "
-    "its line, told. " + WORLD_DATA_RULE + "\nAREA: {v0}\nCONTEXT: ",
+    "its line, told. " + CHRONICLE_RULE + WORLD_DATA_RULE + "\nAREA: {v0}\nCONTEXT: ",
 )
 
 
@@ -162,6 +163,7 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
                "BUDGETS": budget(simulation, level).model_dump(mode="json"),
                "WORLD": _palette(simulation), "AREA": for_the_model({"id": area_id, "places": places}, secrets),
                "PALETTE": for_the_model(_d(_d(_d(world.get("gm_guide")).get("areas")).get(area_id)), secrets)}
+    context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)
     prompt = _PROMPT.format(v0=area_id) + world_data(context)
     try:
         raw = gateway.generate(prompt, timeout_s=AREA_TIMEOUT_SECONDS,

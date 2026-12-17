@@ -100,7 +100,7 @@
     ],
     "counts": {
       "nodes": 66,
-      "edges": 144,
+      "edges": 145,
       "flows": 10
     }
   },
@@ -908,7 +908,7 @@
       "id": "game_master",
       "label": "Game master calls",
       "layer": "narration",
-      "summary": "The model calls the game master makes off the turn: direction, areas filled ahead, wayside casting, creature designs, deepening a person, stories from leads, story-thread acts, director quests; and the panel the player asks. Bounded by rules/direction.py; every answer is a proposal.",
+      "summary": "The model calls the game master makes off the turn: direction, areas filled ahead, wayside casting, creature designs, deepening a person, stories from leads, story-thread acts, director quests; and the panel the player asks. Bounded by rules/direction.py; every answer is a proposal. Direction, area, story and arc calls carry a CHRONICLE digest (chronicle_digest.py: the last season's weightiest rows plus those naming people present or the hero's settlement, at most 20, secrets filtered), context never to contradict.",
       "paths": [
         "src/app/apps/rpg/narration/game_master/"
       ],
@@ -917,7 +917,8 @@
         "src/app/apps/rpg/narration/game_master/area_call.py",
         "src/app/apps/rpg/narration/game_master/story_call.py",
         "src/app/apps/rpg/narration/game_master/arc_call.py",
-        "src/app/apps/rpg/narration/game_master/panel.py"
+        "src/app/apps/rpg/narration/game_master/panel.py",
+        "src/app/apps/rpg/narration/game_master/chronicle_digest.py"
       ],
       "tests": [
         "src/tests/unit/rpg/test_game_master.py"
@@ -2427,6 +2428,13 @@
       "to": "quests",
       "kind": "calls",
       "label": "bounds (direction.py), leads, stories"
+    },
+    {
+      "id": "game_master->chronicle:reads",
+      "from": "game_master",
+      "to": "chronicle",
+      "kind": "reads",
+      "label": "the digest: the current line's rows for direction, area, story, arc calls"
     },
     {
       "id": "presentation->state:uses",

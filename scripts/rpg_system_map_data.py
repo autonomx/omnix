@@ -324,11 +324,13 @@ NODES = [
     node("game_master", "Game master calls", "narration",
          "The model calls the game master makes off the turn: direction, areas filled ahead, wayside casting, creature "
          "designs, deepening a person, stories from leads, story-thread acts, director quests; and the panel the "
-         "player asks. Bounded by rules/direction.py; every answer is a proposal.",
+         "player asks. Bounded by rules/direction.py; every answer is a proposal. Direction, area, story and arc calls "
+         "carry a CHRONICLE digest (chronicle_digest.py: the last season's weightiest rows plus those naming people "
+         "present or the hero's settlement, at most 20, secrets filtered), context never to contradict.",
          [A + "narration/game_master/"],
          key_files=[A + "narration/game_master/direction_call.py", A + "narration/game_master/area_call.py",
                     A + "narration/game_master/story_call.py", A + "narration/game_master/arc_call.py",
-                    A + "narration/game_master/panel.py"],
+                    A + "narration/game_master/panel.py", A + "narration/game_master/chronicle_digest.py"],
          tests=["src/tests/unit/rpg/test_game_master.py"], docs=["docs/rpg/design/game-master-directions.md"]),
     node("narrator_support", "Older narrator stack", "narration",
          "The older narration stack: response generation, the AI world-scene narrator and grounding validators, the "
@@ -772,6 +774,7 @@ EDGE_ROWS = [
     ("game_master", "model_access", "calls", "direction, area, wayside, creature, story, arc calls"),
     ("game_master", "repositories", "sql", "the proposal record (EV-11)"),
     ("game_master", "quests", "calls", "bounds (direction.py), leads, stories"),
+    ("game_master", "chronicle", "reads", "the digest: the current line's rows for direction, area, story, arc calls"),
     ("presentation", "state", "uses", "TurnOutcome reads the applied changes"),
     # world and rules on the state they change
     ("maps", "repositories", "sql", "map instances, interior designs, observers"),

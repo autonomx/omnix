@@ -20,6 +20,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
 from app.prompts import prompt_template
 
@@ -31,7 +32,7 @@ DIRECTED = "the player gave a direction: answer it if the world allows"
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "7",
+    "rpg.game_master.direction", "8",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -51,7 +52,7 @@ _PROMPT = prompt_template(
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
-    "naming no secret}} to \"directions\" beside \"proposals\". " + ECONOMY_RULE + WORLD_DATA_RULE + "\nWHY_NOW: {v0}\nCONTEXT: ",
+    "naming no secret}} to \"directions\" beside \"proposals\". " + ECONOMY_RULE + CHRONICLE_RULE + WORLD_DATA_RULE + "\nWHY_NOW: {v0}\nCONTEXT: ",
 )
 
 
@@ -302,6 +303,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
         context["ECONOMY"] = economy
     if directions:  # the player's words, as data (game-master-directions.md)
         context["DIRECTIONS"] = [{"id": _s(row.get("id")), "text": _s(row.get("text"))} for row in directions]
+    context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)
     prompt = _PROMPT.format(v0=why[:200]) + world_data(context)
     try:
         raw = gateway.generate(prompt, timeout_s=DIRECTION_TIMEOUT_SECONDS,
