@@ -28,7 +28,7 @@ PARTNER_WRITES = ("kin_tied", "kin_untied", "conflict_resolved", "population_fol
 PARTNER_MAKERS = ("kin_tied", "conflict_resolved", "wed", "hero_kin_made", "match_made")
 # Every change type by which a person dies (section 5): family's step reads deaths only through it, and a gate requires
 # every change that flips a person's ``dead`` to be listed.
-DEATH_CHANGES = ("companion_died", "person_finished")
+DEATH_CHANGES = ("companion_died", "person_finished", "person_died")
 
 
 class FamilyRefused(ValueError):

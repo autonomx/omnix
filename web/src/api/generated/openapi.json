@@ -50116,6 +50116,57 @@
         "title": "PersonDelivered",
         "type": "object"
       },
+      "PersonDied": {
+        "additionalProperties": false,
+        "description": "A person of the world dead of age (later of illness) off the hero's path (living-world.md, section 4, Q-455,\nQ-456): dead, and nowhere from now on. It carries where and on which day, so family's news is dated from them.",
+        "properties": {
+          "cause": {
+            "default": "age",
+            "enum": [
+              "age",
+              "illness"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_died",
+            "default": "person_died",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type",
+          "cause",
+          "place",
+          "name"
+        ],
+        "title": "PersonDied",
+        "type": "object"
+      },
       "PersonFinished": {
         "additionalProperties": false,
         "description": "A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they\nare dead, and nowhere from now on (``routines.whereabouts``).",
@@ -88780,6 +88831,7 @@
                   "person_born": "#/components/schemas/PersonBorn",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "person_delivered": "#/components/schemas/PersonDelivered",
+                  "person_died": "#/components/schemas/PersonDied",
                   "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
                   "phase_entered": "#/components/schemas/PhaseEntered",
@@ -89221,6 +89273,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/LivesNamed"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonDied"
                 },
                 {
                   "$ref": "#/components/schemas/InventionAdded"

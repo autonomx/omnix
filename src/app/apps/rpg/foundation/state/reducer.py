@@ -229,6 +229,7 @@ from .changes import (
     WordCaravansRead,
     PersonBorn,
     LivesNamed,
+    PersonDied,
     ChallengerMet,
     GuardSet,
     PreferenceNoted,
@@ -1126,9 +1127,11 @@ HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_fi
          # and what no child is drawn into: the party and its wounds and deaths, and romance (section 4)
          "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
          "feud_sworn",  # no child swears a feud: an avenger meets the hero in a fight
-         "escort_changed")  # and no child is walked to the law as a wanted person (crime-and-law.md, 14)
+         "escort_changed",  # and no child is walked to the law as a wanted person (crime-and-law.md, 14)
+         "person_died")  # nor dies of age (living-world.md, 4)
 _NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
-                "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene", "escort_changed")
+                "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene", "escort_changed",
+                "person_died")
 
 
 def harmed(change: StateChange) -> list[str]:
@@ -1890,6 +1893,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                 for row in party.get("companions") or ()]
         writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, PersonFinished):  # a person who yielded, killed (party.md, 2, Q-182)
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
+        _show_dead(writer, str(person.get("name") or change.name))
+    elif isinstance(change, PersonDied):  # dead of age off the hero's path (living-world.md, 4, Q-455)
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("dead") is True:
             raise ChangeRejected(f"{change.npc_id} is no living person of the world")

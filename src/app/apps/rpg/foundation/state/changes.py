@@ -3101,6 +3101,18 @@ class LivesNamed(_Change):
     name: str = Field(min_length=1, max_length=60)
 
 
+class PersonDied(_Change):
+    """A person of the world dead of age (later of illness) off the hero's path (living-world.md, section 4, Q-455,
+    Q-456): dead, and nowhere from now on. It carries where and on which day, so family's news is dated from them."""
+
+    type: Literal["person_died"] = "person_died"
+    npc_id: str = Field(min_length=1)
+    cause: Literal["age", "illness"] = "age"
+    place: str = ""
+    day: int = Field(ge=0)
+    name: str = ""
+
+
 class HeroKinMade(_Change):
     """The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and
     committed at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:…``, each through
@@ -3327,7 +3339,7 @@ StateChange = Annotated[
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
     | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
-    | PersonBorn | LivesNamed | InventionAdded | AreaDetailed | SiteFound
+    | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

@@ -586,7 +586,8 @@ def _lives_examples(doc: dict, npc: str) -> list:
                "since": 275} for parent in sorted([npc, other])])
     newborn, _ = reduce(expected, [born])
     return [(c.LivesSeason(settlements={"s": 4}), doc), (term, doc), (born, expected),
-            (c.LivesNamed(npc_id=child, name="Wren"), newborn)]
+            (c.LivesNamed(npc_id=child, name="Wren"), newborn),
+            (c.PersonDied(npc_id=other, place="loc:x", day=300), doc)]
 
 
 def _broker_examples(doc: dict, npc: str) -> list:

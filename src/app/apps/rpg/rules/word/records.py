@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionDied,
     FactLearned,
     LieExposed,
+    PersonDied,
     PersonFinished,
     StateChange,
     WordHeard,
@@ -29,7 +30,7 @@ from app.apps.rpg.rules.word import travel as T
 
 # The changes that set a person dead (section 3): family reads the same set when it is built; a rule that adds a way
 # to die adds its change here.
-DEATH_CHANGES: tuple[type, ...] = (PersonFinished, CompanionDied)
+DEATH_CHANGES: tuple[type, ...] = (PersonFinished, CompanionDied, PersonDied)
 # How notable each act is (section 3), and the traits it gives (section 7).
 BASE_WEIGHT = {"killed": 3, "finished": 3, "spared": 2, "attacked": 1, "defeated": 2, "robbed": 1, "offence": 1,
                "gave": 1, "helped": 2, "kept_word": 1, "broke_word": 2, "lied": 2, "died": 1, "took_office": 3,

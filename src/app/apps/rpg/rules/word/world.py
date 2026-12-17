@@ -220,10 +220,10 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     """Family's events as word, weight 1 (2 where a notable person is one of them): a wedding (``Wed``) told at its
     place, a match (``MatchMade``, a house's marriage) where the hero is, a birth (``ChildBorn``) at the
     family's home (the child's care's home, else the home, else where the hero is), a world child's birth
-    (``PersonBorn``, living-world.md section 4) at their home. One word an event; an event the
-    hero is party to is about the hero (``actor``), never news told back to them."""
+    (``PersonBorn``, living-world.md section 4) at their home, a death of age (``PersonDied``) where they died. One
+    word an event; an event the hero is party to is about the hero (``actor``), never news told back to them."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.foundation.state.changes import ChildBorn, MatchMade, PersonBorn, Wed
+    from app.apps.rpg.foundation.state.changes import ChildBorn, MatchMade, PersonBorn, PersonDied, Wed
     from app.apps.rpg.rules.routines import hero_location
 
     made: list[StateChange] = []
@@ -263,6 +263,10 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             born = _d(change.person.get("born")).get("day")
             day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
             word_id, people = f"family:born:{child}", [*parents, child]
+        elif isinstance(change, PersonDied):
+            words = _s(K.customs(simulation).get("died_of_age")) or "died of old age"
+            text = f"{_family_name(simulation, change.npc_id)} {words}."
+            word_id, place, day, people = f"family:died:{change.npc_id}", change.place, change.day, [change.npc_id]
         else:
             continue
         if not place:
@@ -270,7 +274,8 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         text = text[:1].upper() + text[1:]  # a sentence, whoever leads it ("the stranger" included)
         hero = S.HERO in people or "player" in people
         weight = 2 if any(R.notable(simulation, person) for person in people if person not in {S.HERO, "player"}) else 1
-        word, _ = R.told(simulation, word_id, text, [place], source="family", weight=weight,
+        act = "died" if word_id.startswith("family:died:") else "told"
+        word, _ = R.told(simulation, word_id, text, [place], source="family", weight=weight, act=act,
                          actor=S.HERO if hero else "", subjects=[p for p in people if p not in {S.HERO, "player"}],
                          day=day, pending=[*pending, *made], hero_hears=not hero)
         made += word

@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    KinTied, LivesExpected, LivesSeason, PersonBorn, PersonProfiled, StateChange, Wed,
+    KinTied, LivesExpected, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
 )
 
 LIVES = "lives"
@@ -44,6 +44,7 @@ CHILDREN_MOST = 3  # a couple's children, counting their open terms
 KIN_STEPS = 3  # kin within three ties are never paired
 COMPATIBLE_AT = 5  # the least compatibility a pair needs (``compatibility``)
 WILLING = ("wants", "willing")
+AGE_FROM, AGE_FIRST, AGE_DOUBLES, AGE_MOST = 60, 0.01, 8, 0.30  # a death of age: 1% a year at 60, doubling every 8
 
 
 # --- the calendar ---------------------------------------------------------------------------------------------------
@@ -347,6 +348,54 @@ def _terms(simulation: Mapping[str, Any], settlement: str, couples: list[tuple[s
     return made
 
 
+def age_chance(years: int) -> float:
+    """The chance a year of dying of age (Q-455): 1% at 60, doubling every eight years, at most 30%; 0 before 60."""
+    if years < AGE_FROM:
+        return 0.0
+    return min(AGE_MOST, AGE_FIRST * 2 ** ((years - AGE_FROM) / AGE_DOUBLES))
+
+
+def _plague(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
+    """Whether an economic ``plague`` under way covers the settlement (its own, its region's, the world's)."""
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.rules.economy import events, market_trade
+
+    model = market_trade.economy_of(_d(_sections.world_model_of(simulation)))
+    under_way = events.running(_d(_d(_sections.world_economy_of(simulation)).get(coin_book.EVENTS)), day)
+    return any(_s(row.get("kind")) == "plague" and events.covers(model, row, settlement) for row in under_way.values())
+
+
+def _deaths(simulation: Mapping[str, Any], settlement: str, people: list[str], out: set[str],
+            season: Mapping[str, int], day: int) -> list[StateChange]:
+    """The settlement's elders who die of age this season: a birth record (exact or approximate), never anyone
+    excluded or with the hero now, a seeded roll at the season's share of the year's chance (doubled by a plague)."""
+    from app.apps.rpg.rules.routines import present_now
+
+    here = set(present_now(simulation)[1])
+    plague = _plague(simulation, settlement, day)
+    made: list[StateChange] = []
+    for person in people:
+        if person in out or person in here or not K.born_of(simulation, person) \
+                or K.band_of(simulation, person, day) != "elder":
+            continue
+        per_year = age_chance(K.age_years(simulation, person, day) or 0) * (2 if plague else 1)
+        if per_year <= 0 or _roll(simulation, day, "lives:age", person) >= chance(min(1.0, per_year), season):
+            continue
+        row = _d(K.people(simulation).get(person))
+        made.append(PersonDied(npc_id=person, cause="age", place=_s(row.get("location_id")) or settlement, day=day,
+                               name=_s(row.get("name"))))
+    return made
+
+
+def after_deaths(simulation: Mapping[str, Any], deaths: Sequence[StateChange]) -> list[StateChange]:
+    """What a death of age brings in the day rule, in the consequence step's order (Q-456): the estate settled while
+    the ties stand, then family's news from the death's own place and day with the dead's ties ended after it.
+    ``simulation`` is the day as the deaths leave it."""
+    from app.apps.rpg.rules.family.news import estates, news_of
+
+    return [*estates(simulation, deaths), *news_of(simulation, deaths)] if deaths else []
+
+
 def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """Each settlement's season's turn (or its baseline), and the cursors moved, in one ``LivesSeason``."""
     season = season_at(simulation, day)
@@ -370,19 +419,25 @@ def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                               reserved)
             made += _terms(simulation, settlement, couples, BIRTHS[level] - counts["births"], len(people),
                            counts["open"], season, day)
+            made += _deaths(simulation, settlement, people, out, season, day)
     return [*made, LivesSeason(settlements=dict(sorted(moved.items())))]
 
 
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The two steps, every day: the day's births (reduced first, so the season's turn counts the newborns), then the
-    season's turn."""
+    season's turn, and what its deaths of age bring (estates, news, the dead's ties ended)."""
     from app.apps.rpg.foundation.state.reducer import reduce
 
     born = births(simulation, day)
     if born:
         document, _ = reduce({"simulation_state": dict(simulation)}, list(born))
         simulation = _d(_sections.simulation_state_of(document))
-    return [*born, *season_turn(simulation, day)]
+    turned = season_turn(simulation, day)
+    deaths = [change for change in turned if isinstance(change, PersonDied)]
+    if deaths:
+        document, _ = reduce({"simulation_state": dict(simulation)}, list(turned))
+        turned += after_deaths(_d(_sections.simulation_state_of(document)), deaths)
+    return [*born, *turned]
 
 
 # --- a newborn's name (Q-458) ----------------------------------------------------------------------------------------
@@ -472,7 +527,7 @@ def fold_name(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([LivesNamed(npc_id=child, name=name)])
 
 
-__all__ = ["BIRTHS", "CHILD_YEAR", "COMPATIBLE_AT", "ID_PREFIX", "NAME_MOST", "PAIRS", "PAIR_YEAR", "TERM_DAYS",
+__all__ = ["AGE_DOUBLES", "AGE_FROM", "AGE_MOST", "BIRTHS", "CHILD_YEAR", "after_deaths", "age_chance", "COMPATIBLE_AT", "ID_PREFIX", "NAME_MOST", "PAIRS", "PAIR_YEAR", "TERM_DAYS",
            "TIE_PREFIX", "WEDDINGS", "WED_YEAR", "births", "chance", "compatibility", "excluded", "fold_name",
            "lives_day", "lives_of", "name_refused", "naming_digest", "on", "season_at", "season_turn", "settlements",
            "waiting"]

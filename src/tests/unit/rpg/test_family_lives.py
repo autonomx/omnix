@@ -328,3 +328,98 @@ def test_the_queue_makes_the_row_before_the_job_for_the_born_and_the_unqueued(mo
     assert queued == ["person:lives:npc:ada:5"]
     assert order == ["lives_name:c:person:lives:npc:ada:5:12"]
     assert ("person:lives:npc:ada:5", 12) in store.rows
+
+
+# --- deaths of age (build step 3) -------------------------------------------------------------------------------------
+
+
+def _elders(*, years: int = 80, exact: bool = True, **extra: Any) -> dict:
+    from app.apps.rpg.foundation.core.seasons import calendar_figures
+
+    per_year = calendar_figures({})["days_per_year"]
+    born = {"day": DAY - years * per_year - 1, "exact": exact}
+    people = {"npc:old": _person("npc:old", "Old Tam", born=born, location_id="loc:mill", **extra),
+              "npc:wife": _person("npc:wife", "Mara"), "npc:son": _person("npc:son", "Pell")}
+    sim = _cursor_behind(_simulation(people))
+    sim["world_model"]["locations"]["loc:mill"] = {"name": "the Mill", "land": {"settlement": "loc:town"}}
+    ties = {"kin:wed": {"id": "kin:wed", "kind": "partner", "state": "wed", "a": "npc:old", "b": "npc:wife",
+                        "since": 1, "wed": 1, "source": "made"},
+            "kin:son": {"id": "kin:son", "kind": "parent", "a": "npc:old", "b": "npc:son", "since": 1,
+                        "source": "made"}}
+    sim["family"]["ties"] = ties
+    return sim
+
+
+def test_the_chance_of_dying_of_age_doubles_every_eight_years_to_a_cap() -> None:
+    assert lives.age_chance(59) == 0 and lives.age_chance(60) == pytest.approx(0.01)
+    assert lives.age_chance(68) == pytest.approx(0.02) and lives.age_chance(92) == pytest.approx(0.16)
+    assert lives.age_chance(120) == lives.AGE_MOST
+
+
+def test_an_elder_dies_of_age_and_the_estate_news_and_ties_follow_in_order(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _elders()
+    made = lives.lives_day(sim, DAY)
+    died = [change for change in made if isinstance(change, c.PersonDied)]
+    assert [(change.npc_id, change.cause, change.place, change.day) for change in died] == [
+        ("npc:old", "age", "loc:mill", DAY)]
+    after_death = made[made.index(died[0]) + 1:]
+    sent = next(change for change in after_death if isinstance(change, c.KinNewsSent))
+    assert {row["to"] for row in sent.records} == {"npc:wife", "npc:son"}
+    assert all(row["place"] == "loc:mill" and row["day"] == DAY and not row["blamed"] for row in sent.records)
+    untied = [change for change in after_death if isinstance(change, c.KinUntied)]
+    assert after_death.index(sent) < after_death.index(untied[0])  # the news drawn before the ties end
+    after = _after(sim, made)
+    assert not K.alive(after, "npc:old") and not K.current_partner(after, "npc:wife")  # the widow free
+    assert not any(isinstance(change, c.FeudSworn) for change in made)  # a death of age blames no one
+
+
+def test_an_approximate_record_dies_like_any_and_no_record_never(monkeypatch) -> None:
+    _always(monkeypatch)
+    assert any(isinstance(change, c.PersonDied) for change in lives.season_turn(_elders(exact=False), DAY))
+    sim = _elders()
+    del sim["world_model"]["npcs"]["npc:old"]["born"]
+    sim["world_model"]["npcs"]["npc:old"]["age_band"] = "elder"
+    assert not any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+
+
+def test_the_excluded_and_those_with_the_hero_never_die_of_age(monkeypatch) -> None:
+    _always(monkeypatch)
+    assert not any(isinstance(change, c.PersonDied) for change in lives.season_turn(_elders(settled=True), DAY))
+    sim = _elders()
+    sim["present_npc_state"] = {"location_id": "loc:mill", "present_npc_ids": ["npc:old"]}
+    sim["player_state"]["location_id"] = "loc:mill"
+    assert not any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+
+
+def test_a_plague_doubles_the_chance(monkeypatch) -> None:
+    sim = _elders(years=60)
+    season = lives.season_at(sim, DAY)
+    between = (lives.chance(0.01, season) + lives.chance(0.02, season)) / 2
+    monkeypatch.setattr(lives, "_roll", lambda *_args: between)
+    assert not any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+    monkeypatch.setattr(lives, "_plague", lambda *_args: True)
+    assert any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+
+
+def test_family_off_and_world_lives_off(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _elders()
+    sim["campaign_rules"]["settings"]["family"] = "off"
+    assert any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+    sim["campaign_rules"]["settings"]["world_lives"] = "off"
+    assert not any(isinstance(change, c.PersonDied) for change in lives.season_turn(sim, DAY))
+
+
+def test_a_death_of_age_is_word_where_they_died_and_no_child_dies_of_it() -> None:
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected
+    from app.apps.rpg.rules.word.world import family_word
+
+    sim = _elders()
+    word = family_word(sim, [c.PersonDied(npc_id="npc:old", place="loc:mill", day=DAY, name="Old Tam")])
+    made = next(change for change in word if isinstance(change, c.WordMade))
+    assert made.word["id"] == "family:died:npc:old" and made.word["act"] == "died"
+    assert "Old Tam died of old age." in made.word["text"]
+    sim["world_model"]["npcs"]["npc:kid"] = _person("npc:kid", "Kid", age_band="child")
+    with pytest.raises(ChangeRejected):
+        reduce({"simulation_state": sim}, [c.PersonDied(npc_id="npc:kid", day=DAY)])

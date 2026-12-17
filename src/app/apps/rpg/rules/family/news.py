@@ -154,13 +154,17 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
 
 def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
     """The turn's news sent to kin, then the dead's ties ended (``simulation`` as the turn leaves it: a death's ties
-    still stand, since only family's own changes end them)."""
-    day, place = K.today(simulation), _hero_place(simulation)
+    still stand, since only family's own changes end them). A death that carries where and when it happened
+    (``PersonDied``, living-world.md section 4) is dated from them, not from the hero's place at the turn's end."""
+    today, here = K.today(simulation), _hero_place(simulation)
+    where = {_s(change.npc_id): (_s(getattr(change, "place", "")) or here, int(getattr(change, "day", today)))
+             for change in changes if change.type == "person_died"}
     records: list[dict[str, Any]] = []
     untied: list[StateChange] = []
     sent = set(_d(_family(simulation).get("news")))  # one record an event a day: a second the same day adds nothing
     ending: set[str] = set()  # two deaths in a turn that share a tie end it once
     for person, event, blamed in _events(simulation, changes):
+        place, day = where.get(person, (here, today))
         for other, tie in _hearers(simulation, person):
             record_id = f"news:{event}:{person}:{other}:{day}"
             if not K.alive(simulation, other) or record_id in sent:

@@ -456,8 +456,9 @@ NODES = [
          "A match through politics' marriage move and the causes a marriage or a feud gives a relation "
          "(rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own "
          "lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts "
-         "terms under the World lives setting; world children born on the due day (PersonBorn) and named off the "
-         "turn (lives_name folded as LivesNamed).",
+         "terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the "
+         "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
+         "the turn (lives_name folded as LivesNamed).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
