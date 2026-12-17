@@ -5,7 +5,8 @@ SATISFIED; every finding checked against the code, and all but one held and are 
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
 its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT
 SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; forwarded review 3 taken (three
-clarifications); **agent round 9 SATISFIED**; ready for owner decisions; not built.** The owner asked
+clarifications); **agent round 9 SATISFIED**; Q-444 to Q-463 decided by the owner 2026-12-17, every
+recommendation accepted; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -24,8 +25,8 @@ so; a chronicle row is a committed change written down. The model's only new wor
 proposal checked like any other.
 
 **This plan revises a decided answer.** Q-424 (news-and-reputation.md) decided that "travellers don't carry word".
-Q-444, Q-446, Q-447 and Q-448 ask the owner to revise it for caravans, people moved by a beat or the game master,
-and travellers met on the road. Nothing here is built before the owner answers them.
+Q-444, Q-446, Q-447 and Q-448 revise it for caravans, people moved by a beat or the game master, and travellers
+met on the road; the owner accepted them on 2026-12-17.
 
 Every number is a first value for the playthrough suite to tune, not an owner decision.
 
@@ -142,7 +143,10 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   caravan on the road at the build, lost after the cut-in day, still making its lost word; a test of a restore to a
   save point made before the build (sections 3, 12).
 
-**Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
+**Decided (2026-12-17):** Q-444 to Q-463, every recommendation in section 10 accepted (the owner: "yes", to "Do
+you accept the recommendations for Q-444 to Q-463?"). Q-444 to Q-448 revise Q-424's "travellers don't carry word"
+(news-and-reputation.md) for caravans, people moved by a beat or the game master, and travellers on the road.
+**Open:** none. The next free question number is Q-464.
 
 ## 0. Why: what the engine has today
 

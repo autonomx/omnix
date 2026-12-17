@@ -1129,6 +1129,7 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-441 | Without the model? | One call and at most one retry with the reason, a budget of two enforced durably (each call claimed and committed before it is made); after it, the thread shows its gist, and what it gave the hero is still heard. | Owner, 2026-12-17 (as recommended). |
 | Q-442 | Voice? | Yes, in this version: a thread read aloud in its speakers' designed voices on the player's request, never on its own, never during a live call. | Owner, 2026-12-17 (the reviews had recommended deferring it). |
 | Q-443 | The old conversation engine? | Left as it is and never extended; deleting it belongs to a cleanup of the creator's previews. | Owner, 2026-12-17 (as recommended). |
+| Q-444 to Q-463 | The living world: word brought by caravans, people moved by a beat or the game master and travellers on the road; the world's people pairing, wedding, having children and dying of age off-screen; a chronicle outside the document and the game master's digest of it (`docs/rpg/design/living-world.md`, section 10)? | Every recommendation in living-world.md's section 10. Q-444 to Q-448 revise Q-424's "travellers don't carry word". | Owner, 2026-12-17 ("yes"). |
 
 ## 8. Risks
 
