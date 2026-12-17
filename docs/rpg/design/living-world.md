@@ -1,9 +1,10 @@
 # The living world: word brought by travellers, the world's people's own lives, and a chronicle
 
-Status: **fourth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
+Status: **fifth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
-(one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; **agent round 5
-SATISFIED**, its minor points taken; ready for owner decisions; not built.** The owner asked
+(one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
+its minor points taken; forwarded review 2 taken (one blocking, two important); ready for owner decisions; not
+built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -90,6 +91,16 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   and the naming key and budget match talk lines'. Its four minor points are taken: the `source` field named, the
   gate's scan scope (`src/`, `scripts/`, `.sql`, `SET` only), the budget rows cascading with their campaign, and no
   budget rows exported (sections 4, 5).
+- **Forwarded review round 2 (2026-12-17): "approve the architecture, with three final amendments".** Each claim
+  was checked against `main` and holds. Taken in this fifth draft:
+
+| Finding | Where it is answered |
+|---|---|
+| **Blocking:** a caravan's word read at its arrival may be gone: `_dropped` drops a word 60 days after its last arrival (`day.py:202-216`) and a route's days have no bound (`routes.py:80`), so what the origin was telling when the caravan left can be dropped on the road | word takes a **cargo** at departure, in its own section, keyed by the caravan, and a word in a cargo is never dropped until the cargo is told or cleared (section 3); Q-444 |
+| **Important:** "processed once a season" and "born on the due day" are two operations; a term due mid-season must not wait for the next season's turn | `lives` has a daily step (births due that day, whatever the setting) and a seasonal step (pairing, weddings, new terms, deaths of age), the daily one first (section 4) |
+| **Important:** chronicle rows written by the service beside `commit_turn` could still be inserted on an idempotent replay | the rows are an argument of `commit_turn`, as `folded_proposals` are, inserted after its replay check (`rpg_repository.py:500-503`) with the turn row and the parent (section 5) |
+| found in taking it: with the cargo, an 80-day caravan's word would be dropped the day after it arrived, since a brought arrival didn't move Q-425's clock (round 1's answer to unending chains) | a brought arrival counts toward the clock like any; the chain round 1 feared can't form, since a brought telling is never brought on and a word has at most three (section 3); Q-445 |
+| tests: a caravan journey past 60 days, a person moved twice in one day, Family Off with World lives On, a birth between seasons' turns, the same submission twice, a restore below compaction's base | section 12 |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -230,13 +241,38 @@ telling is never brought on**: no word crosses the map hop by hop), not held or 
 `report_due`, as for any transmission), and improving on the destination: a word that hasn't reached it, or has
 only at a worse band, or unnamed where this telling names. Most notable first, then the newest, at most three for a
 caravan and two for a person. **A word has at most three `brought` transmissions in all.** A brought arrival
-**doesn't move Q-425's drop clock**: a word is still dropped 60 days after its last arrival by weight.
+**counts toward Q-425's drop clock** like any arrival, so word brought late is kept 60 days where it came, as word
+that arrived by weight is. Its reach is bounded all the same: a brought telling is never brought on, and a word has
+at most three, so the latest of them plus 60 days is the most it is kept for.
+
+**A caravan's cargo, taken at departure.** What a caravan brings is what its origin was telling when it left, and
+by its arrival that word may be gone: `_dropped` drops a word 60 days after its last arrival (`day.py:202-216`) and a
+route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo** when it leaves:
+
+- word's day rule reads every caravan row whose `departed` day falls after `word.brought_through` (one economy change
+  can span days, so a departure is read on the day word sees it, from the origin's arrivals on or before `departed`),
+  and stores `word.cargo[<caravan id>]`: `{origin, destination, departed, words: [{word, band, named}]}`, the
+  origin's tellings judged then (at `here` or `near`, not brought, not held or struck), most notable first, then the
+  newest, **at most six** (twice what it can bring, since by its arrival the destination may have some already);
+- **a word in a cargo is never dropped:** `_dropped` skips it, as it skips held and due words. It is bounded: six a
+  caravan, and the caravans on the road are the economy's, bounded by its trips;
+- **at the caravan's arrival** at its destination, word judges each cargo word against the destination as it is
+  then (improving on it, and the word's three brought transmissions not used), brings the best three at the band
+  stored and the journey's, and clears the cargo;
+- a cargo is also cleared when its caravan comes home (`arrived` with `at` its origin), is lost (when its lost word
+  is made), or its row is gone;
+- the cargo is word's, in word's section, keyed by the caravan's id; the economy's row is unchanged and never
+  written by word, and its price news stays on it as today (Q-450). A caravan on the road when this is built has no
+  cargo and brings nothing.
+
+A person moved by a beat or the game master, and a traveller on the road, tell on the day word reads them, so they
+take no cargo.
 
 **The carriers:**
 
 | Carrier | Origin | When it tells | Made by | Reads |
 |---|---|---|---|---|
-| **a caravan** | its origin market's settlement, on its departure day | its arrival day, at the destination's settlement | word's day rule, which runs after the economy's day (`brought.py`) | the economy book's `caravans` rows `arrived` **with `at` the destination** (a caravan come home brings nothing), every one whose arrival day falls after the last day word read them (`word.brought_through`), since one economy change can span several days (`world.py:872`) |
+| **a caravan** | its origin market's settlement, on its departure day | its arrival day, at the destination's settlement | word's day rule, which runs after the economy's day (`brought.py`) | the economy book's `caravans` rows: at their `departed` day, to take the cargo; `arrived` **with `at` the destination** (a caravan come home brings nothing), to tell it; every one whose departure or arrival day falls after the last day word read them (`word.brought_through`), since one economy change can span several days (`world.py:872`) |
 | **a person moved by a beat** (Q-446) | the settlement they were in before the move | the beat's day, at the settlement the beat took them to | `routines.advance`, through word's maker, from the place before the move (a change to routines: one call) | the person's place in the simulation the move is planned on (`whereabouts`), or, for a made person at home with no place (`routines.py:171-174`), the settlement of their row's `location_id`, as family's news reads it (`news.py:168`). A person moved twice in one day brings word from where they were before the first move |
 | **a person moved by the game master** (Q-447) | as a beat's | as a beat's | `routines.fold_move`, the same call | as a beat's |
 | **a traveller met on the road** (Q-448) | the settlement the hero's journey is heading for (the traveller is coming from it): travel passes its `target` to `wayside.due` and `open_encounter`, which aren't given it today (`resolution.py:249`, `travel.py:936`); else the nearest settlement to the encounter's place by open path | when the hero meets them: a **hearing**, not a transmission (the traveller leaves the world with the card) | wayside, asking word's new reader `traveller_tells` when it makes a `traveller` card | the origin's telling, at the brought band, up to two words |
@@ -262,11 +298,19 @@ are not word that is brought: they keep their own days (Q-409, Q-430).
 
 ## 4. The world's people's own lives
 
-**A new part of family's day rule, `lives`** (`rules/family/lives.py`), in `family_day`, before word's day. Each
-settlement whose people are in the world (population folded or authored), in id order, is processed **once a
-season**: `family.lives.season` keeps each settlement's last **absolute season index** (the year times the world's
-season count, plus the season), so a world's own uneven seasons, and a long absence crossing many, are each counted
-once and in order. Chances are stated **a year** and converted by each season's length (`1 − (1 − p)^(length ÷ the
+**A new part of family's day rule, `lives`** (`rules/family/lives.py`), in `family_day`, before word's day. It is
+**two steps, run every day, in this order:**
+
+1. **the day's births:** every world term whose due day is this day is born (below), whatever the World lives
+   setting. A birth never waits for a season's turn: a term due in a season's middle is born on its day, and a long
+   absence crosses each due day in order, interleaved with the seasons' turns by day;
+2. **a season's turn:** each settlement whose people are in the world (population folded or authored), in id
+   order, whose season has turned since it was last processed, is processed **once a season**: pairing, weddings,
+   new terms and deaths of age, only while World lives is On.
+
+`family.lives.season` keeps each settlement's last **absolute season index** (the year times the world's season
+count, plus the season), so a world's own uneven seasons, and a long absence crossing many, are each counted once
+and in order. Chances are stated **a year** and converted by each season's length (`1 − (1 − p)^(length ÷ the
 year's days)`), so six seasons a year or four come to the same thing.
 
 **Who may take part** (Q-453). Never a minor; never anyone in `direction.protected()` (companions, the people open
@@ -375,10 +419,13 @@ document, so it changes no campaign's stored shape and no turn's state hash.
 
 **How a row is made:** a pure selector, `rules/chronicle.py` (its own owner: it reads every owner's changes and
 belongs to none of them), runs in `run.py` on the turn's **whole** applied list (world tick and folded proposals
-included), before the changes are reduced to their report, and the rows go in the turn's result. The turn service
-writes them **inside `commit_turn`'s unit of work**, with the turn row, so a failed commit writes none and an
-idempotent replay of a turn already committed writes none again (the repository returns before its insert,
-`rpg_repository.py:500-503`). The upgrade's own commit (`campaign_upgrade.py:87`) writes no rows.
+included), before the changes are reduced to their report, and the rows go in the turn's result. **The rows are an
+argument of the repository's `commit_turn`** (`chronicle_rows`, as `folded_proposals` are, `rpg_repository.py:482`),
+and `commit_turn` inserts them itself, **after its idempotency check** (`rpg_repository.py:500-503`), in its
+transaction with the turn row and the revision's parent (`record_revision`). The turn service never writes a row
+beside it. So a failed commit writes none, a successful one writes the rows, the turn and the parent together, and
+a submission already committed writes none again, whoever calls. The upgrade's own commit
+(`campaign_upgrade.py:87`) passes no rows.
 
 | Committed | Row |
 |---|---|
@@ -502,19 +549,21 @@ turns already played is possible only from document version 53, and a partial hi
 - the World lives setting;
 - word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
   day word read the caravans), a key named once in `rules/word/state.py`, made when first needed as `challenged`
-  is: absent, it starts at the current day, so caravans that arrived before the build bring nothing.
+  is: absent, it starts at the current day, so caravans that arrived before the build bring nothing; and `cargo`
+  (`{caravan id: {origin, destination, departed, words: [{word, band, named}]}}`, section 3), named and made the
+  same way.
 
 **Stored outside the document:** `omnix_rpg_chronicle` (section 5), a new migration (the next free number at build
-time), with its repository in `foundation/persistence/`, written in `commit_turn`'s unit of work, carried and
-validated by transfer, under deletion and retention, with persistence tests on scratch PostgreSQL.
+time), with its repository in `foundation/persistence/`, written by `commit_turn` from its `chronicle_rows`,
+carried and validated by transfer, under deletion and retention, with persistence tests on scratch PostgreSQL.
 
 **Owners:**
 
-- **Word** (`rules/word/brought.py`): the caravans' brought transmissions in word's day rule; the reader routines
-  calls at a move; `traveller_tells` for wayside; the lost caravan's word; the `PersonDied` word in `family_word`;
-  `WordHeard.how` gains `traveller`; `records.DEATH_CHANGES` gains `person_died`; `day._dropped` counts only
-  arrivals by weight, so a brought arrival doesn't move Q-425's clock (`day.py:211`); `family_word` gains the
-  `PersonBorn` and `PersonDied` branches and a notable person's weight.
+- **Word** (`rules/word/brought.py`): the caravans' cargo at departure and brought transmissions at arrival, in
+  word's day rule; the reader routines calls at a move; `traveller_tells` for wayside; the lost caravan's word; the
+  `PersonDied` word in `family_word`; `WordHeard.how` gains `traveller`; `records.DEATH_CHANGES` gains
+  `person_died`; `day._dropped` skips a word in a cargo, as it skips held and due words (`day.py:208`);
+  `family_word` gains the `PersonBorn` and `PersonDied` branches and a notable person's weight.
 - **Family** (`rules/family/lives.py`, in `family_day`, before word's day): pairing, weddings, the world's terms and
   births, deaths of age, the news and tie endings of those deaths; `PersonBorn`, `PersonDied`, `LivesExpected`,
   `LivesNamed`, `LivesSeason` reduced through `foundation/state/family_book.py`; `DEATH_CHANGES` gains
@@ -524,7 +573,8 @@ validated by transfer, under deletion and retention, with persistence tests on s
 - **Wayside:** asks `traveller_tells` when it makes a `traveller` card.
 - **Population:** writes newborns' names off the turn (a job queued after the commit), proposed as `lives_name`
   and folded by family's `lives.fold_name` as `LivesNamed`.
-- **The chronicle** (`rules/chronicle.py`): the selector; the turn service writes its rows; the journal and the
+- **The chronicle** (`rules/chronicle.py`): the selector; the turn service passes its rows to `commit_turn`, which
+  writes them; the journal and the
   game master's calls read them.
 - **The economy and politics** change nothing: word and family read what they commit.
 
@@ -552,7 +602,7 @@ The last column says what must be settled before which build step (section 13).
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
 | Q-444 | **Brought word** *(revises Q-424, "travellers don't carry word").* A `brought` transmission, with its carrier, released at a settlement on the day a carrier arrives from another, of the words their origin was telling at `here` or `near` when they left, most notable first, then the newest, up to three (a caravan) or two (a person), only where it improves on what the settlement has? | Yes. | step 1 (must settle) |
-| Q-445 | **How far, and how worn.** A brought transmission reaches its destination alone; its band the worse of the origin's one step down and the journey's own days; nothing at `far` or `distant` brought; a brought telling never brought on; at most three per word; its arrival not moving Q-425's drop clock? | Yes. Otherwise weight-1 word would cross the map on the trade roads, and weight would stop meaning anything. | step 1 (must settle) |
+| Q-445 | **How far, and how worn.** A brought transmission reaches its destination alone; its band the worse of the origin's one step down and the journey's own days; nothing at `far` or `distant` brought; a brought telling never brought on; at most three per word; a caravan's word taken at its departure and kept from being dropped while it travels; a brought arrival counting toward Q-425's drop clock like any? | Yes. Otherwise weight-1 word would cross the map on the trade roads, and weight would stop meaning anything. | step 1 (must settle) |
 | Q-446 | **People moved by a beat** bring two words, on the beat's day, from where they were before? | Yes. | step 1 |
 | Q-447 | **People moved by the game master** (`fold_move`) the same? | Yes: the same change, the same rule. | step 1 |
 | Q-448 | **Travellers on the road** tell the hero up to two words from the settlement they're coming from, at the brought band, a sixth way to hear (`WordHeard.how` `traveller`), never a transmission? | Yes. | step 1 (with wayside's card and `WordHeard`'s schema) |
@@ -600,7 +650,14 @@ A new document version. The upgrade:
     after its row is pruned;
   - a beat's and a game master's move bringing two words from the place before the move;
   - a traveller's telling heard by the hero as `traveller`, at the brought band, no transmission made;
-  - the arrival stored and unchanged when a road later closes; Q-425's drop unmoved by a brought arrival;
+  - **the cargo:** a caravan whose journey is longer than 60 days still brings a word its origin told at its
+    departure, which without the cargo would have been dropped on the road; a word told at the origin after the
+    departure not brought; a cargo of at most six, judged against the destination at the arrival; the cargo
+    cleared at the arrival, the homecoming, the loss and a row gone, and the word dropped by its clock afterwards;
+    a caravan on the road at the build bringing nothing;
+  - a person moved twice in one day bringing word from the place before the first move only;
+  - the arrival stored and unchanged when a road later closes; a brought arrival keeping the word 60 days at its
+    destination, and no longer;
     reputation counting a brought named deed; price news unchanged in the economy's counters.
 - **lives:**
   - **reservations:** a settlement with one free person compatible with three makes one pair, never a second tie
@@ -621,14 +678,19 @@ A new document version. The upgrade:
     anyone excluded; `PersonDied` on both `DEATH_CHANGES` lists (the equality test), `HARMS` (refused for a minor)
     and `_NAMED_BY_ID`; its news from its own place and day; the ties ended after the news is drawn, so a later
     season in the same tick sees the widow free; its word `family:died:…`; no blame, no feud; estates following;
-  - World lives Off making nothing new and a begun term coming to its birth;
+  - **daily births and seasonal turns apart:** a term due in a season's middle born on its due day, not at the next
+    season's turn; World lives turned Off while a term is open, the child born on its due day and nothing new
+    begun; a long absence crossing two seasons' turns and a due day between them, each on its day, in order;
+  - World lives Off making nothing new; Family Off with World lives On, the world's people still pairing, wedding,
+    having children and dying of age, and the hero's own family acts still refused;
   - the naming job's key differing across two campaigns of one world and across a rewind's replayed birth; its
     budget of two claimed in `omnix_rpg_lives_names` before each call.
 - **chronicle:**
   - the selector's rows for each committed kind, from the whole applied list of a talk turn, a world tick and a
     folded proposal, and none for others; the text code's or a source's checked line, never a narration;
     `witnessed`;
-  - written inside `commit_turn`'s unit of work: a failed commit writes none, an idempotent replay none again, the
+  - written by `commit_turn` from its `chronicle_rows` argument, after its idempotency check: a failed commit
+    writes none; the same submission committed twice writes its rows once, with one turn row and one parent; the
     upgrade's commit none;
   - the line of descent: a rewind, a restore of a save point, a restore back onto an abandoned line, an
     out-of-turn edit (a settings change) and archiving, each counting exactly the rows on the line; the gate that
