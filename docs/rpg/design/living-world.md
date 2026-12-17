@@ -1,7 +1,7 @@
 # The living world: word brought by travellers, the world's people's own lives, and a chronicle
 
-Status: **second draft, 2026-12-17; agent review against `main` round 1 taken (NOT SATISFIED, every finding
-checked against the code; all but one held and are taken); ready for owner decisions; not built.** The owner asked
+Status: **third draft, 2026-12-17; agent review against `main` rounds 1 and 2 taken (both NOT SATISFIED; every
+finding checked against the code, and all but one held and are taken); ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -50,6 +50,16 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | transfer: old revisions, untrusted text reaching the game master | imported rows take the import's revision, clamped and validated as talk rows are (section 5) |
 | Q-424 decided "travellers don't carry word" | said at the top and in Q-444 |
 | minor: "being there when it arrives" doesn't exist; the traveller's is a sixth way to hear and needs its own reading and a road; owner tables; the cap at expecting; both parents alive; "five events a season"; a row's text; `witnessed`; where the selector lives; seeds; the claim check gate; deletion and retention | sections 3, 4, 5, 9, 12 |
+
+- **Agent review round 2 (2026-12-17): NOT SATISFIED; 3 important, minor findings.** Every round-1 fix was checked
+  and held, the withdrawn finding confirmed withdrawn. Taken in this third draft:
+
+| Finding | Where it is answered |
+|---|---|
+| **Important:** ending a dead elder's ties in the day rule disinherits the spouse: estates are settled by the consequence step, and `estate_heirs_of` counts only a partner tie not ended | the day rule settles the estate first, then the news, then the ties; the consequence step's `estates()` skips the person by its `done` guard (section 4); Q-456 |
+| **Important:** compaction deletes turn rows up to its base while pinned save points below it stay restorable, so parents can't be read from turn rows | `commit_turn` writes each revision's parent into the chronicle's own `omnix_rpg_chronicle_lines` (section 5); Q-462 |
+| **Important:** an import flattening every row onto one line counts abandoned lines' rows | export takes only the current line's rows (section 5); Q-463 |
+| minor: the lost caravan's word is a `due` row, not word's `HELD` (crime's); keepers in `brokers/world`, the cast `arc/threads.cast_of`; `MECHANIC_OWNERS` not needed; a made person's origin at home; a move's journey days; travel's `target` passed to wayside; an economy change spanning days; the year's count for the caps; `PersonBorn` and notable weight in `family_word`, the lives `Wed`'s place; the name proposal's kind, fold and queue; `_dropped`'s filter listed | sections 3, 4, 9 |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -177,10 +187,11 @@ one, released there on the day they arrive, with a `carrier` (`caravan:<id>`, `p
 settlement alone** (Q-445). That is the difference from the hero's `carried` (Q-421): the hero tells the word on
 purpose, at their best, once per settlement, so their telling travels on by the word's weight; a carrier only
 passes on what their town was saying, by the way, and it goes no further.
-
-**Its band and naming** (Q-445): the worse of the origin settlement's band one step down (`here` becomes `near`)
-and the journey's own band (`band_of_days` of the carrier's days on the road), so a nine-day caravan brings `far`,
-as weight would have. Naming follows the bands' rules (news-and-reputation.md, section 5): a band that drops names
+ **Its band and naming** (Q-445): the worse of the origin settlement's band one step down (`here` becomes `near`) and
+the journey's own band (`band_of_days` of the journey's days: a caravan's days on its route; for a person moved by a
+beat or the game master, who makes no journey, `arrival_days` between the two settlements), so a nine-day caravan
+brings `far`, as weight would have. Naming follows the bands' rules (news-and-reputation.md, section 5): a band that
+drops names
 drops them.
 
 **What is brought:** the words that had reached the carrier's origin settlement by the day they left, told there
@@ -195,18 +206,19 @@ caravan and two for a person. **A word has at most three `brought` transmissions
 
 | Carrier | Origin | When it tells | Made by | Reads |
 |---|---|---|---|---|
-| **a caravan** | its origin market's settlement, on its departure day | its arrival day, at the destination's settlement | word's day rule, which runs after the economy's day (`brought.py`) | the economy book's `caravans` rows `arrived` that day **with `at` the destination** (a caravan come home brings nothing) |
-| **a person moved by a beat** (Q-446) | the settlement they were in before the move | the beat's day, at the settlement the beat took them to | `routines.advance`, through word's maker, from the place before the move (a change to routines: one call) | the person's place before the change |
+| **a caravan** | its origin market's settlement, on its departure day | its arrival day, at the destination's settlement | word's day rule, which runs after the economy's day (`brought.py`) | the economy book's `caravans` rows `arrived` **with `at` the destination** (a caravan come home brings nothing), every one whose arrival day falls after the last day word read them (`word.brought_through`), since one economy change can span several days (`world.py:872`) |
+| **a person moved by a beat** (Q-446) | the settlement they were in before the move | the beat's day, at the settlement the beat took them to | `routines.advance`, through word's maker, from the place before the move (a change to routines: one call) | the person's place in the simulation the move is planned on (`whereabouts`), or, for a made person at home with no place (`routines.py:171-174`), the settlement of their row's `location_id`, as family's news reads it (`news.py:168`). A person moved twice in one day brings word from where they were before the first move |
 | **a person moved by the game master** (Q-447) | as a beat's | as a beat's | `routines.fold_move`, the same call | as a beat's |
-| **a traveller met on the road** (Q-448) | the settlement the hero's journey is heading for (the traveller is coming from it), else the nearest settlement to the encounter's place by open path | when the hero meets them: a **hearing**, not a transmission (the traveller leaves the world with the card) | wayside, asking word's new reader `traveller_tells` when it makes a `traveller` card | the origin's telling, at the brought band, up to two words |
+| **a traveller met on the road** (Q-448) | the settlement the hero's journey is heading for (the traveller is coming from it): travel passes its `target` to `wayside.due` and `open_encounter`, which aren't given it today (`resolution.py:249`, `travel.py:936`); else the nearest settlement to the encounter's place by open path | when the hero meets them: a **hearing**, not a transmission (the traveller leaves the world with the card) | wayside, asking word's new reader `traveller_tells` when it makes a `traveller` card | the origin's telling, at the brought band, up to two words |
 
 **A traveller's telling is a sixth way to hear** (Q-448): `WordHeard.how` gains `traveller`. It is read by its own
 function, since `records.hear` works out the band at the settlement given, and the traveller's band is the
 brought one.
 
 **A lost caravan** (Q-449) brings nothing. Its loss is word of its own, made when the loss happens (the row is
-pruned 7 days later, which can be before it was due): weight 1, act `lost`, at the destination, **held until the
-day it was due** (word's held releases, `records.releases`), then released: "the caravan from the origin never
+pruned 7 days later, which can be before it was due): weight 1, act `lost`, at the destination, released **on the
+day it was due** as a `due` row (`records.releases`, released by word's `_due`, `day.py:130-143`; not word's
+`HELD` part, which is crime's): "the caravan from the origin never
 came", in the world's words, written by code.
 
 **Price news stays the economy's** (Q-450). A caravan's prices go into the economy's counters as today, apart from
@@ -228,8 +240,8 @@ once and in order. Chances are stated **a year** and converted by each season's 
 year's days)`), so six seasons a year or four come to the same thing.
 
 **Who may take part** (Q-453). Never a minor; never anyone in `direction.protected()` (companions, the people open
-quests need, minors); never the main story's cast (its threads' people and forces, read from `rules/arc`), a
-broker's keeper (`brokers.words.keepers`), an officeholder (politics' offices), an authored `settled` person
+quests need, minors); never the main story's cast (`arc/threads.cast_of`), a
+broker's keeper (`brokers/world.keepers`), an officeholder (politics' offices), an authored `settled` person
 (section 8), the hero's partner or kin, or anyone with a romance stage with the hero above `none`. Someone the hero
 never courted is free: the hero can miss a chance.
 
@@ -243,12 +255,15 @@ that forbids it (`partner_free`, the one-partner invariant), neither is `romance
 three ties, and they are compatible by their profiles' values and temperament (a closed table of its own in
 `lives.py`, since romance's interest comes from affection with the hero and reads no pairing of profiles). At most
 `PAIRS` a settlement a year by world activity (Quiet 0, Standard 2, Busy 4), candidates ordered by compatibility,
-then a seeded roll (purpose `lives:pair`).
+then a seeded roll (purpose `lives:pair`). **The year's count so far** is read from what is stored, not kept apart:
+the `since` days of the settlement's `kin:lives:` ties, the `wed` days of its lives weddings, and the start days of
+`family.lives.expecting`'s terms, within the current year of the world's calendar.
 
 **Weddings** (Q-451). A couple of at least a season becomes `wed` (`Wed`) when both read `wants` or `willing` for
 `marriage` and a seeded roll passes (purpose `lives:wed`), at most `WEDDINGS` a settlement a year (Quiet 0,
 Standard 2, Busy 4). A custom's `kin_blessing` is the hero's only: the world keeps no regard between its people.
-Word, weight 1 (+1 for a notable person), as family's `wed` word.
+Word, as family's `wed` word, with the lives `Wed` setting its `place` (the settlement). Family's word has a fixed
+weight of 1 today; a notable person's +1 is a change to `family_word`, for weddings, births and deaths alike.
 
 **Births** (Q-454). A `wed` couple (or a `couple` where the world's customs allow), both adults and alive, both
 reading `wants` or `willing` for `children`, with fewer than three children of their own in the settlement, and the
@@ -265,10 +280,14 @@ calendar (270 days, never Brisk). On the due day, whatever turn crosses it, fami
   as family's care rule has it for the world);
 - a routine at home and a seeded temper and interests from the parents' profiles (family's own purpose,
   `family:temper`);
-- **a name** proposed off the turn by the population writer's job, given the world's naming examples and the
-  parents' names, checked (length, the world's script, no other person's name in the settlement) and folded as a
-  world child's naming (`LivesNamed`); until then, and for good if the model is gone, the person is described ("the
-  cooper's newborn") and named nowhere (Q-458). Family's `name_child` act becomes the hero's own children's only.
+- **its word:** a `PersonBorn` branch in `family_word` (there is none for a world's birth today), id
+  `family:born:<child>`, act `born`, released at once at the home;
+- **a name** proposed off the turn by the population writer: the commit's after-commit work queues a naming job for
+  each newborn waiting, as it queues population's own work; the job's answer is a proposal of kind `lives_name`,
+  folded in `session/turn/proposals.py` by family's `lives.fold_name`, which checks it (length, the world's script,
+  no other person's name in the settlement) and makes `LivesNamed`; until then, and for good if the model is gone,
+  the person is described ("the cooper's newborn") and named nowhere (Q-458). Family's `name_child` act becomes the
+  hero's own children's only.
 
 **Deaths of age** (Q-455). An `elder`, by any birth record, exact or approximate (an approximate record is a seeded
 day, `ages.born_from_age`, and ages like any), may die of age at a season's turn: a seeded roll (purpose
@@ -281,10 +300,13 @@ starts no feud.
 
 - it joins **both** `DEATH_CHANGES` lists (family's and word's, which the test holds equal), `HARMS` (it names a
   person: refused for a minor) and the reducer's `_NAMED_BY_ID`;
-- **family's news** (`news_of`) dates its records from the change's place and day, not from the hero's place at the
-  turn's end; `lives` draws the news, then ends the dead person's ties (`KinUntied`, `death`), in the same day rule
-  and in that order, as family's consequence step does for other deaths, so a later season in the same tick sees
-  the widow free; grief and estates follow;
+- **in the day rule, in this order** (the consequence step's order for other deaths, `outcomes.py:42-51`): the
+  **estate** settled (`estates`), while the dead person's ties still stand, so a wed spouse inherits
+  (`estate_heirs_of` counts only a partner tie not yet ended, `news.py:307-310`); then **family's news**
+  (`news_of`), dated from the change's place and day, not from the hero's place at the turn's end; then the dead
+  person's **ties ended** (`KinUntied`, `death`), so a later season in the same tick sees the widow free. The
+  consequence step's `estates()` then skips the person by its `done` guard (`news.py:351`), and its `news_of` finds
+  no hearers (it reads standing ties only), so nothing is settled or sent twice; grief follows the news;
 - **its word**: a `PersonDied` branch in family's word (`family_word`), id `family:died:<person>`, act `died`, weight
   1 (+1 notable), released at once where they died. `deeds.py` stays the hero's deeds'.
 
@@ -327,8 +349,12 @@ witnessed}`, `witnessed` true where the hero was present or it is their own deed
 **Which rows count: the line of descent** (Q-462). Every revision has a parent: the revision before it, or, for a
 rewind or a restore, the revision it restored. The rows that count are those whose revision is on the current
 revision's line of descent. A rewind, a restore of a save point on any line, and a restore back onto an abandoned
-line all read correctly, with nothing marked and nothing deleted. The parents come from the turn rows (a rewind's
-or restore's command names its target); the reader keeps the line for the campaign's current revision.
+line all read correctly, with nothing marked and nothing deleted. **The parents are the chronicle's own,** never
+read from the turn rows, which compaction deletes up to its base (`declarations.py:133`) while pinned save points
+below it stay restorable (`declarations.py:137-139`, `run.py:647`). `commit_turn` writes each revision's parent
+into `omnix_rpg_chronicle_lines` (`{campaign, revision, parent}`) in the same unit of work: `expected_revision`, or
+the rewind's `restored_revision` (`_command_marks`, `rpg_turn_service.py:268-273`). Compaction never touches it;
+it is one small row a turn, and the reader walks it from the current revision.
 
 **Who reads it** (Q-460, Q-461):
 
@@ -340,7 +366,8 @@ or restore's command names its target); the reader keeps the line for the campai
   and the rows naming the scene's people or places, at most 20 in all, in the direction, area, story and arc calls.
   It is context for proposing; every proposal is still folded by its owning rule. The narrator is never given it.
 
-**Transfer** (Q-463). Export carries the chronicle with the campaign (`campaign_transfer`). On import, every row
+**Transfer** (Q-463). Export carries **only the rows on the current line of descent** (`campaign_transfer`): an
+import starts a campaign with one line, so rows from abandoned lines would otherwise all count. On import, every row
 takes the import's own revision (the old revision numbers mean nothing in the new campaign), its text is clamped,
 and the rows are validated as the talk rows are (`campaign_transfer.py:96-106`), so an edited file can't put
 anything into the game master's prompts that a turn didn't write.
@@ -390,7 +417,8 @@ turns already played is possible only from document version 53, and a partial hi
 - `family.lives`: `season` (`{settlement: absolute season index}`), `expecting` (the world's terms), and the
   newborns waiting for a name;
 - the World lives setting;
-- word's transmissions gain the kind `brought`, with `carrier`; no new section.
+- word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
+  day word read the caravans), a key named once in `rules/word/state.py`.
 
 **Stored outside the document:** `omnix_rpg_chronicle` (section 5), a new migration (the next free number at build
 time), with its repository in `foundation/persistence/`, written in `commit_turn`'s unit of work, carried and
@@ -400,7 +428,9 @@ validated by transfer, under deletion and retention, with persistence tests on s
 
 - **Word** (`rules/word/brought.py`): the caravans' brought transmissions in word's day rule; the reader routines
   calls at a move; `traveller_tells` for wayside; the lost caravan's word; the `PersonDied` word in `family_word`;
-  `WordHeard.how` gains `traveller`; `records.DEATH_CHANGES` gains `person_died`.
+  `WordHeard.how` gains `traveller`; `records.DEATH_CHANGES` gains `person_died`; `day._dropped` counts only
+  arrivals by weight, so a brought arrival doesn't move Q-425's clock (`day.py:211`); `family_word` gains the
+  `PersonBorn` and `PersonDied` branches and a notable person's weight.
 - **Family** (`rules/family/lives.py`, in `family_day`, before word's day): pairing, weddings, the world's terms and
   births, deaths of age, the news and tie endings of those deaths; `PersonBorn`, `PersonDied`, `LivesExpected`,
   `LivesNamed`, `LivesSeason` reduced through `foundation/state/family_book.py`; `DEATH_CHANGES` gains
@@ -408,15 +438,17 @@ validated by transfer, under deletion and retention, with persistence tests on s
 - **Routines:** `advance` and `fold_move` call word's maker for the brought transmission, from the place before the
   move.
 - **Wayside:** asks `traveller_tells` when it makes a `traveller` card.
-- **Population:** names newborns off the turn (a job), folded as `LivesNamed`.
+- **Population:** writes newborns' names off the turn (a job queued after the commit), proposed as `lives_name`
+  and folded by family's `lives.fold_name` as `LivesNamed`.
 - **The chronicle** (`rules/chronicle.py`): the selector; the turn service writes its rows; the journal and the
   game master's calls read them.
 - **The economy and politics** change nothing: word and family read what they commit.
 
 **Changes:** `PersonBorn`, `PersonDied`, `LivesExpected`, `LivesNamed`, `LivesSeason`, and the existing `KinTied`,
 `KinUntied`, `Wed`, `WordMade`, `WordTransmitted` (a `brought` transmission, from a `brought` builder beside
-`travel.transmission`) and `WordHeard`. Each new type gets an `_examples` entry and entries in `MECHANIC_OWNERS`
-(the tick's owner) and `CHANGE_WRITES`, and is classified for `HARMS`; `PersonDied` is on `HARMS`, both
+`travel.transmission`) and `WordHeard`. Each new type gets an `_examples` entry and a `CHANGE_WRITES` entry
+(`MECHANIC_OWNERS` maps the player's mechanics, and these are the tick's), and is classified for `HARMS`;
+`PersonDied` is on `HARMS`, both
 `DEATH_CHANGES` and `_NAMED_BY_ID`, checked by family's `DEATH_CHANGES` gate.
 
 **Seeds:** each `rng_for(campaign seed, day, purpose, stable_sub_index(subject))`:
@@ -440,21 +472,21 @@ The last column says what must be settled before which build step (section 13).
 | Q-446 | **People moved by a beat** bring two words, on the beat's day, from where they were before? | Yes. | step 1 |
 | Q-447 | **People moved by the game master** (`fold_move`) the same? | Yes: the same change, the same rule. | step 1 |
 | Q-448 | **Travellers on the road** tell the hero up to two words from the settlement they're coming from, at the brought band, a sixth way to hear (`WordHeard.how` `traveller`), never a transmission? | Yes. | step 1 (with wayside's card and `WordHeard`'s schema) |
-| Q-449 | **A lost caravan.** Word at its destination, weight 1, made at the loss and held until the day it was due? | Yes. | step 1 |
+| Q-449 | **A lost caravan.** Word at its destination, weight 1, made at the loss and released on the day it was due (a `due` row)? | Yes. | step 1 |
 | Q-450 | **Price news** stays the economy's counters, apart from word? | Yes, as news-and-reputation.md's section 18 has it. | step 1 |
 | Q-451 | **The world's people pair and wed,** off-screen, at each season's turn, by code from their profiles and seeded rolls, at most two pairings and two weddings a settlement a year at Standard (four at Busy, none at Quiet)? | Yes. | step 2 (must settle) |
 | Q-452 | **Profiles without the fields.** A missing `marriage` or `children` (every population-made person's) read as `willing`? (Alternative: add both to the population writer's prompt, a model gate, and leave the old packages' people out.) | Read as `willing`: the profile writer's own word for most people; no model change. | step 2 (must settle) |
 | Q-453 | **Who is never paired or taken.** Minors and `direction.protected()`, the main story's cast, brokers' keepers, officeholders, an authored `settled` person, the hero's partner and kin, and anyone with a romance stage with the hero above `none`? | Yes. At `none` the person is free, and the hero can miss a chance. | step 2 (must settle) |
 | Q-454 | **Births among the world's people,** kept apart from the hero's: their own terms on the world's calendar (270 days, never Brisk), `PersonBorn` with its own id, never `in_play`; at most one a settlement a year at Standard (two at Busy); fewer than three children a couple; the population's cap checked at expecting? | Yes. | step 2 |
 | Q-455 | **Deaths of age.** Elders by any birth record, exact or approximate, at 1% a year at 60, doubling every eight years, at most 30%, doubled under a plague where they live; never anyone Q-453 names; blaming no one? | Yes. Officeholders die of age later, through politics' succession. | step 3 (must settle) |
-| Q-456 | **An off-screen death's news.** From where and when it happened (carried by `PersonDied`), the dead person's ties ended in the day rule after the news is drawn, its word `family:died:<person>` released at once where they died? | Yes. | step 3 (must settle) |
+| Q-456 | **An off-screen death's estate and news.** In the day rule, in this order: the estate settled while the ties stand (a wed spouse inherits), the news drawn from where and when it happened (carried by `PersonDied`), then the dead person's ties ended; its word `family:died:<person>` released at once where they died? | Yes. | step 3 (must settle) |
 | Q-457 | **The setting.** World lives, On for a new game, Off for an upgraded campaign until the player turns it on; independent of Family? | Yes. | step 2 |
 | Q-458 | **A newborn's name.** Proposed off the turn by the population writer, checked, folded; described and unnamed until then, or for good if the model is gone? | Yes. No canned names. | step 2 |
 | Q-459 | **The chronicle store.** A table outside the document, one row per notable committed event, selected from the turn's whole applied list, written inside the turn's commit, never read by a rule? | Yes. | step 4 (must settle) |
 | Q-460 | **What the player reads.** The journal's *Chronicle*: what the hero knows (heard, witnessed, their own), by season; the whole of it only after the campaign ends? | Yes. | step 4 |
 | Q-461 | **What the game master reads.** A digest of at most 20 rows (the last season's most notable, and those naming the scene's people and places), as untrusted data, in the direction, area, story and arc calls; never the narrator? | Yes. | step 5 |
-| Q-462 | **Rewind and save points.** The rows that count are those on the current revision's line of descent, read from the turn rows, never marked or deleted? | Yes. | step 4 (must settle) |
-| Q-463 | **Starting and moving it.** No backfill: the chronicle starts empty; an import gives its rows the import's revision, clamped and validated? | Yes. | step 4 |
+| Q-462 | **Rewind and save points.** The rows that count are those on the current revision's line of descent, its parents stored with the chronicle at each commit (never read from turn rows, which compaction deletes), nothing marked or deleted? | Yes. | step 4 (must settle) |
+| Q-463 | **Starting and moving it.** No backfill: the chronicle starts empty; export takes only the current line's rows; an import gives them the import's revision, clamped and validated? | Yes. | step 4 |
 
 **To tune through the playthrough and balance suites, not decide:** how many words a carrier brings, the lives caps
 by activity, compatibility's threshold, the wedding and birth chances, the chances of death by age, the digest's
@@ -513,7 +545,10 @@ A new document version. The upgrade:
     counting exactly the rows on the line;
   - the hero's view filtered by heard, witnessed and their own; the whole after the campaign's end; the game
     master's digest bounded and ordered, and the narrator never given it;
-  - transfer carrying it, an import taking its own revision, text clamped, bad rows refused; deletion and retention;
+  - the parents written by `commit_turn` and surviving compaction: a restore of a pinned save point below
+    compaction's base counting the right rows;
+  - transfer exporting only the current line's rows, an import taking its own revision, text clamped, bad rows
+    refused; deletion and retention;
   - persistence tests on scratch PostgreSQL (`OMNIX_TEST_DATABASE_URL` set literally).
 - **the upgrade:** a campaign at the previous version gains `family.lives` empty and World lives Off; nothing else
   moves; JSONB key order kept.
