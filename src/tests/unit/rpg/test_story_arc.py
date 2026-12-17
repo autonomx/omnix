@@ -1156,7 +1156,7 @@ def test_a_move_naming_the_unrevealed_force_is_a_move_that_did_not_come_and_an_e
     local = _apply(document, [c.ArcActLinked(thread_id=MAIN_THREAD, quest_id="q:local", act=2, scope="local")])
     place = {"place": {"location": VILLAGE, "line": "Banners hang over the square."}}
     plain = fold_move(local, {**payload, "move": {"fact": "carts", "rumour": "No carts today.", "effects": [place]}})
-    assert any(isinstance(change, c.RumourSpread) for change in plain.changes)  # at Local, a place's line folds
+    assert any(isinstance(change, c.WordMade) for change in plain.changes)  # at Local, a place's line folds
     named = {"place": {"location": VILLAGE, "line": "Archon Malrec's banners hang over the square."}}
     line = fold_move(local, {**payload, "move": {"fact": "carts", "rumour": "No carts today.", "effects": [named]}})
     assert [change.entry for change in line.changes] == [{"kind": "move", "at": 3, "failed": True}]

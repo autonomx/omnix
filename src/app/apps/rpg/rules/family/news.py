@@ -108,12 +108,18 @@ def _hero_place(simulation: Mapping[str, Any]) -> str:
 
 def due_day(simulation: Mapping[str, Any], day: int, place: str, home: str) -> int:
     """The day news of an event on ``day`` at ``place`` reaches someone whose home is ``home`` (section 5): the day
-    after within one settlement, else the law's word's days between them (at least 1), ``NO_ROUTE_DAYS`` where no road
-    joins them."""
-    from app.apps.rpg.rules.crime.law import word_days
+    after within one settlement, else the days word takes between them by the messengers (at least 1), on word's one
+    rule (news-and-reputation.md, section 4: ``word.travel.arrival_days`` with ``messengers``), ``NO_ROUTE_DAYS``
+    where no open path joins them."""
+    from app.apps.rpg.rules.word import travel as T
 
-    world = _d(_sections.world_model_of(simulation))
-    days = word_days(world, place, home) if place and home else 0
+    if not (place and home):
+        return day + 1
+    world = T.world_of(simulation)
+    target = T.unit(world, home)
+    if target == T.unit(world, place):
+        return day + 1
+    days = T.arrival_days(simulation, place, messengers=True).get(target, T.NO_ROUTE_DAYS)
     return day + max(1, days)
 
 

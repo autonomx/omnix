@@ -656,6 +656,23 @@ class AmbientTalkSection(Section):
                    extensions=_split(held, {"open", "heard", "recent"}))
 
 
+class WordSection(Section):
+    """Word (docs/rpg/design/news-and-reputation.md, section 13): the words (events talked about, each with its
+    transmissions), offences' words held on crime's answer, releases due later, what the hero has heard, boasts tried,
+    lies exposed, and the record's completeness after an upgrade."""
+
+    PATHS = (("simulation_state", "word"),)
+
+    words: dict[str, Any] = Field(default_factory=dict)
+    heard: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> WordSection:
+        held = _mapping(read_path(document, ("simulation_state", "word")))
+        return cls(words=_mapping(held.get("words")), heard=_mapping(held.get("heard")),
+                   extensions=_split(held, {"words", "heard"}))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -698,6 +715,7 @@ SECTIONS: dict[str, type[Section]] = {
     "family": FamilySection,
     "politics": PoliticsSection,
     "ambient_talk": AmbientTalkSection,
+    "word": WordSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

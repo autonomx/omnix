@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 52
+CURRENT_SCHEMA_VERSION = 53
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -681,6 +681,14 @@ def _to_v52_ambient_talk(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_ambient_talk(document)
 
 
+def _to_v53_word(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 53 (docs/rpg/design/news-and-reputation.md, section 15): the ``word`` section, the rumours moved into
+    it, and crime's notice for the open cases (``session/upgrades/word.py``)."""
+    from app.apps.rpg.session.upgrades.word import upgrade_word
+
+    return upgrade_word(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -732,6 +740,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (50, _to_v50_day_scheduler),
     (51, _to_v51_family),
     (52, _to_v52_ambient_talk),
+    (53, _to_v53_word),
 )
 
 

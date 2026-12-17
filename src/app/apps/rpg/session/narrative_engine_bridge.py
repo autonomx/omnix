@@ -387,6 +387,7 @@ def _request(
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_reputation_here(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
             **dict(grounding_metadata),
@@ -401,6 +402,15 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What the place the hero is in has heard of them, for the writer (news-and-reputation.md, section 7, Q-416):
+    the fame level, what they are known for, and up to two words in the place's telling, hearsay; none, no key."""
+    from app.apps.rpg.rules.word.reputation import heard_here
+
+    told = heard_here(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
+    return {"hero_reputation_here": told} if told else {}
 
 
 def _gear_facts(result: Mapping[str, Any]) -> dict[str, Any]:

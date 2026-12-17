@@ -128,6 +128,17 @@ export interface RpgHerePreview {
   talkTo?: RpgPersonHerePreview[];
   /** The id of the one the hero is talking with, when they are here. */
   talkingWith?: string;
+  /** What people say of the hero, place by place (docs/rpg/design/news-and-reputation.md, 7): hearsay, never numbers. */
+  saidOfYou?: RpgSaidOfYouPreview[];
+}
+
+export interface RpgSaidOfYouPreview {
+  placeId: string;
+  place: string;
+  /** "heard of", "known" or "famous", in words. */
+  level: string;
+  knownFor: string[];
+  said: string[];
 }
 
 export interface RpgPersonHerePreview {
@@ -135,6 +146,8 @@ export interface RpgPersonHerePreview {
   name: string;
   /** What they remember of the hero, newest first (docs/rpg/design/memory.md, Q-75); read-only. */
   remembers?: RpgPersonMemoryPreview[];
+  /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */
+  heardOfYou?: string[];
   /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */
   asks?: RpgPersonAskPreview[];
   /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */

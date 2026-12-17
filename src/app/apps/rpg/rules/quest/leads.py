@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     LeadNoted,
     QuestOffered,
     QUEST_ENDED,
-    RumourHeard,
+    WordHeard,
     StateChange,
 )
 
@@ -86,7 +86,7 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
     if not topic:
         kind = "reveal"
         shared = [change.fact_id for change in changes if isinstance(change, KnowledgeShared) and change.npc_id == npc_id]
-        heard = [change.rumour_id for change in changes if isinstance(change, RumourHeard)]  # a rumour told of a hook
+        heard = [change.word_id for change in changes if isinstance(change, WordHeard)]  # word told of a hook
         topic = next((fact_id for fact_id in [*shared, *heard]
                       if known.get(fact_id, {}).get("hook") is True and fact_id not in taken), "")
     if not topic:

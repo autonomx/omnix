@@ -262,6 +262,12 @@ def family_of(simulation: Any) -> Any:
     return _kept(simulation, "family")
 
 
+def word_of(simulation: Any) -> Any:
+    """Word (news-and-reputation.md, section 13): ``{"records", "words", "held", "due", "heard", "tried",
+    "exposed"}``. Read through ``rules/word/state.py``."""
+    return _kept(simulation, "word")
+
+
 def ecology_of(simulation: Any) -> Any:
     """The record of the world's creatures (enemies.md, 8 and 16): ``{"last_champion": {"definition_id", "name",
     "turn"}, "names_used": {definition id: [champion names]}}``."""
@@ -334,7 +340,7 @@ FIELD_ACCESSORS = {
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "family": family_of, "passage": passage_of,
-    "ambient_talk": ambient_talk_of,
+    "ambient_talk": ambient_talk_of, "word": word_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
@@ -350,5 +356,5 @@ __all__ = [
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
-    "world_facts_of", "world_model_of",
+    "word_of", "world_facts_of", "world_model_of",
 ]

@@ -916,7 +916,8 @@ class BeatAdvanced(_Change):
 
 class RumourSpread(_Change):
     """Word the people of a place come to know and will tell (EV-4, ``rules/rumours.py``). ``text_id`` names its
-    authored line (a beat's rumour); ``text`` holds one no author wrote (the game master's)."""
+    authored line (a beat's rumour); ``text`` holds one no author wrote (the game master's). Before version 51 only:
+    word replaced rumours (``WordMade``); kept so older turns' stored changes still read."""
 
     type: Literal["rumour_spread"] = "rumour_spread"
     rumour_id: str = Field(min_length=1)
@@ -927,11 +928,87 @@ class RumourSpread(_Change):
 
 
 class RumourHeard(_Change):
-    """The hero is told a rumour (EV-4): by someone of its place, or for a price."""
+    """The hero is told a rumour (EV-4): by someone of its place, or for a price. Before version 51 only: word
+    replaced rumours (``WordHeard``); kept so older turns' stored changes still read."""
 
     type: Literal["rumour_heard"] = "rumour_heard"
     rumour_id: str = Field(min_length=1)
     source: str = ""
+
+
+class WordMade(_Change):
+    """Something that happened and is talked about (news-and-reputation.md, section 3; ``rules/word/records.py``,
+    the one maker): ``word`` is the whole record, never changed after (its ``transmissions`` the occasions it was
+    told, none for a record). ``held``: an offence's word waiting on crime's answer (section 9); ``due``: releases
+    scheduled for later days (section 3)."""
+
+    type: Literal["word_made"] = "word_made"
+    word: dict[str, Any]
+    held: dict[str, Any] = Field(default_factory=dict)
+    due: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class WordTransmitted(_Change):
+    """An occasion on which a word enters circulation at a settlement (section 4): found, identified, carried,
+    claimed, boasted, crier, denied, retold, exposed, or a release. ``released`` names the ``held`` or ``due`` entry it
+    carries out, then cleared."""
+
+    type: Literal["word_transmitted"] = "word_transmitted"
+    word_id: str = Field(min_length=1)
+    transmission: dict[str, Any]
+    released: Literal["", "held", "due"] = ""
+
+
+class WordHushed(_Change):
+    """An offence's held word struck (section 9): no report is due, so it reaches nowhere and stays a record."""
+
+    type: Literal["word_hushed"] = "word_hushed"
+    word_id: str = Field(min_length=1)
+
+
+class WordHeard(_Change):
+    """The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and
+    how; ``line`` is what they heard, for the journal."""
+
+    type: Literal["word_heard"] = "word_heard"
+    word_id: str = Field(min_length=1)
+    band: Literal["here", "near", "far", "distant"]
+    named: bool = False
+    day: int = Field(default=0, ge=0)
+    settlement: str = ""
+    how: Literal["asked", "paid", "there", "overheard", "messenger"] = "asked"
+    line: str = Field(default="", max_length=600)
+
+
+class LieExposed(_Change):
+    """A lie (or a denial, ``deny:<word>``) found out in a settlement on its own evidence (section 7)."""
+
+    type: Literal["lie_exposed"] = "lie_exposed"
+    lie_id: str = Field(min_length=1)
+    settlement: str = Field(min_length=1)
+    day: int = Field(default=0, ge=0)
+
+
+class BoastTried(_Change):
+    """A boast tried in a settlement, passed or failed: once per word and settlement (section 9)."""
+
+    type: Literal["boast_tried"] = "boast_tried"
+    word_id: str = Field(min_length=1)
+    settlement: str = Field(min_length=1)
+
+
+class ChallengerMet(_Change):
+    """A famous hero's challenger met on the road (section 7, Q-418): its day, so another comes at most a season on."""
+
+    type: Literal["challenger_met"] = "challenger_met"
+    day: int = Field(default=0, ge=0)
+
+
+class WordDropped(_Change):
+    """The world's old word dropped (section 13, Q-425)."""
+
+    type: Literal["word_dropped"] = "word_dropped"
+    word_ids: list[str] = Field(default_factory=list)
 
 
 class InventionAdded(_Change):
@@ -2105,6 +2182,9 @@ class IncidentKnown(_Change):
     victim_id: str = ""
     value: int = Field(default=0, ge=0)
     day: int = Field(default=0, ge=0)
+    # The law's notice (news-and-reputation.md, section 4): {settlement or place of the law: days}, relative to each
+    # reader's base day, worked out once here by ``word.travel.arrival_days(..., messengers=True)``.
+    notice: dict[str, int] = Field(default_factory=dict)
 
 
 class OffenceIdentified(_Change):
@@ -3199,7 +3279,8 @@ StateChange = Annotated[
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
-    | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
+    | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
+    | WordHeard | LieExposed | BoastTried | WordDropped | ChallengerMet | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

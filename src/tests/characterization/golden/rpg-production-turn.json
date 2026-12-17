@@ -31,6 +31,7 @@
           "npcs",
           "world",
           "brokers",
+          "ambient_talk",
           "narrative"
         ],
         "llm_purpose": "canonical_dialogue_generation",
@@ -53,6 +54,7 @@
           "npcs",
           "world",
           "brokers",
+          "ambient_talk",
           "narrative"
         ],
         "revision": 1
@@ -104,6 +106,7 @@
           "npcs",
           "survival",
           "world",
+          "family",
           "narrative"
         ],
         "llm_purpose": "compact_dialogue_generation",
@@ -126,6 +129,7 @@
           "npcs",
           "survival",
           "world",
+          "family",
           "narrative"
         ],
         "revision": 2
@@ -279,6 +283,8 @@
           "player",
           "world",
           "brokers",
+          "family",
+          "ambient_talk",
           "knowledge",
           "narrative"
         ],
@@ -304,6 +310,8 @@
           "player",
           "world",
           "brokers",
+          "family",
+          "ambient_talk",
           "knowledge",
           "narrative"
         ],

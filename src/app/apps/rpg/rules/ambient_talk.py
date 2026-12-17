@@ -216,14 +216,20 @@ def _hooks(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
 
 
 def _news(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
-    from app.apps.rpg.rules.rumours import untold_at
+    from app.apps.rpg.rules.rumours import news_here
+    from app.apps.rpg.rules.word import records as R
 
     if not here.locals:
-        return []  # a rumour has a place, not a teller: a local of the place tells it
-    return [_Topic(kind="news", key=f"rumour:{_s(row.get('rumour_id')).partition('@')[0]}",
-                   about=_s(row.get("rumour_id")), must_say=_s(row.get("text")), row=row,
-                   learns=[{"kind": "rumour", "id": _s(row.get("rumour_id")), "text": _s(row.get("text"))}])
-            for row in untold_at(simulation, here.place) if _s(row.get("rumour_id"))]
+        return []  # word has a settlement, not a teller: a local of the place tells it
+    day = R.day_of(simulation)
+    topics = []
+    for row in news_here(simulation, here.place):  # the word reached here, told better than the hero has heard it
+        word_id = _s(row.get("id"))
+        _, said = R.hear(simulation, row, settlement=_s(row.get("settlement")), day=day, how="overheard")
+        if word_id and said:  # must_say is the place's telling (news-and-reputation.md, 6), never the truth
+            topics.append(_Topic(kind="news", key=f"word:{word_id}", about=word_id, must_say=said, row=row,
+                                 learns=[{"kind": "word", "id": word_id, "text": said}]))
+    return topics
 
 
 def _log_row(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:

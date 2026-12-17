@@ -133,7 +133,9 @@ def incident_known(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         "incident_id": change.incident_id, "act_id": change.act_id, "kind": change.kind, "day": change.day,
         "place_id": change.place_id, "victim_id": change.victim_id, "value": change.value, "known_day": change.day,
         "how": change.how, "identified": False, "fine": {"assessed": 0, "base": 0, "remitted": 0, "paid": 0},
-        "severity": 1, "bounty": "", "status": OPEN})
+        "severity": 1, "bounty": "", "status": OPEN,
+        # the law's notice, days relative to each reader's base (news-and-reputation.md, section 4)
+        **({"notice": dict(change.notice)} if getattr(change, "notice", None) else {})})
 
 
 def offence_identified(section: Mapping[str, Any], change: Any) -> dict[str, Any]:

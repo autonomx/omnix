@@ -1,0 +1,30 @@
+"""Playthrough: word (docs/rpg/design/news-and-reputation.md, section 16). A fight won in the wild is a word of the
+hero's; where only the party saw it, a record never told; where someone outside the party saw it, released at the
+nearest settlement on the day its witnesses would get there."""
+from __future__ import annotations
+
+from tests.rpg.playthrough.campaigns import POSTGRES
+
+pytestmark = POSTGRES
+
+
+def test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town(launch) -> None:
+    play = launch("starter")
+    play.to_the_wild()  # creatures and bandits are met where no one lives (encounters.md)
+    for _ in range(40):
+        play.turn("I attack the Bandit.")
+        if not play.combat().get("active"):
+            break
+    word = play.simulation()["word"]
+    fights = [row for word_id, row in word["words"].items() if word_id.startswith("fight:")]
+    assert fights, sorted(word["words"])
+    fight = fights[0]
+    assert fight["actor"] == "hero" and fight["subjects"] and fight["act"] == "defeated"
+    if not fight["witnesses"]:
+        assert fight["transmissions"] == []  # a record: proof that it happened, told nowhere
+        return
+    for _ in range(3):  # the witnesses reach the nearest town
+        play.turn("wait until tomorrow morning")
+    fight = play.simulation()["word"]["words"][fight["id"]]
+    assert fight["transmissions"] and fight["transmissions"][0]["kind"] == "release"
+    assert fight["id"] not in play.simulation()["word"].get("due", {})

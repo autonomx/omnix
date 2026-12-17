@@ -65,9 +65,12 @@ def fine_of(simulation: Mapping[str, Any], law_id: str, kind: str, value: int = 
 
 
 def known(law_id: str, incident_id: str, kind: str, *, act_id: str = "", how: str = "reported", place_id: str = "",
-          victim_id: str = "", value: int = 0, day: int = 0) -> IncidentKnown:
+          victim_id: str = "", value: int = 0, day: int = 0,
+          simulation: Mapping[str, Any] | None = None) -> IncidentKnown:
+    """The case known, with the law's notice from its place worked out now (news-and-reputation.md, section 4)."""
+    notice = L.notice_for(simulation, law_id, place_id) if simulation is not None else {}
     return IncidentKnown(incident_id=incident_id, law_id=law_id, act_id=act_id, how=how, kind=kind,  # type: ignore[arg-type]
-                         place_id=place_id, victim_id=victim_id, value=max(0, value), day=day)
+                         place_id=place_id, victim_id=victim_id, value=max(0, value), day=day, notice=notice)
 
 
 def identify(simulation: Mapping[str, Any], *, law_id: str, incident_id: str, kind: str, how: str, value: int = 0,
@@ -119,7 +122,7 @@ def reported(simulation: Mapping[str, Any], act: Mapping[str, Any], *, how: str 
     if not existing and incident_id not in known_now:
         changes.append(known(law_id, incident_id, _s(act.get("kind")), act_id=act_id, how="reported",
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
-                             value=_int(act.get("value")), day=L.today(simulation)))
+                             value=_int(act.get("value")), day=L.today(simulation), simulation=simulation))
     return [*changes, *identify(simulation, law_id=law_id, incident_id=incident_id, kind=_s(act.get("kind")),
                                 how=how, value=_int(act.get("value")), standing_now=standing_now)]
 
@@ -262,7 +265,7 @@ def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, 
     case = LB.case(L.state(simulation), law_id, incident_id) if law_id else {}
     opened: set[str] = done.setdefault("opened", set())
     closed: set[str] = done.setdefault("closed", set())
-    others = _due_reports(act, owner)
+    others = report_due(simulation, {**act, "act_id": act_id}, owner=owner)
     back = done.setdefault("back", {}).get(act_id) or {item_id: max(1, _int(row.get("qty") or row.get("quantity")))}
     whole = whole_back(act, back)  # all that was taken is back with this: not merely all that is still held
     if law_id and not case and act_id not in closed:
@@ -274,7 +277,7 @@ def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, 
             opened.add(incident_id)
             changes = [known(law_id, incident_id, _s(act.get("kind")), act_id=act_id,
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
-                             value=_int(act.get("value")), day=L.today(simulation)), *changes]
+                             value=_int(act.get("value")), day=L.today(simulation), simulation=simulation), *changes]
         if whole and not others:
             closed.add(act_id)
             changes.append(OffenceSettled(law_id=law_id, incident_ids=[incident_id], how="returned"))
@@ -313,10 +316,51 @@ def whole_back(act: Mapping[str, Any], returning: Mapping[str, int]) -> bool:
     return all(_int(before.get(item_id)) + _int(returning.get(item_id)) >= count for item_id, count in need.items())
 
 
-def _due_reports(act: Mapping[str, Any], owner: str) -> bool:
-    """Whether someone other than the owner will still report the act (their own decision stands, section 4)."""
-    return any(_s(_d(row).get("npc_id")) != owner and not _s(_d(row).get("done"))
-               and _s(_d(row).get("decision")) in {"report_later", "hush"} for row in _l(act.get("decisions")))
+REPORTING = frozenset({"report_later", "hush", "arrest", "call"})  # decisions that come to a report unless set aside
+
+
+def report_due(simulation: Mapping[str, Any], act: Mapping[str, Any], *, owner: str = "") -> bool:
+    """Whether a report of ``act`` is still due or already made: crime's one answer to "will anyone report it?"
+    (news-and-reputation.md, section 9). An act identified (its case on the record as the hero's, or an ``arrest`` or a
+    ``call`` at the act) or reported is made; a ``report_later`` not done is due; a ``hush`` is due unless paid (read
+    from the law book, so a paid hush is not due before the tick marks it done). ``owner``: leave that person's own
+    decision out (restitution, section 4: the owner's own response stands)."""
+    section = L.state(simulation)
+    act_id = _s(act.get("act_id"))
+    law_id = _s(act.get("law_id"))
+    if law_id and act_id and _d(LB.case(section, law_id, incident_of(act_id))).get("identified"):
+        return True
+    hushed = _d(section.get(LB.HUSHED))
+    for row in _l(act.get("decisions")):
+        row = _d(row)
+        npc, decision, done = _s(row.get("npc_id")), _s(row.get("decision")), _s(row.get("done"))
+        if owner and npc == owner:
+            continue
+        if done == "reported":
+            return True
+        if done or decision not in REPORTING:
+            continue
+        if decision == "hush" and _s(_d(hushed.get(f"{act_id}|{npc}")).get("status")) == "paid":
+            continue
+        return True
+    return False
+
+
+def answer_open(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> bool:
+    """Whether crime's answer about ``act`` can still change (section 9): a hush neither paid nor lapsed, or an
+    ``ask_back`` not yet answered."""
+    hushed = _d(L.state(simulation).get(LB.HUSHED))
+    act_id = _s(act.get("act_id"))
+    for row in _l(act.get("decisions")):
+        row = _d(row)
+        if _s(row.get("done")):
+            continue
+        decision = _s(row.get("decision"))
+        if decision == "ask_back":
+            return True
+        if decision == "hush" and _s(_d(hushed.get(f"{act_id}|{_s(row.get('npc_id'))}")).get("status")) == LB.OPEN:
+            return True
+    return False
 
 
 def _offer(simulation: Mapping[str, Any], offer_id: str) -> dict[str, Any]:
@@ -464,6 +508,6 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     return changes, paid, sold_said
 
 
-__all__ = ["BASE_MEALS", "KINDS", "MARKS", "SETTLES_WITH_COIN", "SEVERITY", "applied", "collect", "count_of", "fine_of", "identify",
-           "incident_of", "known", "pay_with_coin", "payee_of", "reported", "restored", "return_changes", "settle_property", "share_of", "whole_back",
+__all__ = ["BASE_MEALS", "KINDS", "MARKS", "REPORTING", "SETTLES_WITH_COIN", "SEVERITY", "answer_open", "applied", "collect", "count_of", "fine_of", "identify",
+           "incident_of", "known", "pay_with_coin", "payee_of", "report_due", "reported", "restored", "return_changes", "settle_property", "share_of", "whole_back",
            "stolen_held", "treasury_here"]

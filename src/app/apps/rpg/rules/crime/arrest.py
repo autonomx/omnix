@@ -155,7 +155,7 @@ def resisted(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> li
 
     incident_id = f"inc:{law_id}:resisting:{turn_key}"
     here = routines.hero_location(simulation)
-    return [R.known(law_id, incident_id, "resisting", place_id=here, day=L.today(simulation)),
+    return [R.known(law_id, incident_id, "resisting", place_id=here, day=L.today(simulation), simulation=simulation),
             *R.identify(simulation, law_id=law_id, incident_id=incident_id, kind="resisting", how="caught")]
 
 

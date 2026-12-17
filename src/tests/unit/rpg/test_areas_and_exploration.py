@@ -39,7 +39,8 @@ def test_an_area_holds_its_budget_and_authored_detail_counts_toward_it() -> None
     assert fold_area_entry(document, {"area_id": MARCH, "entry": place}).refused == \
         "region:starfall-march holds its 3 of place already"  # its three authored places fill a medium area's
     document, made = _folded(document, {"kind": "rumour", "told": "Wolves were heard past the grove."})
-    assert [change.type for change in made] == ["area_detailed", "rumour_spread", "rumour_spread", "rumour_spread"]
+    assert [change.type for change in made][:2] == ["area_detailed", "word_made"]  # one word at the area's places
+    assert len(made[1].word["told_at"]) == 3
     document, _ = _folded(document, {"kind": "lore", "told": "The march was farmland before the gate opened."})
     assert document["simulation_state"]["area_detail"][MARCH]["lore"] == ["The march was farmland before the gate opened."]
     assert fold_area_entry(document, {"area_id": "region:nowhere", "entry": place}).refused == "no such area in this world"

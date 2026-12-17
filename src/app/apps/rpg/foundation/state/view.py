@@ -36,6 +36,7 @@ from .sections import (
     Section,
     SurvivalSection,
     TimeSection,
+    WordSection,
     WorldSection,
 )
 
@@ -140,6 +141,10 @@ class CampaignStateView:
     @cached_property
     def ambient_talk(self) -> AmbientTalkSection:
         return AmbientTalkSection.from_document(self.document)
+
+    @cached_property
+    def word(self) -> WordSection:
+        return WordSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

@@ -116,19 +116,25 @@ def test_nothing_is_overheard_again_once_known_and_small_talk_teaches_nothing() 
     plan = _heard(made).plan
     assert plan["kind"] != "hook"  # the ferry is known now
     assert plan["must_say"]["purpose"] == "topic" and plan["learns"] == []
-    assert not [change for change in made if isinstance(change, (c.KnowledgeShared, c.RumourHeard, c.FactLearned))]
+    assert not [change for change in made if isinstance(change, (c.KnowledgeShared, c.WordHeard, c.FactLearned))]
 
 
 def test_news_needs_a_local_and_is_heard_as_overheard() -> None:
     document = _room()
     simulation = _sim(document)
     simulation["world_model"]["knowledge"] = []
-    simulation["active_rumors"] = [{"rumour_id": f"toll@{HERE}", "place_id": HERE, "text": "The toll doubled."}]
+    from app.apps.rpg.rules.word import records as R
+
+    # word told in the settlement the grove shares, the nearest (news-and-reputation.md, 6 and 10)
+    word, _ = R.told(simulation, "toll", "The toll doubled.", ["location:aurelia:starfall-village"], source="rumour",
+                     hero_hears=False)
+    document = _apply(document, word)
     made = _step(document)
     plan = _heard(made).plan
-    assert plan["kind"] == "news" and plan["learns"][0]["id"] == f"toll@{HERE}"
-    assert [change for change in made if isinstance(change, c.RumourHeard)] == [
-        c.RumourHeard(rumour_id=f"toll@{HERE}", source="overheard")]
+    assert plan["kind"] == "news" and plan["learns"][0]["id"] == "toll"
+    assert "toll" in plan["learns"][0]["text"].lower()
+    assert [(change.word_id, change.how) for change in made if isinstance(change, c.WordHeard)] == [
+        ("toll", "overheard")]
 
 
 # -- when ----------------------------------------------------------------------------------------------------------
@@ -377,7 +383,7 @@ def test_the_upgrade_adds_an_empty_section_and_writes_no_setting() -> None:
     simulation["campaign_rules"] = {"settings": {"weather": "off"}}
     document["manifest"]["schema_version"] = 50
     upgraded = upcast_campaign_document(document)
-    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 52
+    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 53
     assert upgraded["simulation_state"]["ambient_talk"] == {"open": {}, "heard": [], "recent": [], "said": {},
                                                             "passed": {}, "last": {}}
     assert upgraded["simulation_state"]["campaign_rules"]["settings"] == {"weather": "off"}

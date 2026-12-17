@@ -239,7 +239,9 @@ def test_an_unseen_break_in_is_found_when_the_owner_comes_home_anonymous() -> No
     found, _ = discover.discoveries(_sim(doc), before=18 * 60 + 50, after=19 * 60 + 10)
     known = _of(found, c.IncidentKnown)[0]
     assert known.how == "discovered" and known.incident_id == "inc:act:2:0" and not _of(found, c.OffenceIdentified)
-    assert _of(found, c.RumourSpread) and "nobody saw" in _of(found, c.RumourSpread)[0].text
+    word = _of(found, c.WordMade)[0].word  # the hero's deed, found: told unnamed (news-and-reputation.md, section 9)
+    sent = _of(found, c.WordTransmitted)[0].transmission
+    assert word["actor"] == "hero" and word["act"] == "offence" and sent["kind"] == "found" and not sent["named"]
     after, _ = reduce(doc, found)
     assert discover.discoveries(_sim(after), before=19 * 60, after=20 * 60) == ([], [])  # found once
     assert L.legal_status(_sim(after), TOWN).warrant == "clear"
@@ -294,3 +296,14 @@ def test_a_strongbox_coin_comes_from_its_owners_account_and_the_book_stays_balan
     after, _ = reduce(doc, robbed.changes)
     purse = copper_in(_sim(after)["player_state"]["currency"])
     assert B.balanced(_sim(after)["world_economy"], purse) and strongbox.coin_in(_sim(after), SMITHY) == 0
+
+
+def test_an_unseen_act_from_before_word_is_found_as_the_towns_talk_not_the_heros_deed() -> None:
+    doc = _at(SQUARE, hour=10)
+    act = c.ActCommitted(act_id="act:2:0", law_id=TOWN, kind="break_in", place_id=HOME, victim_id=ORIK,
+                         band="success", outcome="done", day=0, minute=10 * 60)
+    doc, _ = reduce(doc, [act])
+    _sim(doc)["word"] = {"records": {"upgraded": True, "day": 1, "people_before": [], "dead_before": []}}
+    found, _ = discover.discoveries(_sim(doc), before=18 * 60 + 50, after=19 * 60 + 10)
+    word = _of(found, c.WordMade)[0].word  # an upgraded campaign: no word for the past (news-and-reputation.md, 15)
+    assert word["actor"] == "" and word["act"] == "told" and not word["incident"] and not _of(found, c.WordTransmitted)

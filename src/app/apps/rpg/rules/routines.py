@@ -13,7 +13,7 @@ taken in order: each, once its condition holds (facts, a place the hero has been
 with its chance on each day the clock crosses, at most ``BEATS_PER_DAY`` a day, by a roll seeded by the campaign, the
 day and the beat (``daily_beats``); the game master may bring one forward (``fold_beat``). A beat reached is
 ``BeatAdvanced``: the facts it sets (not yet known to the hero), the place it takes its person to (they keep to it
-from then on, or are gone), and the word that goes about (``rules/rumours.py``), told at once when the hero is there.
+from then on, or are gone), and the word that goes about (``rules/word``, news-and-reputation.md), heard at once when the hero is there.
 A beat never takes a protected person away (a companion, the giver of an open quest, anyone its steps need): it waits.
 """
 from __future__ import annotations
@@ -284,8 +284,8 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
             source: str, at_minute: int | None = None) -> tuple[list[StateChange], list[str]]:
     """A person reaches ``beat``: its changes, and what the hero sees of it when they are where it is told (the word
     heard, and the facts it set known)."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactSet, RumourHeard
-    from app.apps.rpg.rules.rumours import spread
+    from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactSet, WordHeard
+    from app.apps.rpg.rules.word.records import told
 
     goal_id, beat_id = _s(goal.get("goal_id")), _s(beat.get("id"))
     move = _d(beat.get("move")) if isinstance(beat.get("move"), Mapping) else None
@@ -303,14 +303,24 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
              and _d(held.get(_s(fact.get("fact")))).get("value", object()) != fact.get("value", True)]  # not again
     changes += facts
     address = beat_address(npc_id, goal_id, beat_id)
-    word = spread(address, _s(beat.get("rumour")), places, text_id=address, source=source) if _s(beat.get("rumour")) else []
-    changes += word
-    if not any(rumour.place_id == hero_location(simulation) for rumour in word):
+    if not _s(beat.get("rumour")):
         return changes, []
-    # The hero is there when it happens: they hear it (every place's copy), and know what it set.
-    changes += [RumourHeard(rumour_id=rumour.rumour_id, source="seen") for rumour in word]
-    changes += [FactLearned(fact_id=fact.fact_id, source="seen") for fact in facts]
-    return changes, [word[0].text]
+    # The beat's word (news-and-reputation.md, section 10): at its places, travelling by its ``reach`` (default 2);
+    # each fact it set carries to its ``told_to`` band (``near`` by default). The hero there hears it at once.
+    reach = beat.get("reach")
+    weight = reach if isinstance(reach, int) and not isinstance(reach, bool) and 1 <= reach <= 5 else 2
+    facts_told = [{"fact": _s(raw.get("fact")), "to": _s(raw.get("told_to")) or "near"}
+                  for raw in map(_d, _l(beat.get("sets"))) if _s(raw.get("fact"))]
+    word, lines = told(simulation, address, _s(beat.get("rumour")), places, source=source or "beat", text_id=address,
+                       weight=weight, facts=facts_told, minute=at_minute,
+                       day=None if at_minute is None else at_minute // MINUTES_PER_DAY)
+    changes += word
+    if not any(isinstance(change, WordHeard) for change in word):
+        return changes, []
+    # The hero is there when it happens: they know what it set (the word's own facts are made known by its hearing).
+    learned = {change.fact_id for change in word if isinstance(change, FactLearned)}
+    changes += [FactLearned(fact_id=fact.fact_id, source="seen") for fact in facts if fact.fact_id not in learned]
+    return changes, lines
 
 
 def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:

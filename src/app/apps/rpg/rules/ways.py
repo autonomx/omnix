@@ -160,5 +160,93 @@ def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target:
     return best
 
 
-__all__ = ["DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "TRACK_K", "WALKABLE", "WAYS", "edge_minutes", "half_up", "indoors",
-           "minutes_of", "one_way", "requires_of", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]
+
+def _environment(state: Mapping[str, Any]) -> Mapping[str, Any]:
+    from app.apps.rpg.foundation.state import access as _sections
+
+    environment = _sections.environment_of(state) if isinstance(state, Mapping) else None
+    return environment if isinstance(environment, Mapping) else {}
+
+
+def _calendar(state: Mapping[str, Any]) -> dict[str, Any]:
+    calendar = _environment(state).get("calendar")
+    return dict(calendar) if isinstance(calendar, Mapping) else {}
+
+
+def _minute(state: Mapping[str, Any], minute: int | None) -> int:
+    if minute is not None:
+        return int(minute)
+    clock = _environment(state).get("absolute_minutes")
+    return clock if isinstance(clock, int) and not isinstance(clock, bool) else 0
+
+
+
+# -- the one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5) --------------------------------
+
+
+def state_flags(state: Mapping[str, Any]) -> set[str]:
+    """The world's flags a route's ``required_flags`` and ``blocked_by_flags`` read."""
+    flags: set[str] = set()
+    raw_flags = state.get("flags")
+    if isinstance(raw_flags, Mapping):
+        flags.update(str(k) for k, v in raw_flags.items() if v)
+    elif isinstance(raw_flags, list):
+        flags.update(str(v) for v in raw_flags)
+
+    world_flags = state.get("world_flags")
+    if isinstance(world_flags, Mapping):
+        flags.update(str(k) for k, v in world_flags.items() if v)
+    elif isinstance(world_flags, list):
+        flags.update(str(v) for v in world_flags)
+
+    return flags
+
+
+BARRED = "barred"
+NO_WAY = "no_way"  # the means cannot take any of the route's ways (travel-modes.md, section 5)
+REQUIRES = "requires:"  # the route needs a permit or access the hero does not hold (section 3, phase 3)
+WALKING = frozenset({"road", "track"})
+
+
+def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True,
+              ways: frozenset[str] = WALKING, access: bool = True) -> str:
+    """The one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5): "" when ``edge`` is open at
+    ``minute`` (the clock's when None) to a means that takes ``ways`` (walking's by default), else why: ``barred`` by
+    the world's flags, ``no_way`` when the means takes none of the route's ways, ``requires:<what>`` when the route
+    needs access the hero does not hold, or ``closed:<season>`` in a season the road names in ``closed_in``
+    (``seasons`` False leaves seasons out, to find the way a closure blocks; ``access`` False leaves out what the
+    hero holds, to find the permit a road needs). Weather never closes a road; the
+    setting does not change this. Nothing else decides whether an edge can be taken."""
+    flags = state_flags(state)
+    if any(flag not in flags for flag in edge.required_flags) or any(flag in flags for flag in edge.blocked_by_flags):
+        return BARRED
+    if not set(edge.ways) & set(ways):
+        return NO_WAY
+    if edge.requires and access:
+        held = flags | held_access(state)
+        missing = next((need for need in edge.requires if need not in held), "")
+        if missing:
+            return REQUIRES + missing
+    if seasons and edge.closed_in:
+        from app.apps.rpg.foundation.core.seasons import season_on
+
+        season = season_on(_minute(state, minute) // 1440, _calendar(state))
+        if season in edge.closed_in:
+            return f"closed:{season}"
+    return ""
+
+
+def held_access(state: Mapping[str, Any]) -> set[str]:
+    """The permits and other access the hero holds (travel-modes.md, phase 3): each carried item's ``permit``."""
+    from app.apps.rpg.foundation.state import access as _sections
+
+    player = _sections.player_state_of(state) if isinstance(state, Mapping) else None
+    inventory = _sections.inventory_state_of(player) if isinstance(player, Mapping) else None
+    items = inventory.get("items") if isinstance(inventory, Mapping) else None
+    return {str(row.get("permit")) for row in items or () if isinstance(row, Mapping) and row.get("permit")}
+
+
+
+__all__ = ["BARRED", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
+           "WALKING", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
+           "road_open", "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

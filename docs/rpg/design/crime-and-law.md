@@ -890,8 +890,12 @@ The crime rules' own regard and memories:
   A `clear` hero is never attacked on sight, whatever their standing. A hero who killed is `wanted`, `hostile` and
   `active` at once.
 - **Word travels.** An identified offence, or an anonymous incident's rumour, is known at the law's other
-  settlements after the route graph's days between them (at least 1; 3 where no route joins them). Nothing is
-  stored per town.
+  settlements after the days between them over open routes (at least 1; 3 where no open path joins them, the law's
+  messengers). Amended by news-and-reputation.md (section 4, version 51): when a case first becomes known, its
+  **notice** is stored on it, `{settlement or place of the law: days}`, relative to each reader's base day
+  (`open_offences` from the identification, stolen goods from `known_day`), worked out once by
+  `word.travel.arrival_days(..., messengers=True)`; a settlement the notice doesn't name reads 3. A road closed after
+  the case is known no longer delays the law's word.
 - **Settling settles everywhere,** at once.
 - **Standing:**
   - **charged once:** `identify` writes −5 × severity as `StandingChanged` (source `crime:<kind>`). It records in

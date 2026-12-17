@@ -103,7 +103,9 @@ def test_word_of_an_offence_reaches_another_settlement_after_its_days() -> None:
     doc = _wanted(_at(SQUARE), place="location:market-road:northern-watch")
     sim = _sim(doc)
     assert L.legal_status(sim, TOWN, known_at=SQUARE).warrant == "clear"  # the watchtower is a day and more away
-    days = L.word_days(L.world_of(sim), "location:market-road:northern-watch", SQUARE)
+    case = next(iter(L.cases(sim, TOWN).values()))
+    days = L.notice_days(sim, case, SQUARE)  # the law's notice (news-and-reputation.md, section 4)
+    assert days >= 1
     sim["environment"]["absolute_minutes"] += days * L.MINUTES_PER_DAY
     assert L.legal_status(sim, TOWN, known_at=SQUARE).warrant == "wanted"
 
