@@ -1,7 +1,8 @@
 # Family: kin, marriage, a home, children and heirs
 
-Status: **sixth draft, 2026-12-11; forwarded reviews 1 to 3 taken; agent review against the code SATISFIED in its
-third round; the owner's answers to section 15 next; not built.** The
+Status: **seventh draft, 2026-12-17; forwarded reviews 1 to 3 taken; agent review against the code SATISFIED in its
+third round; brought up to date with `main` after the politics merge; the owner's answers to section 15 next; not
+built.** The
 owner asked for it on 2026-12-11: "lets plan out family and marriage for rpg". It is the note the party plan
 promised (Q-174: "a somewhat deep romance system, and later a family system"; Q-181: family "deferred to its own
 design, built on committed relationships, not bundled into romance"), and it answers what the politics plan left
@@ -133,6 +134,21 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   fight with no foe left ended), lent gear returned on leaving the party, open work aimed at a re-banded minor voided
   by its owner, a minor's `hire` offer dropped at the fold, the partner gate's wording aligned, and the wizard's
   family committed as a change, `HeroKinMade`, reduced at launch (sections 3, 4, 9, 13, 16).
+- **Review against `main` (2026-12-17), for the owner.** Politics, travel and the Forge merged to `main`
+  (`6982d52437`) after the agent's review, and the news and ambient talk plans moved on. Taken in this seventh draft:
+
+| Finding | Where it is answered |
+|---|---|
+| section 9 said a spouse may never be a party member, while `committed` needs an active member and a spouse may travel in the party | the parenthetical corrected: in-laws read the spouse's trust, which every spouse has, member or not (section 9) |
+| family's due day (`route_minutes`, every route, 30 days where none joins) disagreed with the news plan's Q-430 (`arrival_days(…, messengers=True)`, open routes, 3 days) | family uses the news plan's function once built, and until then `route_minutes` with `NO_ROUTE_DAYS` (3) (section 5) |
+| Q-396 still asked for a heir order by kit | Q-396 rewritten to `lineage_of`'s order (section 15) |
+| politics described as a lane, the "worktree" cited, "whichever lane merges second", step 6 waiting on politics' step 8 | politics as merged; family's step 1 rewrites politics' `kin` branch; step 6 waits on section 10's requests, the `marriage` move among them (sections 0, 3, 4, 10, 16, 17) |
+| the child words that reband a person undefined, though they can take a companion out of the party | a narrow closed list named, and a companion or hireling rebanded only by a word that can name no adult (section 4) |
+| a child heir's stall had no one to run it | the guardian runs it for the child, its takings held in the child's name (section 5); Q-401 |
+| ambient talk (Q-434, decided 2026-12-17) waits on family's children | `minors()` named as what it reads (section 4) |
+| the news plan expects weddings and births as word | family calls the word maker when news is built (section 13) |
+| a wed hero courting no further than `interested` is a change to romance's rule | listed among romance's changes (section 13) |
+| a "set-back `born` day" left in section 11; the launch citation stale | sections 9, 11 |
 
 **Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
 to the news and reputation plan, drafted alongside; the next free number is Q-432.
@@ -164,7 +180,7 @@ to the news and reputation plan, drafted alongside; the next free number is Q-43
   row per foe, a person keyed by `npc_id` (`fight.py:316, 1534`; `local_map.py:359`; `tactical.py:97`).
   `CombatStarted` and `CombatantHpChanged` are made only by narration's diff extractor (`foundation/state/extract.py:95-115`)
   and are never reduced on the turn path. Then `PersonFinished`, `PersonDelivered` (taken to the cells, or a
-  finishing claimed), `ThreatAnswered`, and, in the politics lane, `WarMoved` with its `captives`. **None is refused
+  finishing claimed), `ThreatAnswered`, and war's `WarMoved` with its `captives`. **None is refused
   for a child.** There is a shared exclusion set, `direction.protected(simulation)` (`direction.py:137-153`):
   companions and the people open quests need, whom the game master, crime's reach, arrest and notice, threats and
   the arc clock leave alone (`crime/reach.py:49`, `crime/arrest.py:64`, `crime/notice.py:185`,
@@ -186,14 +202,13 @@ to the news and reputation plan, drafted alongside; the next free number is Q-43
   (`dialogue/plan.py:79`; `looks/people.py:5` reads them only for whether a beard is possible).
 - **`customs`** on main is a law kind of the economy (`world_play_sections.py:99`): a levy on goods entering a
   region. It has nothing to do with weddings.
-- **Politics** (being built in its own lane, steps 1 to 7 committed) needs `kin` ("the world's people with a family
-  tie"), an `heir` succession, and `marriage` between houses (Q-360, deferred until romance was built; it now is).
-  As built, its `kin` eligibility reads `people[last holder]["kin"]` as a flat list of ids (`succession.py:70-72`),
-  `heir` takes the first eligible by id (`succession.py:121-122`), and a regency is a vacancy the seats govern
-  (`succession.py:16, 135`). Only the feudal (`heir`, `kin`) and clan (`chosen`, `kin`) kits read kin at all
-  (`kits.py:74-122`). A relation row keeps `{state, since, why}` (`relations.py:211-326`), written by
-  `DiplomacyMoved` and, staged in step 8, by `WarMoved.relations`. `marriage` is a word in `MOVES` only, deferred to
-  politics' step 8.
+- **Politics** is on `main` (merged `6982d52437`, its step 8 included). It needs `kin` ("the world's people with a
+  family tie"), an `heir` succession, and `marriage` between houses (Q-360, deferred until romance was built; it now
+  is). As built, its `kin` eligibility reads `people[last holder]["kin"]` as a flat list of ids
+  (`succession.py:72-74`), `heir` takes the first eligible by id (`succession.py:15`), and a regency is a vacancy
+  the seats govern (`succession.py:17, 156`). Only the feudal (`heir`, `kin`) and clan (`chosen`, `kin`) kits read
+  kin at all (`kits.py`). A relation row keeps `{state, since, why}` (`relations.py`), written by `DiplomacyMoved`
+  and by war's `WarMoved.relations`. `marriage` is still only a word in `MOVES`: no rule makes one.
 
 What is missing is the trope: families that matter, a marriage that is more than a vow between two people, a home
 to come back to, children, and the long line of who comes after.
@@ -409,10 +424,10 @@ number and ends no romance:
 - **Authored.** A world's person may have a `kin` block: `[{"id": "kin:bryn-wed", "tie": "partner", "with":
   "npc:bryn", "state": "wed"}, …]`. The bundle checks refuse a tie without an id or with a repeated one, a tie to a
   person who doesn't exist, a parent younger than their child, a cycle of parents, and a breach of the one-partner
-  invariant. **One key, one shape.** The politics lane already reads `people[…]["kin"]` as a flat list of ids
-  (`succession.py:70-72`), and Aurelia has an office with `eligibility: "kin"` (`lore-additions.json:426`), though
+  invariant. **One key, one shape.** Politics on `main` already reads `people[…]["kin"]` as a flat list of ids
+  (`succession.py:72-74`), and Aurelia has an office with `eligibility: "kin"` (`lore-additions.json:426`), though
   no person of it authors a `kin` list. A tie record under that key would read as `str(dict)` there and find no one,
-  silently. So whichever of the two lanes merges second rewrites politics' `kin` branch to read family's reader
+  silently. Politics merged first, so family's step 1 rewrites politics' `kin` branch to read family's reader
   (`lineage_of` under the office's rule, section 10) in the same commit, with a test that an authored tie makes its
   holder's kin eligible. The bundle checks refuse the flat form.
 - **Population.** The population call already makes households. It gains a `tie` per person, from a closed list,
@@ -477,9 +492,18 @@ is true.
   no ages, as an old save does. Population's children exist (a `home` workplace, `population_authoring.py:38`), so
   reading everyone as `adult` would leave them unprotected. So **wherever a person with no age comes into play**,
   at the step-1 upgrade for people already folded and at every fold of a package without ages for the rest, code
-  reads that person's own words (their role and occupation) against a closed list of child and youth words, in
-  English and the world's `family_customs` words, and gives a match an approximate band and stage (`child` and
-  `young_child`, or `youth` and `adolescent`). It moves no other value. What it can't tell stays `adult`, and the
+  reads that person's own words (their role and occupation) against a **narrow closed list** of words that name
+  only the young, in English and the world's `family_customs` words, and gives a match an approximate band and
+  stage:
+  - `child` and `young_child`: child, boy, girl, infant, baby, toddler, orphan, foundling, urchin, and a child of a
+    named person ("the miller's son" only where the role says son or daughter and the person works at `home`);
+  - `youth` and `adolescent`: youth, lad, lass, page, and words the world's customs add.
+
+  Words an adult can bear are never on it: apprentice, servant, stable hand, squire, runner, novice. A person the
+  list doesn't name stays `adult`. **A companion or a hireling is rebanded only by the `child` words,** never by the
+  youth words, since a fighting member was made as an adult and the youth words are the likelier to be wrong; the
+  playthrough gate checks that no starter-town companion or hireling is taken out by a youth word. It moves no
+  other value. What it can't tell stays `adult`, and the
   playthrough gate checks the starter town's children are found. This is a limit of packages made without ages,
   detected where it can be, recorded, not a promise that every such child is found.
 - **A person banded a minor by the upgrade may already be in play** as an adult: a hireling (`population.py:155-160`)
@@ -550,8 +574,8 @@ gives (`young_child` by default for a child).
    the person is named in it, nested values included:
    - `CombatAdvanced`: every participant row in `combat_state` that is a person (keyed by `npc_id`, `fight.py:316`);
    - `PersonFinished`, `PersonDelivered`, `ThreatAnswered`, and crime's thefts from a person (`PocketTried`);
-   - politics' `WarMoved`: each of its `captives` and any person among its casualties (worktree
-     `changes.py:1346-1360`; there is no `CaptiveTaken`);
+   - politics' `WarMoved`: each of its `captives` and any person among its casualties (`changes.py:1360-1373`;
+     there is no `CaptiveTaken`);
    - `CombatStarted` and `CombatantHpChanged` too, though only narration's extractor makes them and the turn never
      reduces them, so that nothing reaches a child that way either.
 
@@ -567,8 +591,10 @@ gives (`young_child` by default for a child).
 3. **The owners filter first,** so the reducer's refusal is never met in ordinary play:
    - **`direction.protected()` gains every `child` and `youth`.** It is already the shared set of people the game
      master, crime's reach, arrest and notice, threats and the arc clock leave alone (section 0), so every one of
-     those readers excludes minors at once. A sibling `minors(simulation)`, the foundation's (`foundation/state/kinship.py`) re-exported by `direction`, is the set itself, for readers that need
-     it alone. Any golden diff this step makes is a child left out of a pick, and the commit explains it.
+     those readers excludes minors at once. A sibling `minors(simulation)`, the foundation's
+     (`foundation/state/kinship.py`) re-exported by `direction`, is the set itself, for readers that need it alone:
+     among them ambient talk (ambient-talk.md, Q-434, decided 2026-12-17), which keeps a child to small talk and
+     never makes one a topic, and waits on this reader. Any golden diff this step makes is a child left out of a pick, and the commit explains it.
    - combat never makes a child a participant (a fight's people are chosen where `combat_state` is first built);
      encounters, wayside bands and population's ambushes never pick one; war's casualties are bands, and its named
      people adults; the crime rules never pick a child as a mark or a witness who reports;
@@ -616,10 +642,12 @@ passes: romance keeps its own rule.
 - **When it is decided:** at the event, once. Each `KinNews` record holds the event and its day, the place it
   happened, the relative's home settlement that day, the tie of that moment, and their **due day**:
   - the day after, if they live in the same settlement;
-  - else the event's day + the quickest route's time between the two that day, in days rounded up, at least 1,
-    read with crime's `route_minutes` (`crime/law.py:156`), so news and the law measure roads alike;
-  - where no route joins the two (`route_minutes` is `None`), the event's day + 30: news finds its way by ship or
-    stranger, late.
+  - else the event's day + the days the law's own word takes between the two that day, so news and the law measure
+    roads alike: the news plan's `arrival_days(…, messengers=True)` once it is built (the quickest **open** path,
+    in days rounded up, at least 1; news-and-reputation.md, section 4), and until then crime's `route_minutes`
+    (`crime/law.py:160`) in days rounded up, at least 1;
+  - where no path joins the two, the event's day + `NO_ROUTE_DAYS` (3, `crime/law.py:25`): a messenger finds a way.
+    This is the news plan's Q-430, which settles it for the law and for kin alike.
 
   Nothing recomputes it. A road closed later, or a faster ride, doesn't move news already on its way.
 - **Whom they blame:** the hero, only where the hero is known to have done it on the event's day: a case of the law
@@ -699,7 +727,10 @@ person in this order, each group taken in the same settlement before elsewhere (
 
 **A child heir** is still the heir. The dead person's own young children come before any uncle, and the estate is
 held for them: the economy keeps it in the child's name, their carer or guardian draws nothing from it, and the
-child never acts on it (section 4) until they are `adult`.
+child never acts on it (section 4) until they are `adult`. **What the estate runs** (a stall, a workshop) is run for
+the child by their guardian, or by the adult close kin they live with, as its seller; its takings go to the child's
+account, never the runner's. With no such adult, it closes, its goods kept in the child's name. A child born in
+play never comes of age in this version, so it is held for the campaign.
 
 A world's `family_customs` may name another order within these kin. Goods at a stall stay at the stall, now the
 heir's. Politics' offices are politics' (section 10).
@@ -965,8 +996,8 @@ hero.
 **In-laws** (Q-391) are a spouse's kin, through a `wed` tie. From the wedding:
 
 - their regard follows how the hero treats the spouse: a breach of the spouse's trust or a romance ending by the
-  hero moves each in-law's trust by half the spouse's trust move, rounded toward zero (bond is a party member's, and
-  a spouse may never be one);
+  hero moves each in-law's trust by half the spouse's trust move, rounded toward zero (trust, not bond: bond is a
+  party member's, and a spouse may or may not be one, travelling in the party or keeping home, section 7);
 - they may make **asks** of the hero as kin (real-people.md): a loan, a hand at harvest, a word with the watch;
   answering keeps regard; refusing costs less than with a stranger (−2);
 - they give what kin give: a bed in their home, word passed, and a seat at the hero's court for a hero who rules
@@ -992,7 +1023,7 @@ the siblings of that parent; a spouse the parent of a child unless the player sa
 commits it:** the one-partner invariant, ages in order (an `adult` hero can't have a grown child), every tie with
 both ends. A choice that can't be made whole is refused in the wizard with the reason. The graph is committed as one
 change, `HeroKinMade` (its people, ties and homes), reduced at launch before the first save, as launch already
-reduces its opening changes (`published_launch.py:600-610`), so it passes the reducer's partner check and the
+reduces its opening changes (`genesis/worlds/published_launch.py`, `_begin_main_story`), so it passes the reducer's partner check and the
 `_examples` gates like any change. **The model may propose** a
 structure from the player's written background for the player to accept or change, but it is a proposal: what is
 committed is the structured choice, checked by code.
@@ -1048,12 +1079,14 @@ to what its lane built, owned and built there:
 3. **a lineage rule** on an office (and a world's customs), with `blood` the default for `kin`; `Kit` gains no field,
    since only two kits read kin;
 4. **a regent** for a minor heir who holds the office, apart from today's vacancy regency;
-5. **the `marriage` move**, a word in `MOVES` today, deferred to politics' step 8, made through family's `MatchMade`;
+5. **the `marriage` move**, a word in `MOVES` today with no rule behind it (politics' step 8 merged without it), made
+   through family's `MatchMade`;
 6. **relations keep their causes** (Q-431): a list of causes with sources in place of the one `why`, kept by both
    writers (`DiplomacyMoved` and `WarMoved.relations`), the state read from them, `embargo` exclusive as built;
 7. **a feud's `rival`:** a relation cause of kind `feud`, by the same list.
 
-**Family's step 6 waits on politics' step 8** and on these requests being built there.
+**Family's step 6 waits on these requests** being built in politics. Politics' step 8 is on `main`; none of the
+seven came with it.
 
 **The hero's children as heirs.** A hero who rules has their line by the rule above. A stepchild or a ward is an
 heir only by the hero's naming.
@@ -1079,8 +1112,8 @@ this version (Q-394).
   A partner tie from romance's `committed` is made whatever the setting: it is how romance's commitment is recorded,
   not a family act.
 - **Family pace:** Brisk (default) or Lifelike (Q-386). Changing it moves bands and stages from the next reading,
-  since they are computed; a term already begun keeps its stored due day, and a taken-in child's set-back `born`
-  day stays as it was set.
+  since they are computed; a term already begun keeps its stored due day, and an approximate taken-in child's clock
+  start (`born` with `exact: false`) stays as it was set.
 
 ## 12. What the narrator and line writer are told
 
@@ -1157,8 +1190,10 @@ the tie graph, partner states and `partner_free`, `band_of` and `stage_of`, `shi
   breaking deed; a grandfathered conflict's message. **Its place in the steps** (`run.py:206-238`): after
   `romance_consequences`, before `broker_outcomes`, so it sees `property_turn`'s home lost, `crime_consequences`' and
   `witnessed`'s blame, `party_deeds`' breaking deeds and romance's stages from the same turn.
-- **Romance** keeps affection and stages, its `ask` reads the one-partner invariant, and it reads family's
-  `ArrearsChanged` as an affection source. **Crime** gains a private bounty, **wayside** a card that brings an
+- **Romance** keeps affection and stages, its `ask` reads the one-partner invariant, a wed hero's courtships go no
+  further than `interested` (section 6), and it reads family's `ArrearsChanged` as an affection source: each a
+  change to romance's rule. **The news plan's word maker,** once built, is called by family's steps for a wedding
+  and a birth (news-and-reputation.md, section 10: `wed`, `born`); kin news stays family's. **Crime** gains a private bounty, **wayside** a card that brings an
   existing person, **people's memory** the `heard` kind, **the disposition** grief's states, and
   **`direction.protected()`** the minors (sections 4, 5): each that owner's change. **Population** makes ties
   in its package. **The economy** executes household expenses, carers' wages, feasts and estates. **Property** keeps
@@ -1236,12 +1271,12 @@ The last column says what must be settled before which build step (section 17).
 | Q-393 | **The hero's own kin.** *(Revised.)* Up to three from structured choices in the wizard, made into one graph by code and validated; the model may propose a structure from the background, the player accepts it; a spouse is a real `wed` tie; none by default. | Yes, optional. | step 5 |
 | Q-394 | **Playing on as an heir.** A new campaign years later as the hero's grown child, carrying the world. | Out of scope for this version; the epilogue names the residents and heir. | |
 | Q-395 | **Family Off.** Refuses new weddings, matches, children and feuds; keeps and runs what exists, a begun term and ending a marriage included; the world's kin, word, news, grief, estates and shields always on; independent of Romance. | Yes. | settings (step 4) |
-| Q-396 | **Lines and heirs for politics.** *(Revised.)* A line is descent through the ties that count, then siblings' lines, read by politics only through `lineage_of`; heir order by kit (`eldest`, `chosen`, `named`). | Yes. | step 6 |
+| Q-396 | **Lines and heirs for politics.** *(Revised.)* A line is descent through the ties that count, then siblings' lines, read by politics only through `lineage_of`; an heir is the first eligible in `lineage_of`'s order (children by `born`, depth first, then siblings and their lines), or chosen among the line where the succession is `chosen`; no field on the kit. | Yes. | step 6 |
 | Q-397 | **The home.** *(Revised.)* One home: a house owned or rented, the spouse's home, or a ruler's seat; its residents live there; a home rest gives a good bed and a family scene; a home lost to property's rules moves its residents by rule, with a warning two weeks before a seizure. | Yes. | step 3 (must settle) |
 | Q-398 | **Romance and ties.** No tie at `interested`, `courting` or `together`; `committed` makes a `couple` tie; a couple's ending parts it; a spouse's romance ending is a request to end the marriage, which family owns. | Yes. | step 1 (must settle) |
 | Q-399 | **Parentage and lineage.** *(Revised.)* A `parent` tie's `by` is `birth`, `adoption`, `step` or `raising`; fostering is a `guardian` tie (`as: foster`, `legal` or `charge`); lineage by a rule (`blood`, `blood_and_adoption`, `named`), `blood` the default where an office's eligibility is `kin`, an office's or the world's customs naming another; step, raising and guardians only by naming. | Yes. | step 1 for `by` and `as` (must settle); step 6 for the rules |
 | Q-400 | **A term through changes.** A romance ending, separation, death, move or lost home never moves the due day; the child's home is resolved at birth from the parents as they are then, by a choice stored at the separation. | Yes. | step 4 (must settle) |
-| Q-401 | **Estates.** *(Revised three times.)* An inheritance reading of its own over `lineage_of`: the wed partner, the line by birth and adoption, parents, siblings and their lines, then grandparents and their lines as far as cousins, each here before elsewhere, then the treasury; a child heir's estate held in their name; never in-laws or a partner's kin; customs may admit a `couple` partner, `step` and `raising`; family names the heir, the economy executes. | Yes. | step 2 |
+| Q-401 | **Estates.** *(Revised three times.)* An inheritance reading of its own over `lineage_of`: the wed partner, the line by birth and adoption, parents, siblings and their lines, then grandparents and their lines as far as cousins, each here before elsewhere, then the treasury; a child heir's estate held in their name, what it runs run for them by their guardian or the kin they live with, else closed; never in-laws or a partner's kin; customs may admit a `couple` partner, `step` and `raising`; family names the heir, the economy executes. | Yes. | step 2 |
 | Q-402 | **A regent for a young heir, for the campaign.** *(Revised.)* A minor heir holds the office under a regent (new to politics, whose regency is a vacancy). A world's child comes of age on the calendar; a child born in play never does in this version, so their regency lasts the campaign, and dynasties can't yet be played across generations. Is that limitation intended for this version? | Yes, for this version; generations are Q-394's later work. | step 6 |
 | Q-403 | **A taken-in child's age.** *(Revised.)* An adopted, fostered, charge or step child keeps their age: a birth date is kept as it is; an approximate child keeps their band and stage, grows from the middle of their stage, and is never given years. | Yes. | step 4 (must settle) |
 | Q-404 | **Ending a marriage.** *(New.)* Family owns it: the hero's `end_marriage` (romance's `part` at a spouse read as it), the spouse's request by code (their romance ended by them, trust at −20 for 14 days, a breaking deed, a match's polities at war), both agreeing, or a death; separation where customs forbid an end; a match's end is politics' too. | Yes. | step 3 (must settle) |
@@ -1263,7 +1298,7 @@ threshold, the age thresholds' defaults.
   before the package's sort, and its id unchanged when the package is reordered; a tie whose other person isn't
   folded yet ignored until they are; a made tie's id from each cause (mechanic, tick, consequence, upgrade) in one
   turn, none colliding, and a repeated id refused by the reducer; politics' `kin` eligibility finding an authored
-  tie's kin through `lineage_of` (at the second lane's merge); a campaign change to a
+  tie's kin through `lineage_of` (politics' `kin` branch rewritten in step 1); a campaign change to a
   world's tie stored by its id, the world's row untouched, no second tie; `kin_of`'s paths to three ties, living and
   current only, and answering for a dead person; `kin_history_of` with ended ties and the dead, read by no rule (a
   test that no rule module imports it); `lineage_of` through ended ties and the dead, under each rule, and the only
@@ -1289,8 +1324,9 @@ threshold, the age thresholds' defaults.
     and stage, growing from the middle of it, never given years;
   - the claim check refusing years for an approximate person and for a Brisk child, and a birthday for an
     approximate person; `exact` kept apart from a clock start;
-  - the child-word reading at the upgrade and at a fold of a package without ages, finding children by their words
-    and leaving the rest `adult`;
+  - the child-word reading at the upgrade and at a fold of a package without ages, finding children by the narrow
+    list and leaving the rest `adult`; an apprentice or a squire left `adult`; a companion or hireling rebanded only
+    by a `child` word;
   - the upgrade, on a fixture campaign with a hireling, a fight under way and a wanted record, taking a re-banded
     minor out of the party (lent gear returned), the fight (initiative moved on, ended with no foe left), the cells,
     an escort, an open threat and open work aimed at them, the message sent once; no later change refused for them;
@@ -1307,7 +1343,8 @@ threshold, the age thresholds' defaults.
 - **news:** for a death, the list drawn before the ties end (a spouse, a child and a sibling all hear), the records
   before the endings in the step's changes; the due day fixed at the event, and unchanged when a road later closes
   or a faster ride appears; a recipient who moved hearing on the due day; one who died first closed `undelivered`;
-  blame only where identified that day; the due day by `route_minutes` rounded up, and 30 days where no route joins;
+  blame only where identified that day; the due day by the law's measure (`route_minutes` until the news plan's
+  `arrival_days` is built) rounded up, and `NO_ROUTE_DAYS` (3) where no path joins;
   each trust move once; grief stored and shown as `grieving` before the computed states; the feud roll by temper,
   one avenger, each way it ends, a private bounty and a wayside avenger; the memory, kind `heard`, written on the
   next presence from the stored record; an attack read as `witnessed` reads it; no news from a rescue or a heal.
@@ -1316,7 +1353,8 @@ threshold, the age thresholds' defaults.
   zero and its bounds; once per person, by `word_passed`.
 - **deaths:** every `_examples` change that flips a person's `dead` is in `DEATH_CHANGES`.
 - **estates:** each step of the reading, through `lineage_of`, parents in the same settlement before siblings; the
-  dead person's young child before an uncle, the estate held in the child's name; grandparents and their lines as far as cousins, and
+  dead person's young child before an uncle, the estate held in the child's name, a stall run for them by their
+  guardian with its takings to the child, and closed with no adult to run it; grandparents and their lines as far as cousins, and
   no further; never an in-law or a partner's kin; a `couple` partner and `step` only by custom; kin elsewhere before
   the treasury; the economy's transfer; conservation holds.
 - **marriage:** consent from `marriage`, not `romance`; a `closed` person accepting a match `for_house`; `kin_blessing`
@@ -1400,7 +1438,7 @@ the wizard's proposed family structure matches the background it was read from.
    ids) and `age`; the profile fields (`marriage`, `children`); shields resolved from kin through `shields_of`;
    **child safety: `HARMS` in the reducer, the classification test, minors in `direction.protected()`, the fold-in
    and claim checks, resolution's refusals, the owners' filters** (the one behaviour here, since it only removes
-   harm). If the politics lane has merged first, its `kin` branch is rewritten here (section 3).
+   harm). Politics' `kin` branch is rewritten here to read `lineage_of` (section 3).
 2. **What kin do.** Word passing with `word_passed`, `DEATH_CHANGES` and its gate, news drawn before a death's ties
    end, with fixed due days and undelivered news; and the other owners' changes it needs: people's memory's `heard`
    kind, the disposition's grief, crime's private bounty, wayside's card for an existing person. Feuds through them;
@@ -1413,8 +1451,8 @@ the wizard's proposed family structure matches the background it was read from.
    machine with its carer set (the hero among them), carers' wages on their own accounts, messages, apprenticeship;
    the Family and Family pace settings.
 5. **The hero's own kin:** the wizard's family step, one graph made and validated by code.
-6. **Politics' bridge,** after politics' step 8 and its building of section 10's seven requests (relation causes
-   among them, Q-431): lineage rules on offices, `heir` by `lineage_of`'s order, a regent for a minor heir, matches
+6. **Politics' bridge,** after politics builds section 10's seven requests (relation causes among them, Q-431, and the
+   `marriage` move): lineage rules on offices, `heir` by `lineage_of`'s order, a regent for a minor heir, matches
    through `MatchMade`, and their ends removing only the marriage's cause.
 7. **The Forge and the interface:** kin in the editor and the Forge, a family card (the residents, kin met, a small
    tree), the person card's kin line, family acts on the cards.
