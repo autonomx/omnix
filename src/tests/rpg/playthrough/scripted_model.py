@@ -42,6 +42,7 @@ _TEMPLATE_ROLES: tuple[tuple[str, Role], ...] = (
     ("rpg.ai_compact_dialogue.", Role.DIALOGUE),
     ("rpg.ai_conversation_prompt_builder.", Role.DIALOGUE),
     ("rpg.npc_dialogue_intelligence.", Role.DIALOGUE),
+    ("rpg.talk_lines", Role.DIALOGUE),  # the lines of a conversation overheard (ambient-talk.md, 8), after the turn
     ("rpg.ai_world_scene_narrator_prompts.prompt_2", Role.WORLD),
     ("rpg.ai_world_scene_narrator_prompts.prompt_3", Role.CHOICES),
     ("rpg.ai_world_scene_narrator_prompts.", Role.NARRATION),
