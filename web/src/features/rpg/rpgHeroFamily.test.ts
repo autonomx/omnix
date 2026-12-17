@@ -46,6 +46,9 @@ describe('the wizard family step', () => {
     expect(heroFamilyProblem({ band: 'adult', relatives: three })).toMatch(/parted or separated/);
     expect(heroFamilyProblem({ band: 'adult', parents: 'separated', relatives: three })).toMatch(/partner instead/);
     expect(heroFamilyProblem({ band: 'adult', parents: 'ended', relatives: three })).toBe('');
+    // a grown child is no one for a young child to live with (review 2026-12-17)
+    const children = [{ who: 'child' as const, name: 'Ada', grown: true }, { who: 'child' as const, name: 'Pip' }];
+    expect(heroFamilyProblem({ band: 'elder', relatives: children })).toMatch(/lives with/);
   });
 
   it('reads a proposed family into the form, dropping what the form cannot hold', () => {

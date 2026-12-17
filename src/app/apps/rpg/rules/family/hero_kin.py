@@ -107,6 +107,13 @@ def hero_kin(simulation: Mapping[str, Any], choices: Sequence[Mapping[str, Any]]
         state = _s(row.get("state")) or "wed"
         if state not in PARTNER_STATES[:3]:
             raise KinRefused(f"a step-parent is wed, a couple or separated, not {state}")
+        # The one-partner rule, said here as the wizard says it (the reducer would refuse it without a reason).
+        together = _s(chosen[parents[0]].get("parents") or chosen[parents[1]].get("parents")) or "wed" \
+            if len(parents) == 2 else ""
+        if together in ("wed", "couple"):
+            raise KinRefused("your parents are together: for a step-parent, they must have parted or separated")
+        if together == "separated" and state == "wed":
+            raise KinRefused("a separated parent may not marry again: make the step-parent their partner instead")
         tie(f"kin:hero:{slot}:partner", "partner", *sorted((_id(partner), _id(slot))), state=state)
         if row.get("raised") is True:
             tie(f"kin:hero:{slot}:parent", "parent", _id(slot), K.HERO, by="raising")

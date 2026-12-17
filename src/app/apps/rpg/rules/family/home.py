@@ -355,9 +355,13 @@ def strain_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChang
     made: list[StateChange] = [StrainCounted(npc_id=npc, days=0) for npc in sorted(strain) if npc != spouse]
     if not spouse or _s(K.partner_tie(simulation, K.HERO, spouse).get("state")) != "wed":
         return made, []
-    from app.apps.rpg.rules.family.matches import at_war
+    from app.apps.rpg.rules.family.matches import war_since
 
-    if at_war(simulation, K.partner_tie(simulation, K.HERO, spouse)) and spouse not in _d(family.get("requests")):
+    since = war_since(simulation, K.partner_tie(simulation, K.HERO, spouse))
+    talked = _d(_d(family.get("talked_round")).get(spouse))
+    # Talked round about this war (on or after the day it began): not asked again while it lasts.
+    calmed = _s(talked.get("why")) == "war" and int(talked.get("day") or -1) >= since
+    if since >= 0 and not calmed and spouse not in _d(family.get("requests")):
         made.append(MarriageAsked(npc_id=spouse, day=day, why="war"))  # a match's houses at war (section 6)
         return made, [f"{_name(simulation, spouse)} asks to end your marriage: their house is at war with yours."]
     row = _d(simulation.get("relationship_state")).get(spouse)

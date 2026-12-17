@@ -644,7 +644,7 @@ def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) 
     """The wizard's family step committed as one ``HeroKinMade`` (family.md, section 9, Q-393); a choice that can't be
     made whole refuses the launch with its reason."""
     from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
     from app.apps.rpg.rules.family.hero_kin import KinRefused, hero_kin
 
     asked = dict(new_game or {})
@@ -659,7 +659,10 @@ def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) 
                         band=str(asked.get("hero_band") or "adult"), home=home)
     except KinRefused as exc:
         raise ValueError(f"hero_family_refused:{exc}") from exc
-    return reduce(session, [made])[0] if made else session
+    try:
+        return reduce(session, [made])[0] if made else session
+    except ChangeRejected as exc:  # a family the reducer can't make whole: refused with its reason, as the wizard's are
+        raise ValueError(f"hero_family_refused:{exc}") from exc
 
 
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,

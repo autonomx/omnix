@@ -816,7 +816,10 @@ HARMLESS = frozenset({
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
     "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",
+    "arrest_opened",  # the guards come for the hero at a place: it names no other person
 })
+# Types that act on a person but whose examples here name none of the example world's people: decided by hand.
+DECIDED_BY_HAND = frozenset({"escort_changed", "arrest_opened"})
 
 
 def _values(value: object):
@@ -841,6 +844,24 @@ def test_every_change_naming_a_person_is_classified_for_children() -> None:
         if set(_values(change.model_dump())) & people and change.type not in {*HARMS, *HARMLESS}:
             unclassified.add(change.type)
     assert not unclassified, f"decide whether these harm a child (HARMS) or not (HARMLESS): {sorted(unclassified)}"
+    assert DECIDED_BY_HAND <= {*HARMS, *HARMLESS}
+
+
+def test_no_child_is_walked_to_the_law() -> None:
+    """Review 2026-12-17: escorting a wanted person is refused by the reducer for a child, as any harm is."""
+    import pytest
+
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected, harmed, reduce
+
+    document = _document()
+    npcs = document["simulation_state"]["world_model"]["npcs"]
+    child = sorted(npcs)[0]
+    npcs[child]["age_band"] = "child"
+    assert harmed(c.EscortChanged(npc_id=child, law_id="law:x")) == [child]
+    with pytest.raises(ChangeRejected):
+        reduce(document, [c.EscortChanged(npc_id=child, law_id="law:x")])
+    reduce(document, [c.EscortChanged()])  # clearing the escort harms no one
 
 
 def _partner_states(document: dict) -> dict:

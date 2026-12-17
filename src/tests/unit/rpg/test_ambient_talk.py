@@ -404,7 +404,7 @@ def test_the_upgrade_adds_an_empty_section_and_writes_no_setting() -> None:
     simulation["campaign_rules"] = {"settings": {"weather": "off"}}
     document["manifest"]["schema_version"] = 50
     upgraded = upcast_campaign_document(document)
-    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 53
+    assert upgraded["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 54
     assert upgraded["simulation_state"]["ambient_talk"] == {"open": {}, "heard": [], "recent": [], "said": {},
                                                             "passed": {}, "last": {}}
     assert upgraded["simulation_state"]["campaign_rules"]["settings"] == {"weather": "off"}

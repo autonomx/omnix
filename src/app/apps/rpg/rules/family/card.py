@@ -91,8 +91,14 @@ def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def family_acts(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
     """The family acts open now (section 17's ``kin`` acts), each a label and the command the player may send."""
+    from app.apps.rpg.rules.economy.property import keeps_here
+    from app.apps.rpg.rules.routines import hero_location
+
     family = K.family_of(simulation)
     out: list[dict[str, str]] = []
+    if keeps_here(simulation) and _s(_d(family.get("home")).get("place")) != hero_location(simulation):
+        # a house or room of the hero's own here, not yet their home: theirs to make so, partner or none (section 7)
+        out.append({"label": "Make this your home", "command": "I make this place my home"})
     for child, care in sorted(_d(family.get("care")).items()):
         if not K.alive(simulation, child):
             continue

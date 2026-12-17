@@ -188,7 +188,7 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     spouse_home = _s(_d(K.people(simulation).get(npc_id)).get("location_id"))
     if holding:
         home = {"place": here, "kind": "holding", "holding_id": holding}
-    elif K.current_partner(simulation, K.HERO) == npc_id and spouse_home == here:
+    elif npc_id and K.current_partner(simulation, K.HERO) == npc_id and spouse_home == here:
         home = {"place": here, "kind": "partner", "holding_id": ""}
     else:
         return _no("You have no home to make here: a house or room of your own, or your partner's own home.")
@@ -464,6 +464,8 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
 
     if not family_on(simulation) and what in ("wed", "child", "adopt", "foster"):  # what exists keeps running (11)
         return _no("Family is off in this campaign's settings.")
+    if what == "home" and not npc_id:  # a home of the hero's own, with no one (section 7): a single hero's too
+        return set_home(simulation, "")
     if npc_id not in K.people(simulation):
         return _no("There is no one by that name to ask.")
     if what in ("wed", "child", "end_marriage", "keep_home") and K.is_minor(simulation, npc_id):

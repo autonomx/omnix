@@ -164,6 +164,18 @@ def at_war(simulation: Mapping[str, Any], tie: Mapping[str, Any]) -> bool:
     return bool(polity_id and mine and mine != polity_id and state_of(simulation, mine, polity_id) == WAR)
 
 
+def war_since(simulation: Mapping[str, Any], tie: Mapping[str, Any]) -> int:
+    """The day the match's houses went to war (their relation's ``since``), or -1 when they aren't at war."""
+    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.rules.politics.relations import key
+
+    if not at_war(simulation, tie):
+        return -1
+    row = _d(P.part(simulation, P.RELATIONS).get(key(hero_polity(simulation), _s(tie.get("match")))))
+    since = row.get("since")
+    return since if isinstance(since, int) and not isinstance(since, bool) else 0
+
+
 def _office_polity(simulation: Mapping[str, Any], person: str) -> str:
     return next((pid for pid, row in sorted(_polities(simulation).items())
                  if any(_s(_d(office).get("holder")) == person for office in _d(_d(row).get("offices")).values())), "")

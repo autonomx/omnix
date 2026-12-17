@@ -212,6 +212,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="practice", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
     if reading.family == "status":
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
+    if reading.family == "party" and not reading.target_id and reading.slots.kin == "home":
+        return PlannedAction(mechanic="kin", target_id="", ticks=0, reason="home")  # the hero's own home (family.md, 7)
     if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.kin:
         return PlannedAction(mechanic="kin", target_id=reading.target_id, ticks=0,  # family.md, 6 to 8
                              second_target_id=reading.second_target_id or "",

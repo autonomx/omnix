@@ -211,3 +211,14 @@ def test_the_reader_is_told_a_line_to_the_one_talked_with_about_what_is_not_here
     from app.apps.rpg.session.turn.intent import _PROMPT
 
     assert "can I have that broth you offered?" in _PROMPT.text and "never supposes that" in _PROMPT.text
+
+
+def test_a_home_of_the_heros_own_is_the_one_party_reading_aimed_at_no_one() -> None:
+    """Review 2026-12-17 (family.md, 7): a hero with no partner makes their own house or room their home."""
+    from app.apps.rpg.session.turn.planning import plan_action
+
+    [home] = valid_readings([{"family": "party", "confidence": 0.9, "slots": {"kin": "home"}}], SCENE)
+    planned = plan_action(home)
+    assert planned is not None and (planned.mechanic, planned.target_id, planned.reason) == ("kin", "", "home")
+    assert valid_readings([{"family": "party", "confidence": 0.9}], SCENE) == []  # any other, still aimed at someone
+    assert valid_readings([{"family": "party", "confidence": 0.9, "slots": {"kin": "wed"}}], SCENE) == []

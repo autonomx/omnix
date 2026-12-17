@@ -62,7 +62,9 @@ export function heroFamilyProblem(family: HeroFamily): string {
   }
   if (rows.some((row) => row.who === 'child' && row.grown) && family.band !== 'elder') return 'A grown child needs an elder hero.';
   const young = rows.some((row) => row.who === 'child' && !row.grown);
-  if (young && rows.length < 2) return 'A young child lives with your spouse or another relative chosen here.';
+  // A young child lives with a grown relative chosen here: a spouse, a parent, a step-parent or a sibling (a grown
+  // child of the hero's is not one; the server refuses it too).
+  if (young && !rows.some((row) => row.who !== 'child')) return 'A young child lives with your spouse or another relative chosen here.';
   return '';
 }
 

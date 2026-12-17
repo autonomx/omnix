@@ -51,7 +51,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "wait": ("let time pass", frozenset({""})),
     "quest": ("take on a quest offered", frozenset({"quest"})),
     "practice": ("practise a skill", frozenset({"skill"})),
-    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance); a marriage, a home or a child with them (kin)",
+    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance); a marriage, a home or a child with them (kin), or a home of the hero's own here (kin home, aimed at no one)",
               frozenset({"person"})),
     "order": ("give a companion a standing order", frozenset({"person"})),
     "status": ("ask how the hero stands: their health, level, what they carry, quests or skills",
@@ -145,7 +145,8 @@ _PROMPT = prompt_template(
     "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
     "manner, never romance), and kin (for a party reading aimed at a person: wed to ask a partner to marry, "
-    "end_marriage to end a marriage with a spouse, home to make a home with them here, keep_home to ask a spouse to "
+    "end_marriage to end a marriage with a spouse, home to make a home here (aimed at the partner whose home it "
+    "is; aimed at no one when the hero makes this house or room of their own their home), keep_home to ask a spouse to "
     "keep the home while the hero travels, child to ask a partner for a child, adopt or foster to take a child in "
     "as the hero's own or into their care, name to name the hero's newborn child (aimed at the child; kin_name: the "
     "name as said), hire_carer or end_carer to hire or let go a carer for the home's children (aimed at the carer; "
@@ -304,8 +305,9 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         kind = kinds.get(target, "") if target else ""
         if target and FAMILIES[family][1] == {""}:  # a family aimed at nothing ("how do I stand on this quest?"): its
             target, kind = "", ""  # target is dropped, not the reading
-        if target and target not in kinds or kind not in FAMILIES[family][1]:
-            continue
+        own_home = family == "party" and not target and _s(_d(row.get("slots")).get("kin")) == "home"
+        if (target and target not in kinds or kind not in FAMILIES[family][1]) and not own_home:
+            continue  # (a home of the hero's own is the one party reading aimed at no one: family.md, 7)
         reason = "model_reading"
         if family == "check":
             check = _s(row.get("check"))

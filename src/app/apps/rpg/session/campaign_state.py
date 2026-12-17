@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 53
+CURRENT_SCHEMA_VERSION = 54
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -689,6 +689,14 @@ def _to_v53_word(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_word(document)
 
 
+def _to_v54_talked_round(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 54 (docs/rpg/design/family.md, section 6): ``family.talked_round``, empty: a spouse talked round about
+    their house's war isn't asked again while it lasts (``session/upgrades/talked_round.py``)."""
+    from app.apps.rpg.session.upgrades.talked_round import upgrade_talked_round
+
+    return upgrade_talked_round(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -741,6 +749,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (51, _to_v51_family),
     (52, _to_v52_ambient_talk),
     (53, _to_v53_word),
+    (54, _to_v54_talked_round),
 )
 
 

@@ -183,6 +183,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         _partner_gone(held, tie)
     elif isinstance(change, MarriageAsked):
         requests = _d(held.get("requests"))
+        if change.withdrawn and change.npc_id in requests:  # talked round: remembered, so a war's isn't asked again
+            why = _s(_d(requests[change.npc_id]).get("why"))
+            held["talked_round"] = {**_d(held.get("talked_round")), change.npc_id: {"day": change.day, "why": why}}
         held["requests"] = ({npc: row for npc, row in requests.items() if npc != change.npc_id} if change.withdrawn
                             else {**requests, change.npc_id: {"day": change.day, "why": change.why}})
     elif isinstance(change, HomeSet):

@@ -257,7 +257,7 @@ def brokers_of(simulation: Any) -> Any:
 
 def family_of(simulation: Any) -> Any:
     """Family (docs/rpg/design/family.md, section 13): ``{"ties", "tie_changes", "born", "hero", "home",
-    "conflicts", "rebanded", "word_passed", "news", "grief", "feuds", ...}``. Read through
+    "conflicts", "rebanded", "word_passed", "news", "grief", "feuds", "requests", "talked_round", ...}``. Read through
     ``foundation/state/kinship.py`` and ``rules/family/``."""
     return _kept(simulation, "family")
 

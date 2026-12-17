@@ -180,6 +180,15 @@ def test_the_hero_kin_refuse_what_cannot_be_made_whole():
     taken = _simulation(family={"ties": {COUPLE["id"]: COUPLE}})
     with pytest.raises(ChangeRejected):
         _after(taken, [hero_kin(taken, [{"who": "spouse", "name": "Rin"}])])  # one partner
+    # A step-parent with parents together is refused with the wizard's reason, never the reducer's bare one.
+    three = [{"who": "parent", "name": "Ilse"}, {"who": "parent", "name": "Odo"},
+             {"who": "step_parent", "name": "Bram", "partner_of": 1}]
+    with pytest.raises(KinRefused, match="parted or separated"):
+        hero_kin(sim, three)
+    separated = [{**three[0], "parents": "separated"}, three[1], three[2]]
+    with pytest.raises(KinRefused, match="partner instead"):
+        hero_kin(sim, separated)
+    assert hero_kin(sim, [{**three[0], "parents": "ended"}, three[1], three[2]])
 
 
 def test_launch_commits_the_wizard_family_and_refuses_a_broken_one():
@@ -306,3 +315,40 @@ def test_a_births_ties_are_only_its_parents_and_two_born_one_day_are_two_people(
 
     with pytest.raises(ChangeRejected):
         _after(sim, [bad])
+
+
+def test_a_spouse_talked_round_about_a_war_isnt_asked_again_while_it_lasts(monkeypatch) -> None:
+    """Review 2026-12-17 (version 54): talking round a war's request held only until the next midnight."""
+    from app.apps.rpg.rules.family import matches
+    from app.apps.rpg.session.upgrades.talked_round import upgrade_talked_round
+
+    monkeypatch.setattr(matches, "war_since", lambda simulation, tie: 5)  # the houses at war since day 5
+    sim = _simulation(family={"ties": {WED["id"]: WED}})
+    asked, _ = home.strain_day(sim, DAY)
+    assert [change.why for change in asked if isinstance(change, c.MarriageAsked)] == ["war"]
+    calmed = _after(_after(sim, asked), [c.MarriageAsked(npc_id="npc:fay", day=DAY, withdrawn=True)])
+    assert calmed["family"]["talked_round"]["npc:fay"] == {"day": DAY, "why": "war"}
+    again, _ = home.strain_day(calmed, DAY + 1)
+    assert not [change for change in again if isinstance(change, c.MarriageAsked)]
+    monkeypatch.setattr(matches, "war_since", lambda simulation, tie: DAY + 3)  # a new war
+    anew, _ = home.strain_day(calmed, DAY + 4)
+    assert [change.why for change in anew if isinstance(change, c.MarriageAsked)] == ["war"]
+    document = _doc({"family": {"ties": {}}})
+    assert upgrade_talked_round(document)["simulation_state"]["family"]["talked_round"] == {}
+    assert upgrade_talked_round(copy.deepcopy(document)) == document
+
+
+def test_a_hero_with_no_partner_makes_their_own_house_their_home(monkeypatch) -> None:
+    """Review 2026-12-17: a home needs no partner (section 7), so a single hero can take a child in (Q-385)."""
+    from app.apps.rpg.rules.economy import property as P
+    from app.apps.rpg.rules.family.card import family_acts
+
+    sim = _simulation()
+    assert acts.act(sim, "", "home").refused  # nothing of their own here
+    monkeypatch.setattr(P, "keeps_here", lambda simulation: "h:1")
+    assert {"label": "Make this your home", "command": "I make this place my home"} in family_acts(sim)
+    made = acts.act(sim, "", "home")
+    assert not made.refused and isinstance(made.changes[0], c.HomeSet)
+    after = _after(sim, made.changes)
+    assert after["family"]["home"]["kind"] == "holding"
+    assert not [act for act in family_acts(after) if act["label"] == "Make this your home"]  # it is, now
