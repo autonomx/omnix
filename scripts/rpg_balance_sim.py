@@ -528,6 +528,7 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     try:
         from app.apps.rpg.session.turn.body import lived_through
         from app.apps.rpg.session.turn.world_tick import clock_minute
+        from app.apps.rpg.foundation.state.access import state_revision_of
 
         document, _ = reduce(session, resolution.changes)
         key = f"sim:{_d(document.get('state')).get('turn_count')}"
@@ -543,6 +544,10 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
             document, _ = reduce(document, ticked)
         else:
             ticked = []
+        # The turn's revision, one past the last, as a saved turn's is: conversations are keyed by it (ambient-talk.md,
+        # 3), so a simulation that never saves would make the same one again and lose the turn to its rejection.
+        runtime = _d(document.get("runtime_state"))
+        document = {**document, "runtime_state": {**runtime, "state_revision": int(state_revision_of(runtime) or 0) + 1}}
         document, _, _ = turn_consequences(document, [*resolution.changes, *lived, *ticked])  # step 5: what it led to
     except ChangeRejected:
         return session, False
