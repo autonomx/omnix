@@ -1,7 +1,8 @@
 # The living world: word brought by travellers, the world's people's own lives, and a chronicle
 
-Status: **third draft, 2026-12-17; agent review against `main` rounds 1 and 2 taken (both NOT SATISFIED; every
-finding checked against the code, and all but one held and are taken); ready for owner decisions; not built.** The owner asked
+Status: **third draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
+SATISFIED; every finding checked against the code, and all but one held and are taken); ready for owner decisions;
+not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -60,6 +61,11 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Important:** compaction deletes turn rows up to its base while pinned save points below it stay restorable, so parents can't be read from turn rows | `commit_turn` writes each revision's parent into the chronicle's own `omnix_rpg_chronicle_lines` (section 5); Q-462 |
 | **Important:** an import flattening every row onto one line counts abandoned lines' rows | export takes only the current line's rows (section 5); Q-463 |
 | minor: the lost caravan's word is a `due` row, not word's `HELD` (crime's); keepers in `brokers/world`, the cast `arc/threads.cast_of`; `MECHANIC_OWNERS` not needed; a made person's origin at home; a move's journey days; travel's `target` passed to wayside; an economy change spanning days; the year's count for the caps; `PersonBorn` and notable weight in `family_word`, the lives `Wed`'s place; the name proposal's kind, fold and queue; `_dropped`'s filter listed | sections 3, 4, 9 |
+
+- **Agent review round 3 (2026-12-17): SATISFIED.** Every round-2 fix was checked against the code and holds. Its
+  four minor points are taken: the repository's `commit_turn` writes the parent for every commit, the upgrade's
+  included; a term's start day kept on the born child for the year's count; `brought_through` starting at the
+  current day when absent; the line read in one recursive query (sections 4, 5, 9).
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -256,8 +262,9 @@ three ties, and they are compatible by their profiles' values and temperament (a
 `lives.py`, since romance's interest comes from affection with the hero and reads no pairing of profiles). At most
 `PAIRS` a settlement a year by world activity (Quiet 0, Standard 2, Busy 4), candidates ordered by compatibility,
 then a seeded roll (purpose `lives:pair`). **The year's count so far** is read from what is stored, not kept apart:
-the `since` days of the settlement's `kin:lives:` ties, the `wed` days of its lives weddings, and the start days of
-`family.lives.expecting`'s terms, within the current year of the world's calendar.
+the `since` days of the settlement's `kin:lives:` ties, the `wed` days of its lives weddings, and each term's start
+day, within the current year of the world's calendar. A term's start day is kept on the born child (`PersonBorn`'s
+`expected_from`) as well as on the open term, so a term begun and born in the same year still counts.
 
 **Weddings** (Q-451). A couple of at least a season becomes `wed` (`Wed`) when both read `wants` or `willing` for
 `marriage` and a seeded roll passes (purpose `lives:wed`), at most `WEDDINGS` a settlement a year (Quiet 0,
@@ -332,8 +339,8 @@ document, so it changes no campaign's stored shape and no turn's state hash.
 belongs to none of them), runs in `run.py` on the turn's **whole** applied list (world tick and folded proposals
 included), before the changes are reduced to their report, and the rows go in the turn's result. The turn service
 writes them **inside `commit_turn`'s unit of work**, with the turn row, so a failed commit writes none and an
-idempotent replay of a turn already committed writes none again. The upgrade's own commit
-(`campaign_upgrade.py:87`) writes none.
+idempotent replay of a turn already committed writes none again (the repository returns before its insert,
+`rpg_repository.py:500-503`). The upgrade's own commit (`campaign_upgrade.py:87`) writes no rows.
 
 | Committed | Row |
 |---|---|
@@ -351,10 +358,13 @@ rewind or a restore, the revision it restored. The rows that count are those who
 revision's line of descent. A rewind, a restore of a save point on any line, and a restore back onto an abandoned
 line all read correctly, with nothing marked and nothing deleted. **The parents are the chronicle's own,** never
 read from the turn rows, which compaction deletes up to its base (`declarations.py:133`) while pinned save points
-below it stay restorable (`declarations.py:137-139`, `run.py:647`). `commit_turn` writes each revision's parent
-into `omnix_rpg_chronicle_lines` (`{campaign, revision, parent}`) in the same unit of work: `expected_revision`, or
-the rewind's `restored_revision` (`_command_marks`, `rpg_turn_service.py:268-273`). Compaction never touches it;
-it is one small row a turn, and the reader walks it from the current revision.
+below it stay restorable (`declarations.py:137-139`, `run.py:647`). **The repository's `commit_turn`**
+(`rpg_repository.py:460`, the one place a campaign's revision moves) writes each revision's parent into
+`omnix_rpg_chronicle_lines` (`{campaign, revision, parent}`) after its turn insert, in the same unit of work:
+`expected_revision`, or the rewind's `restored_revision` (`_command_marks`, `rpg_turn_service.py:268-273`). It is
+written for **every** commit, the upgrade's included, so the line never breaks at an upgrade. Compaction never
+touches it. The reader finds the line in one recursive query from the current revision (or keeps it cached per
+campaign), never a read per revision.
 
 **Who reads it** (Q-460, Q-461):
 
@@ -418,7 +428,8 @@ turns already played is possible only from document version 53, and a partial hi
   newborns waiting for a name;
 - the World lives setting;
 - word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
-  day word read the caravans), a key named once in `rules/word/state.py`.
+  day word read the caravans), a key named once in `rules/word/state.py`, made when first needed as `challenged`
+  is: absent, it starts at the current day, so caravans that arrived before the build bring nothing.
 
 **Stored outside the document:** `omnix_rpg_chronicle` (section 5), a new migration (the next free number at build
 time), with its repository in `foundation/persistence/`, written in `commit_turn`'s unit of work, carried and
