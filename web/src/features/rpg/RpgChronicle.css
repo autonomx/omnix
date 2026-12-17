@@ -1,0 +1,22 @@
+/* RpgChronicle's own styles: the journal's Chronicle, by season (living-world.md, section 5). */
+@layer features {
+  .rpg-chronicle .rpg-list-stack {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+  }
+
+  .rpg-chronicle-season h4 {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .rpg-chronicle-row {
+    padding: 0.15rem 0;
+  }
+
+  .rpg-chronicle-ended {
+    font-style: italic;
+  }
+}

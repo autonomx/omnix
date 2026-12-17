@@ -5,12 +5,13 @@ import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
 import { RpgOverheard } from './RpgAroundYou';
+import { RpgChronicle } from './RpgChronicle';
 import { CreaturePortrait, useBestiaryPortraits } from './rpgBestiaryPortraits';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 
-export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'overheard' | 'bestiary';
+export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'overheard' | 'chronicle' | 'bestiary';
 type RpgHistoryFilter = 'all' | 'said' | 'did';
 
 interface RpgNarrativeTabsProps {
@@ -41,6 +42,7 @@ const tabs: Array<{ id: RpgNarrativeTab; label: string }> = [
   { id: 'changes', label: 'What has changed' },
   { id: 'history', label: 'History' },
   { id: 'overheard', label: 'Overheard' },
+  { id: 'chronicle', label: 'Chronicle' },
   { id: 'bestiary', label: 'Bestiary' },
 ];
 
@@ -115,6 +117,7 @@ export function RpgNarrativeTabs({
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
       {activeTab === 'overheard' ? <RpgOverheard sessionId={sessionId} /> : null}
+      {activeTab === 'chronicle' ? <RpgChronicle sessionId={sessionId} /> : null}
       {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} sessionId={sessionId} /> : null}
     </section>
   );

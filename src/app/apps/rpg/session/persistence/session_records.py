@@ -211,6 +211,10 @@ def _write_session(
         )
         if cursor.rowcount != 1:
             raise RevisionConflict(f"RPG session changed while saving: {campaign_id}")
+        from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
+
+        # On both branches the parent is the stored revision this save replaces (living-world.md, section 5).
+        record_revision(work.connection, context.workspace_id, campaign_id, revision, int(existing["revision"]))
         work.rpg.write_parts(context, campaign_id, form)
         # A revision written outside a turn has no patch: its document is kept whole, so history still
         # rebuilds every revision (rewind.md, the replay audit).
@@ -370,9 +374,13 @@ def archive_session_in_postgres(session_id: str) -> dict[str, Any]:
                    ),
                    updated_at = CURRENT_TIMESTAMP
              WHERE id = %s AND workspace_id = %s
-            RETURNING state_jsonb, """ + CAMPAIGN_PARTS,
+            RETURNING state_jsonb, """ + CAMPAIGN_PARTS + ", revision",
             (session_id, context.workspace_id),
         ).fetchone()
+        if row is not None:
+            from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
+
+            record_revision(connection, context.workspace_id, session_id, int(row[2]), int(row[2]) - 1)
     if row is None:
         # Absent, or another workspace's: either way this caller has no such campaign.
         return {"ok": False, "error": "session_not_found", "session": None}

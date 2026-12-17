@@ -6,7 +6,7 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.persistence.document_parts import (
     StoredForm,
@@ -479,6 +479,7 @@ class PostgresRpgRepository:
         submission_open: bool = False,
         maps_touched: bool | None = None,
         folded_proposals: dict[str, Any] | None = None,
+        chronicle_rows: Sequence[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Commit one turn. ``locked_campaign`` is the row the caller already read ``FOR UPDATE`` in this transaction.
 
@@ -486,6 +487,9 @@ class PostgresRpgRepository:
         with its claim completed, so no turn of this submission exists and none is looked for. ``maps_touched``: whether
         this transaction changed a map instance (None: find out). ``folded_proposals``: the proposals the turn folded
         in and dropped (EV-11), recorded on its row for replay; the caller settled them in this transaction.
+        ``chronicle_rows``: the turn's chronicle rows (living-world.md, section 5), inserted here after the conditional
+        ``UPDATE`` succeeded, with the new revision's parent (``record_revision``), so a failed commit writes none and a
+        submission already committed writes none again.
         """
         encoded_response = canonical_json(compact_response).encode("utf-8")
         if not 0 < len(encoded_response) <= MAX_COMPACT_TURN_RESPONSE_BYTES:
@@ -585,6 +589,14 @@ class PostgresRpgRepository:
         ).fetchone()
         if updated is None:
             raise RevisionConflict(f"campaign changed while committing turn: {campaign_id}")
+        from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import insert_rows, record_revision
+
+        # The new revision's parent: the one before it, or the one a rewind or a restore restored (rewind.md).
+        parent = (int(command.get("restored_revision") or 0) if command.get("turn_kind") == "rewind"
+                  else expected_revision)
+        record_revision(self.connection, context.workspace_id, campaign_id, resulting_revision, parent)
+        if chronicle_rows:
+            insert_rows(self.connection, context.workspace_id, campaign_id, resulting_revision, chronicle_rows)
         updated_campaign = _campaign(updated, state=next_state, part_hashes=form.part_hashes)
         # The document as now stored, kept for the next turn's reads: what the commit wrote, and the parts it left.
         _keep((context.workspace_id, campaign_id), resulting_revision, after_hash, updated[11],

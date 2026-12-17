@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 65,
-      "edges": 142,
+      "nodes": 66,
+      "edges": 144,
       "flows": 10
     }
   },
@@ -1246,6 +1246,36 @@
       ]
     },
     {
+      "id": "chronicle",
+      "label": "Chronicle",
+      "layer": "rules",
+      "summary": "A record of what happened, kept outside the document (omnix_rpg_chronicle, migration 0229) and never read by a rule: a pure selector (rules/chronicle.py, its own owner) runs in run.py on a turn's whole applied list and the rows go to the repository's commit_turn, which inserts them after its conditional UPDATE with the revision's parent (record_revision into omnix_rpg_chronicle_lines; also on an out-of-turn save and on archiving). The rows that count are on the current revision's line of descent, one recursive query seeded with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose presence was taken, a word heard there), never inference. Read as the journal's Chronicle (session/chronicle_view.py: the rows the hero knows, by season; all once the campaign ended); export carries the current line only.",
+      "paths": [
+        "src/app/apps/rpg/rules/chronicle.py",
+        "src/app/apps/rpg/session/chronicle_view.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/chronicle.py",
+        "src/app/apps/rpg/session/chronicle_view.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_chronicle_repository.py",
+        "src/app/apps/rpg/migrations/0229_rpg_chronicle.sql",
+        "web/src/features/rpg/RpgChronicle.tsx"
+      ],
+      "invariants": [
+        "Every UPDATE omnix_rpg_campaigns that sets revision calls record_revision in the same function; every INSERT INTO omnix_rpg_campaigns is one of four named roots.",
+        "A failed commit writes no rows; a submission already committed writes none again.",
+        "witnessed is set only from recorded evidence, never from where the hero ends the turn."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_chronicle.py",
+        "src/tests/persistence/test_rpg_chronicle_integration.py",
+        "web/src/features/rpg/RpgChronicle.test.tsx"
+      ],
+      "docs": [
+        "docs/rpg/design/living-world.md"
+      ]
+    },
+    {
       "id": "word",
       "label": "News & reputation",
       "layer": "rules",
@@ -1425,7 +1455,7 @@
       "id": "repositories",
       "label": "Repositories",
       "layer": "foundation",
-      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets; save packages.",
+      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent; save packages.",
       "paths": [
         "src/app/apps/rpg/foundation/persistence/"
       ],
@@ -2453,6 +2483,20 @@
       "to": "state",
       "kind": "uses",
       "label": "the family section and kinship"
+    },
+    {
+      "id": "chronicle->state:uses",
+      "from": "chronicle",
+      "to": "state",
+      "kind": "uses",
+      "label": "a turn's applied changes, read only"
+    },
+    {
+      "id": "campaign_store->chronicle:calls",
+      "from": "campaign_store",
+      "to": "chronicle",
+      "kind": "calls",
+      "label": "record_revision on every revision move; rows in commit_turn"
     },
     {
       "id": "politics->family:uses",
@@ -4046,6 +4090,7 @@
     "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
     "src/app/apps/rpg/rules/budgets.py": "hero",
+    "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
@@ -4079,6 +4124,7 @@
     "src/app/apps/rpg/session/": "session_support",
     "src/app/apps/rpg/session/campaign_state.py": "campaign_store",
     "src/app/apps/rpg/session/causal_turn_runtime.py": "turn_pipeline",
+    "src/app/apps/rpg/session/chronicle_view.py": "chronicle",
     "src/app/apps/rpg/session/committed_narration.py": "committed_narration",
     "src/app/apps/rpg/session/deferred_narration_guard.py": "committed_narration",
     "src/app/apps/rpg/session/director_drafts.py": "off_turn_jobs",

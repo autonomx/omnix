@@ -51,6 +51,7 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgSessionMutationResponse,
     RpgTurnDraftResponse,
     RpgOverheardResponse,
+    RpgChronicleResponse,
     RpgTalkLinesResponse,
 )
 from app.apps.rpg.edge.api.web_contracts_settings import RpgSettingsResponse
@@ -722,6 +723,17 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         from app.apps.rpg.session.around_you import overheard
 
         return {"ok": True, "overheard": overheard(session_id, _session_or_404(session_id))}
+
+    @router.get(
+        "/api/rpg/sessions/{session_id}/chronicle",
+        tags=["rpg-session"],
+        responses=documented(RpgChronicleResponse),
+    )
+    def rpg_chronicle(session_id: str) -> dict[str, Any]:
+        """The journal's *Chronicle* (living-world.md, section 5): the events the hero knows, by season."""
+        from app.apps.rpg.session.chronicle_view import chronicle
+
+        return {"ok": True, **chronicle(session_id, _session_or_404(session_id))}
 
     @router.get(
         "/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream",

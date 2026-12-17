@@ -1,0 +1,37 @@
+import { useQuery } from '@tanstack/react-query';
+import { rpgChronicleClient } from './api/rpgChronicleClient';
+import './RpgChronicle.css';
+
+/**
+ * The journal's *Chronicle* (docs/rpg/design/living-world.md, section 5, Q-460): the events the hero knows of, by the
+ * world's seasons, newest first; the whole chronicle once the campaign has ended. Read only.
+ */
+export function RpgChronicle({ sessionId }: { sessionId?: string }) {
+  const state = useQuery({
+    queryKey: ['feature', 'rpg', 'chronicle', sessionId],
+    queryFn: () => rpgChronicleClient.chronicle(sessionId as string),
+    enabled: Boolean(sessionId),
+  });
+  const seasons = state.data?.seasons ?? [];
+  return (
+    <div aria-labelledby="rpg-chronicle-tab" className="rpg-chronicle" id="rpg-chronicle-panel" role="tabpanel">
+      {state.data?.ended ? <p className="rpg-chronicle-ended">The tale is told: the whole chronicle is open.</p> : null}
+      {!seasons.length ? (
+        <p className="rpg-overheard-empty">Nothing recorded yet. What you see and hear of the world is kept here.</p>
+      ) : (
+        seasons.map((season) => (
+          <section aria-label={season.label} className="rpg-chronicle-season" key={season.label}>
+            <h4>{season.label}</h4>
+            <ul className="rpg-list-stack">
+              {season.rows.map((row, index) => (
+                <li className={`rpg-chronicle-row rpg-chronicle-${row.kind}`} key={`${row.day}:${index}`}>
+                  {row.text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </div>
+  );
+}

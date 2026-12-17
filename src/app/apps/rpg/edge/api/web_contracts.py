@@ -978,6 +978,31 @@ class RpgOverheardResponse(TypedDict, total=True):
     overheard: list[dict[str, Any]]
 
 
+class RpgChronicleRow(TypedDict, total=True):
+    """One event of the chronicle as the journal shows it (living-world.md, section 5)."""
+
+    day: int
+    kind: str
+    act: str
+    text: str
+
+
+class RpgChronicleSeason(TypedDict, total=True):
+    """A season of the world's calendar and its events, newest first."""
+
+    label: str
+    rows: list[RpgChronicleRow]
+
+
+class RpgChronicleResponse(TypedDict, total=True):
+    """The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
+    campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460)."""
+
+    ok: bool
+    ended: bool
+    seasons: list[RpgChronicleSeason]
+
+
 class RpgTurnDraftResponse(TypedDict, total=True):
     """The narration written so far for a turn still running (display only; the turn's answer replaces it)."""
 

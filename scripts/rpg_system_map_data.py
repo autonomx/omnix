@@ -477,6 +477,27 @@ NODES = [
                 "src/tests/unit/rpg/test_family_life.py", "src/tests/unit/rpg/test_family_lives.py",
                 "src/tests/unit/rpg/test_mechanic_owners.py"],
          docs=["docs/rpg/design/family.md", "docs/rpg/design/living-world.md"]),
+    node("chronicle", "Chronicle", "rules",
+         "A record of what happened, kept outside the document (omnix_rpg_chronicle, migration 0229) and never read "
+         "by a rule: a pure selector (rules/chronicle.py, its own owner) runs in run.py on a turn's whole applied list "
+         "and the rows go to the repository's commit_turn, which inserts them after its conditional UPDATE with the "
+         "revision's parent (record_revision into omnix_rpg_chronicle_lines; also on an out-of-turn save and on "
+         "archiving). The rows that count are on the current revision's line of descent, one recursive query seeded "
+         "with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose "
+         "presence was taken, a word heard there), never inference. Read as the journal's Chronicle "
+         "(session/chronicle_view.py: the rows the hero knows, by season; all once the campaign ended); export "
+         "carries the current line only.",
+         [A + "rules/chronicle.py", A + "session/chronicle_view.py"],
+         key_files=[A + "rules/chronicle.py", A + "session/chronicle_view.py",
+                    A + "foundation/persistence/rpg_chronicle_repository.py", A + "migrations/0229_rpg_chronicle.sql",
+                    "web/src/features/rpg/RpgChronicle.tsx"],
+         invariants=["Every UPDATE omnix_rpg_campaigns that sets revision calls record_revision in the same function; "
+                     "every INSERT INTO omnix_rpg_campaigns is one of four named roots.",
+                     "A failed commit writes no rows; a submission already committed writes none again.",
+                     "witnessed is set only from recorded evidence, never from where the hero ends the turn."],
+         tests=["src/tests/unit/rpg/test_chronicle.py", "src/tests/persistence/test_rpg_chronicle_integration.py",
+                "web/src/features/rpg/RpgChronicle.test.tsx"],
+         docs=["docs/rpg/design/living-world.md"]),
     node("word", "News & reputation", "rules",
          "Word: one record for each thing that happened and is talked about, made by one maker (records.py) whoever "
          "calls it; each occasion it is told a transmission whose arrivals over open routes are worked out once and "
@@ -557,7 +578,7 @@ NODES = [
     node("repositories", "Repositories", "foundation",
          "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, "
          "patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and "
-         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets; save packages.",
+         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent; save packages.",
          [A + "foundation/persistence/"], key_files=[A + "foundation/persistence/document_parts.py", A + "foundation/persistence/rpg_repository.py",
                                                      A + "foundation/persistence/rpg_proposal_repository.py",
                                                      A + "foundation/persistence/foreground_submission_repository.py",
@@ -760,6 +781,8 @@ EDGE_ROWS = [
     ("crime", "state", "uses", "StateChange values"),
     ("politics", "state", "uses", "the politics section"),
     ("family", "state", "uses", "the family section and kinship"),
+    ("chronicle", "state", "uses", "a turn's applied changes, read only"),
+    ("campaign_store", "chronicle", "calls", "record_revision on every revision move; rows in commit_turn"),
     ("politics", "family", "uses", "lineage for kin eligibility"),
     ("party", "family", "uses", "a vow refused while another partner stands"),
     ("economy", "politics", "uses", "effective laws over the derived profile"),

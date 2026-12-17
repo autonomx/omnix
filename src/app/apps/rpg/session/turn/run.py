@@ -11,7 +11,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 import logging
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterator, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
@@ -402,6 +402,7 @@ def run_planned_turn(
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
+        **_chronicled(session, document, applied, seen_taken=True),
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.
@@ -512,12 +513,25 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         "turn_pipeline": {"kind": "world_tick", "mechanic": "world_tick", "changes": _reported(changes),
                           **({"proposals": folded.reported()} if folded else {}),
                           "presentation": _offered(document, None)},
+        # a world tick's own turn took no presence: none of its words is the hero's sight (living-world.md, 5)
+        **_chronicled(session, document, changes, seen_taken=False),
     }
     from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
     from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 
     return publish_fixed_narration(result, session_id=request.session_id, text=recap, kind=BeatKind.NARRATION,
                                    purpose=BeatPurpose.CONTINUATION, source="rpg_turn_pipeline_world_tick_v1")
+
+
+def _chronicled(session: Mapping[str, Any], document: Mapping[str, Any], applied: Sequence[StateChange], *,
+                seen_taken: bool) -> dict[str, Any]:
+    """The turn's chronicle rows from its whole applied list (living-world.md, section 5), for the commit to store
+    outside the document: ``{"chronicle_rows": [...]}``, or nothing."""
+    from app.apps.rpg.rules.chronicle import select
+
+    rows = select(_d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document)),
+                  list(applied), seen_taken=seen_taken)
+    return {"chronicle_rows": rows} if rows else {}
 
 
 def _returned_last(session: Mapping[str, Any]) -> bool:

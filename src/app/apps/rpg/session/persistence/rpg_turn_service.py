@@ -37,6 +37,8 @@ def persist_foreground_turn(
 ) -> dict[str, Any]:
     """Commit campaign, turn, interaction, canon and the submission's claim atomically."""
 
+    # The chronicle's rows go to the commit alone, never into a response or a stored record (living-world.md, 5).
+    chronicle_rows = list(result.pop("chronicle_rows", None) or ())
     if not submission_id:
         submission_id = f"submission:{event.get('interaction_id') or event.get('sequence')}"
     interaction_id = str(event.get("interaction_id") or "").strip()
@@ -200,6 +202,7 @@ def persist_foreground_turn(
             submission_open=True,  # claimed above FOR UPDATE, so no turn of it is committed (F2)
             maps_touched=bool(result.get("map_instances") or result.get("map_events")),
             folded_proposals=folded,
+            chronicle_rows=chronicle_rows,  # stored by the commit, after its conditional update
         )
 
         if not work.foreground_submissions.complete(

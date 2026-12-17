@@ -1337,6 +1337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/chronicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chronicle
+         * @description The journal's *Chronicle* (living-world.md, section 5): the events the hero knows, by season.
+         */
+        get: operations["rpg_chronicle_api_rpg_sessions__session_id__chronicle_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/continue": {
         parameters: {
             query?: never;
@@ -13452,6 +13472,43 @@ export interface components {
             voice_id: string;
         };
         /**
+         * RpgChronicleResponse
+         * @description The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
+         *     campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460).
+         */
+        RpgChronicleResponse: {
+            /** Ended */
+            ended: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Seasons */
+            seasons: components["schemas"]["RpgChronicleSeason"][];
+        };
+        /**
+         * RpgChronicleRow
+         * @description One event of the chronicle as the journal shows it (living-world.md, section 5).
+         */
+        RpgChronicleRow: {
+            /** Act */
+            act: string;
+            /** Day */
+            day: number;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * RpgChronicleSeason
+         * @description A season of the world's calendar and its events, newest first.
+         */
+        RpgChronicleSeason: {
+            /** Label */
+            label: string;
+            /** Rows */
+            rows: components["schemas"]["RpgChronicleRow"][];
+        };
+        /**
          * RpgCompatibilityRequest
          * @description Preserve legacy JSON objects with a recursively typed request contract.
          */
@@ -22504,6 +22561,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgCampaignGenesisResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chronicle_api_rpg_sessions__session_id__chronicle_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChronicleResponse"];
                 };
             };
             /** @description Validation Error */

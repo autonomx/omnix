@@ -60,6 +60,9 @@ def export_campaign(session_id: str) -> dict[str, Any]:
         responses = work.narrative_responses.list_campaign(context, session_id, limit=2_000)
         proposals = work.rpg_proposals.pending(context, session_id, through_revision=2**31 - 1)
         talk_lines = work.rpg_talk_lines.written(context, session_id, _talk_listed(document))
+        # The chronicle's rows on the current line of descent only (living-world.md, section 5, Q-463).
+        stored = work.rpg.get_campaign(context, session_id, read_only=True) or {}
+        chronicle = work.rpg_chronicle.on_line(context, session_id, int(stored.get("revision") or 0))
         work.rollback()
     package = build_campaign_save_package(document)
     package["transfer"] = {
@@ -83,6 +86,8 @@ def export_campaign(session_id: str) -> dict[str, Any]:
                       for row in proposals],
         "talk_lines": [{key: row[key] for key in ("conversation_id", "revision", "minute", "lines")}
                        for row in talk_lines],
+        "chronicle": [{key: value for key, value in row.items() if key not in ("revision", "ordinal")}
+                      for row in reversed(chronicle)],  # oldest first
     }
     return package
 
@@ -206,6 +211,10 @@ def import_campaign(package: Any) -> dict[str, Any]:
                                    kind=str(row["kind"]), source=str(row["source"]), after_revision=0,
                                    payload=_mapping(row.get("payload")), reason=str(row.get("reason") or ""))
         work.rpg_talk_lines.put_imported(context, campaign_id, _talk_rows(transfer, _talk_listed(document)))
+        # The chronicle's rows at the import's own revision, the new campaign's root; cleaned as a turn's are.
+        imported = work.rpg.get_campaign(context, campaign_id) or {}
+        work.rpg_chronicle.put_imported(context, campaign_id, int(imported.get("revision") or 0),
+                                        [_mapping(row) for row in (transfer.get("chronicle") or ())[:2000]])
         work.commit()
     session = load_session_from_postgres(campaign_id)
     return {"ok": True, "session_id": campaign_id, "session": session}
