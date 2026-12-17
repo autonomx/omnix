@@ -2,8 +2,8 @@
 
 Status: **fourth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
-(one blocking finding the agent review missed), and agent round 4 on it taken; ready for owner decisions; not
-built.** The owner asked
+(one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; **agent round 5
+SATISFIED**, its minor points taken; ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -85,6 +85,11 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | **Important:** `witnessed` rested on the hero among a word's witnesses, which the deeds maker never records (`deeds.py:95-111`) | evidence is the deeds step on a turn with `seen`, and a hearing where a word was made (section 5) |
 | **Important:** the naming job's key `lives_name:<child>` repeats across campaigns and across a rewind's replayed birth, leaving the newborn unnamed for good | the key names the campaign and the birth's revision (section 4) |
 | minor: where the budget of two is kept; `_write_session`'s second branch; tests for an import's and a legacy restore's roots | `omnix_rpg_lives_names` (section 4); sections 5, 12 |
+- **Agent review round 5 (2026-12-17): SATISFIED.** Every round-4 fix holds: the three updates and four roots are
+  the whole list, the gate is implementable, the deeds maker's words carry `source="seen"` and nothing else's do,
+  and the naming key and budget match talk lines'. Its four minor points are taken: the `source` field named, the
+  gate's scan scope (`src/`, `scripts/`, `.sql`, `SET` only), the budget rows cascading with their campaign, and no
+  budget rows exported (sections 4, 5).
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -320,8 +325,10 @@ calendar (270 days, never Brisk). On the due day, whatever turn crosses it, fami
   was dropped as undone (`drop_undone`, `rpg_turn_service.py:173-175`). One model call and at most one retry with
   the reason, a budget of two kept in its own row of `omnix_rpg_lives_names` (`{campaign, child, birth revision,
   calls_spent, state}`, inserted when the job is queued, each call claimed before it is made, as talk lines keep
-  `calls_spent`, `rpg_talk_lines_repository.py:7-8`; a migration in step 2); after that the newborn stays described
-  for good. The job's answer is a proposal of kind `lives_name`,
+  `calls_spent`, `rpg_talk_lines_repository.py:7-8`; a migration in step 2, cascading with its campaign and
+  workspace under the chronicle's deletion and retention); after that the newborn stays described for good. Budget
+  rows are never exported: an imported newborn still waiting gets a fresh key under the new campaign and is queued
+  at its next commit. The job's answer is a proposal of kind `lives_name`,
   folded in `session/turn/proposals.py` by family's `lives.fold_name`, which checks it (length, the world's script,
   no other person's name in the settlement) and makes `LivesNamed`; until then, and for good if the model is gone,
   the person is described ("the cooper's newborn") and named nowhere (Q-458). Family's `name_child` act becomes the
@@ -388,10 +395,12 @@ witnessed}`. Never a narration.
 code recorded the hero at the event itself, and is false otherwise:
 
 - the hero's own deed, act, quest or story step: their own changes;
-- a word made by the hero's deeds step (`rules/word/deeds.py`) on a turn whose hero presence was captured (`seen`,
-  taken before the world's tick, `run.py:315-319`): the deeds maker keeps the hero and companions in its `party`
-  and never among a word's witnesses (`deeds.py:95-111`), so the evidence is the step and its `seen`, not the
-  witness list; this covers a companion's death in the hero's own fight;
+- a word made by the hero's deeds step on a turn whose hero presence was captured: in the selector, a `WordMade`
+  whose `source == "seen"` (the deeds maker's own source, `deeds.py:113`, used by no other word maker) on a turn
+  whose `seen` was taken (before the world's tick, `run.py:315-319`; never on a world tick's own turn, `run.py:486`):
+  the deeds maker keeps the hero and companions in its `party` and never among a word's witnesses
+  (`deeds.py:95-111`), so the evidence is the step and its `seen`, not the witness list; this covers a companion's
+  death in the hero's own fight;
 - a word the hero heard where it was made (`records.hear_there`, a `WordHeard` with `how` `there`, in the turn's
   applied changes);
 - never from where the hero ends the turn. A world tick crosses days and applies its day rules before the turn's
@@ -420,14 +429,15 @@ same transaction as its `UPDATE omnix_rpg_campaigns`:
 `create_campaign` (`rpg_repository.py:243`); `_write_session`'s insert (`session_records.py:126`), the path of a
 transfer import (`campaign_transfer.py:150`) and of a legacy save, at whatever revision the document carries; the
 legacy cutover's `_restore_campaign` (`declarations.py:211`, `cutover.py:527-529`); and the benchmark seed
-(`scripts/seed_benchmark_data.py:169`). **The gate** scans the SQL in Python strings: every `UPDATE
-omnix_rpg_campaigns` that sets `revision` must call `record_revision` in the same function, and every `INSERT INTO
-omnix_rpg_campaigns` must be on a named allowlist of these roots, so a new path can't be added without its parent or
-a decision that it is a root. `record_revision` takes a connection, not only the repository, since archiving runs on
-a raw `database.transaction()` connection (`session_records.py:359`). A revision made before the build has no row:
-the line stops there, which is correct, since the chronicle starts empty (Q-463). Compaction never touches the table.
-The reader finds the line in one recursive query from the current revision (or keeps it cached per campaign), never a
-read per revision.
+(`scripts/seed_benchmark_data.py:169`). **The gate** scans the SQL in the Python strings of `src/` and `scripts/` and
+in the `.sql` migrations, matching `revision` inside an `UPDATE`'s `SET` clause only (not a `WHERE … revision =`, nor
+the `state_revision` and `settings_revision` columns): every `UPDATE omnix_rpg_campaigns` that sets `revision` must
+call `record_revision` in the same function, and every `INSERT INTO omnix_rpg_campaigns` must be on a named allowlist
+of these roots, so a new path can't be added without its parent or a decision that it is a root. `record_revision`
+takes a connection, not only the repository, since archiving runs on a raw `database.transaction()` connection
+(`session_records.py:359`). A revision made before the build has no row: the line stops there, which is correct,
+since the chronicle starts empty (Q-463). Compaction never touches the table. The reader finds the line in one
+recursive query from the current revision (or keeps it cached per campaign), never a read per revision.
 
 **Who reads it** (Q-460, Q-461):
 
