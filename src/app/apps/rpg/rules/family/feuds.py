@@ -2,7 +2,9 @@
 
 One who swore a feud for a death the hero is blamed for may meet the hero once, where no one lives, on a seeded roll
 of the arrival (``family:feud_road``): they come to fight, and can be talked down as any foe can. The avenger is a
-person of the world, who stays in it after the fight (wayside's strangers leave it; an avenger is someone).
+person of the world, who stays in it after the fight (wayside's strangers leave it; an avenger is someone). A feud
+whose avenger put a price on the hero's head (``means: bounty``, crime's private bounty) acts through its hunters
+instead.
 """
 from __future__ import annotations
 
@@ -20,7 +22,7 @@ ROAD_CHANCE = 25  # in a hundred, each arrival where no one lives, while a feud 
 
 def open_unmet(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     return [(feud_id, _d(row)) for feud_id, row in sorted(_d(K.family_of(simulation).get("feuds")).items())
-            if _d(row).get("status") == "open" and _d(row).get("met") is None
+            if _d(row).get("status") == "open" and _d(row).get("met") is None and _d(row).get("means") != "bounty"
             and K.alive(simulation, _s(_d(row).get("avenger"))) and not K.is_minor(simulation, _s(_d(row).get("avenger")))]
 
 

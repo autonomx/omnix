@@ -13,6 +13,21 @@ describe('RpgEntityPlayFields', () => {
     expect(onChange).toHaveBeenLastCalledWith({ id: 'item:blade', kind: 'item', equipment: { slot: 'main_hand', stats: { damage_max: 6 } } });
   });
 
+  it("writes a character's kin with an id the editor makes, and their age band", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'npc:orik', kind: 'npc' }} title="Orik" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add kin' }));
+    const added = { id: 'npc:orik', kind: 'npc', kin: [{ id: 'kin:npc:orik:1', tie: 'sibling', with: '' }] };
+    expect(onChange).toHaveBeenLastCalledWith(added);
+    rerender(<RpgEntityPlayFields entity={added} title="Orik" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Is'), { target: { value: 'partner' } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...added, kin: [{ id: 'kin:npc:orik:1', tie: 'partner', with: '' }] });
+    fireEvent.change(screen.getByLabelText('Age'), { target: { value: 'elder' } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...added, age_band: 'elder' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:orik', kind: 'npc' });
+  });
+
   it("writes a character's home, aliases and group", () => {
     const onChange = vi.fn();
     render(<RpgEntityPlayFields entity={{ id: 'npc:orik', kind: 'npc' }} title="Orik" onChange={onChange} />);

@@ -679,7 +679,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if mechanic == "kin":  # family.md, 6 to 8: a wedding, a marriage's end, a home, a child
             from app.apps.rpg.rules.family.acts import act as kin_act
 
-            asked = kin_act(simulation, planned.target_id, planned.reason)
+            asked = kin_act(simulation, planned.target_id, planned.reason, second=planned.second_target_id)
         elif mechanic == "romance":  # party.md, 10: asking for more, or ending it
             from app.apps.rpg.rules.party.romance import ask, part
 

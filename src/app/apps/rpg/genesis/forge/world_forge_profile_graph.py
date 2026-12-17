@@ -101,6 +101,16 @@ _DOSSIER_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
                description=f"Why they want what they want. {_LIST} One to three."),
         _field("secrets", "structured_object", required=True, role="profile_secrets",
                description=f"What they hide from others; never shown to players. {_LIST} Zero to two."),
+        # Their kin among the world's people (family.md, section 14): code makes the ties and checks the graph.
+        _field("partner_id", "entity_ref", targets=("actors",), role="kin_partner",
+               description="Their spouse or partner, if one of this world's people; most have none. One at most."),
+        _field("parent_ids", "entity_ref_list", targets=("actors",), role="kin_parents",
+               description="Their mother or father, if among this world's people; usually none."),
+        _field("sibling_ids", "entity_ref_list", targets=("actors",), role="kin_siblings",
+               description="Their brothers and sisters among this world's people; usually none."),
+        FieldDefinition(field_id="age_band", value_type="enum", semantic_role="kin_age_band",
+                        enum_values=("child", "youth", "adult", "elder"),
+                        description="Their age: a child, a youth, an adult (most people) or an elder."),
     ),
     "groups": (
         _field("values", "structured_object", required=True, role="profile_values",

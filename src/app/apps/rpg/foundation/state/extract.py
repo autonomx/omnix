@@ -201,7 +201,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "kin_news_sent": "family", "kin_learned": "family", "news_heard": "family", "feud_sworn": "family", "feud_met": "family",
     "feud_ended": "family", "wed": "family", "marriage_ended": "family",
     "marriage_asked": "family", "home_set": "family", "home_lost": "family", "household_owed": "family",
-    "child_expected": "family", "child_born": "family", "hero_kin_made": "family", "care_changed": "family", "closeness_changed": "family",
+    "child_expected": "family", "child_born": "family", "hero_kin_made": "family", "family_scene": "family", "child_named": "family", "carer_set": "family", "carer_removed": "family", "carer_paid": "family", "apprenticed": "family", "expecting_home_chosen": "family", "strain_counted": "family", "match_made": "family", "match_declined": "family", "relation_caused": "politics", "care_changed": "family", "closeness_changed": "family",
     "milestone_reached": "family", "estate_settled": "economy", "war_moved": "politics", "hero_politics_moved": "politics",
     "dues_closed": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
     "contract_settled": "economy", "economic_event_started": "economy",

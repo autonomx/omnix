@@ -1,0 +1,188 @@
+"""Family's life at home (docs/rpg/design/family.md, sections 5 to 8 and 10): naming, carers and their wages, strain,
+apprenticeship, a blood price, talking a spouse round, family scenes and the narrator's brief, a born child's temper,
+and a match."""
+from __future__ import annotations
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.family import acts, home, matches, scenes
+from tests.unit.rpg.test_family_home import COUPLE, DAY, _after, _simulation
+
+CHILD = "person:born:hero:5"
+
+
+def _with_child(**family) -> dict:
+    sim = _simulation(family={"ties": {COUPLE["id"]: {**COUPLE, "state": "wed"},
+                                       f"kin:born:{CHILD}:hero": {"id": f"kin:born:{CHILD}:hero", "kind": "parent",
+                                                                  "a": "hero", "b": CHILD, "by": "birth",
+                                                                  "since": 5}},
+                              "home": {"place": "loc:home", "kind": "partner", "keeper": "npc:fay", "since": 1},
+                              "care": {CHILD: {"state": "cared", "since": 5, "home": "loc:home"}}, **family})
+    sim["world_model"]["npcs"][CHILD] = {"id": CHILD, "name": "your child", "unnamed": True, "location_id": "loc:home",
+                                         "born": {"day": 5, "exact": True}}
+    return sim
+
+
+def test_a_born_child_is_named_once():
+    sim = _with_child()
+    named = acts.act(sim, CHILD, "name:Wren")
+    assert [type(change) for change in named.changes] == [c.ChildNamed] and not named.refused
+    after = _after(sim, named.changes)
+    row = after["world_model"]["npcs"][CHILD]
+    assert row["name"] == "Wren" and "unnamed" not in row
+    assert acts.act(after, CHILD, "name:Ash").refused
+    assert acts.act(sim, CHILD, "name:").refused
+
+
+def test_a_born_child_takes_a_temper_from_its_parents_and_never_romance():
+    profile = home.child_profile(_with_child(), CHILD, ["hero", "npc:fay"], 5)
+    assert profile["romance"] == "closed" and profile["marriage"] == "never"
+    assert profile == home.child_profile(_with_child(), CHILD, ["hero", "npc:fay"], 5)  # seeded
+
+
+def test_a_carer_is_hired_and_let_go():
+    sim = _with_child()
+    hired = acts.act(sim, "npc:fay", "hire_carer")
+    assert [type(change) for change in hired.changes] == [c.CarerSet]
+    after = _after(sim, hired.changes)
+    assert "npc:fay" in after["family"]["carers"]
+    assert acts.act(after, "npc:fay", "hire_carer").refused
+    let_go = acts.act(after, "npc:fay", "end_carer")
+    assert [change.why for change in let_go.changes] == ["let_go"]
+    assert "npc:fay" not in _after(after, let_go.changes)["family"].get("carers", {})
+
+
+def test_a_dead_carer_leaves_the_set():
+    sim = _with_child(carers={"npc:gil": {"since": 1, "wage": 6, "settlement": ""}})
+    sim["world_model"]["npcs"]["npc:gil"]["dead"] = True
+    made, _ = home.wages_day(sim, DAY)
+    assert [(change.carer_id, change.why) for change in made] == [("npc:gil", "died")]
+
+
+def test_a_spouse_unhappy_fourteen_days_asks_to_end_it():
+    sim = _with_child(strain={"npc:fay": home.STRAIN_DAYS - 1})
+    sim["relationship_state"]["npc:fay"]["trust"] = -30
+    made, said = home.strain_day(sim, DAY)
+    assert [type(change) for change in made] == [c.StrainCounted, c.MarriageAsked] and said
+    sim["relationship_state"]["npc:fay"]["trust"] = 10
+    made, _ = home.strain_day(sim, DAY)
+    assert [(change.npc_id, change.days) for change in made] == [("npc:fay", 0)]  # reset when trust rises
+
+
+def test_a_spouse_is_talked_round_only_while_they_still_care():
+    sim = _with_child(requests={"npc:fay": {"day": DAY, "why": "strain"}})
+    sim["relationship_state"]["npc:fay"].update(trust=10, affection=50)
+    talked = acts.act(sim, "npc:fay", "talk_round")
+    assert [change.withdrawn for change in talked.changes if isinstance(change, c.MarriageAsked)] == [True]
+    sim["relationship_state"]["npc:fay"]["affection"] = 10
+    assert not acts.act(sim, "npc:fay", "talk_round").changes
+
+
+def test_a_youth_is_apprenticed_only_when_close():
+    sim = _with_child()
+    sim["world_model"]["npcs"][CHILD]["age_band"] = "youth"
+    sim["world_model"]["npcs"][CHILD]["born"] = {"day": DAY - 14 * 360, "exact": True}
+    sim["relationship_state"]["npc:gil"]["trust"] = 20
+    assert not acts.act(sim, CHILD, "apprentice", second="npc:gil").changes  # not close enough yet
+    sim["family"]["closeness"] = {CHILD: {"hero": {"value": 40}}}
+    made = acts.act(sim, CHILD, "apprentice", second="npc:gil")
+    assert [(change.npc_id, change.master) for change in made.changes] == [(CHILD, "npc:gil")]
+    assert _after(sim, made.changes)["family"]["apprenticed"][CHILD]["master"] == "npc:gil"
+
+
+def test_a_blood_price_ends_a_feud_by_temper():
+    feud = {"id": "feud:npc:x", "avenger": "npc:gil", "victim": "npc:x", "since": 2, "until": 400, "means": "road",
+            "status": "open"}
+    sim = _with_child(feuds={feud["id"]: feud})
+    assert acts.act(sim, "npc:fay", "blood_price").refused  # Fay seeks nothing
+    paid = acts.act(sim, "npc:gil", "blood_price")
+    ended = [change for change in paid.changes if isinstance(change, c.FeudEnded)]
+    assert not paid.changes or [change.why for change in ended] == ["paid"]
+
+
+def test_a_rest_at_home_gives_closeness_and_a_scene_for_a_new_child():
+    sim = _with_child()
+    made, _ = scenes.scenes(sim, [c.RestTaken(location_id="loc:home")])
+    scene = next(change for change in made if isinstance(change, c.FamilyScene))
+    assert scene.scene["kind"] == "home" and CHILD in scene.scene["children"]
+    closeness = [change for change in made if isinstance(change, c.ClosenessChanged)]
+    assert {change.reason for change in closeness} == {"home_rest", "family_scene"}
+    after = _after(sim, made)
+    assert after["family"]["last_scene"]["children"] == [CHILD]
+    again, _ = scenes.scenes(after, [c.RestTaken(location_id="loc:home")])
+    assert not any(isinstance(change, c.FamilyScene) and change.scene for change in again)  # told once
+    assert scenes.scenes(sim, [c.RestTaken(location_id="loc:mill")])[0] == []  # away from home
+
+
+def test_the_narrator_gets_the_scene_and_who_may_speak():
+    from app.apps.rpg.narration.lore_links import family_scene
+
+    sim = _with_child()
+    made, _ = scenes.scenes(sim, [c.RestTaken(location_id="loc:home")])
+    told = family_scene(_after(sim, made))
+    assert told["kind"] == "home" and "npc:fay" in told["speaker_ids"] and "hero" not in told["speaker_ids"]
+    assert [child["stage"] for child in told["children"]] == ["infant"]
+
+
+def test_a_match_is_offered_made_and_declined_by_code():
+    sim = _simulation()
+    sim["world_model"]["npcs"]["npc:gil"]["location_id"] = "loc:home"
+    sim["politics"] = {"polities": {"p": {"name": "House Vey", "kit": "feudal",
+                                          "offices": {"o": {"kind": "ruler", "holder": "npc:fay"}},
+                                          "blocs": {"b": {"influence": 2, "members": ["npc:gil"]}}}}}
+    sim["npc_profiles"] = {"npc:gil": {"temperament": {"temper": 3}, "marriage": "for_house"}}
+    sim["relationship_state"]["npc:fay"]["trust"] = 60
+    assert matches.candidate(sim, "p") == "npc:gil"
+    offered = matches.offers(sim, ["npc:fay"])
+    assert [need["kind"] for _, _, need in offered] == ["match", "decline_match"]
+    made, said, refused = matches.made(sim, "p", "npc:gil", DAY)
+    assert not refused and [type(change) for change in made] == [c.MatchMade]
+    wed = _after(sim, made)
+    tie = K.partner_tie(wed, K.HERO, "npc:gil")
+    assert (tie["state"], tie["match"]) == ("wed", "p")
+    assert matches.candidate(wed, "p") == ""  # the hero is wed now
+    declined, _, _ = matches.declined(sim, "p", DAY)
+    assert [type(change) for change in declined] == [c.MatchDeclined, c.StandingChanged]
+    assert declined[1].delta == -matches.DECLINE_COST["feudal"]
+    assert matches.candidate(_after(sim, declined), "p") == ""  # no new offer for a while
+    sim["npc_profiles"] = {"npc:gil": {"temperament": {"temper": 3}, "marriage": "never"}}
+    assert matches.candidate(sim, "p") == ""  # their wish, never their romance
+
+
+def test_a_bundle_refuses_kin_that_breaks_the_graph():
+    from app.apps.rpg.genesis.worlds.play_section_checks import kin_findings
+
+    people = {"npc:a", "npc:b", "npc:c"}
+    good = [{"id": "npc:a", "kin": [{"id": "kin:a-b", "tie": "partner", "with": "npc:b", "state": "wed"}]},
+            {"id": "npc:b", "age_band": "adult"}, {"id": "npc:c"}]
+    assert kin_findings(good, people) == []
+    two = [{"id": "npc:a", "kin": [{"id": "kin:a-b", "tie": "partner", "with": "npc:b", "state": "wed"},
+                                   {"id": "kin:a-c", "tie": "partner", "with": "npc:c", "state": "couple"}]}]
+    assert "play_section_two_partners:characters:npc:a" in kin_findings(two, people)
+    bad = [{"id": "npc:a", "age_band": "ancient", "kin": [{"tie": "sibling", "with": "npc:b"},
+                                                          {"id": "kin:x", "tie": "cousin", "with": "npc:b"},
+                                                          {"id": "kin:y", "tie": "sibling", "with": "npc:ghost"}]}]
+    found = kin_findings(bad, people)
+    assert {"play_section_bad_age_band:characters:npc:a", "play_section_bad_kin:characters:npc:a:?",
+            "play_section_bad_kin:characters:npc:a:kin:x", "play_section_bad_kin:characters:npc:a:kin:y"} <= set(found)
+    reused = [{"id": "npc:a", "kin": [{"id": "kin:z", "tie": "sibling", "with": "npc:b"}]},
+              {"id": "npc:c", "kin": [{"id": "kin:z", "tie": "child", "with": "npc:b"}]}]
+    assert "play_section_kin_id_reused:characters:kin:z" in kin_findings(reused, people)
+
+
+def test_the_forge_people_kin_are_made_ties_by_code_one_partner_each():
+    from app.apps.rpg.genesis.worlds.lore_sections import forge_kin
+    from app.apps.rpg.genesis.worlds.play_section_checks import kin_findings
+
+    entities = [{"id": "npc:a", "partner_id": "npc:b", "sibling_ids": ["npc:c"]},
+                {"id": "npc:b", "partner_id": "npc:c"},  # the later partner for b is dropped, never b
+                {"id": "npc:c", "parent_ids": ["npc:d", "npc:ghost"], "age_band": "youth"},
+                {"id": "npc:d", "kin": [{"id": "kin:own", "tie": "sibling", "with": "npc:a"}]}]
+    rows = forge_kin([{"id": entity["id"]} for entity in entities], entities)
+    kin = {row["id"]: row.get("kin", []) for row in rows}
+    assert kin["npc:a"] == [{"id": "kin:forge:partner:npc:a:npc:b", "tie": "partner", "with": "npc:b", "state": "wed"},
+                            {"id": "kin:forge:sibling:npc:a:npc:c", "tie": "sibling", "with": "npc:c"}]
+    assert kin["npc:b"] == [] and kin["npc:d"] == []  # the editor's own kin are the entity's, kept as written
+    assert kin["npc:c"] == [{"id": "kin:forge:parent:npc:d:npc:c", "tie": "parent", "with": "npc:d"}]
+    assert next(row for row in rows if row["id"] == "npc:c")["age_band"] == "youth"
+    assert kin_findings(rows, {entity["id"] for entity in entities}) == []

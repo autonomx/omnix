@@ -446,13 +446,18 @@ NODES = [
          "heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, "
          "adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state "
          "machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. "
-         "The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch.",
+         "The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. "
+         "Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, "
+         "strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). "
+         "A match through politics' marriage move and the causes a marriage or a feud gives a relation "
+         "(rules/family/matches.py); the family card and its acts (rules/family/card.py).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
                                            A + "rules/family/checks.py", A + "rules/family/news.py",
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
-                                           A + "rules/family/hero_kin.py",
+                                           A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
+                                           A + "rules/family/matches.py", A + "rules/family/card.py",
                                            A + "session/upgrades/family.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -460,7 +465,7 @@ NODES = [
                      "A world's tie is never edited: a change in play is a family.tie_changes record by its id.",
                      "Wider kin are read, never stored; only lineage_of decides anything from ended ties."],
          tests=["src/tests/unit/rpg/test_family_kin.py", "src/tests/unit/rpg/test_family_home.py",
-                "src/tests/unit/rpg/test_mechanic_owners.py"],
+                "src/tests/unit/rpg/test_family_life.py", "src/tests/unit/rpg/test_mechanic_owners.py"],
          docs=["docs/rpg/design/family.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

@@ -105,7 +105,13 @@ class ReadingSlots(BaseModel):
     romance: Literal["", "ask", "part"] = ""
     # Family (family.md, sections 6 to 8), on a party reading aimed at a person: a wedding asked of a partner, a
     # marriage ended, a home made with them or kept by them, a child asked of a partner, a child adopted or fostered.
-    kin: Literal["", "wed", "end_marriage", "home", "keep_home", "child", "adopt", "foster"] = ""
+    # Also: a child named (``kin_name``: the name as said), a paid carer hired or let go, a youth apprenticed (to the
+    # second target), a blood price paid to an avenger, a spouse talked round, a child brought home, where a child yet
+    # to be born will live when a couple parts (``child_home``: with the hero, or ``child_away``: with the partner).
+    kin: Literal["", "wed", "end_marriage", "home", "keep_home", "child", "adopt", "foster", "name", "hire_carer",
+                 "end_carer", "apprentice", "blood_price", "talk_round", "bring_home", "child_home",
+                 "child_away"] = ""
+    kin_name: str = Field(default="", max_length=60)
     # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
     # names, as said ("50 silver"); code reads the amount in the world's money.
     finance: Literal["", "borrow", "repay", "lend"] = ""

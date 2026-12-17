@@ -15,15 +15,16 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from . import kinship
 from .changes import (
     ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
-    CareChanged, ChildBorn, ChildExpected, HeroKinMade, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
+    Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ExpectingHomeChosen,
+    FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
 
 # Every change type that makes a partner tie or changes its state (section 3): the reducer's partner check is called
 # for those that make a current partner, and a gate requires every change that alters a partner tie to be listed.
 PARTNER_WRITES = ("kin_tied", "kin_untied", "conflict_resolved", "population_folded", "wed", "marriage_ended",
-                  "hero_kin_made")
-PARTNER_MAKERS = ("kin_tied", "conflict_resolved", "wed", "hero_kin_made")
+                  "hero_kin_made", "match_made")
+PARTNER_MAKERS = ("kin_tied", "conflict_resolved", "wed", "hero_kin_made", "match_made")
 # Every change type by which a person dies (section 5): family's step reads deaths only through it, and a gate requires
 # every change that flips a person's ``dead`` to be listed.
 DEATH_CHANGES = ("companion_died", "person_finished")
@@ -142,6 +143,14 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
             raise FamilyRefused(f"no open feud {change.feud_id}")
         held["feuds"] = {**feuds, change.feud_id: {**_d(feuds[change.feud_id]), "status": "ended", "why": change.why,
                                                    "ended": change.day}}
+    elif isinstance(change, MatchMade):
+        if _s(change.tie.get("kind")) != "partner" or _s(change.tie.get("state")) != "wed":
+            raise FamilyRefused("a match makes a wed partner tie")
+        tie = _tie_checked(simulation, {**dict(change.tie), "wed": change.day, "match": change.polity_id})
+        held["ties"] = {**_d(held.get("ties")), tie["id"]: tie}
+    elif isinstance(change, MatchDeclined):
+        held["matches_declined"] = dict(sorted({**_d(held.get("matches_declined")),
+                                                change.polity_id: change.day}.items()))
     elif isinstance(change, Wed):
         tie = kinship.ties(simulation).get(change.tie_id) or {}
         if tie.get("kind") != "partner" or tie.get("state") != "couple":
@@ -204,6 +213,43 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         held["hero"] = {**_d(held.get("hero")), **dict(change.hero), "kin_made": True}
         if change.care:
             held["care"] = {**_d(held.get("care")), **{key: dict(_d(row)) for key, row in change.care.items()}}
+    elif isinstance(change, FamilyScene):
+        held["scene"] = dict(change.scene)
+        if change.scene:
+            held["last_scene"] = {"day": change.scene.get("day"), "kind": change.scene.get("kind"),
+                                  "children": list(change.scene.get("children") or ())}
+            told = {(_s(_d(row).get("child")), _s(_d(row).get("kind"))) for row in change.scene.get("milestones") or ()}
+            milestones = _d(held.get("milestones"))
+            held["milestones"] = {child: [{**_d(row), "told": True} if (child, _s(_d(row).get("kind"))) in told
+                                          else row for row in rows] for child, rows in milestones.items()} \
+                if told else milestones
+    elif isinstance(change, CarerSet):
+        held["carers"] = {**_d(held.get("carers")), change.carer_id: {**dict(change.carer), "arrears": 0}}
+    elif isinstance(change, CarerRemoved):
+        carers = _d(held.get("carers"))
+        if change.carer_id not in carers:
+            raise FamilyRefused(f"{change.carer_id} is no carer of the home")
+        held["carers"] = {key: row for key, row in carers.items() if key != change.carer_id}
+    elif isinstance(change, CarerPaid):
+        carers = _d(held.get("carers"))
+        if change.carer_id not in carers:
+            raise FamilyRefused(f"{change.carer_id} is no carer of the home")
+        row = _d(carers[change.carer_id])
+        held["carers"] = {**carers, change.carer_id: {**row, "arrears": 0 if change.paid
+                                                      else int(row.get("arrears") or 0) + change.days}}
+    elif isinstance(change, Apprenticed):
+        held["apprenticed"] = {**_d(held.get("apprenticed")), change.npc_id: {"master": change.master,
+                                                                               "since": change.day}}
+    elif isinstance(change, ExpectingHomeChosen):
+        expecting = _d(held.get("expecting"))
+        if change.expecting_id not in expecting:
+            raise FamilyRefused(f"no one expecting {change.expecting_id}")
+        held["expecting"] = {**expecting, change.expecting_id: {**_d(expecting[change.expecting_id]),
+                                                                "home_with": change.home_with}}
+    elif isinstance(change, StrainCounted):
+        strain = _d(held.get("strain"))
+        held["strain"] = ({key: days for key, days in strain.items() if key != change.npc_id} if not change.days
+                          else {**strain, change.npc_id: change.days})
     elif isinstance(change, CareChanged):
         held["care"] = {**_d(held.get("care")), change.npc_id: dict(change.care)}
         if change.born:
@@ -242,6 +288,7 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
 
 FAMILY_CHANGES = (KinTied, KinUntied, ConflictTold, ConflictResolved, RebandedTold, WordPassed, KinNewsSent, KinLearned,
                   NewsHeard, FeudSworn, FeudMet, FeudEnded, Wed, MarriageEnded, MarriageAsked, HomeSet, HomeLost,
-                  HouseholdOwed, ChildExpected, CareChanged, ClosenessChanged, MilestoneReached)
+                  HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
+                  ExpectingHomeChosen, StrainCounted, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached)
 
 __all__ = ["DEATH_CHANGES", "FAMILY_CHANGES", "FamilyRefused", "PARTNER_MAKERS", "PARTNER_WRITES", "apply"]

@@ -207,8 +207,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family == "status":
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
     if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.kin:
-        return PlannedAction(mechanic="kin", target_id=reading.target_id, ticks=0,
-                             reason=reading.slots.kin)  # family.md, 6 to 8
+        return PlannedAction(mechanic="kin", target_id=reading.target_id, ticks=0,  # family.md, 6 to 8
+                             second_target_id=reading.second_target_id or "",
+                             reason=f"name:{reading.slots.kin_name}" if reading.slots.kin == "name" else reading.slots.kin)
     if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.romance:
         return PlannedAction(mechanic="romance", target_id=reading.target_id, ticks=0,
                              reason=f"romance_{reading.slots.romance}")  # party.md, 10

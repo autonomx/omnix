@@ -186,7 +186,7 @@ def _commander(simulation: Mapping[str, Any], polity_id: str) -> str:
     kit = _kit(simulation, polity_id)
     if kit.id not in ("feudal", "warlord", "clan", "imperial"):
         return ""
-    ruler = next((_s(_d(office).get("holder")) for _, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items())
+    ruler = next((S.acting(_d(office)) for _, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items())
                   if _s(_d(office).get("kind")) == "ruler"), "")
     return ruler  # the hero commands their own host (section 16)
 

@@ -1260,7 +1260,9 @@ class PolicyVetoed(_Change):
 
 class OfficeFilled(_Change):
     """Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
-    holder is a regency, the seats governing without the office. The hero's backing for it is spent."""
+    holder is a regency, the seats governing without the office. The hero's backing for it is spent. A minor heir
+    holds it under a ``regent`` who acts for them until they are grown (family.md, section 10); "" for none, which
+    also ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged)."""
 
     type: Literal["office_filled"] = "office_filled"
     polity_id: str = Field(min_length=1)
@@ -1268,6 +1270,7 @@ class OfficeFilled(_Change):
     holder: str = ""
     how: str = Field(min_length=1)
     day: int = Field(ge=0)
+    regent: str = ""
 
 
 class AllegianceMoved(_Change):
@@ -2980,6 +2983,107 @@ class HeroKinMade(_Change):
     care: dict[str, Any] = Field(default_factory=dict)
 
 
+class FamilyScene(_Change):
+    """The turn's family scene (family.md, section 8), for the narrator to write from it alone: ``kind`` (``home`` at a
+    home rest, ``wedding``), who is there, the committed milestones it may tell (marked told), and what it is about;
+    an empty ``scene`` clears last turn's."""
+
+    type: Literal["family_scene"] = "family_scene"
+    scene: dict[str, Any] = Field(default_factory=dict)
+
+
+class ChildNamed(_Change):
+    """A child born in play named by the player (family.md, section 8): their world row's ``name``, once."""
+
+    type: Literal["child_named"] = "child_named"
+    npc_id: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=60)
+
+
+class CarerSet(_Change):
+    """A paid carer for the home's children (section 8, Q-388): a person of the town who agreed, or an unnamed hand
+    (``carer:hand:<settlement>``), paid ``wage`` a week, living in ``settlement``; never a resident."""
+
+    type: Literal["carer_set"] = "carer_set"
+    carer_id: str = Field(min_length=1)
+    carer: dict[str, Any] = Field(min_length=1)
+
+
+class CarerRemoved(_Change):
+    """A paid carer gone from the set (section 8): let go, quit on their 14th unpaid day, or the home moved away."""
+
+    type: Literal["carer_removed"] = "carer_removed"
+    carer_id: str = Field(min_length=1)
+    why: Literal["let_go", "unpaid", "moved", "died"]
+    day: int = Field(ge=0)
+
+
+class CarerPaid(_Change):
+    """A paid carer's week (section 7): ``paid`` (their arrears cleared), else ``days`` added to their own arrears."""
+
+    type: Literal["carer_paid"] = "carer_paid"
+    carer_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    amount: int = Field(ge=0)
+    paid: bool = True
+    days: int = Field(default=7, ge=1)
+
+
+class Apprenticed(_Change):
+    """A youth apprenticed (section 8): to a business of the hero's or a person of the town who agreed."""
+
+    type: Literal["apprenticed"] = "apprenticed"
+    npc_id: str = Field(min_length=1)
+    master: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class ExpectingHomeChosen(_Change):
+    """Where a child yet to be born will live, chosen by the hero when the couple part (section 8, Q-400):
+    ``hero`` or ``partner``."""
+
+    type: Literal["expecting_home_chosen"] = "expecting_home_chosen"
+    expecting_id: str = Field(min_length=1)
+    home_with: Literal["hero", "partner"]
+
+
+class StrainCounted(_Change):
+    """A spouse's strain (section 6): the days running their trust has been −20 or below; 0 resets it."""
+
+    type: Literal["strain_counted"] = "strain_counted"
+    npc_id: str = Field(min_length=1)
+    days: int = Field(ge=0)
+
+
+class MatchMade(_Change):
+    """A match (family.md, section 6, Q-382; politics' ``marriage`` move): a ``partner`` tie made ``wed`` at once,
+    through the reducer's partner check, with no romance stage; ``polity_id`` the house that gave the spouse."""
+
+    type: Literal["match_made"] = "match_made"
+    tie: dict[str, Any]
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class MatchDeclined(_Change):
+    """The hero declined a polity's match (family.md, section 6): no other offer from it for a while."""
+
+    type: Literal["match_declined"] = "match_declined"
+    polity_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class RelationCaused(_Change):
+    """A cause of a relation between two polities (family.md, section 6, Q-431): a marriage's (the match's tie id)
+    or a feud's (``feud:<id>``), set or, as None, removed. The relation's state is read from its causes and
+    politics' own standing, ``war`` over ``ally`` over ``rival`` over ``embargo`` over ``peace``."""
+
+    type: Literal["relation_caused"] = "relation_caused"
+    key: str = Field(min_length=3)  # ``a|b``, sorted
+    cause_id: str = Field(min_length=1)
+    cause: dict[str, Any] | None = None  # {state, kind, since}
+
+
 class CareChanged(_Change):
     """A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the
     carers counted."""
@@ -3070,7 +3174,9 @@ StateChange = Annotated[
     | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | CareChanged | ClosenessChanged | MilestoneReached,
+    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
+    | ExpectingHomeChosen | StrainCounted | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
+    | MilestoneReached,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

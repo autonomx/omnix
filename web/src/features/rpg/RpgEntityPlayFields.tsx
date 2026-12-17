@@ -118,7 +118,63 @@ function CharacterFields({ entity, title, onChange }: { entity: Entity; title: s
         <input value={String(entity.personal_story ?? '')} onChange={(event) => onChange(without(entity, 'personal_story', event.currentTarget.value))} />
       </label>
       <Leanings entity={entity} onChange={onChange} />
+      <Kin entity={entity} onChange={onChange} />
     </fieldset>
+  );
+}
+
+const KIN_TIES: Array<[string, string]> = [
+  ['partner', 'their partner'], ['parent', 'their parent'], ['child', 'their child'], ['sibling', 'their sibling'],
+  ['guardian', 'their guardian'], ['ward', 'their ward'],
+];
+const KIN_STATES: Array<[string, string]> = [['couple', 'together'], ['wed', 'married'], ['separated', 'separated']];
+const AGE_BANDS: Array<[string, string]> = [['', 'an adult (default)'], ['child', 'a child'], ['youth', 'a youth'], ['elder', 'an elder']];
+
+/** A person's kin and age band (family.md, section 14): each tie names what another person of the world is to them,
+ * with an id the editor makes; publishing checks the graph (one partner each, every tie whole). */
+function Kin({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
+  const rows = Array.isArray(entity.kin) ? entity.kin.map(record) : [];
+  const owner = String(entity.id ?? 'person');
+  const put = (next: Entity[]) => {
+    const out = { ...entity };
+    if (next.length) out.kin = next;
+    else delete out.kin;
+    onChange(out);
+  };
+  const set = (index: number, patch: Entity) => put(rows.map((row, at) => {
+    if (at !== index) return row;
+    const next = { ...row, ...patch };
+    if (next.tie !== 'partner') delete next.state;
+    return next;
+  }));
+  const used = rows.map((row) => Number(String(row.id ?? '').split(':').pop())).filter(Number.isFinite);
+  return (
+    <div className="rpg-entity-kin">
+      <label>
+        <span>Age</span>
+        <select value={String(entity.age_band ?? '')} onChange={(event) => onChange(without(entity, 'age_band', event.currentTarget.value))}>
+          {AGE_BANDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {rows.map((row, index) => (
+        <div className="rpg-entity-kin-row" key={String(row.id ?? index)}>
+          <input aria-label="Kin (a person id)" placeholder="a person id" value={String(row.with ?? '')}
+            onChange={(event) => set(index, { with: event.currentTarget.value })} />
+          <select aria-label="Is" value={String(row.tie ?? 'sibling')} onChange={(event) => set(index, { tie: event.currentTarget.value })}>
+            {KIN_TIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          {row.tie === 'partner' ? (
+            <select aria-label="Bond" value={String(row.state ?? 'couple')} onChange={(event) => set(index, { state: event.currentTarget.value })}>
+              {KIN_STATES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          ) : null}
+          <button type="button" onClick={() => put(rows.filter((_, at) => at !== index))}>Remove</button>
+        </div>
+      ))}
+      <button type="button" onClick={() => put([...rows, { id: `kin:${owner}:${Math.max(0, ...used) + 1}`, tie: 'sibling', with: '' }])}>
+        Add kin
+      </button>
+    </div>
   );
 }
 

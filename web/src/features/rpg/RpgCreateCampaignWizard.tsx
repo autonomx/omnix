@@ -261,6 +261,8 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           initial_stats: request.initial_stats,
           starting_items: request.starting_items,
           ...(typeof request.main_story_premise === 'string' ? { main_story_premise: request.main_story_premise } : {}),
+          ...(Array.isArray(request.hero_family) ? { hero_family: request.hero_family } : {}),
+          ...(request.hero_band === 'adult' || request.hero_band === 'elder' ? { hero_band: request.hero_band } : {}),
           genesis: request.genesis,
         },
         features: request.features ?? {},

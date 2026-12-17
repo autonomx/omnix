@@ -180,7 +180,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     bestiary,
     inventoryItems,
     hotbarAbilities,
-    worldStateRows, politics,
+    worldStateRows, politics, family,
     npcRelationships,
     sessionSummaries,
     selectedSessionSummary,
@@ -627,7 +627,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           onTurnApplied={refreshAfterTurn}
           panel={openPanel}
           survival={survival}
-          world={{ npcRelationships, partyMembers, politics, worldStateRows }}
+          world={{ family, npcRelationships, partyMembers, politics, worldStateRows }}
           worldHere={isNarrow ? worldRail : undefined}
         />
       </RpgPlayPanels>

@@ -22,7 +22,8 @@ function PolityCard({ card }: { card: RpgPolityCardPreview }) {
       {card.holders.length ? (
         <ul aria-label="Offices">
           {card.holders.map((row) => (
-            <li key={row.office}><strong>{row.office}</strong> {row.vacant ? 'vacant' : row.name ?? 'someone you have not met'}</li>
+            <li key={row.office}><strong>{row.office}</strong> {row.vacant ? 'vacant' : row.name ?? 'someone you have not met'}
+              {row.regent ? `, under the regent ${row.regent}` : ''}</li>
           ))}
         </ul>
       ) : null}

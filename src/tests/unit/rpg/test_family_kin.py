@@ -371,3 +371,48 @@ def test_the_upgrade_takes_a_child_out_of_fight_romance_and_vows():
     assert after["relationship_state"]["npc:urchin"]["romance"]["stage"] == "none"
     assert set(after["combat_state"]["participants"]) == {"foe:1"}
     assert after["family"]["rebanded"]["npc:urchin"]["out_of"] == ["romance", "fight"]
+
+
+def test_a_minor_heir_holds_the_office_under_a_regent_until_grown():
+    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.rules.politics import succession
+
+    people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-k", "tie": "child", "with": "npc:kid"},
+                                                            {"id": "kin:l-w", "tie": "partner", "with": "npc:lady",
+                                                             "state": "wed"}]),
+              "npc:lady": _person("npc:lady", kin=[{"id": "kin:w-k", "tie": "child", "with": "npc:kid"}]),
+              "npc:kid": _person("npc:kid", born={"day": -10 * 360, "exact": True})}
+    sim = _simulation(people)
+    office = {"kind": "ruler", "holder": "npc:lord", "eligibility": "kin", "succession": "heir"}
+    sim["politics"] = {"polities": {"p": {"offices": {"o": office},
+                                          "blocs": {"b": {"influence": 3, "members": ["npc:lady"]}}}}}
+    filled = succession.fill(sim, "p", 10)
+    assert [(change.holder, change.regent) for change in filled] == [("npc:kid", "npc:lady")]
+    document, _ = reduce(_doc(sim), filled)
+    held = document["simulation_state"]["politics"]["polities"]["p"]["offices"]["o"]
+    assert (held["holder"], held["regent"], S.acting(held)) == ("npc:kid", "npc:lady", "npc:lady")
+    grown = copy.deepcopy(document["simulation_state"])
+    grown["environment"]["absolute_minutes"] = 20 * 360 * 1440  # ten years on: the heir is grown
+    came = succession.fill(grown, "p", 20 * 360)
+    assert [(change.how, change.holder, change.regent) for change in came] == [("came_of_age", "npc:kid", "")]
+    after, _ = reduce(_doc(grown), came)
+    held = after["simulation_state"]["politics"]["polities"]["p"]["offices"]["o"]
+    assert "regent" not in held and held["holder"] == "npc:kid" and held["last_holder"] == "npc:lord"
+
+
+def test_a_relation_keeps_its_causes_and_reads_the_strongest():
+    sim = _simulation({})
+    sim["politics"] = {"polities": {"a": {}, "b": {}}}
+    married, _ = reduce(_doc(sim), [c.RelationCaused(key="a|b", cause_id="kin:match:x", cause={
+        "state": "ally", "kind": "marriage", "since": 3})])
+    rival, _ = reduce(married, [c.DiplomacyMoved(polity_id="a", day=4, relations={"a|b": {
+        "state": "rival", "since": 4, "why": "lifted"}})])
+    row = rival["simulation_state"]["politics"]["relations"]["a|b"]
+    assert (row["state"], row["standing"]["state"]) == ("ally", "rival")  # the marriage holds them allied
+    ended, _ = reduce(rival, [c.RelationCaused(key="a|b", cause_id="kin:match:x", cause=None)])
+    row = ended["simulation_state"]["politics"]["relations"]["a|b"]
+    assert row == {"state": "rival", "since": 4, "why": "lifted"}  # read again from what is left
+    gone, _ = reduce(married, [c.RelationCaused(key="a|b", cause_id="kin:match:x", cause=None)])
+    assert "a|b" not in gone["simulation_state"]["politics"].get("relations", {})
+    with pytest.raises(ChangeRejected):
+        reduce(_doc(sim), [c.RelationCaused(key="b|a", cause_id="x", cause={"state": "ally"})])

@@ -174,6 +174,10 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
                 if _s(tie.get("id")) not in ending:
                     ending.add(_s(tie.get("id")))
                     untied.append(KinUntied(tie_id=_s(tie.get("id")), day=day, why="death"))
+                    if tie.get("kind") == "partner":
+                        from app.apps.rpg.rules.family.matches import ended
+
+                        untied += ended(simulation, tie)
     return ([KinNewsSent(records=records)] if records else []) + untied
 
 
@@ -231,9 +235,19 @@ def _landing(simulation: Mapping[str, Any], record_id: str, row: Mapping[str, An
         seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
         roll = rng_for(seed, day, "family:feud", stable_sub_index(to)).randrange(100)
         if roll < FEUD_CHANCE[_temper(simulation, to)]:
+            from app.apps.rpg.rules.crime.bounties import private_posted
+
             sworn.add(about)
-            made.append(FeudSworn(feud={"id": f"feud:{about}", "avenger": to, "victim": about, "since": day,
-                                        "until": day + K.year_days(simulation), "means": "road"}))
+            priced = private_posted(simulation, to)  # a price on the hero's head, if they can pay (crime's)
+            from app.apps.rpg.rules.family.matches import feud_rival
+
+            feud = {"id": f"feud:{about}", "avenger": to, "victim": about, "since": day,
+                    "until": day + K.year_days(simulation), "means": "bounty" if priced else "road"}
+            made.append(FeudSworn(feud=feud))
+            made += [*priced, *feud_rival(simulation, feud, open_=True)]
+            if priced:
+                return made, [f"Word reaches you: {_name(simulation, to)} has put a price on your head, for "
+                              f"{_name(simulation, about)}."]
     return made, []
 
 
@@ -259,7 +273,12 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
                "forgave" if (_trust(simulation, avenger) or 0) > FORGIVES_AT else
                "lapsed" if day >= int(row.get("until") or 0) else "")
         if why:
-            made.append(FeudEnded(feud_id=feud_id, why=why, day=day))
+            from app.apps.rpg.rules.crime.bounties import private_withdrawn
+
+            from app.apps.rpg.rules.family.matches import feud_rival
+
+            made += [FeudEnded(feud_id=feud_id, why=why, day=day), *private_withdrawn(simulation, avenger),
+                     *feud_rival(simulation, {**row, "id": feud_id}, open_=False)]
     from app.apps.rpg.rules.family.home import home_day
 
     household, said = home_day(simulation, day)  # births, care, milestones, requests, expenses (sections 6 to 8)

@@ -2449,6 +2449,41 @@
         "title": "ApplyOperationsRequestBody",
         "type": "object"
       },
+      "Apprenticed": {
+        "additionalProperties": false,
+        "description": "A youth apprenticed (section 8): to a business of the hero's or a person of the town who agreed.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "master": {
+            "minLength": 1,
+            "title": "Master",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "apprenticed",
+            "default": "apprenticed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "master",
+          "day",
+          "type"
+        ],
+        "title": "Apprenticed",
+        "type": "object"
+      },
       "ArcActLinked": {
         "additionalProperties": false,
         "description": "A thread's act folded in: its quest, its number and scope; the established scope rises to it at most.",
@@ -10287,6 +10322,124 @@
         "title": "CareChanged",
         "type": "object"
       },
+      "CarerPaid": {
+        "additionalProperties": false,
+        "description": "A paid carer's week (section 7): ``paid`` (their arrears cleared), else ``days`` added to their own arrears.",
+        "properties": {
+          "amount": {
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "carer_id": {
+            "minLength": 1,
+            "title": "Carer Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "days": {
+            "default": 7,
+            "minimum": 1,
+            "title": "Days",
+            "type": "integer"
+          },
+          "paid": {
+            "default": true,
+            "title": "Paid",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "carer_paid",
+            "default": "carer_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "carer_id",
+          "day",
+          "amount",
+          "type",
+          "paid",
+          "days"
+        ],
+        "title": "CarerPaid",
+        "type": "object"
+      },
+      "CarerRemoved": {
+        "additionalProperties": false,
+        "description": "A paid carer gone from the set (section 8): let go, quit on their 14th unpaid day, or the home moved away.",
+        "properties": {
+          "carer_id": {
+            "minLength": 1,
+            "title": "Carer Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "carer_removed",
+            "default": "carer_removed",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "let_go",
+              "unpaid",
+              "moved",
+              "died"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "carer_id",
+          "why",
+          "day",
+          "type"
+        ],
+        "title": "CarerRemoved",
+        "type": "object"
+      },
+      "CarerSet": {
+        "additionalProperties": false,
+        "description": "A paid carer for the home's children (section 8, Q-388): a person of the town who agreed, or an unnamed hand\n(``carer:hand:<settlement>``), paid ``wage`` a week, living in ``settlement``; never a resident.",
+        "properties": {
+          "carer": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Carer",
+            "type": "object"
+          },
+          "carer_id": {
+            "minLength": 1,
+            "title": "Carer Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "carer_set",
+            "default": "carer_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "carer_id",
+          "carer",
+          "type"
+        ],
+        "title": "CarerSet",
+        "type": "object"
+      },
       "CasesCompacted": {
         "additionalProperties": false,
         "description": "The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's\nbookkeeping pruned.",
@@ -13245,6 +13398,36 @@
           "type"
         ],
         "title": "ChildExpected",
+        "type": "object"
+      },
+      "ChildNamed": {
+        "additionalProperties": false,
+        "description": "A child born in play named by the player (family.md, section 8): their world row's ``name``, once.",
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "child_named",
+            "default": "child_named",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name",
+          "type"
+        ],
+        "title": "ChildNamed",
         "type": "object"
       },
       "ChildRunRequest": {
@@ -23198,6 +23381,38 @@
         "title": "ExecutionPolicy",
         "type": "object"
       },
+      "ExpectingHomeChosen": {
+        "additionalProperties": false,
+        "description": "Where a child yet to be born will live, chosen by the hero when the couple part (section 8, Q-400):\n``hero`` or ``partner``.",
+        "properties": {
+          "expecting_id": {
+            "minLength": 1,
+            "title": "Expecting Id",
+            "type": "string"
+          },
+          "home_with": {
+            "enum": [
+              "hero",
+              "partner"
+            ],
+            "title": "Home With",
+            "type": "string"
+          },
+          "type": {
+            "const": "expecting_home_chosen",
+            "default": "expecting_home_chosen",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expecting_id",
+          "home_with",
+          "type"
+        ],
+        "title": "ExpectingHomeChosen",
+        "type": "object"
+      },
       "ExperienceGained": {
         "additionalProperties": false,
         "properties": {
@@ -23574,6 +23789,28 @@
           "message"
         ],
         "title": "FailJobRequest",
+        "type": "object"
+      },
+      "FamilyScene": {
+        "additionalProperties": false,
+        "description": "The turn's family scene (family.md, section 8), for the narrator to write from it alone: ``kind`` (``home`` at a\nhome rest, ``wedding``), who is there, the committed milestones it may tell (marked told), and what it is about;\nan empty ``scene`` clears last turn's.",
+        "properties": {
+          "scene": {
+            "additionalProperties": true,
+            "title": "Scene",
+            "type": "object"
+          },
+          "type": {
+            "const": "family_scene",
+            "default": "family_scene",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "FamilyScene",
         "type": "object"
       },
       "FeedType": {
@@ -39973,6 +40210,70 @@
         "title": "MarriageEnded",
         "type": "object"
       },
+      "MatchDeclined": {
+        "additionalProperties": false,
+        "description": "The hero declined a polity's match (family.md, section 6): no other offer from it for a while.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "match_declined",
+            "default": "match_declined",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "day",
+          "type"
+        ],
+        "title": "MatchDeclined",
+        "type": "object"
+      },
+      "MatchMade": {
+        "additionalProperties": false,
+        "description": "A match (family.md, section 6, Q-382; politics' ``marriage`` move): a ``partner`` tie made ``wed`` at once,\nthrough the reducer's partner check, with no romance stage; ``polity_id`` the house that gave the spouse.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "tie": {
+            "additionalProperties": true,
+            "title": "Tie",
+            "type": "object"
+          },
+          "type": {
+            "const": "match_made",
+            "default": "match_made",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tie",
+          "polity_id",
+          "day",
+          "type"
+        ],
+        "title": "MatchMade",
+        "type": "object"
+      },
       "Material": {
         "additionalProperties": false,
         "properties": {
@@ -42291,7 +42592,7 @@
       },
       "OfficeFilled": {
         "additionalProperties": false,
-        "description": "Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty\nholder is a regency, the seats governing without the office. The hero's backing for it is spent.",
+        "description": "Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty\nholder is a regency, the seats governing without the office. The hero's backing for it is spent. A minor heir\nholds it under a ``regent`` who acts for them until they are grown (family.md, section 10); \"\" for none, which\nalso ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged).",
         "properties": {
           "day": {
             "minimum": 0,
@@ -42318,6 +42619,11 @@
             "title": "Polity Id",
             "type": "string"
           },
+          "regent": {
+            "default": "",
+            "title": "Regent",
+            "type": "string"
+          },
           "type": {
             "const": "office_filled",
             "default": "office_filled",
@@ -42331,7 +42637,8 @@
           "how",
           "day",
           "type",
-          "holder"
+          "holder",
+          "regent"
         ],
         "title": "OfficeFilled",
         "type": "object"
@@ -56380,6 +56687,47 @@
           "password"
         ],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "RelationCaused": {
+        "additionalProperties": false,
+        "description": "A cause of a relation between two polities (family.md, section 6, Q-431): a marriage's (the match's tie id)\nor a feud's (``feud:<id>``), set or, as None, removed. The relation's state is read from its causes and\npolitics' own standing, ``war`` over ``ally`` over ``rival`` over ``embargo`` over ``peace``.",
+        "properties": {
+          "cause": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause"
+          },
+          "cause_id": {
+            "minLength": 1,
+            "title": "Cause Id",
+            "type": "string"
+          },
+          "key": {
+            "minLength": 3,
+            "title": "Key",
+            "type": "string"
+          },
+          "type": {
+            "const": "relation_caused",
+            "default": "relation_caused",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "cause_id",
+          "type"
+        ],
+        "title": "RelationCaused",
         "type": "object"
       },
       "Released": {
@@ -80095,6 +80443,35 @@
         "title": "StoryVoicePrevious",
         "type": "object"
       },
+      "StrainCounted": {
+        "additionalProperties": false,
+        "description": "A spouse's strain (section 6): the days running their trust has been \u221220 or below; 0 resets it.",
+        "properties": {
+          "days": {
+            "minimum": 0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "strain_counted",
+            "default": "strain_counted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "days",
+          "type"
+        ],
+        "title": "StrainCounted",
+        "type": "object"
+      },
       "StrategyCatalystCaptureRequest": {
         "additionalProperties": false,
         "properties": {
@@ -87640,6 +88017,7 @@
                   "affection_changed": "#/components/schemas/AffectionChanged",
                   "alert_closed": "#/components/schemas/AlertClosed",
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
+                  "apprenticed": "#/components/schemas/Apprenticed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
                   "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
@@ -87692,11 +88070,15 @@
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
                   "care_changed": "#/components/schemas/CareChanged",
+                  "carer_paid": "#/components/schemas/CarerPaid",
+                  "carer_removed": "#/components/schemas/CarerRemoved",
+                  "carer_set": "#/components/schemas/CarerSet",
                   "cases_compacted": "#/components/schemas/CasesCompacted",
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "child_born": "#/components/schemas/ChildBorn",
                   "child_expected": "#/components/schemas/ChildExpected",
+                  "child_named": "#/components/schemas/ChildNamed",
                   "closeness_changed": "#/components/schemas/ClosenessChanged",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
@@ -87745,10 +88127,12 @@
                   "entry_met": "#/components/schemas/EntryMet",
                   "escort_changed": "#/components/schemas/EscortChanged",
                   "estate_settled": "#/components/schemas/EstateSettled",
+                  "expecting_home_chosen": "#/components/schemas/ExpectingHomeChosen",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
+                  "family_scene": "#/components/schemas/FamilyScene",
                   "feud_ended": "#/components/schemas/FeudEnded",
                   "feud_met": "#/components/schemas/FeudMet",
                   "feud_sworn": "#/components/schemas/FeudSworn",
@@ -87818,6 +88202,8 @@
                   "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
                   "marriage_asked": "#/components/schemas/MarriageAsked",
                   "marriage_ended": "#/components/schemas/MarriageEnded",
+                  "match_declined": "#/components/schemas/MatchDeclined",
+                  "match_made": "#/components/schemas/MatchMade",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
@@ -87867,6 +88253,7 @@
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
                   "rebanded_told": "#/components/schemas/RebandedTold",
                   "regard_changed": "#/components/schemas/RegardChanged",
+                  "relation_caused": "#/components/schemas/RelationCaused",
                   "released": "#/components/schemas/Released",
                   "renown_changed": "#/components/schemas/RenownChanged",
                   "report_made": "#/components/schemas/ReportMade",
@@ -87900,6 +88287,7 @@
                   "stock_taken": "#/components/schemas/StockTaken",
                   "stop_made": "#/components/schemas/StopMade",
                   "story_prepared": "#/components/schemas/StoryPrepared",
+                  "strain_counted": "#/components/schemas/StrainCounted",
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "subject_closed": "#/components/schemas/SubjectClosed",
@@ -88812,6 +89200,39 @@
                 },
                 {
                   "$ref": "#/components/schemas/HeroKinMade"
+                },
+                {
+                  "$ref": "#/components/schemas/FamilyScene"
+                },
+                {
+                  "$ref": "#/components/schemas/ChildNamed"
+                },
+                {
+                  "$ref": "#/components/schemas/CarerSet"
+                },
+                {
+                  "$ref": "#/components/schemas/CarerRemoved"
+                },
+                {
+                  "$ref": "#/components/schemas/CarerPaid"
+                },
+                {
+                  "$ref": "#/components/schemas/Apprenticed"
+                },
+                {
+                  "$ref": "#/components/schemas/ExpectingHomeChosen"
+                },
+                {
+                  "$ref": "#/components/schemas/StrainCounted"
+                },
+                {
+                  "$ref": "#/components/schemas/MatchMade"
+                },
+                {
+                  "$ref": "#/components/schemas/MatchDeclined"
+                },
+                {
+                  "$ref": "#/components/schemas/RelationCaused"
                 },
                 {
                   "$ref": "#/components/schemas/CareChanged"

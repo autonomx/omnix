@@ -165,20 +165,38 @@ answer is a change to what is built. Built:
   `rules/family/hero_kin.py`), checked and committed at launch as one `HeroKinMade`; a `kin` office's `heir` the
   first of the line in `lineage_of`'s order; the person card's kin the hero has met, how they and the hero are bound,
   and grief.
+- **The deferred slices, built (2026-12-17):**
+  - family scenes (`rules/family/scenes.py`): a full rest at home gives each child there closeness and, when
+    something is new (a child, an untold milestone, a long absence), a `FamilyScene` the narrator writes from its
+    brief (`lore_links.family_scene`: who may speak, the milestones to tell; an infant makes sounds; the hero is never
+    quoted); a wedding's scene; a gift to a cared child;
+  - the wedding feast's cost by the customs' size; paid carers (`CarerSet`, `CarerRemoved`, `CarerPaid`), their
+    weekly wages from the purse and quitting at 14 days unpaid; the strain count (`StrainCounted`) and a spouse's
+    request at 14 days; in-laws' regard and a breaking deed's request; absence over a season cooling children;
+  - the naming act (`ChildNamed`), a born child's seeded temper and interests, a child's home with the partner
+    (`ExpectingHomeChosen`), bringing a taken-in child home, apprenticeship (`Apprenticed`), a blood price, and
+    talking a spouse round;
+  - crime's private bounty: an avenger who can pay posts `private:<avenger>` from their own account; its hunters ride
+    from the avenger's region, bring no cells and take no bribe; the feud's end withdraws it, the reserve returned;
+  - the wizard's family step (`RpgHeroFamilyField`), sent as `hero_family` and `hero_band`;
+  - politics' requests: kin eligibility reads the line of a holder who died in office; a minor `heir` holds a `kin`
+    office under a regent (`OfficeFilled.regent`, `state.acting`), the regency ending when they come of age; matches
+    through the `marriage` move (`MatchMade`, `MatchDeclined`, `rules/family/matches.py`), declining costing
+    standing by kit; relations keep their causes (`RelationCaused`, Q-431): a match's `ally`, a feud's `rival`, the
+    state read from the strongest, politics' own standing kept apart, a match's end removing only its cause; a
+    match's houses at war bring the spouse's request;
+  - the editor's kin and age band on a person, carried to the world's people; the bundle's kin checks
+    (`play_section_checks.kin_findings`); the Forge's optional `partner_id`, `parent_ids`, `sibling_ids` and
+    `age_band` on its people, made ties by code with one partner each (`lore_sections.forge_kin`);
+  - the family card (`rules/family/card.py`, the World panel's Family tab): the home, children and their care, a
+    small tree of kin, a marriage's state, carers, requests and feuds, and the family acts, each a command.
 
-**Deferred** (later slices; recorded, not dropped):
+**Deferred** (recorded, not dropped):
 
-- the wedding and family scenes (model calls), the feast's cost;
-- paid carers and their wages, the strain count, a breaking deed's request, and in-laws' regard;
-- the child's naming act (a born child is "your child" until then), seeded temper, apprenticeship, and the home
-  rest's closeness;
-- crime's private bounty (a feud acts through the road avenger only), and the estate's stall run for a child heir
-  (the coin is held for them);
-- step 5's wizard screen (the launch takes `hero_family` from the library route's request; the wizard's own form and
-  the Forge's creation path are later), and the model's proposed structure;
-- step 6's other requests to politics (a regent for a minor heir, matches through `MatchMade`, relation causes,
-  Q-431), which wait on politics;
-- step 7's editor and Forge kin, the family card and the family acts on the cards.
+- the estate's stall run for a child heir: the economy keys a stall's sales and takings to its seller, so a stall
+  run by a guardian for a child's account is the economy's change (the coin is already held for the child);
+- the model's proposed family structure from a background (a new prompt and its model gate), and in-laws' own asks;
+- model gates owed: the Forge's people prompt now offers kin fields, and the narrator's family-scene brief.
 
 **Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
 to the news and reputation plan, drafted alongside; the next free number is Q-432.

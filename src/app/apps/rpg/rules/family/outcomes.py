@@ -81,6 +81,12 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
                     if remains:
                         lines.append(f"Only one vow binds you now: to {_name(simulation, other)}.")
     made += _home_lost(simulation, changes, lines)
+    made += in_laws(simulation, changes)
+    from app.apps.rpg.rules.family.scenes import scenes
+
+    together, said = scenes(simulation, changes)  # home rests, family scenes, gifts (sections 7, 8)
+    made += together
+    lines += said
     for change in changes:  # a death resolves a conflict as an ending does (Q-407)
         dead = _s(getattr(change, "npc_id", "")) if change.type in DEATH_CHANGES else ""
         if not dead or not held:
@@ -107,6 +113,33 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
         names = ", ".join(_name(simulation, npc) for npc in quiet)
         lines.append(f"{names}: too young for the road or the fight, they have gone home to their own.")
     return made, lines
+
+
+IN_LAW_REASONS = frozenset({"in_law", "kin_word", "kin_killed", "kin_attacked", "kin_quest", "marriage_left",
+                            "child_taken_in"})
+
+
+def in_laws(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
+    """How the hero treats a spouse moves their kin (section 9, Q-391): a breach of the spouse's trust moves each
+    in-law's by half, toward zero; a breaking deed against the spouse is their request to end the marriage."""
+    from app.apps.rpg.foundation.state.changes import RegardChanged
+
+    spouse = K.current_partner(simulation, K.HERO)
+    if not spouse or _s(K.partner_tie(simulation, K.HERO, spouse).get("state")) != "wed":
+        return []
+    relations = _d(simulation.get("relationship_state"))
+    made: list[StateChange] = []
+    for change in changes:
+        if not (isinstance(change, RegardChanged) and change.npc_id == spouse and change.delta < 0
+                and change.reason not in IN_LAW_REASONS):
+            continue
+        if change.reason == "breaking_deed" and spouse not in _d(K.family_of(simulation).get("requests")):
+            made.append(MarriageAsked(npc_id=spouse, day=K.today(simulation), why="breaking deed"))
+        for kin in sorted(K.close_kin(simulation, spouse)):
+            if kin != K.HERO and isinstance(relations.get(kin), Mapping) and int(change.delta / 2):
+                made.append(RegardChanged(npc_id=kin, name=_name(simulation, kin), delta=int(change.delta / 2),
+                                          reason="in_law"))
+    return made
 
 
 def _marriage_asked(simulation: Mapping[str, Any], change: RomanceEnded, tie: Mapping[str, Any]) -> list[StateChange]:

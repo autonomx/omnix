@@ -57,6 +57,11 @@ def player_session_view(session: Any) -> Any:
     politics = _politics(simulation)
     if politics:
         view["politics"] = politics
+    from app.apps.rpg.rules.family.card import family_card
+
+    family = family_card(simulation)  # the household and the family acts (family.md, sections 12 and 17)
+    if family:
+        view["family_card"] = family
     return view
 
 

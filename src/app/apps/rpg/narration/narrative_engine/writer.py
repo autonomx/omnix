@@ -247,6 +247,16 @@ def writer_payload(
                 "member_reaction is a companion's reaction to what the hero just did, as the outcome tells it: give "
                 "them one short marked quote that approves or objects as it says, in their own manner, and nothing "
                 "more than the outcome holds.")
+    family = request.metadata.get("family_scene")
+    if isinstance(family, Mapping) and family.get("kind"):
+        payload["family_scene"] = {key: family.get(key) for key in ("kind", "speaker_ids", "children", "milestones",
+                                                                    "about")}
+        payload["forbidden_rules"].append(
+            "family_scene is a scene of the hero's family (an evening at home, or a wedding), as its about says: the "
+            "people in speaker_ids may each have a short marked quote in their own manner; a child speaks as their "
+            "stage allows (an infant makes sounds, no words). Tell only the milestones it lists, as having happened; "
+            "claim no other first word, step or event, no birth, death, wedding or promise it does not hold; the "
+            "hero is described, never quoted. Fade to black on any intimacy.")
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

@@ -81,7 +81,7 @@ def _seats(polity: Mapping[str, Any]) -> list[tuple[str, str, str, bool]]:
     """The council's members: (member id, person, bloc, is the chair), held seats by office id; with none held, the
     blocs as members."""
     offices = _d(polity.get("offices"))
-    held = [(oid, _s(_d(row).get("holder")), _s(_d(row).get("bloc")), _s(_d(row).get("kind")) == "chair")
+    held = [(oid, S.acting(_d(row)), _s(_d(row).get("bloc")), _s(_d(row).get("kind")) == "chair")
             for oid, row in sorted(offices.items())
             if _s(_d(row).get("kind")) in SEAT_KINDS and _s(_d(row).get("holder"))]
     return held or [(bid, "", bid, False) for bid in sorted(_d(polity.get("blocs")))]
@@ -93,7 +93,7 @@ def _ruler(polity: Mapping[str, Any]) -> tuple[str, str]:
     row = next((_d(row) for _, row in sorted(offices.items()) if _s(_d(row).get("kind")) == "ruler"), {})
     blocs = _d(polity.get("blocs"))
     strongest = max(sorted(blocs), key=lambda bid: _int(_d(blocs[bid]).get("influence")), default="")
-    return _s(row.get("holder")), _s(row.get("bloc")) or strongest
+    return S.acting(row), _s(row.get("bloc")) or strongest
 
 
 def hero_will(polity: Mapping[str, Any], issue: str) -> str | None:

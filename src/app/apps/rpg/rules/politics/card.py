@@ -53,7 +53,9 @@ def polity_card(simulation: Mapping[str, Any], place: str, *, met: Mapping[str, 
     known = {**met, "hero": "you"}  # the hero's own office is theirs
     holders = [{"office": _s(_d(office).get("title")),
                 **({"name": known[_s(_d(office).get("holder"))]} if _s(_d(office).get("holder")) in known else {}),
-                **({"vacant": True} if not _s(_d(office).get("holder")) else {})}
+                **({"vacant": True} if not _s(_d(office).get("holder")) else {}),
+                **({"regent": known.get(_s(_d(office).get("regent")), "a regent")}
+                   if _s(_d(office).get("regent")) else {})}
                for _, office in sorted(_d(row.get("offices")).items())]
     words = _d(row.get("words"))
     return {**card, "kit": kit.id, "form": _s(words.get("form")) or FORM_WORDS.get(_s(row.get("form")), ""),

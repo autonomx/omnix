@@ -353,3 +353,39 @@ def test_publication_checks_a_wanted_persons_terms() -> None:
     assert not _wanted_by_ok({"law_id": TOWN, "reward_meals": 0}, sections)
     assert not _wanted_by_ok({"law_id": "faction:faction:nobody", "reward_meals": 30}, sections)
     assert not _wanted_by_ok({"law_id": TOWN, "reward_meals": True}, sections)
+
+
+def test_a_private_bounty_is_an_avengers_own_price_ridden_for_from_their_region() -> None:
+    """family.md, section 5: a feud's avenger who can pay posts a price with no incident, from their own account;
+    its hunters bring no cells and take no bribe, and its end gives the reserve back."""
+    from app.apps.rpg.rules.brokers.opportunities import person_account
+
+    doc = _at()
+    sim = _sim(doc)
+    meal = _meal(doc)
+    avenger = next(npc for npc in sorted(sim["world_model"]["npcs"])
+                   if person_account(sim, npc)[1] >= B.MIN_MEALS * meal)
+    account, cash = person_account(sim, avenger)
+    posted = B.private_posted(sim, avenger)
+    assert [(change.law_id, change.from_account, change.incident_ids) for change in posted] == [
+        (B.private_law(avenger), account, [])]
+    assert posted[0].amount == min(B.PRIVATE_MEALS * meal, cash)
+    doc = _apply(doc, posted)
+    assert B.private_posted(_sim(doc), avenger) == []  # one open at a time
+    assert B.postings(_sim(doc)) == ([], [])  # never one of the law's records
+    doc = _apply(doc, [c.LocationChanged(location_id=ROAD, location_name="Here"),
+                       c.PresenceChanged(location_id=ROAD, present_npc_ids=())])
+    region = sim["world_model"]["locations"][sim["world_model"]["npcs"][avenger]["location_id"]]["region_id"]
+    assert region in H.private_reach(L.world_of(_sim(doc)), B.private_law(avenger))
+    key, law_id = _key(lambda k: H.due(_sim(doc), turn_key=k), bool)
+    assert law_id == B.private_law(avenger)
+    changes, lines, _ = H.met(_sim(doc), law_id, turn_key=key)
+    assert "blood debt" in lines[0]
+    met = _apply(doc, changes)
+    combat = _sim(met)["combat_state"]
+    assert combat["active"] is True and not combat.get("law") and not combat.get("hunters")
+    assert not H.bribable(_sim(met), law_id)
+    before = book.cash_of(market_trade.book_of(_sim(doc)), account)
+    withdrawn = _apply(doc, B.private_withdrawn(_sim(doc), avenger))
+    assert book.cash_of(market_trade.book_of(_sim(withdrawn)), account) == before + posted[0].amount
+    assert _balanced(withdrawn)

@@ -133,6 +133,7 @@ CHANGE_WRITES = {
     "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
     "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
+    "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
@@ -313,6 +314,10 @@ def _examples(doc: dict) -> list:
               c.WarMoved(polity_id="polity:founded:x:1", day=6, forces={"force:x": {
                   "polity": "polity:founded:x:1", "strength": 2}}),
               c.HeroPoliticsMoved(hero={"holding": {"place": "settlement:x", "since": 6}}))),
+        (c.RelationCaused(key="polity:founded:x:1|polity:founded:y:1", cause_id="kin:match:x", cause={
+            "state": "ally", "kind": "marriage", "since": 6}),
+         reduce(doc, [c.PolityFounded(polity_id=pid, polity={"origin": {"kind": "runtime"}})
+                      for pid in ("polity:founded:x:1", "polity:founded:y:1")])[0]),  # family.md, 6 (Q-431)
         (c.BoardMoved(polity_id="polity:founded:x:1", shares={"hero": 60, "npc:x": 40}, controller="hero"),
          reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
              "origin": {"kind": "runtime"}, "kit": "corporate", "shares": {"npc:y": 60, "npc:x": 40}})])[0]),
@@ -506,7 +511,24 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
     born = c.ChildBorn(expecting_id=f"expecting:{npc}:3", person={"id": child, "name": "your child", "born": {
         "day": 63, "exact": True}}, ties=[{"id": f"kin:born:{child}:hero", "kind": "parent", "a": "hero", "b": child,
                                            "by": "birth", "since": 63}], care={"state": "cared", "since": 63})
+    named = c.ChildBorn(expecting_id=f"expecting:{npc}:3", person={"id": child, "name": "your child", "unnamed": True,
+                                                                     "born": {"day": 63, "exact": True}},
+                        ties=born.ties, care={"state": "cared", "since": 63})
+    newborn, _ = reduce(expected, [named])
+    carer = {"name": "a hired hand", "settlement": "s", "since": 4, "wage": 6}
+    hired, _ = reduce(doc, [c.CarerSet(carer_id="carer:hand:s", carer=carer)])
+    expecting_home = c.ExpectingHomeChosen(expecting_id=f"expecting:{npc}:3", home_with="partner")
     return [
+        (c.FamilyScene(scene={"kind": "home", "day": 4, "place": "loc:home", "children": [npc]}), doc),
+        (c.ChildNamed(npc_id=child, name="Wren"), newborn),
+        (c.CarerSet(carer_id="carer:hand:s", carer=carer), doc),
+        (c.CarerRemoved(carer_id="carer:hand:s", why="let_go", day=5), hired),
+        (c.CarerPaid(carer_id="carer:hand:s", day=7, amount=6, paid=True), hired),
+        (c.Apprenticed(npc_id=npc, master="npc:orik-stonewake", day=5), doc),
+        (expecting_home, expected), (c.StrainCounted(npc_id=npc, days=3), wedded),
+        (c.MatchMade(tie={"id": f"kin:match:hero:{npc}:5", "kind": "partner", "a": "hero", "b": npc, "state": "wed",
+                          "since": 5, "by": "match"}, polity_id="faction:x", day=5), doc),
+        (c.MatchDeclined(polity_id="faction:x", day=5), doc),
         (c.Wed(tie_id=tie["id"], day=5), tied), (c.MarriageEnded(tie_id=tie["id"], day=6, by="hero"), wedded),
         (c.MarriageAsked(npc_id=npc, day=6, why="ended"), wedded), (home, doc),
         (c.HomeLost(day=3, why="seized"), homed), (c.HouseholdOwed(day=7, amount=10, paid=False), homed),
@@ -751,7 +773,8 @@ HARMLESS = frozenset({
     "companion_wage_missed", "conflict_resolved", "conflict_told", "conversation_ended", "decision_set_aside",
     "dialogue_exchanged", "encounter_advanced", "encounter_ended", "entry_met", "estate_settled", "kin_news_sent",
     "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
-    "word_passed", "goal_added", "group_member_added",
+    "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
+    "carer_paid", "apprenticed", "strain_counted", "match_made",
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
@@ -824,7 +847,9 @@ def test_every_partner_maker_refuses_a_second_partner() -> None:
              "wed": (c.Wed(tie_id=first["id"], day=5), breach),
              "hero_kin_made": (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
                  {"id": "kin:hero:1:partner", "kind": "partner", "a": "hero", "b": "person:hero_kin:1",
-                  "state": "wed"}]), tied)}
+                  "state": "wed"}]), tied),
+             "match_made": (c.MatchMade(tie={"id": "kin:match:x", "kind": "partner", "a": "hero", "b": other,
+                                             "state": "wed", "since": 5}, polity_id="faction:x", day=5), tied)}
     assert set(tries) == set(PARTNER_MAKERS)
     for change, base in tries.values():
         with pytest.raises(ChangeRejected):
