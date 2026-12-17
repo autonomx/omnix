@@ -3,8 +3,8 @@
 Status: **fifth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
-its minor points taken; forwarded review 2 taken (one blocking, two important); ready for owner decisions; not
-built.** The owner asked
+its minor points taken; forwarded review 2 taken (one blocking, two important); agent round 6 NOT SATISFIED and taken;
+ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -98,9 +98,19 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 |---|---|
 | **Blocking:** a caravan's word read at its arrival may be gone: `_dropped` drops a word 60 days after its last arrival (`day.py:202-216`) and a route's days have no bound (`routes.py:80`), so what the origin was telling when the caravan left can be dropped on the road | word takes a **cargo** at departure, in its own section, keyed by the caravan, and a word in a cargo is never dropped until the cargo is told or cleared (section 3); Q-444 |
 | **Important:** "processed once a season" and "born on the due day" are two operations; a term due mid-season must not wait for the next season's turn | `lives` has a daily step (births due that day, whatever the setting) and a seasonal step (pairing, weddings, new terms, deaths of age), the daily one first (section 4) |
-| **Important:** chronicle rows written by the service beside `commit_turn` could still be inserted on an idempotent replay | the rows are an argument of `commit_turn`, as `folded_proposals` are, inserted after its replay check (`rpg_repository.py:500-503`) with the turn row and the parent (section 5) |
+| **Important:** chronicle rows written by the service beside `commit_turn` could still be inserted on an idempotent replay | the rows are an argument of `commit_turn`, as `folded_proposals` are, inserted after its conditional `UPDATE` succeeds, with the turn row and the parent (section 5) |
 | found in taking it: with the cargo, an 80-day caravan's word would be dropped the day after it arrived, since a brought arrival didn't move Q-425's clock (round 1's answer to unending chains) | a brought arrival counts toward the clock like any; the chain round 1 feared can't form, since a brought telling is never brought on and a word has at most three (section 3); Q-445 |
 | tests: a caravan journey past 60 days, a person moved twice in one day, Family Off with World lives On, a birth between seasons' turns, the same submission twice, a restore below compaction's base | section 12 |
+- **Agent review round 6 (2026-12-17): NOT SATISFIED; 1 blocking, 1 important, minor findings.** It confirmed that
+  the departure-day rebuild is sound (`departed` is never rewritten), that brought arrivals counting toward the
+  clock are bounded, that the tick runs its day rules once a midnight in order, that Family Off doesn't gate
+  `family_day`, and both callers of `commit_turn`. Taken:
+
+| Finding | Where it is answered |
+|---|---|
+| **Blocking:** a cargo could pin a word for ever: caravans leave a town weekly on routes often longer than a week, and a cargo took words with no brought transmission left or past their clock | a cargo takes only a word with a brought transmission left whose clock still runs at the departure; a word's life is then bounded (section 3) |
+| **Important:** nothing wrote `word.cargo` or `brought_through` (AL019) | the change `WordCaravansRead`, reduced as `challenged` is, with its `_examples`, `CHANGE_WRITES` and `HARMS` entries (sections 3, 9) |
+| minor: a long economy catch-up can create and prune a caravan word never sees; `due <= day`, not `==`; `lives` reduces between its two steps as `home_day` does; what stops a second chronicle insert when `submission_open` skips the replay check; citations | sections 3, 4, 5, 12 |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -252,10 +262,18 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
 - word's day rule reads every caravan row whose `departed` day falls after `word.brought_through` (one economy change
   can span days, so a departure is read on the day word sees it, from the origin's arrivals on or before `departed`),
   and stores `word.cargo[<caravan id>]`: `{origin, destination, departed, words: [{word, band, named}]}`, the
-  origin's tellings judged then (at `here` or `near`, not brought, not held or struck), most notable first, then the
-  newest, **at most six** (twice what it can bring, since by its arrival the destination may have some already);
+  origin's tellings judged then (at `here` or `near`, not brought, not held or struck), **only of a word that still
+  has a brought transmission left and whose drop clock still runs at the departure** (its last arrival plus
+  `DROP_DAYS` not before `departed`), most notable first, then the newest, **at most six** (twice what it can
+  bring, since by its arrival the destination may have some already);
 - **a word in a cargo is never dropped:** `_dropped` skips it, as it skips held and due words. It is bounded: six a
-  caravan, and the caravans on the road are the economy's, bounded by its trips;
+  caravan, and the caravans on the road are the economy's, bounded by its trips. Since only a word whose clock
+  still runs is taken, caravans leaving a town every week can't keep an old word pinned for ever: a word's life is
+  at most its last arrival plus 60 days plus one journey (a caravan's waits are capped, `WAIT_DAYS`,
+  `caravans.py:99-108`), and its brought arrivals, at most three, each restart the clock once;
+- word's reading of the caravans is one change of its own, **`WordCaravansRead`** (`{through, taken, cleared}`:
+  the day read through, the cargoes taken, the cargoes cleared), reduced into `brought_through` and `cargo` as
+  `challenged` has its own path (`reducer.py:3276-3277`); the brought transmissions it tells are `WordTransmitted`;
 - **at the caravan's arrival** at its destination, word judges each cargo word against the destination as it is
   then (improving on it, and the word's three brought transmissions not used), brings the best three at the band
   stored and the journey's, and clears the cargo;
@@ -264,6 +282,15 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
 - the cargo is word's, in word's section, keyed by the caravan's id; the economy's row is unchanged and never
   written by word, and its price news stays on it as today (Q-450). A caravan on the road when this is built has no
   cargo and brings nothing.
+- **word sees a departure on its own day** when the economy runs a day at a time, as it does in the world tick
+  (`world_tick.py:141-153`: the economy's day, then word's; caravans arrive in the economy's second step and leave
+  in its eighth, `caravans.py:5-16`), and a caravan that leaves and arrives inside one economy change of a few days
+  has its cargo taken and told in the same reading. **When the economy catches up over many days at once**
+  (`world.py:872`), the cargo is rebuilt from the origin's arrivals at `departed`, but a word word already dropped
+  on a day between is not brought back, and "held or struck" is read as it stands at the reading; a caravan whose
+  whole life, and its pruning 7 days after (`CARAVAN_KEPT_DAYS`), falls inside one catch-up is never seen, brings
+  nothing, and its loss makes no word. This is accepted: a catch-up is rare, and nothing it misses is wrong, only
+  untold.
 
 A person moved by a beat or the game master, and a traveller on the road, tell on the day word reads them, so they
 take no cargo.
@@ -301,12 +328,18 @@ are not word that is brought: they keep their own days (Q-409, Q-430).
 **A new part of family's day rule, `lives`** (`rules/family/lives.py`), in `family_day`, before word's day. It is
 **two steps, run every day, in this order:**
 
-1. **the day's births:** every world term whose due day is this day is born (below), whatever the World lives
-   setting. A birth never waits for a season's turn: a term due in a season's middle is born on its day, and a long
-   absence crosses each due day in order, interleaved with the seasons' turns by day;
+1. **the day's births:** every world term whose due day has come (`due <= day`, as the hero's are read,
+   `home.py:141`) is born (below), whatever the World lives setting. A birth never waits for a season's turn: a
+   term due in a season's middle is born on its day, and a long absence crosses each due day in order, interleaved
+   with the seasons' turns by day (the tick runs its day rules once for each midnight crossed, in order,
+   `world_tick.py:239-246`);
 2. **a season's turn:** each settlement whose people are in the world (population folded or authored), in id
    order, whose season has turned since it was last processed, is processed **once a season**: pairing, weddings,
    new terms and deaths of age, only while World lives is On.
+
+`family_day`'s result is reduced once (`world_tick.py:148`), so `lives` reduces its births before its season's
+turn, as `home_day` reduces between its steps (`home.py:483-489`): the season's turn counts the day's newborns
+among the couple's children, the open terms and the settlement's `MAX_COUNT`.
 
 `family.lives.season` keeps each settlement's last **absolute season index** (the year times the world's season
 count, plus the season), so a world's own uneven seasons, and a long absence crossing many, are each counted once
@@ -420,11 +453,22 @@ document, so it changes no campaign's stored shape and no turn's state hash.
 **How a row is made:** a pure selector, `rules/chronicle.py` (its own owner: it reads every owner's changes and
 belongs to none of them), runs in `run.py` on the turn's **whole** applied list (world tick and folded proposals
 included), before the changes are reduced to their report, and the rows go in the turn's result. **The rows are an
-argument of the repository's `commit_turn`** (`chronicle_rows`, as `folded_proposals` are, `rpg_repository.py:482`),
-and `commit_turn` inserts them itself, **after its idempotency check** (`rpg_repository.py:500-503`), in its
+argument of the repository's `commit_turn`** (`chronicle_rows`, as `folded_proposals` are, `rpg_repository.py:481`;
+narrations and interactions are already inserted inside it, `:592-610`), and `commit_turn` inserts them itself,
+**after its conditional `UPDATE` of the campaign at the expected revision has succeeded** (`:566-588`), in its
 transaction with the turn row and the revision's parent (`record_revision`). The turn service never writes a row
-beside it. So a failed commit writes none, a successful one writes the rows, the turn and the parent together, and
-a submission already committed writes none again, whoever calls. The upgrade's own commit
+beside it. What stops a second insert depends on the path:
+
+- **the idempotency check** (`rpg_repository.py:501-504`), when `submission_open` is false: a submission already
+  committed returns before any insert;
+- **the submission's claim and the transaction**, when `submission_open` is true, as the turn service passes it
+  (`rpg_turn_service.py:200`), which skips that check: the service holds the submission's claim `FOR UPDATE`, a
+  second turn row is refused by `UNIQUE (campaign_id, submission_id)` (`migrations/0006_rpg_campaigns_turns.sql:39`),
+  and the `UPDATE` matches only the expected revision; any of these fails the whole transaction, rows included. The
+  unique key alone isn't relied on, since compaction deletes turn rows.
+
+So a failed commit writes none, a successful one writes the rows, the turn and the parent together, and a
+submission already committed writes none again on either path. The upgrade's own commit
 (`campaign_upgrade.py:87`) passes no rows.
 
 | Committed | Row |
@@ -578,12 +622,12 @@ carried and validated by transfer, under deletion and retention, with persistenc
   game master's calls read them.
 - **The economy and politics** change nothing: word and family read what they commit.
 
-**Changes:** `PersonBorn`, `PersonDied`, `LivesExpected`, `LivesNamed`, `LivesSeason`, and the existing `KinTied`,
-`KinUntied`, `Wed`, `WordMade`, `WordTransmitted` (a `brought` transmission, from a `brought` builder beside
-`travel.transmission`) and `WordHeard`. Each new type gets an `_examples` entry and a `CHANGE_WRITES` entry
-(`MECHANIC_OWNERS` maps the player's mechanics, and these are the tick's), and is classified for `HARMS`;
-`PersonDied` is on `HARMS`, both
-`DEATH_CHANGES` and `_NAMED_BY_ID`, checked by family's `DEATH_CHANGES` gate.
+**Changes:** `PersonBorn`, `PersonDied`, `LivesExpected`, `LivesNamed`, `LivesSeason`, `WordCaravansRead`, and the
+existing `KinTied`, `KinUntied`, `Wed`, `WordMade`, `WordTransmitted` (a `brought` transmission, from a `brought`
+builder beside `travel.transmission`) and `WordHeard`. Each new type gets an `_examples` entry and a `CHANGE_WRITES`
+entry (`MECHANIC_OWNERS` maps the player's mechanics, and these are the tick's), and is classified for `HARMS`
+(`WordCaravansRead` names no person and harms no one); `PersonDied` is on `HARMS`, both `DEATH_CHANGES` and
+`_NAMED_BY_ID`, checked by family's `DEATH_CHANGES` gate.
 
 **Seeds:** each `rng_for(campaign seed, day, purpose, stable_sub_index(subject))`:
 
@@ -655,6 +699,11 @@ A new document version. The upgrade:
     departure not brought; a cargo of at most six, judged against the destination at the arrival; the cargo
     cleared at the arrival, the homecoming, the loss and a row gone, and the word dropped by its clock afterwards;
     a caravan on the road at the build bringing nothing;
+  - **no word pinned for ever:** caravans leaving a town every week, each on a route longer than a week, and a word
+    of that town past its clock or with its three brought transmissions used: taken by no cargo, and dropped;
+  - a caravan that leaves and arrives inside one economy change of a few days, its cargo taken and told in the
+    same reading; a catch-up longer than a caravan's life and pruning, the caravan unseen and nothing made;
+  - `WordCaravansRead` reduced into `brought_through` and `cargo`, its `_examples` and `CHANGE_WRITES` entries;
   - a person moved twice in one day bringing word from the place before the first move only;
   - the arrival stored and unchanged when a road later closes; a brought arrival keeping the word 60 days at its
     destination, and no longer;
@@ -689,9 +738,10 @@ A new document version. The upgrade:
   - the selector's rows for each committed kind, from the whole applied list of a talk turn, a world tick and a
     folded proposal, and none for others; the text code's or a source's checked line, never a narration;
     `witnessed`;
-  - written by `commit_turn` from its `chronicle_rows` argument, after its idempotency check: a failed commit
-    writes none; the same submission committed twice writes its rows once, with one turn row and one parent; the
-    upgrade's commit none;
+  - written by `commit_turn` from its `chronicle_rows` argument, after its conditional `UPDATE`: a failed commit
+    writes none; the same submission committed twice writes its rows once, with one turn row and one parent, on
+    both paths (with `submission_open` false, the idempotent replay; with it true, the second transaction rolled
+    back whole); the upgrade's commit none;
   - the line of descent: a rewind, a restore of a save point, a restore back onto an abandoned line, an
     out-of-turn edit (a settings change) and archiving, each counting exactly the rows on the line; the gate that
     every statement writing a campaign's revision calls `record_revision`;
