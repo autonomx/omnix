@@ -1,8 +1,8 @@
 # The living world: word brought by travellers, the world's people's own lives, and a chronicle
 
-Status: **third draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
-SATISFIED; every finding checked against the code, and all but one held and are taken); ready for owner decisions;
-not built.** The owner asked
+Status: **fourth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
+SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
+(one blocking finding the agent review missed); ready for owner decisions; not built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -66,6 +66,15 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   four minor points are taken: the repository's `commit_turn` writes the parent for every commit, the upgrade's
   included; a term's start day kept on the born child for the year's count; `brought_through` starting at the
   current day when absent; the line read in one recursive query (sections 4, 5, 9).
+- **Forwarded review round 1 (2026-12-17): "direction approved; revise with three findings before treating it as
+  implementation-ready".** Its claims were checked against `main` and hold. Taken in this fourth draft:
+
+| Finding | Where it is answered |
+|---|---|
+| **Blocking:** `commit_turn` is not the only place a revision moves: an out-of-turn document edit saves the next revision (`session_records._write_session`, `session_records.py:177-199`) and archiving increments it (`session_records.py:363-364`); round 3's claim was wrong, and the line of descent would break at either | recording a revision's parent is a shared persistence operation, `record_revision`, called by all three paths in their transactions, with a gate that every statement writing a campaign's revision calls it (section 5); Q-462 |
+| **Important:** pairing must reserve both people, since the reducer checks `partner_free` change by change and a second tie would refuse the tick; births must count open terms against the settlement's cap and the couple's three, and one open term a couple | section 4, with tests (section 12) |
+| **Important:** `witnessed` decides what the player may read, and the hero's final place after a tick proves nothing | `witnessed` only from code-recorded evidence; off-screen events known only through a `WordHeard` (section 5) |
+| the naming job needs an idempotency key, a bounded retry and its route into the folds | its contract: key `lives_name:<child>`, a budget of two calls claimed durably, the `lives_name` fold (section 4) |
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -261,7 +270,10 @@ that forbids it (`partner_free`, the one-partner invariant), neither is `romance
 three ties, and they are compatible by their profiles' values and temperament (a closed table of its own in
 `lives.py`, since romance's interest comes from affection with the hero and reads no pairing of profiles). At most
 `PAIRS` a settlement a year by world activity (Quiet 0, Standard 2, Busy 4), candidates ordered by compatibility,
-then a seeded roll (purpose `lives:pair`). **The year's count so far** is read from what is stored, not kept apart:
+then a seeded roll (purpose `lives:pair`). **A pair reserves both people:** once a pair is chosen, neither is a
+candidate again in that season's selection, nor in any other change the same day rule makes, since the reducer
+checks `partner_free` against the state as each change is applied (`family_book._tie_checked`) and a second tie
+naming either would refuse the whole tick. **The year's count so far** is read from what is stored, not kept apart:
 the `since` days of the settlement's `kin:lives:` ties, the `wed` days of its lives weddings, and each term's start
 day, within the current year of the world's calendar. A term's start day is kept on the born child (`PersonBorn`'s
 `expected_from`) as well as on the open term, so a term begun and born in the same year still counts.
@@ -273,8 +285,9 @@ Word, as family's `wed` word, with the lives `Wed` setting its `place` (the sett
 weight of 1 today; a notable person's +1 is a change to `family_word`, for weddings, births and deaths alike.
 
 **Births** (Q-454). A `wed` couple (or a `couple` where the world's customs allow), both adults and alive, both
-reading `wants` or `willing` for `children`, with fewer than three children of their own in the settlement, and the
-settlement below `MAX_COUNT` (checked here, since nothing may end a term), may be expecting, at most `BIRTHS` a
+reading `wants` or `willing` for `children`, with no term of their own open, fewer than three children counting
+their open terms, and room in the settlement (checked here, since nothing may end a term: its people **plus every
+open term** below `MAX_COUNT`, so a settlement of 119 never starts two), may be expecting, at most `BIRTHS` a
 settlement a year (Quiet 0, Standard 1, Busy 2), by a seeded roll (purpose `lives:child`). **The world's terms are
 kept apart from the hero's:** `family.lives.expecting` (`LivesExpected`), never `family.expecting`, on the world's
 calendar (270 days, never Brisk). On the due day, whatever turn crosses it, family's day rule commits
@@ -290,7 +303,10 @@ calendar (270 days, never Brisk). On the due day, whatever turn crosses it, fami
 - **its word:** a `PersonBorn` branch in `family_word` (there is none for a world's birth today), id
   `family:born:<child>`, act `born`, released at once at the home;
 - **a name** proposed off the turn by the population writer: the commit's after-commit work queues a naming job for
-  each newborn waiting, as it queues population's own work; the job's answer is a proposal of kind `lives_name`,
+  each newborn waiting, as it queues population's own work. **The job's contract:** its idempotency key is
+  `lives_name:<child>`, so a repeated commit or a retry queues it once; one model call and at most one retry with
+  the reason, a budget of two claimed durably before each call (as ambient talk's line writer, Q-441); after that
+  the newborn stays described for good. The job's answer is a proposal of kind `lives_name`,
   folded in `session/turn/proposals.py` by family's `lives.fold_name`, which checks it (length, the world's script,
   no other person's name in the settlement) and makes `LivesNamed`; until then, and for good if the model is gone,
   the person is described ("the cooper's newborn") and named nowhere (Q-458). Family's `name_child` act becomes the
@@ -351,20 +367,42 @@ idempotent replay of a turn already committed writes none again (the repository 
 | an economic event begun or ended | the event, its kind and place |
 
 Each row keeps `{campaign, revision, day, minute, kind, act, subjects, settlement, text, weight, word_id, source,
-witnessed}`, `witnessed` true where the hero was present or it is their own deed. Never a narration.
+witnessed}`. Never a narration.
+
+**`witnessed` is evidence, never inference** (Q-460). It decides what the player may read, so it is set only where
+code recorded the hero at the event itself, and is false otherwise:
+
+- the hero's own deed, act, quest or story step: their own changes;
+- a word whose maker named the hero among its witnesses or onlookers (`deeds.py`'s `present`, captured before the
+  world's tick, news-and-reputation.md, section 3), or which the hero heard where it was made (`records.hear_there`,
+  a `WordHeard` with `how` of being there);
+- never from where the hero ends the turn. A world tick crosses days and applies its day rules before the turn's
+  result is assembled, so the hero's final place proves nothing about an off-screen wedding, birth or death on a
+  day of the tick. Those are known only through a `WordHeard` of their word, like any news.
 
 **Which rows count: the line of descent** (Q-462). Every revision has a parent: the revision before it, or, for a
 rewind or a restore, the revision it restored. The rows that count are those whose revision is on the current
 revision's line of descent. A rewind, a restore of a save point on any line, and a restore back onto an abandoned
 line all read correctly, with nothing marked and nothing deleted. **The parents are the chronicle's own,** never
 read from the turn rows, which compaction deletes up to its base (`declarations.py:133`) while pinned save points
-below it stay restorable (`declarations.py:137-139`, `run.py:647`). **The repository's `commit_turn`**
-(`rpg_repository.py:460`, the one place a campaign's revision moves) writes each revision's parent into
-`omnix_rpg_chronicle_lines` (`{campaign, revision, parent}`) after its turn insert, in the same unit of work:
-`expected_revision`, or the rewind's `restored_revision` (`_command_marks`, `rpg_turn_service.py:268-273`). It is
-written for **every** commit, the upgrade's included, so the line never breaks at an upgrade. Compaction never
-touches it. The reader finds the line in one recursive query from the current revision (or keeps it cached per
-campaign), never a read per revision.
+below it stay restorable (`declarations.py:137-139`, `run.py:647`).
+
+**Recording a revision's parent is a persistence invariant, not a turn's.** A campaign's revision moves in three
+places on `main`, and each writes the new revision's parent into `omnix_rpg_chronicle_lines` (`{campaign,
+revision, parent}`) through one shared repository operation, `record_revision(campaign, revision, parent)`, in the
+same transaction as its `UPDATE omnix_rpg_campaigns`:
+
+| Where the revision moves | Its parent |
+|---|---|
+| the repository's `commit_turn` (`rpg_repository.py:460`, `:564`): every turn, the upgrade's own commit included | `expected_revision`, or a rewind's or restore's `restored_revision` (`_command_marks`, `rpg_turn_service.py:268-273`) |
+| an out-of-turn edit of the stored document (`session_records._write_session`, `session_records.py:177-199`: a settings or lore edit saved as the next revision) | the revision it was loaded at (`existing["revision"]`) |
+| archiving a campaign (`session_records.py:363-364`, `revision = revision + 1`) | the revision before it |
+
+A campaign's first revision (its creation) is the root, with no parent. A test in the persistence suite finds every
+statement that writes `omnix_rpg_campaigns.revision` and requires it to call `record_revision`, so a fourth path
+can't be added without its parent. A revision made before the build has no row: the line stops there, which is
+correct, since the chronicle starts empty (Q-463). Compaction never touches the table. The reader finds the line in
+one recursive query from the current revision (or keeps it cached per campaign), never a read per revision.
 
 **Who reads it** (Q-460, Q-461):
 
@@ -496,7 +534,7 @@ The last column says what must be settled before which build step (section 13).
 | Q-459 | **The chronicle store.** A table outside the document, one row per notable committed event, selected from the turn's whole applied list, written inside the turn's commit, never read by a rule? | Yes. | step 4 (must settle) |
 | Q-460 | **What the player reads.** The journal's *Chronicle*: what the hero knows (heard, witnessed, their own), by season; the whole of it only after the campaign ends? | Yes. | step 4 |
 | Q-461 | **What the game master reads.** A digest of at most 20 rows (the last season's most notable, and those naming the scene's people and places), as untrusted data, in the direction, area, story and arc calls; never the narrator? | Yes. | step 5 |
-| Q-462 | **Rewind and save points.** The rows that count are those on the current revision's line of descent, its parents stored with the chronicle at each commit (never read from turn rows, which compaction deletes), nothing marked or deleted? | Yes. | step 4 (must settle) |
+| Q-462 | **Rewind and save points.** The rows that count are those on the current revision's line of descent, its parents recorded by every path that moves a revision (a turn's commit, an out-of-turn edit, archiving) through one shared persistence operation, never read from turn rows (which compaction deletes), nothing marked or deleted? | Yes. | step 4 (must settle) |
 | Q-463 | **Starting and moving it.** No backfill: the chronicle starts empty; export takes only the current line's rows; an import gives them the import's revision, clamped and validated? | Yes. | step 4 |
 
 **To tune through the playthrough and balance suites, not decide:** how many words a carrier brings, the lives caps
@@ -530,6 +568,9 @@ A new document version. The upgrade:
   - the arrival stored and unchanged when a road later closes; Q-425's drop unmoved by a brought arrival;
     reputation counting a brought named deed; price news unchanged in the economy's counters.
 - **lives:**
+  - **reservations:** a settlement with one free person compatible with three makes one pair, never a second tie
+    naming them (the tick reduces whole); a settlement at 119 people with two eligible couples starts one term; a
+    couple with an open term starts no second one; two children and an open term count as three;
   - each exclusion refused: minors, elders for pairing, partners, `separated` by custom, closed romance, protected
     people, the arc's cast, brokers' keepers, officeholders, `settled`, the hero's partner and kin, the courted; kin
     within three ties;
@@ -552,11 +593,15 @@ A new document version. The upgrade:
     `witnessed`;
   - written inside `commit_turn`'s unit of work: a failed commit writes none, an idempotent replay none again, the
     upgrade's commit none;
-  - the line of descent: a rewind, a restore of a save point, and a restore back onto an abandoned line, each
-    counting exactly the rows on the line;
+  - the line of descent: a rewind, a restore of a save point, a restore back onto an abandoned line, an
+    out-of-turn edit (a settings change) and archiving, each counting exactly the rows on the line; the gate that
+    every statement writing a campaign's revision calls `record_revision`;
+  - `witnessed` set only by evidence: the hero's own deeds, a word naming them among its witnesses, a hearing where
+    it was made; false for an off-screen birth, wedding or death on a tick day even when the hero ends the turn in
+    that settlement;
   - the hero's view filtered by heard, witnessed and their own; the whole after the campaign's end; the game
     master's digest bounded and ordered, and the narrator never given it;
-  - the parents written by `commit_turn` and surviving compaction: a restore of a pinned save point below
+  - the parents written by every revision path and surviving compaction: a restore of a pinned save point below
     compaction's base counting the right rows;
   - transfer exporting only the current line's rows, an import taking its own revision, text clamped, bad rows
     refused; deletion and retention;
