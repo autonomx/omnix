@@ -1154,7 +1154,8 @@ class RpgLoreQuestFrom(TypedDict, total=False):
 
 class RpgLoreWithYou(TypedDict, total=False):
     """A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether
-    they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests."""
+    they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests; their
+    kin the hero has met, how they and the hero are bound, and whether they grieve (family.md, section 12)."""
 
     regard: Required[str]
     knows_your_name: Required[bool]
@@ -1162,6 +1163,9 @@ class RpgLoreWithYou(TypedDict, total=False):
     dealings: Required[list[str]]
     sells: Required[list[str]]
     quests: Required[list[RpgLoreQuestFrom]]
+    kin: list[str]  # their close kin the hero has met, in words (family.md, 12)
+    family: str  # how they and the hero are bound: a spouse, a parent, separated
+    grieving: bool
 
 
 class RpgLoreEntryView(TypedDict, total=False):

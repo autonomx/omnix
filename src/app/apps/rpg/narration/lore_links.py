@@ -330,7 +330,31 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
               and _s(quest.get("status")) != "held"]
     return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
             "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
-            "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests}
+            "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests,
+            **_kin_lines(simulation, npc_id)}
+
+
+def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """A person's close kin the hero has met, as words ("Aric, their sibling"), and how they and the hero are bound
+    (family.md, section 12): never a number or a wish not shown in play."""
+    from app.apps.rpg.foundation.state import kinship as K
+    from app.apps.rpg.rules.family.kin import conflicts
+
+    known = _d(simulation.get("relationship_state"))
+    people = K.people(simulation)
+    kin = [f"{_s(_d(people.get(other)).get('name'))}, their {word}" for other, word in sorted(
+        K.close_kin(simulation, npc_id).items()) if other != K.HERO and other in known
+        and _s(_d(people.get(other)).get("name"))]
+    state = _s(K.partner_tie(simulation, K.HERO, npc_id).get("state"))
+    bound = {"wed": "your spouse", "couple": "your partner",
+             "separated": "separated from you: still married by their custom; neither may marry again"}.get(state, "")
+    word = K.close_kin(simulation, K.HERO).get(npc_id, "")
+    bound = bound or (f"your {word}" if word and word != "partner" else "")
+    if npc_id in conflicts(simulation):
+        bound = "bound to you by a vow while another binds you too; one must end"
+    grief = K.grief_of(simulation, npc_id)
+    return {**({"kin": kin} if kin else {}), **({"family": bound} if bound else {}),
+            **({"grieving": True} if grief else {})}
 
 
 def _knowledge_rows(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:

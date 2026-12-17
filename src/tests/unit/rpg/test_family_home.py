@@ -140,3 +140,65 @@ def test_taking_in_an_orphan_needs_a_home():
     after = _after(homed, taken.changes)
     assert K.close_kin(after, "npc:hal")["hero"] == "parent"
     assert after["family"]["care"]["npc:hal"]["state"] == "cared"
+
+
+def test_the_hero_kin_from_the_wizard_make_one_graph():
+    from app.apps.rpg.rules.family.hero_kin import hero_kin
+
+    sim = _simulation()
+    made = hero_kin(sim, [{"who": "parent", "name": "Mara"}, {"who": "sibling", "name": "Tam"},
+                          {"who": "step_parent", "name": "Odo", "partner_of": 1, "raised": True}], home="loc:home")
+    after = _after(sim, [made])
+    mother, brother, step = "person:hero_kin:1", "person:hero_kin:2", "person:hero_kin:3"
+    assert K.close_kin(after, K.HERO) == {mother: "parent", brother: "sibling", step: "parent"}
+    assert K.close_kin(after, brother)[mother] == "parent" and K.close_kin(after, brother)[step] == "parent"
+    assert K.current_partner(after, mother) == step
+    assert after["family"]["hero"]["kin_made"] is True
+
+
+def test_the_hero_kin_refuse_what_cannot_be_made_whole():
+    import pytest
+
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected
+    from app.apps.rpg.rules.family.hero_kin import KinRefused, hero_kin
+
+    sim = _simulation()
+    with pytest.raises(KinRefused):
+        hero_kin(sim, [{"who": "child", "name": "Ivo", "grown": True}])  # an adult hero has no grown child
+    with pytest.raises(KinRefused):
+        hero_kin(sim, [{"who": "child", "name": "Ivo"}])  # a young child lives with someone
+    with pytest.raises(KinRefused):
+        hero_kin(sim, [{"who": "parent", "name": f"P{n}"} for n in range(4)])
+    spouse = hero_kin(sim, [{"who": "spouse", "name": "Rin"}, {"who": "child", "name": "Ivo"}])
+    after = _after(sim, [spouse])
+    assert K.partner_tie(after, K.HERO, "person:hero_kin:1")["state"] == "wed"
+    assert K.is_minor(after, "person:hero_kin:2") and after["family"]["care"]["person:hero_kin:2"]["state"] == "cared"
+    with pytest.raises(ChangeRejected):
+        _after(after, [spouse])  # once, at launch
+    taken = _simulation(family={"ties": {COUPLE["id"]: COUPLE}})
+    with pytest.raises(ChangeRejected):
+        _after(taken, [hero_kin(taken, [{"who": "spouse", "name": "Rin"}])])  # one partner
+
+
+def test_launch_commits_the_wizard_family_and_refuses_a_broken_one():
+    import pytest
+
+    from app.apps.rpg.genesis.worlds.published_launch import _make_hero_kin
+
+    session = _doc(_simulation())
+    made = _make_hero_kin(session, {"hero_family": [{"who": "parent", "name": "Mara"}], "hero_band": "elder"})
+    assert K.close_kin(made["simulation_state"], K.HERO) == {"person:hero_kin:1": "parent"}
+    assert K.band_of(made["simulation_state"], K.HERO) == "elder"
+    assert _make_hero_kin(session, {}) is session
+    with pytest.raises(ValueError, match="hero_family_refused"):
+        _make_hero_kin(session, {"hero_family": [{"who": "cousin", "name": "X"}]})
+
+
+def test_the_person_card_tells_kin_the_hero_has_met_and_the_bond():
+    from app.apps.rpg.narration.lore_links import _kin_lines
+
+    sim = _simulation(family={"ties": {COUPLE["id"]: {**COUPLE, "state": "wed"}}})
+    told = _kin_lines(sim, "npc:fay")
+    assert told["family"] == "your spouse" and told["kin"] == ["Gil, their parent"]
+    del sim["relationship_state"]["npc:gil"]
+    assert "kin" not in _kin_lines(sim, "npc:fay")  # kin the hero hasn't met are not told

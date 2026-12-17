@@ -10252,6 +10252,36 @@
         "title": "CaravanSpared",
         "type": "object"
       },
+      "CareChanged": {
+        "additionalProperties": false,
+        "description": "A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the\ncarers counted.",
+        "properties": {
+          "care": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Care",
+            "type": "object"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "care_changed",
+            "default": "care_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "care",
+          "type"
+        ],
+        "title": "CareChanged",
+        "type": "object"
+      },
       "CasesCompacted": {
         "additionalProperties": false,
         "description": "The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's\nbookkeeping pruned.",
@@ -13143,6 +13173,75 @@
         "title": "CheckpointEnvelope",
         "type": "object"
       },
+      "ChildBorn": {
+        "additionalProperties": false,
+        "description": "A child born on the due day (section 8): a new person of the world (``person``, their row with ``born``),\ntied ``by: birth`` to both parents (``ties``), their care begun (``care``).",
+        "properties": {
+          "care": {
+            "additionalProperties": true,
+            "title": "Care",
+            "type": "object"
+          },
+          "expecting_id": {
+            "minLength": 1,
+            "title": "Expecting Id",
+            "type": "string"
+          },
+          "person": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Person",
+            "type": "object"
+          },
+          "ties": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Ties",
+            "type": "array"
+          },
+          "type": {
+            "const": "child_born",
+            "default": "child_born",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expecting_id",
+          "person",
+          "ties",
+          "type"
+        ],
+        "title": "ChildBorn",
+        "type": "object"
+      },
+      "ChildExpected": {
+        "additionalProperties": false,
+        "description": "A couple expecting (section 8, Q-386): ``{\"id\", \"parents\", \"day\", \"due\"}``; nothing ends a term early.",
+        "properties": {
+          "expecting": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Expecting",
+            "type": "object"
+          },
+          "type": {
+            "const": "child_expected",
+            "default": "child_expected",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expecting",
+          "type"
+        ],
+        "title": "ChildExpected",
+        "type": "object"
+      },
       "ChildRunRequest": {
         "properties": {
           "capabilities": {
@@ -13673,6 +13772,52 @@
           "reason"
         ],
         "title": "ClonedVoiceCharacterBackfillItem",
+        "type": "object"
+      },
+      "ClosenessChanged": {
+        "additionalProperties": false,
+        "description": "A child's closeness with a parent or guardian (section 8), 0 to 100, for a ``reason``, once a day a source.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "closeness_changed",
+            "default": "closeness_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "with_id": {
+            "minLength": 1,
+            "title": "With Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "with_id",
+          "delta",
+          "reason",
+          "day",
+          "type"
+        ],
+        "title": "ClosenessChanged",
         "type": "object"
       },
       "ClosesEffect": {
@@ -15138,6 +15283,60 @@
           "portfolio_e"
         ],
         "title": "ConfirmationRunResult",
+        "type": "object"
+      },
+      "ConflictResolved": {
+        "additionalProperties": false,
+        "description": "A grandfathered conflict resolved: one romance ended; the one left, if it remains, gets its ``tie``.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "tie": {
+            "additionalProperties": true,
+            "title": "Tie",
+            "type": "object"
+          },
+          "type": {
+            "const": "conflict_resolved",
+            "default": "conflict_resolved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "ConflictResolved",
+        "type": "object"
+      },
+      "ConflictTold": {
+        "additionalProperties": false,
+        "description": "The upgrade's grandfathered double commitments (section 3, Q-407) told to the player, once.",
+        "properties": {
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "conflict_told",
+            "default": "conflict_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_ids",
+          "type"
+        ],
+        "title": "ConflictTold",
         "type": "object"
       },
       "ContractSettled": {
@@ -21649,6 +21848,60 @@
         "title": "EscortChanged",
         "type": "object"
       },
+      "EstateSettled": {
+        "additionalProperties": false,
+        "description": "A dead person's estate to its heir (section 5, Q-401): family names the heir (``estate_heirs_of``), the economy\nexecutes it, the dead's account's coin moved to the heir's (opened for them where they hold none), held for a\nchild until they are adult. ``heir`` \"\" leaves it to the settlement's treasury (``treasury``).",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "heir": {
+            "default": "",
+            "title": "Heir",
+            "type": "string"
+          },
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "treasury": {
+            "default": "",
+            "title": "Treasury",
+            "type": "string"
+          },
+          "type": {
+            "const": "estate_settled",
+            "default": "estate_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type",
+          "heir",
+          "treasury",
+          "amount",
+          "held"
+        ],
+        "title": "EstateSettled",
+        "type": "object"
+      },
       "EventReaderDiagnostics": {
         "description": "Live job events in this process (WP-5.4).",
         "properties": {
@@ -23329,6 +23582,99 @@
         ],
         "title": "FeedType",
         "type": "string"
+      },
+      "FeudEnded": {
+        "additionalProperties": false,
+        "description": "A feud over: the avenger dead, paid, forgiving, or a year gone.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "feud_id": {
+            "minLength": 1,
+            "title": "Feud Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "feud_ended",
+            "default": "feud_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "died",
+              "paid",
+              "forgave",
+              "lapsed"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feud_id",
+          "why",
+          "day",
+          "type"
+        ],
+        "title": "FeudEnded",
+        "type": "object"
+      },
+      "FeudMet": {
+        "additionalProperties": false,
+        "description": "An avenger met on the road, once (section 5): they fight, or are talked down.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "feud_id": {
+            "minLength": 1,
+            "title": "Feud Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "feud_met",
+            "default": "feud_met",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feud_id",
+          "day",
+          "type"
+        ],
+        "title": "FeudMet",
+        "type": "object"
+      },
+      "FeudSworn": {
+        "additionalProperties": false,
+        "description": "An avenger for a death the hero is blamed for (section 5): ``{\"id\", \"avenger\", \"victim\", \"since\", \"until\",\n\"means\"}``, one per death.",
+        "properties": {
+          "feud": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Feud",
+            "type": "object"
+          },
+          "type": {
+            "const": "feud_sworn",
+            "default": "feud_sworn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feud",
+          "type"
+        ],
+        "title": "FeudSworn",
+        "type": "object"
       },
       "FilingEntry": {
         "properties": {
@@ -30472,6 +30818,51 @@
         "title": "HermesTestResponseResultResult",
         "type": "object"
       },
+      "HeroKinMade": {
+        "additionalProperties": false,
+        "description": "The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and\ncommitted at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:\u2026``, each through\nthe partner check, in order), the hero's band, and the care of a young child among them.",
+        "properties": {
+          "care": {
+            "additionalProperties": true,
+            "title": "Care",
+            "type": "object"
+          },
+          "hero": {
+            "additionalProperties": true,
+            "title": "Hero",
+            "type": "object"
+          },
+          "people": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "People",
+            "type": "array"
+          },
+          "ties": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Ties",
+            "type": "array"
+          },
+          "type": {
+            "const": "hero_kin_made",
+            "default": "hero_kin_made",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "people",
+          "type"
+        ],
+        "title": "HeroKinMade",
+        "type": "object"
+      },
       "HeroNameHeard": {
         "additionalProperties": false,
         "description": "These people have heard the hero's name: said to them or where they could hear it (Q-128). From now on they\nknow it, and speak to the hero by it.",
@@ -30601,6 +30992,59 @@
         "title": "HoldingChanged",
         "type": "object"
       },
+      "HomeLost": {
+        "additionalProperties": false,
+        "description": "The home lost (section 7): a house seized or sold, a rent lapsed; the residents go by rule.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "home_lost",
+            "default": "home_lost",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "minLength": 1,
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "why",
+          "type"
+        ],
+        "title": "HomeLost",
+        "type": "object"
+      },
+      "HomeSet": {
+        "additionalProperties": false,
+        "description": "The hero's home (section 7, Q-397): ``{\"place\", \"kind\", \"holding_id\", \"settlement\", \"since\"}``, and who keeps\nit (``keeper``: a spouse at home).",
+        "properties": {
+          "home": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Home",
+            "type": "object"
+          },
+          "type": {
+            "const": "home_set",
+            "default": "home_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "home",
+          "type"
+        ],
+        "title": "HomeSet",
+        "type": "object"
+      },
       "HotbarChanged": {
         "additionalProperties": false,
         "description": "A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's.",
@@ -30628,6 +31072,41 @@
           "ability_id"
         ],
         "title": "HotbarChanged",
+        "type": "object"
+      },
+      "HouseholdOwed": {
+        "additionalProperties": false,
+        "description": "The household's expenses for a week (section 7): ``paid`` from the hero's purse (its ``PurseChanged`` beside\nit), else ``arrears`` in days added. Never a cause for a carer to leave or a child to be taken in.",
+        "properties": {
+          "amount": {
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "paid": {
+            "default": true,
+            "title": "Paid",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "household_owed",
+            "default": "household_owed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "amount",
+          "type",
+          "paid"
+        ],
+        "title": "HouseholdOwed",
         "type": "object"
       },
       "HpChanged": {
@@ -34496,6 +34975,136 @@
           "engaged"
         ],
         "title": "KillSwitchChange",
+        "type": "object"
+      },
+      "KinLearned": {
+        "additionalProperties": false,
+        "description": "News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts\ntheir grief (``grief``: ``{\"since\", \"until\", \"angry\"}``) where the news is of a death.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "delivered": {
+            "default": true,
+            "title": "Delivered",
+            "type": "boolean"
+          },
+          "grief": {
+            "additionalProperties": true,
+            "title": "Grief",
+            "type": "object"
+          },
+          "record_id": {
+            "minLength": 1,
+            "title": "Record Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "kin_learned",
+            "default": "kin_learned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "day",
+          "type",
+          "delivered"
+        ],
+        "title": "KinLearned",
+        "type": "object"
+      },
+      "KinNewsSent": {
+        "additionalProperties": false,
+        "description": "News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:\n``{\"id\", \"about\", \"event\", \"day\", \"place\", \"to\", \"home\", \"tie\", \"due\", \"blamed\"}``.",
+        "properties": {
+          "records": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Records",
+            "type": "array"
+          },
+          "type": {
+            "const": "kin_news_sent",
+            "default": "kin_news_sent",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "records",
+          "type"
+        ],
+        "title": "KinNewsSent",
+        "type": "object"
+      },
+      "KinTied": {
+        "additionalProperties": false,
+        "description": "A tie made in play (family.md, section 3): ``{\"id\", \"kind\", \"a\", \"b\", \"since\", \"source\": \"made\"}`` with its\n``state``, ``by``, ``as`` or ``half``. Its id comes from its cause (``kin:committed:<person>:<day>``, ...), never\nfrom a place in a list; the reducer refuses one it has, and a partner tie ``partner_free`` refuses.",
+        "properties": {
+          "tie": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Tie",
+            "type": "object"
+          },
+          "type": {
+            "const": "kin_tied",
+            "default": "kin_tied",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tie",
+          "type"
+        ],
+        "title": "KinTied",
+        "type": "object"
+      },
+      "KinUntied": {
+        "additionalProperties": false,
+        "description": "A tie ended (section 3): a world's tie through ``family.tie_changes``, the campaign's own in place.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "tie_id": {
+            "minLength": 1,
+            "title": "Tie Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "kin_untied",
+            "default": "kin_untied",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "death",
+              "parted",
+              "annulled"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tie_id",
+          "day",
+          "why",
+          "type"
+        ],
+        "title": "KinUntied",
         "type": "object"
       },
       "KnowledgeAdded": {
@@ -39268,6 +39877,92 @@
         "title": "MarketStatusResponse",
         "type": "object"
       },
+      "MarriageAsked": {
+        "additionalProperties": false,
+        "description": "A spouse's request to end the marriage (section 6), standing from ``day``; ``withdrawn`` clears it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "marriage_asked",
+            "default": "marriage_asked",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "withdrawn": {
+            "default": false,
+            "title": "Withdrawn",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type",
+          "why",
+          "withdrawn"
+        ],
+        "title": "MarriageAsked",
+        "type": "object"
+      },
+      "MarriageEnded": {
+        "additionalProperties": false,
+        "description": "A marriage ended (section 6, Q-404) by the hero, the spouse or both: the tie ended (``parted``), or\n``separated`` where the world's customs say marriages can't end.",
+        "properties": {
+          "by": {
+            "enum": [
+              "hero",
+              "them",
+              "both"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "separated": {
+            "default": false,
+            "title": "Separated",
+            "type": "boolean"
+          },
+          "tie_id": {
+            "minLength": 1,
+            "title": "Tie Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "marriage_ended",
+            "default": "marriage_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tie_id",
+          "day",
+          "by",
+          "type",
+          "separated"
+        ],
+        "title": "MarriageEnded",
+        "type": "object"
+      },
       "Material": {
         "additionalProperties": false,
         "properties": {
@@ -39618,7 +40313,8 @@
               "lied",
               "asked",
               "did",
-              "saw"
+              "saw",
+              "heard"
             ],
             "title": "Kind",
             "type": "string"
@@ -40158,6 +40854,41 @@
           "diagnostics_policy"
         ],
         "title": "MemoryUsageResponse",
+        "type": "object"
+      },
+      "MilestoneReached": {
+        "additionalProperties": false,
+        "description": "A child's milestone, committed by code on its seeded day, then told (section 8).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "milestone_reached",
+            "default": "milestone_reached",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "kind",
+          "day",
+          "type"
+        ],
+        "title": "MilestoneReached",
         "type": "object"
       },
       "ModelCalls": {
@@ -40982,6 +41713,32 @@
           "headlines"
         ],
         "title": "NewsDigestTheme",
+        "type": "object"
+      },
+      "NewsHeard": {
+        "additionalProperties": false,
+        "description": "Landed news written into the recipients' memories (a ``heard`` memory each), the records marked.",
+        "properties": {
+          "record_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Record Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "news_heard",
+            "default": "news_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_ids",
+          "type"
+        ],
+        "title": "NewsHeard",
         "type": "object"
       },
       "NonverbalEligibility": {
@@ -55296,6 +56053,32 @@
         "title": "RangeResearchResult",
         "type": "object"
       },
+      "RebandedTold": {
+        "additionalProperties": false,
+        "description": "The people the upgrade found to be children, and took out of play (section 4), told to the player, once.",
+        "properties": {
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "rebanded_told",
+            "default": "rebanded_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_ids",
+          "type"
+        ],
+        "title": "RebandedTold",
+        "type": "object"
+      },
       "RecentAutomaticMemoryResponse": {
         "additionalProperties": false,
         "properties": {
@@ -62625,13 +63408,28 @@
         "type": "object"
       },
       "RpgLoreWithYou": {
-        "description": "A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether\nthey know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests.",
+        "description": "A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether\nthey know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests; their\nkin the hero has met, how they and the hero are bound, and whether they grieve (family.md, section 12).",
         "properties": {
           "dealings": {
             "items": {
               "type": "string"
             },
             "title": "Dealings",
+            "type": "array"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "grieving": {
+            "title": "Grieving",
+            "type": "boolean"
+          },
+          "kin": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kin",
             "type": "array"
           },
           "knows_your_name": {
@@ -86883,9 +87681,13 @@
                   "broker_test_recorded": "#/components/schemas/BrokerTestRecorded",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
+                  "care_changed": "#/components/schemas/CareChanged",
                   "cases_compacted": "#/components/schemas/CasesCompacted",
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "check_resolved": "#/components/schemas/CheckResolved",
+                  "child_born": "#/components/schemas/ChildBorn",
+                  "child_expected": "#/components/schemas/ChildExpected",
+                  "closeness_changed": "#/components/schemas/ClosenessChanged",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
                   "combat_started": "#/components/schemas/CombatStarted",
@@ -86905,6 +87707,8 @@
                   "companion_returned": "#/components/schemas/CompanionReturned",
                   "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
+                  "conflict_resolved": "#/components/schemas/ConflictResolved",
+                  "conflict_told": "#/components/schemas/ConflictTold",
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
@@ -86930,10 +87734,14 @@
                   "encounter_spotted": "#/components/schemas/EncounterSpotted",
                   "entry_met": "#/components/schemas/EntryMet",
                   "escort_changed": "#/components/schemas/EscortChanged",
+                  "estate_settled": "#/components/schemas/EstateSettled",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
+                  "feud_ended": "#/components/schemas/FeudEnded",
+                  "feud_met": "#/components/schemas/FeudMet",
+                  "feud_sworn": "#/components/schemas/FeudSworn",
                   "fine_paid": "#/components/schemas/FinePaid",
                   "fine_remitted": "#/components/schemas/FineRemitted",
                   "foraged": "#/components/schemas/Foraged",
@@ -86942,11 +87750,15 @@
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "held_returned": "#/components/schemas/HeldReturned",
+                  "hero_kin_made": "#/components/schemas/HeroKinMade",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
                   "hero_politics_moved": "#/components/schemas/HeroPoliticsMoved",
                   "holder_opened": "#/components/schemas/HolderOpened",
                   "holding_changed": "#/components/schemas/HoldingChanged",
+                  "home_lost": "#/components/schemas/HomeLost",
+                  "home_set": "#/components/schemas/HomeSet",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
+                  "household_owed": "#/components/schemas/HouseholdOwed",
                   "hp_changed": "#/components/schemas/HpChanged",
                   "hunters_bribed": "#/components/schemas/HuntersBribed",
                   "hush_asked": "#/components/schemas/HushAsked",
@@ -86974,6 +87786,10 @@
                   "job_withdrawn": "#/components/schemas/JobWithdrawn",
                   "job_words_written": "#/components/schemas/JobWordsWritten",
                   "journal_written": "#/components/schemas/JournalWritten",
+                  "kin_learned": "#/components/schemas/KinLearned",
+                  "kin_news_sent": "#/components/schemas/KinNewsSent",
+                  "kin_tied": "#/components/schemas/KinTied",
+                  "kin_untied": "#/components/schemas/KinUntied",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
                   "law_recorded": "#/components/schemas/LawRecorded",
@@ -86990,11 +87806,15 @@
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
                   "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
+                  "marriage_asked": "#/components/schemas/MarriageAsked",
+                  "marriage_ended": "#/components/schemas/MarriageEnded",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
+                  "milestone_reached": "#/components/schemas/MilestoneReached",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
+                  "news_heard": "#/components/schemas/NewsHeard",
                   "offence_identified": "#/components/schemas/OffenceIdentified",
                   "offence_settled": "#/components/schemas/OffenceSettled",
                   "office_filled": "#/components/schemas/OfficeFilled",
@@ -87035,6 +87855,7 @@
                   "quest_progressed": "#/components/schemas/QuestProgressed",
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
+                  "rebanded_told": "#/components/schemas/RebandedTold",
                   "regard_changed": "#/components/schemas/RegardChanged",
                   "released": "#/components/schemas/Released",
                   "renown_changed": "#/components/schemas/RenownChanged",
@@ -87090,7 +87911,9 @@
                   "watch_arrived": "#/components/schemas/WatchArrived",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
+                  "wed": "#/components/schemas/Wed",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "word_passed": "#/components/schemas/WordPassed",
                   "words_due": "#/components/schemas/WordsDue",
                   "words_refused": "#/components/schemas/WordsRefused",
                   "work_done": "#/components/schemas/WorkDone",
@@ -87913,6 +88736,81 @@
                 },
                 {
                   "$ref": "#/components/schemas/BrokerFaded"
+                },
+                {
+                  "$ref": "#/components/schemas/KinTied"
+                },
+                {
+                  "$ref": "#/components/schemas/KinUntied"
+                },
+                {
+                  "$ref": "#/components/schemas/ConflictTold"
+                },
+                {
+                  "$ref": "#/components/schemas/ConflictResolved"
+                },
+                {
+                  "$ref": "#/components/schemas/RebandedTold"
+                },
+                {
+                  "$ref": "#/components/schemas/WordPassed"
+                },
+                {
+                  "$ref": "#/components/schemas/KinNewsSent"
+                },
+                {
+                  "$ref": "#/components/schemas/KinLearned"
+                },
+                {
+                  "$ref": "#/components/schemas/NewsHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/FeudSworn"
+                },
+                {
+                  "$ref": "#/components/schemas/FeudMet"
+                },
+                {
+                  "$ref": "#/components/schemas/FeudEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/EstateSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/Wed"
+                },
+                {
+                  "$ref": "#/components/schemas/MarriageEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/MarriageAsked"
+                },
+                {
+                  "$ref": "#/components/schemas/HomeSet"
+                },
+                {
+                  "$ref": "#/components/schemas/HomeLost"
+                },
+                {
+                  "$ref": "#/components/schemas/HouseholdOwed"
+                },
+                {
+                  "$ref": "#/components/schemas/ChildExpected"
+                },
+                {
+                  "$ref": "#/components/schemas/ChildBorn"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroKinMade"
+                },
+                {
+                  "$ref": "#/components/schemas/CareChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/ClosenessChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/MilestoneReached"
                 }
               ]
             },
@@ -92310,6 +93208,41 @@
         "title": "WaysideCardAdded",
         "type": "object"
       },
+      "Wed": {
+        "additionalProperties": false,
+        "description": "A couple wed (family.md, section 6, Q-379): their ``partner`` tie turned ``wed`` (a world's through\n``tie_changes``), the partner's kin the hero's in-laws; the reducer's partner check holds.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "tie_id": {
+            "minLength": 1,
+            "title": "Tie Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "wed",
+            "default": "wed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tie_id",
+          "day",
+          "type",
+          "place"
+        ],
+        "title": "Wed",
+        "type": "object"
+      },
       "WhereaboutsChanged": {
         "additionalProperties": false,
         "description": "Where the world's people went as time passed, and what they are doing there (their routines, RQ-2.7).",
@@ -92362,6 +93295,32 @@
           "activity"
         ],
         "title": "WhereaboutsEffect",
+        "type": "object"
+      },
+      "WordPassed": {
+        "additionalProperties": false,
+        "description": "People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each.",
+        "properties": {
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "word_passed",
+            "default": "word_passed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_ids",
+          "type"
+        ],
+        "title": "WordPassed",
         "type": "object"
       },
       "WordsDue": {

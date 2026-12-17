@@ -161,6 +161,10 @@ answer is a change to what is built. Built:
   adopt, foster), a spouse's request from their ended romance granted the next day, a home lost when its holding
   ends, births on the due day, care's state machine (`cared`, `grace`, `taken_in`), milestones, household expenses,
   and the Family and Family pace settings.
+- **Steps 5 to 7, a first slice:** the hero's own kin from the new game's `hero_family` choices (up to three,
+  `rules/family/hero_kin.py`), checked and committed at launch as one `HeroKinMade`; a `kin` office's `heir` the
+  first of the line in `lineage_of`'s order; the person card's kin the hero has met, how they and the hero are bound,
+  and grief.
 
 **Deferred** (later slices; recorded, not dropped):
 
@@ -170,8 +174,11 @@ answer is a change to what is built. Built:
   rest's closeness;
 - crime's private bounty (a feud acts through the road avenger only), and the estate's stall run for a child heir
   (the coin is held for them);
-- step 5's full wizard step, step 6's requests to politics beyond `lineage_of` (the regent, matches, relation
-  causes), and step 7's editor and cards.
+- step 5's wizard screen (the launch takes `hero_family` from the library route's request; the wizard's own form and
+  the Forge's creation path are later), and the model's proposed structure;
+- step 6's other requests to politics (a regent for a minor heir, matches through `MatchMade`, relation causes,
+  Q-431), which wait on politics;
+- step 7's editor and Forge kin, the family card and the family acts on the cards.
 
 **Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
 to the news and reputation plan, drafted alongside; the next free number is Q-432.

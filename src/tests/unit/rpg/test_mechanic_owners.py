@@ -132,6 +132,7 @@ CHANGE_WRITES = {
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
+    "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
@@ -512,6 +513,9 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
         (expecting, doc), (born, expected), (c.CareChanged(npc_id=npc, care={"state": "grace", "since": 4}), doc),
         (c.ClosenessChanged(npc_id=npc, with_id="hero", delta=5, reason="rest", day=4), doc),
         (c.MilestoneReached(npc_id=npc, kind="first_word", day=4), doc),
+        (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
+            {"id": "kin:hero:1:parent", "kind": "parent", "a": "person:hero_kin:1", "b": "hero", "by": "birth"}],
+            hero={"band": "adult"}), doc),
     ]
 
 
@@ -817,7 +821,10 @@ def test_every_partner_maker_refuses_a_second_partner() -> None:
         **sim["family"]["ties"], second["id"]: {**second, "source": "made"}}}}}  # a legacy breach, then a wedding
     tries = {"kin_tied": (c.KinTied(tie=second), tied),
              "conflict_resolved": (c.ConflictResolved(npc_id=other, tie=second), conflicted),
-             "wed": (c.Wed(tie_id=first["id"], day=5), breach)}
+             "wed": (c.Wed(tie_id=first["id"], day=5), breach),
+             "hero_kin_made": (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
+                 {"id": "kin:hero:1:partner", "kind": "partner", "a": "hero", "b": "person:hero_kin:1",
+                  "state": "wed"}]), tied)}
     assert set(tries) == set(PARTNER_MAKERS)
     for change, base in tries.values():
         with pytest.raises(ChangeRejected):

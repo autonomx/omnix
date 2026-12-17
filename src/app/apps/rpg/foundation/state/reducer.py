@@ -162,6 +162,7 @@ from .changes import (
     EcologyAdvanced,
     EncounterAdvanced,
     ChildBorn,
+    HeroKinMade,
     EncounterEnded,
     EstateSettled,
     ArcActLinked,
@@ -1637,6 +1638,13 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not child.startswith("person:born:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
             raise ChangeRejected(f"{child or '?'} is no new person")
         writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+        _family(writer, change)
+    elif isinstance(change, HeroKinMade):  # the hero's own kin, new people of the world (family.md, 9)
+        for person in change.people:
+            made = str(person.get("id") or "")
+            if not made.startswith("person:hero_kin:") or isinstance(writer.get(_WORLD + ("npcs", made)), dict):
+                raise ChangeRejected(f"{made or '?'} is no new person")
+            writer.set(_WORLD + ("npcs", made), copy_state(dict(person)))
         _family(writer, change)
     elif isinstance(change, _family_book.FAMILY_CHANGES):
         _family(writer, change)

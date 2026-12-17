@@ -120,7 +120,7 @@ _ROUTE_SENTINEL = "_omnix_rpg_world_library_routes_registered"
 # place or anything else a client may not choose.
 _WIZARD_CHOICES = ("background", "primary_capability", "secondary_capabilities", "power_source",
                    "generated_class_name", "generated_class_summary", "seed", "initial_stats", "starting_items",
-                   "main_story_premise")
+                   "main_story_premise", "hero_family", "hero_band")
 
 
 def _body(value: object) -> Mapping[str, Any]:
@@ -589,7 +589,9 @@ def register_rpg_world_library_routes(router: APIRouter, state) -> None:
                 new_game={key: gameplay[key] for key in _WIZARD_CHOICES if key in gameplay
                           and (key != "seed" or (isinstance(gameplay[key], int) and not isinstance(gameplay[key], bool)))
                           and (key != "main_story_premise" or (isinstance(gameplay[key], str)
-                                                               and len(gameplay[key]) <= PREMISE_MOST))},
+                                                               and len(gameplay[key]) <= PREMISE_MOST))
+                          and (key != "hero_family" or (isinstance(gameplay[key], list) and len(gameplay[key]) <= 3))
+                          and (key != "hero_band" or gameplay[key] in ("adult", "elder"))},
                 sessions=SESSION_CAMPAIGN_SESSIONS,
             )
         except Exception as exc:

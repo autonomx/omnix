@@ -445,12 +445,14 @@ NODES = [
          "fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to "
          "heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, "
          "adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state "
-         "machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules.",
+         "machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. "
+         "The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch.",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
                                            A + "rules/family/checks.py", A + "rules/family/news.py",
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
+                                           A + "rules/family/hero_kin.py",
                                            A + "session/upgrades/family.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",

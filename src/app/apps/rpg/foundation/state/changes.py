@@ -2967,6 +2967,18 @@ class ChildBorn(_Change):
     care: dict[str, Any] = Field(default_factory=dict)
 
 
+class HeroKinMade(_Change):
+    """The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and
+    committed at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:…``, each through
+    the partner check, in order), the hero's band, and the care of a young child among them."""
+
+    type: Literal["hero_kin_made"] = "hero_kin_made"
+    people: list[dict[str, Any]] = Field(min_length=1)
+    ties: list[dict[str, Any]] = Field(default_factory=list)
+    hero: dict[str, Any] = Field(default_factory=dict)
+    care: dict[str, Any] = Field(default_factory=dict)
+
+
 class CareChanged(_Change):
     """A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the
     carers counted."""
@@ -3056,7 +3068,7 @@ StateChange = Annotated[
     | BriefPending | BriefLapsed | BriefRefused | WordsRefused | WordsDue | PushApplied | SubjectClosed | BrokerFaded
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | CareChanged | ClosenessChanged | MilestoneReached,
+    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | CareChanged | ClosenessChanged | MilestoneReached,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -637,6 +637,30 @@ def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any], new_game: Ma
         return premise, None
 
 
+_HERO_KIN_KEYS = ("hero_family", "hero_band")
+
+
+def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The wizard's family step committed as one ``HeroKinMade`` (family.md, section 9, Q-393); a choice that can't be
+    made whole refuses the launch with its reason."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.family.hero_kin import KinRefused, hero_kin
+
+    asked = dict(new_game or {})
+    choices = asked.get("hero_family")
+    if not isinstance(choices, list) or not choices:
+        return session
+    simulation = _record(sections.simulation_state_of(session))
+    home = str(_record(sections.player_state_of(simulation)).get("location_id") or "")
+    try:
+        made = hero_kin(simulation, [item for item in choices if isinstance(item, Mapping)],
+                        band=str(asked.get("hero_band") or "adult"), home=home)
+    except KinRefused as exc:
+        raise ValueError(f"hero_family_refused:{exc}") from exc
+    return reduce(session, [made])[0] if made else session
+
+
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                       withheld: list[str]) -> dict[str, Any]:
     """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
@@ -721,7 +745,7 @@ def launch_published_scenario(
     opening_level = int(_record(scenario.starting_resources).get("level") or 0)
     request = sessions.new_game_request(
         {
-            **dict(new_game or {}),
+            **{key: value for key, value in dict(new_game or {}).items() if key not in _HERO_KIN_KEYS},
             **({"level": opening_level} if opening_level else {}),
             "campaign_template": str(
                 canon.get("campaign_template") or "classic_fantasy"
@@ -854,6 +878,7 @@ def launch_published_scenario(
                                                         arc_opening=() if premise else tuple(
                                                             str(quest) for quest in (main_story or {}).get("opening") or ()))
                                 if main_story or premise else [])
+    session = _make_hero_kin(session, new_game)  # the hero's own kin (family.md, 9), before the first save
     if _record(world.get("metadata")).get("story_quests") is False:
         # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
         simulation = _record(session.get("simulation_state"))

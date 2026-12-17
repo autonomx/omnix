@@ -15,14 +15,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from . import kinship
 from .changes import (
     ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
-    CareChanged, ChildBorn, ChildExpected, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
+    CareChanged, ChildBorn, ChildExpected, HeroKinMade, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
 
 # Every change type that makes a partner tie or changes its state (section 3): the reducer's partner check is called
 # for those that make a current partner, and a gate requires every change that alters a partner tie to be listed.
-PARTNER_WRITES = ("kin_tied", "kin_untied", "conflict_resolved", "population_folded", "wed", "marriage_ended")
-PARTNER_MAKERS = ("kin_tied", "conflict_resolved", "wed")
+PARTNER_WRITES = ("kin_tied", "kin_untied", "conflict_resolved", "population_folded", "wed", "marriage_ended",
+                  "hero_kin_made")
+PARTNER_MAKERS = ("kin_tied", "conflict_resolved", "wed", "hero_kin_made")
 # Every change type by which a person dies (section 5): family's step reads deaths only through it, and a gate requires
 # every change that flips a person's ``dead`` to be listed.
 DEATH_CHANGES = ("companion_died", "person_finished")
@@ -194,6 +195,15 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
             held["ties"] = {**_d(held.get("ties")), _s(checked.get("id")): {**checked, "source": "made"}}
         if change.care:
             held["care"] = {**_d(held.get("care")), child: dict(change.care)}
+    elif isinstance(change, HeroKinMade):
+        if _d(held.get("hero")).get("kin_made"):
+            raise FamilyRefused("the hero's kin are made once, at launch")
+        for tie in change.ties:  # in order: each checked against the graph with the ones before it
+            checked = _tie_checked({**simulation, "family": held}, tie)
+            held["ties"] = {**_d(held.get("ties")), checked["id"]: checked}
+        held["hero"] = {**_d(held.get("hero")), **dict(change.hero), "kin_made": True}
+        if change.care:
+            held["care"] = {**_d(held.get("care")), **{key: dict(_d(row)) for key, row in change.care.items()}}
     elif isinstance(change, CareChanged):
         held["care"] = {**_d(held.get("care")), change.npc_id: dict(change.care)}
     elif isinstance(change, ClosenessChanged):

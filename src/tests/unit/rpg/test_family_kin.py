@@ -162,6 +162,17 @@ def test_politics_kin_eligibility_reads_the_line():
     assert succession.eligible(sim, "p", office) == ["npc:heir"]
 
 
+def test_an_heir_is_the_first_of_the_line_not_the_first_by_id():
+    from app.apps.rpg.rules.politics import succession
+
+    people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-a", "tie": "child", "with": "npc:aa"},
+                                                            {"id": "kin:l-z", "tie": "child", "with": "npc:zz"}]),
+              "npc:aa": _person("npc:aa", born={"day": -20 * 360}), "npc:zz": _person("npc:zz", born={"day": -30 * 360})}
+    office = {"kind": "ruler", "holder": "", "last_holder": "npc:lord", "eligibility": "kin", "succession": "heir"}
+    sim = _simulation(people)
+    assert succession._line_first(sim, office, ["npc:aa", "npc:zz"]) == "npc:zz"  # the eldest, though "zz" by id
+
+
 def test_vows_make_a_couple_and_endings_part_it():
     sim = _simulation(copy.deepcopy(HOUSE))
     made, _ = family_consequences(sim, [c.RomanceStageChanged(npc_id="npc:eve", stage="committed", day=10)])

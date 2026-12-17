@@ -13,7 +13,8 @@ political day succession fills it:
   their influence, plus the hero's backing. The highest wins, ties by id.
 - **``contest``** and **``seized``:** candidates fight, by level and a seeded roll (``politics:succession``, keyed by
   the day and the office).
-- **``heir``** and **``appointed``:** the first eligible by id (an heir is kin), else as ``chosen``.
+- **``heir``** and **``appointed``:** the first eligible by id, else as ``chosen``; an ``heir`` to a ``kin`` office is
+  the first of the line in ``lineage_of``'s order (children by birth, depth first, then siblings; family.md, 10).
 - **No one eligible:** the liege's ruler names one of the liege's members; else the strongest bloc names one of its
   members; else a **regency**: the seats govern without the office.
 """
@@ -59,6 +60,16 @@ def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
         if _s(_d(group).get("group_id")) == polity_id:
             found |= {_s(npc) for npc in (*_l(_d(group).get("npc_ids")), *_l(_d(group).get("members")))}
     return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
+
+
+def _line_first(simulation: Mapping[str, Any], office: Mapping[str, Any], candidates: list[str]) -> str:
+    """The heir of a ``kin`` office: the first candidate in ``lineage_of``'s order (family.md, section 10)."""
+    if _s(office.get("eligibility")) != "kin" or not _s(office.get("last_holder")):
+        return candidates[0]
+    from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+
+    order = lineage_of(simulation, _s(office.get("last_holder")), lineage_rule(simulation, office))
+    return min(candidates, key=lambda person: (order.index(person) if person in order else len(order), person))
 
 
 def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any]) -> list[str]:
@@ -143,7 +154,7 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
             scored = sorted(((-(_level(simulation, person) * 10 + rng.randrange(20)), person) for person in candidates))
             return scored[0][1], how
         if how in ("heir", "appointed") and not backed:
-            return candidates[0], how
+            return _line_first(simulation, office, candidates) if how == "heir" else candidates[0], how
         best = max(candidates, key=lambda person: (support(simulation, polity_id, person, backed), [-ord(char) for char in person]))
         return best, how or "chosen"
     liege = next((_s(_d(item).get("liege")) for item in S.part(simulation, S.VASSALAGES).values()
