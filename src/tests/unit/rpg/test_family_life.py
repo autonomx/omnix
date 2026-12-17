@@ -24,7 +24,7 @@ def _with_child(**family) -> dict:
 
 
 def test_a_born_child_is_named_once():
-    sim = _with_child()
+    sim = _with_child(born={CHILD: {"day": 5, "exact": True, "in_play": True}})  # as ChildBorn records it
     named = acts.act(sim, CHILD, "name:Wren")
     assert [type(change) for change in named.changes] == [c.ChildNamed] and not named.refused
     after = _after(sim, named.changes)

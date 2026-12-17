@@ -48,6 +48,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     # A town's made people, a slice a turn, and a light one made full (docs/rpg/design/population.md, 4 and 6).
     "population": "app.apps.rpg.rules.population:fold_population",
+    # A world newborn's name, written off the turn (docs/rpg/design/living-world.md, 4, Q-458).
+    "lives_name": "app.apps.rpg.rules.family.lives:fold_name",
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     # What came of a player's direction (game-master-directions.md): folded after the rest, knowing what folded.
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",

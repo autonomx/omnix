@@ -3066,6 +3066,41 @@ class ChildBorn(_Change):
     care: dict[str, Any] = Field(default_factory=dict)
 
 
+class LivesSeason(_Change):
+    """The world's people's lives (living-world.md, section 4): each settlement's season cursor moved to the absolute
+    season index it was processed for, or given as its baseline (``{settlement: index}``)."""
+
+    type: Literal["lives_season"] = "lives_season"
+    settlements: dict[str, int] = Field(default_factory=dict)
+
+
+class LivesExpected(_Change):
+    """A world couple expecting (living-world.md, section 4, Q-454), kept apart from the hero's terms:
+    ``{"id", "tie", "parents", "settlement", "since", "due"}`` in ``family.lives.expecting``; nothing ends it."""
+
+    type: Literal["lives_expected"] = "lives_expected"
+    expecting: dict[str, Any] = Field(min_length=1)
+
+
+class PersonBorn(_Change):
+    """A world child born on its term's due day (living-world.md, section 4): a new person of the world
+    (``person:lives:…``, their row with ``born``, never ``in_play``), tied ``by: birth`` to both parents."""
+
+    type: Literal["person_born"] = "person_born"
+    expecting_id: str = Field(min_length=1)
+    person: dict[str, Any] = Field(min_length=1)
+    ties: list[dict[str, Any]] = Field(min_length=1)
+
+
+class LivesNamed(_Change):
+    """A world newborn's name, proposed off the turn by the population writer and checked by family's
+    ``lives.fold_name`` (living-world.md, section 4, Q-458): their world row's ``name``, once."""
+
+    type: Literal["lives_named"] = "lives_named"
+    npc_id: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=60)
+
+
 class HeroKinMade(_Change):
     """The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and
     committed at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:…``, each through
@@ -3291,7 +3326,8 @@ StateChange = Annotated[
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
-    | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | InventionAdded | AreaDetailed | SiteFound
+    | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
+    | PersonBorn | LivesNamed | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

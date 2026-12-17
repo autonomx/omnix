@@ -633,7 +633,7 @@
       "id": "off_turn_jobs",
       "label": "Off-turn jobs",
       "layer": "session",
-      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked after the turn into omnix_rpg_talk_lines), the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
+      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in omnix_rpg_lives_names, proposed as lives_name), the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
       "paths": [
         "src/app/apps/rpg/session/jobs/",
         "src/app/apps/rpg/session/director_drafts.py",
@@ -1204,7 +1204,7 @@
       "id": "family",
       "label": "Family & kin",
       "layer": "rules",
-      "summary": "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's people, population's households and play; the tie graph, partner states, ages, bands and shields read in foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). A match through politics' marriage move and the causes a marriage or a feud gives a relation (rules/family/matches.py); the family card and its acts (rules/family/card.py).",
+      "summary": "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's people, population's households and play; the tie graph, partner states, ages, bands and shields read in foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). A match through politics' marriage move and the causes a marriage or a feud gives a relation (rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts terms under the World lives setting; world children born on the due day (PersonBorn) and named off the turn (lives_name folded as LivesNamed).",
       "paths": [
         "src/app/apps/rpg/rules/family/"
       ],
@@ -1223,7 +1223,9 @@
         "src/app/apps/rpg/rules/family/scenes.py",
         "src/app/apps/rpg/rules/family/matches.py",
         "src/app/apps/rpg/rules/family/card.py",
-        "src/app/apps/rpg/session/upgrades/family.py"
+        "src/app/apps/rpg/rules/family/lives.py",
+        "src/app/apps/rpg/session/upgrades/family.py",
+        "src/app/apps/rpg/session/upgrades/world_lives.py"
       ],
       "invariants": [
         "A person has at most one current partner (couple or wed), and none wed while a separated tie stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -1235,10 +1237,12 @@
         "src/tests/unit/rpg/test_family_kin.py",
         "src/tests/unit/rpg/test_family_home.py",
         "src/tests/unit/rpg/test_family_life.py",
+        "src/tests/unit/rpg/test_family_lives.py",
         "src/tests/unit/rpg/test_mechanic_owners.py"
       ],
       "docs": [
-        "docs/rpg/design/family.md"
+        "docs/rpg/design/family.md",
+        "docs/rpg/design/living-world.md"
       ]
     },
     {
@@ -1421,7 +1425,7 @@
       "id": "repositories",
       "label": "Repositories",
       "layer": "foundation",
-      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines); save packages.",
+      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets; save packages.",
       "paths": [
         "src/app/apps/rpg/foundation/persistence/"
       ],

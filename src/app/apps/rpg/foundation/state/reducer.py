@@ -227,6 +227,8 @@ from .changes import (
     BoastTried,
     WordDropped,
     WordCaravansRead,
+    PersonBorn,
+    LivesNamed,
     ChallengerMet,
     GuardSet,
     PreferenceNoted,
@@ -1735,6 +1737,18 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"{child or '?'} is no new person")
         writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
         _family(writer, change)
+    elif isinstance(change, PersonBorn):  # a world child, a new person of the world (living-world.md, 4)
+        child = str(change.person.get("id") or "")
+        if not child.startswith("person:lives:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
+            raise ChangeRejected(f"{child or '?'} is no new person")
+        writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+        _family(writer, change)
+    elif isinstance(change, LivesNamed):  # a world newborn named (living-world.md, 4, Q-458)
+        row = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not change.npc_id.startswith("person:lives:") or not isinstance(row, dict) or row.get("unnamed") is not True:
+            raise ChangeRejected(f"{change.npc_id} is no world newborn waiting for a name")
+        writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
+                                                      "name": change.name})
     elif isinstance(change, ChildNamed):  # a child born in play named by the player (family.md, 8)
         row = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(row, dict) or row.get("unnamed") is not True:

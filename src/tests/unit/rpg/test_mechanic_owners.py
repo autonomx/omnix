@@ -126,6 +126,7 @@ FOLD_IN_OWNERS = {
     "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
+    "lives_name": "app.apps.rpg.rules.family.lives:fold_name",  # living-world.md, 4
     "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",  # party.md, State
     "broker_story": "app.apps.rpg.rules.brokers.stories:fold_broker_story",  # guilds-and-fixers.md, 7
     "job_words": "app.apps.rpg.rules.brokers.words:fold_job_words",
@@ -139,6 +140,7 @@ CHANGE_WRITES = {
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
     "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
     "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
+    "person_born": {"family", "world"},  # a world child, a new person, then family's record (living-world.md, 4)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
@@ -567,7 +569,24 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
         (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
             {"id": "kin:hero:1:parent", "kind": "parent", "a": "person:hero_kin:1", "b": "hero", "by": "birth"}],
             hero={"band": "adult"}), doc),
+        *_lives_examples(doc, npc),
     ]
+
+
+def _lives_examples(doc: dict, npc: str) -> list:
+    """The world's people's own lives (living-world.md, section 4): a season's cursor, a term, a birth, a name."""
+    other = "npc:orik-stonewake"
+    term = c.LivesExpected(expecting={"id": f"lives:kin:lives:{npc}:5", "parents": sorted([npc, other]), "since": 5,
+                                      "due": 275, "settlement": "s"})
+    expected, _ = reduce(doc, [term])
+    child = f"person:lives:{sorted([npc, other])[0]}:275"
+    born = c.PersonBorn(expecting_id=f"lives:kin:lives:{npc}:5", person={
+        "id": child, "name": "a newborn", "unnamed": True, "location_id": "", "born": {"day": 275, "exact": True}},
+        ties=[{"id": f"kin:lives:born:{child}:{parent}", "kind": "parent", "a": parent, "b": child, "by": "birth",
+               "since": 275} for parent in sorted([npc, other])])
+    newborn, _ = reduce(expected, [born])
+    return [(c.LivesSeason(settlements={"s": 4}), doc), (term, doc), (born, expected),
+            (c.LivesNamed(npc_id=child, name="Wren"), newborn)]
 
 
 def _broker_examples(doc: dict, npc: str) -> list:
@@ -813,6 +832,7 @@ HARMLESS = frozenset({
     "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
+    "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",

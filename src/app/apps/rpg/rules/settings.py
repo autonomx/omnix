@@ -187,6 +187,13 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether you can marry, make a home and raise children (family.md). Off, the world's own families still "
             "stand, kin still hear the news, and no child is ever harmed.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
+    # living-world.md, section 4 (Q-457): the world's people pair, wed, have children and die of age off-screen. A
+    # campaign made before it reads Off; a new game starts On (``preset``). Independent of Family, the hero's own.
+    Setting("world_lives", "world", "World lives",
+            "Whether the people of the world live their own lives while you are away: they pair, marry, have children "
+            "and die of age by the world's own rules. Nobody the story needs, travels with you or is courted by you is "
+            "ever taken. Off: nothing new begins, and a child already on the way is still born.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
     Setting("family_pace", "party", "Family pace",
             "How fast children born to you grow: Brisk, a season to walk and a year to grow up; or Lifelike, by the "
             "world's calendar.",
@@ -220,9 +227,10 @@ _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
            world_activity: str = "standard", new_game: bool = False) -> dict[str, str]:
     """The settings a campaign starts with, from the New Game wizard's choices. ``new_game``: a campaign begun now,
-    which takes its weather from the difficulty and its talk around the hero at Normal (an older campaign given its
-    settings by an upgrade keeps both Off)."""
-    weather = {"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal"} if new_game else {}
+    which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
+    campaign given its settings by an upgrade keeps all three Off)."""
+    weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on"}
+               if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
 

@@ -292,7 +292,15 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
 
     household, said = home_day(simulation, day)  # births, care, milestones, requests, expenses (sections 6 to 8)
     del before
-    return made + household, lines + said
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.family.lives import lives_day
+
+    # the world's people's own lives (living-world.md, section 4), on the day as the steps above leave it
+    after_home = simulation
+    if made or household:
+        document, _ = reduce({"simulation_state": dict(simulation)}, [*made, *household])
+        after_home = _d(_sections.simulation_state_of(document))
+    return made + household + lives_day(after_home, day), lines + said
 
 
 # --- estates ---------------------------------------------------------------------------------------------------------

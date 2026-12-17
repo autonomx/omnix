@@ -16,7 +16,7 @@ from . import kinship
 from .changes import (
     ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ExpectingHomeChosen,
-    StallKept,
+    StallKept, LivesExpected, LivesSeason, PersonBorn,
     FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
@@ -300,6 +300,31 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
             raise FamilyRefused(f"{change.npc_id}'s estate is settled already")
         held["estates"] = {**estates, change.npc_id: {"heir": change.heir, "treasury": change.treasury,
                                                       "amount": change.amount, "day": change.day, "held": change.held}}
+    elif isinstance(change, LivesSeason):  # the world's people's lives (living-world.md, section 4)
+        lives = _d(held.get("lives"))
+        season = {**_d(lives.get("season")), **dict(change.settlements)}
+        held["lives"] = {**lives, "season": dict(sorted(season.items()))}
+    elif isinstance(change, LivesExpected):
+        lives = _d(held.get("lives"))
+        expecting, term_id = _d(lives.get("expecting")), _s(change.expecting.get("id"))
+        if not term_id or term_id in expecting:
+            raise FamilyRefused(f"the term {term_id or '?'} is recorded already")
+        held["lives"] = {**lives, "expecting": dict(sorted({**expecting, term_id: dict(change.expecting)}.items()))}
+    elif isinstance(change, PersonBorn):
+        lives = _d(held.get("lives"))
+        expecting = _d(lives.get("expecting"))
+        if change.expecting_id not in expecting:
+            raise FamilyRefused(f"no world term {change.expecting_id}")
+        child = _s(change.person.get("id"))
+        held["lives"] = {**lives, "expecting": {key: row for key, row in expecting.items() if key != change.expecting_id}}
+        for tie in change.ties:
+            checked = dict(tie)
+            if checked.get("kind") != "parent" or _s(checked.get("b")) != child or not _s(checked.get("a")):
+                raise FamilyRefused(f"a birth's tie is a parent's to {child}")
+            if _s(checked.get("id")) in kinship.ties(simulation, include_ended=True) or _s(
+                    checked.get("id")) in _d(held.get("ties")):
+                raise FamilyRefused(f"{checked.get('id')} is a tie already")
+            held["ties"] = {**_d(held.get("ties")), _s(checked.get("id")): {**checked, "source": "made"}}
     else:  # pragma: no cover - the reducer routes only family changes here
         raise FamilyRefused(f"{change.type} is not a family change")
     return held
@@ -308,6 +333,7 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
 FAMILY_CHANGES = (KinTied, KinUntied, ConflictTold, ConflictResolved, RebandedTold, WordPassed, KinNewsSent, KinLearned,
                   NewsHeard, FeudSworn, FeudMet, FeudEnded, Wed, MarriageEnded, MarriageAsked, HomeSet, HomeLost,
                   HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
-                  ExpectingHomeChosen, StrainCounted, StallKept, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached)
+                  ExpectingHomeChosen, StrainCounted, StallKept, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached,
+                  LivesSeason, LivesExpected)
 
 __all__ = ["DEATH_CHANGES", "FAMILY_CHANGES", "FamilyRefused", "PARTNER_MAKERS", "PARTNER_WRITES", "apply"]

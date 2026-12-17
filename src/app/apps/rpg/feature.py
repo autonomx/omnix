@@ -22,7 +22,14 @@ from app.apps.rpg.session.jobs.handlers import (
     RpgReportJobInput,
     RpgTurnJobInput,
 )
-from app.apps.rpg.session.jobs import director_job, game_master_job, narration_job, talk_lines_job, world_voices_job
+from app.apps.rpg.session.jobs import (
+    director_job,
+    game_master_job,
+    lives_names_job,
+    narration_job,
+    talk_lines_job,
+    world_voices_job,
+)
 from app.apps.rpg.session.jobs.last10_report import run_rpg_last10_report_job
 from app.apps.rpg.session.jobs.debug_observer import rpg_debug_job_observer
 from app.apps.rpg.genesis.forge import scene_lore_job
@@ -169,6 +176,16 @@ FEATURE = FeatureModule(
             resource_class=ResourceClass.GPU_LLM,
             timeout_seconds=talk_lines_job.TIMEOUT_SECONDS,
             max_attempts=talk_lines_job.MAX_ATTEMPTS,
+        ),
+        JobHandlerSpec(
+            # A world newborn's name (living-world.md, 4): two calls at most, then described for good.
+            type=lives_names_job.JOB_TYPE,
+            run=lives_names_job.run_lives_name_job,
+            failure_code="rpg_lives_name_failed",
+            input_model=lives_names_job.RpgLivesNameJobInput,
+            resource_class=ResourceClass.GPU_LLM,
+            timeout_seconds=lives_names_job.TIMEOUT_SECONDS,
+            max_attempts=lives_names_job.MAX_ATTEMPTS,
         ),
         JobHandlerSpec(
             type="rpg.report.last10",

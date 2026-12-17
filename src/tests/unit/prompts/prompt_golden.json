@@ -511,6 +511,10 @@
     "sha256": "017e67cb2c48699592f962a0f59b722af5990756c6322218fab5967fa55a9e36",
     "version": "1"
   },
+  "rpg.lives_name": {
+    "sha256": "599ac10ba097afc1dab6f96405bdb5da865f9778e4f3c159eb5e0a723d5ebb0d",
+    "version": "1"
+  },
   "rpg.lore_review.consistency": {
     "sha256": "c8a85667e16a7f454687221333195e027870f90709f9f25723b3a9c6270ea8c1",
     "version": "1"
@@ -640,7 +644,7 @@
     "version": "3"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "803fd7181b7d06641fb278f6b813c7f5c6b5b7feaea195924c59a9ba278e9bdb",
+    "sha256": "8f61da63fb89c864b01c5e664b3d31791770d0314db20c6ab8e4aab0cde0c59b",
     "version": "28"
   },
   "rpg.worlds_creature_portrait.system": {

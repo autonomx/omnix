@@ -243,6 +243,9 @@ def persist_foreground_turn(
     from app.apps.rpg.session.jobs.talk_lines_job import queue_lines
 
     queue_lines(session_id, result, state_revision)  # the lines of the conversations it made (ambient-talk.md, 8)
+    from app.apps.rpg.session.jobs.lives_names_job import queue_names
+
+    queue_names(session_id, result, session, state_revision)  # the world's newborns' names (living-world.md, 4)
 
     return {
         "idempotent_replay": bool(persisted.get("idempotent_replay")),

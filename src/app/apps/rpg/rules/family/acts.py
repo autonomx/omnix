@@ -310,6 +310,9 @@ def name_child(simulation: Mapping[str, Any], npc_id: str, words: str) -> Reques
     from app.apps.rpg.foundation.state.changes import ChildNamed
 
     name = " ".join(words.split())[:60].strip(" .,!?\"'")
+    if not K.born_in_play(simulation, npc_id) or K.HERO not in {
+            K.other_end(tie, npc_id) for tie in K.ties_of(simulation, npc_id) if tie.get("kind") == "parent"}:
+        return _no("You name only your own children.")  # a world child's name is the world's (living-world.md, 4)
     if _d(K.people(simulation).get(npc_id)).get("unnamed") is not True:
         return _no("That child has a name already.")
     if not name:

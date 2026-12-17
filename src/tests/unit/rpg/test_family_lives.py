@@ -1,0 +1,330 @@
+"""The world's people's own lives (docs/rpg/design/living-world.md, section 4; build step 2): a season's turn and its
+baseline, pairing and its reservations, weddings, terms and the day's births, the exclusions, the setting, the
+upgrade, a world newborn's name and its job."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import sys
+from typing import Any
+
+import pytest
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.family import acts, lives
+from app.apps.rpg.session.jobs import lives_names_job
+
+DAY = 200
+
+
+def _person(npc_id: str, name: str, **extra: Any) -> dict:
+    return {"id": npc_id, "name": name, "location_id": "loc:square", "age_band": "adult", **extra}
+
+
+def _simulation(people: dict | None = None, *, family: dict | None = None, day: int = DAY, lives_on: bool = True,
+                activity: str = "busy") -> dict:
+    people = people if people is not None else {
+        f"npc:{name.lower()}": _person(f"npc:{name.lower()}", name)
+        for name in ("Ada", "Bram", "Cora", "Dov", "Edda", "Finn", "Gwen", "Hob", "Ivo", "Jun")}
+    return {"world_model": {"npcs": people, "locations": {"loc:square": {"name": "the Square",
+                                                                          "land": {"settlement": "loc:town"}},
+                                                          "loc:town": {"name": "Ashford"}}},
+            "environment": {"absolute_minutes": day * 1440}, "player_state": {"location_id": "loc:square"},
+            "campaign_rules": {"settings": {"world_lives": "on" if lives_on else "off", "world_activity": activity}},
+            "rng_seed": 7, "family": {"lives": {}, **(family or {})}}
+
+
+def _after(simulation: dict, changes: list) -> dict:
+    document, _ = reduce({"manifest": {}, "state": {}, "simulation_state": copy.deepcopy(simulation),
+                          "runtime_state": {}}, list(changes))
+    return document["simulation_state"]
+
+
+def _always(monkeypatch) -> None:
+    monkeypatch.setattr(lives, "_roll", lambda *_args: 0.0)
+
+
+def _cursor_behind(simulation: dict, day: int = DAY) -> dict:
+    index = lives.season_at(simulation, day)["index"]
+    simulation["family"]["lives"]["season"] = {"loc:town": index - 1}
+    return simulation
+
+
+def test_a_settlement_with_no_cursor_gets_a_baseline_and_no_rolls(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _simulation()
+    made = lives.lives_day(sim, DAY)
+    assert made == [c.LivesSeason(settlements={"loc:town": lives.season_at(sim, DAY)["index"]})]
+    assert lives.lives_day(_after(sim, made), DAY + 1) == []  # the same season: nothing
+
+
+def test_a_season_turn_pairs_at_most_the_cap_and_never_one_person_twice(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _cursor_behind(_simulation())
+    made = lives.season_turn(sim, DAY)
+    pairs = [change.tie for change in made if isinstance(change, c.KinTied)]
+    assert len(pairs) == lives.PAIRS["busy"]
+    people = [person for tie in pairs for person in (tie["a"], tie["b"])]
+    assert len(people) == len(set(people))  # a pair reserves both
+    assert all(tie["source"] == "lives" and tie["settlement"] == "loc:town" for tie in pairs)
+    after = _after(sim, made)  # the tick reduces whole
+    assert after["family"]["lives"]["season"]["loc:town"] == lives.season_at(sim, DAY)["index"]
+    assert lives.season_turn(after, DAY + 1) == []
+
+
+def test_the_years_count_is_read_from_what_is_stored(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _cursor_behind(_simulation())
+    after = _after(sim, lives.season_turn(sim, DAY))
+    season = lives.season_at(after, DAY)
+    later = season["first"] + season["length"]  # the next season, the same year
+    if lives.season_at(after, later)["year_first"] != season["year_first"]:
+        pytest.skip("the season was the year's last")
+    assert not [change for change in lives.season_turn(after, later) if isinstance(change, c.KinTied)]
+
+
+def test_world_lives_off_moves_the_cursors_and_rolls_nothing(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _cursor_behind(_simulation(lives_on=False))
+    made = lives.season_turn(sim, DAY)
+    assert made == [c.LivesSeason(settlements={"loc:town": lives.season_at(sim, DAY)["index"]})]
+
+
+def test_quiet_makes_nothing(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _cursor_behind(_simulation(activity="quiet"))
+    assert [type(change) for change in lives.season_turn(sim, DAY)] == [c.LivesSeason]
+
+
+def test_minors_the_settled_and_the_heros_kin_are_never_paired(monkeypatch) -> None:
+    _always(monkeypatch)
+    people = {"npc:ada": _person("npc:ada", "Ada", settled=True), "npc:bram": _person("npc:bram", "Bram"),
+              "npc:cora": _person("npc:cora", "Cora", age_band="youth"), "npc:dov": _person("npc:dov", "Dov"),
+              "npc:edda": _person("npc:edda", "Edda")}
+    hero_tie = {"id": "kin:hero:dov", "kind": "sibling", "a": "hero", "b": "npc:dov", "since": 1, "source": "made"}
+    sim = _cursor_behind(_simulation(people, family={"ties": {hero_tie["id"]: hero_tie}}))
+    out = lives.excluded(sim)
+    assert {"npc:ada", "npc:cora", "npc:dov"} <= out and "npc:bram" not in out
+    pairs = [change.tie for change in lives.season_turn(sim, DAY) if isinstance(change, c.KinTied)]
+    assert [(tie["a"], tie["b"]) for tie in pairs] == [("npc:bram", "npc:edda")]
+
+
+def _wed(sim: dict, one: str, other: str, *, since: int = 10) -> dict:
+    tie = {"id": f"kin:lives:{one}:{other}:{since}", "kind": "partner", "state": "wed", "a": one, "b": other,
+           "since": since, "wed": since, "source": "lives", "settlement": "loc:town"}
+    sim["family"]["ties"] = {**sim["family"].get("ties", {}), tie["id"]: tie}
+    return sim
+
+
+def test_a_wed_couple_may_expect_and_the_child_is_born_on_the_due_day(monkeypatch) -> None:
+    _always(monkeypatch)
+    people = {"npc:ada": _person("npc:ada", "Ada"), "npc:bram": _person("npc:bram", "Bram")}
+    sim = _wed(_cursor_behind(_simulation(people)), "npc:ada", "npc:bram")
+    terms = [change.expecting for change in lives.season_turn(sim, DAY) if isinstance(change, c.LivesExpected)]
+    assert len(terms) == 1 and terms[0]["due"] == DAY + lives.TERM_DAYS
+    waiting = _after(sim, lives.season_turn(sim, DAY))
+    due = terms[0]["due"]
+    assert lives.births(waiting, due - 1) == []
+    # Born whatever the setting, mid-season, before the season's turn.
+    waiting["campaign_rules"]["settings"]["world_lives"] = "off"
+    waiting["environment"]["absolute_minutes"] = due * 1440
+    made = lives.lives_day(waiting, due)
+    assert isinstance(made[0], c.PersonBorn) and isinstance(made[1], c.PersonProfiled)
+    child = made[0].person["id"]
+    assert child == f"person:lives:npc:ada:{due}"
+    after = _after(waiting, made)
+    assert K.close_kin(after, child) == {"npc:ada": "parent", "npc:bram": "parent"}
+    assert after["family"]["lives"]["expecting"] == {}
+    assert not K.born_in_play(after, child) and K.is_minor(after, child)
+    assert lives.waiting(after) == [child]
+
+
+def test_a_couple_with_three_children_and_a_full_settlement_expect_no_more(monkeypatch) -> None:
+    _always(monkeypatch)
+    people = {"npc:ada": _person("npc:ada", "Ada"), "npc:bram": _person("npc:bram", "Bram")}
+    sim = _wed(_cursor_behind(_simulation(people)), "npc:ada", "npc:bram")
+    for index in range(3):
+        kid = f"npc:kid{index}"
+        sim["world_model"]["npcs"][kid] = _person(kid, f"Kid{index}", age_band="child")
+        for parent in ("npc:ada", "npc:bram"):
+            tie = {"id": f"kin:{parent}:{kid}", "kind": "parent", "a": parent, "b": kid, "since": 1, "source": "made"}
+            sim["family"]["ties"][tie["id"]] = tie
+    assert not [change for change in lives.season_turn(sim, DAY) if isinstance(change, c.LivesExpected)]
+    from app.apps.rpg.rules.population import MAX_COUNT
+
+    full = _wed(_cursor_behind(_simulation(people)), "npc:ada", "npc:bram")
+    for index in range(MAX_COUNT - 2):
+        full["world_model"]["npcs"][f"npc:n{index}"] = _person(f"npc:n{index}", f"N{index}", settled=True)
+    assert not [change for change in lives.season_turn(full, DAY) if isinstance(change, c.LivesExpected)]
+
+
+def test_family_off_does_not_stop_the_worlds_lives(monkeypatch) -> None:
+    _always(monkeypatch)
+    sim = _cursor_behind(_simulation())
+    sim["campaign_rules"]["settings"]["family"] = "off"
+    assert any(isinstance(change, c.KinTied) for change in lives.season_turn(sim, DAY))
+
+
+def test_the_upgrade_adds_an_empty_book_and_world_lives_is_off_for_an_older_campaign() -> None:
+    from app.apps.rpg.rules.settings import preset, settings
+    from app.apps.rpg.session.upgrades.world_lives import upgrade_world_lives
+
+    document = {"simulation_state": {"family": {"ties": {}}}}
+    assert upgrade_world_lives(document)["simulation_state"]["family"] == {"ties": {}, "lives": {}}
+    assert settings({})["world_lives"] == "off" and preset(new_game=True)["world_lives"] == "on"
+
+
+def test_the_hero_names_only_their_own_children() -> None:
+    sim = _simulation({"npc:ada": _person("npc:ada", "Ada"),
+                       "person:lives:npc:ada:5": _person("person:lives:npc:ada:5", "a newborn", unnamed=True,
+                                                         age_band="child")})
+    outcome = acts.name_child(sim, "person:lives:npc:ada:5", "Wren")
+    assert not outcome.changes and outcome.lines == ["You name only your own children."]
+
+
+def _newborn() -> dict:
+    people = {"npc:ada": _person("npc:ada", "Ada Mill"), "npc:bram": _person("npc:bram", "Bram"),
+              "person:lives:npc:ada:5": _person("person:lives:npc:ada:5", "the newborn of Ada and Bram",
+                                                unnamed=True, born={"day": 5, "exact": True})}
+    sim = _simulation(people)
+    for parent in ("npc:ada", "npc:bram"):
+        tie = {"id": f"kin:lives:born:x:{parent}", "kind": "parent", "a": parent, "b": "person:lives:npc:ada:5",
+               "by": "birth", "since": 5, "source": "made"}
+        sim["family"].setdefault("ties", {})[tie["id"]] = tie
+    return sim
+
+
+def test_a_newborns_name_is_checked_and_folded_once() -> None:
+    sim = _newborn()
+    child = "person:lives:npc:ada:5"
+    assert lives.name_refused(sim, child, "Ada") == "someone of the settlement is already called so"
+    assert lives.name_refused(sim, child, "Анна") == "a name is written in the world's own script"
+    assert lives.name_refused(sim, child, "R2") == "a name has letters only"
+    assert lives.name_refused(sim, child, "Wren") == ""
+    document = {"simulation_state": sim}
+    folded = lives.fold_name(document, {"child": child, "name": " Wren "})
+    assert folded.changes == [c.LivesNamed(npc_id=child, name="Wren")]
+    after = _after(sim, folded.changes)
+    assert after["world_model"]["npcs"][child]["name"] == "Wren" and lives.waiting(after) == []
+    assert lives.fold_name({"simulation_state": after}, {"child": child, "name": "Tam"}).refused
+    digest = lives.naming_digest(sim, child)
+    assert digest["parents"] == ["Ada Mill", "Bram"] and digest["settlement"] == "Ashford"
+    assert "Ada" not in digest["examples"] and "ada" in digest["avoid"]
+
+
+def test_the_naming_key_names_the_campaign_and_the_birth_revision() -> None:
+    one = lives_names_job.job_key("camp-1", "person:lives:npc:ada:5", 9)
+    assert one == "lives_name:camp-1:person:lives:npc:ada:5:9"
+    assert one != lives_names_job.job_key("camp-2", "person:lives:npc:ada:5", 9)
+    assert one != lives_names_job.job_key("camp-1", "person:lives:npc:ada:5", 12)  # a rewind's replayed birth
+
+
+class _Names:
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, int], dict[str, Any]] = {}
+
+    def make(self, _context, _campaign, child, *, birth_revision):
+        self.rows.setdefault((child, birth_revision), {"calls": 0, "state": "waiting"})
+
+    def known(self, _context, _campaign, children):
+        return {child for child, _ in self.rows if child in children}
+
+    def claim(self, _context, _campaign, child, *, birth_revision):
+        row = self.rows.get((child, birth_revision))
+        if row is None or row["state"] != "waiting" or row["calls"] >= 2:
+            return None
+        row["calls"] += 1
+        return row["calls"]
+
+    def finish(self, _context, _campaign, child, *, birth_revision, proposed):
+        self.rows[(child, birth_revision)]["state"] = "proposed" if proposed else "spent"
+
+
+@pytest.fixture
+def naming(monkeypatch):
+    store, given = _Names(), []
+    sim = _newborn()
+
+    class _Work:
+        rpg_lives_names = store
+        rpg = None
+
+        def __init__(self) -> None:
+            self.rpg = self
+
+        def get_campaign(self, _context, _campaign, *, read_only=False):
+            return {"revision": 11, "state": {"simulation_state": sim}}
+
+        def commit(self) -> None:
+            pass
+
+    @contextlib.contextmanager
+    def unit():
+        yield _Work()
+
+    monkeypatch.setattr(sys.modules["app.persistence.unit_of_work"], "unit_of_work", unit)
+    monkeypatch.setattr(sys.modules["app.runtime.tenant_context"], "current_tenant", lambda: object())
+    monkeypatch.setattr(lives_names_job, "give", lambda *args: given.append(args) or 1)
+    store.make(None, "c", "person:lives:npc:ada:5", birth_revision=9)
+
+    def run(replies: list[str]):
+        prompts: list[str] = []
+
+        def generate(text: str, **_kwargs: Any) -> str:
+            prompts.append(text)
+            return replies.pop(0)
+
+        request = lives_names_job.RpgLivesNameJobInput(session_id="c", child_id="person:lives:npc:ada:5",
+                                                       birth_revision=9)
+        return lives_names_job.write_name(request, generate=generate), prompts
+
+    run.store, run.given = store, given
+    return run
+
+
+def test_a_refused_name_is_asked_again_with_the_reason_then_given(naming) -> None:
+    report, prompts = naming(["Ada", "Wren."])
+    assert report == {"outcome": "proposed", "name": "Wren"}
+    assert len(prompts) == 2 and "already called so" in prompts[1]
+    assert naming.store.rows[("person:lives:npc:ada:5", 9)]["calls"] == 2
+    assert naming.given == [("c", 11, "person:lives:npc:ada:5", 9, "Wren")]
+
+
+def test_two_calls_at_most_then_the_newborn_stays_described(naming) -> None:
+    report, prompts = naming(["Ada", "Bram"])
+    assert report["outcome"] == "refused" and len(prompts) == 2 and naming.given == []
+    again, more = naming(["Wren"])
+    assert again == {"outcome": "no call left"} and more == []
+
+
+def test_the_queue_makes_the_row_before_the_job_for_the_born_and_the_unqueued(monkeypatch) -> None:
+    store, order = _Names(), []
+
+    class _Work:
+        rpg_lives_names = store
+
+        def commit(self) -> None:
+            pass
+
+    @contextlib.contextmanager
+    def unit():
+        yield _Work()
+
+    class _Jobs:
+        def create_job_once(self, request, *, idempotency_key):
+            order.append(idempotency_key)
+            return type("Job", (), {"id": "job-1"})()
+
+    monkeypatch.setattr(sys.modules["app.persistence.unit_of_work"], "unit_of_work", unit)
+    monkeypatch.setattr(sys.modules["app.runtime.tenant_context"], "current_tenant", lambda: object())
+    sim = _newborn()
+    sim["world_model"]["npcs"]["person:lives:npc:bram:3"] = _person("person:lives:npc:bram:3", "a newborn",
+                                                                    unnamed=True)
+    store.make(None, "c", "person:lives:npc:bram:3", birth_revision=2)  # queued before: not again
+    result = {"turn_pipeline": {"changes": [{"type": "person_born", "person": {"id": "person:lives:npc:ada:5"}}]}}
+    queued = lives_names_job.queue_names("c", result, {"simulation_state": sim}, 12, job_store=_Jobs())
+    assert queued == ["person:lives:npc:ada:5"]
+    assert order == ["lives_name:c:person:lives:npc:ada:5:12"]
+    assert ("person:lives:npc:ada:5", 12) in store.rows

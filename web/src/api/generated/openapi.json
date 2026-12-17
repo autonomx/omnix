@@ -39139,6 +39139,84 @@
         "title": "LiveVoiceReleaseThresholds",
         "type": "object"
       },
+      "LivesExpected": {
+        "additionalProperties": false,
+        "description": "A world couple expecting (living-world.md, section 4, Q-454), kept apart from the hero's terms:\n``{\"id\", \"tie\", \"parents\", \"settlement\", \"since\", \"due\"}`` in ``family.lives.expecting``; nothing ends it.",
+        "properties": {
+          "expecting": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Expecting",
+            "type": "object"
+          },
+          "type": {
+            "const": "lives_expected",
+            "default": "lives_expected",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expecting",
+          "type"
+        ],
+        "title": "LivesExpected",
+        "type": "object"
+      },
+      "LivesNamed": {
+        "additionalProperties": false,
+        "description": "A world newborn's name, proposed off the turn by the population writer and checked by family's\n``lives.fold_name`` (living-world.md, section 4, Q-458): their world row's ``name``, once.",
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "lives_named",
+            "default": "lives_named",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name",
+          "type"
+        ],
+        "title": "LivesNamed",
+        "type": "object"
+      },
+      "LivesSeason": {
+        "additionalProperties": false,
+        "description": "The world's people's lives (living-world.md, section 4): each settlement's season cursor moved to the absolute\nseason index it was processed for, or given as its baseline (``{settlement: index}``).",
+        "properties": {
+          "settlements": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Settlements",
+            "type": "object"
+          },
+          "type": {
+            "const": "lives_season",
+            "default": "lives_season",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "LivesSeason",
+        "type": "object"
+      },
       "LoanChanged": {
         "additionalProperties": false,
         "description": "A loan opened, repaid in part or whole, its interest added, a notice told, or ended (world-economy.md, section\n18): its record whole (lender, borrower, what is owed, the interest's remainder, rate, due day, state, the late\nsteps told). The coin that moves with it is the ``PurseChanged`` beside it. Refused for a loan already ended.",
@@ -49932,6 +50010,46 @@
           "diagnostics"
         ],
         "title": "PersistenceInventory",
+        "type": "object"
+      },
+      "PersonBorn": {
+        "additionalProperties": false,
+        "description": "A world child born on its term's due day (living-world.md, section 4): a new person of the world\n(``person:lives:\u2026``, their row with ``born``, never ``in_play``), tied ``by: birth`` to both parents.",
+        "properties": {
+          "expecting_id": {
+            "minLength": 1,
+            "title": "Expecting Id",
+            "type": "string"
+          },
+          "person": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Person",
+            "type": "object"
+          },
+          "ties": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Ties",
+            "type": "array"
+          },
+          "type": {
+            "const": "person_born",
+            "default": "person_born",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expecting_id",
+          "person",
+          "ties",
+          "type"
+        ],
+        "title": "PersonBorn",
         "type": "object"
       },
       "PersonDeepened": {
@@ -88628,6 +88746,9 @@
                   "licence_bought": "#/components/schemas/LicenceBought",
                   "lie_exposed": "#/components/schemas/LieExposed",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
+                  "lives_expected": "#/components/schemas/LivesExpected",
+                  "lives_named": "#/components/schemas/LivesNamed",
+                  "lives_season": "#/components/schemas/LivesSeason",
                   "loan_changed": "#/components/schemas/LoanChanged",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
@@ -88656,6 +88777,7 @@
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
+                  "person_born": "#/components/schemas/PersonBorn",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "person_delivered": "#/components/schemas/PersonDelivered",
                   "person_finished": "#/components/schemas/PersonFinished",
@@ -88747,6 +88869,7 @@
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "wed": "#/components/schemas/Wed",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "word_caravans_read": "#/components/schemas/WordCaravansRead",
                   "word_dropped": "#/components/schemas/WordDropped",
                   "word_heard": "#/components/schemas/WordHeard",
                   "word_hushed": "#/components/schemas/WordHushed",
@@ -89082,7 +89205,22 @@
                   "$ref": "#/components/schemas/WordDropped"
                 },
                 {
+                  "$ref": "#/components/schemas/WordCaravansRead"
+                },
+                {
                   "$ref": "#/components/schemas/ChallengerMet"
+                },
+                {
+                  "$ref": "#/components/schemas/LivesSeason"
+                },
+                {
+                  "$ref": "#/components/schemas/LivesExpected"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonBorn"
+                },
+                {
+                  "$ref": "#/components/schemas/LivesNamed"
                 },
                 {
                   "$ref": "#/components/schemas/InventionAdded"
@@ -94205,6 +94343,45 @@
         "title": "WhereaboutsEffect",
         "type": "object"
       },
+      "WordCaravansRead": {
+        "additionalProperties": false,
+        "description": "Word's reading of the caravans (living-world.md, section 3): the day read through, the cargoes taken at their\ndepartures (``{caravan: {origin, destination, departed, words}}``) and the cargoes cleared (told, home, lost or\ngone). The brought word it tells is ``WordTransmitted``.",
+        "properties": {
+          "cleared": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cleared",
+            "type": "array"
+          },
+          "taken": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Taken",
+            "type": "object"
+          },
+          "through": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Through",
+            "type": "integer"
+          },
+          "type": {
+            "const": "word_caravans_read",
+            "default": "word_caravans_read",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "through"
+        ],
+        "title": "WordCaravansRead",
+        "type": "object"
+      },
       "WordDropped": {
         "additionalProperties": false,
         "description": "The world's old word dropped (section 13, Q-425).",
@@ -94256,7 +94433,8 @@
               "paid",
               "there",
               "overheard",
-              "messenger"
+              "messenger",
+              "traveller"
             ],
             "title": "How",
             "type": "string"

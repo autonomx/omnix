@@ -217,12 +217,13 @@ def _family_name(simulation: Mapping[str, Any], npc: str) -> str:
 
 def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                 pending: Sequence[StateChange] = ()) -> list[StateChange]:
-    """Family's events as word, weight 1: a wedding (``Wed``) told at its place, a match (``MatchMade``, a house's
-    marriage) where the hero is, a birth (``ChildBorn``) at the
-    family's home (the child's care's home, else the home, else where the hero is). One word an event; an event the
+    """Family's events as word, weight 1 (2 where a notable person is one of them): a wedding (``Wed``) told at its
+    place, a match (``MatchMade``, a house's marriage) where the hero is, a birth (``ChildBorn``) at the
+    family's home (the child's care's home, else the home, else where the hero is), a world child's birth
+    (``PersonBorn``, living-world.md section 4) at their home. One word an event; an event the
     hero is party to is about the hero (``actor``), never news told back to them."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.foundation.state.changes import ChildBorn, MatchMade, Wed
+    from app.apps.rpg.foundation.state.changes import ChildBorn, MatchMade, PersonBorn, Wed
     from app.apps.rpg.rules.routines import hero_location
 
     made: list[StateChange] = []
@@ -252,13 +253,24 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             born = _d(change.person.get("born")).get("day")
             day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
             word_id, people = f"family:born:{child}", [*parents, child]
+        elif isinstance(change, PersonBorn):
+            child = _s(change.person.get("id"))
+            parents = sorted({_s(tie.get("a")) for tie in change.ties} - {child, ""})
+            if not child or not parents:
+                continue
+            place = _s(change.person.get("location_id")) or _s(change.person.get("settlement"))
+            text = f"A child was born to {' and '.join(_family_name(simulation, parent) for parent in parents)}."
+            born = _d(change.person.get("born")).get("day")
+            day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
+            word_id, people = f"family:born:{child}", [*parents, child]
         else:
             continue
         if not place:
             continue
         text = text[:1].upper() + text[1:]  # a sentence, whoever leads it ("the stranger" included)
         hero = S.HERO in people or "player" in people
-        word, _ = R.told(simulation, word_id, text, [place], source="family", weight=1,
+        weight = 2 if any(R.notable(simulation, person) for person in people if person not in {S.HERO, "player"}) else 1
+        word, _ = R.told(simulation, word_id, text, [place], source="family", weight=weight,
                          actor=S.HERO if hero else "", subjects=[p for p in people if p not in {S.HERO, "player"}],
                          day=day, pending=[*pending, *made], hero_hears=not hero)
         made += word

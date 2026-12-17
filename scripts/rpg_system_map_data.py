@@ -218,7 +218,8 @@ NODES = [
          "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, "
          "people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), "
          "rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked "
-         "after the turn into omnix_rpg_talk_lines), the last-ten-turn report. Their results are proposals or side tables, "
+         "after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in "
+         "omnix_rpg_lives_names, proposed as lives_name), the last-ten-turn report. Their results are proposals or side tables, "
          "never a campaign write.",
          [A + "session/jobs/", A + "session/director_drafts.py", A + "session/lore_review.py"],
          key_files=[A + "session/jobs/game_master_job.py", A + "session/jobs/director_job.py", A + "session/jobs/world_voices_job.py",
@@ -453,7 +454,10 @@ NODES = [
          "Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, "
          "strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). "
          "A match through politics' marriage move and the causes a marriage or a feud gives a relation "
-         "(rules/family/matches.py); the family card and its acts (rules/family/card.py).",
+         "(rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own "
+         "lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts "
+         "terms under the World lives setting; world children born on the due day (PersonBorn) and named off the "
+         "turn (lives_name folded as LivesNamed).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
@@ -461,15 +465,17 @@ NODES = [
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
-                                           A + "session/upgrades/family.py"],
+                                           A + "rules/family/lives.py", A + "session/upgrades/family.py",
+                                           A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
                      "No change on HARMS names a child or a youth: the reducer refuses it, whatever path reached it.",
                      "A world's tie is never edited: a change in play is a family.tie_changes record by its id.",
                      "Wider kin are read, never stored; only lineage_of decides anything from ended ties."],
          tests=["src/tests/unit/rpg/test_family_kin.py", "src/tests/unit/rpg/test_family_home.py",
-                "src/tests/unit/rpg/test_family_life.py", "src/tests/unit/rpg/test_mechanic_owners.py"],
-         docs=["docs/rpg/design/family.md"]),
+                "src/tests/unit/rpg/test_family_life.py", "src/tests/unit/rpg/test_family_lives.py",
+                "src/tests/unit/rpg/test_mechanic_owners.py"],
+         docs=["docs/rpg/design/family.md", "docs/rpg/design/living-world.md"]),
     node("word", "News & reputation", "rules",
          "Word: one record for each thing that happened and is talked about, made by one maker (records.py) whoever "
          "calls it; each occasion it is told a transmission whose arrivals over open routes are worked out once and "
@@ -550,7 +556,7 @@ NODES = [
     node("repositories", "Repositories", "foundation",
          "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, "
          "patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and "
-         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines); save packages.",
+         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets; save packages.",
          [A + "foundation/persistence/"], key_files=[A + "foundation/persistence/document_parts.py", A + "foundation/persistence/rpg_repository.py",
                                                      A + "foundation/persistence/rpg_proposal_repository.py",
                                                      A + "foundation/persistence/foreground_submission_repository.py",
