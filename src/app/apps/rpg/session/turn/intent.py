@@ -51,7 +51,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "wait": ("let time pass", frozenset({""})),
     "quest": ("take on a quest offered", frozenset({"quest"})),
     "practice": ("practise a skill", frozenset({"skill"})),
-    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance)",
+    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance); a marriage, a home or a child with them (kin)",
               frozenset({"person"})),
     "order": ("give a companion a standing order", frozenset({"person"})),
     "status": ("ask how the hero stands: their health, level, what they carry, quests or skills",
@@ -111,7 +111,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "27",
+    "rpg.turn_intent.readings", "28",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -141,7 +141,15 @@ _PROMPT = prompt_template(
     "hero's answer when two companions ask them to choose between them), and romance (ask or part, for a party "
     "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
-    "manner, never romance), "
+    "manner, never romance), and kin (for a party reading aimed at a person: wed to ask a partner to marry, "
+    "end_marriage to end a marriage with a spouse, home to make a home with them here, keep_home to ask a spouse to "
+    "keep the home while the hero travels, child to ask a partner for a child, adopt or foster to take a child in "
+    "as the hero's own or into their care, name to name the hero's newborn child (aimed at the child; kin_name: the "
+    "name as said), hire_carer or end_carer to hire or let go a carer for the home's children (aimed at the carer; "
+    "aimed at a child, an unnamed hand), apprentice to apprentice a youth (aimed at them; second_target_id: the "
+    "master), blood_price to pay someone who seeks redress for a killing, talk_round to talk a spouse out of ending "
+    "the marriage, bring_home to bring a child taken in by others back home, child_home or child_away to choose, "
+    "when parting from a partner who is expecting, that the child live with the hero or with the partner), "
     "and finance "
     "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "

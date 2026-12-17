@@ -108,6 +108,29 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
     return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
 
 
+def family_scene(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The turn's family scene (family.md, section 8) for the narrator: its kind, who is there, the milestones it may
+    tell and what it is about; never a number or a wish. Empty on a turn without one."""
+    from app.apps.rpg.foundation.state import kinship
+    from app.apps.rpg.rules.family.home import MILESTONE_WORDS
+
+    scene = _d(kinship.family_of(simulation).get("scene"))
+    if not scene:
+        return {}
+    people = kinship.people(simulation)
+
+    def name(person: str) -> str:
+        return _s(_d(people.get(person)).get("name")) or person
+
+    return {"kind": _s(scene.get("kind")), "speaker_ids": [_s(person) for person in _l(scene.get("residents"))
+                                                         if _s(person)],
+            "children": [{"name": name(_s(child)), "stage": kinship.stage_of(simulation, _s(child))}
+                         for child in _l(scene.get("children"))],
+            "milestones": [f"{name(_s(_d(row).get('child')))} {MILESTONE_WORDS.get(_s(_d(row).get('kind')), '')}"
+                           for row in _l(scene.get("milestones"))],
+            "about": _s(scene.get("about"))}
+
+
 def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
     """Where each member's romance with the hero stands, in words (party.md, 10), for the narrator: no number, and no
     stage, vow or break beyond it."""
@@ -119,11 +142,14 @@ def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
 
 
 def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
-    """Who may be quoted in the narration: those in the scene and those the hero has spoken with, but the party's
-    quiet members; a quote marked to anyone else is read in the narrator's voice."""
+    """Who may be quoted in the narration: those in the scene, those the hero has spoken with and the family scene's
+    people, but the party's quiet members; a quote marked to anyone else is read in the narrator's voice."""
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
-    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id} - set(quiet_members(simulation)))
+    from app.apps.rpg.foundation.state import kinship
+
+    family = _l(_d(kinship.family_of(simulation).get("scene")).get("residents"))  # the family scene's (family.md, 8)
+    return sorted({str(npc_id) for npc_id in [*present, *spoken, *family] if npc_id} - set(quiet_members(simulation)))
 
 
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
@@ -331,7 +357,31 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
               and _s(quest.get("status")) != "held"]
     return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
             "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
-            "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests}
+            "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests,
+            **_kin_lines(simulation, npc_id)}
+
+
+def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """A person's close kin the hero has met, as words ("Aric, their sibling"), and how they and the hero are bound
+    (family.md, section 12): never a number or a wish not shown in play."""
+    from app.apps.rpg.foundation.state import kinship as K
+    from app.apps.rpg.rules.family.kin import conflicts
+
+    known = _d(simulation.get("relationship_state"))
+    people = K.people(simulation)
+    kin = [f"{_s(_d(people.get(other)).get('name'))}, their {word}" for other, word in sorted(
+        K.close_kin(simulation, npc_id).items()) if other != K.HERO and other in known
+        and _s(_d(people.get(other)).get("name"))]
+    state = _s(K.partner_tie(simulation, K.HERO, npc_id).get("state"))
+    bound = {"wed": "your spouse", "couple": "your partner",
+             "separated": "separated from you: still married by their custom; neither may marry again"}.get(state, "")
+    word = K.close_kin(simulation, K.HERO).get(npc_id, "")
+    bound = bound or (f"your {word}" if word and word != "partner" else "")
+    if npc_id in conflicts(simulation):
+        bound = "bound to you by a vow while another binds you too; one must end"
+    grief = K.grief_of(simulation, npc_id)
+    return {**({"kin": kin} if kin else {}), **({"family": bound} if bound else {}),
+            **({"grieving": True} if grief else {})}
 
 
 def _knowledge_rows(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
@@ -345,5 +395,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "family_scene", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

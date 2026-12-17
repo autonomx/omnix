@@ -173,10 +173,21 @@ def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
     return "" if _today(simulation) - since >= TOGETHER_DAYS else "you have not been together long enough"
 
 
+def wed_elsewhere(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the hero is wed to someone other than ``npc_id``: a wed hero courts no one past ``interested``
+    (family.md, section 6, Q-381)."""
+    from app.apps.rpg.foundation.state import kinship
+
+    partner = kinship.current_partner(simulation, kinship.HERO)
+    return bool(partner) and partner != npc_id and kinship.partner_tie(
+        simulation, kinship.HERO, partner).get("state") == "wed"
+
+
 def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
+    from app.apps.rpg.rules.family.kin import vow_refused
     from app.apps.rpg.rules.party.members import active_members, bond
     from app.apps.rpg.rules.settings import romance_on
 
@@ -199,6 +210,8 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         until = int(romance_held(_relation(simulation, npc_id)).get("until") or 0)
         return not_yet("it is too soon after it ended" if day < until else "they don't feel that way about you")
     if stage == "interested":
+        if wed_elsewhere(simulation, npc_id):
+            return not_yet("you are married, and it goes no further than this while you are")
         if not at_least(trust, FRIEND):
             return not_yet("they don't know you well enough yet")
         if affection < COURTING_AT:
@@ -213,7 +226,7 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         reason = ("it can go no further while they are not travelling with you" if npc_id not in active
                   else "they don't feel that sure yet" if affection < COMMITTED_AT
                   else "their trust in you is not that deep yet" if not at_least(trust, DEVOTED)
-                  else _story_behind(simulation, npc_id))
+                  else _story_behind(simulation, npc_id) or vow_refused(simulation, npc_id))
         if reason:
             return not_yet(reason)
         return RequestOutcome([RomanceStageChanged(npc_id=npc_id, name=name, stage="committed", day=day)],
@@ -237,6 +250,9 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
         made.append(CompanionLeft(npc_id=npc_id, reason="heartbreak", home_id=home(simulation, npc_id)))
         return made, [f"{name} can't stay with you after this, and leaves your party."]
     return made, [f"{name} stays with you, but it hurts, and they don't hide it."]
+
+
+ending = _ending  # family's end of a marriage ends the romance the same way (family.md, section 6, Q-404)
 
 
 def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
@@ -277,7 +293,8 @@ def scene_due(simulation: Mapping[str, Any], changes: Sequence[StateChange],
             continue
         stage = stage_of(simulation, npc_id)
         affection = _affection(simulation, npc_id) + (moved or {}).get(npc_id, 0)
-        if stage == "courting" and affection >= TOGETHER_AT and at_least(bond(simulation, npc_id), FRIEND):
+        if (stage == "courting" and affection >= TOGETHER_AT and at_least(bond(simulation, npc_id), FRIEND)
+                and not wed_elsewhere(simulation, npc_id)):
             return npc_id, "together"
         if stage in PAST and _s(romance_held(_relation(simulation, npc_id)).get("scene")) != stage:
             return npc_id, stage
@@ -438,6 +455,7 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     saw of another romance; then the stages that follow from them: interest come or gone, and a romance ended by
     falling affection or a breaking deed."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
+    from app.apps.rpg.foundation.state.kinship import is_minor
     from app.apps.rpg.rules.party.deeds import BREAKING_DEED
     from app.apps.rpg.rules.settings import romance_on
 
@@ -448,8 +466,8 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     lines: list[str] = []
     moved: dict[str, int] = {}
     for npc_id, moves in sources(simulation, changes).items():
-        if not open_to_romance(profile_of(simulation, npc_id)):
-            continue
+        if not open_to_romance(profile_of(simulation, npc_id)) or is_minor(simulation, npc_id):
+            continue  # never a child or a youth (family.md, 4)
         name = _name(simulation, npc_id)
         gained, counted = gained_today(_relation(simulation, npc_id), day)
         counted = set(counted)
@@ -530,7 +548,7 @@ def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving
 
 __all__ = ["ABANDONED_AFFECTION", "COMMITTED_AT", "COOLDOWN_DAYS", "COURTING_AT", "DAY_MOST", "DEED", "DEED_DOWN",
            "DEED_UP", "END_AFFECTION", "ENDS_BELOW", "FIGHT", "INTERESTED_AT", "TOGETHER_AT", "TOGETHER_DAYS", "ask",
-           "JEALOUSY", "JEALOUS_BOND", "JEALOUS_PAIR", "SEEN", "part", "scene_due", "stage_of", "told",
+           "JEALOUSY", "JEALOUS_BOND", "JEALOUS_PAIR", "SEEN", "ending", "part", "wed_elsewhere", "scene_due", "stage_of", "told",
            "FIGHT_AFFECTION", "FLIRT", "FLIRT_PLAIN", "FLIRT_SOFT", "FLIRT_SORE", "GIFT", "GIFT_AFFECTION", "ONCE_A_DAY",
            "STEP_AFFECTION", "STORY_ABANDONED", "STORY_END", "STORY_STEP", "TALK", "TALK_AFFECTION", "romance_consequences",
            "sources"]

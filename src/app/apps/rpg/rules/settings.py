@@ -183,6 +183,14 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether the people you travel with and meet can grow fond of you, and a romance can begin. Someone who "
             "isn't open to it turns flirting away either way.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
+    Setting("family", "party", "Family",
+            "Whether you can marry, make a home and raise children (family.md). Off, the world's own families still "
+            "stand, kin still hear the news, and no child is ever harmed.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
+    Setting("family_pace", "party", "Family pace",
+            "How fast children born to you grow: Brisk, a season to walk and a year to grow up; or Lifelike, by the "
+            "world's calendar.",
+            (Option("brisk", "Brisk", 0), Option("lifelike", "Lifelike", 1)), default="brisk", harder=0),
     Setting("party_size", "party", "Party size",
             "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
             "where you are; members told to wait don't count.",
@@ -239,6 +247,11 @@ def companions_can_die(simulation: Mapping[str, Any]) -> bool:
 def romance_on(simulation: Mapping[str, Any]) -> bool:
     """Whether affection moves and a romance may begin or go on (party.md, 10)."""
     return settings(simulation)["romance"] == "on"
+
+
+def family_on(simulation: Mapping[str, Any]) -> bool:
+    """Whether the hero may marry, make a home and raise children (family.md, section 11)."""
+    return settings(simulation)["family"] == "on"
 
 
 def amount(simulation: Mapping[str, Any], key: str) -> int:
@@ -394,6 +407,6 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "story_pace_days",
+__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings"]

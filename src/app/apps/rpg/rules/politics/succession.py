@@ -5,16 +5,23 @@ political day succession fills it:
 
 - **Candidates** are the people eligible for it (``eligibility``): ``member``, anyone tied to the polity (its office
   holders, its watch, its blocs' named members, the world's members of its group); ``seat_holder``, its seats'
-  holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's kin
-  named on their row. The hero's backed candidate counts among them where eligible; the hero counts for a ``chosen``
-  or ``elected`` office they stand for (``government``), their support the backing blocs' (each its influence × 5).
+  holders; ``bloc_backed``, its blocs' named members; ``contender``, any member; ``kin``, the last holder's line
+  (family's ``lineage_of`` under the lineage rule in force, family.md section 10). The hero's backed candidate
+  counts among them where eligible; the hero counts for a ``chosen`` or ``elected`` office they stand for
+  (``government``), their support the backing blocs' (each its influence × 5).
 - **``chosen`` and ``elected``:** support is each candidate's closeness to the blocs' private stances, weighed by
   their influence, plus the hero's backing. The highest wins, ties by id.
 - **``contest``** and **``seized``:** candidates fight, by level and a seeded roll (``politics:succession``, keyed by
   the day and the office).
-- **``heir``** and **``appointed``:** the first eligible by id (an heir is kin), else as ``chosen``.
+- **``heir``** and **``appointed``:** the first eligible by id, else as ``chosen``; an ``heir`` to a ``kin`` office is
+  the first of the line in ``lineage_of``'s order (children by birth, depth first, then siblings; family.md, 10).
 - **No one eligible:** the liege's ruler names one of the liege's members; else the strongest bloc names one of its
   members; else a **regency**: the seats govern without the office.
+- **A child or youth** holds no office, except as the ``heir`` of a ``kin`` office (family.md, sections 4 and 10). A
+  minor heir holds it under a **regent**, who acts for them (``state.acting``): the other parent if living, grown and
+  of the polity, else the strongest bloc's first living grown member. The regency ends when the heir comes of age
+  (``came_of_age``); a regent who dies or is taken is replaced (``regent``). A child born in play never comes of age
+  in this version (Q-386, Q-402), so their regency lasts the campaign.
 """
 from __future__ import annotations
 
@@ -28,6 +35,7 @@ from app.apps.rpg.rules.politics import state as S
 
 BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
 HERO = "hero"
+HEIR_WAITS = "heir_waits"  # a regency over a living child with no regent (the reducer keeps its line)
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -60,6 +68,23 @@ def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
 
 
+def predecessor(simulation: Mapping[str, Any], office: Mapping[str, Any]) -> str:
+    """Whose line a ``kin`` office passes down: a holder who died in it (the office keeps them until it is filled),
+    else the last holder."""
+    holder = _s(office.get("holder"))
+    return holder if holder and not alive(simulation, holder) else _s(office.get("last_holder"))
+
+
+def _line_first(simulation: Mapping[str, Any], office: Mapping[str, Any], candidates: list[str]) -> str:
+    """The heir of a ``kin`` office: the first candidate in ``lineage_of``'s order (family.md, section 10)."""
+    if _s(office.get("eligibility")) != "kin" or not predecessor(simulation, office):
+        return candidates[0]
+    from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+
+    order = lineage_of(simulation, predecessor(simulation, office), lineage_rule(simulation, office))
+    return min(candidates, key=lambda person: (order.index(person) if person in order else len(order), person))
+
+
 def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any]) -> list[str]:
     """Who may hold the office, by id (the hero where they stand for it is added by the caller)."""
     row = S.polity(simulation, polity_id)
@@ -70,13 +95,70 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str,
     elif rule == "bloc_backed":
         found = {_s(npc) for bloc in _d(row.get("blocs")).values() for npc in _l(_d(bloc).get("members"))}
     elif rule == "kin":
-        last = _s(office.get("last_holder"))
-        found = {_s(npc) for npc in _l(_d(_people(simulation).get(last)).get("kin"))}
+        from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+
+        last = predecessor(simulation, office)
+        found = set(lineage_of(simulation, last, lineage_rule(simulation, office))) if last else set()
     else:
         found = set(members(simulation, polity_id))
     if rule != "seat_holder":  # one office each, but a ruler may come from the seats
         found -= {_s(_d(item).get("holder")) for item in _d(row.get("offices")).values()}
+    if not (rule == "kin" and _s(office.get("succession")) == "heir"):  # only an heir may be a minor (family.md, 10)
+        from app.apps.rpg.foundation.state.kinship import is_minor
+
+        found = {person for person in found if not is_minor(simulation, person)}
     return sorted(person for person in found - {"", "hero"} if alive(simulation, person))
+
+
+def regent_for(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any], heir: str) -> str:
+    """Who acts for a minor heir (family.md, section 10): the other parent if living, grown and of the polity, else
+    the strongest bloc's first living grown member; "" when no one may."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    def grown(person: str) -> bool:
+        return bool(person) and person not in ("hero", heir) and alive(simulation, person) and not K.is_minor(
+            simulation, person)
+
+    last = predecessor(simulation, office)
+    parents = sorted(K.other_end(tie, heir) for tie in K.ties_of(simulation, heir)
+                     if tie.get("kind") == "parent" and tie.get("b") == heir)
+    of_polity = members(simulation, polity_id)
+    other = next((parent for parent in parents if parent != last and grown(parent) and parent in of_polity), "")
+    if other:
+        return other
+    blocs = _d(S.polity(simulation, polity_id).get("blocs"))
+    for bid in sorted(blocs, key=lambda key: (-_int(_d(blocs[key]).get("influence")), key)):
+        named = [person for person in sorted(_s(npc) for npc in _l(_d(blocs[bid]).get("members"))) if grown(person)]
+        if named:
+            return named[0]
+    # the polity's own people otherwise (a bloc's row keeps no members in most worlds): an office holder first
+    held = {_s(_d(item).get("holder")) for item in _d(S.polity(simulation, polity_id).get("offices")).values()}
+    return next((person for person in sorted(of_polity, key=lambda person: (person not in held, person))
+                 if grown(person)), "")
+
+
+def regencies(simulation: Mapping[str, Any], polity_id: str, day: int, skip: frozenset[str] = frozenset()
+              ) -> list[StateChange]:
+    """A regency's turns (family.md, section 10): the heir come of age takes the office's power, and a regent who
+    died is replaced."""
+    from app.apps.rpg.foundation.state.kinship import is_minor
+
+    out: list[StateChange] = []
+    for office_id, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items()):
+        office, holder, regent = _d(office), _s(_d(office).get("holder")), _s(_d(office).get("regent"))
+        if office_id in skip or not holder or not alive(simulation, holder):
+            continue
+        if regent and not is_minor(simulation, holder):
+            out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how="came_of_age",
+                                    day=day))
+        elif is_minor(simulation, holder) and not (regent and alive(simulation, regent)):
+            found = regent_for(simulation, polity_id, office, holder)
+            # no one to act for the child: the seats govern without the office until someone may (a regency); the
+            # line's predecessor is kept, so the child is the line's first heir again once a regent may be found
+            out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how="regent", day=day,
+                                    regent=found) if found else
+                       OfficeFilled(polity_id=polity_id, office_id=office_id, holder="", how=HEIR_WAITS, day=day))
+    return out
 
 
 def backing(simulation: Mapping[str, Any], polity_id: str) -> int:
@@ -140,7 +222,7 @@ def choose(simulation: Mapping[str, Any], polity_id: str, office_id: str, day: i
             scored = sorted(((-(_level(simulation, person) * 10 + rng.randrange(20)), person) for person in candidates))
             return scored[0][1], how
         if how in ("heir", "appointed") and not backed:
-            return candidates[0], how
+            return _line_first(simulation, office, candidates) if how == "heir" else candidates[0], how
         best = max(candidates, key=lambda person: (support(simulation, polity_id, person, backed), [-ord(char) for char in person]))
         return best, how or "chosen"
     liege = next((_s(_d(item).get("liege")) for item in S.part(simulation, S.VASSALAGES).values()
@@ -182,8 +264,19 @@ def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateC
         if holder == _s(office.get("holder")) and (holder or office.get("regency") is True):
             continue
         taken.add(holder)
-        out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=how, day=day))
-    return out
+        from app.apps.rpg.foundation.state.kinship import is_minor
+
+        regent = regent_for(simulation, polity_id, office, holder) if holder and is_minor(simulation, holder) else ""
+        if holder and is_minor(simulation, holder) and not regent:  # a child never acts alone: a regency
+            if office.get("regency") is True and not _s(office.get("holder")):
+                continue
+            holder, how = "", "regency"
+        out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=how, day=day,
+                                regent=regent))
+    filled = frozenset(change.office_id for change in out if isinstance(change, OfficeFilled))
+    return [*out, *regencies(simulation, polity_id, day, filled)]
 
 
-__all__ = ["BACKING", "alive", "backing", "choose", "eligible", "fill", "members", "support", "vacancies"]
+__all__ = ["BACKING", "alive", "backing", "choose", "eligible", "fill", "members", "predecessor", "regencies",
+           "regent_for",
+           "support", "vacancies"]

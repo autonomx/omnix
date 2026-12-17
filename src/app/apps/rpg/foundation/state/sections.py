@@ -621,6 +621,22 @@ class BrokersSection(Section):
                    extensions=_split(held, {"opportunities", "boards", "record", "taken"}))
 
 
+class FamilySection(Section):
+    """Family (docs/rpg/design/family.md, section 13): the campaign's own ties and its changes to the world's, ages
+    recorded in play, the hero's home, children's care, news to kin, grief and feuds."""
+
+    PATHS = (("simulation_state", "family"),)
+
+    ties: dict[str, Any] = Field(default_factory=dict)
+    tie_changes: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> FamilySection:
+        held = _mapping(read_path(document, ("simulation_state", "family")))
+        return cls(ties=_mapping(held.get("ties")), tie_changes=_mapping(held.get("tie_changes")),
+                   extensions=_split(held, {"ties", "tie_changes"}))
+
+
 class AmbientTalkSection(Section):
     """Talk around the hero (docs/rpg/design/ambient-talk.md, section 8): the open conversations, the records of those
     heard (the last 300 that gave the hero something, the last 20 others), and the bookkeeping that paces them."""
@@ -679,6 +695,7 @@ SECTIONS: dict[str, type[Section]] = {
     "law": LawSection,
     "passage": PassageSection,
     "brokers": BrokersSection,
+    "family": FamilySection,
     "politics": PoliticsSection,
     "ambient_talk": AmbientTalkSection,
     "meta": MetaSection,

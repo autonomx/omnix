@@ -9,6 +9,9 @@
   the hunters), talk them down (for that meeting only), bribe them when one has greed 4 or more (half the amount, to
   ``sink:bribes``; they drop the hunt for 14 days and the record stands), break away or fight (``resisting``). Losing
   to them is the cells, and the record pays them.
+- **A private bounty** (``private:<avenger>``, family.md, section 5) is ridden for from the avenger's region and the
+  next along a road; its hunters bring no cells and take no bribe, so their choices are a fight's: talk them down,
+  break away or fight.
 """
 from __future__ import annotations
 
@@ -56,7 +59,19 @@ def _region(world: Mapping[str, Any], place_id: str) -> str:
 def reach(world: Mapping[str, Any], law_id: str) -> set[str]:
     """The regions the law's hunters ride: those its watch keeps, and the next along a road from them."""
     kept_places = {_s(row.get("location_id")) for row in L.rows(world) if L.law_of_row(row) == law_id}
-    regions = {region for region in (_region(world, place) for place in kept_places) if region}
+    return _near(world, {region for region in (_region(world, place) for place in kept_places) if region})
+
+
+def private_reach(world: Mapping[str, Any], law_id: str) -> set[str]:
+    """A private bounty's hunters ride from the avenger's region, and the next along a road."""
+    from app.apps.rpg.rules.crime.bounties import PRIVATE
+
+    avenger = _d(_d(world.get("npcs")).get(law_id.removeprefix(PRIVATE)))
+    region = _region(world, _s(avenger.get("location_id")))
+    return _near(world, {region} if region else set())
+
+
+def _near(world: Mapping[str, Any], regions: set[str]) -> set[str]:
     nearby = set(regions)
     for route in _l(world.get("routes")):
         one, other = _s(_d(route).get("from")), _s(_d(route).get("to"))
@@ -79,7 +94,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     site), with no fight or encounter under way and the hero free, on one seeded roll."""
     from app.apps.rpg.rules import routines, wayside
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
-    from app.apps.rpg.rules.crime.bounties import open_records
+    from app.apps.rpg.rules.crime.bounties import is_private, open_records
     from app.apps.rpg.rules.crime.cells import held
 
     records = open_records(simulation)
@@ -94,8 +109,9 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         return ""
     now = L.now(simulation)
     hunting = sorted(((-_int(record.get("amount")), law_id) for law_id, record in records.items()
-                      if off_until(simulation, law_id) <= now and region in reach(world, law_id)
-                      and L.jails(world, law_id)))
+                      if off_until(simulation, law_id) <= now
+                      and (region in private_reach(world, law_id) if is_private(law_id)
+                           else region in reach(world, law_id) and L.jails(world, law_id))))
     if not hunting:
         return ""
     amount, law_id = -hunting[0][0], hunting[0][1]
@@ -109,11 +125,12 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     from app.apps.rpg.rules import routines, wayside
     from app.apps.rpg.rules.combat.fight import fight, person_in_fight
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
-    from app.apps.rpg.rules.crime.bounties import open_record
+    from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record
 
     record = open_record(simulation, law_id)
     if not record:
         return [], [], 0
+    private = is_private(law_id)
     here = routines.hero_location(simulation)
     level = max(1, _int(_d(_sections.player_state_of(simulation)).get("level")) or 1)
     rank = wayside.band_rank(level)
@@ -127,6 +144,9 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
                        "description": "Paid to bring you in.", "location_id": here, "stranger": encounter_id}}
               for index, npc_id in enumerate(ids)]
     told = "Riders close in on you: bounty hunters, come to bring you in."
+    if private:
+        payer = _s(_d(_d(L.world_of(simulation).get("npcs")).get(law_id.removeprefix(PRIVATE))).get("name"))
+        told = f"Riders close in on you: hired blades, paid by {payer or 'someone you wronged'} to settle a blood debt."
     encounter: dict[str, Any] = {
         "encounter_id": encounter_id, "card_id": "", "region_id": _region(L.world_of(simulation), here),
         "place": here, "kind": KIND, "shape": "hostile", "title": "Bounty hunters", "told": told,
@@ -137,9 +157,16 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     lines = [told]
     changes: list[StateChange] = []
     minutes = 0
-    fought = fight(simulation, action="confront", turn_key=turn_key, band=band, law=law_id,
-                   hunters=_s(record.get("bounty_id")))
-    if fought is not None and not fought.refused:
+    if private:  # no cells and no bribe: any fight
+        fought = fight(simulation, action="confront", turn_key=turn_key, band=band)
+        if fought is not None and not fought.refused:
+            encounter["combat_id"] = _s(_d(_sections.combat_state_of(fought.report)).get("encounter_id"))
+            lines += [*fought.lines, "You can try to talk them down, or fight your way out."]
+            changes, minutes = list(fought.changes), fought.minutes
+    else:
+        fought = fight(simulation, action="confront", turn_key=turn_key, band=band, law=law_id,
+                       hunters=_s(record.get("bounty_id")))
+    if not private and fought is not None and not fought.refused:
         encounter["combat_id"] = _s(_d(_sections.combat_state_of(fought.report)).get("encounter_id"))
         from app.apps.rpg.rules.economy.trade import purse
 
@@ -172,9 +199,9 @@ def price(simulation: Mapping[str, Any], law_id: str) -> int:
 
 
 def bribable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    from app.apps.rpg.rules.crime.bounties import open_record
+    from app.apps.rpg.rules.crime.bounties import is_private, open_record
 
-    return greediest(simulation) >= GREEDY and bool(open_record(simulation, law_id))
+    return not is_private(law_id) and greediest(simulation) >= GREEDY and bool(open_record(simulation, law_id))
 
 
 def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:
@@ -195,4 +222,4 @@ def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:
 
 
 __all__ = ["BASE_CHANCE", "Bribed", "GREEDY", "HIGHER_RANK_MEALS", "KIND", "MOST_CHANCE", "OFF_DAYS", "bribable",
-           "bribe", "chance", "due", "greediest", "met", "off_until", "price", "reach"]
+           "bribe", "chance", "due", "greediest", "met", "off_until", "price", "private_reach", "reach"]

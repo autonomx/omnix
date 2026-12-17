@@ -32,6 +32,7 @@ from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import kinship
 from app.apps.rpg.foundation.state.sections import COIN_WORTH
 
 COPPER = COIN_WORTH
@@ -91,6 +92,9 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
+        kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
+        if kept is not None:  # it stands where it stood while someone runs it, their day kept whole
+            return bool(kept["runner"]) and _s(provider.get("location_id")) == location
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
         if provider.get("stands") is True:
@@ -213,8 +217,12 @@ def discount_of(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> t
 
 def _paid_to(simulation: Mapping[str, Any], provider: Mapping[str, Any], fallback: str = "sink:trade") -> str:
     """The account a seller's or buyer's coin moves to or from (world-economy.md, section 4): the provider's holder,
-    else ``fallback`` (a sink for what is paid, a source for what is earned)."""
-    return market_trade.payee(simulation, _s(provider.get("provider_id")), fallback)
+    else ``fallback`` (a sink for what is paid, a source for what is earned). A stall kept for a dead seller's child
+    pays the child's account (family.md, section 5), where the estate opened one."""
+    provider_id = _s(provider.get("provider_id"))
+    kept = kinship.kept_stall(simulation, provider_id)
+    own = market_trade.payee(simulation, provider_id, fallback)
+    return market_trade.payee(simulation, kept["heir"], own) if kept else own
 
 
 def _purse(simulation: Mapping[str, Any]) -> int:

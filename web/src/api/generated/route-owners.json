@@ -501,6 +501,7 @@
     "PATCH /api/rpg/worlds/{world_id}/genre-profile": "rpg",
     "POST /api/rpg/worlds/{world_id}/genre-profile/approve": "rpg",
     "POST /api/rpg/worlds/{world_id}/genre-profile/retry": "rpg",
+    "POST /api/rpg/worlds/{world_id}/hero-family/proposal": "rpg",
     "POST /api/rpg/worlds/{world_id}/image-generation": "rpg",
     "POST /api/rpg/worlds/{world_id}/image-prompts/regenerate": "rpg",
     "GET /api/rpg/worlds/{world_id}/image-targets": "rpg",

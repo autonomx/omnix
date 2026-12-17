@@ -131,7 +131,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
     ruling = bool(rules(simulation))
     for pid, row in sorted(S.polities(simulation).items()):
         row = _d(row)
-        ruler = next((_s(_d(item).get("holder")) for _, item in sorted(_d(row.get("offices")).items())
+        ruler = next((S.acting(_d(item)) for _, item in sorted(_d(row.get("offices")).items())
                       if _s(_d(item).get("kind")) in ("ruler", "chair") and _s(_d(item).get("holder"))), "")
         for office_id in U.vacancies(simulation, pid):
             office = _d(_d(row.get("offices")).get(office_id))
@@ -199,6 +199,9 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
         for kit in founding_kits(simulation):
             out.append((f"politics:found:{here}:{kit}", f"Found your own {kit} rule here",
                         {"kind": "found", "place": here, "kit": kit}))
+    from app.apps.rpg.rules.family import matches
+
+    out += matches.offers(simulation, present)  # the ``marriage`` move: a match (family.md, section 6)
     return out
 
 
@@ -296,6 +299,12 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
     kind, pid = need.get("kind", ""), need.get("polity", "")
     row = S.polity(simulation, pid) if pid else {}
     record = dict(hero_record(simulation))
+    if kind in ("match", "decline_match"):
+        from app.apps.rpg.rules.family import matches
+
+        changes, said, refused = (matches.made(simulation, pid, need.get("person", ""), day) if kind == "match"
+                                  else matches.declined(simulation, pid, day))
+        return changes, said, (), refused
     if kind == "serve":
         office = _d(_d(row.get("offices")).get(need["office"]))
         return [OfficeFilled(polity_id=pid, office_id=need["office"], holder=HERO, how="appointed", day=day)], \

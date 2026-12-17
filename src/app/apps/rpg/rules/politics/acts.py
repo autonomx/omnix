@@ -88,10 +88,10 @@ def _trust(simulation: Mapping[str, Any], npc: str) -> int:
 def holders_here(simulation: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     """The office holders present: (polity, office, person), by polity then office."""
     present = set(_present(simulation))
-    return [(pid, oid, _s(_d(office).get("holder")))
+    return [(pid, oid, S.acting(_d(office)))  # a regent acts for a minor heir (family.md, section 10)
             for pid, row in sorted(S.polities(simulation).items())
             for oid, office in sorted(_d(_d(row).get("offices")).items())
-            if _s(_d(office).get("holder")) in present]
+            if S.acting(_d(office)) in present]
 
 
 def _sitting_open(row: Mapping[str, Any]) -> str:

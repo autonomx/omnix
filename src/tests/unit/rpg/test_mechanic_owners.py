@@ -60,6 +60,7 @@ MECHANIC_OWNERS = {
     # a broker of paid work: joining, leaving, taking, reporting, collecting (guilds-and-fixers.md, 9)
     "broker": "app.apps.rpg.rules.brokers.dealings",
     "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
+    "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -69,7 +70,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
                "app.apps.rpg.rules.crime.tick",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
                "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
-               "app.apps.rpg.rules.brokers.board")  # boards refilled each day crossed (guilds-and-fixers.md, 7)
+               "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
+               "app.apps.rpg.rules.family.news")  # kin's news landing on its day, feuds ending (family.md, 5)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -80,6 +82,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
                       "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
+                      "app.apps.rpg.rules.family.outcomes",  # ties from vows and endings (family.md, 3)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
                       "app.apps.rpg.rules.party.scouting",  # what a scout spotted moves on (party.md, 3)
                       "app.apps.rpg.rules.economy.hauling",  # hauling contracts offered (world-economy.md, 13)
@@ -129,6 +132,10 @@ FOLD_IN_OWNERS = {
 CHANGE_WRITES = {
     **{kind: {CHANGE_SECTIONS[kind]} for kind in CHANGE_TYPES},
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
+    "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
+    "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
+    "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
+    "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
@@ -309,6 +316,10 @@ def _examples(doc: dict) -> list:
               c.WarMoved(polity_id="polity:founded:x:1", day=6, forces={"force:x": {
                   "polity": "polity:founded:x:1", "strength": 2}}),
               c.HeroPoliticsMoved(hero={"holding": {"place": "settlement:x", "since": 6}}))),
+        (c.RelationCaused(key="polity:founded:x:1|polity:founded:y:1", cause_id="kin:match:x", cause={
+            "state": "ally", "kind": "marriage", "since": 6}),
+         reduce(doc, [c.PolityFounded(polity_id=pid, polity={"origin": {"kind": "runtime"}})
+                      for pid in ("polity:founded:x:1", "polity:founded:y:1")])[0]),  # family.md, 6 (Q-431)
         (c.BoardMoved(polity_id="polity:founded:x:1", shares={"hero": 60, "npc:x": 40}, controller="hero"),
          reduce(doc, [c.PolityFounded(polity_id="polity:founded:x:1", polity={
              "origin": {"kind": "runtime"}, "kit": "corporate", "shares": {"npc:y": 60, "npc:x": 40}})])[0]),
@@ -462,6 +473,75 @@ def _examples(doc: dict) -> list:
         *_travel_examples(doc),
         *_talk_examples(doc),
         *_broker_examples(doc, npc),
+        *_family_examples(doc, npc),
+    ]
+
+
+def _family_examples(doc: dict, npc: str) -> list:
+    """Family (family.md, section 13): a tie made and ended, and the upgrade's conflicts and children told."""
+    tie = {"id": f"kin:committed:{npc}:3", "kind": "partner", "a": "hero", "b": npc, "state": "couple", "since": 3}
+    tied, _ = reduce(doc, [c.KinTied(tie=tie)])
+    sim = doc["simulation_state"]
+    kept = {**doc, "simulation_state": {**sim, "family": {
+        "conflicts": {npc: {"day": 2, "told": False}}, "rebanded": {npc: {"day": 2, "told": False}}}}}
+    record = {"id": f"news:died:npc:x:{npc}:4", "about": "npc:x", "event": "died", "day": 4, "to": npc, "due": 5}
+    news = c.KinNewsSent(records=[record])
+    sent, _ = reduce(doc, [news])
+    landed, _ = reduce(sent, [c.KinLearned(record_id=record["id"], day=5)])
+    sworn, _ = reduce(doc, [c.FeudSworn(feud={"id": "feud:x", "avenger": npc, "victim": "npc:x", "since": 5,
+                                               "until": 365})])
+    return [
+        (c.KinTied(tie=tie), doc), (c.KinUntied(tie_id=tie["id"], day=4, why="parted"), tied),
+        (c.ConflictTold(npc_ids=(npc,)), kept), (c.ConflictResolved(npc_id=npc), kept),
+        (c.RebandedTold(npc_ids=(npc,)), kept),
+        (c.WordPassed(npc_ids=(npc,)), doc), (news, doc), (c.KinLearned(record_id=record["id"], day=5, grief={
+            "since": 5, "until": 35, "angry": False}), sent), (c.NewsHeard(record_ids=(record["id"],)), landed),
+        (c.FeudSworn(feud={"id": "feud:x", "avenger": npc, "victim": "npc:x", "since": 5, "until": 365}), doc),
+        (c.FeudEnded(feud_id="feud:x", why="lapsed", day=400), sworn), (c.FeudMet(feud_id="feud:x", day=6), sworn),
+        (c.EstateSettled(npc_id="npc:orik-stonewake", heir=npc, amount=16, day=5), doc),
+        *_home_examples(doc, npc, tie, tied),
+    ]
+
+
+def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
+    """Family's marriage, home and children (family.md, sections 6 to 8)."""
+    wedded, _ = reduce(tied, [c.Wed(tie_id=tie["id"], day=5)])
+    home = c.HomeSet(home={"place": "loc:home", "kind": "holding", "holding_id": "h:1", "settlement": "s", "since": 1})
+    homed, _ = reduce(doc, [home])
+    expecting = c.ChildExpected(expecting={"id": f"expecting:{npc}:3", "parents": ["hero", npc], "day": 3, "due": 63})
+    expected, _ = reduce(doc, [expecting])
+    child = "person:born:hero:63"
+    born = c.ChildBorn(expecting_id=f"expecting:{npc}:3", person={"id": child, "name": "your child", "born": {
+        "day": 63, "exact": True}}, ties=[{"id": f"kin:born:{child}:hero", "kind": "parent", "a": "hero", "b": child,
+                                           "by": "birth", "since": 63}], care={"state": "cared", "since": 63})
+    named = c.ChildBorn(expecting_id=f"expecting:{npc}:3", person={"id": child, "name": "your child", "unnamed": True,
+                                                                     "born": {"day": 63, "exact": True}},
+                        ties=born.ties, care={"state": "cared", "since": 63})
+    newborn, _ = reduce(expected, [named])
+    carer = {"name": "a hired hand", "settlement": "s", "since": 4, "wage": 6}
+    hired, _ = reduce(doc, [c.CarerSet(carer_id="carer:hand:s", carer=carer)])
+    expecting_home = c.ExpectingHomeChosen(expecting_id=f"expecting:{npc}:3", home_with="partner")
+    return [
+        (c.FamilyScene(scene={"kind": "home", "day": 4, "place": "loc:home", "children": [npc]}), doc),
+        (c.ChildNamed(npc_id=child, name="Wren"), newborn),
+        (c.CarerSet(carer_id="carer:hand:s", carer=carer), doc),
+        (c.CarerRemoved(carer_id="carer:hand:s", why="let_go", day=5), hired),
+        (c.CarerPaid(carer_id="carer:hand:s", day=7, amount=6, paid=True), hired),
+        (c.Apprenticed(npc_id=npc, master="npc:orik-stonewake", day=5), doc),
+        (expecting_home, expected), (c.StrainCounted(npc_id=npc, days=3), wedded),
+        (c.MatchMade(tie={"id": f"kin:match:hero:{npc}:5", "kind": "partner", "a": "hero", "b": npc, "state": "wed",
+                          "since": 5, "by": "match"}, polity_id="faction:x", day=5), doc),
+        (c.MatchDeclined(polity_id="faction:x", day=5), doc),
+        (c.StallKept(provider_id="npc:orik-stonewake", heir=npc, runner="npc:orik-stonewake", day=5), doc),
+        (c.Wed(tie_id=tie["id"], day=5), tied), (c.MarriageEnded(tie_id=tie["id"], day=6, by="hero"), wedded),
+        (c.MarriageAsked(npc_id=npc, day=6, why="ended"), wedded), (home, doc),
+        (c.HomeLost(day=3, why="seized"), homed), (c.HouseholdOwed(day=7, amount=10, paid=False), homed),
+        (expecting, doc), (born, expected), (c.CareChanged(npc_id=npc, care={"state": "grace", "since": 4}), doc),
+        (c.ClosenessChanged(npc_id=npc, with_id="hero", delta=5, reason="rest", day=4), doc),
+        (c.MilestoneReached(npc_id=npc, kind="first_word", day=4), doc),
+        (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
+            {"id": "kin:hero:1:parent", "kind": "parent", "a": "person:hero_kin:1", "b": "hero", "by": "birth"}],
+            hero={"band": "adult"}), doc),
     ]
 
 
@@ -694,3 +774,113 @@ def test_every_proposal_kind_has_one_owning_rule() -> None:
         module, function = named.split(":")
         assert module.startswith("app.apps.rpg.rules."), f"{named}: a proposal is folded in by a rule"
         assert callable(getattr(importlib.import_module(module), function))
+
+
+# Every change type that names a person (by value, nested included) is either an act the reducer refuses against a
+# child or a youth (``HARMS``) or harmless to them (family.md, section 4, Q-387). A new type that names a person fails
+# here until someone decides which it is.
+HARMLESS = frozenset({
+    "act_committed", "affection_changed", "ask_made", "beat_advanced", "broker_keeper_set", "check_resolved",
+    "companion_equipped", "companion_flagged", "companion_gear_returned", "companion_kind_changed", "companion_left",
+    "companion_levelled", "companion_ordered", "companion_paid", "companion_picked", "companion_returned",
+    "companion_wage_missed", "conflict_resolved", "conflict_told", "conversation_ended", "decision_set_aside",
+    "dialogue_exchanged", "encounter_advanced", "encounter_ended", "entry_met", "estate_settled", "kin_news_sent",
+    "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
+    "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
+    "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
+    "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
+    "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
+    "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
+    "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
+    "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",
+})
+
+
+def _values(value: object):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield str(key)
+            yield from _values(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _values(item)
+    elif isinstance(value, str):
+        yield value
+
+
+def test_every_change_naming_a_person_is_classified_for_children() -> None:
+    from app.apps.rpg.foundation.state.reducer import HARMS
+
+    assert not set(HARMS) & HARMLESS
+    unclassified = set()
+    for change, document in _examples(_document()):
+        people = set(document["simulation_state"]["world_model"]["npcs"])
+        if set(_values(change.model_dump())) & people and change.type not in {*HARMS, *HARMLESS}:
+            unclassified.add(change.type)
+    assert not unclassified, f"decide whether these harm a child (HARMS) or not (HARMLESS): {sorted(unclassified)}"
+
+
+def _partner_states(document: dict) -> dict:
+    from app.apps.rpg.foundation.state import kinship
+
+    return {tie_id: (tie.get("state"), tie.get("ended"))
+            for tie_id, tie in kinship.ties(document["simulation_state"], include_ended=True).items()
+            if tie.get("kind") == "partner"}
+
+
+def test_every_change_that_moves_a_partner_tie_is_on_partner_writes() -> None:
+    """The one-partner invariant (family.md, section 3, Q-381): a change that makes a partner tie or changes its state
+    is on ``PARTNER_WRITES``, whose branches call ``partner_free``."""
+    from app.apps.rpg.foundation.state.family_book import PARTNER_WRITES
+
+    moved = set()
+    for change, document in _examples(_document()):
+        after, _ = reduce(document, [change])
+        if _partner_states(after) != _partner_states(document):
+            moved.add(change.type)
+    assert moved and moved <= set(PARTNER_WRITES), sorted(moved - set(PARTNER_WRITES))
+
+
+def test_every_partner_maker_refuses_a_second_partner() -> None:
+    from app.apps.rpg.foundation.state.family_book import PARTNER_MAKERS
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected
+
+    document = _document()
+    npc = "npc:elyra-moonroot"
+    other = next(person for person in sorted(document["simulation_state"]["world_model"]["npcs"]) if person != npc)
+    first = {"id": f"kin:committed:{npc}:3", "kind": "partner", "a": "hero", "b": npc, "state": "couple"}
+    tied, _ = reduce(document, [c.KinTied(tie=first)])
+    second = {**first, "id": f"kin:committed:{other}:4", "b": other}
+    sim = tied["simulation_state"]
+    conflicted = {**tied, "simulation_state": {**sim, "family": {**sim["family"], "conflicts": {other: {"day": 4}}}}}
+    breach = {**tied, "simulation_state": {**sim, "family": {**sim["family"], "ties": {
+        **sim["family"]["ties"], second["id"]: {**second, "source": "made"}}}}}  # a legacy breach, then a wedding
+    tries = {"kin_tied": (c.KinTied(tie=second), tied),
+             "conflict_resolved": (c.ConflictResolved(npc_id=other, tie=second), conflicted),
+             "wed": (c.Wed(tie_id=first["id"], day=5), breach),
+             "hero_kin_made": (c.HeroKinMade(people=[{"id": "person:hero_kin:1", "name": "Mara"}], ties=[
+                 {"id": "kin:hero:1:partner", "kind": "partner", "a": "hero", "b": "person:hero_kin:1",
+                  "state": "wed"}]), tied),
+             "match_made": (c.MatchMade(tie={"id": "kin:match:x", "kind": "partner", "a": "hero", "b": other,
+                                             "state": "wed", "since": 5}, polity_id="faction:x", day=5), tied)}
+    assert set(tries) == set(PARTNER_MAKERS)
+    for change, base in tries.values():
+        with pytest.raises(ChangeRejected):
+            reduce(base, [change])
+
+
+def test_every_change_that_kills_a_person_is_on_death_changes() -> None:
+    """Every death is heard (family.md, section 5): a change that flips a person's ``dead`` is on ``DEATH_CHANGES``,
+    the one list family's step reads deaths through."""
+    from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
+
+    killing = set()
+    for change, document in _examples(_document()):
+        before = {npc for npc, row in document["simulation_state"]["world_model"]["npcs"].items()
+                  if isinstance(row, dict) and row.get("dead") is True}
+        after, _ = reduce(document, [change])
+        dead = {npc for npc, row in after["simulation_state"]["world_model"]["npcs"].items()
+                if isinstance(row, dict) and row.get("dead") is True}
+        if dead - before:
+            killing.add(change.type)
+    assert killing and killing <= set(DEATH_CHANGES), sorted(killing - set(DEATH_CHANGES))

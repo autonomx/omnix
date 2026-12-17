@@ -39,6 +39,10 @@ remember of the hero, read-only (Q-75).
   saw them (Q-74): an attack on them or someone they stand with, a kill, a theft seen, a gift, a heal, a rescue,
   a quest done for them. Each has a fixed kind (`saw`), subject and importance. Not travel, trade (the ledger has
   it) or ordinary talk (the line writer proposes that).
+- **Hearing (rules, no model; family.md, section 5).** News of a kinsman (a death, the hero's attack, a quest done
+  for them) lands on its fixed day; family writes it as a memory of kind `heard` the next time the hero is with the
+  one who heard it, its subject the hero when they blame the hero, else the kinsman. A death is importance 4, the
+  rest 2, and recall weighs it as any memory of that importance. The line writer never proposes `heard`.
 - **Keeping (Q-68 to Q-70, Q-73).** Each person keeps at most `memory_per_person` memories (Settings, default 50).
   A new memory on the same subject and kind replaces the older one (a promise's status moves: `open` to `kept` or
   `broken`). When a person gains a memory and their list is over the limit, it is cut to the limit, least

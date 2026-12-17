@@ -1,4 +1,5 @@
 import type { RpgCapability, RpgNewGameRequest, RpgPowerSource } from './api/rpgSessionClient';
+import { heroFamilyRequest, type HeroFamily } from './rpgHeroFamily';
 
 export type Capability = 'combat' | 'influence' | 'technical' | 'survival' | 'knowledge' | 'support';
 export type BuildKey = 'balanced' | 'scout' | 'negotiator' | 'survivor' | 'scholar';
@@ -34,6 +35,8 @@ export interface CampaignCreationSelections {
   backstory?: string;
   /** The player's premise for the campaign's main story (main-story.md, Q-96), optional: it replaces the world's. */
   mainStoryPremise?: string;
+  /** The hero's own kin and age (family.md, section 9), optional. */
+  heroFamily?: HeroFamily;
   buildKey: BuildKey;
   capabilities: Record<Capability, boolean>;
   characterName: string;
@@ -271,6 +274,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     ...((selections.mainStoryPremise ?? '').trim()
       ? { main_story_premise: (selections.mainStoryPremise ?? '').trim().slice(0, MAIN_STORY_PREMISE_MAX_CHARS) }
       : {}),
+    ...heroFamilyRequest(selections.heroFamily),
     features: {
       autosave: selections.systems.autosave,
       validator: selections.systems.grounding,

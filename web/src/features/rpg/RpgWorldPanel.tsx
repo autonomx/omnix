@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { RpgLorePanel } from './RpgLorePanel';
+import { RpgFamilyCard } from './RpgFamilyCard';
 import { RpgPoliticsCards } from './RpgPoliticsCards';
+import type { RpgFamilyCardPreview } from './rpgFamily';
 import type { RpgPoliticsPreview } from './rpgPolitics';
 import type { RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgWorldRail.css'; // the relationship and condition rows
@@ -9,9 +11,11 @@ import './RpgWorldPanel.css';
 
 const RPG_PARTY_CAPACITY = 4;
 
-type RpgWorldTab = 'here' | 'lore' | 'people' | 'politics' | 'conditions';
+type RpgWorldTab = 'here' | 'lore' | 'people' | 'family' | 'politics' | 'conditions';
 
 interface RpgWorldPanelProps {
+  /** The hero's household and family acts (family.md, step 7); absent for a hero with no household or kin. */
+  family?: RpgFamilyCardPreview;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   here?: ReactNode;
   npcRelationships: RpgNpcRelationshipPreview[];
@@ -23,11 +27,12 @@ interface RpgWorldPanelProps {
 }
 
 /** What the hero knows of the world beyond this scene: its lore, its people and how things stand. */
-export function RpgWorldPanel({ here, npcRelationships, onSelectCommand, partyMembers, politics, worldStateRows }: RpgWorldPanelProps) {
+export function RpgWorldPanel({ family, here, npcRelationships, onSelectCommand, partyMembers, politics, worldStateRows }: RpgWorldPanelProps) {
   const tabs: Array<{ id: RpgWorldTab; label: string }> = [
     ...(here ? [{ id: 'here' as const, label: 'Here' }] : []),
     { id: 'lore', label: 'Lore' },
     { id: 'people', label: 'People' },
+    ...(family ? [{ id: 'family' as const, label: 'Family' }] : []),
     ...(politics ? [{ id: 'politics' as const, label: 'Politics' }] : []),
     { id: 'conditions', label: 'Conditions' },
   ];
@@ -53,6 +58,11 @@ export function RpgWorldPanel({ here, npcRelationships, onSelectCommand, partyMe
       </div>
       {activeTab === 'here' && here ? (
         <div aria-labelledby="rpg-world-here-tab" id="rpg-world-here-panel" role="tabpanel">{here}</div>
+      ) : null}
+      {activeTab === 'family' && family ? (
+        <div aria-labelledby="rpg-world-family-tab" id="rpg-world-family-panel" role="tabpanel">
+          <RpgFamilyCard family={family} onSelectCommand={onSelectCommand} />
+        </div>
       ) : null}
       {activeTab === 'politics' && politics ? (
         <div aria-labelledby="rpg-world-politics-tab" id="rpg-world-politics-panel" role="tabpanel"><RpgPoliticsCards politics={politics} /></div>

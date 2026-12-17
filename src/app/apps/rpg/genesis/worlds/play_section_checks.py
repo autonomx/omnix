@@ -145,6 +145,7 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
     world_secrets = [secret for character in characters for secret in _rows(character.get("secrets"))
                      if isinstance(secret, str)]
     quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
+    found += kin_findings(characters, npc_ids)
     for character in characters:
         recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
         if recruitable and recruitable not in ("never", "story"):  # party.md, 1
@@ -167,6 +168,49 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
     return found
 
 
+def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+    """What is wrong with the people's ``kin`` (family.md, sections 3 and 14): a row without an id, a word, or a
+    person of the world; an id two different ties share; an unknown ``state`` or age band; and the one-partner
+    invariant (one ``couple`` or ``wed`` partner each, none ``wed`` while a ``separated`` tie stands). The Forge, the
+    editor and a bundle's checks refuse the same breaches."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    found: list[str] = []
+    people: dict[str, dict[str, Any]] = {}
+    for character in characters:
+        person = _s_id(character)
+        if not person:
+            continue
+        people[person] = {"kin": list(_rows(character.get("kin")))}
+        band = character.get("age_band")
+        if band is not None and band not in K.BANDS:
+            found.append(f"play_section_bad_age_band:characters:{person}")
+        for row in _rows(character.get("kin")):
+            row = _mapping(row)
+            tie = K.tie_from_view(person, row, source="authored")
+            if tie is None or str(row.get("with") or "") not in npc_ids:
+                found.append(f"play_section_bad_kin:characters:{person}:{row.get('id') or '?'}")
+            elif row.get("state") is not None and row.get("state") not in K.PARTNER_STATES:
+                found.append(f"play_section_bad_kin_state:characters:{person}:{row.get('id')}")
+    seen: dict[str, tuple[str, str, str]] = {}
+    for person, row in sorted(people.items()):
+        for raw in row["kin"]:
+            tie = K.tie_from_view(person, _mapping(raw), source="authored")
+            if tie is None:
+                continue
+            shape = (tie["kind"], tie["a"], tie["b"])
+            if seen.setdefault(tie["id"], shape) != shape:
+                found.append(f"play_section_kin_id_reused:characters:{tie['id']}")
+    ties = K.world_ties(people)
+    for person in sorted(people):
+        held = [tie for tie in ties.values() if tie["kind"] == "partner" and person in (tie["a"], tie["b"])]
+        if sum(tie.get("state") in K.CURRENT for tie in held) > 1:
+            found.append(f"play_section_two_partners:characters:{person}")
+        if any(tie.get("state") == "wed" for tie in held) and any(tie.get("state") == "separated" for tie in held):
+            found.append(f"play_section_wed_while_separated:characters:{person}")
+    return found
+
+
 def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> list[dict[str, Any]]:
     """For a draft that leaves the canon's brokers alone (``brokers`` None): the canon's memberships of their keepers
     and workers that the draft's ``group_members`` would drop, so the kept brokers stay valid."""
@@ -183,4 +227,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["broker_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "people_findings"]
+__all__ = ["broker_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+           "people_findings"]

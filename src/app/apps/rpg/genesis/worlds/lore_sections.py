@@ -114,6 +114,11 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
+        **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
+           if isinstance(entity.get("kin"), list) else {}),
+        **{key: entity[key] for key in ("age_band", "stage") if clean_text(entity.get(key))},
+        **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
     }
 
 
@@ -201,7 +206,53 @@ def lore_rows(canon: Mapping[str, Any], section: str) -> list[dict[str, Any]]:
     authored = [dict(row) for row in canon.get(section) or () if isinstance(row, Mapping)]
     if authored:
         return authored
-    return [_SHAPES[section](entity) for entity in lore_entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
+    entities = [entity for entity in lore_entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
+    rows = [_SHAPES[section](entity) for entity in entities]
+    return forge_kin(rows, entities) if section == "characters" else rows
+
+
+def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The Forge's people's kin (family.md, section 14): a person's ``partner_id``, ``parent_ids`` and
+    ``sibling_ids`` made ties by code, each with an id, among the world's people only, the later of two partners for
+    one person dropped (never the person), as population's checks drop it. A person whose ``kin`` the editor wrote
+    keeps theirs."""
+    people = {row["id"] for row in rows if row.get("id")}
+    partnered: set[str] = set()
+    made: dict[str, list[dict[str, Any]]] = {}
+    seen: set[str] = set()
+
+    def tie(person: str, view: str, other: str, **fields: Any) -> None:
+        if other not in people or other == person:
+            return
+        first, second = sorted((person, other)) if view in ("partner", "sibling") else (other, person)
+        tie_id = f"kin:forge:{view if view != 'child' else 'parent'}:{first}:{second}"
+        if tie_id in seen:
+            return
+        seen.add(tie_id)
+        made.setdefault(person, []).append({"id": tie_id, "tie": view, "with": other, **fields})
+
+    by_id = {clean_text(entity.get("id")): entity for entity in entities}
+    for person in sorted(people):
+        entity = by_id.get(person) or {}
+        if isinstance(entity.get("kin"), list):
+            partnered |= {person} if any(isinstance(row, Mapping) and row.get("tie") == "partner"
+                                         for row in entity["kin"]) else set()
+            continue
+        partner = clean_text(entity.get("partner_id"))
+        if partner in people and partner != person and not ({person, partner} & partnered):
+            partnered |= {person, partner}
+            tie(person, "partner", partner, state="wed")
+        for parent in _texts(entity.get("parent_ids"))[:2]:
+            tie(person, "parent", parent)
+        for sibling in _texts(entity.get("sibling_ids")):
+            tie(person, "sibling", sibling)
+    out = []
+    for row in rows:
+        entity = by_id.get(row.get("id", "")) or {}
+        band = clean_text(entity.get("age_band"))
+        out.append({**row, **({"kin": made[row["id"]]} if row.get("id") in made and "kin" not in row else {}),
+                    **({"age_band": band} if band in ("child", "youth", "elder") and "age_band" not in row else {})})
+    return out
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:

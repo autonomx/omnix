@@ -238,6 +238,12 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
             left, left_lines = wayside.passed(arrived_at)
             opened, said, minutes = hunters.met(arrived_at, hunted, turn_key=turn_key)
             return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes, rolls
+    if not encounter:  # an avenger of a feud the hero is blamed for, met once where no one lives (family.md, 5)
+        from app.apps.rpg.rules.family.feuds import avenger_met
+
+        avenged = avenger_met(arrived_at, turn_key=turn_key)
+        if avenged:
+            return [*changes, *avenged[0]], [*lines, *avenged[1]], avenged[2], rolls
     # The road's creature, as a scout sees it and the hero meets it on going on (composed then, for the place).
     road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
     card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)
@@ -361,9 +367,35 @@ def law_around(planned: PlannedAction, session: Mapping[str, Any],
     return replace(resolved, changes=[*resolved.changes, *changes]) if resolved is not None else None
 
 
+# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
+# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
+_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
+
+
+def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
+    from app.apps.rpg.foundation.state.kinship import band_of, people
+
+    simulation = _d(_sections.simulation_state_of(session))
+    target = _s(planned.target_id)
+    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
+        planned.mechanic == "check" and "intimidate" in _s(planned.reason))
+    if not aimed or not target or target not in people(simulation):
+        return None
+    band = band_of(simulation, target)
+    if band not in ("child", "youth"):
+        return None
+    name = _s(_d(people(simulation).get(target)).get("name")) or "They"
+    young = "a child" if band == "child" else "too young"
+    return Resolution([next_turn(session)], [f"{name} is {young}. That is not something you will do."],
+                      refused=True, told=False)
+
+
 def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     mechanic = planned.mechanic
     slots = planned.slots
+    refusal = _minor_refusal(planned, session)
+    if refusal is not None:
+        return refusal
     if mechanic == "act":
         return free_action(session)
     if mechanic in {"look", "wait", "clarify"}:
@@ -638,13 +670,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                                   rolls=tuple(turn.report.get("rolls") or ()))
         return Resolution(timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
                           refused=outcome.refused, told=not outcome.refused)
-    if mechanic in {"quest", "practice", "status", "party", "order", "romance"}:
-        if mechanic in {"party", "romance"} and _d(_sections.combat_state_of(simulation)).get("active") is True:
+    if mechanic in {"quest", "practice", "status", "party", "order", "romance", "kin"}:
+        if mechanic in {"party", "romance", "kin"} and _d(_sections.combat_state_of(simulation)).get("active") is True:
             # who travels with the hero, and what is between them, waits for the fight's end (a member gone mid-fight
             # would fight on unseen, their wounds never written)
             return Resolution(timed_changes(session, [], 0), ["That can wait until the fight is over."],
                               refused=True, told=False)
-        if mechanic == "romance":  # party.md, 10: asking for more, or ending it
+        if mechanic == "kin":  # family.md, 6 to 8: a wedding, a marriage's end, a home, a child
+            from app.apps.rpg.rules.family.acts import act as kin_act
+
+            asked = kin_act(simulation, planned.target_id, planned.reason, second=planned.second_target_id)
+        elif mechanic == "romance":  # party.md, 10: asking for more, or ending it
             from app.apps.rpg.rules.party.romance import ask, part
 
             asked = part(simulation, planned.target_id) if planned.reason == "romance_part" else ask(

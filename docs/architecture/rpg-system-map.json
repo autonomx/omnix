@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 63,
-      "edges": 134,
+      "nodes": 64,
+      "edges": 137,
       "flows": 10
     }
   },
@@ -1198,6 +1198,47 @@
       ],
       "docs": [
         "docs/rpg/design/politics.md"
+      ]
+    },
+    {
+      "id": "family",
+      "label": "Family & kin",
+      "layer": "rules",
+      "summary": "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's people, population's households and play; the tie graph, partner states, ages, bands and shields read in foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). A match through politics' marriage move and the causes a marriage or a feud gives a relation (rules/family/matches.py); the family card and its acts (rules/family/card.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/family/"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/foundation/state/kinship.py",
+        "src/app/apps/rpg/foundation/state/family_book.py",
+        "src/app/apps/rpg/rules/family/kin.py",
+        "src/app/apps/rpg/rules/family/outcomes.py",
+        "src/app/apps/rpg/rules/family/safety.py",
+        "src/app/apps/rpg/rules/family/ages.py",
+        "src/app/apps/rpg/rules/family/checks.py",
+        "src/app/apps/rpg/rules/family/news.py",
+        "src/app/apps/rpg/rules/family/acts.py",
+        "src/app/apps/rpg/rules/family/home.py",
+        "src/app/apps/rpg/rules/family/hero_kin.py",
+        "src/app/apps/rpg/rules/family/scenes.py",
+        "src/app/apps/rpg/rules/family/matches.py",
+        "src/app/apps/rpg/rules/family/card.py",
+        "src/app/apps/rpg/session/upgrades/family.py"
+      ],
+      "invariants": [
+        "A person has at most one current partner (couple or wed), and none wed while a separated tie stands; every reducer branch on PARTNER_WRITES holds it.",
+        "No change on HARMS names a child or a youth: the reducer refuses it, whatever path reached it.",
+        "A world's tie is never edited: a change in play is a family.tie_changes record by its id.",
+        "Wider kin are read, never stored; only lineage_of decides anything from ended ties."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_family_kin.py",
+        "src/tests/unit/rpg/test_family_home.py",
+        "src/tests/unit/rpg/test_family_life.py",
+        "src/tests/unit/rpg/test_mechanic_owners.py"
+      ],
+      "docs": [
+        "docs/rpg/design/family.md"
       ]
     },
     {
@@ -2365,6 +2406,27 @@
       "to": "state",
       "kind": "uses",
       "label": "the politics section"
+    },
+    {
+      "id": "family->state:uses",
+      "from": "family",
+      "to": "state",
+      "kind": "uses",
+      "label": "the family section and kinship"
+    },
+    {
+      "id": "politics->family:uses",
+      "from": "politics",
+      "to": "family",
+      "kind": "uses",
+      "label": "lineage for kin eligibility"
+    },
+    {
+      "id": "party->family:uses",
+      "from": "party",
+      "to": "family",
+      "kind": "uses",
+      "label": "a vow refused while another partner stands"
     },
     {
       "id": "economy->politics:uses",
@@ -3918,6 +3980,7 @@
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
     "src/app/apps/rpg/rules/environment/": "environment",
+    "src/app/apps/rpg/rules/family/": "family",
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/interactions/": "hero",
     "src/app/apps/rpg/rules/inventions.py": "quests",

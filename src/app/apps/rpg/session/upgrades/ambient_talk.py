@@ -1,4 +1,4 @@
-"""Version 51 (docs/rpg/design/ambient-talk.md, section 14): the ``ambient_talk`` section, empty.
+"""Version 52 (docs/rpg/design/ambient-talk.md, section 14): the ``ambient_talk`` section, empty.
 
 No conversation is made for the past, no fact is learned, no setting is written: "Talk around you" reads its
 registry default, Off, so an upgraded campaign plays as before until the player turns it on (section 10).

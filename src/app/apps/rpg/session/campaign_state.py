@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 51
+CURRENT_SCHEMA_VERSION = 52
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -664,8 +664,17 @@ def _to_v50_day_scheduler(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_day_scheduler(document)
 
 
-def _to_v51_ambient_talk(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 51 (docs/rpg/design/ambient-talk.md, section 14): the ``ambient_talk`` section, empty; no setting is
+def _to_v51_family(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 51 (docs/rpg/design/family.md, build step 1): the ``family`` section, saves already committed given
+    their tie or a grandfathered conflict, and children found by their words taken out of harm
+    (``session/upgrades/family.py``)."""
+    from app.apps.rpg.session.upgrades.family import upgrade_family
+
+    return upgrade_family(document)
+
+
+def _to_v52_ambient_talk(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 52 (docs/rpg/design/ambient-talk.md, section 14): the ``ambient_talk`` section, empty; no setting is
     written (``session/upgrades/ambient_talk.py``)."""
     from app.apps.rpg.session.upgrades.ambient_talk import upgrade_ambient_talk
 
@@ -721,7 +730,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (48, _to_v48_brokers),
     (49, _to_v49_travel_modes),
     (50, _to_v50_day_scheduler),
-    (51, _to_v51_ambient_talk),
+    (51, _to_v51_family),
+    (52, _to_v52_ambient_talk),
 )
 
 

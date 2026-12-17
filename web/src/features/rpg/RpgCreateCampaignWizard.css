@@ -545,3 +545,17 @@
     }
   }
 }
+
+/* The family step's relatives (family.md, section 9). */
+.rpg-create-kin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.35rem 0;
+}
+
+.rpg-create-kin-row input[type='text'],
+.rpg-create-kin-row input:not([type]) {
+  flex: 1 1 10rem;
+}

@@ -456,6 +456,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "personal_story": clean_text(character.get("personal_story")),
                 # the law that wants them, and its reward (crime-and-law.md, 14)
                 "wanted_by": dict(_mapping(character.get("wanted_by"))),
+                **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
             }.items() if value},
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
@@ -1064,6 +1065,23 @@ def _to_the_hero(text: str) -> str:
     text = re.sub(r"\b[Tt]he protagonist's\b", lambda match: "Your" if match.group(0)[0] == "T" else "your", text)
     return re.sub(r"(?<=[a-z,;] )the protagonist\b", "you", text)
 
+
+
+def _kin_fields(character: Mapping[str, Any], people: set[str]) -> dict[str, Any]:
+    """A person's kin, birth and age as the world keeps them (family.md, sections 3, 4 and 14): each tie whole and
+    naming a person of the world (publication refuses a breach; this keeps only what can stand), a known age band
+    and stage, and a birth day."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    npc_id = clean_text(character.get("id"))
+    kin = [dict(row) for row in _rows_or_texts(character.get("kin")) if isinstance(row, Mapping)
+           and K.tie_from_view(npc_id, row, source="authored") is not None and clean_text(row.get("with")) in people]
+    born = _mapping(character.get("born"))
+    return {"kin": kin,
+            "age_band": clean_text(character.get("age_band")) if character.get("age_band") in K.BANDS else "",
+            "stage": clean_text(character.get("stage")) if character.get("stage") in K.STAGES else "",
+            "born": {"day": born["day"], "exact": born.get("exact") is not False}
+            if isinstance(born.get("day"), int) and not isinstance(born.get("day"), bool) else {}}
 
 __all__ = [
     "STARTING_ITEM_PICKS",

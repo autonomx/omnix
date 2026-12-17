@@ -19,6 +19,8 @@ from app.apps.rpg.foundation.safe_values import copy_state
 from . import coin_book as _book
 from . import broker_book as _broker_book
 from . import law_book as _law_book
+from . import family_book as _family_book
+from . import kinship as _kinship
 from .sections import Purse, copper_in
 
 from .bond import HISTORY_KEPT, tier
@@ -128,6 +130,7 @@ from .changes import (
     PolicyDecided,
     PolicyVetoed,
     OfficeFilled,
+    RelationCaused,
     AllegianceMoved,
     AuthorityChanged,
     ChallengeResolved,
@@ -161,7 +164,11 @@ from .changes import (
     EncounterOpened,
     EcologyAdvanced,
     EncounterAdvanced,
+    ChildBorn,
+    HeroKinMade,
+    ChildNamed,
     EncounterEnded,
+    EstateSettled,
     ArcActLinked,
     ArcCandidateDropped,
     ArcCandidateKept,
@@ -730,8 +737,18 @@ def _office_filled(row: dict[str, Any], change: OfficeFilled) -> None:
     if not isinstance(office, dict):
         raise ChangeRejected(f"{change.polity_id} has no office {change.office_id}")
     office = copy_state(office)
-    if office.get("holder"):
-        office["last_holder"] = office["holder"]
+    if office.get("holder") and office.get("holder") != change.holder and change.how != "heir_waits":
+        office["last_holder"] = office["holder"]  # a child waiting for a regent keeps the line's predecessor
+    if change.regent:
+        if not change.holder or change.regent == change.holder:
+            raise ChangeRejected(f"{change.office_id}'s regent must act for another holder")
+        office["regent"] = change.regent
+    else:
+        office.pop("regent", None)
+    if change.how in ("came_of_age", "regent") and office.get("holder") == change.holder:
+        offices[change.office_id] = dict(sorted(office.items()))  # the regent's term alone: the holder keeps it
+        row["offices"] = offices
+        return
     office.update(holder=change.holder, how=change.how, since=change.day)
     office.pop("vacant", None)
     if change.holder:
@@ -830,13 +847,76 @@ def _politics_moved(writer: _Writer,
     writer.set(_POLITICS, held)
 
 
+_RELATION_RANK = {"peace": 0, "embargo": 1, "rival": 2, "ally": 3, "war": 4}
+
+
+def _relation_read(standing: dict[str, Any] | None, causes: dict[str, Any]) -> dict[str, Any] | None:
+    """A relation row from politics' own standing and its other causes (family.md, section 6, Q-431): the state the
+    strongest of them, ``war`` over ``ally`` over ``rival`` over ``embargo`` over ``peace``; None for no relation."""
+    if not causes:
+        return dict(standing) if standing else None
+    base = dict(standing or {"state": "peace"})
+    states = [str(base.get("state") or "peace"), *(str(dict(cause).get("state") or "peace") for cause in causes.values())]
+    best = max(states, key=lambda state: _RELATION_RANK.get(state, 0))
+    return dict(sorted({**base, "state": best, "standing": base, "causes": dict(sorted(causes.items()))}.items()))
+
+
+def _relations_patched(held: dict[str, Any], patch: dict[str, Any]) -> None:
+    """Politics' own relation rows set, a None removing its standing; a row's other causes are kept (Q-431)."""
+    if not patch:
+        return
+    table = dict(held.get("relations") or {})
+    for key, row in sorted(patch.items()):
+        current = dict(table.get(key) or {})
+        causes = dict(current.get("causes") or {})
+        standing = None
+        if row is not None:
+            standing = {name: value for name, value in copy_state(row).items() if name not in ("standing", "causes")}
+            if "standing" in row and row.get("state") == current.get("state"):  # a read row written back
+                standing["state"] = dict(row.get("standing") or {}).get("state") or standing.get("state")
+        out = _relation_read(standing, causes)
+        if out is None:
+            table.pop(key, None)
+        else:
+            table[key] = out
+    held["relations"] = dict(sorted(table.items()))
+
+
+def _relation_caused(writer: _Writer, change: RelationCaused) -> None:
+    held = dict(writer.get(_POLITICS) or {})
+    polities = dict(held.get("polities") or {})
+    ends = change.key.split("|")
+    if len(ends) != 2 or ends != sorted(ends) or not all(end in polities for end in ends):
+        raise ChangeRejected(f"{change.key} is no pair of polities")
+    if change.cause is not None and change.cause.get("state") not in _RELATION_RANK:
+        raise ChangeRejected(f"{change.cause.get('state')} is no relation")
+    table = dict(held.get("relations") or {})
+    current = dict(table.get(change.key) or {})
+    causes = dict(current.get("causes") or {})
+    standing = dict(current.get("standing") or {}) if causes else (current or None)
+    if change.cause is None:
+        causes.pop(change.cause_id, None)
+    else:
+        causes[change.cause_id] = copy_state(change.cause)
+    if standing == {"state": "peace"}:
+        standing = None
+    out = _relation_read(standing, causes)
+    if out is None:
+        table.pop(change.key, None)
+    else:
+        table[change.key] = out
+    held["relations"] = dict(sorted(table.items()))
+    writer.set(_POLITICS, held)
+
+
 def _diplomacy_moved(writer: _Writer, change: DiplomacyMoved) -> None:
     """Relations, vassalages and offers patched, a None removing a row, and the obligations requested (section 15).
     A polity the campaign doesn't keep, or an obligation already requested, is refused."""
     held = dict(writer.get(_POLITICS) or {})
     if not isinstance(dict(held.get("polities") or {}).get(change.polity_id), dict):
         raise ChangeRejected(f"{change.polity_id} is no polity")
-    for part, patch in (("relations", change.relations), ("vassalages", change.vassalages), ("offers", change.offers)):
+    _relations_patched(held, change.relations)
+    for part, patch in (("vassalages", change.vassalages), ("offers", change.offers)):
         if not patch:
             continue
         table = dict(held.get(part) or {})
@@ -877,9 +957,9 @@ def _war_moved(writer: _Writer, change: WarMoved) -> None:
         if row is not None and row.get("polity") not in polities:
             raise ChangeRejected(f"{row.get('polity')} is no polity to raise a force")
     for part, patch in (("wars", change.wars), ("forces", change.forces), ("sieges", change.sieges),
-                        ("captives", change.captives), ("watch_overlay", change.watch_overlay),
-                        ("relations", change.relations)):
+                        ("captives", change.captives), ("watch_overlay", change.watch_overlay)):
         _patched(held, part, patch)
+    _relations_patched(held, change.relations)
     if change.obligations:
         obligations = dict(held.get("obligations") or {})
         if set(obligations) & set(change.obligations):
@@ -1028,7 +1108,81 @@ def _world_place(writer: _Writer, location_id: str) -> dict[str, Any]:
     return dict(place) if isinstance(place, dict) else {}
 
 
+# Every change type that acts against a person, and where the people are named in it (family.md, section 4, Q-387).
+HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_finished", "person_delivered",
+         "threat_answered", "pocket_tried", "war_moved",
+         # and what no child is drawn into: the party and its wounds and deaths, and romance (section 4)
+         "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
+         "feud_sworn")  # no child swears a feud: an avenger meets the hero in a fight
+_NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
+                "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene")
+
+
+def harmed(change: StateChange) -> list[str]:
+    """The people a ``HARMS`` change acts against, nested values included: a fight's person rows, the cells, a
+    threat, a pocket, war's captives."""
+    if isinstance(change, CombatAdvanced):
+        participants = change.combat_state.get("participants") if isinstance(change.combat_state, dict) else None
+        return sorted({str(row.get("npc_id")) for row in (participants or {}).values()
+                       if isinstance(row, dict) and row.get("npc_id") and row.get("kind") in ("person", None)})
+    if isinstance(change, CombatStarted):
+        return sorted(str(actor) for actor in change.participants)
+    if isinstance(change, CombatantHpChanged):
+        return [change.actor_id]
+    if change.type in _NAMED_BY_ID:
+        return [str(getattr(change, "npc_id", "") or "")]
+    if change.type == "feud_sworn":
+        return [str(getattr(change, "feud", {}).get("avenger") or "")]
+    if isinstance(change, WarMoved):
+        return sorted(str(person) for person, row in change.captives.items() if row is not None)
+    return []
+
+
+def _refuse_harm(writer: _Writer, change: StateChange) -> None:
+    """No change acts against a child or a youth, whatever path reached the reducer (family.md, 4, Q-387)."""
+    if change.type not in HARMS:
+        return
+    simulation = writer.get(("simulation_state",)) or {}
+    minors = [person for person in harmed(change) if _kinship.is_minor(simulation, person)]
+    if minors:
+        raise ChangeRejected(f"no rule harms a child: {', '.join(minors)}")
+
+
+def _family(writer: _Writer, change: StateChange) -> None:
+    """A family change (family.md, 13): the ``family`` section's, opened when first written."""
+    try:
+        writer.set(_FAMILY, _family_book.apply(writer.get(_FAMILY) or {}, writer.get(("simulation_state",)) or {},
+                                               change))
+    except _family_book.FamilyRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+_FAMILY = ("simulation_state", "family")
+
+
+def _estate(writer: _Writer, change: EstateSettled) -> None:
+    """A dead person's estate executed by the economy (family.md, 5, Q-401): their account's coin to the heir's
+    account (opened for them where they hold none, in the dead's part; always for a child heir, whose kept stall pays
+    into it), or to the settlement's treasury; then the estate recorded by family."""
+    dead, payee = change.npc_id, change.heir or change.treasury
+
+    def settled(book: dict[str, Any]) -> dict[str, Any]:
+        if change.held and change.heir and not _book.part_of(book, change.heir):  # a child's, for what is kept for them
+            book = _book.opened(book, _book.part_of(book, dead) or _book.HOLDERS, change.heir)
+        if not payee or not change.amount:
+            return book
+        if _book.cash_of(book, dead) < change.amount:
+            raise _book.BookRefused(f"{dead}'s estate holds less than {change.amount}")
+        if change.heir and not _book.part_of(book, change.heir):
+            book = _book.opened(book, _book.part_of(book, dead) or _book.HOLDERS, change.heir)
+        return _book.transfer(book, dead, payee, change.amount)
+
+    _book_moved(writer, settled)
+    _family(writer, change)
+
+
 def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    _refuse_harm(writer, change)
     if isinstance(change, PurseChanged):
         total = _copper(writer.get(_PLAYER + ("currency",)) or writer.get(_STORE + ("currency",))) + change.delta_copper
         if total < 0:
@@ -1288,6 +1442,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _politics_moved(writer, change)
     elif isinstance(change, DiplomacyMoved):
         _diplomacy_moved(writer, change)
+    elif isinstance(change, RelationCaused):
+        _relation_caused(writer, change)
     elif isinstance(change, BoardMoved):
         _board_moved(writer, change)
     elif isinstance(change, WarMoved):
@@ -1558,6 +1714,29 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _ambient_talk(writer, change)
     elif isinstance(change, _BROKER_CHANGES):
         _brokers(writer, change)
+    elif isinstance(change, EstateSettled):
+        _estate(writer, change)
+    elif isinstance(change, ChildBorn):  # a new person of the world, then family's record (family.md, 8)
+        child = str(change.person.get("id") or "")
+        if not child.startswith("person:born:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
+            raise ChangeRejected(f"{child or '?'} is no new person")
+        writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+        _family(writer, change)
+    elif isinstance(change, ChildNamed):  # a child born in play named by the player (family.md, 8)
+        row = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(row, dict) or row.get("unnamed") is not True:
+            raise ChangeRejected(f"{change.npc_id} is no child waiting for a name")
+        writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
+                                                      "name": change.name})
+    elif isinstance(change, HeroKinMade):  # the hero's own kin, new people of the world (family.md, 9)
+        for person in change.people:
+            made = str(person.get("id") or "")
+            if not made.startswith("person:hero_kin:") or isinstance(writer.get(_WORLD + ("npcs", made)), dict):
+                raise ChangeRejected(f"{made or '?'} is no new person")
+            writer.set(_WORLD + ("npcs", made), copy_state(dict(person)))
+        _family(writer, change)
+    elif isinstance(change, _family_book.FAMILY_CHANGES):
+        _family(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):
         _group_member(writer, change)
     elif isinstance(change, PersonDeepened):
@@ -2256,6 +2435,28 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(_WORLD + ("quests", entry_id), dict(change.row))
 
 
+def _kin_kept(writer: _Writer, npc_id: str, rows: list[Any]) -> list[dict[str, Any]]:
+    """A folded person's ``kin`` rows less any partner tie the one-partner invariant refuses, read against the world
+    as folded so far (family.md, section 3): population's breach is dropped, as its package check drops one."""
+    simulation = writer.get(("simulation_state",)) or {}
+    kept: list[dict[str, Any]] = []
+    partnered = False
+    for row in rows:
+        row = dict(row) if isinstance(row, dict) else {}
+        tie = _kinship.tie_from_view(npc_id, row, source="population")
+        if tie is None:
+            continue
+        if tie["kind"] == "partner" and tie["state"] in _kinship.CURRENT:
+            other = _kinship.other_end(tie, npc_id)
+            if partnered or _kinship.partner_free(simulation, npc_id, tie["state"], other=other) or (
+                    other in _kinship.people(simulation)
+                    and _kinship.partner_free(simulation, other, tie["state"], other=npc_id)):
+                continue
+            partnered = True
+        kept.append(row)
+    return kept
+
+
 def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     """A slice of a town's made people joins the world model (population.md, 4): each person, their day, and for a
     trader their stall and offers, with the kinds of trade added to the place's services; the unit's record notes
@@ -2273,6 +2474,8 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
         npc_id = str(npc.get("id") or "")
         if not npc_id or writer.get(_WORLD + ("npcs", npc_id)) is not None:
             raise ChangeRejected(f"{npc_id or 'a made person'} is already one of the world's people")
+        if npc.get("kin"):  # a tie that would give someone a second partner is dropped, never the person (family.md, 3)
+            npc["kin"] = _kin_kept(writer, npc_id, list(npc.get("kin") or ()))
         writer.set(_WORLD + ("npcs", npc_id), npc)
         routines.append(dict(made.get("routine") or {"npc_id": npc_id, "schedule": [], "goals": []}))
         added.append(npc_id)

@@ -2831,6 +2831,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/hero-family/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg World Propose Hero Family
+         * @description The wizard's family step proposed from the hero's background (family.md, section 9): a proposal the
+         *     player accepts or edits; the launch checks it again.
+         */
+        post: operations["rpg_world_propose_hero_family_api_rpg_worlds__world_id__hero_family_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/image-generation": {
         parameters: {
             query?: never;
@@ -4124,6 +4145,23 @@ export interface components {
             }[];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * Apprenticed
+         * @description A youth apprenticed (section 8): to a business of the hero's or a person of the town who agreed.
+         */
+        Apprenticed: {
+            /** Day */
+            day: number;
+            /** Master */
+            master: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "apprenticed";
         };
         /**
          * ArcActLinked
@@ -5528,6 +5566,93 @@ export interface components {
             type: "caravan_spared";
         };
         /**
+         * CareChanged
+         * @description A child's care (section 8, Q-388): ``cared``, ``grace`` (from ``since``) or ``taken_in`` (``by``), with the
+         *     carers counted.
+         */
+        CareChanged: {
+            /** Born */
+            born?: {
+                [key: string]: unknown;
+            };
+            /** Care */
+            care: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "care_changed";
+        };
+        /**
+         * CarerPaid
+         * @description A paid carer's week (section 7): ``paid`` (their arrears cleared), else ``days`` added to their own arrears.
+         */
+        CarerPaid: {
+            /** Amount */
+            amount: number;
+            /** Carer Id */
+            carer_id: string;
+            /** Day */
+            day: number;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Paid
+             * @default true
+             */
+            paid: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_paid";
+        };
+        /**
+         * CarerRemoved
+         * @description A paid carer gone from the set (section 8): let go, quit on their 14th unpaid day, or the home moved away.
+         */
+        CarerRemoved: {
+            /** Carer Id */
+            carer_id: string;
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_removed";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "let_go" | "unpaid" | "moved" | "died";
+        };
+        /**
+         * CarerSet
+         * @description A paid carer for the home's children (section 8, Q-388): a person of the town who agreed, or an unnamed hand
+         *     (``carer:hand:<settlement>``), paid ``wage`` a week, living in ``settlement``; never a resident.
+         */
+        CarerSet: {
+            /** Carer */
+            carer: {
+                [key: string]: unknown;
+            };
+            /** Carer Id */
+            carer_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carer_set";
+        };
+        /**
          * CasesCompacted
          * @description The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's
          *     bookkeeping pruned.
@@ -5707,6 +5832,62 @@ export interface components {
         CheckpointBundleRequest: core["schemas"]["CheckpointBundleRequest"];
         /** CheckpointEnvelope */
         CheckpointEnvelope: core["schemas"]["CheckpointEnvelope"];
+        /**
+         * ChildBorn
+         * @description A child born on the due day (section 8): a new person of the world (``person``, their row with ``born``),
+         *     tied ``by: birth`` to both parents (``ties``), their care begun (``care``).
+         */
+        ChildBorn: {
+            /** Care */
+            care?: {
+                [key: string]: unknown;
+            };
+            /** Expecting Id */
+            expecting_id: string;
+            /** Person */
+            person: {
+                [key: string]: unknown;
+            };
+            /** Ties */
+            ties: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_born";
+        };
+        /**
+         * ChildExpected
+         * @description A couple expecting (section 8, Q-386): ``{"id", "parents", "day", "due"}``; nothing ends a term early.
+         */
+        ChildExpected: {
+            /** Expecting */
+            expecting: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_expected";
+        };
+        /**
+         * ChildNamed
+         * @description A child born in play named by the player (family.md, section 8): their world row's ``name``, once.
+         */
+        ChildNamed: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "child_named";
+        };
         /** ClaimJobRequest */
         ClaimJobRequest: core["schemas"]["ClaimJobRequest"];
         /** ClaimJobResponse */
@@ -5715,6 +5896,27 @@ export interface components {
         ClientErrorAccepted: core["schemas"]["ClientErrorAccepted"];
         /** ClientErrorReport */
         ClientErrorReport: core["schemas"]["ClientErrorReport"];
+        /**
+         * ClosenessChanged
+         * @description A child's closeness with a parent or guardian (section 8), 0 to 100, for a ``reason``, once a day a source.
+         */
+        ClosenessChanged: {
+            /** Day */
+            day: number;
+            /** Delta */
+            delta: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "closeness_changed";
+            /** With Id */
+            with_id: string;
+        };
         /** ClosesEffect */
         ClosesEffect: {
             /** Provider */
@@ -6144,6 +6346,36 @@ export interface components {
              * @enum {string}
              */
             type: "conditions_changed";
+        };
+        /**
+         * ConflictResolved
+         * @description A grandfathered conflict resolved: one romance ended; the one left, if it remains, gets its ``tie``.
+         */
+        ConflictResolved: {
+            /** Npc Id */
+            npc_id: string;
+            /** Tie */
+            tie?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conflict_resolved";
+        };
+        /**
+         * ConflictTold
+         * @description The upgrade's grandfathered double commitments (section 3, Q-407) told to the player, once.
+         */
+        ConflictTold: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "conflict_told";
         };
         /**
          * ContractSettled
@@ -7112,10 +7344,66 @@ export interface components {
             type: "escort_changed";
         };
         /**
+         * EstateSettled
+         * @description A dead person's estate to its heir (section 5, Q-401): family names the heir (``estate_heirs_of``), the economy
+         *     executes it, the dead's account's coin moved to the heir's (opened for them where they hold none), held for a
+         *     child until they are adult. ``heir`` "" leaves it to the settlement's treasury (``treasury``).
+         */
+        EstateSettled: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Day */
+            day: number;
+            /**
+             * Heir
+             * @default
+             */
+            heir: string;
+            /**
+             * Held
+             * @default false
+             */
+            held: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Treasury
+             * @default
+             */
+            treasury: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "estate_settled";
+        };
+        /**
          * EventReaderDiagnostics
          * @description Live job events in this process (WP-5.4).
          */
         EventReaderDiagnostics: core["schemas"]["EventReaderDiagnostics"];
+        /**
+         * ExpectingHomeChosen
+         * @description Where a child yet to be born will live, chosen by the hero when the couple part (section 8, Q-400):
+         *     ``hero`` or ``partner``.
+         */
+        ExpectingHomeChosen: {
+            /** Expecting Id */
+            expecting_id: string;
+            /**
+             * Home With
+             * @enum {string}
+             */
+            home_with: "hero" | "partner";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "expecting_home_chosen";
+        };
         /** ExperienceGained */
         ExperienceGained: {
             /** Amount */
@@ -7251,6 +7539,74 @@ export interface components {
         };
         /** FailJobRequest */
         FailJobRequest: core["schemas"]["FailJobRequest"];
+        /**
+         * FamilyScene
+         * @description The turn's family scene (family.md, section 8), for the narrator to write from it alone: ``kind`` (``home`` at a
+         *     home rest, ``wedding``), who is there, the committed milestones it may tell (marked told), and what it is about;
+         *     an empty ``scene`` clears last turn's.
+         */
+        FamilyScene: {
+            /** Scene */
+            scene?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "family_scene";
+        };
+        /**
+         * FeudEnded
+         * @description A feud over: the avenger dead, paid, forgiving, or a year gone.
+         */
+        FeudEnded: {
+            /** Day */
+            day: number;
+            /** Feud Id */
+            feud_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_ended";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "died" | "paid" | "forgave" | "lapsed";
+        };
+        /**
+         * FeudMet
+         * @description An avenger met on the road, once (section 5): they fight, or are talked down.
+         */
+        FeudMet: {
+            /** Day */
+            day: number;
+            /** Feud Id */
+            feud_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_met";
+        };
+        /**
+         * FeudSworn
+         * @description An avenger for a death the hero is blamed for (section 5): ``{"id", "avenger", "victim", "since", "until",
+         *     "means"}``, one per death.
+         */
+        FeudSworn: {
+            /** Feud */
+            feud: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "feud_sworn";
+        };
         /**
          * FinePaid
          * @description Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``).
@@ -8255,6 +8611,35 @@ export interface components {
             response?: string;
         };
         /**
+         * HeroKinMade
+         * @description The hero's own kin from the creation wizard (family.md, section 9, Q-393), one graph checked by code and
+         *     committed at launch: new people of the world (``person:hero_kin:<slot>``), their ties (``kin:hero:…``, each through
+         *     the partner check, in order), the hero's band, and the care of a young child among them.
+         */
+        HeroKinMade: {
+            /** Care */
+            care?: {
+                [key: string]: unknown;
+            };
+            /** Hero */
+            hero?: {
+                [key: string]: unknown;
+            };
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /** Ties */
+            ties?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero_kin_made";
+        };
+        /**
          * HeroNameHeard
          * @description These people have heard the hero's name: said to them or where they could hear it (Q-128). From now on they
          *     know it, and speak to the hero by it.
@@ -8337,6 +8722,37 @@ export interface components {
             type: "holding_changed";
         };
         /**
+         * HomeLost
+         * @description The home lost (section 7): a house seized or sold, a rent lapsed; the residents go by rule.
+         */
+        HomeLost: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "home_lost";
+            /** Why */
+            why: string;
+        };
+        /**
+         * HomeSet
+         * @description The hero's home (section 7, Q-397): ``{"place", "kind", "holding_id", "settlement", "since"}``, and who keeps
+         *     it (``keeper``: a spouse at home).
+         */
+        HomeSet: {
+            /** Home */
+            home: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "home_set";
+        };
+        /**
          * HotbarChanged
          * @description A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's.
          */
@@ -8353,6 +8769,32 @@ export interface components {
              * @enum {string}
              */
             type: "hotbar_changed";
+        };
+        /**
+         * HouseholdOwed
+         * @description The household's expenses for a week (section 7): ``paid`` from the hero's purse (its ``PurseChanged`` beside
+         *     it), else ``arrears`` in days added. Never a cause for a carer to leave or a child to be taken in.
+         */
+        HouseholdOwed: {
+            /** Amount */
+            amount: number;
+            /** Day */
+            day: number;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Paid
+             * @default true
+             */
+            paid: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "household_owed";
         };
         /**
          * HpChanged
@@ -9126,6 +9568,84 @@ export interface components {
         };
         JsonValue: unknown;
         /**
+         * KinLearned
+         * @description News landed on its due day (section 5), or closed ``undelivered`` (the recipient died first); a landing starts
+         *     their grief (``grief``: ``{"since", "until", "angry"}``) where the news is of a death.
+         */
+        KinLearned: {
+            /** Day */
+            day: number;
+            /**
+             * Delivered
+             * @default true
+             */
+            delivered: boolean;
+            /** Grief */
+            grief?: {
+                [key: string]: unknown;
+            };
+            /** Record Id */
+            record_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_learned";
+        };
+        /**
+         * KinNewsSent
+         * @description News on its way to kin (section 5, Q-389): each record decided at the event, once, with its fixed due day:
+         *     ``{"id", "about", "event", "day", "place", "to", "home", "tie", "due", "blamed"}``.
+         */
+        KinNewsSent: {
+            /** Records */
+            records: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_news_sent";
+        };
+        /**
+         * KinTied
+         * @description A tie made in play (family.md, section 3): ``{"id", "kind", "a", "b", "since", "source": "made"}`` with its
+         *     ``state``, ``by``, ``as`` or ``half``. Its id comes from its cause (``kin:committed:<person>:<day>``, ...), never
+         *     from a place in a list; the reducer refuses one it has, and a partner tie ``partner_free`` refuses.
+         */
+        KinTied: {
+            /** Tie */
+            tie: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_tied";
+        };
+        /**
+         * KinUntied
+         * @description A tie ended (section 3): a world's tie through ``family.tie_changes``, the campaign's own in place.
+         */
+        KinUntied: {
+            /** Day */
+            day: number;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "kin_untied";
+            /**
+             * Why
+             * @enum {string}
+             */
+            why: "death" | "parted" | "annulled";
+        };
+        /**
          * KnowledgeAdded
          * @description What a person knows, in the knowledge section's four sharing modes (section 3).
          */
@@ -9686,6 +10206,92 @@ export interface components {
              */
             type: "market_goods_moved";
         };
+        /**
+         * MarriageAsked
+         * @description A spouse's request to end the marriage (section 6), standing from ``day``; ``withdrawn`` clears it.
+         */
+        MarriageAsked: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "marriage_asked";
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /**
+             * Withdrawn
+             * @default false
+             */
+            withdrawn: boolean;
+        };
+        /**
+         * MarriageEnded
+         * @description A marriage ended (section 6, Q-404) by the hero, the spouse or both: the tie ended (``parted``), or
+         *     ``separated`` where the world's customs say marriages can't end.
+         */
+        MarriageEnded: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "hero" | "them" | "both";
+            /** Day */
+            day: number;
+            /**
+             * Separated
+             * @default false
+             */
+            separated: boolean;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "marriage_ended";
+        };
+        /**
+         * MatchDeclined
+         * @description The hero declined a polity's match (family.md, section 6): no other offer from it for a while.
+         */
+        MatchDeclined: {
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "match_declined";
+        };
+        /**
+         * MatchMade
+         * @description A match (family.md, section 6, Q-382; politics' ``marriage`` move): a ``partner`` tie made ``wed`` at once,
+         *     through the reducer's partner check, with no romance stage; ``polity_id`` the house that gave the spouse.
+         */
+        MatchMade: {
+            /** Day */
+            day: number;
+            /** Polity Id */
+            polity_id: string;
+            /** Tie */
+            tie: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "match_made";
+        };
         /** Material */
         Material: {
             /** Item Id */
@@ -9788,7 +10394,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "confided" | "promised" | "lied" | "asked" | "did" | "saw";
+            kind: "confided" | "promised" | "lied" | "asked" | "did" | "saw" | "heard";
             /** Memory Id */
             memory_id: string;
             /** Npc Id */
@@ -9808,6 +10414,23 @@ export interface components {
              * @enum {string}
              */
             type: "memory_noted";
+        };
+        /**
+         * MilestoneReached
+         * @description A child's milestone, committed by code on its seeded day, then told (section 8).
+         */
+        MilestoneReached: {
+            /** Day */
+            day: number;
+            /** Kind */
+            kind: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "milestone_reached";
         };
         /** ModelCalls */
         ModelCalls: {
@@ -9907,6 +10530,19 @@ export interface components {
              * @enum {string}
              */
             type: "needs_set";
+        };
+        /**
+         * NewsHeard
+         * @description Landed news written into the recipients' memories (a ``heard`` memory each), the records marked.
+         */
+        NewsHeard: {
+            /** Record Ids */
+            record_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "news_heard";
         };
         /** NpcGoal */
         NpcGoal: {
@@ -10031,7 +10667,10 @@ export interface components {
         /**
          * OfficeFilled
          * @description Succession fills a vacant office (politics.md, section 12): its holder and how they came to it; an empty
-         *     holder is a regency, the seats governing without the office. The hero's backing for it is spent.
+         *     holder is a regency, the seats governing without the office. The hero's backing for it is spent. A minor heir
+         *     holds it under a ``regent`` who acts for them until they are grown (family.md, section 10); "" for none, which
+         *     also ends a regent's term (``how`` ``came_of_age`` or ``regent``, the holder unchanged). ``how``
+         *     ``heir_waits`` is a regency over a living child left with no regent: its ``last_holder`` stays the line's.
          */
         OfficeFilled: {
             /** Day */
@@ -10047,6 +10686,11 @@ export interface components {
             office_id: string;
             /** Polity Id */
             polity_id: string;
+            /**
+             * Regent
+             * @default
+             */
+            regent: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -11357,6 +12001,19 @@ export interface components {
             /** Weight */
             weight?: number | null;
         };
+        /**
+         * RebandedTold
+         * @description The people the upgrade found to be children, and took out of play (section 4), told to the player, once.
+         */
+        RebandedTold: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rebanded_told";
+        };
         /** RedirectUrlResponse */
         RedirectUrlResponse: core["schemas"]["RedirectUrlResponse"];
         /**
@@ -11398,6 +12055,27 @@ export interface components {
         };
         /** RegisterRequest */
         RegisterRequest: core["schemas"]["RegisterRequest"];
+        /**
+         * RelationCaused
+         * @description A cause of a relation between two polities (family.md, section 6, Q-431): a marriage's (the match's tie id)
+         *     or a feud's (``feud:<id>``), set or, as None, removed. The relation's state is read from its causes and
+         *     politics' own standing, ``war`` over ``ally`` over ``rival`` over ``embargo`` over ``peace``.
+         */
+        RelationCaused: {
+            /** Cause */
+            cause?: {
+                [key: string]: unknown;
+            } | null;
+            /** Cause Id */
+            cause_id: string;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "relation_caused";
+        };
         /** Released */
         Released: {
             /** Law Id */
@@ -13136,6 +13814,34 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * RpgHeroFamilyProposalRequest
+         * @description The player's own words about their hero, read for kin (family.md, section 9).
+         */
+        RpgHeroFamilyProposalRequest: {
+            /**
+             * Words
+             * @default
+             */
+            words?: string;
+        };
+        /**
+         * RpgHeroFamilyProposalResponse
+         * @description A family the model proposed and code could make whole, for the wizard to show; None with why.
+         */
+        RpgHeroFamilyProposalResponse: {
+            /** Family */
+            family: {
+                [key: string]: unknown;
+            } | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
+        };
         /** RpgImportLegacyCampaignBibleRequestBody */
         RpgImportLegacyCampaignBibleRequestBody: {
             /** Scenario Id */
@@ -13731,11 +14437,18 @@ export interface components {
         /**
          * RpgLoreWithYou
          * @description A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether
-         *     they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests.
+         *     they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests; their
+         *     kin the hero has met, how they and the hero are bound, and whether they grieve (family.md, section 12).
          */
         RpgLoreWithYou: {
             /** Dealings */
             dealings: string[];
+            /** Family */
+            family?: string;
+            /** Grieving */
+            grieving?: boolean;
+            /** Kin */
+            kin?: string[];
             /** Knows Your Name */
             knows_your_name: boolean;
             /** Quests */
@@ -17780,6 +18493,30 @@ export interface components {
         /** SpeechModelStatus */
         SpeechModelStatus: core["schemas"]["SpeechModelStatus"];
         /**
+         * StallKept
+         * @description A dead seller's stall kept for their child heir (family.md, section 5): run by ``runner``, the child's guardian
+         *     or the grown close kin they live with, as its seller, its takings the child's; ``runner`` "" closes it, its goods
+         *     kept in the child's name.
+         */
+        StallKept: {
+            /** Day */
+            day: number;
+            /** Heir */
+            heir: string;
+            /** Provider Id */
+            provider_id: string;
+            /**
+             * Runner
+             * @default
+             */
+            runner: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stall_kept";
+        };
+        /**
          * StandingChanged
          * @description A group's standing with the hero moved, from -100 to 100.
          */
@@ -17926,6 +18663,21 @@ export interface components {
              * @enum {string}
              */
             type: "story_prepared";
+        };
+        /**
+         * StrainCounted
+         * @description A spouse's strain (section 6): the days running their trust has been −20 or below; 0 resets it.
+         */
+        StrainCounted: {
+            /** Days */
+            days: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "strain_counted";
         };
         /**
          * StrongboxRolled
@@ -18243,7 +18995,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["DayBegan"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["TreasuryRequested"] | components["schemas"]["DuesOpened"] | components["schemas"]["DuesClosed"] | components["schemas"]["PolityFounded"] | components["schemas"]["PolityDissolved"] | components["schemas"]["LegitimacyMoved"] | components["schemas"]["SittingAnnounced"] | components["schemas"]["PolicyDecided"] | components["schemas"]["PolicyVetoed"] | components["schemas"]["OfficeFilled"] | components["schemas"]["AllegianceMoved"] | components["schemas"]["AuthorityChanged"] | components["schemas"]["ChallengeResolved"] | components["schemas"]["PoliticalActDone"] | components["schemas"]["DiplomacyMoved"] | components["schemas"]["BoardMoved"] | components["schemas"]["WarMoved"] | components["schemas"]["HeroPoliticsMoved"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["RideAdded"] | components["schemas"]["RideMoved"] | components["schemas"]["RideFuelUsed"] | components["schemas"]["RideFuelAdded"] | components["schemas"]["RideNightsNoted"] | components["schemas"]["RideMarked"] | components["schemas"]["RideHireExtended"] | components["schemas"]["TripOpened"] | components["schemas"]["TripMoved"] | components["schemas"]["TripEventResolved"] | components["schemas"]["TripClosed"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"] | components["schemas"]["ConversationHeard"] | components["schemas"]["ConversationJoined"] | components["schemas"]["ConversationClosed"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["DayBegan"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["TreasuryRequested"] | components["schemas"]["DuesOpened"] | components["schemas"]["DuesClosed"] | components["schemas"]["PolityFounded"] | components["schemas"]["PolityDissolved"] | components["schemas"]["LegitimacyMoved"] | components["schemas"]["SittingAnnounced"] | components["schemas"]["PolicyDecided"] | components["schemas"]["PolicyVetoed"] | components["schemas"]["OfficeFilled"] | components["schemas"]["AllegianceMoved"] | components["schemas"]["AuthorityChanged"] | components["schemas"]["ChallengeResolved"] | components["schemas"]["PoliticalActDone"] | components["schemas"]["DiplomacyMoved"] | components["schemas"]["BoardMoved"] | components["schemas"]["WarMoved"] | components["schemas"]["HeroPoliticsMoved"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["RideAdded"] | components["schemas"]["RideMoved"] | components["schemas"]["RideFuelUsed"] | components["schemas"]["RideFuelAdded"] | components["schemas"]["RideNightsNoted"] | components["schemas"]["RideMarked"] | components["schemas"]["RideHireExtended"] | components["schemas"]["TripOpened"] | components["schemas"]["TripMoved"] | components["schemas"]["TripEventResolved"] | components["schemas"]["TripClosed"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"] | components["schemas"]["KinTied"] | components["schemas"]["KinUntied"] | components["schemas"]["ConflictTold"] | components["schemas"]["ConflictResolved"] | components["schemas"]["RebandedTold"] | components["schemas"]["WordPassed"] | components["schemas"]["KinNewsSent"] | components["schemas"]["KinLearned"] | components["schemas"]["NewsHeard"] | components["schemas"]["FeudSworn"] | components["schemas"]["FeudMet"] | components["schemas"]["FeudEnded"] | components["schemas"]["EstateSettled"] | components["schemas"]["Wed"] | components["schemas"]["MarriageEnded"] | components["schemas"]["MarriageAsked"] | components["schemas"]["HomeSet"] | components["schemas"]["HomeLost"] | components["schemas"]["HouseholdOwed"] | components["schemas"]["ChildExpected"] | components["schemas"]["ChildBorn"] | components["schemas"]["HeroKinMade"] | components["schemas"]["FamilyScene"] | components["schemas"]["ChildNamed"] | components["schemas"]["CarerSet"] | components["schemas"]["CarerRemoved"] | components["schemas"]["CarerPaid"] | components["schemas"]["Apprenticed"] | components["schemas"]["ExpectingHomeChosen"] | components["schemas"]["StrainCounted"] | components["schemas"]["StallKept"] | components["schemas"]["MatchMade"] | components["schemas"]["MatchDeclined"] | components["schemas"]["RelationCaused"] | components["schemas"]["CareChanged"] | components["schemas"]["ClosenessChanged"] | components["schemas"]["MilestoneReached"] | components["schemas"]["ConversationHeard"] | components["schemas"]["ConversationJoined"] | components["schemas"]["ConversationClosed"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -18625,6 +19377,27 @@ export interface components {
             type: "wayside_card_added";
         };
         /**
+         * Wed
+         * @description A couple wed (family.md, section 6, Q-379): their ``partner`` tie turned ``wed`` (a world's through
+         *     ``tie_changes``), the partner's kin the hero's in-laws; the reducer's partner check holds.
+         */
+        Wed: {
+            /** Day */
+            day: number;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Tie Id */
+            tie_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "wed";
+        };
+        /**
          * WhereaboutsChanged
          * @description Where the world's people went as time passed, and what they are doing there (their routines, RQ-2.7).
          */
@@ -18651,6 +19424,19 @@ export interface components {
             location: string;
             /** Npc */
             npc: string;
+        };
+        /**
+         * WordPassed
+         * @description People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each.
+         */
+        WordPassed: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "word_passed";
         };
         /**
          * WordsDue
@@ -24269,6 +25055,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgWorldProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_propose_hero_family_api_rpg_worlds__world_id__hero_family_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgHeroFamilyProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgHeroFamilyProposalResponse"];
                 };
             };
             /** @description Validation Error */

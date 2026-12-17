@@ -13,6 +13,11 @@
 - **Closed** at the first detention (``closed_by_detention``: paid when hunters brought the hero in, else withdrawn
   ``detained``), and withdrawn ``cleared`` when the warrant returns to clear.
 - **An escape** while a covered offence is open posts a new record at once, sized for every open offence.
+- **A private bounty** (family.md, section 5): a person who swore a feud and can pay puts a price on the hero's head
+  with no incident, under the record ``private:<avenger>`` (never one of the law's, which are its cases' laws): 40
+  meals, or what their purse holds when that is at least 20 meals, from their own account (``person_account``). Hunters
+  ride for it from the avenger's region; they bring no cells, so a fight with them is any fight. Withdrawn when the
+  feud ends, the reserve going back to the avenger.
 """
 from __future__ import annotations
 
@@ -218,6 +223,41 @@ def after_escape(simulation: Mapping[str, Any], law_id: str, pending: Sequence[S
     return posted, [_told(simulation, law_id, posted[0].amount)] if posted else []  # type: ignore[attr-defined]
 
 
-__all__ = ["FINE_TIMES", "KILLING_MEALS", "MIN_MEALS", "OUTSTANDING_MEALS", "SECOND_OPEN_DAYS", "after_escape",
-           "amount_for", "bounty_id", "closed_by_detention", "open_record", "open_records", "postings", "trigger",
+PRIVATE = "private:"
+PRIVATE_MEALS = 40
+
+
+def private_law(avenger: str) -> str:
+    return PRIVATE + avenger
+
+
+def is_private(law_id: str) -> bool:
+    return law_id.startswith(PRIVATE)
+
+
+def private_posted(simulation: Mapping[str, Any], avenger: str) -> list[StateChange]:
+    """The avenger's price on the hero's head, or [] when they can't pay 20 meals or one is already open."""
+    from app.apps.rpg.rules.brokers.opportunities import person_account
+
+    law_id = private_law(avenger)
+    if open_record(simulation, law_id):
+        return []
+    account, cash = person_account(simulation, avenger)
+    meal = L.meal(simulation)
+    if not account or cash < MIN_MEALS * meal:
+        return []
+    return [BountyPosted(law_id=law_id, bounty_id=bounty_id(simulation, law_id),
+                         amount=min(PRIVATE_MEALS * meal, cash), from_account=account, day=L.today(simulation))]
+
+
+def private_withdrawn(simulation: Mapping[str, Any], avenger: str) -> list[StateChange]:
+    """The avenger's open price withdrawn (the feud over), its reserve back to them; [] when none is open."""
+    law_id = private_law(avenger)
+    record = open_record(simulation, law_id)
+    return [BountyWithdrawn(law_id=law_id, bounty_id=_s(record.get("bounty_id")), how="cleared")] if record else []
+
+
+__all__ = ["FINE_TIMES", "KILLING_MEALS", "MIN_MEALS", "OUTSTANDING_MEALS", "PRIVATE", "PRIVATE_MEALS",
+           "SECOND_OPEN_DAYS", "after_escape", "amount_for", "bounty_id", "closed_by_detention", "is_private",
+           "open_record", "open_records", "postings", "private_law", "private_posted", "private_withdrawn", "trigger",
            "uncovered"]

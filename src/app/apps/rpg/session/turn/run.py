@@ -40,7 +40,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
-                "broker": "broker", "politics": "politics"}
+                "broker": "broker", "politics": "politics", "kin": "kin"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -51,7 +51,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
-           "ride": "travel", "broker": "quest", "politics": "politics"}
+           "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -155,6 +155,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
+    from app.apps.rpg.rules.family.outcomes import family_consequences
     from app.apps.rpg.rules.party.romance import romance_consequences
     from app.apps.rpg.rules.party.scouting import moved_on
     from app.apps.rpg.rules.party.stories import personal_stories
@@ -235,6 +236,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
                  lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
+                 # family (family.md, 3): the ties that follow from romance's vows and endings, after romance
+                 lambda simulation: family_consequences(simulation, [*applied, *changes], revision=revision),
                  # the brokers' answers to every quest ended and offence identified this turn, last of all
                  # (guilds-and-fixers.md, 9)
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),

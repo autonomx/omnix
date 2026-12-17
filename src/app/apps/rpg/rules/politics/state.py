@@ -77,7 +77,12 @@ def has_politics(simulation: Mapping[str, Any]) -> bool:
     return bool(section(simulation))
 
 
+def acting(office: Mapping[str, Any]) -> str:
+    """Who acts for the office: its regent while a minor heir holds it (family.md, section 10), else its holder."""
+    return str(office.get("regent") or "") or str(office.get("holder") or "")
+
+
 __all__ = ["ALLEGIANCE", "AUTHORITY", "CAPTIVES", "DECISIONS", "FORCES", "HERO", "LAST_DAY", "OBLIGATIONS", "PARTS",
            "PETITIONS", "POLICIES", "POLITIES", "RELATIONS", "SIEGES", "VASSALAGES", "WARS", "WATCH_OVERLAY",
-           "authority", "ground_of", "has_politics", "part", "policies", "polities", "polity", "section",
+           "acting", "authority", "ground_of", "has_politics", "part", "policies", "polities", "polity", "section",
            "watch_overlay"]

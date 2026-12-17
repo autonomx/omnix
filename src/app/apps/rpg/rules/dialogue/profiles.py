@@ -31,6 +31,10 @@ STANCES = ("for", "against")
 # Authors set it, else the profile writer proposes it; the player never changes it. With no value yet, a person is open.
 ROMANCE = ("open", "closed", "taken")
 CLOSED_TO = frozenset({"closed", "taken"})
+# Whether they will marry, and whether they want children (family.md, sections 6 and 8): their own wishes, apart from
+# romance; author first, then the profile writer; none written reads as ``willing``.
+MARRIAGE = ("wants", "willing", "for_house", "never")
+CHILDREN = ("wants", "willing", "never")
 # What each trait at its ends says of a person, for the card and the line's writer: never a number (Q-134).
 _WORDS = {
     "warmth": ("Cold to strangers.", "Slow to warm to strangers.", "", "Easy with strangers.", "Open and warm."),
@@ -58,6 +62,8 @@ class Profile:
     leanings: tuple[tuple[str, str], ...] = ()  # (leaning, "for" or "against"), at most three
     leanings_known: bool = False  # written (even as none), so no extension asks for them (party.md, State)
     romance: str = ""  # open, closed or taken; empty when no one has written it yet (read as open)
+    marriage: str = ""  # wants, willing, for_house or never; empty read as willing (family.md, 6)
+    children: str = ""  # wants, willing or never; empty read as willing (family.md, 8)
     exclusive: bool | None = None  # whether they'd want to be the only one; no value is exclusive (Q-179)
     known: bool = False
 
@@ -88,6 +94,7 @@ def _profile_from(raw: Mapping[str, Any]) -> Profile:
                          and spot not in _texts(raw.get("soft_spots"))),  # a spot is soft or sore, never both
         favour_item=_s(raw.get("favour_item")), leanings=leanings_from(raw.get("leanings")),
         leanings_known=isinstance(raw.get("leanings"), Mapping), romance=romance_from(raw.get("romance")),
+        marriage=_one_of(raw.get("marriage"), MARRIAGE), children=_one_of(raw.get("children"), CHILDREN),
         exclusive=raw.get("exclusive") if isinstance(raw.get("exclusive"), bool) else None, known=True)
 
 
@@ -96,6 +103,21 @@ def _valid(key: str, value: Any) -> bool:
     exclusive a plain true or false."""
     return (isinstance(value, Mapping) if key == "leanings" else bool(romance_from(value)) if key == "romance"
             else isinstance(value, bool))
+
+
+def _one_of(value: Any, allowed: tuple[str, ...]) -> str:
+    text = _s(value).strip().casefold()
+    return text if text in allowed else ""
+
+
+def marriage_wish(profile: Profile) -> str:
+    """Whether they will marry (family.md, 6): ``wants``, ``willing``, ``for_house`` or ``never``."""
+    return profile.marriage or "willing"
+
+
+def children_wish(profile: Profile) -> str:
+    """Whether they want children (family.md, 8): ``wants``, ``willing`` or ``never``."""
+    return profile.children or "willing"
 
 
 def romance_from(value: Any) -> str:
@@ -247,7 +269,8 @@ def as_record(profile: Profile) -> dict[str, Any]:
         "bio": profile.bio, "temperament": dict(profile.temperament), "interests": list(profile.interests),
         "values": list(profile.values), "shields": list(profile.shields), "manner": profile.manner,
         "wants": profile.wants, "soft_spots": list(profile.soft_spots), "sore_spots": list(profile.sore_spots),
-        "favour_item": profile.favour_item, "romance": profile.romance}.items() if value} | (
+        "favour_item": profile.favour_item, "romance": profile.romance, "marriage": profile.marriage,
+        "children": profile.children}.items() if value} | (
             {"leanings": dict(profile.leanings)} if profile.leanings_known else {}) | (  # none, once asked, is kept
             {"exclusive": profile.exclusive} if profile.exclusive is not None else {})
 
@@ -299,7 +322,7 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
     return Folded([PersonProfiled(npc_id=npc_id, profile=profile, provenance="generated")])
 
 
-__all__ = ["CLOSED_TO", "EXTENDED", "LEANINGS", "LISTED_MOST", "PLAIN", "ROMANCE", "SPOTS", "STANCES", "TRAITS", "Profile",
+__all__ = ["CHILDREN", "CLOSED_TO", "EXTENDED", "MARRIAGE", "children_wish", "marriage_wish", "LEANINGS", "LISTED_MOST", "PLAIN", "ROMANCE", "SPOTS", "STANCES", "TRAITS", "Profile",
            "as_record", "authored_profile", "checked_extension", "checked_profile", "fold_person_profile",
            "fold_profile_extension", "has_profile", "in_words", "is_exclusive", "leanings_from", "missing_fields",
            "open_to_romance", "profile_of", "romance_from", "told", "wants_extension"]

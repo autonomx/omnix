@@ -337,6 +337,19 @@ class NarrativeValidator:
                         "unsupported_market_claim", f"The prose says of the market what it does not bear out: "
                         f"{', '.join(wrong)}.", block.block_id))
 
+        minors = request.metadata.get("minor_names")
+        if minors:  # no harm to a child or a youth is claimed, whatever the turn committed (family.md, 4, Q-387)
+            from app.apps.rpg.rules.family.safety import harm_claimed
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:
+                    continue
+                harmed = harm_claimed(block.text, [str(name) for name in minors])
+                if harmed:
+                    issues.append(ValidationIssue(
+                        "claimed_harm_to_minor", f"The prose claims harm to a child: {', '.join(harmed)}.",
+                        block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

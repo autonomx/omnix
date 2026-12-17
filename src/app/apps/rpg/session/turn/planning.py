@@ -16,7 +16,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal", "law", "ride", "broker", "politics"]
+                           "lend", "own", "steal", "law", "ride", "broker", "politics", "kin"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -206,6 +206,10 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="practice", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
     if reading.family == "status":
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
+    if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.kin:
+        return PlannedAction(mechanic="kin", target_id=reading.target_id, ticks=0,  # family.md, 6 to 8
+                             second_target_id=reading.second_target_id or "",
+                             reason=f"name:{reading.slots.kin_name}" if reading.slots.kin == "name" else reading.slots.kin)
     if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.romance:
         return PlannedAction(mechanic="romance", target_id=reading.target_id, ticks=0,
                              reason=f"romance_{reading.slots.romance}")  # party.md, 10

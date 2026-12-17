@@ -7,7 +7,7 @@ export interface RpgPolityCardPreview {
   /** Legitimacy in the polity's own word ("mandate", "the mandate of heaven") and its tier. */
   legitimacy?: { word: string; tier: string };
   /** Each office, by title; the holder's name only when the hero has met them. */
-  holders: Array<{ office: string; name?: string; vacant?: boolean }>;
+  holders: Array<{ office: string; name?: string; vacant?: boolean; regent?: string }>;
   /** Authorities here that are not the sovereign's: law, market, customs, an occupier. */
   differs: Array<{ authority: string; holder: string }>;
   relations: Array<{ with: string; state: string }>;
@@ -65,6 +65,7 @@ function polityCard(value: unknown): RpgPolityCardPreview | undefined {
     ...(legitimacy ? { legitimacy: { word: text(legitimacy.word), tier: text(legitimacy.tier) } } : {}),
     holders: records(card.holders).map((row) => ({
       office: text(row.office), ...(text(row.name) ? { name: text(row.name) } : {}), ...(row.vacant === true ? { vacant: true } : {}),
+      ...(text(row.regent) ? { regent: text(row.regent) } : {}),
     })),
     differs: records(card.differs).map((row) => ({ authority: text(row.authority), holder: text(row.holder) })),
     relations: records(card.relations).map((row) => ({ with: text(row.with), state: text(row.state) })),

@@ -91,6 +91,15 @@ def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"market_words": words} if words else {}
 
 
+def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
+    """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
+    (family.md, section 4, Q-387)."""
+    from app.apps.rpg.rules.family.safety import minor_names
+
+    names = minor_names(_sections.simulation_state_of(session))
+    return {"minor_names": names} if names else {}
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -376,6 +385,7 @@ def _request(
             **_world_money(_mapping(result.get("session"))),
             # The market's shortages and plenty, for the claim check (world-economy.md, 17).
             **_market_words(_mapping(result.get("session"))),
+            **_minor_names(_mapping(result.get("session"))),
             **_known_stories(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
@@ -407,7 +417,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     person's answer is written by the dialogue call, never by the writer, so it gets neither."""
     if mode == "dialogue":
         return {}
-    from app.apps.rpg.narration.lore_links import member_reaction, member_romances, quiet_members, quote_speakers
+    from app.apps.rpg.narration.lore_links import (
+        family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
+    )
     from app.apps.rpg.session.scene_telling import moment, scene_so_far
 
     session = _mapping(result.get("session"))
@@ -420,6 +432,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     reaction = member_reaction(simulation)
     if reaction:
         told["member_reaction"] = reaction
+    scene = family_scene(simulation)  # family.md, 8: the home's evening or a wedding, committed state only
+    if scene:
+        told["family_scene"] = scene
     romances = member_romances(simulation)  # party.md, 10: where each stands, never more
     if romances:
         told["member_romances"] = romances
