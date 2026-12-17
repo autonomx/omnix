@@ -29,7 +29,10 @@ WORDS = {"dead": "died", "wed": "wed", "parent": "had a child"}
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _HEDGED = re.compile(r"\b(?:if|unless|lest|else|otherwise|would|could|might|may|will|shall|should|must|nearly|"
                      r"almost|never|not|no|perhaps|maybe|rumou?r|rumou?red|say|says|said|whisper|whispers|"
-                     r"fear|fears|feared|hope|hopes|wish|wishes|dream|dreams|dreamt|dreamed)\b|n't\b", re.I)
+                     r"fear|fears|feared|hope|hopes|wish|wishes|dream|dreams|dreamt|dreamed|whether|ask|asks|"
+                     r"asked|wonder|wonders|wondered)\b|n't\b", re.I)
+_HEDGED_AFTER = re.compile(r"\b(?:would|could|might|may|will|shall|should|or\s+so)\b", re.I)  # "Tom's death would"
+_QUESTION = re.compile(r"\?\s*[\"'”’)]?\s*(?:,|$)|\?[\"'”’]")  # "Tom died?" you ask
 _TO_BE = r"(?i:\s+(?:has|had|is|was|have|were))?"
 _ENDS = r"(?=\s*(?:[.,;:!?\u2014)\"\u201d]|$))"  # the clause ends
 _WHEN_WHERE = (r"(?i:in|at|on\s+(?:the|a|that|this)|last|this|that|yesterday|today|tonight|before|"
@@ -104,7 +107,9 @@ def _patterns(name: str) -> dict[str, list[re.Pattern[str]]]:
 def _counts(match: re.Match[str], sentence: str, *, word: bool, whole: bool) -> bool:
     """The match is a claim: not hedged, and a single word of a longer name not opening the sentence unless the whole
     name is in the text."""
-    if sentence.rstrip().endswith("?") or _HEDGED.search(sentence[:match.start()]):  # a question claims nothing
+    if _QUESTION.search(sentence) or _HEDGED.search(sentence[:match.start()]):  # a question claims nothing
+        return False
+    if _HEDGED_AFTER.search(sentence[match.end():]):  # "Tom's death would break Mara", "or so the story goes"
         return False
     return not (word and not whole and not sentence[:match.start()].strip())
 

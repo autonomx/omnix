@@ -583,7 +583,10 @@ CLAIMS_LEFT = ["All hope died.", "Summer died into autumn.", "Harrowgate died wi
                "Tom was dead weight on the rope.", "Tom died laughing at the joke.", "Tom died a little inside.",
                "Tom's death grip on the tankard eased.", "If you go, Tom dies.", "Tom nearly died.",
                "Tom would have died.", "Ada's brother died.", "Cooper died.", "Will Tom die?",
-               "Tom says Mara died.", "Tom could have wed Mara."]
+               "Tom says Mara died.", "Tom could have wed Mara.", '"Tom died?" you ask, and Mara shakes her head.',
+               "You ask Mara whether Tom died at the ford.", "You ask the innkeeper about Tom's death.",
+               "Tom's death would leave the mill without a master.", "The death of Tom would break Mara.",
+               "Tom died at the ford, or so the story goes."]
 
 
 def test_the_claim_check_is_precise_on_the_reviews_sentences() -> None:
