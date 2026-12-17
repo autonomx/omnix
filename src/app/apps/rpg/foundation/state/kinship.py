@@ -305,6 +305,21 @@ def grief_of(simulation: Mapping[str, Any], person: str) -> dict[str, Any]:
     return row if isinstance(until, int) and today(simulation) < until else {}
 
 
+def kept_stall(simulation: Mapping[str, Any], provider_id: str) -> dict[str, str] | None:
+    """A dead seller's stall kept for their child heir (section 5): ``{"heir", "runner"}``, the runner now (the heir
+    once grown, else the runner named while they live, "" for a closed stall); None for any other seller."""
+    row = _d(_d(family_of(simulation).get("stalls")).get(provider_id))
+    heir = _s(row.get("for"))
+    if not heir:
+        return None
+    if not alive(simulation, heir):
+        return {"heir": heir, "runner": ""}
+    if not is_minor(simulation, heir):
+        return {"heir": heir, "runner": heir}
+    runner = _s(row.get("runner"))
+    return {"heir": heir, "runner": runner if runner and alive(simulation, runner) else ""}
+
+
 # --- shields --------------------------------------------------------------------------------------------------------
 
 
@@ -317,6 +332,6 @@ def shields_of(simulation: Mapping[str, Any], person: str, authored: Any = ()) -
 
 __all__ = ["AGES", "BANDS", "CURRENT", "GUARDIAN_AS", "HERO", "KINDS", "MINOR_BANDS", "PACES", "PARENT_BY",
            "PARTNER_STATES", "STAGES", "age_years", "alive", "band_and_stage", "band_of", "born_in_play", "born_of",
-           "close_kin", "current_partner", "customs", "family_of", "grief_of", "is_minor", "minors", "other_end", "pace",
+           "close_kin", "current_partner", "customs", "family_of", "grief_of", "is_minor", "kept_stall", "minors", "other_end", "pace",
            "partner_free", "partner_tie", "partner_ties", "people", "shields_of", "stage_of", "tie_from_view", "ties",
            "ties_of", "today", "world_ties", "year_days", "years_may_be_said"]

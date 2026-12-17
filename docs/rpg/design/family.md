@@ -189,14 +189,22 @@ answer is a change to what is built. Built:
     (`play_section_checks.kin_findings`); the Forge's optional `partner_id`, `parent_ids`, `sibling_ids` and
     `age_band` on its people, made ties by code with one partner each (`lore_sections.forge_kin`);
   - the family card (`rules/family/card.py`, the World panel's Family tab): the home, children and their care, a
-    small tree of kin, a marriage's state, carers, requests and feuds, and the family acts, each a command.
+    small tree of kin, a marriage's state, carers, requests and feuds, and the family acts, each a command;
+  - the estate's stall run for a child heir (`StallKept`, `news.stall_runner`, `kinship.kept_stall`): a dead
+    seller's stalls kept in the child's name, run by their guardian or the grown close kin at the child's home
+    (never the hero), open only while the runner stands at them, their takings paid to the child's account (where
+    the estate opened one, else the stall's own as before); with no such adult the stall closes; the heir runs it
+    once grown;
+  - the model's proposed family from the hero's background (`genesis/worlds/hero_family_proposal.py`, prompt
+    `rpg.worlds_hero_family.system`, `POST /api/rpg/worlds/{world_id}/hero-family/proposal`): the wizard's
+    "Suggest from my background" reads the background and backstory, and code keeps the proposal only when
+    `hero_kin` can make it whole; it fills the form, for the player to keep, edit or clear.
 
 **Deferred** (recorded, not dropped):
 
-- the estate's stall run for a child heir: the economy keys a stall's sales and takings to its seller, so a stall
-  run by a guardian for a child's account is the economy's change (the coin is already held for the child);
-- the model's proposed family structure from a background (a new prompt and its model gate), and in-laws' own asks;
-- model gates owed: the Forge's people prompt now offers kin fields, and the narrator's family-scene brief.
+- in-laws' own asks;
+- model gates owed: the Forge's people prompt now offers kin fields, the narrator's family-scene brief, and the
+  hero's family proposal.
 
 **Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
 to the news and reputation plan, drafted alongside; the next free number is Q-432.

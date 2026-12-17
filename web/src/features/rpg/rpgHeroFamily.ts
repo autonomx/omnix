@@ -95,3 +95,25 @@ export function heroFamilyRequest(family: HeroFamily | undefined): { hero_family
     ...(family.band !== 'adult' || sent.length ? { hero_band: family.band } : {}),
   };
 }
+
+const WHO_VALUES = new Set<string>(HERO_KIN_WHO.map((option) => option.value));
+const PARENT_VALUES = new Set<string>(PARENTS_STATES.map((option) => option.value));
+
+/** The family the server proposed from the hero's background (family.md, section 9), in the form's shape; null when none. */
+export function heroFamilyFromProposal(raw: unknown): HeroFamily | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const given = raw as Record<string, unknown>;
+  const relatives: HeroKinChoice[] = (Array.isArray(given.relatives) ? given.relatives : [])
+    .filter((row): row is Record<string, unknown> => !!row && typeof row === 'object')
+    .filter((row) => WHO_VALUES.has(String(row.who)) && typeof row.name === 'string' && row.name.trim() !== '')
+    .slice(0, HERO_FAMILY_MOST)
+    .map((row) => ({
+      who: row.who as HeroKinWho,
+      name: String(row.name).slice(0, HERO_KIN_NAME_MAX_CHARS),
+      ...(typeof row.line === 'string' && row.line ? { line: row.line.slice(0, 200) } : {}),
+      ...(row.who === 'step_parent' ? { state: 'wed' as const, raised: row.raised !== false } : {}),
+      ...(row.who === 'child' && row.grown === true ? { grown: true } : {}),
+    }));
+  const parents = PARENT_VALUES.has(String(given.parents)) ? (given.parents as PartnerState) : undefined;
+  return { band: given.band === 'elder' ? 'elder' : 'adult', relatives, ...(parents ? { parents } : {}) };
+}

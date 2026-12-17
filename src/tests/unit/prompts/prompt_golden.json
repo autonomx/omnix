@@ -655,6 +655,10 @@
     "sha256": "b9e4e58ff92403a891f4cb4a9da415ccd5206175664e32058b69b720d9dd13ea",
     "version": "1"
   },
+  "rpg.worlds_hero_family.system": {
+    "sha256": "3392a9cdcd8464b99a691e04813288b8b82aa4b9e5b0bfb7c2fe92865ef93259",
+    "version": "1"
+  },
   "rpg.worlds_item_description.system": {
     "sha256": "16036bb0a6d5c86748e1858c74cd285e231175fc359d822c5b6d4763817bc881",
     "version": "1"

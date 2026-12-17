@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroFamilyProblem, heroFamilyRequest } from './rpgHeroFamily';
+import { heroFamilyFromProposal, heroFamilyProblem, heroFamilyRequest } from './rpgHeroFamily';
 
 describe('the wizard family step', () => {
   it('sends nothing for an adult hero with no kin', () => {
@@ -46,5 +46,12 @@ describe('the wizard family step', () => {
     expect(heroFamilyProblem({ band: 'adult', relatives: three })).toMatch(/parted or separated/);
     expect(heroFamilyProblem({ band: 'adult', parents: 'separated', relatives: three })).toMatch(/partner instead/);
     expect(heroFamilyProblem({ band: 'adult', parents: 'ended', relatives: three })).toBe('');
+  });
+
+  it('reads a proposed family into the form, dropping what the form cannot hold', () => {
+    expect(heroFamilyFromProposal(null)).toBeNull();
+    expect(heroFamilyFromProposal({ band: 'ancient', parents: 'feuding', relatives: [
+      { who: 'cousin', name: 'Ada' }, { who: 'parent', name: '  ' }, { who: 'step_parent', name: 'Wen' }, 'x',
+    ] })).toEqual({ band: 'adult', relatives: [{ who: 'step_parent', name: 'Wen', state: 'wed', raised: true }] });
   });
 });

@@ -88,6 +88,20 @@ class RpgWorldMainStoryResponse(BaseModel):
     refused: str = ""
 
 
+class RpgHeroFamilyProposalRequest(BaseModel):
+    """The player's own words about their hero, read for kin (family.md, section 9)."""
+
+    words: str = Field(default="", max_length=4000)
+
+
+class RpgHeroFamilyProposalResponse(BaseModel):
+    """A family the model proposed and code could make whole, for the wizard to show; None with why."""
+
+    ok: bool
+    family: dict[str, Any] | None = None
+    refused: str = ""
+
+
 class RpgDirectorWorldResponse(BaseModel):
     """World Forge's Stories page: saved stories (with whether each still fits), drafts, secrets, people, sizes."""
 
@@ -268,6 +282,22 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
         except WorldNotFound as exc:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
         except MainStoryUnavailable as exc:
+            raise HTTPException(status_code=503, detail={"ok": False, "error": str(exc)}) from exc
+
+    @router.post("/api/rpg/worlds/{world_id}/hero-family/proposal", response_model=RpgHeroFamilyProposalResponse,
+                 tags=["rpg-world"])
+    def rpg_world_propose_hero_family(world_id: str, request: RpgHeroFamilyProposalRequest) -> dict[str, Any]:
+        """The wizard's family step proposed from the hero's background (family.md, section 9): a proposal the
+        player accepts or edits; the launch checks it again."""
+        from app.apps.rpg.genesis.worlds.hero_family_proposal import HeroFamilyUnavailable, propose_hero_family
+        from app.apps.rpg.genesis.worlds.progression_authoring import TreeWorldNotFound, _inputs
+
+        try:
+            world, _document = _inputs(world_id, None)
+            return {"ok": True, **propose_hero_family(world, request.words)}
+        except TreeWorldNotFound as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
+        except HeroFamilyUnavailable as exc:
             raise HTTPException(status_code=503, detail={"ok": False, "error": str(exc)}) from exc
 
     @router.delete("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse,

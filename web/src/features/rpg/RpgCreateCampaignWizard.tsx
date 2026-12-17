@@ -379,6 +379,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             scenarioTitle: selectedScenario.title,
             tone: selectedWorld.tone,
             worldTitle: selectedWorld.title,
+            worldId: selectedWorld.id,
           }}
         />
       ) : null}

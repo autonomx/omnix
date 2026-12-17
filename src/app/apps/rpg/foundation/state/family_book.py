@@ -16,6 +16,7 @@ from . import kinship
 from .changes import (
     ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ExpectingHomeChosen,
+    StallKept,
     FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
@@ -237,6 +238,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
         row = _d(carers[change.carer_id])
         held["carers"] = {**carers, change.carer_id: {**row, "arrears": 0 if change.paid
                                                       else int(row.get("arrears") or 0) + change.days}}
+    elif isinstance(change, StallKept):
+        held["stalls"] = {**_d(held.get("stalls")), change.provider_id: {"for": change.heir, "runner": change.runner,
+                                                                          "since": change.day}}
     elif isinstance(change, Apprenticed):
         held["apprenticed"] = {**_d(held.get("apprenticed")), change.npc_id: {"master": change.master,
                                                                                "since": change.day}}
@@ -289,6 +293,6 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
 FAMILY_CHANGES = (KinTied, KinUntied, ConflictTold, ConflictResolved, RebandedTold, WordPassed, KinNewsSent, KinLearned,
                   NewsHeard, FeudSworn, FeudMet, FeudEnded, Wed, MarriageEnded, MarriageAsked, HomeSet, HomeLost,
                   HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
-                  ExpectingHomeChosen, StrainCounted, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached)
+                  ExpectingHomeChosen, StrainCounted, StallKept, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached)
 
 __all__ = ["DEATH_CHANGES", "FAMILY_CHANGES", "FamilyRefused", "PARTNER_MAKERS", "PARTNER_WRITES", "apply"]

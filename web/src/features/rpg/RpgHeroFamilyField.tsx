@@ -1,8 +1,12 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api } from './api/gateway';
 import {
   HERO_FAMILY_MOST,
   HERO_KIN_NAME_MAX_CHARS,
   HERO_KIN_WHO,
   PARENTS_STATES,
+  heroFamilyFromProposal,
   heroFamilyProblem,
   type HeroBand,
   type HeroFamily,
@@ -10,12 +14,38 @@ import {
   type PartnerState,
 } from './rpgHeroFamily';
 
-/** The wizard's family step (family.md, section 9): the hero's age and up to three relatives, all optional. */
-export function RpgHeroFamilyField({ className, value, onChange }: {
+/**
+ * The wizard's family step (family.md, section 9): the hero's age and up to three relatives, all optional.
+ * With a world and the player's words about their hero, the model may propose a family from them; code checks
+ * it can be made whole, and it only fills the form, for the player to keep, edit or clear.
+ */
+export function RpgHeroFamilyField({ className, value, onChange, suggest }: {
   className: string;
   value: HeroFamily;
   onChange: (value: HeroFamily) => void;
+  suggest?: { worldId: string; words: string };
 }) {
+  const [note, setNote] = useState('');
+  const propose = useMutation({
+    mutationFn: async (asked: { worldId: string; words: string }) => {
+      const { data, error } = await api.POST('/api/rpg/worlds/{world_id}/hero-family/proposal', {
+        params: { path: { world_id: asked.worldId } },
+        body: { words: asked.words },
+      });
+      if (error || !data) throw new Error('No family could be suggested now.');
+      return data;
+    },
+    onSuccess: (answer) => {
+      const family = heroFamilyFromProposal(answer.family);
+      if (family) {
+        onChange(family);
+        setNote(family.relatives.length ? 'Suggested from your background. Edit or remove any of them.' : 'Your background suggests no kin.');
+      } else {
+        setNote(`No family fit your background${answer.refused ? `: ${answer.refused}` : ''}.`);
+      }
+    },
+    onError: (cause) => setNote(cause instanceof Error ? cause.message : 'No family could be suggested now.'),
+  });
   const problem = heroFamilyProblem(value);
   const parents = value.relatives.filter((row) => row.who === 'parent').length;
   const set = (index: number, patch: Partial<HeroFamily['relatives'][number]>) =>
@@ -72,6 +102,13 @@ export function RpgHeroFamilyField({ className, value, onChange }: {
           Add a relative
         </button>
       ) : null}
+      {suggest ? (
+        <button type="button" disabled={propose.isPending || !suggest.words.trim()}
+          onClick={() => { setNote(''); propose.mutate(suggest); }}>
+          {propose.isPending ? 'Suggesting…' : 'Suggest from my background'}
+        </button>
+      ) : null}
+      {note ? <small role="status">{note}</small> : null}
       <small>{problem || 'People of the world, who live and remember like anyone. A young child lives with your spouse or another relative chosen here.'}</small>
     </fieldset>
   );

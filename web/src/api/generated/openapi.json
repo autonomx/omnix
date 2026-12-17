@@ -62379,6 +62379,52 @@
         "title": "RpgGridPerformanceProfileResponse",
         "type": "object"
       },
+      "RpgHeroFamilyProposalRequest": {
+        "description": "The player's own words about their hero, read for kin (family.md, section 9).",
+        "properties": {
+          "words": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "title": "RpgHeroFamilyProposalRequest",
+        "type": "object"
+      },
+      "RpgHeroFamilyProposalResponse": {
+        "description": "A family the model proposed and code could make whole, for the wizard to show; None with why.",
+        "properties": {
+          "family": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "refused": {
+            "default": "",
+            "title": "Refused",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "family",
+          "refused"
+        ],
+        "title": "RpgHeroFamilyProposalResponse",
+        "type": "object"
+      },
       "RpgImportLegacyCampaignBibleRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -76562,6 +76608,47 @@
         "title": "SpeechPerformancePlan",
         "type": "object"
       },
+      "StallKept": {
+        "additionalProperties": false,
+        "description": "A dead seller's stall kept for their child heir (family.md, section 5): run by ``runner``, the child's guardian\nor the grown close kin they live with, as its seller, its takings the child's; ``runner`` \"\" closes it, its goods\nkept in the child's name.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "heir": {
+            "minLength": 1,
+            "title": "Heir",
+            "type": "string"
+          },
+          "provider_id": {
+            "minLength": 1,
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "runner": {
+            "default": "",
+            "title": "Runner",
+            "type": "string"
+          },
+          "type": {
+            "const": "stall_kept",
+            "default": "stall_kept",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "heir",
+          "day",
+          "type",
+          "runner"
+        ],
+        "title": "StallKept",
+        "type": "object"
+      },
       "StandingChanged": {
         "additionalProperties": false,
         "description": "A group's standing with the hero moved, from -100 to 100.",
@@ -88281,6 +88368,7 @@
                   "site_found": "#/components/schemas/SiteFound",
                   "sitting_announced": "#/components/schemas/SittingAnnounced",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
+                  "stall_kept": "#/components/schemas/StallKept",
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "standing_lost": "#/components/schemas/StandingLost",
                   "standing_recovered": "#/components/schemas/StandingRecovered",
@@ -89224,6 +89312,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/StrainCounted"
+                },
+                {
+                  "$ref": "#/components/schemas/StallKept"
                 },
                 {
                   "$ref": "#/components/schemas/MatchMade"
@@ -118478,6 +118569,59 @@
           }
         },
         "summary": "Rpg Retry World Genre Profile",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/hero-family/proposal": {
+      "post": {
+        "description": "The wizard's family step proposed from the hero's background (family.md, section 9): a proposal the\nplayer accepts or edits; the launch checks it again.",
+        "operationId": "rpg_world_propose_hero_family_api_rpg_worlds__world_id__hero_family_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgHeroFamilyProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgHeroFamilyProposalResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Propose Hero Family",
         "tags": [
           "rpg-world"
         ]

@@ -3055,6 +3055,18 @@ class StrainCounted(_Change):
     days: int = Field(ge=0)
 
 
+class StallKept(_Change):
+    """A dead seller's stall kept for their child heir (family.md, section 5): run by ``runner``, the child's guardian
+    or the grown close kin they live with, as its seller, its takings the child's; ``runner`` "" closes it, its goods
+    kept in the child's name."""
+
+    type: Literal["stall_kept"] = "stall_kept"
+    provider_id: str = Field(min_length=1)
+    heir: str = Field(min_length=1)
+    runner: str = ""
+    day: int = Field(ge=0)
+
+
 class MatchMade(_Change):
     """A match (family.md, section 6, Q-382; politics' ``marriage`` move): a ``partner`` tie made ``wed`` at once,
     through the reducer's partner check, with no romance stage; ``polity_id`` the house that gave the spouse."""
@@ -3175,7 +3187,7 @@ StateChange = Annotated[
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
     | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
-    | ExpectingHomeChosen | StrainCounted | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
+    | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached,
     Field(discriminator="type"),
 ]

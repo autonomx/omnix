@@ -27,7 +27,7 @@ from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsSent, KinUntied, MemoryNoted,
-    PresenceChanged, QuestStatusChanged, RegardChanged, StateChange, WordPassed,
+    PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange, WordPassed,
 )
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.rules.family.kin import lineage_of
@@ -360,7 +360,35 @@ def estates(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
         near = [heir for heir in living if settlement_of(world, _s(_d(_people(simulation).get(heir)).get(
             "location_id"))) == home]
         heir = (near or living or [""])[0]
+        held = bool(heir) and K.is_minor(simulation, heir)
         made.append(EstateSettled(npc_id=dead, heir=heir, treasury="" if heir else coin_book.treasury_of(home),
-                                  amount=amount, day=day, held=bool(heir) and K.is_minor(simulation, heir)))
+                                  amount=amount, day=day, held=held))
+        if held:
+            runner = stall_runner(simulation, heir, dead)
+            made += [StallKept(provider_id=provider_id, heir=heir, runner=runner, day=day)
+                     for provider_id in stalls_of(simulation, dead)]
         done.add(dead)
     return made
+
+
+def stalls_of(simulation: Mapping[str, Any], person: str) -> list[str]:
+    """The sellers ``person`` kept (a provider that is them, or that they keep), in id order."""
+    providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
+    return [provider_id for provider_id, row in sorted(providers.items())
+            if person in (provider_id, _s(_d(row).get("npc_id")))]
+
+
+def stall_runner(simulation: Mapping[str, Any], child: str, dead: str) -> str:
+    """Who runs a dead seller's stall for their child heir (section 5): the child's guardian, else the grown close
+    kin they live with (where the child is), never the hero; "" when no one can, and the stall closes."""
+    people = _people(simulation)
+    where = _s(_d(people.get(child)).get("location_id"))
+
+    def able(person: str) -> bool:
+        return person not in ("", dead, K.HERO) and K.alive(simulation, person) and not K.is_minor(simulation, person)
+
+    guardians = [K.other_end(tie, child) for tie in K.ties_of(simulation, child)
+                 if tie.get("kind") == "guardian" and _s(tie.get("b")) == child]
+    kin = [person for person in K.close_kin(simulation, child)
+           if where and _s(_d(people.get(person)).get("location_id")) == where]
+    return next((person for person in [*sorted(guardians), *kin] if able(person)), "")

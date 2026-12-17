@@ -26,6 +26,8 @@ interface RpgCampaignCharacterStepProps {
     scenarioTitle: string;
     tone: string;
     worldTitle: string;
+    /** The published world's id, for suggestions read against it (the hero's family). */
+    worldId?: string;
   };
 }
 
@@ -346,7 +348,11 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <OptionSelect label="Power source" value={powerSource} onChange={setPowerSource} options={powerSources} detail={selectedPower.detail} />
             <RpgBackstoryField className="rpg-create-field-wide" value={backstory} onChange={setBackstory} />
             <RpgMainStoryPremiseField className="rpg-create-field-wide" value={mainStoryPremise} onChange={setMainStoryPremise} />
-            <RpgHeroFamilyField className="rpg-create-field-wide" value={heroFamily} onChange={setHeroFamily} />
+            <RpgHeroFamilyField className="rpg-create-field-wide" value={heroFamily} onChange={setHeroFamily}
+              suggest={publishedWorld.worldId ? {
+                worldId: publishedWorld.worldId,
+                words: backstory.trim() ? `${selectedBackground.label}. ${backstory.trim()}` : '',
+              } : undefined} />
           </div>
         </div>
 
