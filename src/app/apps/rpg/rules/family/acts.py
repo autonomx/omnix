@@ -401,7 +401,8 @@ def blood_price(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     to = market_trade.payee(simulation, npc_id, coin_book.households_of(settlement) if settlement else "sink:kin")
     return RequestOutcome([PurseChanged(delta_copper=-price, reason="blood price", counterparty=to),
                            FeudEnded(feud_id=feud, why="paid", day=K.today(simulation)),
-                           *private_withdrawn(simulation, npc_id),
+                           *(private_withdrawn(simulation, npc_id)
+                             if _d(K.family_of(simulation)["feuds"][feud]).get("means") == "bounty" else []),
                            *feud_rival(simulation, {**_d(K.family_of(simulation)["feuds"][feud]), "id": feud},
                                        open_=False)],
                           [f"{name} takes the price. It is not forgiveness, but it is an end."])

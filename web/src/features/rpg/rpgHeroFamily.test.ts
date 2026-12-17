@@ -32,7 +32,7 @@ describe('the wizard family step', () => {
       band: 'elder',
       relatives: [{ who: 'parent', name: 'Ilse' }, { who: 'step_parent', name: 'Bram', raised: true }, { who: 'child', name: 'Ada', grown: true }],
     });
-    expect(sent.hero_family?.[1]).toEqual({ who: 'step_parent', name: 'Bram', partner_of: 1, raised: true });
+    expect(sent.hero_family?.[1]).toEqual({ who: 'step_parent', name: 'Bram', partner_of: 1, raised: true, state: 'wed' });
     expect(sent.hero_family?.[2]).toEqual({ who: 'child', name: 'Ada', grown: true });
     expect(sent.hero_band).toBe('elder');
   });
@@ -42,5 +42,9 @@ describe('the wizard family step', () => {
     expect(heroFamilyProblem({ band: 'adult', relatives: [{ who: 'step_parent', name: 'Bram' }] })).toMatch(/parent/);
     expect(heroFamilyProblem({ band: 'adult', relatives: [{ who: 'child', name: 'Pip' }] })).toMatch(/lives with/);
     expect(heroFamilyProblem({ band: 'adult', relatives: [{ who: 'spouse', name: 'Tam' }, { who: 'child', name: 'Pip' }] })).toBe('');
+    const three = [{ who: 'parent' as const, name: 'Ilse' }, { who: 'parent' as const, name: 'Odo' }, { who: 'step_parent' as const, name: 'Bram' }];
+    expect(heroFamilyProblem({ band: 'adult', relatives: three })).toMatch(/parted or separated/);
+    expect(heroFamilyProblem({ band: 'adult', parents: 'separated', relatives: three })).toMatch(/partner instead/);
+    expect(heroFamilyProblem({ band: 'adult', parents: 'ended', relatives: three })).toBe('');
   });
 });

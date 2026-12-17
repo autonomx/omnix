@@ -39,8 +39,16 @@ export function RpgHeroFamilyField({ className, value, onChange }: {
           <input aria-label={`Relative ${index + 1} name`} value={row.name} maxLength={HERO_KIN_NAME_MAX_CHARS}
             placeholder="Their name" onChange={(event) => set(index, { name: event.target.value })} />
           {row.who === 'step_parent' ? (
-            <label><input type="checkbox" checked={row.raised === true}
-              onChange={(event) => set(index, { raised: event.target.checked })} /> raised you</label>
+            <>
+              <select aria-label={`Relative ${index + 1} bond`} value={row.state ?? 'wed'}
+                onChange={(event) => set(index, { state: event.target.value as 'wed' | 'couple' | 'separated' })}>
+                <option value="wed">married to your parent</option>
+                <option value="couple">your parent's partner</option>
+                <option value="separated">separated from your parent</option>
+              </select>
+              <label><input type="checkbox" checked={row.raised === true}
+                onChange={(event) => set(index, { raised: event.target.checked })} /> raised you</label>
+            </>
           ) : null}
           {row.who === 'child' && value.band === 'elder' ? (
             <label><input type="checkbox" checked={row.grown === true}

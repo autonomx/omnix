@@ -85,7 +85,8 @@ def able_carers(simulation: Mapping[str, Any], child: str, *, care: Mapping[str,
     for carer, row in sorted(_d(K.family_of(simulation).get("carers")).items()):  # paid carers, at the home only
         row = _d(row)
         if (where and where == _s(home.get("place")) and _s(row.get("settlement")) == _s(home.get("settlement"))
-                and (carer.startswith("carer:hand:") or K.alive(simulation, carer))):
+                and (carer.startswith("carer:hand:") or (K.alive(simulation, carer) and not K.is_minor(simulation, carer)
+                                                         and carer not in travelling))):
             found.append(carer)
     for kin in sorted(K.close_kin(simulation, child)):
         row = _d(K.people(simulation).get(kin))

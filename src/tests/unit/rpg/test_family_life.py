@@ -186,3 +186,18 @@ def test_the_forge_people_kin_are_made_ties_by_code_one_partner_each():
     assert kin["npc:c"] == [{"id": "kin:forge:parent:npc:d:npc:c", "tie": "parent", "with": "npc:d"}]
     assert next(row for row in rows if row["id"] == "npc:c")["age_band"] == "youth"
     assert kin_findings(rows, {entity["id"] for entity in entities}) == []
+
+
+def test_the_card_tells_a_feud_only_once_the_hero_knows_of_it():
+    from app.apps.rpg.rules.family.card import family_card
+
+    feud = {"id": "feud:npc:x", "avenger": "npc:gil", "victim": "npc:x", "since": 2, "until": 400, "means": "road",
+            "status": "open"}
+    sim = _with_child(feuds={feud["id"]: feud})
+    assert "feuds" not in family_card(sim)
+    assert not any("blood price" in act["label"] for act in family_card(sim).get("acts", []))
+    sim["family"]["feuds"][feud["id"]]["met"] = 4
+    card = family_card(sim)
+    assert card["feuds"] == ["Gil seeks redress from you"]
+    assert any(act["label"] == "Offer Gil a blood price" for act in card["acts"])
+    assert card["children"][0]["unnamed"] is True and "Name your child" in {act["label"] for act in card["acts"]}

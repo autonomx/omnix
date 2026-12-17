@@ -28,6 +28,11 @@ def _known(simulation: Mapping[str, Any], person: str) -> bool:
         _d(K.family_of(simulation).get("care")).get(person))
 
 
+def _told(feud: Mapping[str, Any]) -> bool:
+    """An open feud the hero knows of: its price was cried (``bounty``), or its avenger met them on the road."""
+    return feud.get("status") == "open" and (feud.get("means") == "bounty" or feud.get("met") is not None)
+
+
 def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The card, or {} for a hero with no household and no kin known."""
     family = K.family_of(simulation)
@@ -75,7 +80,7 @@ def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     if requests:
         card["requests"] = [f"{name} asks to end your marriage" for name in requests]
     feuds = [_name(simulation, _s(_d(row).get("avenger"))) for row in _d(family.get("feuds")).values()
-             if _d(row).get("status") == "open"]
+             if _told(_d(row))]
     if feuds:
         card["feuds"] = [f"{name} seeks redress from you" for name in sorted(feuds)]
     acts = family_acts(simulation)
@@ -103,7 +108,7 @@ def family_acts(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
         out += [{"label": f"Talk {name} round", "command": f"I try to talk {name} round about our marriage"},
                 {"label": f"Agree with {name} to end it", "command": f"I agree to end my marriage to {name}"}]
     for row in sorted((_d(row) for row in _d(family.get("feuds")).values()), key=lambda row: _s(row.get("avenger"))):
-        if row.get("status") == "open" and K.alive(simulation, _s(row.get("avenger"))):
+        if _told(row) and K.alive(simulation, _s(row.get("avenger"))):
             name = _name(simulation, _s(row.get("avenger")))
             out.append({"label": f"Offer {name} a blood price", "command": f"I offer {name} a blood price"})
     seen: set[str] = set()

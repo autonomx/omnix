@@ -30,6 +30,8 @@ export interface HeroKinChoice {
   line?: string;
   /** A step-parent raised the hero (a parent by raising). */
   raised?: boolean;
+  /** How a step-parent stands with the hero's parent: married by default. */
+  state?: 'wed' | 'couple' | 'separated';
   /** A grown child (an elder hero only). */
   grown?: boolean;
 }
@@ -49,6 +51,15 @@ export function heroFamilyProblem(family: HeroFamily): string {
   if (count('parent') > 2) return 'Two parents at most.';
   if (count('spouse') > 1) return 'One spouse at a time.';
   if (count('step_parent') && !count('parent')) return 'A step-parent is the partner of a parent you choose.';
+  if (count('step_parent') > 1) return 'One step-parent at most.';
+  const step = rows.find((row) => row.who === 'step_parent');
+  const parents = family.parents ?? 'wed';
+  if (step && count('parent') === 2 && (parents === 'wed' || parents === 'couple')) {
+    return 'Your parents are together: for a step-parent, they must have parted or separated.';
+  }
+  if (step && count('parent') === 2 && parents === 'separated' && (step.state ?? 'wed') === 'wed') {
+    return 'A separated parent may not marry again: make the step-parent their partner instead.';
+  }
   if (rows.some((row) => row.who === 'child' && row.grown) && family.band !== 'elder') return 'A grown child needs an elder hero.';
   const young = rows.some((row) => row.who === 'child' && !row.grown);
   if (young && rows.length < 2) return 'A young child lives with your spouse or another relative chosen here.';
@@ -71,6 +82,7 @@ export function heroFamilyRequest(family: HeroFamily | undefined): { hero_family
     if (row.who === 'step_parent') {
       out.partner_of = firstParent;
       out.raised = row.raised === true;
+      out.state = row.state ?? 'wed';
     }
     if (row.who === 'child') {
       if (row.grown) out.grown = true;

@@ -121,7 +121,7 @@ def regent_for(simulation: Mapping[str, Any], polity_id: str, office: Mapping[st
     last = predecessor(simulation, office)
     parents = sorted(K.other_end(tie, heir) for tie in K.ties_of(simulation, heir)
                      if tie.get("kind") == "parent" and tie.get("b") == heir)
-    of_polity = set(members(simulation, polity_id))
+    of_polity = members(simulation, polity_id)
     other = next((parent for parent in parents if parent != last and grown(parent) and parent in of_polity), "")
     if other:
         return other
@@ -130,7 +130,10 @@ def regent_for(simulation: Mapping[str, Any], polity_id: str, office: Mapping[st
         named = [person for person in sorted(_s(npc) for npc in _l(_d(blocs[bid]).get("members"))) if grown(person)]
         if named:
             return named[0]
-    return ""
+    # the polity's own people otherwise (a bloc's row keeps no members in most worlds): an office holder first
+    held = {_s(_d(item).get("holder")) for item in _d(S.polity(simulation, polity_id).get("offices")).values()}
+    return next((person for person in sorted(of_polity, key=lambda person: (person not in held, person))
+                 if grown(person)), "")
 
 
 def regencies(simulation: Mapping[str, Any], polity_id: str, day: int, skip: frozenset[str] = frozenset()
@@ -142,14 +145,17 @@ def regencies(simulation: Mapping[str, Any], polity_id: str, day: int, skip: fro
     out: list[StateChange] = []
     for office_id, office in sorted(_d(S.polity(simulation, polity_id).get("offices")).items()):
         office, holder, regent = _d(office), _s(_d(office).get("holder")), _s(_d(office).get("regent"))
-        if office_id in skip or not holder or not regent or not alive(simulation, holder):
+        if office_id in skip or not holder or not alive(simulation, holder):
             continue
-        if not is_minor(simulation, holder):
+        if regent and not is_minor(simulation, holder):
             out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how="came_of_age",
                                     day=day))
-        elif not alive(simulation, regent):
+        elif is_minor(simulation, holder) and not (regent and alive(simulation, regent)):
+            found = regent_for(simulation, polity_id, office, holder)
+            # no one to act for the child: the seats govern without the office until someone may (a regency)
             out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how="regent", day=day,
-                                    regent=regent_for(simulation, polity_id, office, holder)))
+                                    regent=found) if found else
+                       OfficeFilled(polity_id=polity_id, office_id=office_id, holder="", how="regency", day=day))
     return out
 
 
@@ -259,6 +265,10 @@ def fill(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateC
         from app.apps.rpg.foundation.state.kinship import is_minor
 
         regent = regent_for(simulation, polity_id, office, holder) if holder and is_minor(simulation, holder) else ""
+        if holder and is_minor(simulation, holder) and not regent:  # a child never acts alone: a regency
+            if office.get("regency") is True and not _s(office.get("holder")):
+                continue
+            holder, how = "", "regency"
         out.append(OfficeFilled(polity_id=polity_id, office_id=office_id, holder=holder, how=how, day=day,
                                 regent=regent))
     filled = frozenset(change.office_id for change in out if isinstance(change, OfficeFilled))

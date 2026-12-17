@@ -168,15 +168,17 @@ def _office_polity(simulation: Mapping[str, Any], person: str) -> str:
 def feud_rival(simulation: Mapping[str, Any], feud: Mapping[str, Any], *, open_: bool) -> list[StateChange]:
     """A feud's ``rival`` cause (section 10's seventh request): set when an office holder swears it against a hero who
     rules another polity, removed when it ends."""
+    cause_id = _s(feud.get("id"))
+    if not open_:  # wherever it was set: the avenger may have lost their office, or the hero their rule, since
+        from app.apps.rpg.rules.politics import state as S
+
+        return [RelationCaused(key=key, cause_id=cause_id, cause=None)
+                for key, row in sorted(S.part(simulation, S.RELATIONS).items())
+                if cause_id in _d(_d(row).get("causes"))]
     theirs, mine = _office_polity(simulation, _s(feud.get("avenger"))), hero_polity(simulation)
     if not theirs or not mine or theirs == mine:
         return []
-    key, cause_id = "|".join(sorted((theirs, mine))), _s(feud.get("id"))
-    if not open_:
-        from app.apps.rpg.rules.politics import state as S
-
-        held = _d(_d(S.part(simulation, S.RELATIONS).get(key)).get("causes"))
-        return [RelationCaused(key=key, cause_id=cause_id, cause=None)] if cause_id in held else []
+    key = "|".join(sorted((theirs, mine)))
     return [RelationCaused(key=key, cause_id=cause_id, cause={"state": "rival", "kind": "feud",
                                                               "since": K.today(simulation)})]
 

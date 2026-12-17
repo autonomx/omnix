@@ -277,7 +277,8 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
 
             from app.apps.rpg.rules.family.matches import feud_rival
 
-            made += [FeudEnded(feud_id=feud_id, why=why, day=day), *private_withdrawn(simulation, avenger),
+            priced = private_withdrawn(simulation, avenger) if row.get("means") == "bounty" else []  # its own only
+            made += [FeudEnded(feud_id=feud_id, why=why, day=day), *priced,
                      *feud_rival(simulation, {**row, "id": feud_id}, open_=False)]
     from app.apps.rpg.rules.family.home import home_day
 
@@ -347,7 +348,13 @@ def estates(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
         dead = _s(getattr(change, "npc_id", "")) if change.type in DEATH_CHANGES else ""
         if not dead or dead in done or not coin_book.part_of(book, dead):
             continue
-        amount = coin_book.cash_of(book, dead)
+        from app.apps.rpg.rules.crime.bounties import open_record, private_law, private_withdrawn
+
+        withdrawn = private_withdrawn(simulation, dead)  # a price they put on the hero returns into their estate
+        made += withdrawn
+        record = open_record(simulation, private_law(dead))
+        amount = coin_book.cash_of(book, dead) + (  # back to the dead's own account only (a household's stays there)
+            int(record.get("amount") or 0) if withdrawn and _s(record.get("from")) == dead else 0)
         home = settlement_of(world, _s(_d(_people(simulation).get(dead)).get("location_id")))
         living = [heir for heir in estate_heirs_of(simulation, dead) if K.alive(simulation, heir) and heir != K.HERO]
         near = [heir for heir in living if settlement_of(world, _s(_d(_people(simulation).get(heir)).get(

@@ -416,3 +416,36 @@ def test_a_relation_keeps_its_causes_and_reads_the_strongest():
     assert "a|b" not in gone["simulation_state"]["politics"].get("relations", {})
     with pytest.raises(ChangeRejected):
         reduce(_doc(sim), [c.RelationCaused(key="b|a", cause_id="x", cause={"state": "ally"})])
+
+
+def test_a_minor_heir_with_no_one_to_act_for_them_leaves_a_regency_never_a_child_alone():
+    from app.apps.rpg.rules.politics import succession
+
+    people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-k", "tie": "child", "with": "npc:kid"}]),
+              "npc:kid": _person("npc:kid", born={"day": -10 * 360, "exact": True}),
+              "npc:reeve": _person("npc:reeve")}
+    sim = _simulation(people)
+    office = {"kind": "ruler", "holder": "npc:lord", "eligibility": "kin", "succession": "heir"}
+    sim["politics"] = {"polities": {"p": {"offices": {"o": office}}}}
+    filled = succession.fill(sim, "p", 10)
+    assert [(change.holder, change.how) for change in filled] == [("", "regency")]
+    document, _ = reduce(_doc(sim), filled)
+    assert succession.fill(document["simulation_state"], "p", 11) == []  # it stays a regency, quietly
+    # one of the polity's own grown people acts for the child where no bloc names one
+    sim["politics"]["polities"]["p"]["offices"]["r"] = {"kind": "officer", "holder": "npc:reeve"}
+    filled = succession.fill(sim, "p", 10)
+    assert [(change.holder, change.regent) for change in filled] == [("npc:kid", "npc:reeve")]
+    ruled, _ = reduce(_doc(sim), filled)
+    ruled["simulation_state"]["world_model"]["npcs"]["npc:reeve"]["dead"] = True  # the regent dies, no one else
+    lost = succession.fill(ruled["simulation_state"], "p", 12)
+    assert [(change.holder, change.how) for change in lost if change.office_id == "o"] == [("", "regency")]
+
+
+def test_a_feud_cause_leaves_its_relation_wherever_it_was_set():
+    from app.apps.rpg.rules.family.matches import feud_rival
+
+    sim = _simulation({})
+    sim["politics"] = {"polities": {"a": {}, "b": {}}}
+    caused, _ = reduce(_doc(sim), [c.RelationCaused(key="a|b", cause_id="feud:x", cause={"state": "rival"})])
+    ended = feud_rival(caused["simulation_state"], {"id": "feud:x", "avenger": "npc:gone"}, open_=False)
+    assert [(change.key, change.cause) for change in ended] == [("a|b", None)]  # the avenger holds no office now
