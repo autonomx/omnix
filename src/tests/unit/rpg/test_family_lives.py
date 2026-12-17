@@ -531,8 +531,8 @@ def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subje
     sim = _elders()
     sim["world_model"]["npcs"]["npc:old"]["dead"] = True
     known = claims.facts(sim)
-    assert known["Old Tam"] == {"dead": True, "wed": True, "parent": True}
-    assert known["Pell"] == {"dead": False, "wed": False, "parent": False}
+    assert known["Old Tam"] == {"dead": True, "wed": True, "parent": True, "word": False}
+    assert known["Pell"] == {"dead": False, "wed": False, "parent": False, "word": False}
     assert claims.claimed("Old Tam died in the night; the bells rang for him.", known) == []  # committed
     assert claims.claimed("Pell died at the mill.", known) == ["Pell died"]
     assert claims.claimed("They mourn Pell at the inn.", known) == ["Pell died"]
@@ -564,4 +564,36 @@ def test_a_longer_name_is_checked_by_its_words_too() -> None:
     sim = _simulation({"npc:t": _person("npc:t", "Captain Thorin Ironfist")})
     known = claims.facts(sim)
     assert set(known) == {"Captain Thorin Ironfist", "Thorin", "Ironfist"}  # a title is no key
-    assert claims.claimed("Thorin died on the wall.", known) == ["Thorin died"]
+    assert claims.claimed("On the wall, Thorin died.", known) == ["Thorin died"]
+    # a single word opening the sentence may be an ordinary word, unless the whole name is in the text
+    assert claims.claimed("Thorin died on the wall.", known) == []
+    assert claims.claimed("Captain Thorin Ironfist held. Thorin died on the wall.", known) == ["Thorin died"]
+
+
+CLAIMS_CAUGHT = ["Mara Ironfist died in the night.", "Mara died in the night.", "In the night, Ironfist died.",
+                 "Tom is dead.", "Tom has died.", "Tom lies dead in the road.", "Tom dies at dawn.",
+                 "Tom passed away last week.", "Tom died of a fever.", "Tom and Mara were married at midsummer.",
+                 "Tom married Mara.", "Tom weds Mara at dawn.", "Mara gives birth to a son.",
+                 "Mara had a daughter in spring.", "Tom was dead by morning.", "The late Tom left nothing.",
+                 "Tom's funeral was small.", "Tom was married to Mara.", "A child born to Tom.", "Tom died."]
+CLAIMS_LEFT = ["All hope died.", "Summer died into autumn.", "Harrowgate died with the mines.",
+               "Wil's baby sister sleeps in the cradle.", "Tom had a child's fear of the dark.",
+               "Mara had a baby on her hip, her sister's.", "Tom is wedded to the old ways.",
+               "Tom was married to the sea.", "Tom lay dead to the world on the bench.",
+               "Tom was dead weight on the rope.", "Tom died laughing at the joke.", "Tom died a little inside.",
+               "Tom's death grip on the tankard eased.", "If you go, Tom dies.", "Tom nearly died.",
+               "Tom would have died.", "Ada's brother died.", "Cooper died.", "Will Tom die?",
+               "Tom says Mara died.", "Tom could have wed Mara."]
+
+
+def test_the_claim_check_is_precise_on_the_reviews_sentences() -> None:
+    from app.apps.rpg.rules.family import claims
+
+    sim = _simulation({f"npc:{index}": _person(f"npc:{index}", name) for index, name in enumerate(
+        ("Mara Ironfist", "Tom", "Hope", "Wil", "Summer Vale", "Ada of Harrowgate", "Hal the Cooper", "Mara"))})
+    known = claims.facts(sim)
+    assert "Harrowgate" not in known and "Cooper" not in known
+    for sentence in CLAIMS_CAUGHT:
+        assert claims.claimed(sentence, known), sentence
+    for sentence in CLAIMS_LEFT:
+        assert claims.claimed(sentence, known) == [], sentence
