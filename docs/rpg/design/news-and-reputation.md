@@ -1439,7 +1439,16 @@ what it left open:
   turn (section 13); where a person shares word is their authored place, not their whereabouts that hour; a made-up
   deed about a creature boss that is no region's master has no home to be exposed at; a cyber district's crier isn't
   found (a district's id is a region's, not a place's).
-- **Not built yet.** The world's own words for word (fame levels, traits, the crier, the means) in the bundles and the
-  Forge, a beat's `reach` and `told_to` in the editor, and the reputation line on a place's card (the journal shows
-  what the hero heard through `state.word_heard`). 
+- **Built after the merge (2026-12-17), the plan's last items.** The reputation line on a place's card (step 3: the
+  player view's `reputation` marks the hero's own settlement `here`, shown as "People here: ..." on the Here card;
+  the journal shows what the hero heard through `state.word_heard`). Family's events as word (step 5, section 10):
+  a wedding (`Wed`) at its place and a birth (`ChildBorn`) at the family's home, weight 1, in the deed step
+  (`world.family_word`); one the hero is party to is about the hero. Section 12: a world's words for word as a play
+  section, `word` (`WordWords`: `levels`, `traits`, `crier`, `means`), checked at release, saved by the editor's draft
+  and carried into the world model as `word_words` at launch; the player view, the writer's `hero_reputation_here` and
+  the crier's lines read them, and `means_of_word` reads its `means` (every settlement when it names no coverage); a
+  beat's `reach` and each fact's `told_to` in the bundle schema and the editor's goals page; the three bundles' words
+  (the market crier, Aurelia's herald, Vesper-9's feeds with their means), Aurelia re-exported (world revisions 22
+  and 23). Not built: an editor page for the world's words (they are authored in the bundle's play sections), and the
+  Forge drafting them. 
 - **Model gates.** Model gates run 2026-12-17 on Haiku low (`scripts/rpg_word_intent_gate.py`, set `resources/benchmarks/rpg/word_set/`, `docs/measurements/rpg-word-intent-haiku-low-2026-12-17.json`): intent 12/12 by family, the 8 `word` lines each with the right telling and word, no false stateful reading; hearsay told as talk by both people asked, never as seen, though vague (neither named the wolf).

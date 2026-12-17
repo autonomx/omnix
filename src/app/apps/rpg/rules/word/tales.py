@@ -112,7 +112,7 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         if reached and _has_crier(simulation, settlement) and not any(
                 _s(item.get("kind")) == "crier" and _s(item.get("origin")) == settlement
                 for item in S.transmissions(row)):
-            out.append((f"{PREFIX}crier:{word_id}", f"Pay the crier to cry: {_label(simulation, row)}"))
+            out.append((f"{PREFIX}crier:{word_id}", f"Pay {_crier_name(simulation)} to cry: {_label(simulation, row)}"))
     return out[:CHOICES_MOST]
 
 
@@ -248,26 +248,39 @@ def _carry(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
     return Told([sent], [f"You pass it on: {_label(simulation, row)}."], minutes=MINUTES)
 
 
+def _crier_name(simulation: Mapping[str, Any], *, bare: bool = False) -> str:
+    """What the world calls its crier (section 12): "the crier", or without its article."""
+    from app.apps.rpg.rules.word.reputation import crier_word
+
+    name = crier_word(simulation)
+    if bare:
+        for article in ("the ", "a ", "an "):
+            if name.casefold().startswith(article):
+                return name[len(article):]
+    return name
+
+
 def _crier(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: str, day: int,
            turn_key: str) -> Told:
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     word_id = _s(row.get("id"))
     if not _reached(row, settlement, day) or not _has_crier(simulation, settlement):
-        return Told(lines=["There's no crier here to carry that."], refused=True)
+        return Told(lines=[f"There's no {_crier_name(simulation, bare=True)} here to carry that."], refused=True)
     if any(_s(item.get("kind")) == "crier" and _s(item.get("origin")) == settlement for item in S.transmissions(row)):
-        return Told(lines=["The crier has cried that one already."], refused=True)
+        return Told(lines=[f"{_crier_name(simulation).capitalize()} has cried that one already."], refused=True)
     first = _first_weight(row)
     weight = min(5, first + 1)
     cost = CRIER_PRICE * weight
     if purse(simulation) < cost:
-        return Told(lines=[f"The crier wants {coins(cost, simulation)}, more than you carry."], refused=True)
+        return Told(lines=[f"{_crier_name(simulation).capitalize()} wants {coins(cost, simulation)}, more than you carry."],
+                    refused=True)
     told = Tl.telling(row, settlement, day)
     sent = R.transmit(simulation, word_id, kind="crier", origin=settlement, day=day, weight=weight,
                       named=bool(told.get("named")), start_band=_s(told.get("band")) or "here", teller="crier",
                       crier=True)
     return Told([PurseChanged(delta_copper=-cost, reason="crier", counterparty="sink:crier"), sent],
-                [f"You pay the crier {coins(cost, simulation)} to cry it in the streets."], minutes=MINUTES)
+                [f"You pay {_crier_name(simulation)} {coins(cost, simulation)} to cry it in the streets."], minutes=MINUTES)
 
 
 def _home(simulation: Mapping[str, Any], subject: str) -> str:

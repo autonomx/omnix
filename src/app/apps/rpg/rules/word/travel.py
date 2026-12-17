@@ -60,11 +60,12 @@ def places_of(world: Mapping[str, Any], settlement: str) -> list[str]:
 
 
 def means_of_word(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The world's means of word: its own (``world_model.means_of_word``), else its era's; {} for none."""
+    """The world's means of word: its own (``world_model.means_of_word``, or its words' ``means``, section 12; every
+    settlement when it names no coverage), else its era's; {} for none."""
     world = world_of(simulation)
-    own = _d(world.get("means_of_word"))
+    own = _d(world.get("means_of_word")) or _d(_d(world.get("word_words")).get("means"))
     if own:
-        return own
+        return {"coverage": "all", **own}
     from app.apps.rpg.rules.eras import era_of
 
     return dict(ERA_MEANS.get(era_of(world), {}))

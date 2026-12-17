@@ -587,6 +587,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"budgets": [row.model_dump(mode="json") for row in sections.budgets]} if sections.budgets else {}),
         # The world's own rides and lines (travel-modes.md, sections 3 and 4): resolved into the campaign at launch.
         **({"travel_authored": dict(sections.travel)} if sections.travel else {}),
+        # Its words for word (news-and-reputation.md, 12): fame levels, traits, the crier, its means of word.
+        **({"word_words": sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)}
+           if sections.word and sections.word.written() else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.

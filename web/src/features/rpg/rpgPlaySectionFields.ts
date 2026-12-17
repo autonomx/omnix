@@ -108,6 +108,16 @@ const FACT_WRITES: PlayRows = {
   add: 'Add fact',
 };
 
+/** A beat's facts: as above, and how far its word carries each (news-and-reputation.md, 6 and 12). */
+const BEAT_FACT_WRITES: PlayRows = {
+  ...FACT_WRITES,
+  fields: [
+    ...FACT_WRITES.fields,
+    { key: 'told_to', label: 'Its word carries the fact as far as', kind: 'select', nullable: 'Near (the default)',
+      options: [['here', 'Here only'], ['near', 'Near'], ['far', 'Far'], ['distant', 'Distant']] },
+  ],
+};
+
 const OFFER: PlayRows = {
   fields: [
     { key: 'name', label: 'Name', kind: 'text' },
@@ -169,7 +179,8 @@ const BEATS: PlayRows = {
     { key: 'visited', label: 'Once the hero has been to', kind: 'ref', refs: ['places'], optional: 'Anywhere' },
     { key: 'after_day', label: 'Not before day', kind: 'number', min: 0, max: 365 },
     { key: 'told_at', label: 'Told at (place ids, comma separated; blank: where they keep)', kind: 'tags' },
-    { key: 'sets', label: 'Facts it sets', kind: 'list', rows: FACT_WRITES },
+    { key: 'reach', label: 'How far its word travels (1–5; blank: 2)', kind: 'number', min: 1, max: 5, nullable: true },
+    { key: 'sets', label: 'Facts it sets', kind: 'list', rows: BEAT_FACT_WRITES },
     { key: 'move', label: 'Where it takes them (no place: away for good)', kind: 'group',
       blank: () => ({ location: '', activity: '' }), fields: [
         { key: 'location', label: 'Place', kind: 'ref', refs: ['places'], optional: 'Away for good' },

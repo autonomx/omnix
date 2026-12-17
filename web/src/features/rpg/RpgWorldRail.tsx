@@ -99,6 +99,20 @@ function RpgHereHeardOf({ person }: { person: RpgPersonHerePreview }) {
 /** What people say of the hero, place by place (news-and-reputation.md, 7): a level and traits in words, hearsay. */
 function RpgSaidOfYou({ places }: { places?: RpgSaidOfYouPreview[] }) {
   if (!places?.length) return null;
+  const here = places.find((row) => row.here);
+  return (
+    <>
+      {here ? (
+        <p className="rpg-here-said" aria-label="What people here say of you">
+          People here: {here.level}{here.knownFor.length ? `, known as ${here.knownFor.join(', ')}` : ''}
+        </p>
+      ) : null}
+      <RpgSaidOfYouPlaces places={places} />
+    </>
+  );
+}
+
+function RpgSaidOfYouPlaces({ places }: { places: RpgSaidOfYouPreview[] }) {
   return (
     <details className="rpg-here-memory">
       <summary>What people say of you</summary>

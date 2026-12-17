@@ -2248,6 +2248,7 @@
      ]
     }
    ],
+   "word": {"levels": {"heard_of": "talked of at the stalls", "known": "known up and down the road", "famous": "a name in every taproom"}, "traits": {"brave": "bold", "deadly": "dangerous to cross", "cruel": "hard-handed", "merciful": "soft-hearted", "outlaw": "wanted by the watch", "generous": "open-handed", "helpful": "a good neighbour", "trustworthy": "good for their word", "oathbreaker": "not good for their word", "liar": "a teller of tall tales"}, "crier": "the market crier"},
    "travel": {
     "lines": [
      {

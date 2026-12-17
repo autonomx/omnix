@@ -190,9 +190,31 @@ def heard_here(simulation: Mapping[str, Any], npc_id: str = "") -> dict[str, Any
     read = reputation(simulation, settlement, day)
     if read["level"] == "unknown":
         return {}
-    return {"level": read["level"].replace("_", " "), "known_for": list(read["traits"]),
+    return {"level": level_word(simulation, read["level"]),
+            "known_for": [trait_word(simulation, trait) for trait in read["traits"]],
             "hearsay": told_of_hero(simulation, settlement, day)}
 
+
+# --- the world's words (section 12): what its people call a fame level and a trait; the engine's own name otherwise --
+
+
+def _words(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(T.world_of(simulation).get("word_words"))
+
+
+def level_word(simulation: Mapping[str, Any], level: str) -> str:
+    return _s(_d(_words(simulation).get("levels")).get(level)) or level.replace("_", " ")
+
+
+def trait_word(simulation: Mapping[str, Any], trait: str) -> str:
+    return _s(_d(_words(simulation).get("traits")).get(trait)) or trait
+
+
+def crier_word(simulation: Mapping[str, Any]) -> str:
+    """What the world calls its crier, lower case ("the crier" when it names none)."""
+    return _s(_words(simulation).get("crier")) or "the crier"
+
+
 __all__ = ["DEFAULT_SIGN", "FADE_DAYS", "LEANING_TURNS", "LEVELS", "SHARE", "TRAIT_LIST", "exposed_day", "fading", "heard_here",
-           "level", "person_settlement", "recognizes", "reputation", "told_of_hero", "trait_sign",
-           "willingness_term"]
+           "crier_word", "level", "level_word", "person_settlement", "recognizes", "reputation", "told_of_hero",
+           "trait_sign", "trait_word", "willingness_term"]

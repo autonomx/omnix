@@ -71,17 +71,19 @@ def player_session_view(session: Any) -> Any:
 def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What people say of the hero, place by place (news-and-reputation.md, section 7 and build step 6): each
     settlement the hero has been to that has heard of them, here first, with its level and what the hero is known for
-    in words and up to two things said, as hearsay. Never a number. [] where no one has heard of them."""
+    in words and up to two things said, as hearsay; ``here`` marks the hero's own settlement, the line on the place's
+    card (build step 3). Never a number. [] where no one has heard of them."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.word import state as W
     from app.apps.rpg.rules.word import travel as T
     from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.word.reputation import reputation, told_of_hero
+    from app.apps.rpg.rules.word.reputation import level_word, reputation, told_of_hero, trait_word
 
     if not W.words(simulation):
         return []
     world = T.world_of(simulation)
     places = [routines.hero_location(simulation), *routines.visited(simulation)]
+    here = T.settlement_of(world, places[0])
     settlements = list(dict.fromkeys(T.settlement_of(world, place) for place in places if T.settlement_of(world, place)))
     day = day_of(simulation)
     names = {key: str(_mapping(row).get("name") or key)
@@ -92,8 +94,9 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         read = reputation(simulation, settlement, day)
         if read["level"] == "unknown":
             continue
-        rows.append({"place_id": settlement, "place": names.get(settlement, settlement),
-                     "level": read["level"].replace("_", " "), "known_for": list(read["traits"]),
+        rows.append({"place_id": settlement, "place": names.get(settlement, settlement), "here": settlement == here,
+                     "level": level_word(simulation, read["level"]),
+                     "known_for": [trait_word(simulation, trait) for trait in read["traits"]],
                      "said": told_of_hero(simulation, settlement, day)})
     return rows
 

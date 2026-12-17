@@ -71,6 +71,12 @@
     font-size: 0.78rem;
   }
 
+  .rpg-here-said {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+    margin: 0;
+  }
+
   .rpg-here-memory summary {
     color: var(--fg-slate-730);
     cursor: pointer;

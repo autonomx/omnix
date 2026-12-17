@@ -489,6 +489,71 @@ def test_what_people_say_of_you_and_a_persons_card() -> None:
     sim = _sim(_millbrook(_document()))
     rows = _reputation(sim)
     assert [(row["place_id"], row["level"]) for row in rows] == [("millbrook", "known")]
-    assert rows[0]["known_for"] == ["brave", "helpful"] and rows[0]["said"]
+    assert rows[0]["known_for"] == ["brave", "helpful"] and rows[0]["said"] and rows[0]["here"] is True
     assert _heard_of_you(sim, "npc:smith")["heard_of_you"]
     assert _heard_of_you(sim, "npc:trapper") == {}  # Ashford hasn't heard yet on the day
+
+
+def test_familys_events_are_word_at_the_wedding_and_the_home() -> None:
+    """Family's events as word (section 10): a wedding at its place, a birth at the home; the hero's own are about the
+    hero, never news told back to them."""
+    from app.apps.rpg.rules.word.deeds import deeds
+
+    document = _document()
+    sim = _sim(document)
+    sim["family"] = {"ties": {"kin:wed:x": {"id": "kin:wed:x", "kind": "partner", "a": "npc:smith", "b": "npc:reeve",
+                                             "state": "wed", "since": NOW, "source": "made"}},
+                     "home": {"place": "mill"}}
+    wed = c.Wed(tie_id="kin:wed:x", day=NOW, place="millbrook")
+    born = c.ChildBorn(expecting_id="e1", person={"id": "person:born:hero:1", "name": "child"},
+                       ties=[{"id": "kin:born:1", "kind": "parent", "a": "hero", "b": "person:born:hero:1"}],
+                       care={"home": "mill"})
+    made, _ = deeds(sim, [wed, born])
+    words = {change.word["id"]: change.word for change in made if isinstance(change, c.WordMade)}
+    assert words["family:wed:kin:wed:x"]["text"] == "Tam the smith and The reeve were wed."
+    assert words["family:wed:kin:wed:x"]["actor"] == "" and words["family:wed:kin:wed:x"]["settlement"] == "millbrook"
+    assert words["family:born:person:born:hero:1"]["actor"] == S.HERO  # the hero's child: about the hero
+    assert words["family:born:person:born:hero:1"]["place"] == "mill"
+    heard = [change.word_id for change in made if isinstance(change, c.WordHeard)]
+    assert heard == ["family:wed:kin:wed:x"]  # the hero is at Millbrook: the wedding is heard; their own child isn't news
+    again, _ = deeds(_sim(reduce(document, made)[0]), [wed])
+    assert not [change for change in again if isinstance(change, c.WordMade)]  # one word an event
+
+
+def test_a_worlds_words_for_word_parse_and_are_read() -> None:
+    """A world's words for word (section 12): its play section, checked; the fame levels, traits, crier and means read
+    from the world model; the engine's own names where it writes none."""
+    from app.apps.rpg.edge.api.payloads.player_view import _reputation
+    from app.apps.rpg.genesis.worlds.world_play_sections import parse_play_sections
+    from app.apps.rpg.rules.word.reputation import crier_word, level_word, trait_word
+    from app.apps.rpg.rules.word.tales import _crier_name
+
+    words = {"levels": {"known": "a name in every taproom"}, "traits": {"brave": "bold"}, "crier": "the market crier",
+             "means": {"divisor": 4}}
+    sections, findings = parse_play_sections({"word": words})
+    assert not findings and sections.word is not None and sections.word.written()
+    _, bad = parse_play_sections({"word": {"levels": {"legendary": "x"}}})
+    assert bad and bad[0].startswith("play_section_invalid:word:")
+    sim = _sim(_millbrook(_document()))
+    assert level_word(sim, "heard_of") == "heard of" and trait_word(sim, "brave") == "brave"
+    assert crier_word(sim) == "the crier" and T.means_of_word(sim) == {}
+    sim["world_model"]["word_words"] = sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
+    assert T.means_of_word(sim) == {"coverage": "all", "divisor": 4}
+    assert _crier_name(sim) == "the market crier" and _crier_name(sim, bare=True) == "market crier"
+    row = _reputation(sim)[0]
+    assert row["level"] == "a name in every taproom" and row["known_for"][0] == "bold"
+
+
+def test_a_beats_reach_and_its_facts_told_to_are_authored() -> None:
+    """A beat's ``reach`` and each fact's ``told_to`` in the bundle (section 12), kept only when written."""
+    import pydantic
+
+    from app.apps.rpg.genesis.worlds.world_play_sections import GoalBeat
+
+    beat = GoalBeat.model_validate({"id": "b1", "rumour": "The bridge is out.", "reach": 4,
+                                    "sets": [{"fact": "bridge_out", "told_to": "far"}, {"fact": "toll_up"}]})
+    dumped = beat.model_dump(mode="json")
+    assert dumped["reach"] == 4 and dumped["sets"][0]["told_to"] == "far" and "told_to" not in dumped["sets"][1]
+    assert "reach" not in GoalBeat.model_validate({"id": "b2"}).model_dump(mode="json")
+    with pytest.raises(pydantic.ValidationError):
+        GoalBeat.model_validate({"id": "b3", "reach": 6})

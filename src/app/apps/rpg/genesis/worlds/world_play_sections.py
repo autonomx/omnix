@@ -213,6 +213,9 @@ class FactWrite(_Section):
     fact: str = Field(min_length=1, max_length=120, pattern=_FACT_ID)
     value: FactValue = True
     told: str = Field(default="", max_length=600)
+    # a beat's fact: how far its word carries the fact (news-and-reputation.md, 6 and 12); None: ``near``
+    told_to: Literal["here", "near", "far", "distant"] | None = Field(default=None,
+                                                                      exclude_if=lambda band: band is None)
 
 
 class BeatMove(_Section):
@@ -237,6 +240,8 @@ class GoalBeat(_Section):
     move: BeatMove | None = None
     rumour: str = Field(default="", max_length=600)
     told_at: tuple[str, ...] = Field(default=(), max_length=6)
+    # how far its word travels, by weight (news-and-reputation.md, 4 and 12); None: 2
+    reach: int | None = Field(default=None, ge=1, le=5, exclude_if=lambda reach: reach is None)
 
 
 class GoalHire(_Section):
@@ -733,6 +738,46 @@ ECONOMY_GROUPS = ("food", "drink", "fuel", "cloth", "metal", "timber", "stone", 
                   "luxury", "livestock", "materials")
 
 
+class WordMeans(_Section):
+    """A world's means of word (news-and-reputation.md, section 12): its name, its divisor on days, and its coverage:
+    every settlement (``all``) or the named ones, and whether it joins covered settlements no open route joins."""
+
+    name: str = Field(default="", max_length=80)
+    divisor: int = Field(default=1, ge=1, le=30)
+    coverage: Literal["all"] | tuple[str, ...] = "all"
+    bypass: bool = False
+
+
+class WordWords(_Section):
+    """A world's words for word (news-and-reputation.md, section 12), in its author's words: what its people call each
+    fame level and each trait, what its crier is called, and its means of word (none: its era's)."""
+
+    levels: dict[str, str] = Field(default_factory=dict)
+    traits: dict[str, str] = Field(default_factory=dict)
+    crier: str = Field(default="", max_length=80)
+    means: WordMeans | None = Field(default=None, exclude_if=lambda means: means is None)
+
+    @model_validator(mode="after")
+    def _known_words(self) -> "WordWords":
+        from app.apps.rpg.rules.word.reputation import LEVELS, TRAIT_LIST
+
+        if set(self.levels) - {name for _, name in LEVELS if name != "unknown"}:
+            raise ValueError("word_level_unknown")
+        if set(self.traits) - set(TRAIT_LIST):
+            raise ValueError("word_trait_unknown")
+        if any(not word.strip() or len(word) > 60 for word in (*self.levels.values(), *self.traits.values())):
+            raise ValueError("word_words_length")
+        return self
+
+    def written(self) -> bool:
+        return bool(self.levels or self.traits or self.crier.strip() or self.means is not None)
+
+
+def _word_dump(words: WordWords) -> dict[str, Any]:
+    """The words as kept: only what the author wrote."""
+    return words.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
+
+
 class WorldPlaySections(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
@@ -750,6 +795,7 @@ class WorldPlaySections(_Section):
     watch: tuple[Watch, ...] = ()
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
+    word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
     authored: tuple[str, ...] = ()
 
 
@@ -862,6 +908,13 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if isinstance(travel, Mapping) and travel:
         parsed["travel"] = dict(travel)
         authored.append("travel")
+    word = canon.get("word")
+    if isinstance(word, Mapping) and word:
+        try:
+            parsed["word"] = WordWords.model_validate(dict(word))
+            authored.append("word")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:word:{_error_code(error)}")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -1056,6 +1109,8 @@ class PlaySectionsDraft(_Section):
     brokers: tuple[Broker, ...] | None = None
     # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
     travel: dict[str, Any] | None = None
+    # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
+    word: WordWords | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1100,6 +1155,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "watch": [_dump(row) for row in sections.watch],
         "brokers": [_dump(row) for row in sections.brokers],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
+        **({"word": _word_dump(sections.word)} if sections.word else {}),
     }
 
 
@@ -1139,6 +1195,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["travel"] = dict(draft.travel)
         else:
             canon.pop("travel", None)
+    if draft.word is not None:  # the world's words for word (news-and-reputation.md, section 12)
+        if draft.word.written():
+            canon["word"] = _word_dump(draft.word)
+        else:
+            canon.pop("word", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

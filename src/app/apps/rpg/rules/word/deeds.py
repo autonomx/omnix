@@ -157,8 +157,8 @@ def _giver_release(maker: _Maker, giver: str) -> tuple[list[str], dict[str, int]
 
 def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen: Mapping[str, Any] | None = None,
           revision: int = 0) -> tuple[list[StateChange], list[str]]:
-    """The turn's deeds as word (the consequence step before the talk). ``seen``: who was present after the resolution (none on
-    the away path, where only a lapsed promise is a deed)."""
+    """The turn's deeds as word (the consequence step before the talk), and family's events (``world.family_word``).
+    ``seen``: who was present after the resolution (none on the away path, where only a lapsed promise is a deed)."""
     from app.apps.rpg.rules.crime import record as CR
 
     if not changes:
@@ -229,7 +229,10 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                 maker.make(word_id, kind, subjects=subjects, witnesses=noticers, onlookers=noticers,
                            place=act.place_id or maker.place, weight=weight if kind == "offence" else None,
                            held=held if isinstance(held, dict) else None, incident=incident)
-    return maker.changes, []
+    from app.apps.rpg.rules.word.world import family_word
+
+    # family's events as word in the same step (section 10), whoever saw them
+    return [*maker.changes, *family_word(simulation, changes, pending=maker.changes)], []
 
 
 def _held(simulation: Mapping[str, Any], act: ActCommitted) -> dict[str, Any] | str | None:

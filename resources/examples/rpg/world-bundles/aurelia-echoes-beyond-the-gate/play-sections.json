@@ -2653,5 +2653,23 @@
         ]
       }
     ]
+  },
+  "word": {
+    "levels": {
+      "heard_of": "a rumour on the wind",
+      "known": "a name the heralds know",
+      "famous": "a name the songs carry"
+    },
+    "traits": {
+      "brave": "gate-hearted",
+      "deadly": "a blade to fear",
+      "merciful": "merciful",
+      "outlaw": "outside the Wardens' peace",
+      "helpful": "a friend to the waystations",
+      "trustworthy": "true to an oath",
+      "oathbreaker": "an oathbreaker",
+      "liar": "a spinner of echoes"
+    },
+    "crier": "the herald"
   }
 }

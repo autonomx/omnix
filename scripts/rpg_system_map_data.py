@@ -477,7 +477,7 @@ NODES = [
          "settlement tells of it by band, naming read in two passes (telling.py); the hero's deeds as word, the "
          "consequence step before the talk around the hero, every deed a word (a record where only the party saw "
          "it) with presence captured before the world's tick (deeds.py); the talk overhears word that has reached "
-         "its settlement (ambient_talk reads rumours.news_here); family's news to kin on the messengers' days; politics' and war's news as word from its close (world.py); reputation per "
+         "its settlement (ambient_talk reads rumours.news_here); family's news to kin on the messengers' days; politics' and war's news as word from its close, family's weddings and births in the deed step (world.py); reputation per "
          "settlement as a reading, lies exposed on the world's evidence, the willingness term and recognizes "
          "(reputation.py); the hero's claim, boast, denial, tales, carrying word and a crier (tales.py, the word "
          "mechanic); the tick's parts (day.py). Rumours (rules/rumours.py) are a reader over it.",

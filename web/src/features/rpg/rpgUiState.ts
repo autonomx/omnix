@@ -481,7 +481,7 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const placeId = firstString(record?.place_id);
     const level = firstString(record?.level);
     return placeId && level ? [{ placeId, place: firstString(record?.place) ?? placeId, level,
-      knownFor: names(record?.known_for), said: names(record?.said) }] : [];
+      knownFor: names(record?.known_for), said: names(record?.said), ...(record?.here === true ? { here: true } : {}) }] : [];
   });
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
     ...(saidOfYou.length ? { saidOfYou } : {}) };

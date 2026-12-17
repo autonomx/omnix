@@ -139,6 +139,8 @@ export interface RpgSaidOfYouPreview {
   level: string;
   knownFor: string[];
   said: string[];
+  /** The hero's own settlement: its line shows on the place's card. */
+  here?: boolean;
 }
 
 export interface RpgPersonHerePreview {

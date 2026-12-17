@@ -227,7 +227,8 @@ describe('RpgWorldRail', () => {
       people: ['Tam'], exits: [],
       talkTo: [{ id: 'npc:tam', name: 'Tam', heardOfYou: ['You beat The Red Hand (today, at Millbrook)'] }],
       saidOfYou: [{ placeId: 'millbrook', place: 'Millbrook', level: 'known', knownFor: ['brave'],
-        said: ['You beat The Red Hand (today, at Millbrook)'] }],
+        said: ['You beat The Red Hand (today, at Millbrook)'], here: true },
+      { placeId: 'ashford', place: 'Ashford', level: 'heard of', knownFor: [], said: [] }],
     };
     renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
 
@@ -235,7 +236,9 @@ describe('RpgWorldRail', () => {
     expect(within(heard).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'You beat The Red Hand (today, at Millbrook)']);
     const said = screen.getByRole('list', { name: 'What people say of you' });
-    expect(within(said).getByRole('listitem').textContent).toContain('Millbrook: known, known as brave');
+    expect(within(said).getAllByRole('listitem')[0].textContent).toContain('Millbrook: known, known as brave');
+    // the place's own card line: what people here say (news-and-reputation.md, build step 3)
+    expect(screen.getByLabelText('What people here say of you').textContent).toBe('People here: known, known as brave');
   });
 
   it('shows what a person asks, with Pay and the ways to convince them, and a met ask as ready', () => {
