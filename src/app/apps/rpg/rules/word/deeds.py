@@ -1,6 +1,6 @@
 """The hero's deeds as word (news-and-reputation.md, section 3; Q-410, Q-411, Q-422). Pure.
 
-The last step of ``turn_consequences`` reads every change the turn committed by then and makes a word for each deed
+The step of ``turn_consequences`` before the talk around the hero reads every change the turn committed by then and makes a word for each deed
 the acts table names, with who was present captured after the resolution and before the world's tick (``presence``,
 by crime's own ``notice.present``) and dated by the resolution's day and minute. Every deed is a word, whoever saw it:
 one only the party saw, or out of every settlement's reach, is a **record**, never released. A fight's subjects are its
@@ -157,7 +157,7 @@ def _giver_release(maker: _Maker, giver: str) -> tuple[list[str], dict[str, int]
 
 def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen: Mapping[str, Any] | None = None,
           revision: int = 0) -> tuple[list[StateChange], list[str]]:
-    """The turn's deeds as word (the last consequence step). ``seen``: who was present after the resolution (none on
+    """The turn's deeds as word (the consequence step before the talk). ``seen``: who was present after the resolution (none on
     the away path, where only a lapsed promise is a deed)."""
     from app.apps.rpg.rules.crime import record as CR
 

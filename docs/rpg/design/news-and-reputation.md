@@ -448,7 +448,8 @@ world's tick runs before all of them (`run.py:296-306`), moving people on. So th
   reads `routines.present_now` and `asleep`), the strangers of a wayside encounter among them, with the resolution's
   day and minute. It is passed into `turn_consequences`, as `held_before` is built there today. A deed is dated by
   that day and minute, never by the tick's, so a turn that crosses midnight doesn't move it;
-- **the last step** of `turn_consequences`, after `broker_outcomes`, reads every change the turn has committed by
+- **the last step but one** of `turn_consequences` (as merged: after `broker_outcomes`, before ambient talk's
+  conversation step, which stays last), reads every change the turn has committed by
   then (the resolution's, the tick's and the earlier steps') for the deeds the acts table names, and makes a word
   for each, the captured presence giving its witnesses. `fought` is not among them: politics' close makes it.
 

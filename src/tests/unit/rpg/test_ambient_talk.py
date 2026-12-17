@@ -137,6 +137,27 @@ def test_news_needs_a_local_and_is_heard_as_overheard() -> None:
         ("toll", "overheard")]
 
 
+def test_overheard_word_keeps_where_it_happened() -> None:
+    """The line the hero keeps is the telling the speakers were given: the word's own place, not the talk's."""
+    from app.apps.rpg.rules.word import records as R
+
+    village = "location:aurelia:starfall-village"
+    document = _room()
+    simulation = _sim(document)
+    simulation["world_model"]["knowledge"] = []
+    row = R.word_row(word_id="death:gate", act="died", day=0, minute=500, source="seen", subjects=["a ferryman"],
+                     place=village, settlement=village, base_weight=2)
+    sent, due = R.releases(simulation, row, [village], day=0, weight=2, named=True, minute=500)
+    document = _apply(document, [R.made(row, sent, due=due)])
+    made = _step(document)
+    plan = _heard(made).plan
+    assert plan["kind"] == "news"
+    heard = [change for change in made if isinstance(change, c.WordHeard)]
+    assert [change.word_id for change in heard] == ["death:gate"]
+    assert heard[0].line == plan["learns"][0]["text"]
+    assert "grove" not in heard[0].line.lower()
+
+
 # -- when ----------------------------------------------------------------------------------------------------------
 
 def test_one_conversation_an_hour_at_a_place_by_game_minutes_and_three_open_at_most() -> None:

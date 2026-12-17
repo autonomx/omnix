@@ -203,8 +203,9 @@ def notice_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> dic
     """The law's notice of a case known at ``place_id`` (news-and-reputation.md, section 4): for each of the law's
     settlements and each place of the law in none, the days its word takes to get there, relative to whichever day a
     reader starts from; worked out once, when the case becomes known, by ``word.travel.arrival_days`` with the
-    messengers (``NO_ROUTE_DAYS`` where no open path joins them)."""
-    from app.apps.rpg.rules.word.travel import arrival_days, unit
+    messengers (a place in none by ``days_to``, the path to that place; ``NO_ROUTE_DAYS`` where no open path joins
+    them)."""
+    from app.apps.rpg.rules.word.travel import arrival_days, days_to, unit
 
     world = world_of(simulation)
     if not place_id:
@@ -216,7 +217,12 @@ def notice_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> dic
         if law_of_row(row) != law_id:
             continue
         target = unit(world, _s(row.get("location_id")))
-        out[target] = 0 if target == home else days.get(target, NO_ROUTE_DAYS)
+        if target == home:
+            out[target] = 0
+        elif target in days:
+            out[target] = days[target]
+        else:  # a place of the law in no settlement: by the path to that place itself
+            out[target] = days_to(simulation, place_id, target, messengers=True)
     return {key: out[key] for key in sorted(out)}
 
 
@@ -232,9 +238,9 @@ def notice_days(simulation: Mapping[str, Any], case: Mapping[str, Any], place_id
         return 0
     notice = _d(case.get("notice"))
     if not notice:
-        from app.apps.rpg.rules.word.travel import arrival_days
+        from app.apps.rpg.rules.word.travel import days_to
 
-        notice = arrival_days(simulation, _s(case.get("place_id")), messengers=True)
+        return days_to(simulation, _s(case.get("place_id")), place_id, messengers=True)
     value = notice.get(target)
     return value if isinstance(value, int) and not isinstance(value, bool) else NO_ROUTE_DAYS
 

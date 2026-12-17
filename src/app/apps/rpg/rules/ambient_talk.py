@@ -227,7 +227,13 @@ def _news(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
         word_id = _s(row.get("id"))
         _, said = R.hear(simulation, row, settlement=_s(row.get("settlement")), day=day, how="overheard")
         if word_id and said:  # must_say is the place's telling (news-and-reputation.md, 6), never the truth
-            topics.append(_Topic(kind="news", key=f"word:{word_id}", about=word_id, must_say=said, row=row,
+            # the topic keeps the word's id and settlement only: the conversation sets its own place on its row, and
+            # the word itself (where it happened) is read back by id when it is heard (_hearing)
+            # no one talked about in their hearing without a say (section 3): the word's people are its subjects
+            named = _people_named(_d(_sections.world_model_of(simulation)),
+                                  [_s(row.get("actor")), *_l(row.get("subjects"))])
+            topics.append(_Topic(kind="news", key=f"word:{word_id}", about=word_id, must_say=said, subjects=named,
+                                 row={"word_id": word_id, "settlement": _s(row.get("settlement"))},
                                  learns=[{"kind": "word", "id": word_id, "text": said}]))
     return topics
 
@@ -634,7 +640,12 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
         lead_id = next((change.lead_id for change in noted if isinstance(change, LeadNoted)), "")
         return [shared, *noted], lead_id
     if topic.kind == "news":
-        changes, _ = tell(simulation, [topic.row], source="overheard")
+        from app.apps.rpg.rules.word import state as S
+
+        word = _d(S.words(simulation).get(_s(topic.row.get("word_id"))))
+        if not word:
+            return [], ""
+        changes, _ = tell(simulation, [{**word, "settlement": _s(topic.row.get("settlement"))}], source="overheard")
         return changes, ""
     return [], ""
 

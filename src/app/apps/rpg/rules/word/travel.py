@@ -202,6 +202,24 @@ def arrival_days(simulation: Mapping[str, Any], origin: str, minute: int | None 
     return {target: days[target] for target in sorted(days)}
 
 
+def days_to(simulation: Mapping[str, Any], origin: str, place: str, minute: int | None = None, *,
+            messengers: bool = True) -> int:
+    """The days word takes from ``origin`` to ``place`` (a settlement, or a place in none): 0 within one settlement;
+    a settlement's from ``arrival_days``; a place in none by the quickest open path to that place itself (at least 1).
+    Where no open path joins them, ``NO_ROUTE_DAYS`` with ``messengers``, else -1."""
+    world = world_of(simulation)
+    target, home = unit(world, place), unit(world, origin)
+    if target == home:
+        return 0
+    if target in settlements(world):
+        days = arrival_days(simulation, origin, minute, messengers=messengers)
+        return days.get(target, NO_ROUTE_DAYS if messengers else -1)
+    reached = _minutes_from(simulation, set(places_of(world, home)) | {origin}, minute)
+    if place in reached:
+        return max(1, math.ceil(reached[place] / MINUTES_PER_DAY))
+    return NO_ROUTE_DAYS if messengers else -1
+
+
 def nearest_settlement(simulation: Mapping[str, Any], place: str, minute: int | None = None) -> tuple[str, int]:
     """The settlement nearest ``place`` by open path, and its days (0 when the place is in one); ("", 0) for none."""
     world = world_of(simulation)

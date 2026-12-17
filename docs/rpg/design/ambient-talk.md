@@ -388,10 +388,10 @@ speakers:
 | Kind | Read from | The hero learns (section 4) |
 |---|---|---|
 | `hook` | a speaker's knowledge fact marked as a hook, shared with anyone unasked: `shares: freely` and not weighed by willingness (weight 1) | the fact; and a lead, when `note_lead` notes one (section 4) |
-| `news` | a rumour at the place the hero hasn't heard (`world.active_rumors`; the news plan's word that has reached the settlement, in its telling, once built), with a local of the place to tell it | the rumour, and the facts its telling carries |
+| `news` | word that has reached the place's settlement, in its telling there, better than the hero has heard it (`rumours.news_here`, news-and-reputation.md, 6; built), never about the hero, with a local of the place to tell it; its people are the topic's subjects | the rumour, and the facts its telling carries |
 | `quest` | a quest a speaker's plan would offer (`plan.offerable`) that isn't yet offered to the hero (no `offered_by` on its log row), whose title and objective name no amount (`plan.names_an_amount`) | a pointer, ⚑: never the offer |
 | `worry` | an unhidden goal of a speaker's, or a need at its worst | nothing; a pointer only where a quest is recorded as answering it (below) |
-| `the_hero` | a **tellable** memory of a speaker's about the hero (below), only if the hero is present; once built, the hero's reputation there (news-and-reputation.md, 7) | nothing |
+| `the_hero` | a **tellable** memory of a speaker's about the hero (below), only if the hero is present; the hero's reputation there (news-and-reputation.md, 7) is not read yet (open) | nothing |
 | `pair` | two companions' regard and the deed that last split them (`pair_split`), as banter reads them | nothing |
 | `small_talk` | the weather, the season, the place's trade, the day's part | nothing |
 
@@ -499,8 +499,8 @@ rumour's, a quest's) is shown as the world wrote it, as the journal shows it tod
 **The hero hears it in the turn** (Q-436). A conversation is only made within the hero's earshot while they are awake
 (section 3), so whatever it gives the hero is heard when it is committed:
 
-- a `news` topic: `RumourHeard` with `source: "overheard"` (once the news plan is built, `WordHeard` at the place's
-  telling) and the facts its telling carries (`FactLearned`);
+- a `news` topic: `WordHeard` with `how: "overheard"` at the place's telling (the news plan, built; the word read
+  back by id, so the line keeps where it happened) and the facts its telling carries (`FactLearned`);
 - a `hook` topic: `KnowledgeShared` from its holder, always; and `note_lead` with the fact as its topic, so a lead is
   noted under every limit it has today (one a turn, none pending, the daily cap). A lead is to its holder, and its
   story's quest is offered by them when the hero next talks to them (`story_turn`). A hook is a topic whether or not
@@ -832,7 +832,7 @@ lead's lines, or in the gist.
   conversation starts, who, the kind and its fairness, each speaker's `must_say` and `may_say`, what the hero learns, the gist, closing
   threads.
 - **`CONSEQUENCE_OWNERS`: the conversation step, last in `turn_consequences`**, after `broker_outcomes` (and after
-  the news plan's deed step once built, so a deed done this turn can already be talked of). It runs after
+  the news plan's deed step, built, so a deed done this turn can already be talked of). It runs after
   `party_deeds`, so it sees committed banter (section 7). It makes nothing in a world-tick turn.
 - **The dialogue step** gains `joining` (in the held reply's context), the conversation's `about` in the plan's
   topics, the hearsay the other speaker is given, and the `ALSO:` line (`session/turn/dialogue.py`, `lore_links`).
@@ -851,7 +851,7 @@ lead's lines, or in the gist.
   journal's *Overheard*.
 - **People's memory** marks a `won_a_fight` it notes from an assault (`assault: true`, section 3): a field on new rows
   only, read as absent on older ones, so no stored memory is reshaped.
-- **What stays with its owner:** facts and rumours as today (`KnowledgeShared`, `RumourHeard`, `FactLearned`), leads
+- **What stays with its owner:** facts and word (`KnowledgeShared`, `WordHeard`, `FactLearned`), leads
   (`note_lead`), offers (`offers.py`), banter's choice (`voice.banter`), memories (people's memory: overhearing makes
   no memory in this version), crime's witnesses.
 

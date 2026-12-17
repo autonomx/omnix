@@ -1,4 +1,4 @@
-"""Version 51 (docs/rpg/design/news-and-reputation.md, section 15): word.
+"""Version 53 (docs/rpg/design/news-and-reputation.md, section 15): word.
 
 What a campaign is given once:
 

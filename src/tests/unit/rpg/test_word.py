@@ -68,6 +68,32 @@ def _deed(sim: dict, word_id: str, act: str, weight: int, *, origin: str = "mill
 # -- travel ------------------------------------------------------------------------------------------------------------
 
 
+def test_word_reads_deaths_by_familys_one_set() -> None:
+    """Word and family read the same deaths (news-and-reputation.md, section 3; family.md, section 5)."""
+    from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
+
+    assert {cls.model_fields["type"].default for cls in R.DEATH_CHANGES} == set(DEATH_CHANGES)
+
+
+def test_days_to_a_place_in_no_settlement_go_by_its_own_path_both_ways() -> None:
+    """Family's news to a home in no settlement, and the law's notice there, by the path to that place (section 4)."""
+    from app.apps.rpg.rules.crime.law import NO_ROUTE_DAYS
+    from app.apps.rpg.rules.family.news import due_day
+
+    document = _document()
+    world = _sim(document)["world_model"]
+    world["locations"]["camp"] = _place("Charcoal Camp", "", "camp")
+    world["locations"]["lost"] = _place("Lost Hut", "", "hut")
+    world["routes"].append(_route("road", "camp", "3 days"))
+    sim = _sim(document)
+    assert T.days_to(sim, "millbrook", "camp") == 4  # 2 hours, then 3 days
+    assert T.days_to(sim, "ashford", "camp") == 6 == T.days_to(sim, "camp", "ashford")
+    assert T.days_to(sim, "mill", "millbrook") == 0
+    assert T.days_to(sim, "millbrook", "lost") == NO_ROUTE_DAYS and T.days_to(sim, "millbrook", "lost",
+                                                                              messengers=False) == -1
+    assert due_day(sim, NOW, "ashford", "camp") == NOW + 6 and due_day(sim, NOW, "mill", "millbrook") == NOW + 1
+
+
 def test_arrival_days_over_open_routes_water_included_and_no_path_no_arrival() -> None:
     sim = _sim(_document())
     days = T.arrival_days(sim, "mill")

@@ -115,12 +115,7 @@ def due_day(simulation: Mapping[str, Any], day: int, place: str, home: str) -> i
 
     if not (place and home):
         return day + 1
-    world = T.world_of(simulation)
-    target = T.unit(world, home)
-    if target == T.unit(world, place):
-        return day + 1
-    days = T.arrival_days(simulation, place, messengers=True).get(target, T.NO_ROUTE_DAYS)
-    return day + max(1, days)
+    return day + max(1, T.days_to(simulation, place, home, messengers=True))  # a home in no settlement by its path
 
 
 def _hearers(simulation: Mapping[str, Any], person: str) -> list[tuple[str, str]]:
