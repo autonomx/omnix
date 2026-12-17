@@ -1245,7 +1245,7 @@
       "id": "word",
       "label": "News & reputation",
       "layer": "rules",
-      "summary": "Word: one record for each thing that happened and is talked about, made by one maker (records.py) whoever calls it; each occasion it is told a transmission whose arrivals over open routes are worked out once and stored (travel.py: settlements, arrival_days, reach by weight, the law's and family's messengers); what a settlement tells of it by band, naming read in two passes (telling.py); the hero's deeds as word, the consequence step before the talk around the hero, every deed a word (a record where only the party saw it) with presence captured before the world's tick (deeds.py); the talk overhears word that has reached its settlement (ambient_talk reads rumours.news_here); family's news to kin on the messengers' days; politics' and war's news as word from its close, family's weddings and births in the deed step (world.py); reputation per settlement as a reading, lies exposed on the world's evidence, the willingness term and recognizes (reputation.py); the hero's claim, boast, denial, tales, carrying word and a crier (tales.py, the word mechanic); the tick's parts (day.py). Rumours (rules/rumours.py) are a reader over it.",
+      "summary": "Word: one record for each thing that happened and is talked about, made by one maker (records.py) whoever calls it; each occasion it is told a transmission whose arrivals over open routes are worked out once and stored (travel.py: settlements, arrival_days, reach by weight, the law's and family's messengers); what a settlement tells of it by band, naming read in two passes (telling.py); the hero's deeds as word, the consequence step before the talk around the hero, every deed a word (a record where only the party saw it) with presence captured before the world's tick (deeds.py); the talk overhears word that has reached its settlement (ambient_talk reads rumours.news_here); family's news to kin on the messengers' days; politics' and war's news as word from its close, family's weddings and births in the deed step (world.py); reputation per settlement as a reading, lies exposed on the world's evidence, the willingness term and recognizes (reputation.py); the hero's claim, boast, denial, tales, carrying word and a crier (tales.py, the word mechanic); the tick's parts (day.py); word brought by travellers (brought.py, living-world.md section 3): a caravan's cargo taken at its departure and brought at its arrival in word's day before old word is dropped, a person a beat or the game master moves bringing word from the place before the move, a traveller on the road telling the hero (a hearing), a lost caravan's word due when it was. Rumours (rules/rumours.py) are a reader over it.",
       "paths": [
         "src/app/apps/rpg/rules/word/"
       ],
@@ -1259,6 +1259,7 @@
         "src/app/apps/rpg/rules/word/day.py",
         "src/app/apps/rpg/rules/word/world.py",
         "src/app/apps/rpg/rules/word/kit.py",
+        "src/app/apps/rpg/rules/word/brought.py",
         "src/app/apps/rpg/session/upgrades/word.py"
       ],
       "invariants": [
@@ -1269,7 +1270,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_word.py",
-        "src/tests/unit/rpg/test_beats_and_rumours.py"
+        "src/tests/unit/rpg/test_beats_and_rumours.py",
+        "src/tests/unit/rpg/test_word_brought.py"
       ],
       "docs": [
         "docs/rpg/design/news-and-reputation.md"

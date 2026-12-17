@@ -9,6 +9,9 @@ from app.apps.rpg.foundation.state import access as _sections
 
 RECORDS, WORDS, HELD, DUE, HEARD, TRIED, EXPOSED = "records", "words", "held", "due", "heard", "tried", "exposed"
 CHALLENGED = "challenged"  # the days a famous hero's challengers were met (section 7, Q-418)
+# Word brought by caravans (living-world.md, section 3): the last day word read the caravans, and each caravan's
+# cargo taken at its departure; both made when first needed, as ``challenged`` is.
+BROUGHT_THROUGH, CARGO = "brought_through", "cargo"
 KEYS = (RECORDS, WORDS, HELD, DUE, HEARD, TRIED, EXPOSED, CHALLENGED)
 HERO = "hero"
 BANDS = ("here", "near", "far", "distant")  # best first
@@ -61,5 +64,5 @@ def empty() -> dict[str, Any]:
             DUE: {}, HEARD: {}, TRIED: {}, EXPOSED: {}}  # ``challenged`` made on the first one met
 
 
-__all__ = ["BANDS", "CHALLENGED", "DUE", "EXPOSED", "HEARD", "HELD", "HERO", "KEYS", "RECORDS", "TRIED", "WORDS", "about_hero",
+__all__ = ["BANDS", "BROUGHT_THROUGH", "CARGO", "CHALLENGED", "DUE", "EXPOSED", "HEARD", "HELD", "HERO", "KEYS", "RECORDS", "TRIED", "WORDS", "about_hero",
            "empty", "exposed", "heard", "part", "records", "section", "transmissions", "tried", "word", "words"]

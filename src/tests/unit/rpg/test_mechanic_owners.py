@@ -281,6 +281,8 @@ def _word_examples(doc: dict, here: str) -> list:
         (c.BoastTried(word_id="w:1", settlement=here), with_word),
         (c.WordDropped(word_ids=["w:1"]), with_word),
         (c.ChallengerMet(day=3), doc),
+        (c.WordCaravansRead(through=3, taken={"caravan:1": {"origin": here, "destination": here, "departed": 3,
+                                                            "words": []}}), doc),
     ]
 
 

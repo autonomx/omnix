@@ -7,7 +7,8 @@ the steps before it changed:
   crime's answer (``crime/record.report_due``), dated by the day it settled; a body no law recorded, found by the first
   person whose day brings them to the place awake;
 - ``daily``, last in each day's turn-over: releases due that day; lies and denials exposed on their own evidence
-  (their ``lied`` word made or told on); the world's old word dropped.
+  (their ``lied`` word made or told on); the caravans read (living-world.md, section 3: cargoes taken at departure,
+  brought at arrival); the world's old word dropped, never a word a cargo keeps or the day brought.
 """
 from __future__ import annotations
 
@@ -121,9 +122,12 @@ def _bodies(simulation: Mapping[str, Any], *, before: int, after: int) -> list[S
 
 def daily(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange], list[str]]:
     """The day's word: releases due, lies and denials exposed on their own evidence, old word dropped."""
+    from app.apps.rpg.rules.word import brought
+
     changes: list[StateChange] = [*_due(simulation, day)]
     changes += _exposures(simulation, day, changes)
-    changes += _dropped(simulation, day)
+    changes += brought.caravans(simulation, day=day, pending=changes)
+    changes += _dropped(simulation, day, kept=brought.pinned(simulation, changes))
     return changes, []
 
 
@@ -199,14 +203,15 @@ def _exposures(simulation: Mapping[str, Any], day: int, pending: list[StateChang
     return out
 
 
-def _dropped(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+def _dropped(simulation: Mapping[str, Any], day: int, *, kept: set[str] = frozenset()) -> list[StateChange]:
+    """The world's word past its clock (Q-425), but never ``kept`` (in a caravan's cargo, or brought today)."""
     words = S.words(simulation)
     heard = S.part(simulation, S.HEARD)
     kept_lies = {_s(row.get("contradicts")) for row in words.values() if row.get("true") is False}
     gone = []
     for word_id, row in sorted(words.items()):
         if (S.about_hero(row) or word_id in heard or word_id in kept_lies or word_id.startswith("death:")
-                or word_id in S.part(simulation, S.HELD) or word_id in S.part(simulation, S.DUE)):
+                or word_id in S.part(simulation, S.HELD) or word_id in S.part(simulation, S.DUE) or word_id in kept):
             continue
         arrivals = [when for item in S.transmissions(row) for when in _d(item.get("reach")).values()
                     if isinstance(when, int)]

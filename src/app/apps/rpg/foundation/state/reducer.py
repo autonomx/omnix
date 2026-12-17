@@ -226,6 +226,7 @@ from .changes import (
     LieExposed,
     BoastTried,
     WordDropped,
+    WordCaravansRead,
     ChallengerMet,
     GuardSet,
     PreferenceNoted,
@@ -3211,7 +3212,7 @@ def _law_section(writer: _Writer) -> dict[str, Any]:
 
 
 _WORD_CHANGES = (WordMade, WordTransmitted, WordHushed, WordHeard, LieExposed, BoastTried, WordDropped,
-                 ChallengerMet)
+                 ChallengerMet, WordCaravansRead)
 
 
 def _word_part(writer: _Writer, key: str) -> dict[str, Any]:
@@ -3275,6 +3276,11 @@ def _word(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bra
     elif isinstance(change, ChallengerMet):
         met = [day for day in writer.get(_WORD + ("challenged",)) or () if isinstance(day, int)]
         writer.set(_WORD + ("challenged",), [*met, change.day][-4:])
+    elif isinstance(change, WordCaravansRead):
+        cargo = {key: row for key, row in _word_part(writer, "cargo").items() if key not in set(change.cleared)}
+        cargo.update({key: dict(row) for key, row in change.taken.items()})
+        writer.set(_WORD + ("brought_through",), change.through)
+        writer.set(_WORD + ("cargo",), {key: cargo[key] for key in sorted(cargo)})
     elif isinstance(change, WordDropped):
         gone = set(change.word_ids)
         for key in ("words", "heard", "held", "due", "tried"):

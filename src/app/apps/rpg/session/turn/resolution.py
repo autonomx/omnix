@@ -260,7 +260,8 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
         if card is None:
             return changes, lines, 0, rolls
         left, left_lines = wayside.passed(arrived_at)  # the one walked away from ends before this one opens
-        opened, said, minutes = wayside.open_encounter(arrived_at, card, turn_key=turn_key)
+        opened, said, minutes = wayside.open_encounter(arrived_at, card, turn_key=turn_key,
+                                                       toward=_s(getattr(travel, "target", "")))
         return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes, rolls
     return [*changes, *met.changes], [*lines, *met.lines], met.minutes, (*rolls, *(met.report.get("rolls") or ()))
 

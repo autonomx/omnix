@@ -976,7 +976,7 @@ class WordHeard(_Change):
     named: bool = False
     day: int = Field(default=0, ge=0)
     settlement: str = ""
-    how: Literal["asked", "paid", "there", "overheard", "messenger"] = "asked"
+    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller"] = "asked"
     line: str = Field(default="", max_length=600)
 
 
@@ -1002,6 +1002,17 @@ class ChallengerMet(_Change):
 
     type: Literal["challenger_met"] = "challenger_met"
     day: int = Field(default=0, ge=0)
+
+
+class WordCaravansRead(_Change):
+    """Word's reading of the caravans (living-world.md, section 3): the day read through, the cargoes taken at their
+    departures (``{caravan: {origin, destination, departed, words}}``) and the cargoes cleared (told, home, lost or
+    gone). The brought word it tells is ``WordTransmitted``."""
+
+    type: Literal["word_caravans_read"] = "word_caravans_read"
+    through: int = Field(default=0, ge=0)
+    taken: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    cleared: list[str] = Field(default_factory=list)
 
 
 class WordDropped(_Change):
@@ -3280,7 +3291,7 @@ StateChange = Annotated[
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
-    | WordHeard | LieExposed | BoastTried | WordDropped | ChallengerMet | InventionAdded | AreaDetailed | SiteFound
+    | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

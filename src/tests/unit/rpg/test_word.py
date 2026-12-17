@@ -399,7 +399,8 @@ def test_an_identified_case_names_its_word_once_and_due_releases_land_on_their_d
     named = D.segment(sim, before=NOW * DAY, after=NOW * DAY + 60)[0]
     assert named[0].transmission["kind"] == "identified" and named[0].transmission["named"] is True
     assert named[0].transmission["day"] == NOW + 1
-    assert D.daily(sim, day=NOW + 1)[0] == []
+    # nothing due yet (the caravans' cut-in day, living-world.md section 3, is word's own bookkeeping)
+    assert [change for change in D.daily(sim, day=NOW + 1)[0] if not isinstance(change, c.WordCaravansRead)] == []
     due = D.daily(sim, day=NOW + 2)[0]
     assert due[0].released == "due" and due[0].transmission["origin"] == "ashford"
 

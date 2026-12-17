@@ -19,7 +19,7 @@ A beat never takes a protected person away (a companion, the giver of an open qu
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -196,11 +196,14 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if limit:
         return refused(limit)
     # Kept as a beat's move is (``beat_moves``), so the person's day does not take them back at the next hour.
+    from app.apps.rpg.rules.word.brought import moved as brought_by
+
     now = clock(simulation)
     return Folded([WhereaboutsChanged(people=(PersonWhereabouts(npc_id=npc_id, location_id=place,
                                                                 activity=_s(payload.get("activity"))),)),
                    BeatAdvanced(person_id=npc_id, goal_id=GAME_MASTER_GOAL, beat=f"moved:{now}", location_id=place,
                                 activity=_s(payload.get("activity")), source="game_master", at_minute=now),
+                   *brought_by(simulation, npc_id, place, day=now // MINUTES_PER_DAY),  # its word (Q-447)
                    counted(simulation, "move", answering=_s(payload.get("direction")))])
 
 
@@ -281,9 +284,11 @@ def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any], beat: Mapping[str, Any], *,
-            source: str, at_minute: int | None = None) -> tuple[list[StateChange], list[str]]:
+            source: str, at_minute: int | None = None, pending: Sequence[StateChange] = ()
+            ) -> tuple[list[StateChange], list[str]]:
     """A person reaches ``beat``: its changes, and what the hero sees of it when they are where it is told (the word
-    heard, and the facts it set known)."""
+    heard, and the facts it set known). A beat that moves the person to another settlement brings that settlement
+    word from the one they were in (living-world.md, section 3, Q-446); ``pending``: this step's changes so far."""
     from app.apps.rpg.foundation.state.changes import BeatAdvanced, FactSet, WordHeard
     from app.apps.rpg.rules.word.records import told
 
@@ -294,6 +299,11 @@ def advance(simulation: Mapping[str, Any], npc_id: str, goal: Mapping[str, Any],
                              "gone": not _s(move.get("location"))} if move is not None else {}
     changes: list[StateChange] = [BeatAdvanced(
         person_id=npc_id, goal_id=goal_id, beat=beat_id, source=source, at_minute=at_minute, **moved)]
+    if moved.get("location_id"):
+        from app.apps.rpg.rules.word.brought import moved as brought_by
+
+        day = clock(simulation) // MINUTES_PER_DAY if at_minute is None else at_minute // MINUTES_PER_DAY
+        changes += brought_by(simulation, npc_id, moved["location_id"], day=day, pending=pending)
     from app.apps.rpg.rules.consequences import world_facts
 
     held = world_facts(simulation)
@@ -358,7 +368,8 @@ def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
             chance = float(beat["chance"]) if beat.get("chance") is not None else 0.5
             if rng_for(seed, day, "goal_beat", stable_sub_index(address)).random() >= chance:
                 continue
-            made, said = advance(simulation, npc_id, goal, beat, source=f"day:{day}", at_minute=day * MINUTES_PER_DAY)
+            made, said = advance(simulation, npc_id, goal, beat, source=f"day:{day}", at_minute=day * MINUTES_PER_DAY,
+                                 pending=changes)
             since.update({change.fact_id: change.value for change in made if isinstance(change, FactSet)})
             done.setdefault(key, []).append(f"{day}:{_s(beat.get('id'))}")
             changes += made

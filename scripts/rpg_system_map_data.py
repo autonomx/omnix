@@ -480,18 +480,24 @@ NODES = [
          "its settlement (ambient_talk reads rumours.news_here); family's news to kin on the messengers' days; politics' and war's news as word from its close, family's weddings and births in the deed step (world.py); reputation per "
          "settlement as a reading, lies exposed on the world's evidence, the willingness term and recognizes "
          "(reputation.py); the hero's claim, boast, denial, tales, carrying word and a crier (tales.py, the word "
-         "mechanic); the tick's parts (day.py). Rumours (rules/rumours.py) are a reader over it.",
+         "mechanic); the tick's parts (day.py); word brought by travellers (brought.py, living-world.md section 3): a "
+         "caravan's cargo taken at its departure and brought at its arrival in word's day before old word is dropped, "
+         "a person a beat or the game master moves bringing word from the place before the move, a traveller on the "
+         "road telling the hero (a hearing), a lost caravan's word due when it was. Rumours (rules/rumours.py) are a "
+         "reader over it.",
          [A + "rules/word/"],
          key_files=[A + "rules/word/records.py", A + "rules/word/travel.py", A + "rules/word/telling.py",
                     A + "rules/word/reputation.py", A + "rules/word/deeds.py", A + "rules/word/tales.py",
-                    A + "rules/word/day.py", A + "rules/word/world.py", A + "rules/word/kit.py", A + "session/upgrades/word.py"],
+                    A + "rules/word/day.py", A + "rules/word/world.py", A + "rules/word/kit.py", A + "rules/word/brought.py",
+                    A + "session/upgrades/word.py"],
          invariants=["One maker: every word is made through rules/word/records.py; a word never changes once made, "
                      "new tellings are transmissions.",
                      "A transmission's arrivals are worked out once, when it starts, and stored; nothing recomputes "
                      "them.",
                      "Reputation is a reading: it writes no trust, standing, renown or names list.",
                      "Model output never decides what happened, who heard or when; tellings are derived by code."],
-         tests=["src/tests/unit/rpg/test_word.py", "src/tests/unit/rpg/test_beats_and_rumours.py"],
+         tests=["src/tests/unit/rpg/test_word.py", "src/tests/unit/rpg/test_beats_and_rumours.py",
+                "src/tests/unit/rpg/test_word_brought.py"],
          docs=["docs/rpg/design/news-and-reputation.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

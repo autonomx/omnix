@@ -438,12 +438,14 @@ def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any
 
 
 def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, turn_key: str, camp: bool = False,
-                   surprised: bool = False, seen_first: bool = False) -> tuple[list[StateChange], list[str], int]:
+                   surprised: bool = False, seen_first: bool = False, toward: str = ""
+                   ) -> tuple[list[StateChange], list[str], int]:
     """A drawn card met where the hero stands: its strangers here, and for a hostile band its fight, barring the way
     with its toll asked (the hero chooses first). At a ``camp`` (Q-184) the band comes to fight, asking nothing, and a
     party caught asleep (``surprised``) takes its first blows; one that saw it coming (``seen_first``: a scout ahead,
-    a ready watch) starts with no foe beside it (combat.md, part 3). The changes, what the narrator is told, and the
-    fight's minutes."""
+    a ready watch) starts with no foe beside it (combat.md, part 3). A traveller tells the hero the word of the
+    settlement they come from: the one the journey heads for (``toward``), else the nearest (living-world.md,
+    section 3, Q-448). The changes, what the narrator is told, and the fight's minutes."""
     from app.apps.rpg.rules.combat.fight import fight, person_in_fight
 
     here = routines.hero_location(simulation)
@@ -508,6 +510,12 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         *([ChallengerMet(day=routines.clock(simulation) // routines.MINUTES_PER_DAY)] if card.get("challenger") else []),
         EncounterOpened(encounter=encounter, people=people),
         PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *encounter["strangers"]])))]
+    if shape == "traveller" and persons:
+        from app.apps.rpg.rules.word.brought import traveller_tells
+
+        heard, news = traveller_tells(simulation, place=here, toward=toward)
+        opened += heard
+        lines += [f"They bring word: {line}" for line in news]
     return [*opened, *changes], [line for line in lines if line], minutes
 
 

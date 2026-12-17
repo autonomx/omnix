@@ -251,7 +251,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "beat_advanced": "npcs", "rumour_spread": "world", "rumour_heard": "world", "invention_added": "world",
     # Word (news-and-reputation.md, section 13): the word section is its own.
     **{kind: "word" for kind in ("word_made", "word_transmitted", "word_hushed", "word_heard", "lie_exposed",
-                                 "boast_tried", "word_dropped", "challenger_met")},
+                                 "boast_tried", "word_dropped", "challenger_met", "word_caravans_read")},
     "area_detailed": "world", "site_found": "world", "room_cleared": "world", "item_improved": "inventory",
     # The game master's stories (dynamic-quests.md): leads are its bookkeeping; the rest is the story's world.
     "lead_noted": "direction", "lead_used": "direction", "quest_added": "quests", "quest_chapter_added": "quests",

@@ -182,13 +182,15 @@ def made(row: Mapping[str, Any], sent: Sequence[Mapping[str, Any]] = (), *, held
 
 
 def hear(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: str, day: int, how: str,
-         heard: Mapping[str, Mapping[str, Any]] | None = None) -> tuple[list[StateChange], str]:
+         heard: Mapping[str, Mapping[str, Any]] | None = None, telling: Mapping[str, Any] | None = None
+         ) -> tuple[list[StateChange], str]:
     """The hero hears ``row`` at ``settlement``: a ``WordHeard`` when this telling is better than the best they have
     heard (in band, or naming the actor where theirs didn't), with the facts its band carries made known; and its
-    words. ``heard``: the bests already decided this step (a word told twice in one step is heard once)."""
+    words. ``heard``: the bests already decided this step (a word told twice in one step is heard once).
+    ``telling``: a telling worked out by the caller (a traveller's, living-world.md section 3), not the settlement's."""
     word_id = _s(row.get("id"))
-    told = Tl.telling(row, settlement, day, known=hero_known_at(simulation, settlement, day)
-                      if S.about_hero(row) else False)
+    told = dict(telling) if telling is not None else Tl.telling(
+        row, settlement, day, known=hero_known_at(simulation, settlement, day) if S.about_hero(row) else False)
     if not told:
         return [], ""
     before = _d((heard or {}).get(word_id)) or S.heard(simulation, word_id)
