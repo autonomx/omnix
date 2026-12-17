@@ -2,7 +2,7 @@
 
 Status: **seventh draft, 2026-12-17; forwarded reviews 1 to 3 taken; agent review against the code SATISFIED in its
 third round; brought up to date with `main` after the politics merge. Being built on branch `rpg-family`
-(2026-12-17) on section 15's recommended answers, which the owner has not yet given: see "Build status" below.**
+(2026-12-17) on section 15's recommended answers, which the owner accepted the same day: see "Build status" below.**
 The owner asked for it on 2026-12-11: "lets plan out family and marriage for rpg". It is the note the party plan
 promised (Q-174: "a somewhat deep romance system, and later a family system"; Q-181: family "deferred to its own
 design, built on committed relationships, not bundled into romance"), and it answers what the politics plan left
@@ -150,9 +150,9 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 | a wed hero courting no further than `interested` is a change to romance's rule | listed among romance's changes (section 13) |
 | a "set-back `born` day" left in section 11; the launch citation stale | sections 9, 11 |
 
-**Build status (2026-12-17, branch `rpg-family`).** The owner asked for the plan to be built. Section 15's questions
-are still open, so the build takes each **recommended** answer, as earlier RPG lanes did. An owner's different
-answer is a change to what is built. Built:
+**Build status (2026-12-17, branch `rpg-family`).** The owner asked for the plan to be built. The build
+took each **recommended** answer of section 15, as earlier RPG lanes did, and the owner accepted every one of them
+on 2026-12-17. Built:
 
 - **Steps 1 and 2** as planned: kinship, the section (document version 51) and its upgrade, ties and readers, ages
   and bands, the partner invariant, children's safety (`HARMS`, the classification gate, `protected()`, fold-ins,
@@ -209,8 +209,10 @@ answer is a change to what is built. Built:
 - model gates owed: the Forge's people prompt now offers kin fields, the narrator's family-scene brief, and the
   hero's family proposal.
 
-**Decided:** none yet. **Open:** Q-377 to Q-407 and Q-431, with recommendations (section 15). Q-408 to Q-430 belong
-to the news and reputation plan, drafted alongside; the next free number is Q-432.
+**Decided (2026-12-17):** Q-377 to Q-407 and Q-431, every recommendation in section 15 accepted (the owner: "i
+accept the recommendations"), so what is built stands as decided. **Open:** none. Q-408 to Q-430 belong
+to the news and reputation plan, drafted alongside; Q-432 to Q-443 to ambient talk; the living-world plan
+(`living-world.md`) starts at Q-444.
 
 ## 0. Why: what the engine has today
 
