@@ -148,5 +148,8 @@ def test_a_newborns_naming_claims_two_calls_at_most(database, campaign) -> None:
         assert claims == [1, 2, None]
         assert work.rpg_lives_names.known(context, campaign_id, [child, "person:lives:other"]) == {child}
         assert work.rpg_lives_names.finish(context, campaign_id, child, birth_revision=3, proposed=True)
+        # after a rewind a proposed row doesn't count (its name may be undone); a waiting or spent one does
+        assert work.rpg_lives_names.known(context, campaign_id, [child], undone=True) == set()
         assert work.rpg_lives_names.make(context, campaign_id, child, birth_revision=9)  # a rewind's replayed birth
+        assert work.rpg_lives_names.known(context, campaign_id, [child], undone=True) == {child}
         work.commit()

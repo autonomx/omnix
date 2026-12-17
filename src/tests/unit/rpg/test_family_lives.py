@@ -228,8 +228,9 @@ class _Names:
     def make(self, _context, _campaign, child, *, birth_revision):
         self.rows.setdefault((child, birth_revision), {"calls": 0, "state": "waiting"})
 
-    def known(self, _context, _campaign, children):
-        return {child for child, _ in self.rows if child in children}
+    def known(self, _context, _campaign, children, *, undone=False):
+        return {child for (child, _), row in self.rows.items()
+                if child in children and not (undone and row["state"] == "proposed")}
 
     def claim(self, _context, _campaign, child, *, birth_revision):
         row = self.rows.get((child, birth_revision))
@@ -482,11 +483,17 @@ def test_a_couple_with_no_ages_expects_no_child(monkeypatch) -> None:
     assert not [change for change in lives.season_turn(sim, DAY) if isinstance(change, c.LivesExpected)]
 
 
-def test_after_a_rewind_every_waiting_newborn_is_queued_again_at_its_revision(monkeypatch) -> None:
-    store, order = _Names(), []
+def test_after_a_rewind_a_newborn_whose_name_was_undone_is_queued_again_at_its_revision(monkeypatch) -> None:
+    store, order, pending = _Names(), [], []
+
+    class _Proposals:
+        def pending_of_kind(self, _context, _campaign, kind):
+            assert kind == "lives_name"
+            return [{"payload": {"child": child}} for child in pending]
 
     class _Work:
         rpg_lives_names = store
+        rpg_proposals = _Proposals()
 
         def commit(self) -> None:
             pass
@@ -504,11 +511,18 @@ def test_after_a_rewind_every_waiting_newborn_is_queued_again_at_its_revision(mo
     monkeypatch.setattr(sys.modules["app.runtime.tenant_context"], "current_tenant", lambda: object())
     sim = _newborn()
     child = lives.waiting(sim)[0]
-    store.make(None, "c", child, birth_revision=10)  # its name was proposed, then undone by the rewind
+    store.make(None, "c", child, birth_revision=10)
+    store.finish(None, "c", child, birth_revision=10, proposed=True)  # its name was proposed
     rewind = {"turn_pipeline": {"changes": [{"type": "revision_restored", "source_revision": 11}]}}
+    pending.append(child)  # a rewind that kept the proposal: it folds in yet, not asked again
+    assert lives_names_job.queue_names("c", rewind, {"simulation_state": sim}, 12, job_store=_Jobs()) == []
+    pending.clear()  # undone with its timeline: asked again at the rewind's revision
     assert lives_names_job.queue_names("c", rewind, {"simulation_state": sim}, 13, job_store=_Jobs()) == [child]
     assert order == [f"lives_name:c:{child}:13"]
     assert lives_names_job.queue_names("c", {}, {"simulation_state": sim}, 14, job_store=_Jobs()) == []
+    assert lives_names_job.queue_names("c", rewind, {"simulation_state": sim}, 15, job_store=_Jobs()) == []  # at work
+    store.rows[(child, 13)]["state"] = "spent"  # its budget spent: described for good, whatever is undone
+    assert lives_names_job.queue_names("c", rewind, {"simulation_state": sim}, 16, job_store=_Jobs()) == []
 
 
 def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subject() -> None:
@@ -528,3 +542,26 @@ def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subje
     # Named beside such a word, never its subject: nothing claimed of them.
     assert claims.claimed("Pell's father died years ago. Pell weeps at a wedding.", known) == []
     assert claims.claimed("Pell watched the dog that died.", known) == []
+
+
+def test_the_claim_check_leaves_figures_of_speech_and_ordinary_words_alone() -> None:
+    from app.apps.rpg.rules.family import claims
+
+    alive = {"dead": False, "wed": False, "parent": False}
+    known = {name: dict(alive) for name in ("Hope", "Ash", "Grace", "Will", "Mara")}
+    for sentence in ("All hope died with the last light.", "The ash was buried under fresh snow.",
+                     "His grace had died away.", "You will die here. Will dies?", "Mara's grave expression says enough.",
+                     "Mara is dead tired.", "Mara was dead set on it.", "Mara is dead serious.",
+                     "Mara was buried in work all morning.", "If you go, Mara dies.", "The fire died down by Mara."):
+        assert claims.claimed(sentence, known) == [], sentence
+    assert claims.claimed("Mara died at dawn.", known) == ["Mara died"]
+    assert claims.claimed("Mara is dead.", known) == ["Mara died"]
+
+
+def test_a_longer_name_is_checked_by_its_words_too() -> None:
+    from app.apps.rpg.rules.family import claims
+
+    sim = _simulation({"npc:t": _person("npc:t", "Captain Thorin Ironfist")})
+    known = claims.facts(sim)
+    assert set(known) == {"Captain Thorin Ironfist", "Thorin", "Ironfist"}  # a title is no key
+    assert claims.claimed("Thorin died on the wall.", known) == ["Thorin died"]

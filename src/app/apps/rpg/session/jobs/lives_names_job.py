@@ -58,20 +58,25 @@ def restored(result: Mapping[str, Any]) -> bool:
 def queue_names(session_id: str, result: Mapping[str, Any], document: Mapping[str, Any], revision: int, *,
                 job_store: Any = None) -> list[str]:
     """A naming row and job for each newborn the turn bore, and for each waiting with no row at all; after a rewind or
-    a restore, for every one waiting, at this revision (its earlier proposal was dropped as undone, section 4); never
-    fails the turn. The children queued."""
+    a restore, also for each waiting whose name was given and undone with its timeline (its rows all ``proposed``, no
+    ``lives_name`` proposal of it still pending), at this revision (section 4). A newborn whose budget was spent stays
+    described for good. Never fails the turn. The children queued."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules.family.lives import waiting
 
     try:
         now = born(result)
         others = [child for child in waiting(_d(sections.simulation_state_of(document))) if child not in now]
-        if others and not restored(result):
+        if others:
             from app.persistence.unit_of_work import unit_of_work
             from app.runtime.tenant_context import current_tenant
 
+            undone = restored(result)
             with unit_of_work() as work:
-                known = work.rpg_lives_names.known(current_tenant(), session_id, others)
+                known = work.rpg_lives_names.known(current_tenant(), session_id, others, undone=undone)
+                if undone:  # a name still pending folds in yet: not asked again
+                    known |= {_s(_d(row.get("payload")).get("child"))
+                              for row in work.rpg_proposals.pending_of_kind(current_tenant(), session_id, "lives_name")}
             others = [child for child in others if child not in known]
     except Exception:
         logger.warning("rpg_lives_name_read_failed session=%s", session_id, exc_info=True)

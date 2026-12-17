@@ -31,14 +31,18 @@ class PostgresRpgLivesNamesRepository:
         )
         return bool(getattr(cursor, "rowcount", 0))
 
-    def known(self, context: TenantContext, campaign_id: str, child_ids: Sequence[str]) -> set[str]:
-        """Which of these children have a row at any birth revision (the hook queues the others)."""
+    def known(self, context: TenantContext, campaign_id: str, child_ids: Sequence[str], *,
+              undone: bool = False) -> set[str]:
+        """Which of these children have a row at any birth revision (the hook queues the others). With ``undone``
+        (after a rewind or a restore) a ``proposed`` row doesn't count: its name may have been undone with its
+        timeline; a ``waiting`` row (a job at work) or a ``spent`` one (described for good) still does."""
         ids = [str(value) for value in dict.fromkeys(child_ids) if str(value)]
         if not ids:
             return set()
         found = self.connection.execute(
             "SELECT DISTINCT child_id FROM omnix_rpg_lives_names"
-            " WHERE workspace_id = %s AND campaign_id = %s AND child_id = ANY(%s)",
+            " WHERE workspace_id = %s AND campaign_id = %s AND child_id = ANY(%s)"
+            + (" AND state <> 'proposed'" if undone else ""),
             (context.workspace_id, campaign_id, ids),
         ).fetchall()
         return {str(row[0]) for row in found}
