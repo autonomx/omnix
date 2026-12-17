@@ -106,6 +106,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                  "vacant office, or buy a person's shares of a corporation; take or stand for an office, ask a ruler "
                  "for a fief, decide a matter at court or order the steward, fight or command in a battle, scout, sally "
                  "or open a gate at a siege, or found a rule of their own", frozenset({"politics"})),
+    "word": ("tell the people here something about a deed, aimed at one of its choices listed in SCENE: say a deed "
+             "they talk of was yours, tell one of yours grander, deny one, tell them of a deed you claim (a tale), "
+             "pass on word they haven't heard, or pay the crier to cry it", frozenset({"word"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.

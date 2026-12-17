@@ -14,7 +14,8 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import consequences
 from app.apps.rpg.rules.dialogue.plan import build_plan, plan_changes, speaker_topics
 from app.apps.rpg.rules.economy.trade import buy
-from app.apps.rpg.rules.rumours import NEWS, fold_rumour, news_here, rumours, spread
+from app.apps.rpg.rules.rumours import NEWS, fold_rumour, news_here, rumours
+from app.apps.rpg.rules.word.records import told as told_word
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
@@ -99,14 +100,13 @@ def test_word_is_told_by_someone_of_the_place_asked_for_news_and_then_it_is_hear
     assert lines == []  # the hero was not where it was told
     document, _ = reduce(document, [c.LocationChanged(location_id=VILLAGE, location_name="Starfall Village")])
     simulation = document["simulation_state"]
-    assert [row["place_id"] for row in rumours(simulation)] == [VILLAGE, GROVE, GROVE]
+    assert [row["told_at"] for row in rumours(simulation)] == [[VILLAGE, GROVE], [GROVE]]  # one word an occurrence
     assert (NEWS, "news, rumours, what is going about") in speaker_topics(simulation, RHEA)
     plan = build_plan(simulation, RHEA, "Any news?", topics=(NEWS,))
     assert plan.news == ("The captain doubts the watch.",) and "news_to_tell" in plan.context()
     told = plan_changes(plan)
-    assert [change.rumour_id for change in told if isinstance(change, c.RumourHeard)] == [
-        "beat:npc:captain-rhea-sunward:traitor:suspects@location:aurelia:starfall-village",
-        "beat:npc:captain-rhea-sunward:traitor:suspects@location:aurelia:arrival-grove"]  # every place's copy
+    assert [change.word_id for change in told if isinstance(change, c.WordHeard)] == [
+        "beat:npc:captain-rhea-sunward:traitor:suspects"]  # the word, heard once wherever it is told
     after, _ = reduce(document, told)
     assert after["state"]["word_heard"] == ["The captain doubts the watch."]
     assert after["simulation_state"]["world_facts"]["rhea_doubts"]["known"] is True
@@ -120,10 +120,11 @@ def test_paid_information_sells_the_word_going_about_and_refuses_when_there_is_n
     offer = f"{MIRI}:information"
     nothing = buy(document["simulation_state"], offer, MIRI)
     assert nothing.refused and nothing.lines == ["Miri Kestrel has nothing new to tell you."]
-    document, _ = reduce(document, spread("rumour:x", "The grove path is lit.", [GUILD]))
+    document, _ = reduce(document, told_word(document["simulation_state"], "rumour:x", "The grove path is lit.", [GUILD],
+                                             source="game_master", hero_hears=False)[0])
     sold = buy(document["simulation_state"], offer, MIRI)
     assert not sold.refused and "Miri Kestrel tells you: The grove path is lit." in sold.lines
-    assert any(isinstance(change, c.RumourHeard) for change in sold.changes)
+    assert any(isinstance(change, c.WordHeard) and change.how == "paid" for change in sold.changes)
 
 
 def test_a_beats_fact_fires_the_worlds_effects_of_it() -> None:
@@ -147,16 +148,18 @@ def test_the_game_master_brings_a_ready_beat_forward_and_sends_word_about() -> N
     # "suspects" set the fact it waits on
     assert fold_rumour(document, {"location_id": VILLAGE, "told": ""}).refused == "a rumour needs a line, and names no secret"
     word = fold_rumour(document, {"location_id": VILLAGE, "told": "A stranger asks after the hero."})
-    assert not word.refused and word.changes[0].place_id == VILLAGE
+    assert not word.refused and word.changes[0].word["told_at"] == [VILLAGE]
     assert fold_rumour(document, {"location_id": "location:nowhere", "told": "x"}).refused == "no such place in this world"
 
 
-def test_version_14_keeps_rumours_of_the_new_shape_only() -> None:
+def test_version_14_keeps_rumours_of_the_new_shape_only_and_51_moves_them_into_word() -> None:
     raw = json.loads(gzip.decompress(FIXTURE.read_bytes()))
     raw["simulation_state"]["active_rumors"] = [{"rumor_id": "old", "text": "an old rumour"},
                                                 {"rumour_id": "r@x", "place_id": GROVE, "text": "new"}]
     document = upcast_campaign_document(raw)
-    assert document["simulation_state"]["active_rumors"] == [{"rumour_id": "r@x", "place_id": GROVE, "text": "new"}]
+    assert "active_rumors" not in document["simulation_state"]
+    assert list(document["simulation_state"]["word"]["words"]) == ["r"]
+    assert document["simulation_state"]["word"]["words"]["r"]["text"] == "new"
     assert document["simulation_state"]["npc_goal_state"] == {}
 
 
@@ -172,6 +175,6 @@ def test_a_fact_already_so_fires_its_effects_once_and_a_moved_person_stays_moved
     document, _ = reduce(document, moved.changes)
     simulation = document["simulation_state"]
     assert routines.whereabouts(simulation, routines.clock(simulation) + 300)[LIORA].location_id == VILLAGE
-    first = fold_rumour(document, {"location_id": VILLAGE, "told": "One word."}).changes[0].rumour_id
-    second = fold_rumour(document, {"location_id": VILLAGE, "told": "Another word."}).changes[0].rumour_id
+    first = fold_rumour(document, {"location_id": VILLAGE, "told": "One word."}).changes[0].word["id"]
+    second = fold_rumour(document, {"location_id": VILLAGE, "told": "Another word."}).changes[0].word["id"]
     assert first != second

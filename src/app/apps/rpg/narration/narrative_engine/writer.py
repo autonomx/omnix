@@ -194,6 +194,14 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "known_stories is only what the hero already knows of their stories: let it colour the telling, never "
             "state it as a fact of the scene or in a claim, and never tell more of a story than it says.")
+    # What the place has heard of the hero (news-and-reputation.md, 7, Q-416): hearsay that colours the telling,
+    # never a claim. Not in a speaker's line: the line writer has the speaker's own reading.
+    reputation = request.metadata.get("hero_reputation_here")
+    if isinstance(reputation, dict) and reputation and not dialogue_contract:
+        payload["hero_reputation_here"] = reputation
+        payload["forbidden_rules"].append(
+            "hero_reputation_here is hearsay, what people here say of the hero: let it colour how they look at the "
+            "hero, never state it as what happened, and never name the hero where it doesn't.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:

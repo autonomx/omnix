@@ -54,7 +54,9 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
     """The tick's part: the hero's unseen acts found by ``after``, each an anonymous incident and a rumour; never one
     ``pending`` (the tick's earlier steps) already makes known."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.rumours import spread
+    from app.apps.rpg.rules.word import records as word_records
+    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.rules.word.travel import unit
 
     section = L.state(simulation)
     world = L.world_of(simulation)
@@ -89,12 +91,34 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
         incident = R.incident_of(act_id)
         changes.append(R.known(law_id, incident, kind, act_id=act_id, how="discovered", place_id=place,
                                victim_id=_s(act.get("victim_id")), value=_int(act.get("value")),
-                               day=after // L.MINUTES_PER_DAY))
+                               day=after // L.MINUTES_PER_DAY, simulation=simulation))
         names = {"victim": _s(_d(people.get(_s(act.get("victim_id")))).get("name")) or "someone",
                  "place": _s(_d(_d(world.get("locations")).get(place)).get("name")) or "a place",
                  "finder": _s(_d(people.get(finder)).get("name")) or "Someone"}
-        changes += spread(f"crime:{incident}", WORD[kind].format(**names), _settlement_places(world, place),
-                          source="crime")
+        # Word of it (news-and-reputation.md, section 9): the deed's word, struck or unseen, gets a ``found``
+        # transmission from its settlement, named for no one; a killing's is its death's. One not made yet (found in
+        # the turn it was done, before the deed step; or done before word) is made here as the hero's own deed.
+        victim = _s(act.get("victim_id"))
+        word_id = f"death:{victim}" if kind == "killing" and victim else f"crime:{incident}"
+        day = after // L.MINUTES_PER_DAY
+        settlement = unit(world, place)
+        records = word_state.records(simulation)
+        before_word = records.get("upgraded") is True and _int(act.get("day")) < _int(records.get("day"))
+        if before_word and not word_records.exists(simulation, word_id, changes):
+            # an act from before word (an upgraded campaign): no word for the past, only the town's talk of it
+            changes += word_records.told(simulation, word_id, WORD[kind].format(**names),
+                                         _settlement_places(world, place), source="crime", day=day, minute=after,
+                                         named=False, hero_hears=False, pending=changes)[0]
+        elif not word_records.exists(simulation, word_id, changes):
+            deed = "finished" if kind == "killing" else "robbed" if kind in {"theft", "pickpocket"} else "offence"
+            changes.append(word_records.made(word_records.word_row(
+                word_id=word_id, act=deed, day=_int(act.get("day")), minute=_int(act.get("minute")), source="crime",
+                actor="hero", subjects=[victim] if victim else [], place=place, settlement=settlement,
+                base_weight=word_records.base_weight(simulation, deed, [victim] if victim else []),
+                described="", incident=incident)))  # nobody saw who: told as "someone"
+        if not before_word:
+            changes += word_records.found(simulation, word_id, settlement=settlement, day=day, minute=after,
+                                          pending=changes)
         if place == here:
             lines.append(FOUND_LINE[kind].format(**names))
     return changes, lines

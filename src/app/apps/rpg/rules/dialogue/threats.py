@@ -172,7 +172,7 @@ def _law_called(simulation: Mapping[str, Any], law_id: str, about: str, *, turn_
     if source == "threat":
         incident_id = f"inc:{law_id}:threat:{turn_key}"
         charged = [record.known(law_id, incident_id, "threat", place_id=routines.hero_location(simulation),
-                                victim_id=about, day=crime_law.today(simulation)),
+                                victim_id=about, day=crime_law.today(simulation), simulation=simulation),
                    *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")]
     alerted, said, here = reach.alert(simulation, law_id, incident_id, turn_key=turn_key, leave_out=[about])
     if here:

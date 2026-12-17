@@ -34,6 +34,7 @@ from .sections import (
     Section,
     SurvivalSection,
     TimeSection,
+    WordSection,
     WorldSection,
 )
 
@@ -130,6 +131,10 @@ class CampaignStateView:
     @cached_property
     def politics(self) -> PoliticsSection:
         return PoliticsSection.from_document(self.document)
+
+    @cached_property
+    def word(self) -> WordSection:
+        return WordSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

@@ -1,0 +1,257 @@
+"""The hero's deeds as word (news-and-reputation.md, section 3; Q-410, Q-411, Q-422). Pure.
+
+The last step of ``turn_consequences`` reads every change the turn committed by then and makes a word for each deed
+the acts table names, with who was present captured after the resolution and before the world's tick (``presence``,
+by crime's own ``notice.present``) and dated by the resolution's day and minute. Every deed is a word, whoever saw it:
+one only the party saw, or out of every settlement's reach, is a **record**, never released. A fight's subjects are its
+every foe down or yielded; a subject is a witness for naming and the one-witness penalty, never toward the crowd. An
+offence's word is held while crime's answer can still change (``crime/record.answer_open``), struck when no report is
+due (``report_due``), else released; an attack's living victim talks, so its word is released whatever was decided.
+A quest done away from its giver is released at the giver's settlement when word of it would get there.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    CombatAdvanced,
+    CombatEnded,
+    CompanionDied,
+    ItemRemoved,
+    MemoryNoted,
+    OfficeFilled,
+    PersonFinished,
+    QuestStatusChanged,
+    StateChange,
+    YieldedSettled,
+)
+from app.apps.rpg.rules.word import records as R
+from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.rules.word import travel as T
+
+HERO = S.HERO
+DESCRIBED = "a stranger"  # the hero, where a telling doesn't name them (looks.md keeps no look for the hero)
+ROBBING = frozenset({"theft", "pickpocket"})
+NOT_OFFENCE_WORD = frozenset({"assault", "killing"})  # an attack and a killing have words of their own
+
+
+def presence(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """Who was present at the resolution's minute, awake by crime's own test, and when: captured in ``run.py`` from the
+    document the resolution left, before the world's tick moves anyone (section 3)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.notice import present
+
+    who = present(simulation, "")
+    return {"place": routines.hero_location(simulation), "day": R.day_of(simulation),
+            "minute": R.minute_of(simulation), "awake": sorted(who.awake)}
+
+
+def _fight_foes(changes: Sequence[StateChange]) -> list[dict[str, Any]]:
+    """The foes a fight won this turn left down or yielded (as the fight counts its victory)."""
+    fight = next((change for change in reversed(changes) if isinstance(change, CombatAdvanced)), None)
+    state = _d(fight.combat_state) if fight is not None else {}
+    won = (state.get("active") is False and _s(state.get("ended_reason")) == "enemy_side_defeated") or any(
+        isinstance(change, CombatEnded) and change.outcome == "victory" for change in changes)
+    if not won:
+        return []
+    return [_d(row) for row in _d(state.get("participants")).values()
+            if _s(_d(row).get("side")) == "enemy"
+            and (int(_d(row).get("hp") or 0) <= 0 or _s(_d(row).get("status")) == "yielded")]
+
+
+def _subject_of(row: Mapping[str, Any]) -> str:
+    return _s(row.get("npc_id")) if _s(row.get("kind")) == "person" else _s(row.get("definition_id"))
+
+
+def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: str, day: int) -> bool:
+    """A release names the hero (section 3) when a witness knew their name, the hero is known or famous at the
+    release's settlement, or someone of that settlement has heard the name (the hero gave it there)."""
+    from app.apps.rpg.rules.dialogue.names import knows_hero_name
+
+    if any(knows_hero_name(simulation, npc) for npc in witnesses):
+        return True
+    if settlement and R.hero_known_at(simulation, settlement, day):
+        return True
+    world = T.world_of(simulation)
+    return bool(settlement) and any(
+        T.unit(world, _s(_d(person).get("location_id"))) == settlement and knows_hero_name(simulation, npc)
+        for npc, person in sorted(_d(world.get("npcs")).items()))
+
+
+class _Maker:
+    """The step's words, each made once, in order."""
+
+    def __init__(self, simulation: Mapping[str, Any], seen: Mapping[str, Any]) -> None:
+        self.simulation = simulation
+        self.world = T.world_of(simulation)
+        self.place = _s(seen.get("place"))
+        self.day = int(seen.get("day") or 0)
+        self.minute = int(seen.get("minute") or 0)
+        from app.apps.rpg.rules import routines
+
+        self.party = set(routines.companions(simulation)) | {HERO}
+        self.present = [npc for npc in _l(seen.get("awake")) if _s(npc) not in self.party]
+        self.changes: list[StateChange] = []
+
+    def exists(self, word_id: str) -> bool:
+        return R.exists(self.simulation, word_id, self.changes)
+
+    def make(self, word_id: str, act: str, *, subjects: Sequence[str] = (), witnesses: Sequence[str] = (),
+             onlookers: Sequence[str] = (), actor: str = HERO, origins: Sequence[str] | None = None,
+             due_at: Mapping[str, int] | None = None, incident: str = "",
+             held: Mapping[str, Any] | None = None, weight: int | None = None, named: bool | None = None,
+             place: str = "") -> None:
+        """One deed's word: a record where no one outside the party saw it, else released (or held, or due)."""
+        if not word_id or self.exists(word_id):
+            return
+        place = place or self.place
+        seen_by = sorted(dict.fromkeys(_s(npc) for npc in witnesses if _s(npc) and _s(npc) not in self.party))
+        settlement = T.settlement_of(self.world, place)
+        row = R.word_row(word_id=word_id, act=act, day=self.day, minute=self.minute, source="seen", actor=actor,
+                         subjects=subjects, place=place, settlement=settlement,
+                         base_weight=R.base_weight(self.simulation, act, subjects), witnesses=seen_by,
+                         described=DESCRIBED if actor == HERO else "", incident=incident)
+        if not seen_by:
+            self.changes.append(R.made(row))  # a record: the world's proof that it happened (section 3)
+            return
+        crowd = [npc for npc in onlookers if npc in seen_by and npc not in set(subjects)]
+        weight = weight or R.release_weight(self.simulation, act, subjects, onlookers=len(crowd), witnesses=len(seen_by))
+        origin_settlement = settlement or T.nearest_settlement(self.simulation, place, self.minute)[0]
+        if named is None:
+            named = _named(self.simulation, seen_by, origin_settlement, self.day) if actor == HERO else True
+        if held:
+            self.changes.append(R.made(row, held={**held, "settlement": origin_settlement, "day": self.day,
+                                                  "minute": self.minute, "weight": weight, "named": named}))
+            return
+        sent, due = R.releases(self.simulation, row, [place] if origins is None else list(origins), day=self.day,
+                               weight=weight, named=named, minute=self.minute)
+        for settlement_id, when in sorted((due_at or {}).items()):
+            if settlement_id not in {item["origin"] for item in sent} | {row["settlement"] for row in due}:
+                due.append({"settlement": settlement_id, "day": when, "weight": weight, "named": named,
+                            "kind": "release", "start_band": "here", "teller": "world"})
+        self.changes.append(R.made(row, sent, due=due))
+
+
+def _giver_release(maker: _Maker, giver: str) -> tuple[list[str], dict[str, int]]:
+    """Where a quest's or a promise's word starts (section 3): at once where the hero is when the person or another
+    saw it there; at the person's settlement on the day word would get there when they are elsewhere."""
+    from app.apps.rpg.rules.word.reputation import person_settlement
+
+    home = person_settlement(maker.simulation, giver)
+    if not maker.place:  # the away path: no one saw it but the giver, released where they are
+        return ([home] if home else []), {}
+    here = T.unit(maker.world, maker.place)
+    origins = [maker.place] if (giver in maker.present or maker.present) else []
+    if giver not in maker.present and (home == here or not home):
+        return [maker.place], {}  # the giver is elsewhere in this town (or lives nowhere): word starts here
+    due: dict[str, int] = {}
+    if home and home != here and giver not in maker.present:
+        days = T.arrival_days(maker.simulation, maker.place, maker.minute).get(home)
+        if days is not None:
+            due[home] = maker.day + max(1, days)
+    return origins, due
+
+
+def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen: Mapping[str, Any] | None = None,
+          revision: int = 0) -> tuple[list[StateChange], list[str]]:
+    """The turn's deeds as word (the last consequence step). ``seen``: who was present after the resolution (none on
+    the away path, where only a lapsed promise is a deed)."""
+    from app.apps.rpg.rules.crime import record as CR
+
+    if not changes:
+        return [], []
+    maker = _Maker(simulation, seen or {"place": "", "day": R.day_of(simulation), "minute": R.minute_of(simulation),
+                                        "awake": []})
+    acts = [change for change in changes if isinstance(change, ActCommitted) and change.outcome == "done"]
+    killings = {change.victim_id: change for change in acts if change.kind == "killing"}
+    foes = _fight_foes(changes)
+    if foes and seen is not None:
+        subjects = sorted(dict.fromkeys(_subject_of(row) for row in foes if _subject_of(row)))
+        people = [_s(row.get("npc_id")) for row in foes if _s(row.get("kind")) == "person"]
+        maker.make(f"fight:{revision}", "defeated", subjects=subjects, witnesses=[*maker.present, *people],
+                   onlookers=maker.present)
+    gifts = 0
+    for change in changes:
+        if isinstance(change, YieldedSettled) and not change.finished and seen is not None:
+            maker.make(f"spared:{change.npc_id}:{maker.day}", "spared", subjects=[change.npc_id],
+                       witnesses=[*maker.present, change.npc_id], onlookers=maker.present)
+        elif isinstance(change, PersonFinished) and seen is not None:
+            act = killings.get(change.npc_id)
+            held = _held(simulation, act) if act is not None else None
+            incident = CR.incident_of(act.act_id) if act is not None else ""
+            if held == "struck":
+                maker.make(f"death:{change.npc_id}", "finished", subjects=[change.npc_id], incident=incident)
+            else:
+                maker.make(f"death:{change.npc_id}", "finished", subjects=[change.npc_id], witnesses=maker.present,
+                           onlookers=maker.present, held=held if isinstance(held, dict) else None, incident=incident)
+        elif isinstance(change, CompanionDied) and seen is not None:
+            maker.make(f"death:{change.npc_id}", "died", actor="", subjects=[change.npc_id],
+                       witnesses=maker.present, onlookers=maker.present, weight=None, named=True)
+        elif isinstance(change, ItemRemoved) and change.to_npc and seen is not None:
+            gifts += 1
+            maker.make(f"gave:{change.to_npc}:{maker.minute}:{gifts}", "gave", subjects=[change.to_npc],
+                       witnesses=[*maker.present, change.to_npc], onlookers=maker.present)
+        elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
+            quest = _quest(simulation, change.quest_id)
+            giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+            if giver:
+                origins, due = _giver_release(maker, giver)
+                maker.make(f"quest:{change.quest_id}:{maker.day}", "helped", subjects=[giver],
+                           witnesses=[*maker.present, giver], onlookers=maker.present, origins=origins, due_at=due)
+        elif isinstance(change, MemoryNoted) and change.kind == "promised" and change.status in {"kept", "broken"}:
+            origins, due = _giver_release(maker, change.npc_id)
+            maker.make(f"promise:{change.memory_id}", "kept_word" if change.status == "kept" else "broke_word",
+                       subjects=[change.npc_id], witnesses=[*maker.present, change.npc_id], onlookers=maker.present,
+                       origins=origins, due_at=due)
+        elif isinstance(change, OfficeFilled) and change.how == "appointed" and change.holder in {HERO, "player"}:
+            maker.make(f"office:took_office:{change.polity_id}:{change.office_id}:{HERO}:{change.day}", "took_office",
+                       subjects=[change.polity_id], witnesses=maker.present, onlookers=maker.present)
+    for act in acts:
+        if act.kind == "assault" and seen is not None:
+            victim = act.victim_id
+            maker.make(f"attack:{revision}:{victim}", "attacked", subjects=[victim] if victim else [],
+                       witnesses=[*act.present, *([victim] if victim else [])], onlookers=act.present,
+                       place=act.place_id or maker.place, incident=CR.incident_of(act.act_id))
+        elif act.kind not in NOT_OFFENCE_WORD:
+            incident = CR.incident_of(act.act_id)
+            noticers = sorted(dict.fromkeys([*act.present, *(_s(_d(row).get("npc_id")) for row in act.decisions)]))
+            word_id = f"crime:{incident}"
+            subjects = [act.victim_id] if act.victim_id else []
+            kind = "robbed" if act.kind in ROBBING else "offence"
+            weight = max(1, min(3, CR.SEVERITY.get(act.kind, 1)))
+            held = _held(simulation, act)
+            if held == "struck" or not noticers:
+                maker.make(word_id, kind, subjects=subjects, place=act.place_id or maker.place, incident=incident)
+            else:
+                maker.make(word_id, kind, subjects=subjects, witnesses=noticers, onlookers=noticers,
+                           place=act.place_id or maker.place, weight=weight if kind == "offence" else None,
+                           held=held if isinstance(held, dict) else None, incident=incident)
+    return maker.changes, []
+
+
+def _held(simulation: Mapping[str, Any], act: ActCommitted) -> dict[str, Any] | str | None:
+    """Crime's answer for an offence's word now: held while it can change, ``"struck"`` when no report is due, else
+    None (released)."""
+    from app.apps.rpg.rules.crime import record as CR
+    from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.foundation.state import law_book as LB
+
+    stored = {**(LB.act(L.state(simulation), act.act_id) or act.model_dump()), "act_id": act.act_id}
+    if CR.answer_open(simulation, stored):
+        return {"act_id": act.act_id}
+    return None if CR.report_due(simulation, stored) else "struck"
+
+
+def _quest(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import access as _sections
+
+    for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
+        if _s(_d(row).get("quest_id") or _d(row).get("id")) == quest_id:
+            return _d(row)
+    return {}
+
+
+__all__ = ["DESCRIBED", "deeds", "presence"]

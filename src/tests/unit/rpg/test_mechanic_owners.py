@@ -60,6 +60,7 @@ MECHANIC_OWNERS = {
     # a broker of paid work: joining, leaving, taking, reporting, collecting (guilds-and-fixers.md, 9)
     "broker": "app.apps.rpg.rules.brokers.dealings",
     "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
+    "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -69,7 +70,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
                "app.apps.rpg.rules.crime.tick",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
                "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
-               "app.apps.rpg.rules.brokers.board")  # boards refilled each day crossed (guilds-and-fixers.md, 7)
+               "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
+               "app.apps.rpg.rules.word.day")  # held word, releases due, lies exposed (news-and-reputation.md, 13)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -90,7 +92,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.crime.consequences",  # memories and regard of crimes (crime-and-law.md, 7)
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
                       # its answers to the quests ended (guilds-and-fixers.md, 9)
-                      "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes")
+                      "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
+                      "app.apps.rpg.rules.word.deeds")  # the hero's deeds as word, last (news-and-reputation.md, 3)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -253,6 +256,24 @@ def _arc_examples(doc: dict) -> list:
     ]
 
 
+def _word_examples(doc: dict, here: str) -> list:
+    """Word's changes (news-and-reputation.md, section 13)."""
+    sent = {"kind": "release", "origin": here, "day": 0, "weight": 1, "named": True, "start_band": "here",
+            "teller": "world", "reach": {here: 0}, "days": {here: 0}}
+    made = c.WordMade(word={"id": "w:1", "act": "told", "actor": "", "subjects": [], "day": 0, "text": "W."})
+    with_word, _ = reduce(doc, [made])
+    held, _ = reduce(doc, [c.WordMade(word={"id": "w:2", "act": "robbed", "actor": "hero"}, held={"act_id": "a"})])
+    return [
+        (made, doc),
+        (c.WordTransmitted(word_id="w:1", transmission=sent), with_word),
+        (c.WordHushed(word_id="w:2"), held),
+        (c.WordHeard(word_id="w:1", band="here", line="W."), with_word),
+        (c.LieExposed(lie_id="w:1", settlement=here, day=0), with_word),
+        (c.BoastTried(word_id="w:1", settlement=here), with_word),
+        (c.WordDropped(word_ids=["w:1"]), with_word),
+    ]
+
+
 def _examples(doc: dict) -> list:
     sim = doc["simulation_state"]
     here = sim["player_state"]["location_id"]
@@ -411,6 +432,7 @@ def _examples(doc: dict) -> list:
         (c.BeatAdvanced(person_id=npc, goal_id="goal:x", beat="b1", location_id=here), doc),
         (c.RumourSpread(rumour_id="r:1@x", place_id=here, text="Word goes about."), doc),
         (c.RumourHeard(rumour_id="r:1@x"), reduce(doc, [c.RumourSpread(rumour_id="r:1@x", place_id=here, text="W.")])[0]),
+        *_word_examples(doc, here),
         (c.InventionAdded(entry_id="gm:c:blade", family="item", name="Blade", row={"id": "gm:c:blade", "name": "Blade"},
                           play={"location_id": here}), doc),
         (c.AreaDetailed(area_id="region:x", entry_id="lore:region:x:1", kind="lore", told="Old roads."), doc),

@@ -306,7 +306,8 @@ def floor_talk(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
     does not list yet, once each, so a hero there hears what the board will soon carry. A message broker has no
     floor."""
     from app.apps.rpg.rules.brokers.jobs import plain_title
-    from app.apps.rpg.rules.rumours import rumours, spread
+    from app.apps.rpg.rules.word.records import told as told_word
+    from app.apps.rpg.rules.word.state import words
 
     places = [_s(place) for place in _l(row.get("location_ids")) if _s(place)]
     if not places or W.channel(row) == "message":
@@ -315,15 +316,15 @@ def floor_talk(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
     board = S.board(simulation, broker_id)
     listed = {_s(job.get("opportunity_id")) for job in S.listings(simulation, broker_id).values()}
     listed |= {_s(item) for item in board.get(B.PREVIEWS) or ()}
-    told = spread_ids | {_s(rumour.get("rumour_id")).partition("@")[0] for rumour in rumours(simulation)}
+    told = spread_ids | set(words(simulation))
     for opportunity in O.gathered(simulation, row, day):
         stem = f"broker-floor:{broker_id}:{_s(opportunity.get('subject')) or _s(opportunity.get('id'))}"
         if _s(opportunity.get("source")) not in FLOOR_TALK or _s(opportunity.get("id")) in listed or stem in told:
             continue
         spread_ids.add(stem)
         title = plain_title(simulation, row, opportunity)
-        return list(spread(stem, f"Word on the floor of {W.name(row)}: {title}. It may be posted soon.", places,
-                           source=f"broker:{broker_id}"))
+        return told_word(simulation, stem, f"Word on the floor of {W.name(row)}: {title}. It may be posted soon.",
+                         places, source="broker", weight=1, day=day, hero_hears=False)[0]
     return []
 
 

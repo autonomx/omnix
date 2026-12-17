@@ -49,11 +49,15 @@ def gives_the_name(said: str, name: str) -> bool:
 
 def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[str, str],
                   said: str = "") -> dict[str, str]:
-    """The ``hero`` as ``speaker_id`` knows them: without their name unless the speaker has heard it, or hears it in
-    the line ``said`` now."""
+    """The ``hero`` as ``speaker_id`` knows them: without their name unless the speaker has heard it, hears it in the
+    line ``said`` now, or knows the hero on sight (``word.reputation.recognizes``: the hero ``known`` or ``famous`` where
+    they are; news-and-reputation.md, Q-416). The names list is never written here."""
+    from app.apps.rpg.rules.word.reputation import recognizes
+
     shown = dict(hero)
     name = _s(shown.get("name"))
-    if name and not (knows_hero_name(simulation, speaker_id) or gives_the_name(said, name)):
+    if name and not (knows_hero_name(simulation, speaker_id) or gives_the_name(said, name)
+                     or recognizes(simulation, speaker_id)):
         del shown["name"]
     return shown
 

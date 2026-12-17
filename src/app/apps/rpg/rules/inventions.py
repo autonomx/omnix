@@ -344,7 +344,7 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.budgets import area_budget
     from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.rumours import spread
+    from app.apps.rpg.rules.word.records import told
 
     simulation = _d(_sections.simulation_state_of(document))
     area_id, entry = _s(payload.get("area_id")), _d(payload.get("entry"))
@@ -376,8 +376,8 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
         index = _held(simulation, area_id, kind) + 1
         entry_id = f"{kind}:{area_id}:{index}"
         made: list[StateChange] = [AreaDetailed(area_id=area_id, entry_id=entry_id, kind=kind, told=text)]  # type: ignore[arg-type]
-        if kind == "rumour":
-            made += spread(entry_id, text, places, source="game_master")
+        if kind == "rumour":  # the area's word, weight 1, at its places (news-and-reputation.md, section 10)
+            made += told(simulation, entry_id, text, places, source="area", weight=1)[0]
         return Folded(made)
     if kind == "service":
         return refused("an area's services are its people's wares: invent the person who keeps them")

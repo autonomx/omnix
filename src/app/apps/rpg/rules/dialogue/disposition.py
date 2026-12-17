@@ -10,7 +10,8 @@ gives; an open ask keeps its terms (or closes, not needed, when they now give); 
 
 Willingness is worked from the campaign alone: warmth less caution, the hero's trust and standing, a topic shared with
 one of their goals (+2) or interests (+1), a subject that concerns someone they shield (-2, once), an escalated pressure
-on their place (-1), a referral (+3), and the hero's manner today (version 2). No number from the model enters it.
+on their place (-1), a referral (+3), the hero's manner today (version 2), and what they've heard of the hero
+(news-and-reputation.md, Q-416: -2 to +2 by their leanings). No number from the model enters it.
 """
 from __future__ import annotations
 
@@ -248,6 +249,9 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     score += SHIELD_POINTS if set(profile.shields) & set(subject.concerns) else 0
     score += PRESSURE_POINTS if _pressed(simulation, npc_id) else 0
     score += REFERRAL if subject.referred else 0
+    from app.apps.rpg.rules.word.reputation import willingness_term
+
+    score += willingness_term(simulation, npc_id)  # what they've heard of the hero, by their leanings (news, Q-416)
     if subject.kind == "recruit":  # the party's own points: ties and help (party.md, 1)
         from app.apps.rpg.rules.party.join import recruit_points
 

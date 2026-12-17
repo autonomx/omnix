@@ -199,16 +199,44 @@ def jail_for(world: Mapping[str, Any], law_id: str, place_id: str) -> tuple[str,
     return (every[0], NO_ROUTE_DAYS * MINUTES_PER_DAY) if every else ("", 0)
 
 
-def word_days(world: Mapping[str, Any], from_place: str, to_place: str) -> int:
-    """Days for word to go between two places' settlements: 0 within one, else the route's days (at least 1), 3 with
-    no route."""
-    one, other = settlement_of(world, from_place) or from_place, settlement_of(world, to_place) or to_place
-    if one == other:
+def notice_for(simulation: Mapping[str, Any], law_id: str, place_id: str) -> dict[str, int]:
+    """The law's notice of a case known at ``place_id`` (news-and-reputation.md, section 4): for each of the law's
+    settlements and each place of the law in none, the days its word takes to get there, relative to whichever day a
+    reader starts from; worked out once, when the case becomes known, by ``word.travel.arrival_days`` with the
+    messengers (``NO_ROUTE_DAYS`` where no open path joins them)."""
+    from app.apps.rpg.rules.word.travel import arrival_days, unit
+
+    world = world_of(simulation)
+    if not place_id:
+        return {}
+    days = arrival_days(simulation, place_id, messengers=True)
+    home = unit(world, place_id)
+    out: dict[str, int] = {}
+    for row in rows(world):
+        if law_of_row(row) != law_id:
+            continue
+        target = unit(world, _s(row.get("location_id")))
+        out[target] = 0 if target == home else days.get(target, NO_ROUTE_DAYS)
+    return {key: out[key] for key in sorted(out)}
+
+
+def notice_days(simulation: Mapping[str, Any], case: Mapping[str, Any], place_id: str) -> int:
+    """The days after a reader's base day that a case's word is known at ``place_id``: 0 in the case's own
+    settlement, its stored notice elsewhere (``NO_ROUTE_DAYS`` for a settlement the notice doesn't name, one the world
+    gained later). A case stored before the notice was kept has it worked out now."""
+    from app.apps.rpg.rules.word.travel import unit
+
+    world = world_of(simulation)
+    target, home = unit(world, place_id), unit(world, _s(case.get("place_id")))
+    if target == home:
         return 0
-    minutes = route_minutes(world, from_place, to_place)
-    if minutes is None:
-        return NO_ROUTE_DAYS
-    return max(1, -(-minutes // MINUTES_PER_DAY))
+    notice = _d(case.get("notice"))
+    if not notice:
+        from app.apps.rpg.rules.word.travel import arrival_days
+
+        notice = arrival_days(simulation, _s(case.get("place_id")), messengers=True)
+    value = notice.get(target)
+    return value if isinstance(value, int) and not isinstance(value, bool) else NO_ROUTE_DAYS
 
 
 def strictness(world: Mapping[str, Any], law_id: str) -> str:
@@ -250,13 +278,13 @@ def cases(simulation: Mapping[str, Any], law_id: str) -> dict[str, dict[str, Any
 
 
 def open_offences(simulation: Mapping[str, Any], law_id: str, *, known_at: str = "") -> list[dict[str, Any]]:
-    """The law's open identified offences, oldest first; with ``known_at``, those whose word has reached that place."""
-    world = world_of(simulation)
+    """The law's open identified offences, oldest first; with ``known_at``, those whose word has reached that place (the
+    case's stored notice, news-and-reputation.md, section 4)."""
     day = today(simulation)
     out = [row for row in cases(simulation, law_id).values() if row.get("identified") and row.get("status") == LB.OPEN]
     if known_at:
         out = [row for row in out if day >= _int(_d(row.get("identified")).get("day"))
-               + word_days(world, _s(row.get("place_id")), known_at)]
+               + notice_days(simulation, row, known_at)]
     return sorted(out, key=lambda row: (_int(_d(row.get("identified")).get("day")), _s(row.get("incident_id"))))
 
 
@@ -303,4 +331,4 @@ def laws_known(simulation: Mapping[str, Any]) -> list[str]:
 __all__ = ["CAP_MEALS", "FACTION", "LegalStatus", "bounty_record", "cases", "corrupt", "customs_only", "fine_due",
            "group_of", "guards", "holds_prisoners", "jail_for", "jails", "law_at", "law_of_guard", "law_of_row",
            "laws_known", "legal_status", "meal", "now", "open_offences", "route_minutes", "row_for", "rows", "scale",
-           "settlement_of", "state", "strictness", "today", "watch_laws", "word_days", "world_of"]
+           "notice_days", "notice_for", "settlement_of", "state", "strictness", "today", "watch_laws", "world_of"]

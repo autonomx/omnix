@@ -132,7 +132,7 @@ class _Working:
 def _turn_over(work: _Working, day: int) -> None:
     """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: people's goals, the story
     threads' clocks, the party's wages, every market's day with its inputs as they stand today, the brokers' boards
-    (guilds-and-fixers.md, 7), then the animals."""
+    (guilds-and-fixers.md, 7), then the animals; last, the day's word (news-and-reputation.md, section 13)."""
     before, after = (day - 1) * routines.MINUTES_PER_DAY, day * routines.MINUTES_PER_DAY
     work.fold(*routines.daily_beats(work.simulation, before=before, after=after))
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
@@ -145,6 +145,9 @@ def _turn_over(work: _Working, day: int) -> None:
     work.fold(*brokers_day(work.simulation, before=before, after=after))
     if market_days:
         work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
+    from app.apps.rpg.rules.word.day import daily as word_daily
+
+    work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
 
 
 def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
@@ -223,6 +226,9 @@ def world_tick(
         from app.apps.rpg.rules.crime.curfew import out_after_curfew
 
         work.fold(out_after_curfew(work.simulation, minute=segment_end))  # out under a curfew (politics.md, 8)
+        from app.apps.rpg.rules.word.day import segment as word_segment
+
+        work.fold(*word_segment(work.simulation, before=segment_start, after=segment_end))  # held word (news, 13)
         work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt

@@ -1,88 +1,93 @@
-"""Rumours: word the people of a place come to know and will tell (evolution roadmap EV-4). Pure.
+"""Rumours: what the people of a place tell when asked for news (EV-4), a reader over word
+(docs/rpg/design/news-and-reputation.md, sections 6 and 10). Pure.
 
-A rumour is campaign state, learned in play: what the world's authors wrote is knowledge in its revision. Word goes
-about when a person reaches a beat of a goal (``rules/routines.py``: the beat's ``rumour``, at its places) or when the
-game master proposes it (``gm_rumour``). It is kept in the ``world`` section's ``active_rumors``, each with the place
-it is told at, and the hero hears it from someone of that place asked for news (``rules/dialogue/plan.py``), for a
-price where information is sold (``rules/economy/trade.py``, ``paid_information``), or by being there when it
-happens. Heard, it is in the journal; the facts its beat set become known.
+Word itself (what happened, where it is told, how it travels) is ``rules/word``'s: every source calls its one maker.
+This module keeps what the dialogue step and paid information ask: the word that has reached a place whose telling
+there is better than the best the hero has heard, the most notable first, then the newest, ``TOLD_AT_ONCE`` at a time
+(``news_here``), and the hearing of it (``tell``). It also folds the game master's rumour in as word (``fold_rumour``).
 """
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import FactLearned, RumourHeard, RumourSpread, StateChange
+from app.apps.rpg.foundation.state.changes import StateChange
 
 NEWS = "news"  # the topic a line asks a person for what is going about
-TOLD_AT_ONCE = 2  # the rumours one answer or one purchase tells
+TOLD_AT_ONCE = 2  # the words one answer or one purchase tells
+GM_WEIGHT_MOST = 3  # the most a game master's rumour may weigh (section 10)
 
 
 def rumours(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The rumours going about, oldest first."""
-    return [_d(row) for row in _l(_sections.active_rumors_of(simulation)) if _s(_d(row).get("rumour_id"))]
+    """The words going about, oldest first."""
+    from app.apps.rpg.rules.word import state as S
+
+    return sorted(S.words(simulation).values(), key=lambda row: (int(row.get("day") or 0), _s(row.get("id"))))
 
 
-def untold_at(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, Any]]:
-    """The rumours told at ``place_id`` that the hero has not heard, newest first."""
-    return [row for row in reversed(rumours(simulation)) if _s(row.get("place_id")) == place_id
-            and row.get("heard") is not True and _s(row.get("text"))]
+def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, Any]]:
+    """What someone of ``place_id`` tells when asked for news: the word that has reached their settlement (a place in
+    none shares the nearest's) whose telling there is better than the best the hero has heard, in band or in naming,
+    the most notable first, then the newest, at most ``TOLD_AT_ONCE``. Each row is the word with ``settlement``."""
+    from app.apps.rpg.rules.word import records as R
+    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.rules.word import telling as Tl
+    from app.apps.rpg.rules.word import travel as T
 
-
-def spread(rumour_id: str, text: str, places: Iterable[str], *, text_id: str = "",
-           source: str = "") -> list[RumourSpread]:
-    """The word ``text`` going about at each of ``places``: one rumour a place, ``rumour_id@place``. A beat's rumour
-    names the beat by ``text_id`` (``routines.beat_address``), and so the facts it tells of."""
-    return [RumourSpread(rumour_id=f"{rumour_id}@{place}", place_id=place, text_id=text_id, text=text, source=source)
-            for place in dict.fromkeys(_s(place) for place in places) if place]
-
-
-def _facts_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
-    """The facts a beat's rumour tells of: those its beat set (its text id is the beat's address)."""
-    from app.apps.rpg.rules.routines import beat_by_address
-
-    beat = beat_by_address(simulation, _s(row.get("text_id")))
-    return [_s(_d(fact).get("fact")) for fact in _l(_d(beat).get("sets")) if _s(_d(fact).get("fact"))]
+    world = T.world_of(simulation)
+    settlement = T.settlement_of(world, place_id) or T.nearest_settlement(simulation, place_id)[0]
+    if not settlement:
+        return []
+    day = R.day_of(simulation)
+    out = []
+    for word_id, row in S.words(simulation).items():
+        if S.about_hero(row):
+            continue  # the hero's own deeds and tales, and the word of their lies, aren't news to them
+        told = Tl.telling(row, settlement, day)
+        if not told:
+            continue
+        before = S.heard(simulation, word_id)
+        if before and not Tl.better(told["band"], _s(before.get("band"))) and not (
+                told["named"] and before.get("named") is not True):
+            continue
+        out.append({**row, "settlement": settlement, "_weight": told["weight"]})
+    out.sort(key=lambda row: (-int(row["_weight"]), -int(row.get("day") or 0), _s(row.get("id"))))
+    return [{key: value for key, value in row.items() if key != "_weight"} for row in out[:TOLD_AT_ONCE]]
 
 
 def tell(simulation: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], *,
          source: str) -> tuple[list[StateChange], list[str]]:
-    """The hero hears each of ``rows``: the rumour heard (every place's copy of it), what its beat set now known; and
-    its words."""
-    facts = _d(_sections.world_facts_of(simulation))
+    """The hero hears each of ``rows`` (``news_here``'s) at its settlement: a better telling heard, the facts its band
+    carries known; and its words. ``source`` is how: ``paid`` for information bought, else asked."""
+    from app.apps.rpg.rules.word import records as R
+
+    day = R.day_of(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
-    told: set[str] = set()
-    learned: set[str] = set()
+    heard: dict[str, dict[str, Any]] = {}
     for row in rows:
-        text = _s(row.get("text"))
-        if not text or text in told:
+        settlement = _s(row.get("settlement"))
+        if not settlement:
             continue
-        told.add(text)
-        lines.append(text)
-        stem = _s(row.get("rumour_id")).partition("@")[0]
-        changes += [RumourHeard(rumour_id=_s(other.get("rumour_id")), source=source) for other in rumours(simulation)
-                    if _s(other.get("rumour_id")).partition("@")[0] == stem and other.get("heard") is not True]
-        for fact in _facts_of(simulation, row):
-            if fact in facts and _d(facts[fact]).get("known") is not True and fact not in learned:
-                learned.add(fact)
-                changes.append(FactLearned(fact_id=fact, source=f"rumour:{stem}"))
+        made, said = R.hear(simulation, row, settlement=settlement, day=day,
+                            how="paid" if source == "paid" else "asked", heard=heard)
+        changes += made
+        if said:
+            lines.append(said)
     return changes, lines
 
 
-def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, Any]]:
-    """What someone of ``place_id`` tells when asked for news: its untold rumours, at most ``TOLD_AT_ONCE``."""
-    return untold_at(simulation, place_id)[:TOLD_AT_ONCE]
-
-
 def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
-    """Word the game master sends about (EV-0): its line, at one of the world's places; it names no secret; within
-    the day's limit."""
+    """Word the game master sends about (EV-0; section 10): its line, at one of the world's places, at weight 1 or the
+    weight it gives (at most 3); it names no secret; within the day's limit."""
+    import hashlib
+
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.consequences import names_a_secret_here
     from app.apps.rpg.rules.direction import allows, counted
+    from app.apps.rpg.rules.word import records as R
 
     simulation = _d(_sections.simulation_state_of(document))
     place, text = _s(payload.get("location_id")), _s(payload.get("told"))
@@ -95,11 +100,14 @@ def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
     limit = allows(simulation, "rumour", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
-    import hashlib
-
+    raw = payload.get("weight")
+    weight = max(1, min(GM_WEIGHT_MOST, raw)) if isinstance(raw, int) and not isinstance(raw, bool) else 1
+    day = R.day_of(simulation)
     stem = hashlib.sha256(f"{place}\n{text}".encode("utf-8")).hexdigest()[:12]  # never one another rumour has
-    return Folded([*spread(f"rumour:gm:{stem}", text, [place], source="game_master"),
-                   counted(simulation, "rumour", answering=_s(payload.get("direction")))])
+    made, _ = R.told(simulation, f"gm:{stem}:{day}", text, [place], source="game_master", weight=weight)
+    if not made:
+        return refused("that word is already about")
+    return Folded([*made, counted(simulation, "rumour", answering=_s(payload.get("direction")))])
 
 
-__all__ = ["NEWS", "TOLD_AT_ONCE", "fold_rumour", "news_here", "rumours", "spread", "tell", "untold_at"]
+__all__ = ["GM_WEIGHT_MOST", "NEWS", "TOLD_AT_ONCE", "fold_rumour", "news_here", "rumours", "tell"]

@@ -2,7 +2,8 @@
 
 Status: **tenth draft, 2026-12-17; forwarded reviews 1 and 2 taken; agent-reviewed against `main`'s code in 10
 rounds, the third, fourth and tenth SATISFIED (the fifth to the ninth, after politics, war and travel modes merged,
-every finding taken); ready for owner decisions; not built.** The owner
+every finding taken). Build steps 1 to 5 built 2026-12-17 on branch `rpg-word` (document version 51), on Claude's
+recommendations for Q-408 to Q-430, which the owner has not answered one by one; see "As built" (section 20).** The owner
 raised it on 2026-12-11: "ive been thinking about news and rumor system. how news/rumors/reputation spreads", and
 asked for this note after a first sketch in conversation.
 
@@ -1385,3 +1386,42 @@ some and despised by others for the same deed. They can hear of something days a
 properly by going there. They can claim a deed, buy silence, or lie, and be celebrated in one region while the truth
 catches up with them in another. And at every step, the engine can say what actually happened, who has heard what,
 and why.
+
+## 20. As built (2026-12-17, branch `rpg-word`)
+
+Steps 1 to 5 are built; step 6 (challengers, the "what people say of you" panel, a person's card) is later, as planned.
+Where the build departs from the text above, or fills in what it left open:
+
+- **Modules.** `rules/word/` holds `state.py` (the section's keys), `travel.py`, `records.py` (the one maker, and
+  `DEATH_CHANGES`), `telling.py`, `reputation.py`, `tales.py` and `day.py` as planned, and two more: `deeds.py` (the
+  last consequence step, section 3) and `world.py` (politics' and war's news, section 10, called from politics' close).
+  `rules/rumours.py` keeps `news_here`, `tell` and `fold_rumour` as a reader over word; `spread` is gone.
+- **The one road check moved.** Rules may not import `world/` (AL017), so `road_open`, `held_access` and the flags it
+  reads moved from `world/travel_graph.py` to `rules/ways.py`, which `travel_graph` re-exports for the travel code;
+  word's travel builds its edges from the world's routes as `travel_graph_for_state` does (one per route each way,
+  one-way honoured, `ways.minutes_of`).
+- **Old changes kept for reading.** `RumourSpread` and `RumourHeard` stay in the vocabulary (older turns' stored
+  changes are parsed back by the turn outcome); nothing makes them now.
+- **New campaigns.** A new campaign is built at an old version and upcast, so the version-51 upgrade marks only a
+  campaign with a turn played as `upgraded`; one with none begins with word, its record complete.
+- **First values set here.** The means of word by era: industrial a divisor of 2 everywhere; modern and future a
+  divisor of 10, world-wide, bypassing routes; none otherwise. A crier is in any settlement whose place is a town, city,
+  district or capital (or marked `crier: true`), at 10 copper a weight. Traits are judged by a person's leanings
+  (`dialogue/profiles.LEANINGS`, the closed list; profile values are free text): `reputation.LEANING_TURNS`. The
+  hero is described as "a stranger" (looks keep no look for the hero). "Gave their name there" reads someone of the
+  release's settlement who has heard the hero's name. A creature boss is a bestiary or campaign rank of `boss` or
+  `champion`.
+- **The scene's tales.** The scene lists the hero's claims, boasts, denials, carries and criers for word that has
+  reached (or not reached) the settlement, and tales of beating a region's master; any other made-up deed is reached by
+  its id (`word:tale:<act>:<subject>`) only.
+- **What the writers are told.** The line writer gets `has_heard_of_the_hero` (level, what the hero is known for, up to
+  two hearsay lines) and the narrator `hero_reputation_here`; `hero_as_known` keeps the hero's name for a speaker who
+  `recognizes` them.
+- **Left from the code review's round 1, as known limits:** reputation is read fresh each time, not cached for the
+  turn (section 13); where a person shares word is their authored place, not their whereabouts that hour; a made-up
+  deed about a creature boss that is no region's master has no home to be exposed at; a cyber district's crier isn't
+  found (a district's id is a region's, not a place's).
+- **Not built yet.** The world's own words for word (fame levels, traits, the crier, the means) in the bundles and the
+  Forge, a beat's `reach` and `told_to` in the editor, and the reputation line on a place's card (the journal shows
+  what the hero heard through `state.word_heard`). The intent gate for the `word` family (intent prompt) and the
+  narration gate for hearsay (section 16's model gates) are owed.

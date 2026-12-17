@@ -236,7 +236,7 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
         ActCommitted(act_id=act_id, law_id=law_id, kind=SMUGGLING, place_id=entering, value=worth, band="failure",
                      outcome="done", day=crime_law.today(simulation), minute=crime_law.now(simulation)),
         record.known(law_id, incident_id, SMUGGLING, act_id=act_id, place_id=entering, value=worth,
-                     day=crime_law.today(simulation)),
+                     day=crime_law.today(simulation), simulation=simulation),
         *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind=SMUGGLING, how="caught",
                          assessed=assessed, paid=paid)]
     if paid:

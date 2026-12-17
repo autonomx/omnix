@@ -101,6 +101,8 @@ class DialoguePlan:
     right_now: str = ""  # how they are right now: busy, at ease or worried (version 2)
     sent_by: tuple[str, ...] = ()  # who sent the hero to them (a way's sent_by that holds): they expect the hero
     romance: str = ""  # where a romance with the hero stands, in words (party.md, 10): never a number
+    # what the speaker's place has heard of the hero (news-and-reputation.md, 7): level, traits, hearsay; never a number
+    heard_of_hero: dict[str, Any] = field(default_factory=dict)
     coins: tuple[Any, ...] = ()  # the world's money (world-economy.md, 3), read in the line; none: gold, silver, copper
 
     def context(self) -> dict[str, Any]:
@@ -116,6 +118,7 @@ class DialoguePlan:
             **({"how_the_hero_came_across": self.came_across} if self.came_across else {}),
             **({"expects_the_hero_sent_by": list(self.sent_by)} if self.sent_by else {}),
             **({"between_them_and_the_hero": self.romance} if self.romance else {}),
+            **({"has_heard_of_the_hero": dict(self.heard_of_hero)} if self.heard_of_hero else {}),
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
@@ -583,8 +586,16 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         right_now="" if terms.brushed else _disposition.state_of_mind(simulation, speaker_id),
         sent_by=_senders(simulation, speaker_id),
         romance=_romance_told(simulation, speaker_id),
+        heard_of_hero=_heard_of_hero(simulation, speaker_id),
         coins=_currency.units(_sections.world_model_of(simulation)),
     )
+
+
+def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
+    """What the speaker's place has heard of the hero (news-and-reputation.md, 6 and 7), as hearsay."""
+    from app.apps.rpg.rules.word.reputation import heard_here
+
+    return heard_here(simulation, speaker_id)
 
 
 def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:

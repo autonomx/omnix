@@ -470,6 +470,15 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], acted.lines, refused=True, told=False)
         return Resolution(timed_changes(session, acted.changes, acted.minutes), acted.lines, minutes=acted.minutes,
                           rolls=acted.rolls)
+    if mechanic == "word":  # claim, boast, deny, a tale, carrying word, a crier (news-and-reputation.md, 9)
+        from app.apps.rpg.rules.word.tales import act as word_act
+
+        simulation = _d(_sections.simulation_state_of(session))
+        told = word_act(simulation, planned.target_id, turn_key=str(next_turn(session).turn_count))
+        if told.refused:
+            return Resolution([next_turn(session)], told.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, told.changes, told.minutes), told.lines, minutes=told.minutes,
+                          rolls=told.rolls)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask

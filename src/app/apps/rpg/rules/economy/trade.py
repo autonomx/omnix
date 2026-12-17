@@ -302,11 +302,10 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     if kind == "tank_fuel":  # tank fuel into a ride's tank (travel-modes.md, section 8)
         return fill_tank(simulation, provider, offer, price, quantity=quantity, ride_id=item_id)
     told: tuple[list[StateChange], list[str]] = ([], [])
-    if kind == "paid_information":  # what is going about here, for a price (EV-4, ``rules/rumours.py``)
+    if kind == "paid_information":  # what is going about here, for a price (EV-4; heard as ``paid``, news-and-reputation.md, 6)
         from app.apps.rpg.rules.rumours import news_here, tell
 
-        told = tell(simulation, news_here(simulation, routines.hero_location(simulation)),
-                    source=_s(provider.get("provider_id")))
+        told = tell(simulation, news_here(simulation, routines.hero_location(simulation)), source="paid")
         if not told[1]:
             return TradeOutcome(lines=[f"{name} has nothing new to tell you."], refused=True, kind="refused")
     purse = _purse(simulation)

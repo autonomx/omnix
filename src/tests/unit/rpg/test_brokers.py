@@ -440,7 +440,7 @@ def test_perks_are_held_by_members_at_their_grade_and_change_a_price_a_door_and_
 
 def test_the_floor_talks_of_a_hunt_the_board_does_not_list_yet_once() -> None:
     from app.apps.rpg.foundation.state import broker_book as B
-    from app.apps.rpg.rules.rumours import untold_at
+    from app.apps.rpg.rules.rumours import news_here
 
     document = _visited()
     sim = _sim(document)
@@ -448,10 +448,10 @@ def test_the_floor_talks_of_a_hunt_the_board_does_not_list_yet_once() -> None:
     sim["brokers"]["boards"][GUILD][B.PREVIEWS] = []
     row = W.broker(sim, GUILD)
     said = Board.floor_talk(sim, row, _day(document), set())
-    assert [change.type for change in said] == ["rumour_spread"] and said[0].place_id == HALL
-    assert said[0].text.startswith("Word on the floor of") and "pressure:" not in said[0].text
+    assert [change.type for change in said] == ["word_made"] and said[0].word["told_at"] == [HALL]
+    assert said[0].word["text"].startswith("Word on the floor of") and "pressure:" not in said[0].word["text"]
     document = _apply(document, said)
-    assert untold_at(_sim(document), HALL)  # someone of the hall tells it when asked for news
+    assert news_here(_sim(document), HALL)  # someone of the hall tells it when asked for news
     assert Board.floor_talk(_sim(document), row, _day(document), set()) == []  # once
     assert Board.floor_talk(_sim(_visited()), row, _day(document), set()) == []  # listed already: nothing to tell
 

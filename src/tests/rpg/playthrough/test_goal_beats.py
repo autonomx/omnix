@@ -33,7 +33,8 @@ def test_in_200_turns_people_reach_eight_beats_and_the_hero_hears_of_each(launch
     simulation = play.simulation()
     reached = _reached(simulation)
     assert len(reached) >= 8, reached
-    heard = {row["rumour_id"].partition("@")[0] for row in simulation["active_rumors"] if row.get("heard")}
-    told = {row["text_id"] for row in simulation["active_rumors"]}
+    heard = set(simulation["word"]["heard"])  # word (news-and-reputation.md): one word an occurrence, heard once
+    told = {row["text_id"]: word_id for word_id, row in simulation["word"]["words"].items() if row.get("text_id")}
+    heard = {text_id for text_id, word_id in told.items() if word_id in heard}
     assert [beat for beat in reached if beat in told and beat not in heard] == []  # each one's word reached the hero
     assert play.public()["word_heard"]

@@ -7105,6 +7105,35 @@
         "title": "BoardPosted",
         "type": "object"
       },
+      "BoastTried": {
+        "additionalProperties": false,
+        "description": "A boast tried in a settlement, passed or failed: once per word and settlement (section 9).",
+        "properties": {
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "boast_tried",
+            "default": "boast_tried",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_id": {
+            "minLength": 1,
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "settlement",
+          "type"
+        ],
+        "title": "BoastTried",
+        "type": "object"
+      },
       "BodyClocked": {
         "additionalProperties": false,
         "description": "The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it\nhas been eased below warning since, and the minutes the hero has been awake.",
@@ -31911,6 +31940,13 @@
             "title": "Law Id",
             "type": "string"
           },
+          "notice": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Notice",
+            "type": "object"
+          },
           "place_id": {
             "default": "",
             "title": "Place Id",
@@ -35207,6 +35243,42 @@
           "type"
         ],
         "title": "LicenceBought",
+        "type": "object"
+      },
+      "LieExposed": {
+        "additionalProperties": false,
+        "description": "A lie (or a denial, ``deny:<word>``) found out in a settlement on its own evidence (section 7).",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "lie_id": {
+            "minLength": 1,
+            "title": "Lie Id",
+            "type": "string"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "lie_exposed",
+            "default": "lie_exposed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lie_id",
+          "settlement",
+          "type",
+          "day"
+        ],
+        "title": "LieExposed",
         "type": "object"
       },
       "LifecycleRecorded": {
@@ -71528,7 +71600,7 @@
       },
       "RumourHeard": {
         "additionalProperties": false,
-        "description": "The hero is told a rumour (EV-4): by someone of its place, or for a price.",
+        "description": "The hero is told a rumour (EV-4): by someone of its place, or for a price. Before version 51 only: word\nreplaced rumours (``WordHeard``); kept so older turns' stored changes still read.",
         "properties": {
           "rumour_id": {
             "minLength": 1,
@@ -71557,7 +71629,7 @@
       },
       "RumourSpread": {
         "additionalProperties": false,
-        "description": "Word the people of a place come to know and will tell (EV-4, ``rules/rumours.py``). ``text_id`` names its\nauthored line (a beat's rumour); ``text`` holds one no author wrote (the game master's).",
+        "description": "Word the people of a place come to know and will tell (EV-4, ``rules/rumours.py``). ``text_id`` names its\nauthored line (a beat's rumour); ``text`` holds one no author wrote (the game master's). Before version 51 only:\nword replaced rumours (``WordMade``); kept so older turns' stored changes still read.",
         "properties": {
           "place_id": {
             "minLength": 1,
@@ -86868,6 +86940,7 @@
                   "board_lapsed": "#/components/schemas/BoardLapsed",
                   "board_moved": "#/components/schemas/BoardMoved",
                   "board_posted": "#/components/schemas/BoardPosted",
+                  "boast_tried": "#/components/schemas/BoastTried",
                   "body_clocked": "#/components/schemas/BodyClocked",
                   "bounty_paid": "#/components/schemas/BountyPaid",
                   "bounty_posted": "#/components/schemas/BountyPosted",
@@ -86982,6 +87055,7 @@
                   "legitimacy_moved": "#/components/schemas/LegitimacyMoved",
                   "level_reached": "#/components/schemas/LevelReached",
                   "licence_bought": "#/components/schemas/LicenceBought",
+                  "lie_exposed": "#/components/schemas/LieExposed",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
                   "loan_changed": "#/components/schemas/LoanChanged",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
@@ -87091,6 +87165,11 @@
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "word_dropped": "#/components/schemas/WordDropped",
+                  "word_heard": "#/components/schemas/WordHeard",
+                  "word_hushed": "#/components/schemas/WordHushed",
+                  "word_made": "#/components/schemas/WordMade",
+                  "word_transmitted": "#/components/schemas/WordTransmitted",
                   "words_due": "#/components/schemas/WordsDue",
                   "words_refused": "#/components/schemas/WordsRefused",
                   "work_done": "#/components/schemas/WorkDone",
@@ -87397,6 +87476,27 @@
                 },
                 {
                   "$ref": "#/components/schemas/RumourHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/WordMade"
+                },
+                {
+                  "$ref": "#/components/schemas/WordTransmitted"
+                },
+                {
+                  "$ref": "#/components/schemas/WordHushed"
+                },
+                {
+                  "$ref": "#/components/schemas/WordHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/LieExposed"
+                },
+                {
+                  "$ref": "#/components/schemas/BoastTried"
+                },
+                {
+                  "$ref": "#/components/schemas/WordDropped"
                 },
                 {
                   "$ref": "#/components/schemas/InventionAdded"
@@ -92362,6 +92462,202 @@
           "activity"
         ],
         "title": "WhereaboutsEffect",
+        "type": "object"
+      },
+      "WordDropped": {
+        "additionalProperties": false,
+        "description": "The world's old word dropped (section 13, Q-425).",
+        "properties": {
+          "type": {
+            "const": "word_dropped",
+            "default": "word_dropped",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Word Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "WordDropped",
+        "type": "object"
+      },
+      "WordHeard": {
+        "additionalProperties": false,
+        "description": "The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and\nhow; ``line`` is what they heard, for the journal.",
+        "properties": {
+          "band": {
+            "enum": [
+              "here",
+              "near",
+              "far",
+              "distant"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "default": "asked",
+            "enum": [
+              "asked",
+              "paid",
+              "there",
+              "overheard",
+              "messenger"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Line",
+            "type": "string"
+          },
+          "named": {
+            "default": false,
+            "title": "Named",
+            "type": "boolean"
+          },
+          "settlement": {
+            "default": "",
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "word_heard",
+            "default": "word_heard",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_id": {
+            "minLength": 1,
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "band",
+          "type",
+          "named",
+          "day",
+          "settlement",
+          "how",
+          "line"
+        ],
+        "title": "WordHeard",
+        "type": "object"
+      },
+      "WordHushed": {
+        "additionalProperties": false,
+        "description": "An offence's held word struck (section 9): no report is due, so it reaches nowhere and stays a record.",
+        "properties": {
+          "type": {
+            "const": "word_hushed",
+            "default": "word_hushed",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_id": {
+            "minLength": 1,
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "type"
+        ],
+        "title": "WordHushed",
+        "type": "object"
+      },
+      "WordMade": {
+        "additionalProperties": false,
+        "description": "Something that happened and is talked about (news-and-reputation.md, section 3; ``rules/word/records.py``,\nthe one maker): ``word`` is the whole record, never changed after (its ``transmissions`` the occasions it was\ntold, none for a record). ``held``: an offence's word waiting on crime's answer (section 9); ``due``: releases\nscheduled for later days (section 3).",
+        "properties": {
+          "due": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "held": {
+            "additionalProperties": true,
+            "title": "Held",
+            "type": "object"
+          },
+          "type": {
+            "const": "word_made",
+            "default": "word_made",
+            "title": "Type",
+            "type": "string"
+          },
+          "word": {
+            "additionalProperties": true,
+            "title": "Word",
+            "type": "object"
+          }
+        },
+        "required": [
+          "word",
+          "type"
+        ],
+        "title": "WordMade",
+        "type": "object"
+      },
+      "WordTransmitted": {
+        "additionalProperties": false,
+        "description": "An occasion on which a word enters circulation at a settlement (section 4): found, identified, carried,\nclaimed, boasted, crier, denied, retold, exposed, or a release. ``released`` names the ``held`` or ``due`` entry it\ncarries out, then cleared.",
+        "properties": {
+          "released": {
+            "default": "",
+            "enum": [
+              "",
+              "held",
+              "due"
+            ],
+            "title": "Released",
+            "type": "string"
+          },
+          "transmission": {
+            "additionalProperties": true,
+            "title": "Transmission",
+            "type": "object"
+          },
+          "type": {
+            "const": "word_transmitted",
+            "default": "word_transmitted",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_id": {
+            "minLength": 1,
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word_id",
+          "transmission",
+          "type",
+          "released"
+        ],
+        "title": "WordTransmitted",
         "type": "object"
       },
       "WordsDue": {

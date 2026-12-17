@@ -434,6 +434,28 @@ NODES = [
                 "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
                 "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
          docs=["docs/rpg/design/politics.md"]),
+    node("word", "News & reputation", "rules",
+         "Word: one record for each thing that happened and is talked about, made by one maker (records.py) whoever "
+         "calls it; each occasion it is told a transmission whose arrivals over open routes are worked out once and "
+         "stored (travel.py: settlements, arrival_days, reach by weight, the law's and family's messengers); what a "
+         "settlement tells of it by band, naming read in two passes (telling.py); the hero's deeds as word, the last "
+         "consequence step, every deed a word (a record where only the party saw it) with presence captured before "
+         "the world's tick (deeds.py); politics' and war's news as word from its close (world.py); reputation per "
+         "settlement as a reading, lies exposed on the world's evidence, the willingness term and recognizes "
+         "(reputation.py); the hero's claim, boast, denial, tales, carrying word and a crier (tales.py, the word "
+         "mechanic); the tick's parts (day.py). Rumours (rules/rumours.py) are a reader over it.",
+         [A + "rules/word/"],
+         key_files=[A + "rules/word/records.py", A + "rules/word/travel.py", A + "rules/word/telling.py",
+                    A + "rules/word/reputation.py", A + "rules/word/deeds.py", A + "rules/word/tales.py",
+                    A + "rules/word/day.py", A + "rules/word/world.py", A + "session/upgrades/word.py"],
+         invariants=["One maker: every word is made through rules/word/records.py; a word never changes once made, "
+                     "new tellings are transmissions.",
+                     "A transmission's arrivals are worked out once, when it starts, and stored; nothing recomputes "
+                     "them.",
+                     "Reputation is a reading: it writes no trust, standing, renown or names list.",
+                     "Model output never decides what happened, who heard or when; tellings are derived by code."],
+         tests=["src/tests/unit/rpg/test_word.py", "src/tests/unit/rpg/test_beats_and_rumours.py"],
+         docs=["docs/rpg/design/news-and-reputation.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, and people's "
@@ -681,6 +703,11 @@ EDGE_ROWS = [
     ("politics", "state", "uses", "the politics section"),
     ("economy", "politics", "uses", "effective laws over the derived profile"),
     ("crime", "politics", "uses", "watch rows"),
+    ("word", "state", "uses", "the word section"),
+    ("word", "crime", "uses", "report_due and the law's notice"),
+    ("crime", "word", "calls", "found transmissions and arrival_days"),
+    ("politics", "word", "calls", "politics' news as word at the close"),
+    ("people_rules", "word", "calls", "rumours read word; willingness reads reputation"),
     ("people_rules", "state", "uses", "StateChange values"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),

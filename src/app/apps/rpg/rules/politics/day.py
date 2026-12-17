@@ -261,6 +261,11 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     fought, said = war.day(state.now, day=day, week=days, week_end=week_end)
     changes += fought
     lines += _war_words(state.now, said, ruled)
+    # The day's politics and war as word (news-and-reputation.md, section 10): released where each happens and
+    # travelling by weight; the lines above stay as they are and mark nothing heard.
+    from app.apps.rpg.rules.word.world import politics_word
+
+    changes += politics_word(simulation, state.now, changes, said, day=day)
     return changes, lines
 
 

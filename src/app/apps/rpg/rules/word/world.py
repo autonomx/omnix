@@ -1,0 +1,207 @@
+"""Politics' and war's news as word (news-and-reputation.md, section 10; Q-423, Q-430). Pure.
+
+Politics' close (``politics/day.close``) calls ``politics_word`` with the day's changes and war's events: each
+announcement, sitting's outcome, challenge, office, declaration and war event becomes word released where it happens
+and travelling by weight, and the hero's part in a battle (a scene on their record, or a tactic they ordered a host
+they command) is a deed, ``fought``. Politics keeps its own lines: they mark nothing heard. A ruler's own messengers
+do: for a polity the hero rules, its announcements and challenges, a war declared on it and the war's events in its
+ground are heard the same day (``how: messenger``), wherever the hero is, without changing where the word has reached.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.changes import (
+    ChallengeResolved,
+    OfficeFilled,
+    PolicyDecided,
+    PolicyVetoed,
+    SittingAnnounced,
+    StateChange,
+    WarMoved,
+    WordHeard,
+    WordMade,
+)
+from app.apps.rpg.rules.word import records as R
+from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.rules.word import travel as T
+
+WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated"}
+
+
+def _polity(simulation: Mapping[str, Any], polity_id: str) -> dict[str, Any]:
+    from app.apps.rpg.rules.politics import state as P
+
+    return _d(P.polity(simulation, polity_id))
+
+
+def _name(simulation: Mapping[str, Any], polity_id: str) -> str:
+    return _s(_polity(simulation, polity_id).get("name")) or polity_id
+
+
+def _sovereign(row: Mapping[str, Any]) -> bool:
+    return not _s(row.get("liege"))
+
+
+class _Words:
+    def __init__(self, simulation: Mapping[str, Any], day: int) -> None:
+        from app.apps.rpg.rules.politics import government
+        from app.apps.rpg.rules.routines import hero_location
+
+        self.simulation = simulation
+        self.day = day
+        self.minute = (day + 1) * T.MINUTES_PER_DAY - 1
+        self.ruled = {pid for pid, _ in government.rules(simulation)}
+        self.here = hero_location(simulation)
+        self.changes: list[StateChange] = []
+
+    def tell(self, word_id: str, text: str, place: str | Sequence[str], *, weight: int, act: str = "told",
+             actor: str = "", subjects: Sequence[str] = (), messenger: bool = False, messenger_at: str = "") -> None:
+        places = [place] if isinstance(place, str) else [item for item in place if item]
+        if not places or not places[0]:
+            return
+        place = places[0]
+        made, _ = R.told(self.simulation, word_id, text, places, source="politics", weight=weight, act=act,
+                         actor=actor, subjects=subjects, day=self.day, minute=self.minute, pending=self.changes,
+                         hero_at=self.here)
+        self.changes += made
+        if messenger and made and not any(isinstance(change, WordHeard) for change in made):
+            settlement = T.unit(T.world_of(self.simulation), messenger_at or place)  # the ruled polity's seat
+            self.changes.append(WordHeard(word_id=word_id, band="near", named=True, day=self.day,
+                                          settlement=settlement, how="messenger", line=text[:600]))
+
+
+def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
+                  events: Sequence[Mapping[str, Any]], *, day: int) -> list[StateChange]:
+    """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
+    ``simulation``: as the close leaves it; ``events``: war's day's (``war.day``)."""
+    from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, ISSUE_WORDS, PROPOSAL_WORDS, WAR_WORDS
+
+    words = _Words(simulation, day)
+    world = T.world_of(simulation)
+    places = {key: _s(_d(row).get("name")) or key for key, row in _d(world.get("locations")).items()}
+    for change in changes:
+        if isinstance(change, SittingAnnounced):
+            row = _polity(simulation, change.polity_id)
+            sitting = int(_d(change.matter).get("sitting") or day)
+            issue = _s(_d(change.matter).get("issue"))
+            words.tell(f"politics:announce:{change.polity_id}:{sitting}",
+                       f"{_name(simulation, change.polity_id)} sits in {max(0, sitting - day)} days on "
+                       f"{ISSUE_WORDS.get(issue, issue)}.", _s(row.get("seat")), weight=2,
+                       messenger=change.polity_id in words.ruled)
+        elif isinstance(change, PolicyDecided) and _s(change.decision.get("outcome")) != "nothing pressed":
+            row = _polity(simulation, change.polity_id)
+            outcome, issue = _s(change.decision.get("outcome")), _s(change.decision.get("issue"))
+            proposal = _s(change.decision.get("proposal"))
+            text = (f"{_name(simulation, change.polity_id)} decides on {PROPOSAL_WORDS.get(proposal, proposal)}."
+                    if outcome == "passed" else
+                    f"{_name(simulation, change.polity_id)} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
+                    if outcome == "rejected" else
+                    f"{_name(simulation, change.polity_id)} has no means to answer {ISSUE_WORDS.get(issue, issue)}.")
+            words.tell(f"politics:sitting:{change.polity_id}:{change.day}", text, _s(row.get("seat")),
+                       weight=3 if _sovereign(row) else 2)
+        elif isinstance(change, PolicyVetoed):
+            row = _polity(simulation, change.polity_id)
+            words.tell(f"politics:sitting:{change.polity_id}:{change.day}",
+                       f"The ruler of {_name(simulation, change.polity_id)} vetoes "
+                       f"{PROPOSAL_WORDS.get(change.proposal, change.proposal)}.", _s(row.get("seat")),
+                       weight=3 if _sovereign(row) else 2)
+        elif isinstance(change, ChallengeResolved):
+            row = _polity(simulation, change.polity_id)
+            words.tell(f"politics:challenge:{change.polity_id}:{change.day}",
+                       f"{_name(simulation, change.polity_id)} {CHALLENGE_WORDS.get(change.challenge, change.challenge)}"
+                       f"{'' if change.success else ', and fails'}.", _s(row.get("seat")),
+                       weight=4 if change.success else 3, messenger=change.polity_id in words.ruled)
+            if change.success:
+                old = _d(_polity(before, change.polity_id).get("offices"))
+                for office in change.vacated:
+                    holder = _s(_d(old.get(office)).get("holder"))
+                    if holder:
+                        words.tell(f"office:lost_office:{change.polity_id}:{office}:{holder}:{change.day}",
+                                   f"{_person(simulation, holder)} loses office in {_name(simulation, change.polity_id)}.",
+                                   _s(row.get("seat")), weight=_office_weight(row, old.get(office)), act="lost_office",
+                                   actor=holder, subjects=[change.polity_id])
+                for office, holder in sorted(change.installed.items()):
+                    words.tell(f"office:took_office:{change.polity_id}:{office}:{holder}:{change.day}",
+                               f"{_person(simulation, holder)} takes office in {_name(simulation, change.polity_id)}.",
+                               _s(row.get("seat")), weight=_office_weight(row, old.get(office)), act="took_office",
+                               actor=holder, subjects=[change.polity_id])
+        elif isinstance(change, OfficeFilled) and change.holder and change.how != "appointed":
+            row = _polity(simulation, change.polity_id)
+            office = _d(_d(row.get("offices")).get(change.office_id))
+            words.tell(f"office:took_office:{change.polity_id}:{change.office_id}:{change.holder}:{change.day}",
+                       f"{_person(simulation, change.holder)} takes office in {_name(simulation, change.polity_id)}.",
+                       _s(row.get("seat")), weight=_office_weight(row, office), act="took_office",
+                       actor=change.holder, subjects=[change.polity_id])
+        elif isinstance(change, WarMoved):
+            for war_id, war in sorted(change.wars.items()):
+                war = _d(war)
+                if not war or int(war.get("since") if isinstance(war.get("since"), int) else -1) != day:
+                    continue
+                a, b = _s(war.get("a")), _s(war.get("b"))
+                text = f"{_name(simulation, a)} declares war on {_name(simulation, b)}."
+                seats = [_s(_polity(simulation, side).get("seat")) for side in (a, b)]
+                words.tell(f"war:declared:{war_id}", text, seats, weight=4, messenger=b in words.ruled,
+                           messenger_at=seats[1])
+    from app.apps.rpg.rules.politics.authority import sovereign_of
+
+    for event in events:
+        kind = _s(event.get("kind"))
+        place = _s(event.get("place"))
+        if kind not in WAR_ACTS or not place:
+            continue
+        names = {key: _name(simulation, value) if key in {"winner", "loser", "by"} else value
+                 for key, value in event.items()}
+        text = WAR_WORDS[kind].format(**{**names, "place": places.get(place, place)})
+        words.tell(f"war:{kind}:{place}:{day}", text, place, weight=4 if kind == "occupied" else 3, act=WAR_ACTS[kind],
+                   messenger=sovereign_of(simulation, place) in words.ruled)
+        if kind == "battle":
+            sides = {_s(event.get("winner")), _s(event.get("loser"))} - {""}
+            words.changes += _fought(simulation, place, day, sides=sides, pending=words.changes)
+    return words.changes
+
+
+def _person(simulation: Mapping[str, Any], npc: str) -> str:
+    if npc in {S.HERO, "player"}:
+        return "The stranger"
+    return _s(_d(_d(T.world_of(simulation).get("npcs")).get(npc)).get("name")) or "Someone"
+
+
+def _office_weight(row: Mapping[str, Any], office: Any) -> int:
+    return 4 if _s(_d(office).get("kind")) == "ruler" and _sovereign(row) else 3
+
+
+def _fought(simulation: Mapping[str, Any], place: str, day: int, *, sides: set[str],
+            pending: Sequence[StateChange]) -> list[StateChange]:
+    """The hero's part in the day's battle at ``place`` (section 3): a scene on their record, or a tactic they ordered
+    for a host they command; commanding alone, with no order given, is no part. Keyed by the record's or the tactic's
+    day, one word however many closes read it; named when they ordered a tactic or rule a side."""
+    from app.apps.rpg.rules.politics import government
+    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.rules.politics.war import hero_at, tactic_of
+
+    scene = hero_at(simulation, "battle", place, day)
+    ordered = [force for force in _d(P.part(simulation, P.FORCES)).values()
+               if _s(_d(force).get("commander")) in {S.HERO, "player"} and _s(_d(force).get("at")) == place
+               and tactic_of(_d(force), day)]
+    if not scene and not ordered:
+        return []
+    when = int(scene.get("day") or day) if scene else int(_d(ordered[0]).get("tactic_day") or day)
+    word_id = f"fought:{place}:{when}"
+    if R.exists(simulation, word_id, pending):
+        return []
+    ruled = {pid for pid, _ in government.rules(simulation)}
+    world = T.world_of(simulation)
+    settlement = T.unit(world, place)
+    named = bool(ordered) or bool(ruled & sides) or R.hero_known_at(simulation, settlement, day)
+    weight = R.release_weight(simulation, "fought", [], onlookers=R.CROWD, witnesses=R.CROWD)
+    row = R.word_row(word_id=word_id, act="fought", day=day, minute=(day + 1) * T.MINUTES_PER_DAY - 1, source="politics",
+                     actor=S.HERO, subjects=[place], place=place, settlement=T.settlement_of(world, place),
+                     base_weight=R.BASE_WEIGHT["fought"], witnesses=["the forces"], described="a stranger")
+    sent, due = R.releases(simulation, row, [place], day=day, weight=weight, named=named)
+    return [WordMade(word={**row, "transmissions": sent}, due=due)]
+
+
+__all__ = ["WAR_ACTS", "politics_word"]

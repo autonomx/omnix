@@ -210,6 +210,13 @@ from .changes import (
     SiteFound,
     RumourHeard,
     RumourSpread,
+    WordMade,
+    WordTransmitted,
+    WordHushed,
+    WordHeard,
+    LieExposed,
+    BoastTried,
+    WordDropped,
     GuardSet,
     PreferenceNoted,
     DirectionAnswered,
@@ -305,6 +312,7 @@ _RUMOURS = ("simulation_state", "active_rumors")
 _LAYER = ("simulation_state", "lore_layer", "entries")
 _WORLD = ("simulation_state", "world_model")
 RUMOURS_KEPT, WORD_SHOWN = 40, 12  # the rumours a campaign keeps going about, and those heard the sheet shows (EV-4)
+_WORD = ("simulation_state", "word")  # word (news-and-reputation.md, section 13)
 
 
 class ChangeRejected(ValueError):
@@ -1550,6 +1558,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _arc(writer, change)
     elif isinstance(change, _LAW_CHANGES):
         _law(writer, change)
+    elif isinstance(change, _WORD_CHANGES):
+        _word(writer, change)
     elif isinstance(change, _TRAVEL_CHANGES):
         _travel(writer, change)
     elif isinstance(change, _BROKER_CHANGES):
@@ -2935,6 +2945,75 @@ def _group_member(writer: _Writer, change: StateChange) -> None:
 def _law_section(writer: _Writer) -> dict[str, Any]:
     held = writer.get(_LAW)
     return dict(held) if isinstance(held, dict) else {}
+
+
+_WORD_CHANGES = (WordMade, WordTransmitted, WordHushed, WordHeard, LieExposed, BoastTried, WordDropped)
+
+
+def _word_part(writer: _Writer, key: str) -> dict[str, Any]:
+    held = writer.get(_WORD + (key,))
+    return dict(held) if isinstance(held, dict) else {}
+
+
+def _word(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    """A word change (news-and-reputation.md, section 13): the ``word`` section's, and for a hearing the sheet's
+    word heard besides."""
+    words = _word_part(writer, "words")
+    if isinstance(change, WordMade):
+        word_id = str(change.word.get("id") or "")
+        if not word_id or word_id in words:
+            raise ChangeRejected(f"the word {word_id or '(none)'} is already made")
+        writer.set(_WORD + ("words", word_id), {"transmissions": [], **change.word})
+        if change.held:
+            writer.set(_WORD + ("held", word_id), dict(change.held))
+        if change.due:
+            writer.set(_WORD + ("due", word_id), [dict(row) for row in change.due])
+    elif isinstance(change, WordTransmitted):
+        word = words.get(change.word_id)
+        if not isinstance(word, dict):
+            raise ChangeRejected(f"no word {change.word_id}")
+        sent = [*[dict(row) for row in word.get("transmissions") or () if isinstance(row, dict)], dict(change.transmission)]
+        writer.set(_WORD + ("words", change.word_id, "transmissions"), sent)
+        if change.released == "held":
+            writer.set(_WORD + ("held",), {key: row for key, row in _word_part(writer, "held").items()
+                                           if key != change.word_id})
+        elif change.released == "due":
+            origin, day = change.transmission.get("origin"), change.transmission.get("day")
+            due = _word_part(writer, "due")
+            left = [row for row in due.get(change.word_id) or () if isinstance(row, dict)
+                    and (row.get("settlement") != origin or row.get("day") != day)]
+            writer.set(_WORD + ("due",), {key: (left if key == change.word_id else rows) for key, rows in due.items()
+                                          if key != change.word_id or left})
+    elif isinstance(change, WordHushed):
+        held = _word_part(writer, "held")
+        if change.word_id not in held:
+            raise ChangeRejected(f"the word {change.word_id} is not held")
+        writer.set(_WORD + ("held",), {key: row for key, row in held.items() if key != change.word_id})
+    elif isinstance(change, WordHeard):
+        if change.word_id not in words:
+            raise ChangeRejected(f"no word {change.word_id}")
+        writer.set(_WORD + ("heard", change.word_id), {"band": change.band, "named": change.named, "day": change.day,
+                                                       "settlement": change.settlement, "how": change.how})
+        if change.line and isinstance(writer.get(("state",)), dict):
+            shown = [str(line) for line in writer.get(("state", "word_heard")) or () if str(line) != change.line]
+            writer.set(("state", "word_heard"), [*shown, change.line][-WORD_SHOWN:])
+    elif isinstance(change, LieExposed):
+        exposed = _word_part(writer, "exposed")
+        held = dict(exposed.get(change.lie_id) or {})
+        if change.settlement in held and int(held[change.settlement]) <= change.day:
+            raise ChangeRejected(f"{change.lie_id} is exposed at {change.settlement} already")
+        writer.set(_WORD + ("exposed", change.lie_id), {**held, change.settlement: change.day})
+    elif isinstance(change, BoastTried):
+        tried = [str(place) for place in _word_part(writer, "tried").get(change.word_id) or ()]
+        if change.settlement in tried:
+            raise ChangeRejected(f"a boast of {change.word_id} was tried at {change.settlement} already")
+        writer.set(_WORD + ("tried", change.word_id), [*tried, change.settlement])
+    elif isinstance(change, WordDropped):
+        gone = set(change.word_ids)
+        for key in ("words", "heard", "held", "due", "tried"):
+            part = _word_part(writer, key)
+            if gone & set(part):
+                writer.set(_WORD + (key,), {word_id: row for word_id, row in part.items() if word_id not in gone})
 
 
 def _law_set(writer: _Writer, step) -> None:

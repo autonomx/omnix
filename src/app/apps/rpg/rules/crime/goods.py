@@ -2,7 +2,7 @@
 
 - **Known to a market** (``theft_known``, for a thing with an ``act_id``): the act fell under the law of the market's
   place, the law knows of the incident (a case, known or identified), and word of it has had time to arrive there
-  (``law.word_days`` from the case's place). A thing without an ``act_id`` keeps the economy's built rule.
+  (the case's stored notice, ``law.notice_days``). A thing without an ``act_id`` keeps the economy's built rule.
 - **Recognized by an honest seller** offered it where its theft is known: they refuse it, and report it; the case is
   identified ``recognized`` if it wasn't. A fence buys it at 40% and says nothing (built).
 - **Recognized by its owner** when offered it, or when they see it worn or wielded where they are with the hero (awake):
@@ -47,7 +47,7 @@ def known_at(simulation: Mapping[str, Any], item: Mapping[str, Any], place_id: s
     if not case:
         return False
     since = _int(case.get("known_day"))
-    return L.today(simulation) >= since + L.word_days(L.world_of(simulation), _s(case.get("place_id")), place_id)
+    return L.today(simulation) >= since + L.notice_days(simulation, case, place_id)
 
 
 def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_now: bool = False
@@ -67,7 +67,7 @@ def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_
     if not case and not known_now:
         changes.append(R.known(law_id, incident_id, _s(act.get("kind")), act_id=_s(act.get("act_id")),
                                place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
-                               value=_int(act.get("value")), day=L.today(simulation)))
+                               value=_int(act.get("value")), day=L.today(simulation), simulation=simulation))
     return [*changes, *R.identify(simulation, law_id=law_id, incident_id=incident_id, kind=_s(act.get("kind")),
                                   how="recognized", value=_int(act.get("value")))]
 
