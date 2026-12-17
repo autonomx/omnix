@@ -3,8 +3,9 @@
 Status: **fifth draft, 2026-12-17; agent review against `main` SATISFIED in its third round (rounds 1 and 2 NOT
 SATISFIED; every finding checked against the code, and all but one held and are taken); forwarded review 1 taken
 (one blocking finding the agent review missed); agent round 4 NOT SATISFIED and taken; agent round 5 SATISFIED,
-its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT SATISFIED and
-taken; ready for owner decisions; not built.** The owner asked
+its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT
+SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; ready for owner decisions; not
+built.** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
@@ -120,6 +121,10 @@ Every number is a first value for the playthrough suite to tune, not an owner de
 |---|---|
 | **Important:** in a catch-up, a cargo taken and told in one reading, of a word eligible at `departed` and past its clock today, puts a `WordTransmitted` and a `WordDropped` of one word in one list, and the reducer refuses the tick | the reading runs before `_dropped` and passes it its cargoes and transmissions as pending (section 3), with a test |
 | minor: a turned-back caravan pins a word for twice its route plus its wait; one reading taking and clearing one cargo | the bound stated with the way home; a cargo taken and told in one reading is never stored (section 3); tests (section 12) |
+- **Agent review round 8 (2026-12-17): SATISFIED.** Every round-7 fix holds; pending passed to `_dropped` doesn't
+  conflict with `_due` or `_exposures`. Its two minor points are taken: the reading is given the day's releases as
+  pending, so a word released today at an origin is in a cargo leaving today; a lie brought today is exposed at the
+  next day's reading, dated from its arrival, which is accepted (section 3).
 
 **Decided:** none yet. **Open:** Q-444 to Q-463, with recommendations (section 10).
 
@@ -287,12 +292,14 @@ route's days have no bound (`routes.py:80`). So word takes the caravan's **cargo
   `challenged` has its own path (`reducer.py:3276-3277`); the brought transmissions it tells are `WordTransmitted`.
   A cargo taken and told in the same reading is never stored: it is left out of `taken` and `cleared`;
 - **the reading's place in word's day** (`day.daily`, `day.py:122-127`, whose list the tick reduces once,
-  `world_tick.py:153`): after the releases and exposures, **before `_dropped`**, and its cargoes and brought
-  transmissions are passed to `_dropped` as pending, as `_exposures` is given the changes before it. `_dropped`
-  reads the document as it was before the day's list, so without this a cargo taken and told in one catch-up
+  `world_tick.py:153`): after the releases and exposures, given their changes as pending (so a word released
+  today at a caravan's origin is in the cargo of a caravan leaving today), **before `_dropped`**, and its cargoes
+  and brought transmissions are passed to `_dropped` as pending, as `_exposures` is given the changes before it.
+  `_dropped` reads the document as it was before the day's list, so without this a cargo taken and told in one catch-up
   reading, of a word eligible at `departed` and past its clock today, would put a `WordTransmitted` and a
   `WordDropped` of one word in one list, and the reducer would refuse the tick (`reducer.py:3234-3236`). A word
-  in a pending cargo or brought in the reading is not dropped that day;
+  in a pending cargo or brought in the reading is not dropped that day. A lie brought today is exposed at the next
+  day's reading, since `_exposures` runs first, dated from its arrival (`R.expose`); this is accepted;
 - **at the caravan's arrival** at its destination, word judges each cargo word against the destination as it is
   then (improving on it, and the word's three brought transmissions not used), brings the best three at the band
   stored and the journey's, and clears the cargo;
