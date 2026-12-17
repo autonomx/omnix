@@ -2,8 +2,8 @@
 
 Status: **tenth draft, 2026-12-17; forwarded reviews 1 and 2 taken; agent-reviewed against `main`'s code in 10
 rounds, the third, fourth and tenth SATISFIED (the fifth to the ninth, after politics, war and travel modes merged,
-every finding taken). Build steps 1 to 6 built 2026-12-17 on branch `rpg-word` (document version 51), on Claude's
-recommendations for Q-408 to Q-430, which the owner has not answered one by one; see "As built" (section 20).** The owner
+every finding taken). Build steps 1 to 6 built 2026-12-17 on branch `rpg-word` (document version 51). Q-408 to Q-430
+decided 2026-12-17: the owner accepted every recommendation, Q-418 changed to "build now"; see "As built" (section 20).** The owner
 raised it on 2026-12-11: "ive been thinking about news and rumor system. how news/rumors/reputation spreads", and
 asked for this note after a first sketch in conversation.
 
@@ -183,7 +183,8 @@ Every number is a first value for the playthrough suite to tune, not an owner de
   its one minor (Q-419's summary missing the two tale rules of rounds 7 to 9) is taken.
 
 
-**Decided:** none yet. **Open:** Q-408 to Q-430, with recommendations (section 14).
+**Decided (2026-12-17):** Q-408 to Q-430, every recommendation in section 14 accepted ("accept all
+recommendations"); Q-418 changed from "later" to "build now" (the owner: "build all of step 6"). **Open:** none.
 
 ## 0. Why: what the engine has today
 
@@ -823,8 +824,9 @@ values and temperament (real-people.md's closed lists) turn a trait's sign up, d
 strength takes `deadly` well; one who values peace takes it badly; a fence takes `outlaw` well. The table is the
 rule's data, set in build step 3.
 
-**Challengers, later** (Q-418). A `famous` hero, `deadly` or `brave`, may draw someone who wants to prove
-themselves: an encounter kind (`challenger`, encounters.md), at most one a season. Not in the first release.
+**Challengers** (Q-418). A `famous` hero, `deadly` or `brave`, may draw someone who wants to prove
+themselves: an encounter kind (`challenger`, encounters.md), at most one a season. In the first release at the
+owner's word (2026-12-17); as built, section 20.
 
 ## 8. Word about others
 
@@ -1143,7 +1145,8 @@ case becomes known.
 
 ## 14. Owner decisions and questions (Q-408 to Q-430)
 
-The last column says what must be settled before which build step (section 17).
+The last column says what must be settled before which build step (section 17). **All decided 2026-12-17 on the
+recommendations below, Q-418 as "build now".**
 
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -1157,7 +1160,7 @@ The last column says what must be settled before which build step (section 17).
 | Q-415 | **Fame fades.** *(Revised.)* Each word's share halves every 90 days from the later of its current band's and its name's first arrival there, restarted only by a better telling, never by a repeat or added weight; people's own memories don't fade? | Yes. | step 3 |
 | Q-416 | **What reputation changes.** *(Revised.)* A willingness term of ±2 at most (less than a referral); known on sight from `known` through a new reader, `recognizes`, leaving the names list as Q-128 has it; the line writer and narrator told; no prices, standing or renown? | Yes. | step 3 |
 | Q-417 | **People judge by their values.** A trait's sign per person from their profile's values and temperament? | Yes. | step 3 |
-| Q-418 | **Challengers.** A `famous` hero, `deadly` or `brave`, meets at most one challenger a season? | Yes, later: not in the first release. | step 6 |
+| Q-418 | **Challengers.** A `famous` hero, `deadly` or `brave`, meets at most one challenger a season? | Yes, later: not in the first release. **Decided: build now** (owner, 2026-12-17). | step 6 |
 | Q-419 | **The hero's tales.** *(Revised.)* Claim (true: no check), boast (one try per word and settlement), deny (a true word only; a lie in this version), and made-up deeds held to a closed act, an existing subject and a weight by code, each a transmission or word from the hero's settlement; one word per story (`claim:<word>`, `tale:<act>:<subject>`), a repeat where it has arrived or is exposed refused; a tale the world's record shows true told as it happened instead, **that record being the hero's words (records included) and, for creatures, the bestiary and the masters, never memories**; **a claim only on a word of the hero's kind of deed from `seen`, `found` or `crime`, never on the world's news**; **a tale matching someone else's word (the same act and subject, or a lethal tale and the subject's death word) a claim of that word; the dead checked by the world: a lethal tale told as true where the hero's death word holds them, refused as old news for one dead before the upgrade, refused as false for one dead since**; **everything the hero tells of their own deeds and tales starting at `near`, the hero's own account**; none outside a settlement? | Yes. | step 4 |
 | Q-420 | **Word about others.** Passing on what was heard, yes; telling a person's secret or slandering them later, with politics' scandals? | Yes, later. | step 4 |
 | Q-421 | **Carrying word.** *(Revised.)* The hero passing word on, at their best telling, **and a deed of their own at `near`, never `here`, so self-telling is never better than the witnesses' own town**; a paid crier adding 1 to weight and halving the days, once per word and settlement; boasts and criers never more than 1 over the first transmission's weight, nor above 5; a crier speeding arrival without freshening the band; all transmissions? | Yes. | step 4 |
@@ -1376,7 +1379,7 @@ check, Q-14, by subject).
 - Force moves that happen at a place and arrive late (a later question for the main story).
 - Disguise, a false name, and changing how the hero looks to go unrecognized.
 - Word changing prices or standing on its own.
-- Admirers who seek the hero out; challengers in the first release (Q-418).
+- Admirers who seek the hero out. (Challengers, once listed here, were built in step 6 at the owner's word, Q-418.)
 
 ## 19. The test of success
 
@@ -1431,5 +1434,5 @@ what it left open:
   found (a district's id is a region's, not a place's).
 - **Not built yet.** The world's own words for word (fame levels, traits, the crier, the means) in the bundles and the
   Forge, a beat's `reach` and `told_to` in the editor, and the reputation line on a place's card (the journal shows
-  what the hero heard through `state.word_heard`). The intent gate for the `word` family (intent prompt) and the
-  narration gate for hearsay (section 16's model gates) are owed.
+  what the hero heard through `state.word_heard`). 
+- **Model gates.** Model gates run 2026-12-17 on Haiku low (`scripts/rpg_word_intent_gate.py`, set `resources/benchmarks/rpg/word_set/`, `docs/measurements/rpg-word-intent-haiku-low-2026-12-17.json`): intent 12/12 by family, the 8 `word` lines each with the right telling and word, no false stateful reading; hearsay told as talk by both people asked, never as seen, though vague (neither named the wolf).

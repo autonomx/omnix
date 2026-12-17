@@ -1,0 +1,269 @@
+{
+  "by_family": {
+    "ask": {
+      "action_family_accuracy": {
+        "n": 3,
+        "rate": 1.0,
+        "successes": 3,
+        "wilson_lower": 0.4385,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 3,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.5615
+      },
+      "false_stateful_rate": {
+        "n": 3,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.5615
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 3,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "talk": {
+      "action_family_accuracy": {
+        "n": 1,
+        "rate": 1.0,
+        "successes": 1,
+        "wilson_lower": 0.2065,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 1,
+        "rate": 1.0,
+        "successes": 1,
+        "wilson_lower": 0.2065,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 1,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.7935
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 1,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "word": {
+      "action_family_accuracy": {
+        "n": 8,
+        "rate": 1.0,
+        "successes": 8,
+        "wilson_lower": 0.6756,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 8,
+        "rate": 1.0,
+        "successes": 8,
+        "wilson_lower": 0.6756,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 8,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.3244
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 8,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    }
+  },
+  "database": "omnix_word_gate_test",
+  "elapsed_s": 107.8,
+  "family_confusion": {
+    "ask": {
+      "talk": 3
+    },
+    "talk": {
+      "talk": 1
+    },
+    "word": {
+      "word": 8
+    }
+  },
+  "hearsay": [
+    {
+      "ask": "Bran, what have you heard about me?",
+      "http": 200,
+      "said": "He sets a clay mug upside down on the bar and rubs a wet ring out of the wood with his thumb, not looking up until he's done. \"Talk, mostly, and about a third of it holds up. Nothing I'd put a coin on yet. What's being said?\""
+    },
+    {
+      "ask": "Mira, what do people say about me?",
+      "http": 200,
+      "said": "Mira sets the onions she was counting into a crate and presses them flat with the heel of her hand. Her eyes slide past you to the stallholder arguing over a cart wheel, then come back, amused. \"Most of it is about the quarry, and about men who'd like the carts to stop going out there. Some of it is about you, and that part is newer.\" She tilts her head. \"Which do you want first, the true bits or the fun ones?\""
+    }
+  ],
+  "items": 12,
+  "measured_on": "2026-12-17",
+  "measurement": "the word family's intent reading and hearsay (news-and-reputation.md, section 16)",
+  "metrics": {
+    "action_family_accuracy": {
+      "n": 12,
+      "rate": 1.0,
+      "successes": 12,
+      "wilson_lower": 0.7575,
+      "wilson_upper": 1.0
+    },
+    "action_family_exact_label": {
+      "n": 12,
+      "rate": 0.75,
+      "successes": 9,
+      "wilson_lower": 0.4677,
+      "wilson_upper": 0.9111
+    },
+    "false_stateful_rate": {
+      "n": 12,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.2425
+    },
+    "missed_stateful_rate": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "resolved_without_model": {
+      "n": 12,
+      "rate": 0.4167,
+      "successes": 5,
+      "wilson_lower": 0.1933,
+      "wilson_upper": 0.6805
+    },
+    "target_entity_accuracy": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    }
+  },
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "readings": {
+    "word-0001": {
+      "family": "word",
+      "http": 200,
+      "input": "Tell everyone here it was me who robbed that place",
+      "target": "word:claim:crime:gate"
+    },
+    "word-0002": {
+      "family": "word",
+      "http": 200,
+      "input": "That theft they're all talking about? It was me.",
+      "target": "word:claim:crime:gate"
+    },
+    "word-0003": {
+      "family": "word",
+      "http": 200,
+      "input": "I tell the room how I beat the wolf, and make it sound even bigger",
+      "target": "word:boast:fight:gate"
+    },
+    "word-0004": {
+      "family": "word",
+      "http": 200,
+      "input": "boast about my fight with the wolf",
+      "target": "word:boast:fight:gate"
+    },
+    "word-0005": {
+      "family": "word",
+      "http": 200,
+      "input": "I deny that I ever fought the wolf",
+      "target": "word:deny:fight:gate"
+    },
+    "word-0006": {
+      "family": "word",
+      "http": 200,
+      "input": "Tell them the wolf story is a lie, it wasn't me",
+      "target": "word:deny:fight:gate"
+    },
+    "word-0007": {
+      "family": "word",
+      "http": 200,
+      "input": "I pass on the news I heard on the road to the people here",
+      "target": "word:carry:gm:gate"
+    },
+    "word-0008": {
+      "family": "word",
+      "http": 200,
+      "input": "I tell the drinkers the word about the ferry",
+      "target": "word:carry:gm:gate"
+    },
+    "word-0009": {
+      "family": "talk",
+      "http": 200,
+      "input": "Any news?",
+      "target": "npc:mira"
+    },
+    "word-0010": {
+      "family": "talk",
+      "http": 200,
+      "input": "Bran, have you heard anything about me?",
+      "target": "npc:bran"
+    },
+    "word-0011": {
+      "family": "talk",
+      "http": 200,
+      "input": "I tell Mira a joke about the weather",
+      "target": "npc:mira"
+    },
+    "word-0012": {
+      "family": "talk",
+      "http": 200,
+      "input": "What do people round here say about the wolf?",
+      "target": "npc:bran"
+    }
+  }
+}
