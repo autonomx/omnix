@@ -30842,7 +30842,6 @@
               "additionalProperties": true,
               "type": "object"
             },
-            "minItems": 1,
             "title": "People",
             "type": "array"
           },
@@ -30862,7 +30861,6 @@
           }
         },
         "required": [
-          "people",
           "type"
         ],
         "title": "HeroKinMade",

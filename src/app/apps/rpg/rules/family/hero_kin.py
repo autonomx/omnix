@@ -49,12 +49,12 @@ def hero_kin(simulation: Mapping[str, Any], choices: Sequence[Mapping[str, Any]]
              home: str = "") -> HeroKinMade | None:
     """The one change that makes the hero's kin, or ``None`` for none; ``KinRefused`` with the reason."""
     rows = [_d(row) for row in choices or ()]
-    if not rows:
-        return None
     if len(rows) > MOST:
         raise KinRefused(f"at most {MOST} relatives")
     if band not in ("adult", "elder"):
         raise KinRefused("the hero is an adult or an elder")
+    if not rows:
+        return HeroKinMade(hero={"band": band}) if band != "adult" else None
     chosen = {index: row for index, row in enumerate(rows, start=1)}
     locations = _d(_d(simulation.get("world_model")).get("locations"))
     people: list[dict[str, Any]] = []

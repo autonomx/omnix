@@ -8352,7 +8352,7 @@ export interface components {
                 [key: string]: unknown;
             };
             /** People */
-            people: {
+            people?: {
                 [key: string]: unknown;
             }[];
             /** Ties */

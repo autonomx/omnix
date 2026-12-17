@@ -25,7 +25,9 @@ def _simulation(*, family: dict | None = None, day: int = DAY, where: str = "loc
                                                                        "with": "npc:fay"}]),
               "npc:hal": _person("npc:hal", age_band="child")}
     return {"world_model": {"npcs": people, "locations": {}}, "environment": {"absolute_minutes": day * 1440},
-            "player_state": {"location_id": where}, "relationship_state": {"npc:fay": {"trust": 40},
+            "player_state": {"location_id": where},
+            "present_npc_state": {"location_id": where, "present_npc_ids": ["npc:fay", "npc:hal"]},
+            "relationship_state": {"npc:fay": {"trust": 40},
                                                                            "npc:gil": {"trust": 10}},
             "family": family or {}}
 
@@ -246,3 +248,13 @@ def test_a_death_resolves_a_grandfathered_conflict():
     killed = _after(sim, [c.PersonFinished(npc_id="npc:fay", name="Fay")])
     after = _after(killed, family_consequences(killed, [c.PersonFinished(npc_id="npc:fay", name="Fay")])[0])
     assert K.current_partner(after, K.HERO) == "npc:gil" and not after["family"]["conflicts"]
+
+
+def test_an_elder_hero_with_no_kin_keeps_the_band_and_absent_people_are_not_wed():
+    from app.apps.rpg.genesis.worlds.published_launch import _make_hero_kin
+
+    made = _make_hero_kin(_doc(_simulation()), {"hero_band": "elder"})
+    assert K.band_of(made["simulation_state"], K.HERO) == "elder"
+    away = _simulation(family={"ties": {COUPLE["id"]: COUPLE}})
+    away["present_npc_state"]["present_npc_ids"] = []
+    assert acts.act(away, "npc:fay", "wed").refused

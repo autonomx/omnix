@@ -132,8 +132,10 @@ def births(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
 
 
 def _taken_by(simulation: Mapping[str, Any], child: str) -> str:
+    """A close kin of the child's who is in the world, not on the road with the hero, else the town."""
+    travelling = _travelling(simulation)
     for kin in sorted(K.close_kin(simulation, child)):
-        if kin != K.HERO and K.alive(simulation, kin) and not K.is_minor(simulation, kin):
+        if kin != K.HERO and K.alive(simulation, kin) and not K.is_minor(simulation, kin) and kin not in travelling:
             return kin
     return "town"
 

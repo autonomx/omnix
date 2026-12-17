@@ -2974,7 +2974,7 @@ class HeroKinMade(_Change):
     the partner check, in order), the hero's band, and the care of a young child among them."""
 
     type: Literal["hero_kin_made"] = "hero_kin_made"
-    people: list[dict[str, Any]] = Field(min_length=1)
+    people: list[dict[str, Any]] = Field(default_factory=list)  # none where only the hero's band is chosen
     ties: list[dict[str, Any]] = Field(default_factory=list)
     hero: dict[str, Any] = Field(default_factory=dict)
     care: dict[str, Any] = Field(default_factory=dict)

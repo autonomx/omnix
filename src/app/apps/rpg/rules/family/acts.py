@@ -51,6 +51,12 @@ def _here(simulation: Mapping[str, Any]) -> str:
     return hero_location(simulation)
 
 
+def _present(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    from app.apps.rpg.rules.routines import companions, present_now
+
+    return npc_id in present_now(simulation)[1] or npc_id in companions(simulation)
+
+
 def _no(line: str) -> RequestOutcome:
     return RequestOutcome(lines=[line], refused=True, minutes=0)
 
@@ -257,6 +263,8 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str) -> RequestOutcome
         return _no("There is no one by that name to ask.")
     if what in ("wed", "child", "end_marriage", "keep_home") and K.is_minor(simulation, npc_id):
         return _no(f"{_name(simulation, npc_id)} is a child.")
+    if what in ("wed", "adopt", "foster") and not _present(simulation, npc_id):
+        return _no(f"{_name(simulation, npc_id)} is not here.")
     if what == "wed":
         return wed(simulation, npc_id)
     if what == "end_marriage":

@@ -649,7 +649,8 @@ def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) 
 
     asked = dict(new_game or {})
     choices = asked.get("hero_family")
-    if not isinstance(choices, list) or not choices:
+    choices = choices if isinstance(choices, list) else []
+    if not choices and asked.get("hero_band") in (None, "", "adult"):
         return session
     simulation = _record(sections.simulation_state_of(session))
     home = str(_record(sections.player_state_of(simulation)).get("location_id") or "")
