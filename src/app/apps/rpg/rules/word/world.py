@@ -204,7 +204,7 @@ def _fought(simulation: Mapping[str, Any], place: str, day: int, *, sides: set[s
     return [WordMade(word={**row, "transmissions": sent}, due=due)]
 
 
-__all__ = ["WAR_ACTS", "politics_word"]
+__all__ = ["WAR_ACTS", "family_word", "politics_word"]
 
 
 # --- family's events (section 10: "family's events, when built"; family.md, sections 6 and 8) ---------------------------
@@ -216,11 +216,12 @@ def _family_name(simulation: Mapping[str, Any], npc: str) -> str:
 
 def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                 pending: Sequence[StateChange] = ()) -> list[StateChange]:
-    """Family's events as word, weight 1: a wedding (``Wed``) told at its place, a birth (``ChildBorn``) at the
+    """Family's events as word, weight 1: a wedding (``Wed``) told at its place, a match (``MatchMade``, a house's
+    marriage) where the hero is, a birth (``ChildBorn``) at the
     family's home (the child's care's home, else the home, else where the hero is). One word an event; an event the
     hero is party to is about the hero (``actor``), never news told back to them."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.foundation.state.changes import ChildBorn, Wed
+    from app.apps.rpg.foundation.state.changes import ChildBorn, MatchMade, Wed
     from app.apps.rpg.rules.routines import hero_location
 
     made: list[StateChange] = []
@@ -232,6 +233,12 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
                 continue
             text = f"{_family_name(simulation, pair[0])} and {_family_name(simulation, pair[1])} were wed."
             word_id, place, day, people = f"family:wed:{change.tie_id}", change.place, change.day, pair
+        elif isinstance(change, MatchMade):
+            pair, tie_id = [_s(change.tie.get("a")), _s(change.tie.get("b"))], _s(change.tie.get("id"))
+            if not all(pair) or not tie_id:
+                continue
+            text = f"{_family_name(simulation, pair[0])} and {_family_name(simulation, pair[1])} were wed by match."
+            word_id, place, day, people = f"family:wed:{tie_id}", hero_location(simulation), change.day, pair
         elif isinstance(change, ChildBorn):
             child = _s(change.person.get("id"))
             parents = sorted({_s(tie.get(end)) for tie in change.ties for end in ("a", "b")} - {child, ""})
@@ -241,11 +248,14 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             place = _s(change.care.get("home")) or _s(home.get("place")) or hero_location(simulation)
             names = " and ".join(_family_name(simulation, parent) for parent in parents)
             text = f"A child was born to {names}."
-            word_id, day, people = f"family:born:{child}", R.day_of(simulation), [*parents, child]
+            born = _d(change.person.get("born")).get("day")
+            day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
+            word_id, people = f"family:born:{child}", [*parents, child]
         else:
             continue
         if not place:
             continue
+        text = text[:1].upper() + text[1:]  # a sentence, whoever leads it ("the stranger" included)
         hero = S.HERO in people or "player" in people
         word, _ = R.told(simulation, word_id, text, [place], source="family", weight=1,
                          actor=S.HERO if hero else "", subjects=[p for p in people if p not in {S.HERO, "player"}],

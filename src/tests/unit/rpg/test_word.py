@@ -505,15 +505,21 @@ def test_familys_events_are_word_at_the_wedding_and_the_home() -> None:
                                              "state": "wed", "since": NOW, "source": "made"}},
                      "home": {"place": "mill"}}
     wed = c.Wed(tie_id="kin:wed:x", day=NOW, place="millbrook")
-    born = c.ChildBorn(expecting_id="e1", person={"id": "person:born:hero:1", "name": "child"},
+    born = c.ChildBorn(expecting_id="e1", person={"id": "person:born:hero:1", "name": "child",
+                                                  "born": {"day": NOW - 1, "exact": True}},
                        ties=[{"id": "kin:born:1", "kind": "parent", "a": "hero", "b": "person:born:hero:1"}],
                        care={"home": "mill"})
-    made, _ = deeds(sim, [wed, born])
+    match = c.MatchMade(tie={"id": "kin:match:1", "kind": "partner", "a": "hero", "b": "npc:reeve", "state": "wed"},
+                        polity_id="polity:x", day=NOW)
+    made, _ = deeds(sim, [wed, born, match])
     words = {change.word["id"]: change.word for change in made if isinstance(change, c.WordMade)}
     assert words["family:wed:kin:wed:x"]["text"] == "Tam the smith and The reeve were wed."
     assert words["family:wed:kin:wed:x"]["actor"] == "" and words["family:wed:kin:wed:x"]["settlement"] == "millbrook"
     assert words["family:born:person:born:hero:1"]["actor"] == S.HERO  # the hero's child: about the hero
     assert words["family:born:person:born:hero:1"]["place"] == "mill"
+    assert words["family:born:person:born:hero:1"]["day"] == NOW - 1  # dated by the birth
+    matched = words["family:wed:kin:match:1"]  # a house's match: word where the hero is, about the hero
+    assert matched["actor"] == S.HERO and matched["text"].startswith("The stranger and ") and "by match" in matched["text"]
     heard = [change.word_id for change in made if isinstance(change, c.WordHeard)]
     assert heard == ["family:wed:kin:wed:x"]  # the hero is at Millbrook: the wedding is heard; their own child isn't news
     again, _ = deeds(_sim(reduce(document, made)[0]), [wed])
@@ -540,6 +546,11 @@ def test_a_worlds_words_for_word_parse_and_are_read() -> None:
     sim["world_model"]["word_words"] = sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
     assert T.means_of_word(sim) == {"coverage": "all", "divisor": 4}
     assert _crier_name(sim) == "the market crier" and _crier_name(sim, bare=True) == "market crier"
+    sim["world_model"]["word_words"] = {"crier": "a feed booster"}
+    assert (_crier_name(sim), _crier_name(sim, start=True)) == ("the feed booster", "The feed booster")
+    sim["world_model"]["word_words"] = {"crier": "Old Bell"}
+    assert _crier_name(sim) == "Old Bell" and _crier_name(sim, bare=True) == "Old Bell"
+    sim["world_model"]["word_words"] = sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
     row = _reputation(sim)[0]
     assert row["level"] == "a name in every taproom" and row["known_for"][0] == "bold"
 

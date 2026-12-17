@@ -369,7 +369,34 @@ def _the_hero(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
             found.append(_Topic(kind="the_hero", key=f"memory:{_s(row.get('memory_id'))}",
                                 about=_s(row.get("memory_id")), holder=npc_id, subjects=_named_in(world, deed),
                                 must_say=f"{deed}, {_days_ago(simulation, int(row.get('day') or 0))}", row=row))
-    return sorted(found, key=lambda topic: (-int(topic.row.get("day") or 0), topic.about))
+    found.sort(key=lambda topic: (-int(topic.row.get("day") or 0), topic.about))
+    return [*found, *_reputation(simulation, here)]
+
+
+def _reputation(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+    """What is said of the hero where a local of the place lives (news-and-reputation.md, 7): one topic a settlement
+    that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
+    memories. Its key moves with the reading, so a changed reputation is talked of again."""
+    from app.apps.rpg.rules.word.reputation import heard_here, person_settlement
+
+    done: set[str] = set()
+    out: list[_Topic] = []
+    for npc_id in sorted(here.locals):
+        settlement = person_settlement(simulation, npc_id)
+        if not settlement or settlement in done:
+            continue
+        read = heard_here(simulation, npc_id)
+        if not read:
+            continue
+        done.add(settlement)
+        known = ", ".join(_s(trait) for trait in _l(read.get("known_for")))
+        standing = f"the stranger is {_s(read.get('level'))}" + (f", known as {known}" if known else "")
+        hearsay = [_s(line) for line in _l(read.get("hearsay")) if _s(line)]
+        out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{known}",
+                          about=f"reputation:{settlement}", holder=npc_id,
+                          must_say=hearsay[0] if hearsay else standing,
+                          row={"reputation": True, "settlement": settlement, "standing": standing}))
+    return out
 
 
 def _split(simulation: Mapping[str, Any], pair_key: str) -> str:
@@ -514,6 +541,11 @@ def _lists(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str) 
         if topic.kind == "pair":
             side = _side(simulation, speaker, _s(topic.row.get("split")))
             own = [*own, *([side] if side else [])]
+        elif topic.kind == "the_hero" and topic.row.get("reputation") and speaker != lead:
+            from app.apps.rpg.rules.word.reputation import person_settlement
+
+            if person_settlement(simulation, speaker) == _s(topic.row.get("settlement")):
+                own = [*own, _s(topic.row.get("standing"))]  # they have heard the same talk
         elif topic.kind == "the_hero" and speaker != lead:
             same = next((row for row in _memories(simulation, speaker)
                          if _s(row.get("event")) == _s(topic.row.get("event"))
@@ -543,6 +575,8 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
         return f"{first} talks of {topic.must_say}"
     if topic.kind == "worry":
         return f"{first} worries aloud: {topic.must_say}"
+    if topic.kind == "the_hero" and topic.row.get("reputation"):
+        return f"{first} tells {second} what is said of the stranger: {topic.must_say}"
     if topic.kind == "the_hero":
         return f"{first} tells of the day {topic.must_say.rsplit(', ', 1)[0]}."
     if topic.kind == "pair":

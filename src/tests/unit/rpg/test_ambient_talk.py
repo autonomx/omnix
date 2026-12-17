@@ -492,3 +492,27 @@ def test_each_speaker_is_told_their_own_and_what_was_heard_apart() -> None:
     assert to_other["heard_here"] == [{"said_by": "Liora Fen", "text": must},
                                       {"said_by": "Liora Fen", "text": "Not since spring."}]
     assert to_other["about"] and to_other["conversation_id"] == thread
+
+
+def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
+    """The hero's reputation where the locals live (ambient-talk.md, 3, the_hero; news-and-reputation.md, 7): one topic
+    a settlement, its key moving with the reading, told as what is said, never as seen."""
+    from app.apps.rpg.rules.word import records as R
+    from app.apps.rpg.rules.word import state as S
+
+    village = "location:aurelia:starfall-village"
+    document = _room()
+    simulation = _sim(document)
+    here = talk._Here(place=HERE, minute=540, pool=[LIORA, ORIK], present={LIORA, ORIK}, locals=[LIORA, ORIK],
+                      companions=[])
+    assert talk._reputation(simulation, here) == []  # no one has heard of them yet
+    row = R.word_row(word_id="fight:rep", act="defeated", day=0, minute=500, source="seen", actor=S.HERO,
+                     subjects=["wolf"], place=village, settlement=village, base_weight=3, witnesses=[ORIK])
+    sent, due = R.releases(simulation, row, [village], day=0, weight=3, named=True, minute=500)
+    document = _apply(document, [R.made(row, sent, due=due)])
+    topics = talk._reputation(_sim(document), here)
+    assert len(topics) == 1 and topics[0].kind == "the_hero" and topics[0].holder == LIORA
+    assert topics[0].key.startswith(f"reputation:{village}:") and "the hero" in topics[0].must_say.lower()
+    gist = talk._gist(topics[0], {LIORA: "Liora", ORIK: "Orik"}, LIORA, ORIK)
+    assert gist.startswith("Liora tells Orik what is said of the stranger: ")
+    assert topics[0].row["standing"] in talk._lists(_sim(document), topics[0], LIORA, ORIK)[ORIK]

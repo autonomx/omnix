@@ -230,3 +230,24 @@ describe('RpgWorldPlaySectionsPanel brokers', () => {
     expect(put.document.group_members).toEqual(members);
   });
 });
+
+describe('RpgWorldPlaySectionsPanel word', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("writes the world's own words for word, only what is written (news-and-reputation.md, 12)", async () => {
+    const calls = renderPanel((_url, init) => {
+      if (init?.method === 'PUT') return jsonResponse(view({ saved: true }));
+      return jsonResponse(view());
+    });
+    expect(await screen.findByRole('heading', { name: 'How It Plays' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Word/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Write its words for word' }));
+    expect(screen.queryByRole('button', { name: 'Write its words for word' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Famous/), { target: { value: 'a legend' } });
+    fireEvent.change(screen.getByLabelText(/^Its crier/), { target: { value: 'the herald' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const put = JSON.parse(String(calls.find((call) => call.init?.method === 'PUT')?.init?.body));
+    expect(put.document.word).toEqual({ crier: 'the herald', levels: { famous: 'a legend' } });
+  });
+});

@@ -391,7 +391,7 @@ speakers:
 | `news` | word that has reached the place's settlement, in its telling there, better than the hero has heard it (`rumours.news_here`, news-and-reputation.md, 6; built), never about the hero, with a local of the place to tell it; its people are the topic's subjects | the rumour, and the facts its telling carries |
 | `quest` | a quest a speaker's plan would offer (`plan.offerable`) that isn't yet offered to the hero (no `offered_by` on its log row), whose title and objective name no amount (`plan.names_an_amount`) | a pointer, ⚑: never the offer |
 | `worry` | an unhidden goal of a speaker's, or a need at its worst | nothing; a pointer only where a quest is recorded as answering it (below) |
-| `the_hero` | a **tellable** memory of a speaker's about the hero (below), only if the hero is present; the hero's reputation there (news-and-reputation.md, 7) is not read yet (open) | nothing |
+| `the_hero` | a **tellable** memory of a speaker's about the hero (below), only if the hero is present; and the hero's reputation where the locals live (news-and-reputation.md, 7): one topic a settlement where word of the hero is heard there, its hearsay the must-say, told as what is said (`_reputation`) | nothing |
 | `pair` | two companions' regard and the deed that last split them (`pair_split`), as banter reads them | nothing |
 | `small_talk` | the weather, the season, the place's trade, the day's part | nothing |
 

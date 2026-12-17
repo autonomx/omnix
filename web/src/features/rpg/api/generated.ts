@@ -7562,6 +7562,8 @@ export interface components {
              * @default
              */
             told: string;
+            /** Told To */
+            told_to?: ("here" | "near" | "far" | "distant") | null;
             /**
              * Value
              * @default true
@@ -7756,6 +7758,8 @@ export interface components {
             /** Id */
             id: string;
             move?: components["schemas"]["BeatMove"] | null;
+            /** Reach */
+            reach?: number | null;
             /**
              * Rumour
              * @default
@@ -11142,6 +11146,7 @@ export interface components {
              * @default []
              */
             watch: components["schemas"]["Watch"][];
+            word?: components["schemas"]["WordWords"] | null;
         };
         /** PocketTried */
         PocketTried: {
@@ -19580,6 +19585,33 @@ export interface components {
             };
         };
         /**
+         * WordMeans
+         * @description A world's means of word (news-and-reputation.md, section 12): its name, its divisor on days, and its coverage:
+         *     every settlement (``all``) or the named ones, and whether it joins covered settlements no open route joins.
+         */
+        WordMeans: {
+            /**
+             * Bypass
+             * @default false
+             */
+            bypass: boolean;
+            /**
+             * Coverage
+             * @default all
+             */
+            coverage: "all" | string[];
+            /**
+             * Divisor
+             * @default 1
+             */
+            divisor: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
          * WordPassed
          * @description People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each.
          */
@@ -19616,6 +19648,27 @@ export interface components {
             type: "word_transmitted";
             /** Word Id */
             word_id: string;
+        };
+        /**
+         * WordWords
+         * @description A world's words for word (news-and-reputation.md, section 12), in its author's words: what its people call each
+         *     fame level and each trait, what its crier is called, and its means of word (none: its era's).
+         */
+        WordWords: {
+            /**
+             * Crier
+             * @default
+             */
+            crier: string;
+            /** Levels */
+            levels?: {
+                [key: string]: string;
+            };
+            means?: components["schemas"]["WordMeans"] | null;
+            /** Traits */
+            traits?: {
+                [key: string]: string;
+            };
         };
         /**
          * WordsDue

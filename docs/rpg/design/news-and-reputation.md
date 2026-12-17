@@ -1449,6 +1449,14 @@ what it left open:
   the crier's lines read them, and `means_of_word` reads its `means` (every settlement when it names no coverage); a
   beat's `reach` and each fact's `told_to` in the bundle schema and the editor's goals page; the three bundles' words
   (the market crier, Aurelia's herald, Vesper-9's feeds with their means), Aurelia re-exported (world revisions 22
-  and 23). Not built: an editor page for the world's words (they are authored in the bundle's play sections), and the
-  Forge drafting them. 
+  and 23).
+- **The last open items, built 2026-12-17.** The editor's **Word** page (`rpgWordSectionFields.ts`): one row of the
+  world's words, the crier, the fame levels, the traits and its means of word, saved with only what is written (no row
+  removes them). World Forge drafts a world that wrote none its era's words (`rules/word/kit.py`, by
+  `eras.era_of`: plain era words, no means). Ambient talk's `the_hero` topic reads the hero's reputation where its
+  locals live (`ambient_talk._reputation`): one topic a settlement where word of the hero is heard, its hearsay the
+  must-say, the reading (level, known-for) the other speaker's; told as what is said, never as seen. Review round 3's
+  minors fixed: the crier's lines read "the feed booster" for "a feed booster" (a name with no article as written), a
+  family word starts with a capital, a birth is dated by its day, and a house's match (`MatchMade`) is word where the
+  hero is.
 - **Model gates.** Model gates run 2026-12-17 on Haiku low (`scripts/rpg_word_intent_gate.py`, set `resources/benchmarks/rpg/word_set/`, `docs/measurements/rpg-word-intent-haiku-low-2026-12-17.json`): intent 12/12 by family, the 8 `word` lines each with the right telling and word, no false stateful reading; hearsay told as talk by both people asked, never as seen, though vague (neither named the wolf).

@@ -220,3 +220,17 @@ def test_world_forge_drafts_its_genres_broker_kept_by_someone_of_a_group_the_wor
     assert not [finding for finding in parse_play_sections(published)[1] if "broker" in finding]
     written = generate_play_sections(SimpleNamespace(**{**vars(revision), "canon": source["canon"]}), genre="fantasy")
     assert [row["id"] for row in written["brokers"]] == ["broker:market-road:notice-board"]  # as the world wrote it
+
+
+def test_world_forge_drafts_its_eras_words_for_word_unless_the_world_wrote_its_own() -> None:
+    """news-and-reputation.md, 12: a world without its own words is drafted its era's, which publish as written."""
+    from app.apps.rpg.rules.word.kit import era_words
+
+    assert generate_play_sections(_revision(), genre="cyberpunk")["word"] == era_words("future")
+    drafted = generate_play_sections(_revision(), genre="fantasy")["word"]
+    assert drafted == era_words("pre_industrial") and drafted["crier"] == "the town crier"
+    published = with_play_sections(CANON, PlaySectionsDraft.model_validate(generate_play_sections(_revision())))
+    assert published["word"]["levels"]["famous"] == "renowned"
+    own = {**CANON, "word": {"crier": "the gossip"}}
+    kept = generate_play_sections(_revision(own), genre="cyberpunk")["word"]
+    assert (kept["crier"], kept["levels"], kept["traits"]) == ("the gossip", {}, {})

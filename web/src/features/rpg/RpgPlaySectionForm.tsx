@@ -236,7 +236,7 @@ export function PlaySectionRows({ rows, spec, onChange, context }: {
           <button aria-label={`Remove ${spec.title(row, context.name)}`} className="rpg-secondary-button rpg-play-remove" type="button" onClick={() => onChange(rows.filter((_, other) => other !== index))}>Remove</button>
         </details>
       ))}
-      <button className="rpg-secondary-button rpg-play-add" type="button" onClick={() => onChange([...rows, spec.blank(rows)])}>{spec.add}</button>
+      {spec.max !== undefined && rows.length >= spec.max ? null : <button className="rpg-secondary-button rpg-play-add" type="button" onClick={() => onChange([...rows, spec.blank(rows)])}>{spec.add}</button>}
     </div>
   );
 }

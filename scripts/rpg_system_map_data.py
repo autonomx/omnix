@@ -484,7 +484,7 @@ NODES = [
          [A + "rules/word/"],
          key_files=[A + "rules/word/records.py", A + "rules/word/travel.py", A + "rules/word/telling.py",
                     A + "rules/word/reputation.py", A + "rules/word/deeds.py", A + "rules/word/tales.py",
-                    A + "rules/word/day.py", A + "rules/word/world.py", A + "session/upgrades/word.py"],
+                    A + "rules/word/day.py", A + "rules/word/world.py", A + "rules/word/kit.py", A + "session/upgrades/word.py"],
          invariants=["One maker: every word is made through rules/word/records.py; a word never changes once made, "
                      "new tellings are transmissions.",
                      "A transmission's arrivals are worked out once, when it starts, and stored; nothing recomputes "

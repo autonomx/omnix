@@ -23893,6 +23893,23 @@
             "title": "Told",
             "type": "string"
           },
+          "told_to": {
+            "anyOf": [
+              {
+                "enum": [
+                  "here",
+                  "near",
+                  "far",
+                  "distant"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told To"
+          },
           "value": {
             "anyOf": [
               {
@@ -28876,6 +28893,19 @@
                 "type": "null"
               }
             ]
+          },
+          "reach": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
           },
           "rumour": {
             "default": "",
@@ -50488,6 +50518,16 @@
             },
             "title": "Watch",
             "type": "array"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WordWords"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -94321,6 +94361,54 @@
         "title": "WordMade",
         "type": "object"
       },
+      "WordMeans": {
+        "additionalProperties": false,
+        "description": "A world's means of word (news-and-reputation.md, section 12): its name, its divisor on days, and its coverage:\nevery settlement (``all``) or the named ones, and whether it joins covered settlements no open route joins.",
+        "properties": {
+          "bypass": {
+            "default": false,
+            "title": "Bypass",
+            "type": "boolean"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "const": "all",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "default": "all",
+            "title": "Coverage"
+          },
+          "divisor": {
+            "default": 1,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Divisor",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "divisor",
+          "coverage",
+          "bypass"
+        ],
+        "title": "WordMeans",
+        "type": "object"
+      },
       "WordPassed": {
         "additionalProperties": false,
         "description": "People whose kin's word of the hero has passed to them (family.md, section 5, Q-390), once each.",
@@ -94385,6 +94473,47 @@
           "released"
         ],
         "title": "WordTransmitted",
+        "type": "object"
+      },
+      "WordWords": {
+        "additionalProperties": false,
+        "description": "A world's words for word (news-and-reputation.md, section 12), in its author's words: what its people call each\nfame level and each trait, what its crier is called, and its means of word (none: its era's).",
+        "properties": {
+          "crier": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Crier",
+            "type": "string"
+          },
+          "levels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Levels",
+            "type": "object"
+          },
+          "means": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WordMeans"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "traits": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Traits",
+            "type": "object"
+          }
+        },
+        "required": [
+          "crier"
+        ],
+        "title": "WordWords",
         "type": "object"
       },
       "WordsDue": {

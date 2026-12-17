@@ -1,6 +1,7 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
+import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
 export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 
@@ -12,7 +13,7 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'brokers';
+  | 'fact_effects' | 'brokers' | 'word';
 export type NameOf = (id: unknown) => string;
 
 export type PlayField =
@@ -34,6 +35,7 @@ export interface PlayRows {
   blank: (siblings: PlayRow[]) => PlayRow;
   title: (row: PlayRow, name: NameOf) => string;
   add: string;
+  max?: number; // at most this many rows (the world's words: one)
 }
 
 export interface PlaySection {
@@ -497,6 +499,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     rows: BROKERS,
     read: (draft) => rowsOf((draft as Record<string, unknown>).brokers),
     write: (draft, rows) => ({ ...draft, brokers: rows as never }),
+  },
+  {
+    id: 'word', label: 'Word', summary: 'What the world\u2019s people call fame and the hero\u2019s traits, its crier, and how fast its news travels. Empty: the era\u2019s words.',
+    rows: WORD_ROWS,
+    read: readWord,
+    write: writeWord,
   },
   {
     id: 'fact_effects', label: 'Consequences', summary: 'What the world’s facts change: prices, places, people, standing and quests (EV-1).',
