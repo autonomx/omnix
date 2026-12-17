@@ -92,6 +92,8 @@ def test_days_to_a_place_in_no_settlement_go_by_its_own_path_both_ways() -> None
     assert T.days_to(sim, "millbrook", "lost") == NO_ROUTE_DAYS and T.days_to(sim, "millbrook", "lost",
                                                                               messengers=False) == -1
     assert due_day(sim, NOW, "ashford", "camp") == NOW + 6 and due_day(sim, NOW, "mill", "millbrook") == NOW + 1
+    world["means_of_word"] = {"coverage": "all", "divisor": 10}  # the means divide both ways alike
+    assert T.days_to(sim, "ashford", "camp") == 1 == T.days_to(sim, "camp", "ashford")
 
 
 def test_arrival_days_over_open_routes_water_included_and_no_path_no_arrival() -> None:

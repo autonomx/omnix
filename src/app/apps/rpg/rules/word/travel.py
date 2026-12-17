@@ -215,9 +215,13 @@ def days_to(simulation: Mapping[str, Any], origin: str, place: str, minute: int 
         days = arrival_days(simulation, origin, minute, messengers=messengers)
         return days.get(target, NO_ROUTE_DAYS if messengers else -1)
     reached = _minutes_from(simulation, set(places_of(world, home)) | {origin}, minute)
-    if place in reached:
-        return max(1, math.ceil(reached[place] / MINUTES_PER_DAY))
-    return NO_ROUTE_DAYS if messengers else -1
+    if place not in reached:
+        return NO_ROUTE_DAYS if messengers else -1
+    days = max(1, math.ceil(reached[place] / MINUTES_PER_DAY))
+    means = means_of_word(simulation)  # as arrival_days divides, so both directions agree
+    if means and _covers(means, home) and _covers(means, target):
+        days = _divided(days, int(means.get("divisor") or 1))
+    return days
 
 
 def nearest_settlement(simulation: Mapping[str, Any], place: str, minute: int | None = None) -> tuple[str, int]:

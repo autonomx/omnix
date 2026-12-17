@@ -596,6 +596,8 @@ settlement (a settlement starts from all its places at once):
   newsfeed) covers both settlements (section 12), divided by its divisor, rounded up, at least 1, and a crier's halving
   (section 9) after it, rounded the same way. A means whose
   coverage bypasses routes also joins covered settlements no open path joins, at 1 day;
+  a place in no settlement (family's news to a home there, the law's notice) goes by the path to that place
+  itself (`travel.days_to`), divided by a means that covers both ends, so both directions agree (the merge, 2026-12-17);
 - **no open path, no arrival.** Word doesn't cross mountains, a sea no route crosses, or a blockade by itself; a
   besieged town hears nothing from outside, and says nothing, until the siege lifts, except by a means of word that
   bypasses routes (section 12) or the law's and family's messengers (below);
