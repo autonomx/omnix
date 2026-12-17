@@ -514,5 +514,6 @@ def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
     assert len(topics) == 1 and topics[0].kind == "the_hero" and topics[0].holder == LIORA
     assert topics[0].key.startswith(f"reputation:{village}:") and "the hero" in topics[0].must_say.lower()
     gist = talk._gist(topics[0], {LIORA: "Liora", ORIK: "Orik"}, LIORA, ORIK)
-    assert gist.startswith("Liora tells Orik what is said of the stranger: ")
+    assert gist.startswith("Liora tells Orik what people say of the hero: ")
+    assert "wolf" in topics[0].subjects  # whom its words are about: never talked of in their hearing
     assert topics[0].row["standing"] in talk._lists(_sim(document), topics[0], LIORA, ORIK)[ORIK]

@@ -376,9 +376,13 @@ def _the_hero(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
 def _reputation(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     """What is said of the hero where a local of the place lives (news-and-reputation.md, 7): one topic a settlement
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
-    memories. Its key moves with the reading, so a changed reputation is talked of again."""
-    from app.apps.rpg.rules.word.reputation import heard_here, person_settlement
+    memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
+    is its subjects: never talked of in their hearing (section 3), named in the hearsay or not."""
+    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.rules.word.records import day_of
+    from app.apps.rpg.rules.word.reputation import heard_here, person_settlement, reputation
 
+    world = _d(_sections.world_model_of(simulation))
     done: set[str] = set()
     out: list[_Topic] = []
     for npc_id in sorted(here.locals):
@@ -392,9 +396,13 @@ def _reputation(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
         known = ", ".join(_s(trait) for trait in _l(read.get("known_for")))
         standing = f"the stranger is {_s(read.get('level'))}" + (f", known as {known}" if known else "")
         hearsay = [_s(line) for line in _l(read.get("hearsay")) if _s(line)]
-        out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{known}",
+        must_say = hearsay[0] if hearsay else standing
+        told = reputation(simulation, settlement, day_of(simulation))["words"][:2]
+        about = {_s(person) for item in told for person in _l(_d(W.word(simulation, item["word_id"])).get("subjects"))}
+        traits = ",".join(sorted(_s(trait) for trait in _l(read.get("known_for"))))  # its set: a reorder is no news
+        out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{traits}",
                           about=f"reputation:{settlement}", holder=npc_id,
-                          must_say=hearsay[0] if hearsay else standing,
+                          subjects=frozenset(about - {""}) | _named_in(world, must_say), must_say=must_say,
                           row={"reputation": True, "settlement": settlement, "standing": standing}))
     return out
 
@@ -576,7 +584,7 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
     if topic.kind == "worry":
         return f"{first} worries aloud: {topic.must_say}"
     if topic.kind == "the_hero" and topic.row.get("reputation"):
-        return f"{first} tells {second} what is said of the stranger: {topic.must_say}"
+        return f"{first} tells {second} what people say of the hero: {topic.must_say}"
     if topic.kind == "the_hero":
         return f"{first} tells of the day {topic.must_say.rsplit(', ', 1)[0]}."
     if topic.kind == "pair":

@@ -672,7 +672,7 @@ order**. What is kept in order is a list, and what is dropped as oldest is chose
   pointer, lead}}`, the open threads, at most 3 per place, the oldest being the earliest `minute`. Its fields that
   later readers need:
   - `about`: the topic's **stable reference**, by kind: the fact's id (`hook`), the rumour's id (`news`), the quest's
-    id (`quest`), the goal's id or the need (`worry`), the memory's id (`the_hero`), the pair's key and the deed's kind
+    id (`quest`), the goal's id or the need (`worry`), the memory's id (`the_hero`; `reputation:<settlement>` for what is said of the hero), the pair's key and the deed's kind
     (`pair`), the subject picked (`small_talk`);
   - `pointer`: the quest's id when the conversation points at work (`quest`; a `worry` a quest answers), else none;
   - `lead`: the `LeadNoted`'s lead id when a hook's lead was noted, else none, so the journal tells "you learned

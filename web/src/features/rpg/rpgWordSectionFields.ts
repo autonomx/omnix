@@ -70,7 +70,8 @@ export function writeWord(draft: RpgPlaySectionsDraft, rows: PlayRow[]): RpgPlay
   if (row.means) {
     const means = asRow(row.means);
     const coverage = Array.isArray(means.coverage) ? means.coverage.filter(Boolean) : [];
-    word.means = { name: String(means.name ?? '').trim(), divisor: Number(means.divisor ?? 1),
+    const divisor = Math.round(Number(means.divisor ?? 1));
+    word.means = { name: String(means.name ?? '').trim(), divisor: Number.isFinite(divisor) ? Math.min(30, Math.max(1, divisor)) : 1,
       coverage: coverage.length ? coverage : 'all', bypass: means.bypass === true };
   }
   return { ...draft, word: word as never };
