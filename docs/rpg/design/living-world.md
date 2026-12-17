@@ -6,7 +6,8 @@ SATISFIED; every finding checked against the code, and all but one held and are 
 its minor points taken; forwarded review 2 taken (one blocking, two important); agent rounds 6 and 7 NOT
 SATISFIED and taken; **agent round 8 SATISFIED**, its minor points taken; forwarded review 3 taken (three
 clarifications); **agent round 9 SATISFIED**; Q-444 to Q-463 decided by the owner 2026-12-17, every
-recommendation accepted; not built.** The owner asked
+recommendation accepted; built 2026-12-17, all five steps of section 13, on branch `rpg-living-world`
+(model gates owed).** The owner asked
 for it on 2026-12-17, after family, news and reputation, and ambient talk were built and merged to `main` (document
 version 54): "create a new plan file for that", where "that" was the review's third step. That step named what
 those three plans left out of scope, and what the world now most visibly lacks:
