@@ -6,6 +6,7 @@ import contextvars
 import logging
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Mapping, cast
 
@@ -58,21 +59,57 @@ class _WorkerPoolState:
     calls_in_progress: int = 0
     completion_generation: int = 0
     stop: bool = False
-    # The server's slots for this route, shared by every workspace's pool (see _server_slots).
-    server_slots: threading.BoundedSemaphore | None = None
+    # The server's slots, shared by every workspace's pool (see _ServerSlots).
+    server_slots: _ServerSlots | None = None
 
 
-# Pools are one per workspace, so a pool's own limit no longer bounds the server: every pool's slots also take one of
-# these, one set per worker limit, so the whole process runs at most that many generations at once (cloud plan 5.6).
-_SERVER_SLOTS: dict[int, threading.BoundedSemaphore] = {}
+class _ServerSlots:
+    """The process's world-generation slots, shared by every workspace's pool and given out in the order asked.
+
+    Pools are one per workspace, so a pool's own limit no longer bounds the server: each generation also holds one of
+    these (cloud plan 5.6). They are one set for the whole process, not one per route, because a pool claims whatever
+    job its workspace has next, whatever its route; the strictest limit any pool brings holds. A slot that frees goes
+    to whoever has waited longest, so a pool that loops straight back for its next job queues behind another
+    workspace's waiting pool, and one account's long queue never holds the server while another's job waits.
+    """
+
+    def __init__(self) -> None:
+        self._condition = threading.Condition()
+        self._waiting: deque[object] = deque()
+        self._capacity = 0
+        self._in_use = 0
+
+    def limit_to(self, worker_limit: int) -> None:
+        with self._condition:
+            limit = max(1, worker_limit)
+            self._capacity = limit if self._capacity == 0 else min(self._capacity, limit)
+            self._condition.notify_all()
+
+    def __enter__(self) -> None:
+        turn = object()
+        with self._condition:
+            self._waiting.append(turn)
+            try:
+                self._condition.wait_for(lambda: self._waiting[0] is turn and self._in_use < self._capacity)
+            finally:
+                self._waiting.remove(turn)
+                # The next in line may be able to go too (more than one slot), or now be first.
+                self._condition.notify_all()
+            self._in_use += 1
+
+    def __exit__(self, *_exc: object) -> None:
+        with self._condition:
+            self._in_use -= 1
+            self._condition.notify_all()
 
 
-def _server_slots(worker_limit: int) -> threading.BoundedSemaphore:
-    with _worker_lock:
-        slots = _SERVER_SLOTS.get(worker_limit)
-        if slots is None:
-            slots = _SERVER_SLOTS[worker_limit] = threading.BoundedSemaphore(worker_limit)
-        return slots
+_SERVER_SLOTS = _ServerSlots()
+
+
+def _server_slots(worker_limit: int) -> _ServerSlots:
+    slots = _SERVER_SLOTS
+    slots.limit_to(worker_limit)
+    return slots
 
 
 def _database(value: Any | None) -> Any:

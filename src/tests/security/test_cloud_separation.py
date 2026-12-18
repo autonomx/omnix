@@ -442,7 +442,7 @@ def test_every_workspaces_world_pools_together_stay_within_the_servers_limit(mon
     monkeypatch.setattr(worker, "_recover_interrupted_jobs", lambda **_: {"discarded": 0, "requeued": 0})
     monkeypatch.setattr(worker, "_DAG_IDLE_POLL_SECONDS", 0.01)
     monkeypatch.setattr(worker, "_active_workspaces", set())
-    monkeypatch.setattr(worker, "_SERVER_SLOTS", {})
+    monkeypatch.setattr(worker, "_SERVER_SLOTS", worker._ServerSlots())
     for name in ("a", "b"):
         token = push_tenant(_tenant(name))
         try:
@@ -455,3 +455,82 @@ def test_every_workspaces_world_pools_together_stay_within_the_servers_limit(mon
     assert not worker._active_workspaces
     assert left == {"workspace:a": 0, "workspace:b": 0}
     assert peak[0] == 1
+
+
+def test_one_accounts_long_world_queue_never_holds_the_server_while_anothers_job_waits(monkeypatch) -> None:
+    """Review r4: a pool that loops straight back for its next job queues behind another workspace's waiting pool."""
+    import threading
+    import time
+
+    from app.apps.rpg.genesis.worlds import generation_worker as worker
+    from app.runtime.tenant_context import pushed_tenant
+
+    lock, order, left = threading.Lock(), [], {"workspace:a": 6, "workspace:b": 1}
+    a_running = threading.Event()
+
+    def one_job(**_kwargs):
+        workspace = pushed_tenant().workspace_id
+        with lock:
+            if left[workspace] == 0:
+                return None
+            left[workspace] -= 1
+        a_running.set()
+        time.sleep(0.05)
+        with lock:
+            order.append(workspace)
+        return {"status": "completed"}
+
+    monkeypatch.setenv("OMNIX_RPG_WORLD_GENERATION_WORKERS", "1")
+    monkeypatch.setattr(worker, "run_world_generation_worker_once", one_job)
+    monkeypatch.setattr(worker, "_recover_interrupted_jobs", lambda **_: {"discarded": 0, "requeued": 0})
+    monkeypatch.setattr(worker, "_DAG_IDLE_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(worker, "_active_workspaces", set())
+    monkeypatch.setattr(worker, "_SERVER_SLOTS", worker._ServerSlots())
+    for name in ("a", "b"):
+        token = push_tenant(_tenant(name))
+        try:
+            assert worker.kick_world_generation_worker() is True
+        finally:
+            pop_tenant(token)
+        assert a_running.wait(5)
+    deadline = time.monotonic() + 10
+    while worker._active_workspaces and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not worker._active_workspaces
+    assert left == {"workspace:a": 0, "workspace:b": 0}
+    # B asked while A's first job ran: it goes no later than A's second, not after A's whole queue.
+    assert order.index("workspace:b") <= 2, order
+
+
+def test_the_server_slots_are_one_set_held_to_the_strictest_limit_any_pool_brings(monkeypatch) -> None:
+    """Review r4: slots were keyed by limit, so pools with different limits would have added up."""
+    from app.apps.rpg.genesis.worlds import generation_worker as worker
+
+    monkeypatch.setattr(worker, "_SERVER_SLOTS", worker._ServerSlots())
+    assert worker._server_slots(2) is worker._server_slots(1) is worker._server_slots(2)
+    assert worker._SERVER_SLOTS._capacity == 1
+
+
+def test_a_character_id_suffix_that_lands_on_another_accounts_id_is_retried_not_shown(cloud_profile, workspace) -> None:
+    """Review r4: a random suffix colliding with someone else's id gave the caller a 409 naming an id they never chose."""
+    from types import SimpleNamespace
+
+    from app.platform.characters import CreateCharacterRequest
+    from app.platform.characters.repository import CharacterConflictError
+    from app.platform.characters.service import CharacterService
+
+    tried: list[str] = []
+
+    class Repository:
+        def get(self, _character_id, *, include_archived=False):
+            return None
+
+        def create(self, request):
+            tried.append(request.id)
+            if len(tried) == 1:
+                raise CharacterConflictError(f"character already exists: {request.id}")
+            return SimpleNamespace(id=request.id)
+
+    created = CharacterService(Repository()).create(CreateCharacterRequest(id="nobody", display_name="Nobody", personality_prompt="Quiet."))
+    assert len(tried) == 2 and tried[0] != tried[1]
+    assert created.id == tried[1] and created.id.startswith("nobody-")

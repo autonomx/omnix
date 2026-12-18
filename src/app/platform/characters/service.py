@@ -140,8 +140,13 @@ class CharacterService:
             chosen = _normalize_character_id(request.id)
             if self.repository.get(chosen, include_archived=True) is not None:
                 raise CharacterConflictError(f"character already exists: {chosen}")
-        unique = request.model_copy(update={"id": _unique_character_id(request.id or request.display_name)})
-        return self.repository.create(unique)
+        seed = request.id or request.display_name
+        try:
+            return self.repository.create(request.model_copy(update={"id": _unique_character_id(seed)}))
+        except CharacterConflictError:
+            # A random suffix can, very rarely, land on an id someone else holds: that conflict is not the caller's,
+            # so it is never shown to them. A fresh suffix is tried once more.
+            return self.repository.create(request.model_copy(update={"id": _unique_character_id(seed)}))
 
     def update(self, character_id: str, request: UpdateCharacterRequest) -> CharacterProfile:
         if request.default_voice_asset_id is not None:

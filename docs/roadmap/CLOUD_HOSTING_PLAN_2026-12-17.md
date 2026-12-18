@@ -411,8 +411,10 @@ once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOU
 - A chat model for the RPG (CH-4): Nemotron free did not pass (above), so the RPG is off on the cloud. Try other
   OpenRouter models with the intent eval (the full gate is about 1,600 requests, over a free key's 1,000 a day), and
   decide whether the RPG is offered with a paid model the account chooses. (World generation's pools are one per
-  workspace; a server-wide set of slots per worker limit keeps all of them together within that limit, review
-  round 3, `test_cloud_separation.py`.)
+  workspace; one server-wide set of slots keeps all of them together within the strictest limit any pool brings,
+  review round 3, and gives a freed slot to whoever has waited longest, so one account's long queue never holds the
+  server while another's job waits, review round 4; `test_cloud_separation.py`. Round 4 also had a character id
+  whose random suffix lands on another account's id retried with a fresh one, never shown as a 409.)
 - A live call end to end on the server and its latency (CH-5).
 - Not offered on the cloud until built: voice design (a local engine), image and portrait, audiobook and dubbing
   (CH-6), and the generic secret store's features (assistant-tool sign-ins, world sharing), which fail closed until
