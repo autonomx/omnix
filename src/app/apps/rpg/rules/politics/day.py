@@ -58,8 +58,10 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "customs_down": "lighter customs", "embargo": "an embargo", "lift": "lifting its embargo",
                   "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
-                  "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy"}
-ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal"})
+                  "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
+                  "excommunicate": "an anathema", "pardon": "lifting an anathema"}
+ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
+                    "faith": "a matter of the faith"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler"}
 
@@ -145,6 +147,10 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
                 **({"defied": list(outcome.defied)} if outcome.defied else {}), **({"target": target} if target else {})}
     policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day, issue) if proposal.diplomatic
                          else (_policies(simulation, polity_id, proposal), []))
+    if issue == "faith":  # an anathema declared or lifted (belief-and-culture.md, 10.2)
+        from app.apps.rpg.rules.politics.anathema import carried as faith_carried
+
+        carried = faith_carried(simulation, polity_id, outcome.passed, target, day)
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
                           obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
                           legitimacy=moved, next_sitting=next_sitting), *carried], \
@@ -185,6 +191,9 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
     lines: list[str] = []
     days = max(1, week(simulation))
     changes += R.sales_settled(simulation, day)
+    from app.apps.rpg.rules.politics.anathema import removed
+
+    changes += removed(simulation, day)  # anathemas whose subject died or left office (belief-and-culture.md, 10.2)
     from app.apps.rpg.rules.politics import government
 
     ruled = {pid for pid, _ in government.rules(simulation)}  # word of these reaches the hero wherever they are

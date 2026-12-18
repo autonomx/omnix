@@ -225,7 +225,7 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     lines = ["You tell the watch what you did."] if confessed else ["You give yourself up to the watch."]
     # the arrest on the state the confession leaves, so restitution finds the cases it opened and remits on them
     opened = open_arrest(R.applied(simulation, confessed), law_id, reach.here_now(simulation, law_id),
-                         turn_key=turn_key)
+                         turn_key=turn_key, surrendered=True)
     if opened is None:
         return Dealt(confessed, [*lines, "Nothing is owed; the watch lets you go."], MINUTES)
     changes, said, minutes = opened

@@ -146,7 +146,8 @@ def offence_identified(section: Mapping[str, Any], change: Any) -> dict[str, Any
     fine = {"assessed": change.assessed, "base": change.base,
             "remitted": min(remitted, max(0, change.assessed - change.base)),
             "paid": min(change.paid, change.assessed)}
-    row = {**row, "identified": {"day": change.day, "how": change.how}, "fine": fine, "severity": change.severity}
+    row = {**row, "identified": {"day": change.day, "how": change.how}, "fine": fine, "severity": change.severity,
+           **({"sacred": True} if getattr(change, "sacred", False) else {})}  # belief-and-culture.md, 9
     if row.get("status") == OPEN and change.assessed and not fine_outstanding(row) and change.severity < 5:
         row["status"] = "paid"
     return _with_case(section, change.law_id, change.incident_id, row)

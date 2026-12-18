@@ -50,8 +50,12 @@ class Outcome:
 
 
 def _lean(row: Mapping[str, Any], proposal: str, issue: str, private: bool = True) -> int:
+    from app.apps.rpg.rules.politics.anathema import DEVOUT_LEAN, ISSUE as FAITH
+
     leanings, stances = _d(row.get("leanings")), _d(row.get("stances" if private else "public"))
-    value = leanings.get(proposal, stances.get(issue, 0))
+    # a devout bloc leans toward acting on the faith issue where it authors no stance (belief-and-culture.md, 10.2)
+    value = leanings.get(proposal, stances.get(issue, DEVOUT_LEAN if issue == FAITH and row.get("devout") is True
+                                               else 0))
     return max(-2, min(2, _int(value)))
 
 

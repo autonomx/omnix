@@ -319,7 +319,8 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     for row in decisions:
         if row.get("decision") != "hush" or not act.law_id:
             continue
-        assessed, _ = R.fine_of(simulation, act.law_id, act.kind, act.value)
+        assessed, _ = R.fine_of(simulation, act.law_id, act.kind, act.value,
+                                sacred=R.sacred(simulation, {"kind": act.kind, "place_id": act.place_id}))
         price = max(1, assessed // HUSH_SHARE)
         npc = _s(row.get("npc_id"))
         changes.append(HushAsked(act_id=act.act_id, npc_id=npc, coins=price, due_day=act.day))

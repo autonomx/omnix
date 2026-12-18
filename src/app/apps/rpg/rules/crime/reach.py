@@ -185,6 +185,10 @@ def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[Sta
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return None
     here = routines.hero_location(simulation)
+    from app.apps.rpg.rules.belief.law import sanctuary_held
+
+    if sanctuary_held(simulation, here, L.now(simulation)):  # the watch waits outside (belief-and-culture.md, 10.1)
+        return None
     pending = pending_here(simulation)
     if pending:
         law_id = _s(pending.get("law_id"))

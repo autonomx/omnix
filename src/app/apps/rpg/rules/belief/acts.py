@@ -33,7 +33,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    CreedLeft, CreedTaken, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved, StateChange,
+    CreedLeft, CreedTaken, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved, SanctuaryTaken,
+    StateChange,
 )
 
 from . import course as Co
@@ -44,7 +45,7 @@ from . import world as W
 
 PREFIX = "rite:"
 MINUTES = {"prayer": 10, "offering": 10, "service": 60, "initiation": 60, "renounce": 10, "confession": 30,
-           "penance": 5, "pilgrimage": 10}
+           "penance": 5, "pilgrimage": 10, "sanctuary": 10}
 CREED_RITES = frozenset({"offering", "service", "initiation", "confession", "pilgrimage"})
 PILGRIMAGE_DAYS, PENANCE_DAYS = 90, 30
 GIFT_PER_LEVEL = 20
@@ -181,6 +182,10 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         out.append((f"{PREFIX}offering:{place_creed}", f"make an offering to {_name(simulation, place_creed)}"))
     if place_creed and "service" in _rites(simulation, place_creed):
         out.append((f"{PREFIX}service:{place_creed}", f"attend a service of {_name(simulation, place_creed)}"))
+    from . import law as Lw
+
+    if place_creed and not Lw.sanctuary_refused(simulation, here, _now(simulation)):  # its own rule (10.1)
+        out.append((f"{PREFIX}sanctuary:{place_creed}", f"take sanctuary with {_name(simulation, place_creed)}"))
     for creed_id in sorted(W.creeds(simulation)):
         if not held and "initiation" in _rites(simulation, creed_id) and officiant_here(simulation, creed_id):
             out.append((f"{PREFIX}initiation:{creed_id}", f"be initiated into {_name(simulation, creed_id)}"))
@@ -213,8 +218,25 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "") -> Do
     if kind in CREED_RITES and not exempt and anathema_here(simulation, creed_id):
         return _refused(f"You are anathema to {_name(simulation, creed_id)} here: its people will not let you.")
     return {"offering": _offering, "service": _service, "initiation": _initiation, "renounce": _renounce,
-            "confession": _confession, "penance": _penance, "pilgrimage": _pilgrimage}[kind](
+            "confession": _confession, "penance": _penance, "pilgrimage": _pilgrimage, "sanctuary": _sanctuary}[kind](
         simulation, creed_id, money=money)
+
+
+def _sanctuary(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -> Done:
+    """Sanctuary taken where the hero stands (section 10.1): eligible by its own rule, seven days."""
+    del money
+    from . import law as Lw
+
+    here, now = _here(simulation), _now(simulation)
+    if W.creed_at(simulation, here) != creed_id:
+        return _refused(f"Sanctuary with {_name(simulation, creed_id)} is taken at one of its places.")
+    refused = Lw.sanctuary_refused(simulation, here, now)
+    if refused:
+        return _refused(refused)
+    until = now + Lw.SANCTUARY_DAYS * MINUTES_PER_DAY
+    return Done([SanctuaryTaken(place=here, minute=now, until=until)],
+                [f"You claim sanctuary with {_name(simulation, creed_id)}: none may take you here for seven days."],
+                MINUTES["sanctuary"])
 
 
 def _gift_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any]:

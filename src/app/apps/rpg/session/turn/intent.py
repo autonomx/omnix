@@ -111,13 +111,14 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "pass on word they haven't heard, or pay the crier to cry it", frozenset({"word"})),
     "rite": ("an act of faith, aimed at one of its choices listed in SCENE: pray, make an offering (the coin it names "
              "in the money slot), attend a service, be initiated into a faith, renounce one's faith, confess, accept "
-             "the penance asked, set out on a pilgrimage, or attend a funeral held here", frozenset({"rite"})),
+             "the penance asked, set out on a pilgrimage, take sanctuary, or attend a funeral held here",
+             frozenset({"rite"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "30",
+    "rpg.turn_intent.readings", "31",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

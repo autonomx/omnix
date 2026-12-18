@@ -35,7 +35,8 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import state as S
 
-ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order")
+ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith")
+_EXCOMMUNICATING = tuple(sorted(kit.id for kit in K.KITS.values() if "excommunicate" in kit.moves))
 MATTER_AT = 30
 ANNOUNCE_DAYS = 3
 RELIEF_DAYS = 7
@@ -80,6 +81,9 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     Proposal("appease", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True),
     Proposal("war", A.SOVEREIGN, {"ambition": 3, "security": 3}, {}, diplomatic=True),
     Proposal("levy", A.SOVEREIGN, {"security": 2, "beasts": 1}, {}, diplomatic=True),
+    # an anathema declared or lifted (belief-and-culture.md, 10.2; rules/politics/anathema.py)
+    Proposal("excommunicate", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
+    Proposal("pardon", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -152,8 +156,10 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     trade = 60 if embargoed or "trade" in R.signals(simulation, polity_id)[1] else 0
     unrest = G.unrest_at(simulation, day)
     order = 50 * sum(1 for row in unrest.values() if _s(row.get("place")) in set(places) | regions)
+    from app.apps.rpg.rules.politics.anathema import signal as faith_signal
+
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
-             "order": order, **R.signals(simulation, polity_id)[0]}
+             "order": order, "faith": faith_signal(simulation, polity_id, day)[0], **R.signals(simulation, polity_id)[0]}
     return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
 
 
@@ -238,6 +244,12 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
     if not best:
         return {}
     names = ranked(simulation, polity_id, best, targets.get(best, ""))
+    if best == "faith":  # the faith matter brings the one proposal its signal names, aimed at its subject
+        from app.apps.rpg.rules.politics.anathema import signal as faith_signal
+
+        _, proposal, subject = faith_signal(simulation, polity_id, day)
+        names = [name for name in names if name == proposal]
+        targets = {**targets, "faith": subject}
     return {"issue": best, "pressure": pressing[best], "proposal": names[0] if names else "",
             "alternative": names[1] if len(names) > 1 else "",
             **({"target": targets[best]} if targets.get(best) else {})}

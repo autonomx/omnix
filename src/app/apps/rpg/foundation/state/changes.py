@@ -2216,6 +2216,7 @@ class OffenceIdentified(_Change):
     paid: int = Field(default=0, ge=0)
     severity: int = Field(default=1, ge=1, le=5)
     day: int = Field(default=0, ge=0)
+    sacred: bool = False  # the act's own offence aggravated under sacred law (belief-and-culture.md, 9)
 
 
 class FinePaid(_Change):

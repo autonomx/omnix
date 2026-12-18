@@ -422,7 +422,11 @@ NODES = [
          "below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and "
          "backing (the politics mechanic); relations, offers, vassalage and grants between polities, and "
          "corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, "
-         "sieges whose blockade closes the economy's routes, occupation, risings, captives and peace.",
+         "sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema "
+         "(rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon "
+         "to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a "
+         "subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and "
+         "honours_sanctuary and a bloc's devout mark are kept.",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -431,7 +435,7 @@ NODES = [
                                              A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/government.py",
-                                             A + "rules/politics/tellings.py",
+                                             A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
                                              A + "genesis/forge/world_forge_polities.py",
                                              A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
@@ -562,7 +566,9 @@ NODES = [
          "within its hours, read by routines' whereabouts; believers' stalls shut on a no-work day, read by trade; a "
          "festival's one demand term in the economy's day; a gathering's crowd for crime's steal; the day's name for "
          "small talk and the narrator); a lodging's guest-right makes harm_host a taboo; family's customs, naming and "
-         "funerals read the home culture (rules/family/funerals.py). The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
+         "funerals read the home culture (rules/family/funerals.py). law.py says where sacred law holds (crime marks the "
+         "act's own offence sacred: severity +1, the fine times 3/2) and where sanctuary does (the rite takes it; "
+         "crime's arrest, hunters, wayside bands and avengers wait outside while it holds). The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
          "initiation, renouncing, confession and the penance it asks, pilgrimage; refused with a reason and no time "
          "spent); course.py (a consequence step after judging) ends a pilgrimage on arrival, settles a fast from "
          "survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment "
@@ -574,6 +580,7 @@ NODES = [
                     A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
                     A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
                     A + "rules/belief/course.py", A + "rules/belief/day.py", A + "rules/belief/days.py",
+                    A + "rules/belief/law.py",
                     A + "foundation/state/belief_book.py",
                     A + "session/upgrades/belief.py"],
          invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
@@ -586,7 +593,8 @@ NODES = [
                      "nobody.",
                      "Every collection the belief section keeps is bounded; no bound forgets something in force."],
          tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py",
-                "src/tests/unit/rpg/test_belief_rites.py", "src/tests/unit/rpg/test_belief_customs.py"],
+                "src/tests/unit/rpg/test_belief_rites.py", "src/tests/unit/rpg/test_belief_customs.py",
+                "src/tests/unit/rpg/test_belief_law.py"],
          docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

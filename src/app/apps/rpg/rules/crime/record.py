@@ -52,12 +52,26 @@ def incident_of(act_id: str) -> str:
     return f"inc:{act_id}"
 
 
-def fine_of(simulation: Mapping[str, Any], law_id: str, kind: str, value: int = 0) -> tuple[int, int]:
+SACRED_FINE = (3, 2)  # a sacred offence's base fine times 3/2, rounded down (belief-and-culture.md, 9, Q-475)
+
+
+def sacred(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> bool:
+    """Whether ``act`` is its own offence marked ``sacred``: theft, violence or killing at a sacred place under sacred
+    law (``rules/belief/law.sacred_act``)."""
+    from app.apps.rpg.rules.belief.law import sacred_act
+
+    return sacred_act(simulation, _s(act.get("kind")), _s(act.get("place_id")))
+
+
+def fine_of(simulation: Mapping[str, Any], law_id: str, kind: str, value: int = 0, *,
+            sacred: bool = False) -> tuple[int, int]:
     """(assessed, base) for an offence: the base fine and the value part, scaled by the Law setting and the row's
-    strictness, at most 200 meals."""
+    strictness, at most 200 meals; a ``sacred`` one's base × 3 ÷ 2."""
     meal = L.meal(simulation)
     scale = L.scale(simulation, law_id)
     base = int(round(BASE_MEALS.get(kind, 0) * meal * scale))
+    if sacred:
+        base = base * SACRED_FINE[0] // SACRED_FINE[1]
     value_part = int(round(VALUE_TIMES.get(kind, 0) * value * scale))
     cap = L.CAP_MEALS * meal
     assessed = min(cap, base + value_part)
@@ -74,18 +88,20 @@ def known(law_id: str, incident_id: str, kind: str, *, act_id: str = "", how: st
 
 
 def identify(simulation: Mapping[str, Any], *, law_id: str, incident_id: str, kind: str, how: str, value: int = 0,
-             assessed: int | None = None, paid: int = 0, standing_now: int | None = None) -> list[StateChange]:
+             assessed: int | None = None, paid: int = 0, standing_now: int | None = None,
+             sacred: bool = False) -> list[StateChange]:
     """The offence on the record (section 8): ``OffenceIdentified`` with its fine assessed once, and standing with the
-    law's group charged once, what the clamp actually took recorded beside it."""
+    law's group charged once, what the clamp actually took recorded beside it. A ``sacred`` one (belief-and-culture.md,
+    9) is marked so, its severity one higher (at most 5) and its base fine × 3 ÷ 2."""
     if assessed is None:
-        assessed, base = fine_of(simulation, law_id, kind, value)
+        assessed, base = fine_of(simulation, law_id, kind, value, sacred=sacred)
     else:  # an assessed amount given (smuggling's, as the economy reckons it), capped like every fine
         assessed = min(L.CAP_MEALS * L.meal(simulation), max(0, assessed))
         base = assessed
-    severity = SEVERITY.get(kind, 1)
+    severity = min(5, SEVERITY.get(kind, 1) + (1 if sacred else 0))
     changes: list[StateChange] = [OffenceIdentified(
         law_id=law_id, incident_id=incident_id, how=how, assessed=assessed, base=base,  # type: ignore[arg-type]
-        paid=min(paid, assessed), severity=severity, day=L.today(simulation))]
+        paid=min(paid, assessed), severity=severity, day=L.today(simulation), sacred=sacred)]
     group = L.group_of(law_id)
     if group:
         delta = STANDING_PER_SEVERITY * severity
@@ -124,7 +140,8 @@ def reported(simulation: Mapping[str, Any], act: Mapping[str, Any], *, how: str 
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
                              value=_int(act.get("value")), day=L.today(simulation), simulation=simulation))
     return [*changes, *identify(simulation, law_id=law_id, incident_id=incident_id, kind=_s(act.get("kind")),
-                                how=how, value=_int(act.get("value")), standing_now=standing_now)]
+                                how=how, value=_int(act.get("value")), standing_now=standing_now,
+                                sacred=sacred(simulation, act))]
 
 
 ANONYMOUS_ENDS = frozenset({"cold", "returned"})  # how a case the law never identified closes
