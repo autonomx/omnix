@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     LegitimacyMoved,
     PolicyDecided,
     PolicyVetoed,
+    PolityFounded,
     SittingAnnounced,
     StateChange,
     WarMoved,
@@ -63,7 +64,7 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
                     "faith": "a matter of the faith"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
-                   "no_confidence": "votes no confidence in its ruler"}
+                   "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -244,7 +245,8 @@ def close(simulation: Mapping[str, Any], *, day: int) -> tuple[list[StateChange]
             here = _here(week, polity_id)
             messenger = "" if here else MESSENGER
             challenge, kind = C.weekly(week, polity_id, day, days, _int(row.get("legitimacy"), 50),
-                                       _kit(row).challenges)
+                                       _kit(row).challenges,
+                                       sum(1 for change in weekly if isinstance(change, PolityFounded)))
             weekly += challenge
             if (here or polity_id in ruled) and challenge and isinstance(challenge[0], ChallengeResolved):
                 outcome = "" if challenge[0].success else ", and fails"

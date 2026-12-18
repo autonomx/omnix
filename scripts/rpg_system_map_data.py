@@ -426,7 +426,9 @@ NODES = [
          "(rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon "
          "to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a "
          "subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and "
-         "honours_sanctuary and a bloc's devout mark are kept.",
+         "honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a "
+         "theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away "
+         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch.",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -436,6 +438,7 @@ NODES = [
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/government.py",
                                              A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
+                                             A + "rules/politics/schism.py",
                                              A + "genesis/forge/world_forge_polities.py",
                                              A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
@@ -450,6 +453,7 @@ NODES = [
                 "src/tests/unit/rpg/test_politics_diplomacy.py", "src/tests/unit/rpg/test_politics_war.py",
                 "src/tests/unit/rpg/test_politics_government.py", "src/tests/unit/rpg/test_politics_forge.py",
                 "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
+                "src/tests/unit/rpg/test_belief_schism.py",
                 "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
          docs=["docs/rpg/design/politics.md"]),
     node("family", "Family & kin", "rules",
@@ -574,7 +578,9 @@ NODES = [
          "survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment "
          "loop after the law's step, and at each midnight) lapses penances and pilgrimages, ends sanctuary at its "
          "term and keeps the section bounded. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
-         "day's taboos broken (the belief section, foundation/state/belief_book.py).",
+         "day's taboos broken (the belief section, foundation/state/belief_book.py). A world's creeds and cultures are "
+         "its play section ``belief``, checked at release; the World Forge writes them from its cultures and "
+         "\"Creeds and Beliefs\" stages (genesis/forge/world_forge_belief.py).",
          [A + "rules/belief/"],
          key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
                     A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
@@ -594,7 +600,8 @@ NODES = [
                      "Every collection the belief section keeps is bounded; no bound forgets something in force."],
          tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py",
                 "src/tests/unit/rpg/test_belief_rites.py", "src/tests/unit/rpg/test_belief_customs.py",
-                "src/tests/unit/rpg/test_belief_law.py"],
+                "src/tests/unit/rpg/test_belief_law.py", "src/tests/unit/rpg/test_belief_forge.py",
+                "src/tests/rpg/worlds/test_world_belief.py"],
          docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
