@@ -474,7 +474,10 @@ def _small_statement(simulation: Mapping[str, Any], subject: str, place: str, mi
         row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))
         role = _s(row.get("role")) or _s(row.get("type"))
         return f"the {role.replace('_', ' ')} is doing its trade" if role else ""
-    return f"it is {part_of_day(minute)}"
+    from app.apps.rpg.rules.belief.days import day_named
+
+    kept = day_named(simulation, place, minute // 1440)  # a creed's day or a festival (belief-and-culture.md, 8)
+    return f"it is {part_of_day(minute)}" + (f", and it is {' and '.join(kept)}" if kept else "")
 
 
 def _small_talk(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:

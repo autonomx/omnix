@@ -209,9 +209,19 @@ def is_boost(kind: Any) -> bool:
     return isinstance(kind, str) and kind.startswith(BOOST) and len(kind) > len(BOOST)
 
 
+# A rite kept (belief-and-culture.md, section 6, Q-473): +1 to the creed's check kind for a day, its own family beside
+# the boosts, so neither replaces the other; a check reads the larger of the two, never their sum.
+KEPT_RITE = "kept_rite:"
+KEPT_RITE_MINUTES = 24 * HOUR
+
+
+def is_kept_rite(kind: Any) -> bool:
+    return isinstance(kind, str) and kind.startswith(KEPT_RITE) and len(kind) > len(KEPT_RITE)
+
+
 def _timed(kind: Any) -> bool:
-    """An effect the body keeps and ends by its time: needs.md's, and boosts."""
-    return kind in EFFECTS or is_boost(kind)
+    """An effect the body keeps and ends by its time: needs.md's, boosts and a rite kept."""
+    return kind in EFFECTS or is_boost(kind) or is_kept_rite(kind)
 
 
 def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
@@ -223,6 +233,33 @@ def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) ->
         now = clock(simulation)
     return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
                 if row["kind"] == f"{BOOST}{target}" and row["expires_at"] > now] or [0])
+
+
+def kept_rite(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """The running rite's +1 to ``target`` (a check kind) at ``now``; 0 with none."""
+    if now is None:
+        from app.apps.rpg.rules.routines import clock
+
+        now = clock(simulation)
+    return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
+                if row["kind"] == f"{KEPT_RITE}{target}" and row["expires_at"] > now] or [0])
+
+
+def check_help(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """What a running effect adds to a check of ``target``: the larger of a boost and a rite kept."""
+    return max(boost(simulation, target, now), kept_rite(simulation, target, now))
+
+
+def kept_rite_gained(simulation: Mapping[str, Any], target: str, *, now: int) -> list[Any]:
+    """A rite's effect begun at ``now`` for a day; one at a time (another kind running, nothing)."""
+    from app.apps.rpg.foundation.state.changes import EffectGained
+
+    running = {row["kind"] for row in body_of(simulation)["effects"]
+               if is_kept_rite(row["kind"]) and row["expires_at"] > now}
+    kind = f"{KEPT_RITE}{target}"
+    if not target or target == "none" or running - {kind}:
+        return []
+    return [EffectGained(kind=kind, expires_at=now + KEPT_RITE_MINUTES, amount=1)]
 
 
 def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now: int) -> list[Any]:
@@ -239,6 +276,8 @@ def effect_label(row: Mapping[str, Any]) -> str:
     kind = str(row.get("kind") or "")
     if is_boost(kind):
         return f"{kind.removeprefix(BOOST).replace('_', ' ').capitalize()} +{int(row.get('amount') or 0)}"
+    if is_kept_rite(kind):
+        return f"A rite kept: {kind.removeprefix(KEPT_RITE).replace('_', ' ')} +{int(row.get('amount') or 0)}"
     return str(EFFECTS.get(kind, {}).get("label") or kind)
 
 
@@ -715,16 +754,22 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
         ml = _whole(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
         points = max(1, (ml + ML_PER_POINT // 2) // ML_PER_POINT)
         need, amount = "thirst", {"ml": ml}
-    return {"need": need, "points": max(1, points * QUALITY_RELIEF[quality] // 100), "quality": quality, **amount}
+    # its goods group, for a creed's or a culture's ``eat:`` and ``drink:`` taboos (belief-and-culture.md, 5.1)
+    goods = str(item.get("goods_group") or world.get("goods_group") or "")
+    return {"need": need, "points": max(1, points * QUALITY_RELIEF[quality] // 100), "quality": quality, **amount,
+            **({"goods": goods} if goods else {})}
 
 
-def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str) -> tuple[list[Any], str]:
+def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str,
+          by: str = "") -> tuple[list[Any], str]:
     """Eating or drinking what ``nourishment`` said, as changes, and how it went: the need eased, a good or fine meal's
-    well-fed effect, a seeded chance of sickness from spoiled food or foul water."""
+    well-fed effect, a seeded chance of sickness from spoiled food or foul water. ``by``: how the hero ate (``act``,
+    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6)."""
     from app.apps.rpg.foundation.state.changes import NeedsChanged
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
-    changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"])})]
+    marks = {"by": by if fed["need"] == "hunger" else "", "goods": str(fed.get("goods") or "")}
+    changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"]), **marks})]
     said = ""
     if fed["need"] == "hunger" and fed["quality"] in ("good", "fine"):
         gained = effect_gained(simulation, "well_fed" if fed["quality"] == "good" else "well_fed_fine", now=now)
@@ -812,7 +857,11 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
     owned = False
     changes: list[Any] = []
     used: dict[str, int] = {}
+    from app.apps.rpg.rules.belief.course import fasting
+
     for need in WITHOUT if hero else ():
+        if need == "hunger" and fasting(simulation, now):
+            continue  # a fasting hero eats nothing inside the fast's day, and still drinks (belief-and-culture.md, 6.2)
         for _ in range(20):  # a stretch is at most a few hours: a handful of meals at most
             sim = {**simulation, **simulation_state_of(document)}
             if body_of(sim)[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
@@ -829,7 +878,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
                 item, fed = choice[0]
                 key = str(item.get("item_id") or item.get("id") or "")
                 taken, name = [ItemRemoved(item_id=key, quantity=1)], str(item.get("name") or key)
-            eased, _said = eaten(sim, fed, now=now, roll_key=f"{roll_key}:{need}:{len(changes)}")
+            eased, _said = eaten(sim, fed, now=now, roll_key=f"{roll_key}:{need}:{len(changes)}", by="pack")
             document, _ = reduce(document, [*taken, *eased], owned=owned)
             owned = True  # the first reduce made the copy this one owns
             changes += [*taken, *eased]

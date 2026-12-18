@@ -422,7 +422,13 @@ NODES = [
          "below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and "
          "backing (the politics mechanic); relations, offers, vassalage and grants between polities, and "
          "corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, "
-         "sieges whose blockade closes the economy's routes, occupation, risings, captives and peace.",
+         "sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema "
+         "(rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon "
+         "to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a "
+         "subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and "
+         "honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a "
+         "theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away "
+         "polity keeping it and the record belief's resolver reads, all politics' state, in one batch.",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -431,7 +437,8 @@ NODES = [
                                              A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/government.py",
-                                             A + "rules/politics/tellings.py",
+                                             A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
+                                             A + "rules/politics/schism.py",
                                              A + "genesis/forge/world_forge_polities.py",
                                              A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
@@ -446,6 +453,7 @@ NODES = [
                 "src/tests/unit/rpg/test_politics_diplomacy.py", "src/tests/unit/rpg/test_politics_war.py",
                 "src/tests/unit/rpg/test_politics_government.py", "src/tests/unit/rpg/test_politics_forge.py",
                 "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
+                "src/tests/unit/rpg/test_belief_schism.py",
                 "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
          docs=["docs/rpg/design/politics.md"]),
     node("family", "Family & kin", "rules",
@@ -470,7 +478,10 @@ NODES = [
          "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
          "the turn (lives_name folded as LivesNamed). Who of them has died, wed or had a child is the narrator's "
          "life_facts (rules/family/claims.py: facts, and claimed, the check that refuses an uncommitted one; a "
-         "figure of speech, a hedge or a question claims nothing).",
+         "figure of speech, a hedge or a question claims nothing). Funerals (rules/family/funerals.py, "
+         "belief-and-culture.md 11): one a death with kin news, a reading of place and day; attending is the kin "
+         "act (FuneralAttended), remembered by each recipient as their news lands (FuneralRemembered). The "
+         "family customs resolve field by field, the home culture's first (rules/belief/cultures.family_custom).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
@@ -479,7 +490,7 @@ NODES = [
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
                                            A + "rules/family/lives.py", A + "rules/family/claims.py",
-                                           A + "session/upgrades/family.py",
+                                           A + "rules/family/funerals.py", A + "session/upgrades/family.py",
                                            A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -542,6 +553,56 @@ NODES = [
          tests=["src/tests/unit/rpg/test_word.py", "src/tests/unit/rpg/test_beats_and_rumours.py",
                 "src/tests/unit/rpg/test_word_brought.py"],
          docs=["docs/rpg/design/news-and-reputation.md"]),
+    node("belief", "Belief & culture", "rules",
+         "Belief and culture: a resolver over a world's creeds and cultures (world data, checked at import: "
+         "world.py), not a new owner. Who believes and how firmly is derived, never stored (creeds.py: a minor "
+         "follows their guardian, else a parent, the hero first; an adult authored, else their parent's creed, the "
+         "hero's at the child's coming of age; else a seeded roll over their first home's shares; then the schism "
+         "records; lineage bounded at four generations); a person's own culture is their first home's, a place's "
+         "local culture governs what happens there (cultures.py); what a card and dialogue are told (telling.py). "
+         "Judging: a committed act breaks a taboo in taboos.py (a consequence step between crime's and witnessing; "
+         "one TabooBroken an act, every violation by holder, the everyday ones once a day); judging.py moves each "
+         "witness not of the party once a turn by the strongest of what people's memory says they saw (profaned, "
+         "saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned "
+         "deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a "
+         "culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's "
+         "observance days, rest days and festivals and what they do (observant believers at their creed's place "
+         "within its hours, read by routines' whereabouts; believers' stalls shut on a no-work day, read by trade; a "
+         "festival's one demand term in the economy's day; a gathering's crowd for crime's steal; the day's name for "
+         "small talk and the narrator); a lodging's guest-right makes harm_host a taboo; family's customs, naming and "
+         "funerals read the home culture (rules/family/funerals.py). law.py says where sacred law holds (crime marks the "
+         "act's own offence sacred: severity +1, the fine times 3/2) and where sanctuary does (the rite takes it; "
+         "crime's arrest, hunters, wayside bands and avengers wait outside while it holds). The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
+         "initiation, renouncing, confession and the penance it asks, pilgrimage; refused with a reason and no time "
+         "spent); course.py (a consequence step after judging) ends a pilgrimage on arrival, settles a fast from "
+         "survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment "
+         "loop after the law's step, and at each midnight) lapses penances and pilgrimages, ends sanctuary at its "
+         "term and keeps the section bounded. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
+         "day's taboos broken (the belief section, foundation/state/belief_book.py). A world's creeds and cultures are "
+         "its play section ``belief``, checked at release; the World Forge writes them from its cultures and "
+         "\"Creeds and Beliefs\" stages (genesis/forge/world_forge_belief.py).",
+         [A + "rules/belief/"],
+         key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
+                    A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
+                    A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
+                    A + "rules/belief/course.py", A + "rules/belief/day.py", A + "rules/belief/days.py",
+                    A + "rules/belief/law.py",
+                    A + "foundation/state/belief_book.py",
+                    A + "session/upgrades/belief.py"],
+         invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
+                     "seed, the person, kinship (ended ties included), the hero's creed history, schism records and "
+                     "the world's shares.",
+                     "No god acts by any rule; the model never decides whether a deed offends or a rite was kept.",
+                     "No minor is the actor of a rite, penance, pilgrimage or sanctuary (refused by the reducer).",
+                     "One witness list: belief and party read people's memory's profaned and saw_deed notes; each "
+                     "person is moved once a turn for what they saw, never for what they only heard; Light moves "
+                     "nobody.",
+                     "Every collection the belief section keeps is bounded; no bound forgets something in force."],
+         tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py",
+                "src/tests/unit/rpg/test_belief_rites.py", "src/tests/unit/rpg/test_belief_customs.py",
+                "src/tests/unit/rpg/test_belief_law.py", "src/tests/unit/rpg/test_belief_forge.py",
+                "src/tests/rpg/worlds/test_world_belief.py"],
+         docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
          "threats, names), what people remember, the secrets filter, rumours, towns peopled on arrival, people's "

@@ -268,6 +268,12 @@ def word_of(simulation: Any) -> Any:
     return _kept(simulation, "word")
 
 
+def belief_of(simulation: Any) -> Any:
+    """Belief (belief-and-culture.md, section 15): ``{"creed", "rites", "pilgrimages", "pilgrimage", "penance",
+    "forgiven_through", "sanctuary", "broken_today"}``. Read through ``rules/belief/state.py``."""
+    return _kept(simulation, "belief")
+
+
 def ecology_of(simulation: Any) -> Any:
     """The record of the world's creatures (enemies.md, 8 and 16): ``{"last_champion": {"definition_id", "name",
     "turn"}, "names_used": {definition id: [champion names]}}``."""
@@ -340,7 +346,7 @@ FIELD_ACCESSORS = {
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "family": family_of, "passage": passage_of,
-    "ambient_talk": ambient_talk_of, "word": word_of,
+    "ambient_talk": ambient_talk_of, "word": word_of, "belief": belief_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
@@ -349,7 +355,7 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "family_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "passage_of", "memory_state_of", "needs_of",

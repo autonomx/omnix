@@ -59,6 +59,8 @@ Three files beside the catalogue are applied when the bundle is built (`material
 
 Its groups that govern are polities (politics.md, section 23; `lore-additions.json`'s `amend`, applied by `materialize.py` to the catalogue's rows): the Civic Continuity Authority (civic, over every district, its blocs the corporations and its own Continuity Council, Public Advocates and Automated Compliance), Helix Meridian (corporate, sovereign over Meridian Stack 77 under the Authority's licence), Kestrel Dynamics and Orison Cloudworks (corporate, blocs in the Authority with no ground of their own) and the Red Knives Union (a syndicate, its strike coordinator Juno Rask). Their offices, blocs, shares and stances are Claude's, and wait for the owner's review.
 
+What its people believe (belief-and-culture.md, section 13; `play-sections.json`'s `belief`): the Continuity Charter, the Authority's civic creed, sworn at a clerk's first stamp and read on Charter Day, held most in the Crown Spires; the Litany of Erased Names, a street faith of the docks, the sump and the Drowned Ward, kept at night in the Null Chapel (its sanctuary and its place of pilgrimage); the undercity's culture (water funerals and the Lantern Drift) and the spires'. The creeds, cultures and shares are Claude's, and wait for the owner's review.
+
 ## Included content
 
 The bundle contains all 18 Cyberpunk profile topics shown by the World Profile Preview:

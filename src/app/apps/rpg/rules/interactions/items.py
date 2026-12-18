@@ -120,7 +120,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         fed = survival.nourishment(simulation, {**item, "category": kind} if kind in _EDIBLE else item)
         if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
             verb = "eat" if fed["need"] == "hunger" else "drink"
-            eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item))
+            eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item),
+                                         by="act")  # the hero's own eating (belief-and-culture.md, 6)
             return ItemOutcome([*used, *eased], [" ".join(part for part in (
                 f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=minutes)
     if effect == "heal":

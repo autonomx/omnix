@@ -14,6 +14,7 @@ from .sections import (
     SECTIONS,
     AmbientTalkSection,
     ArcSection,
+    BeliefSection,
     BrokersSection,
     FamilySection,
     CombatSection,
@@ -145,6 +146,10 @@ class CampaignStateView:
     @cached_property
     def word(self) -> WordSection:
         return WordSection.from_document(self.document)
+
+    @cached_property
+    def belief(self) -> BeliefSection:
+        return BeliefSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

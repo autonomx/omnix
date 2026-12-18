@@ -108,6 +108,10 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
         return ""
     now = L.now(simulation)
+    from app.apps.rpg.rules.belief.law import sanctuary_held
+
+    if sanctuary_held(simulation, here, now):  # they wait outside sanctuary (belief-and-culture.md, 10.1)
+        return ""
     hunting = sorted(((-_int(record.get("amount")), law_id) for law_id, record in records.items()
                       if off_until(simulation, law_id) <= now
                       and (region in private_reach(world, law_id) if is_private(law_id)

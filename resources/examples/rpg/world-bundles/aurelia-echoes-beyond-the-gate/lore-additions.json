@@ -651,6 +651,7 @@
           "id": "faction:glass-synod",
           "polity": {
             "kit": "theocratic",
+            "creed": "glass-light",
             "form": "ruler",
             "name": "the Glass Synod",
             "ground": [
@@ -663,6 +664,7 @@
             "treasury": 1500,
             "blocs": {
               "bloc:inner-choir": {
+                "devout": true,
                 "name": "the inner choir",
                 "influence": 60,
                 "stances": {
@@ -680,6 +682,7 @@
                 "leanings": {}
               },
               "bloc:pilgrims": {
+                "devout": true,
                 "name": "the pilgrims of the glass",
                 "influence": 40,
                 "stances": {
@@ -706,6 +709,7 @@
           "id": "faction:ashen-remnant",
           "polity": {
             "kit": "warlord",
+            "creed": "ashen-oath",
             "form": "ruler",
             "name": "the Ashen Remnant",
             "claims": [
@@ -714,6 +718,7 @@
             "treasury": 200,
             "blocs": {
               "bloc:veterans": {
+                "devout": true,
                 "name": "the old legion",
                 "influence": 55,
                 "stances": {
@@ -757,6 +762,7 @@
           "id": "faction:rootbound-covenant",
           "polity": {
             "kit": "sect",
+            "creed": "rootbound",
             "form": "ruler_and_council",
             "name": "the Rootbound Covenant",
             "ground": [
@@ -774,6 +780,7 @@
             },
             "blocs": {
               "bloc:archivists": {
+                "devout": true,
                 "name": "the memory archivists",
                 "influence": 60,
                 "stances": {
@@ -791,6 +798,7 @@
                 "leanings": {}
               },
               "bloc:root-wardens": {
+                "devout": true,
                 "name": "the root wardens",
                 "influence": 40,
                 "stances": {

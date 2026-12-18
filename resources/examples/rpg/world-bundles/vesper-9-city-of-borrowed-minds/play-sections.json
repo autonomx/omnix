@@ -341,5 +341,159 @@
         "called_minutes": 10
       }
     ]
+  },
+  "belief": {
+    "creeds": [
+      {
+        "id": "continuity",
+        "name": "the Continuity Charter",
+        "kind": "ideology",
+        "followers_called": "charterists",
+        "description": "The Authority's civic creed: the city outlives every one of its people, so each owes it a clean record, a kept contract and a quiet street. Clerks swear it at their first stamp, and the Charter's reading is broadcast on every screen once a year.",
+        "tenets": {
+          "law": "for",
+          "loyalty": "for",
+          "freedom": "against"
+        },
+        "rites": [
+          "initiation"
+        ],
+        "observance_days": [
+          {
+            "name": "Charter Day",
+            "day_of_year": 200
+          }
+        ]
+      },
+      {
+        "id": "erased-names",
+        "name": "the Litany of Erased Names",
+        "kind": "faith",
+        "followers_called": "the named",
+        "description": "A street faith of the docks, the sump and the drowned streets: no one is gone while someone still says their name aloud. Its people keep the names the city's ledgers deleted, hand-written where no system can reach them, and read them at night in the Null Chapel.",
+        "tenets": {
+          "mercy": "for",
+          "freedom": "for",
+          "honesty": "for"
+        },
+        "taboos": [
+          "violence_in_sacred_place",
+          "theft_from_sacred_place",
+          "burial_disturbed"
+        ],
+        "rites": [
+          "offering",
+          "service",
+          "confession",
+          "pilgrimage"
+        ],
+        "penances": [
+          "fast",
+          "pilgrimage",
+          "gift"
+        ],
+        "observance_days": [
+          {
+            "name": "the Night of Names",
+            "day_of_year": 330
+          }
+        ],
+        "rest_day": {
+          "weekday": 7,
+          "name": "the quiet night",
+          "no_work": false
+        },
+        "service_hours": {
+          "from_hour": 21,
+          "to_hour": 23
+        },
+        "observance_places": [
+          {
+            "location": "ent:places:null-chapel",
+            "primary": true,
+            "pilgrimage": true
+          }
+        ],
+        "sanctuary": true,
+        "rite_effect": "notice"
+      }
+    ],
+    "cultures": [
+      {
+        "id": "undercity",
+        "name": "the undercity",
+        "description": "The crowded decks, docks and drowned streets below the skyline: a stranger is watched before they are trusted, a debt to a neighbour is paid first, and the dead go out on the water with a lantern.",
+        "hospitality": "ordinary",
+        "outsiders": "cold",
+        "naming": "given_family",
+        "taboos": [
+          "burial_disturbed"
+        ],
+        "funeral": {
+          "kind": "water",
+          "words": "Drift light, and find the old streets."
+        },
+        "festivals": [
+          {
+            "name": "Lantern Drift",
+            "day_of_year": 180
+          }
+        ]
+      },
+      {
+        "id": "spire",
+        "name": "the spires",
+        "description": "The towers above the weather, where a family is its company and a name is a brand: courteous, guarded, and certain that the city below runs on their contracts.",
+        "hospitality": "wary",
+        "outsiders": "cold",
+        "naming": "house",
+        "funeral": {
+          "kind": "recycled",
+          "words": "Returned to the grid, with thanks."
+        },
+        "festivals": [
+          {
+            "name": "the Founders' Gala",
+            "day_of_year": 90
+          }
+        ]
+      }
+    ],
+    "places": {
+      "ent:regions:crown-spires": {
+        "creeds": {
+          "continuity": 600
+        },
+        "culture": "spire"
+      },
+      "ent:regions:glassline-corridor": {
+        "creeds": {
+          "continuity": 450,
+          "erased-names": 100
+        },
+        "culture": "undercity"
+      },
+      "ent:regions:forge-quarter": {
+        "creeds": {
+          "continuity": 250,
+          "erased-names": 300
+        },
+        "culture": "undercity"
+      },
+      "ent:regions:sump-levels": {
+        "creeds": {
+          "continuity": 200,
+          "erased-names": 400
+        },
+        "culture": "undercity"
+      },
+      "ent:regions:drowned-ward": {
+        "creeds": {
+          "continuity": 100,
+          "erased-names": 500
+        },
+        "culture": "undercity"
+      }
+    }
   }
 }

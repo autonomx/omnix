@@ -17,6 +17,49 @@ export function startingItemChoicesFor(
   return revisions?.find((row) => row.revision === worldRevision)?.starting_items ?? [];
 }
 
+/** A creed a new hero may hold (belief-and-culture.md, section 4): the launched revision's, never its secret. */
+export interface CreedChoice {
+  id: string;
+  name: string;
+  description: string;
+  held_at?: string[];
+}
+
+/**
+ * The creeds of the launched revision held where the opening starts (``startLocationId``), as the launch refuses
+ * any other; none in a world without them. With no known start, every creed of the revision.
+ */
+export function creedChoicesFor(
+  revisions: ReadonlyArray<{ revision: number; creeds?: CreedChoice[] }> | undefined,
+  worldRevision: number | undefined,
+  startLocationId = '',
+): CreedChoice[] {
+  const creeds = revisions?.find((row) => row.revision === worldRevision)?.creeds ?? [];
+  return startLocationId ? creeds.filter((creed) => !creed.held_at || creed.held_at.includes(startLocationId)) : creeds;
+}
+
+/** The hero's faith, from the world's creeds (none by default); nothing shown in a world without creeds. */
+export function RpgHeroCreedField({ creeds, value, onChange }: {
+  creeds?: CreedChoice[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  if (!creeds?.length) {
+    return null;
+  }
+  return (
+    <label className="rpg-create-field-wide">
+      <span>Faith</span>
+      <select aria-label="Faith" value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">None</option>
+        {creeds.map((creed) => <option key={creed.id} value={creed.id}>{creed.name}</option>)}
+      </select>
+      <small>{creeds.find((creed) => creed.id === value)?.description
+        || 'A faith held where your story opens; you may take one, or leave it, in play.'}</small>
+    </label>
+  );
+}
+
 /** Adds or drops one pick, never past the limit. The server checks the picks again against the world. */
 export function toggleStartingItemPick(current: string[], id: string): string[] {
   if (current.includes(id)) {

@@ -323,13 +323,14 @@ def _terms(simulation: Mapping[str, Any], settlement: str, couples: list[tuple[s
 
     expecting = _d(lives_of(simulation).get(EXPECTING))
     open_ties = {_s(_d(row).get("tie")) for row in expecting.values()}
-    couple_may = K.customs(simulation).get("couple_children") is True
+    from app.apps.rpg.rules.belief.cultures import family_custom
     made: list[StateChange] = []
     for tie_id, tie in couples:
         if room <= 0 or people_count + open_terms >= MAX_COUNT:
             break
         pair = sorted((_s(tie.get("a")), _s(tie.get("b"))))
-        if tie_id in open_ties or (tie.get("state") != "wed" and not couple_may):
+        if tie_id in open_ties or (tie.get("state") != "wed"
+                                   and family_custom(simulation, pair[0], "couple_children") is not True):
             continue
         if any(K.band_of(simulation, person) != "adult" or not _aged(simulation, person) for person in pair):
             continue  # a person with no age makes no birth (section 4's bounds)
@@ -509,10 +510,14 @@ def naming_digest(simulation: Mapping[str, Any], child: str) -> dict[str, Any]:
                     if npc_id != child and not _d(other).get("unnamed") and _s(_d(other).get("name"))})
     pool = [name for name in names if name.casefold() not in taken]
     start = stable_sub_index(child) % len(pool) if pool else 0
+    from app.apps.rpg.rules.belief.cultures import naming_of
+
+    naming = naming_of(simulation, child)  # the home culture's manner of naming (belief-and-culture.md, 5.2)
     return {"parents": [_s(_d(people.get(parent)).get("name")) for parent in parents if _d(people.get(parent))],
             "settlement": _s(_d(_d(world.get("locations")).get(settlement)).get("name")) or settlement,
             "world": {"genre": _s(world.get("genre")), "tone": _s(world.get("tone"))},
-            "examples": (pool[start:] + pool[:start])[:EXAMPLES], "avoid": sorted(taken)}
+            "examples": (pool[start:] + pool[:start])[:EXAMPLES], "avoid": sorted(taken),
+            **({"naming": naming} if naming else {})}
 
 
 def fold_name(document: Mapping[str, Any], payload: Mapping[str, Any]):

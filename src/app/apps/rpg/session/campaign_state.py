@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 55
+CURRENT_SCHEMA_VERSION = 56
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -705,6 +705,14 @@ def _to_v55_world_lives(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_world_lives(document)
 
 
+def _to_v56_belief(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 56 (docs/rpg/design/belief-and-culture.md, section 15): the ``belief`` section, empty; Customs and
+    faith reads Light for an upgraded campaign (``session/upgrades/belief.py``)."""
+    from app.apps.rpg.session.upgrades.belief import upgrade_belief
+
+    return upgrade_belief(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -759,6 +767,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (53, _to_v53_word),
     (54, _to_v54_talked_round),
     (55, _to_v55_world_lives),
+    (56, _to_v56_belief),
 )
 
 

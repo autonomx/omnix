@@ -512,6 +512,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], told.lines, refused=True, told=False)
         return Resolution(timed_changes(session, told.changes, told.minutes), told.lines, minutes=told.minutes,
                           rolls=told.rolls)
+    if mechanic == "rite":  # an act of faith (belief-and-culture.md, 6)
+        from app.apps.rpg.rules.belief.acts import act as rite_act
+        from app.apps.rpg.session.turn.suggestions import card
+
+        kept = rite_act(_d(_sections.simulation_state_of(session)), planned.target_id, money=slots.money)
+        if kept.refused:
+            return Resolution([next_turn(session)], kept.lines, refused=True, told=False)
+        offered = tuple(card(label, command, "rite", target) for label, command, target in kept.cards)
+        return Resolution(timed_changes(session, kept.changes, kept.minutes), kept.lines, minutes=kept.minutes,
+                          choices=offered)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask

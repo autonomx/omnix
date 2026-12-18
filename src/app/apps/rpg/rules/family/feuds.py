@@ -34,6 +34,10 @@ def avenger_met(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[S
 
     if not routines.is_wild(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True:
         return None
+    from app.apps.rpg.rules.belief.law import sanctuary_held
+
+    if sanctuary_held(simulation, routines.hero_location(simulation), routines.clock(simulation)):
+        return None  # an avenger waits outside sanctuary (belief-and-culture.md, 10.1)
     feuds = open_unmet(simulation)
     if not feuds:
         return None

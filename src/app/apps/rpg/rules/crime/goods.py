@@ -69,7 +69,7 @@ def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_
                                place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
                                value=_int(act.get("value")), day=L.today(simulation), simulation=simulation))
     return [*changes, *R.identify(simulation, law_id=law_id, incident_id=incident_id, kind=_s(act.get("kind")),
-                                  how="recognized", value=_int(act.get("value")))]
+                                  how="recognized", value=_int(act.get("value")), sacred=R.sacred(simulation, act))]
 
 
 def owner_of(item: Mapping[str, Any]) -> str:

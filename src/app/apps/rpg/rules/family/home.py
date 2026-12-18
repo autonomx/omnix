@@ -404,7 +404,9 @@ def requests_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCha
         tie = K.partner_tie(simulation, K.HERO, npc_id)
         if tie.get("state") != "wed" or int(_d(row).get("day") or 0) >= day:
             continue
-        separated = K.customs(simulation).get("marriages_end") is False
+        from app.apps.rpg.rules.belief.cultures import family_custom
+
+        separated = family_custom(simulation, K.HERO, "marriages_end") is False
         made.append(MarriageEnded(tie_id=_s(tie.get("id")), day=day, by="them", separated=separated))
         if not separated:
             from app.apps.rpg.rules.family.matches import ended
@@ -447,10 +449,12 @@ def home_lost(simulation: Mapping[str, Any], day: int, why: str) -> tuple[list[S
         care = _d(care)
         if _s(care.get("state")) not in ("cared", "grace") or _s(care.get("home")) != _s(home.get("place")):
             continue
+        # the home before their first move kept as their ``first_home`` (belief-and-culture.md, section 4, step 1.4)
+        first = {"first_home": _s(care.get("first_home")) or _s(care.get("home"))}
         if keeper_ok:
-            made.append(CareChanged(npc_id=child, care={**care, "home": "", "with": keeper}))
+            made.append(CareChanged(npc_id=child, care={**care, "home": "", "with": keeper, **first}))
         elif _s(care.get("state")) == "cared":
-            made.append(CareChanged(npc_id=child, care={**care, "home": "", "state": "grace", "since": day}))
+            made.append(CareChanged(npc_id=child, care={**care, "home": "", "state": "grace", "since": day, **first}))
             lines.append(f"No one is left to care for {_name(simulation, child)}. "
                          f"Someone must be within {GRACE_DAYS} days.")
     return made, lines

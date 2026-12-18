@@ -103,7 +103,7 @@ class _Maker:
              onlookers: Sequence[str] = (), actor: str = HERO, origins: Sequence[str] | None = None,
              due_at: Mapping[str, int] | None = None, incident: str = "",
              held: Mapping[str, Any] | None = None, weight: int | None = None, named: bool | None = None,
-             place: str = "") -> None:
+             place: str = "", extra: Mapping[str, Any] | None = None) -> None:
         """One deed's word: a record where no one outside the party saw it, else released (or held, or due)."""
         if not word_id or self.exists(word_id):
             return
@@ -114,6 +114,7 @@ class _Maker:
                          subjects=subjects, place=place, settlement=settlement,
                          base_weight=R.base_weight(self.simulation, act, subjects), witnesses=seen_by,
                          described=DESCRIBED if actor == HERO else "", incident=incident)
+        row.update(extra or {})  # a kind's own fields (belief's ``belief``), only on that kind's rows
         if not seen_by:
             self.changes.append(R.made(row))  # a record: the world's proof that it happened (section 3)
             return
@@ -228,10 +229,34 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                 maker.make(word_id, kind, subjects=subjects, witnesses=noticers, onlookers=noticers,
                            place=act.place_id or maker.place, weight=weight if kind == "offence" else None,
                            held=held if isinstance(held, dict) else None, incident=incident)
+    if seen is not None:
+        _belief_words(maker, changes)
     from app.apps.rpg.rules.word.world import family_word
 
     # family's events as word in the same step (section 10), whoever saw them
     return [*maker.changes, *family_word(simulation, changes, pending=maker.changes)], []
+
+
+def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:
+    """Belief's words (belief-and-culture.md, sections 5.1 and 6.1): one ``profaned`` an act, beside the act's own
+    word, carrying every violation's holder, seen by those people's memory noted it for; a ``renounced`` by those
+    present. A ``profaned`` record's ``minute`` is what a confession's forgiveness point is read against."""
+    from app.apps.rpg.foundation.state.changes import CreedLeft, TabooBroken
+    from app.apps.rpg.rules.people_memory import SAW_PROFANED
+
+    for change in changes:
+        if isinstance(change, TabooBroken):
+            saw = [item.npc_id for item in changes if isinstance(item, MemoryNoted) and item.event == SAW_PROFANED
+                   and item.subject == change.act]
+            violations = [{"kind": _s(_d(entry).get("kind")), "id": _s(_d(entry).get("id")), "taboo": _s(taboo)}
+                          for entry in change.holders for taboo in _d(entry).get("taboos") or ()]
+            # by the minute: the same subject profaned again later in the day is a second word, not the first
+            maker.make(f"profaned:{change.act}:{maker.minute}", "profaned", witnesses=saw, onlookers=saw,
+                       place=change.place or maker.place,
+                       extra={"belief": {"violations": violations, "sacred": change.sacred}})
+        elif isinstance(change, CreedLeft):
+            maker.make(f"renounced:{change.creed}:{change.day}", "renounced", witnesses=maker.present,
+                       onlookers=maker.present, extra={"belief": {"creed": change.creed}})
 
 
 def _held(simulation: Mapping[str, Any], act: ActCommitted) -> dict[str, Any] | str | None:

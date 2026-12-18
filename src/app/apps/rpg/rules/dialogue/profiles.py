@@ -288,11 +288,16 @@ def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict
     profile = profile_of(simulation, npc_id)
     if not profile.known:
         return {}
+    from app.apps.rpg.rules.belief.telling import person_belief
+
     return {key: value for key, value in {
         "bio": sayable(profile.bio, secrets), "temperament": in_words(profile),
         "interests": [sayable(row, secrets) for row in profile.interests if sayable(row, secrets)],
         "values": [sayable(row, secrets) for row in profile.values if sayable(row, secrets)],
-        "manner": sayable(profile.manner, secrets), "wants": sayable(profile.wants, secrets)}.items() if value}
+        "manner": sayable(profile.manner, secrets), "wants": sayable(profile.wants, secrets),
+        # what they hold, by name and in words (belief-and-culture.md, sections 4 and 14): never a creed's secret
+        **{key: sayable(value, secrets) for key, value in person_belief(simulation, npc_id).items()}}.items()
+        if value}
 
 
 def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any]):

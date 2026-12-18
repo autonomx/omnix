@@ -29,6 +29,7 @@ from app.apps.rpg.rules.consequences import moved_people
 MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
 BEATS_PER_DAY = 3
+OBSERVANCE = "observance"  # the activity of a believer at their creed's place on its day (belief-and-culture.md, 8)
 GAME_MASTER_GOAL = "game-master"  # where a person the game master moves is kept, as a beat's move is
 
 
@@ -141,6 +142,11 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     law = _d(_sections.law_of(simulation))
     escorted = _s(_d(law.get(_law.ESCORT)).get("npc_id"))  # a wanted person taken in follows (crime-and-law.md, 14)
     delivered = {npc: _d(row) for npc, row in _d(law.get(_law.DELIVERED)).items()}
+    from app.apps.rpg.rules.belief import days as _days
+
+    # A creed's day sends its observant believers to its place within its service hours (belief-and-culture.md, 8):
+    # a day override read here, never a stored beat; nothing in a world with no creeds.
+    services, services_since = _days.services_now(simulation, minute), _days.services_now(simulation, since)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -163,16 +169,24 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         now = _step(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
         turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != _step(schedule, since))
+        service = _days.at_service(simulation, npc_id, services) if services else ""
+        if services or services_since:  # going to the service, or coming from it, turns their day too
+            turned = turned or service != (_days.at_service(simulation, npc_id, services_since) if services_since
+                                           else "")
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
             found[npc_id] = Whereabouts(here, activity)
+        elif service:
+            found[npc_id] = Whereabouts(service, OBSERVANCE)
         elif step:
             place = _s(step.get("location_id"))
             # A made person's home is no place, unless the world has a place by that id: there, it is that place.
             at_home = place == HOME and HOME not in _d(world.get("locations"))
             found[npc_id] = Whereabouts("" if at_home else place, _s(step.get("activity")))
         else:
+            # No step: where they were last put, unless that was a service now over, which is no home to stay in.
+            kept = {} if _s(kept.get("activity")) == OBSERVANCE else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
     return found

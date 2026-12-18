@@ -409,6 +409,14 @@ def _room(simulation: Mapping[str, Any], location_id: str) -> tuple[str, dict[st
     return site_id, room
 
 
+def room_loot(simulation: Mapping[str, Any], location_id: str) -> tuple[str, str, frozenset[str]]:
+    """The site and room a place is, and its loot's item ids (empty where it is no room or has none): a crypt room's
+    loot taken breaks a ``burial_disturbed`` taboo however the room was cleared (belief-and-culture.md, 5.1)."""
+    site_id, room = _room(simulation, location_id)
+    loot = frozenset({_s(room.get("loot_item_id")), _s(_d(room.get("loot")).get("item_id"))} - {""})
+    return site_id, _s(room.get("id")), loot
+
+
 def _cleared(simulation: Mapping[str, Any], site_id: str, room_id: str) -> str:
     return _s(_d(_d(_d(_sections.exploration_of(simulation)).get("cleared")).get(site_id)).get(room_id))
 

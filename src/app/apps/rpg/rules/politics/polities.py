@@ -31,7 +31,8 @@ def _bloc(row: Mapping[str, Any]) -> dict[str, Any]:
             "stances": {_s(key): max(-2, min(2, _int(value))) for key, value in sorted(_d(row.get("stances")).items())},
             "public": {_s(key): max(-2, min(2, _int(value))) for key, value in sorted(_d(row.get("public")).items())},
             "leanings": {_s(key): max(-2, min(2, _int(value))) for key, value in sorted(_d(row.get("leanings")).items())},
-            **({"name": _s(row.get("name"))} if _s(row.get("name")) else {})}
+            **({"name": _s(row.get("name"))} if _s(row.get("name")) else {}),
+            **({"devout": True} if row.get("devout") is True else {})}  # belief-and-culture.md, 10.2
 
 
 def _office(office_id: str, row: Mapping[str, Any], kit: K.Kit) -> dict[str, Any]:
@@ -62,7 +63,8 @@ def authored(faction: Mapping[str, Any], *, era: str = "") -> dict[str, Any]:
     if not blocs:  # the kit's archetypes, influence shared out, the remainder to the first
         share = 100 // len(kit.blocs)
         blocs = {f"bloc:{index}": _bloc({"name": name, "influence": share + (100 - share * len(kit.blocs)
-                                                                              if index == 0 else 0)})
+                                                                              if index == 0 else 0),
+                                         "devout": (kit.id, name) in K.DEVOUT_BLOCS})
                  for index, name in enumerate(kit.blocs)}
     return {"kit": kit.id, "form": form, "name": _s(block.get("name")) or _s(faction.get("name")),
             "origin": {"kind": "authored"}, "ground": sorted({_s(scope) for scope in _l(block.get("ground")) if _s(scope)}),
@@ -77,7 +79,10 @@ def authored(faction: Mapping[str, Any], *, era: str = "") -> dict[str, Any]:
             **({"words": {_s(key): _s(value) for key, value in sorted(_d(block.get("words")).items())}}
                if _d(block.get("words")) else {}),
             **({"naming": {_s(key): _s(value) for key, value in sorted(_d(block.get("naming")).items()) if _s(value)}}
-               if _d(block.get("naming")) else {})}
+               if _d(block.get("naming")) else {}),
+            # its creed and whether its law honours sanctuary (belief-and-culture.md, 9 and 10.1)
+            **({"creed": _s(block.get("creed"))} if _s(block.get("creed")) else {}),
+            **({"honours_sanctuary": True} if block.get("honours_sanctuary") is True else {})}
 
 
 def from_factions(factions: list[Any], *, era: str = "") -> dict[str, Any]:

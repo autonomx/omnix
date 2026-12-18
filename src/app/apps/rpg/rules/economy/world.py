@@ -68,8 +68,11 @@ class _Day:
 
     def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any],
                  conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
-                 activity_k: int = 100, obligations: Mapping[str, Any] | None = None) -> None:
+                 activity_k: int = 100, obligations: Mapping[str, Any] | None = None,
+                 festivals: Mapping[int, Any] | None = None) -> None:
         self.model = model
+        # The markets keeping a festival, by day (belief-and-culture.md, 8): a fair's demand term, once a market.
+        self.festivals = {int(day): set(markets) for day, markets in _d(festivals).items()}
         self.obligations = _d(obligations)  # what politics asked of the economy (politics.md, section 13)
         self.conditions = _d(conditions)
         self.pressures = list(pressures or ())  # as they stood at the turn's start (section 11)
@@ -700,6 +703,9 @@ class _Day:
                                 "place": _s(row.get("place"))})
         self.book[_book.EVENTS] = _events.kept(events, day)
         self.effects = {market: _events.effects(self.model, events, market, day) for market in sorted(self.places)}
+        for market in sorted(self.festivals.get(day, ())):
+            if market in self.effects:
+                _events.festival(self.effects[market])
 
     def _burn(self, row: Mapping[str, Any]) -> None:
         """A fire's first day: its share of every holder's stock in the markets it takes in is lost."""
@@ -839,11 +845,13 @@ class _Day:
 
 def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to_day: int,
             conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
-            activity_k: int = 100, obligations: Mapping[str, Any] | None = None) -> dict[str, Any]:
+            activity_k: int = 100, obligations: Mapping[str, Any] | None = None,
+            festivals: Mapping[int, Any] | None = None) -> dict[str, Any]:
     """The book after the days ``from_day`` to ``to_day``, one at a time, the routes standing as ``conditions`` say
-    and the pressures as ``pressures`` (section 11) throughout, the Economy activity at ``activity_k`` hundredths
-    (pure: ``book`` is not changed)."""
-    run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k, obligations=obligations)
+    and the pressures as ``pressures`` (section 11) throughout, the Economy activity at ``activity_k`` hundredths,
+    the markets in ``festivals`` (by day) holding a fair (pure: ``book`` is not changed)."""
+    run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k, obligations=obligations,
+               festivals=festivals)
     for day in range(from_day, to_day + 1):
         run.day(day)
     return run.book
@@ -852,6 +860,15 @@ def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to
 def _changed(before: Mapping[str, Any], after: Mapping[str, Any], part: str) -> dict[str, dict[str, Any]]:
     old, new = _d(before.get(part)), _d(after.get(part))
     return {key: row for key, row in sorted(new.items()) if old.get(key) != row}
+
+
+def _festivals(simulation: Mapping[str, Any], model: Mapping[str, Any], first: int, last: int) -> dict[int, list[str]]:
+    """The markets keeping a festival on each day from ``first`` to ``last`` (belief-and-culture.md, 8)."""
+    from app.apps.rpg.rules.belief.days import festival_markets
+
+    markets = sorted(_d(model.get("settlements")))
+    found = {day: festival_markets(simulation, markets, day) for day in range(first, last + 1)} if markets else {}
+    return {day: rows for day, rows in found.items() if rows}
 
 
 def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
@@ -871,7 +888,8 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
 
     moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model),
                     pressures=_events.pressures_of(simulation), activity_k=amount(simulation, "economy_activity"),
-                    obligations=_politics.part(simulation, _politics.OBLIGATIONS))
+                    obligations=_politics.part(simulation, _politics.OBLIGATIONS),
+                    festivals=_festivals(simulation, model, last + 1, today))
     convoys = _d(moved.get(_book.CARAVANS))
     kept = _d(moved.get(_book.EVENTS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),

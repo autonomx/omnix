@@ -11,9 +11,14 @@ challenges whose condition holds is the one that comes:
 - **``no_confidence``** (corporate, civic, republic): the strongest bloc not the ruler's. Success: the ruler's office
   vacated, succession choosing from the seats and blocs. Failure: the backers' influence −10.
 
+- **``schism``** (theocratic, sect; belief-and-culture.md, 10.3): a polity keeping a creed, a bloc not the ruler's
+  above 30 with a living member at home in its ground (``rules/politics/schism.py``). Success: that member's settlement
+  breaks away under a runtime polity keeping a runtime creed, with the schism's record. Failure: the bloc's influence
+  −10.
+
 Success is a second draw from the same roll: 30% plus half the backing bloc's influence, in points. After a coup or
-an uprising the old ruler's bloc's influence is halved. ``claimant``, ``rebellion`` and ``schism`` come with war
-(steps 7 and 8), as do the captured plotters and the old ruler's fate.
+an uprising the old ruler's bloc's influence is halved. ``claimant`` and ``rebellion`` come with war (steps 7 and 8),
+as do the captured plotters and the old ruler's fate.
 """
 from __future__ import annotations
 
@@ -22,13 +27,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import ChallengeResolved
+from app.apps.rpg.foundation.state.changes import ChallengeResolved, StateChange
 from app.apps.rpg.rules.politics import legitimacy as G
+from app.apps.rpg.rules.politics import schism as Sch
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics.succession import alive
 
 BELOW = 25
-KINDS = ("uprising", "coup", "no_confidence")  # the ones this step brings
+KINDS = ("uprising", "coup", "no_confidence", "schism")  # the ones politics and belief bring
 LEGITIMACY_AFTER = {"uprising": 40, "coup": 30, "no_confidence": 45}
 
 
@@ -74,7 +80,7 @@ def _candidate(simulation: Mapping[str, Any], row: Mapping[str, Any], bloc_id: s
 
 
 def _which(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], kit_challenges: tuple[str, ...],
-           day: int, ruler_bloc: str, holder: str) -> tuple[str, str]:
+           day: int, ruler_bloc: str, holder: str, founded: int = 0) -> tuple[str, str]:
     """The challenge that comes and the bloc behind it, ("", "") when none may."""
     blocs = _d(row.get("blocs"))
     others = sorted((bid for bid in blocs if bid != ruler_bloc),
@@ -90,12 +96,17 @@ def _which(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any]
                     return kind, bid
         elif kind == "no_confidence" and others:
             return kind, others[0]
+        elif kind == Sch.KIND:
+            by = Sch.may_come(simulation, polity_id, ruler_bloc, founded)
+            if by:
+                return kind, by
     return "", ""
 
 
 def weekly(simulation: Mapping[str, Any], polity_id: str, day: int, week: int, legitimacy: int, kit_challenges:
-           tuple[str, ...]) -> tuple[list[ChallengeResolved], str]:
-    """The week's challenge to the polity, if one comes: its change and a short line naming it ("" for none)."""
+           tuple[str, ...], founded: int = 0) -> tuple[list[StateChange], str]:
+    """The week's challenge to the polity, if one comes: its changes (the ``ChallengeResolved`` first) and a short
+    line naming it ("" for none). ``founded``: runtime polities already made at this week's end (a schism makes one)."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.rules.settings import amount
 
@@ -110,7 +121,7 @@ def weekly(simulation: Mapping[str, Any], polity_id: str, day: int, week: int, l
         return [], ""
     holder = _s(_d(_d(row.get("offices")).get(office_id)).get("holder"))
     ruler_bloc = _ruler_bloc(row, holder, office_id)
-    kind, by = _which(simulation, polity_id, row, kit_challenges, day, ruler_bloc, holder)
+    kind, by = _which(simulation, polity_id, row, kit_challenges, day, ruler_bloc, holder, founded)
     if not kind:
         return [], ""
     blocs = _d(row.get("blocs"))
@@ -120,6 +131,8 @@ def weekly(simulation: Mapping[str, Any], polity_id: str, day: int, week: int, l
         after = backing // 2 if kind == "coup" else max(0, backing - 10)
         return [ChallengeResolved(polity_id=polity_id, challenge=kind, success=False, day=day, by=by,
                                   legitimacy=max(0, min(100, legitimacy)), blocs={by: after})], kind
+    if kind == Sch.KIND:
+        return Sch.founded(simulation, polity_id, day, by, backing), kind
     installed = {}
     vacated = [office_id]
     if kind in ("uprising", "coup"):

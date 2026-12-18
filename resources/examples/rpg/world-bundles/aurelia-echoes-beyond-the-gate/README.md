@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `118dbe93e96478334b82c2ea8221481730a7febd2b084763619bac1973e084be`
+Bundle SHA-256: `eba490919339f3982586f0463b12db9db298183a3f514689257d626fa418a0f1`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -57,6 +57,7 @@ The central campaign asks whether the way home should be closed, opened, or tran
 - 11 complete lore topics with append-only topic history;
 - 10 named characters with biographies, goals, secrets, relationships, and speaking styles;
 - 6 political factions;
+- 3 creeds and 2 cultures (belief-and-culture.md, section 13; `play-sections.json`'s `belief`, and the polities' `creed` and devout blocs in `lore-additions.json`): the Choir of the Glass behind the Glass Synod, sung in Hollow Meridian; the Rootbound Remembrance of the Covenant, with its pilgrimage to the Moonroot Ruins; the Ashen Oath of the old legion at Cinderhold; the Free Marches' culture and the Crown's lands'. They are Claude's, and wait for the owner's review;
 - 5 regions and a connected travel topology;
 - 7 certified square-grid maps with portals, spawn points, zones, objects, and hazards (Valecourt and Cinderhold
   added by the evolution roadmap's EV-8, as grids without artwork yet);

@@ -126,6 +126,12 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
     return int(relation.get("trust") or relation.get("score") or 0)
 
 
+def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a person has a relationship row with the hero (they have met): the outsiders term ends at the first
+    (belief-and-culture.md, 5.2)."""
+    return bool(_d(_d(simulation.get("relationship_state")).get(npc_id)))
+
+
 def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
     return _trust(simulation, npc_id)
@@ -259,6 +265,9 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     from app.apps.rpg.rules.word.reputation import willingness_term
 
     score += willingness_term(simulation, npc_id)  # what they've heard of the hero, by their leanings (news, Q-416)
+    from app.apps.rpg.rules.belief.standing import willingness_terms
+
+    score += willingness_terms(simulation, npc_id)  # their creed's and culture's standing, and outsiders (belief, 7.4-7.5)
     if subject.kind == "recruit":  # the party's own points: ties and help (party.md, 1)
         from app.apps.rpg.rules.party.join import recruit_points
 

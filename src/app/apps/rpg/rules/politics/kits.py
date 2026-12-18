@@ -17,18 +17,21 @@ FORMS = (RULER, COUNCIL, RULER_AND_COUNCIL)  # Q-339: an ungoverned place has no
 CAUSES: dict[str, int] = {
     "scarcity": -1, "unrest": -2, "unpaid": -2, "surplus": 1, "battle": 5, "ground": 10, "occupied": -1,
     "defied": -3, "exposed": -10, "claim": 10, "answered": 3, "relieved": 5, "quiet": 1,
-    "defeat": -5}
+    "defeat": -5, "anathema": -2}  # anathema: belief-and-culture.md, 10.2
 _WEIGHTS: dict[str, dict[str, int]] = {
     "feudal": {"scarcity": 1, "unrest": 1, "unpaid": 1, "surplus": 0, "battle": 2, "ground": 2, "occupied": 2,
-               "defied": 1, "exposed": 1, "claim": 2, "answered": 1, "relieved": 1, "quiet": 1},
+               "defied": 1, "exposed": 1, "claim": 2, "answered": 1, "relieved": 1, "quiet": 1,
+               "anathema": 2},
     "corporate": {"scarcity": 0, "unrest": 1, "unpaid": 2, "surplus": 3, "battle": 1, "ground": 2, "occupied": 1,
-                  "defied": 1, "exposed": 2, "claim": 0, "answered": 1, "relieved": 0, "quiet": 1},
+                  "defied": 1, "exposed": 2, "claim": 0, "answered": 1, "relieved": 0, "quiet": 1,
+                  "anathema": 0},
     "civic": {"scarcity": 2, "unrest": 2, "unpaid": 1, "surplus": 1, "battle": 1, "ground": 1, "occupied": 2,
-              "defied": 1, "exposed": 2, "claim": 2, "answered": 1, "relieved": 1, "quiet": 1},
+              "defied": 1, "exposed": 2, "claim": 2, "answered": 1, "relieved": 1, "quiet": 1, "anathema": 1},
     "warlord": {"scarcity": 1, "unrest": 0, "unpaid": 3, "surplus": 0, "battle": 3, "ground": 2, "occupied": 2,
-                "defied": 0, "exposed": 0, "claim": 0, "answered": 1, "relieved": 1, "quiet": 1},
+                "defied": 0, "exposed": 0, "claim": 0, "answered": 1, "relieved": 1, "quiet": 1, "anathema": 0},
     "theocratic": {"scarcity": 1, "unrest": 1, "unpaid": 1, "surplus": 0, "battle": 1, "ground": 1, "occupied": 1,
-                   "defied": 1, "exposed": 2, "claim": 1, "answered": 1, "relieved": 2, "quiet": 1},
+                   "defied": 1, "exposed": 2, "claim": 1, "answered": 1, "relieved": 2, "quiet": 1,
+                   "anathema": 2},
 }
 
 # The kit moves (section 8; Q-355): each built once, allowed by kit.
@@ -120,6 +123,10 @@ KITS: dict[str, Kit] = {kit.id: kit for kit in (
         ("the crews", "the fences", "the paid officials"), "respect", _TIERS, "seized", "member", 500, "warlord",
         (*_EVERY, "protection"), ("coup", "secession"), takes=(), sovereign=False),
 )}
+
+# The archetype blocs marked ``devout`` (belief-and-culture.md, 10.2): where an anathema of the realm's creed bites.
+DEVOUT_BLOCS = frozenset({("theocratic", "the clergy"), ("theocratic", "the faithful"), ("feudal", "the church"),
+                          ("sect", "the inner disciples")})
 
 # The fallback from a world's era (travel-modes.md's classifier, Q-333): never a restriction (section 1).
 ERA_KITS = {"pre_industrial": "feudal", "industrial": "frontier", "modern": "civic", "future": "corporate",

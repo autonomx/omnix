@@ -13,13 +13,14 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 TIMEOUT_SECONDS = 30.0
 _PROMPT = prompt_template(
     "rpg.lives_name", PROMPT_VERSION,
     "You name a child just born to people of a role-playing game's world. Give one given name that people of this "
     "world would give, in the manner of its EXAMPLES (never one of them, never one in AVOID, never a parent's name), "
-    "fitting the world's GENRE and TONE. Letters only, one or two words. Reply with the name only. "
+    "fitting the world's GENRE and TONE. Letters only, one or two words, or as NAMING says where the newborn's "
+    "people name a child in their own manner (at most three words). Reply with the name only. "
     + WORLD_DATA_RULE + "\nNEWBORN: ",
 )
 

@@ -339,12 +339,16 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
             or _s(encounter_of(simulation).get("place")) == here
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
         return None
+    from app.apps.rpg.rules.belief.law import sanctuary_held
     from app.apps.rpg.rules.word.challengers import due as challenger_due
 
-    challenger = challenger_due(simulation, here, turn_key=turn_key)  # a famous hero's challenger (news, Q-418)
+    # In sanctuary no one who would attack the hero starts a fight (belief-and-culture.md, 10.1): no challenger, no
+    # hostile band; a traveller or others' trouble may still come by.
+    sheltered = sanctuary_held(simulation, here, routines.clock(simulation))
+    challenger = None if sheltered else challenger_due(simulation, here, turn_key=turn_key)  # news, Q-418
     if challenger is not None:
         return challenger
-    cards = usable(simulation, region)
+    cards = [card for card in usable(simulation, region) if not (sheltered and _s(card.get("kind")) == "hostile")]
     if not cards:
         return None
     from app.apps.rpg.rules.economy.carrying import worth

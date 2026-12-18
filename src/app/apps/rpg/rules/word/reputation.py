@@ -9,7 +9,7 @@ People judge the traits by their own leanings (``willingness_term``); ``recogniz
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -23,9 +23,10 @@ LEVELS = ((60, "famous"), (30, "known"), (10, "heard_of"), (0, "unknown"))
 TRAIT_SHOWN = 8
 TRAITS_SHOWN = 3
 TRAIT_LIST = ("brave", "deadly", "cruel", "merciful", "outlaw", "generous", "helpful", "trustworthy", "oathbreaker",
-              "liar")
+              "liar", "profane")
+PROFANE = "profane"
 DEFAULT_SIGN = {"brave": 1, "merciful": 1, "generous": 1, "helpful": 1, "trustworthy": 1, "cruel": -1, "outlaw": -1,
-                "oathbreaker": -1, "liar": -1, "deadly": 0}
+                "oathbreaker": -1, "liar": -1, "deadly": 0, "profane": -1}
 # How a person's leanings (``dialogue/profiles.LEANINGS``, a closed list) turn a trait's sign (Q-417): the rule's
 # data, first values.
 LEANING_TURNS: dict[tuple[str, str], dict[str, int]] = {
@@ -87,6 +88,9 @@ def reputation(simulation: Mapping[str, Any], settlement: str, day: int) -> dict
     first = sum(_counted(simulation, row, settlement, day, known=False)[0] for row in hero_words)
     known = _level(min(100.0, first)) in {"known", "famous"}
     fame, traits, told_words = 0.0, {}, []
+    from app.apps.rpg.rules.belief.world import judging_on
+
+    profane_counts = judging_on(simulation)  # Light leaves the trait out; word still records it (belief, Q-550)
     for row in sorted(hero_words, key=lambda item: _s(item.get("id"))):
         share, told = _counted(simulation, row, settlement, day, known=known)
         if share <= 0:
@@ -96,6 +100,8 @@ def reputation(simulation: Mapping[str, Any], settlement: str, day: int) -> dict
         from app.apps.rpg.rules.word.records import TRAITS
 
         for trait in TRAITS.get(_s(row.get("act")), ()):
+            if trait == PROFANE and not profane_counts:
+                continue
             traits[trait] = traits.get(trait, 0.0) + share
     fame = min(100.0, fame)
     level = _level(fame)
@@ -120,14 +126,19 @@ def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
     return T.nearest_settlement(simulation, place)[0] if place else ""
 
 
+def sign_by(leanings: Sequence[tuple[str, str]], trait: str) -> int:
+    """A trait's default sign, turned by ``leanings`` (a person's, or a creed's tenets); -1, 0 or +1."""
+    sign = DEFAULT_SIGN.get(trait, 0)
+    for leaning, stance in leanings:
+        sign += LEANING_TURNS.get((leaning, stance), {}).get(trait, 0)
+    return max(-1, min(1, sign))
+
+
 def trait_sign(simulation: Mapping[str, Any], npc_id: str, trait: str) -> int:
     """How a person takes a trait (Q-417): its default sign, turned by their leanings; -1, 0 or +1."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
-    sign = DEFAULT_SIGN.get(trait, 0)
-    for leaning, stance in profile_of(simulation, npc_id).leanings:
-        sign += LEANING_TURNS.get((leaning, stance), {}).get(trait, 0)
-    return max(-1, min(1, sign))
+    return sign_by(profile_of(simulation, npc_id).leanings, trait)
 
 
 def willingness_term(simulation: Mapping[str, Any], npc_id: str, day: int | None = None) -> int:
@@ -215,6 +226,6 @@ def crier_word(simulation: Mapping[str, Any]) -> str:
     return _s(_words(simulation).get("crier")) or "the crier"
 
 
-__all__ = ["DEFAULT_SIGN", "FADE_DAYS", "LEANING_TURNS", "LEVELS", "SHARE", "TRAIT_LIST", "exposed_day", "fading", "heard_here",
+__all__ = ["DEFAULT_SIGN", "FADE_DAYS", "LEANING_TURNS", "LEVELS", "PROFANE", "SHARE", "TRAIT_LIST", "exposed_day", "fading", "heard_here",
            "crier_word", "level", "level_word", "person_settlement", "recognizes", "reputation", "told_of_hero",
-           "trait_sign", "trait_word", "willingness_term"]
+           "sign_by", "trait_sign", "trait_word", "willingness_term"]

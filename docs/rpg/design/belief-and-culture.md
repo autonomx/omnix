@@ -1,7 +1,8 @@
 # Belief and culture: what the world's people hold sacred, how they keep it, and what it asks of the hero
 
 Status: **eighth draft, 2026-12-17, for the owner; forwarded review 3 taken, agent review SATISFIED (round 6);
-checked against the code; Q-464 to Q-484, Q-514 to Q-526 and Q-540 to Q-551 open; not built.** The owner asked for it on 2026-12-17 ("for religion, belief, culture, create a plan file for
+checked against the code; Q-464 to Q-484, Q-514 to Q-526 and Q-540 to Q-551 open. Built on branch `rpg-belief`
+(2026-12-18) on every recommended answer: see section 23.** The owner asked for it on 2026-12-17 ("for religion, belief, culture, create a plan file for
 review") after a review of the systems the engine has. Religion was the largest thing the world lacked that touches
 most of what is built: politics, crime, family, word and reputation, the economy, the calendar, people's profiles and
 the World Forge. The second draft took forwarded review 1, the third forwarded review 2, the fourth agent review 1,
@@ -1162,3 +1163,89 @@ sanctuary refused for a hostile open encounter, not anyone `present_now` counts 
 formula and the children who never reach it (section 15); the hero first among a child's parents, `care` no
 guardian tie (section 4); the funeral's +5 once per recipient per death and its two stores named (section 11);
 `by` left out of the dump when none, drinks unmarked (section 6).
+
+## 23. As built (2026-12-18, branch `rpg-belief`)
+
+The owner asked for the plan to be built on 2026-12-17. It was built on the recommended answer to every open
+question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner's to confirm; document version 56.
+
+| Step | Commit |
+|---|---|
+| 1. World data and who believes | `6d34854303` |
+| 2. Judging | `3268e84d32` |
+| 3. The hero's creed and acts | `0aac1dc306` |
+| 4. The calendar and customs | `727babdd16` |
+| 5. The sacred and the law | `9845ddb467` |
+| 6. Authoring | `3dfa14724c` |
+| 7. Schism | `f21ea853fc` |
+
+**Where the build differs from the text above:**
+
+- **Judging (step 2):** the `profane` trait is left out of the heard points as well as Light's reputation.
+- **Penance (step 3):** the roll that offers a penance is keyed by the newest unforgiven record.
+- **Customs (step 4):** the watch is not drawn to a gathering. Kin words, `lineage_rule` and `young_words` stay the
+  world's, not a culture's. Funeral attendance is listed with the rites and planned as the `kin` mechanic. The
+  funeral's memory id carries the day.
+- **Law (step 5):** devout blocs lean +1 on the `faith` issue. No signal brings an anathema against a ruler. A decided
+  `sacred_law` policy is a hook nothing sets yet. Sanctuary keeps off only hostile wayside cards and challengers.
+- **Authoring (step 6):**
+  - `belief` is a play section, as `travel` and `word` are: kept by the editor's draft, written into the canon at
+    publication, and checked at release against the world's topology's places as well as its lore's.
+  - A creed with no observance place is a note on the editor's page (`belief_release_notes`), never a refusal.
+  - The editor's Belief page edits the three parts as JSON, as the Polities page edits offices and blocs.
+  - The Forge's blocks ride on the cultures' and faiths' own entities (`culture`, `creed`; a faith's `held_in`
+    gives the places' shares, a culture's `regions` its places). Publication mends what code can mend and drops
+    anything the import still refuses, then refuses words that harm a child (`ForgedBeliefRefused`).
+  - Genre-profile worlds, whose graphs have no `pantheon` domain, forge cultures only.
+- **Schism (step 7):**
+  - The break-away is the backing bloc's member's own settlement, with a share of the bloc's influence × 10.
+  - The new creed leaves its parent's observance places behind (a place is one creed's), so its believers keep
+    their day until it has a place.
+  - Its name is built by code from the parent's and the place's; no model proposal is wired.
+  - The backing bloc's influence is halved in the old polity.
+  - A runtime creed outlives its polity, since its believers resolve through the record. A campaign therefore founds
+    at most 12 creeds (`RUNTIME_CREEDS_MOST`) as well as keeping 12 runtime polities.
+
+**Agent review, round 1 (fixed):**
+
+- A coming of age dated by the wizard was pruned at the first midnight.
+- A pardon came only when every heard word had been forgiven. It now comes when none is left unforgiven, and an
+  anathema's sitting re-checks the hero before declaring.
+- Light now gates the sacred law and the anathema too, not only judging.
+- A world with no belief holds no funerals.
+- The wizard offered creeds the opening's start doesn't hold. Each choice now carries `held_at`, and the wizard
+  filters by the start.
+- A pilgrimage can no longer be set from its own destination, and a gift no longer from a creed with no place to
+  give at.
+- Renouncing a creed lapses its penance.
+- Runtime creeds are capped (see Schism above).
+
+**Agent review, round 2 (fixed):**
+
+- A believer with no day of their own stayed at the shrine after a service. Where they were last put no longer
+  counts as home when it was a service.
+- The wizard's `held_at` read places ungrounded, so an inn in a town missed the town's list. It now grounds them as
+  the launch does (`published_launch.ground_places`), so it offers exactly what the launch accepts.
+- A culture sharing a creed's id was read as that creed in the anathema and in sanctuary. Both now match the
+  violation's kind.
+- The scene no longer offers a pilgrimage at its own destination.
+- A second profanation of the same subject on the same day made no word. The word is now keyed by the minute.
+
+**Agent review, round 3 (fixed; the last round allowed, so these fixes had no further review):**
+
+- The wizard still built its places without their people, and without the roads joined from the start. A place
+  with no map level then grounded differently, for example the starter town's inn read as a site rather than a
+  building on the square.
+  - The wizard and the launch now share one reading, `published_launch.opening_creeds(revision, start, world)`:
+    the opening's own world model (`session_world_model`), grounded.
+  - The launch's check calls it, and `held_at` is now the starts of the revision's openings that hold the creed.
+  - It runs before the opening's present people are placed, which the launch does later.
+- A revision with an id-less road made the world's detail page fail once places were grounded. The reading now
+  falls back to ungrounded places, as that revision's launch fails on its own anyway.
+
+**Owed gates:** intent on prompt v31 (the rite family: rites, funerals, sanctuary); `rpg.lives_name` v2 (naming); the
+Forge's two nodes on a real model (section 17); the full RPG suites and the playthroughs (the owner runs them). Two
+PostgreSQL tests fail on `main` as well and are not this lane's: the play sections readiness test (`group_members`
+read as authored) and the world mechanics tick count.
+
+**Content:** the three bundles' creeds and cultures (section 13) are Claude's, for the owner's review (Q-483).

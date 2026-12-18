@@ -101,8 +101,13 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             return _s(provider.get("location_id")) == location
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
+    from app.apps.rpg.rules.belief.days import stall_shut
+
+    people, today = _d(world.get("npcs")), _today(simulation)
+    # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
-            if here(provider_id, _d(provider)) and provider_id not in closed]
+            if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and stall_shut(simulation, provider_id, today))]
 
 
 def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -350,7 +355,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         fed = survival.nourishment(simulation, {"category": kind, "quality": quality, "kcal": offer.get("kcal"),
                                                 "ml": offer.get("ml")})
         now = routines.clock(simulation)
-        eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}")
+        eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}",
+                                     by="counter")  # a meal eaten at the counter is chosen (belief-and-culture.md, 6)
         changes += eased
         lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
     if told[1]:

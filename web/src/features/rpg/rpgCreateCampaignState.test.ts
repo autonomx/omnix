@@ -146,4 +146,10 @@ describe('RPG campaign creation state', () => {
     const request = buildRpgNewGameRequest({ ...baseSelections, pronouns: 'Female' }) as Record<string, unknown>;
     expect(request.player).toMatchObject({ pronouns: 'she/her' });
   });
+
+  it("sends the hero's creed only when one is chosen (belief-and-culture.md, section 4)", () => {
+    expect((buildRpgNewGameRequest(baseSelections) as Record<string, unknown>).hero_creed).toBeUndefined();
+    const request = buildRpgNewGameRequest({ ...baseSelections, heroCreed: 'hill' }) as Record<string, unknown>;
+    expect(request.hero_creed).toBe('hill');
+  });
 });

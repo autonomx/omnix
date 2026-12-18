@@ -25,7 +25,7 @@ from .lore_sections import lore_rows
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
-from .semantic_validation import play_section_release_findings
+from .semantic_validation import belief_release_notes, play_section_release_findings
 from .world_readiness import world_readiness
 from .world_play_sections import (
     PlaySectionsDraft,
@@ -114,7 +114,9 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
     drafted_canon = with_play_sections(revision.canon if revision is not None else {}, draft)
     findings = (
         [*unknown_creatures(revision.canon, draft),
-         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}))]
+         *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon})),
+         # what a release reports without refusing (belief-and-culture.md, 13): a creed with no observance place
+         *belief_release_notes(revision.model_copy(update={"canon": drafted_canon}))]
         if revision is not None else []
     )
     return {

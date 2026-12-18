@@ -266,9 +266,10 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     session["state"] = state
 
 
-def _ground(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
+def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
     """Each place's ground for the needs (needs.md): from the atlas the world's author adopted, else the one its
-    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas)."""
+    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas). The
+    wizard's creed choices read their places through it too, so it offers what the launch accepts."""
     from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
     from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
 
@@ -282,6 +283,28 @@ def _ground(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]
     for location_id, land in place_fields(atlas, world_model).items():
         if isinstance(locations.get(location_id), dict) and land:
             locations[location_id][LAND_KEY] = land
+
+
+def opening_creeds(revision: Any, start: str, world: Mapping[str, Any]) -> list[str]:
+    """The creeds a new hero may hold at an opening (belief-and-culture.md, section 4, Q-471): those held where it
+    starts, its world's places grounded as the launch grounds them before anyone is placed in them. The wizard offers
+    these and the launch accepts these, one reading for both; a world whose roads can't be drawn reads its places
+    ungrounded (its launch fails on them anyway)."""
+    from types import SimpleNamespace
+
+    from app.apps.rpg.rules.belief.world import creed_choices
+    from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
+
+    belief = _record(getattr(revision, "canon", None)).get("belief")
+    if not belief or not start:
+        return []
+    world_model = session_world_model(revision, SimpleNamespace(starting_location_id=start))
+    try:
+        ground_places(world_model, revision, world)
+    except MapWorldIntegrationError:
+        pass
+    return [str(row["id"]) for row in creed_choices(belief, _record(world_model.get("locations")))
+            if start in row["held_at"]]
 
 
 def _apply_published_opening_state(
@@ -303,8 +326,22 @@ def _apply_published_opening_state(
     from app.apps.rpg.rules.economy.staples import with_stalls
 
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
-    _ground(world_model, revision, world)
+    ground_places(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
+    from app.apps.rpg.rules.belief.world import checked as belief_checked
+    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+
+    canon = _record(getattr(revision, "canon", None))
+    try:
+        calendar = world_calendar(canon.get("calendar"))
+    except CalendarError:
+        calendar = {}
+    # the world's creeds and cultures (belief-and-culture.md, sections 3 and 5.2), checked again on its grounded places
+    belief, _refused = belief_checked(canon.get("belief"), calendar=calendar,
+                                      locations=_record(world_model.get("locations")),
+                                      regions=list(_record(world_model.get("regions"))))
+    if belief:
+        world_model["belief"] = belief
     from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
 
     # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
@@ -665,6 +702,26 @@ def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) 
         raise ValueError(f"hero_family_refused:{exc}") from exc
 
 
+def _take_hero_creed(session: dict[str, Any], new_game: Mapping[str, Any] | None, *, revision: Any,
+                     world: Mapping[str, Any]) -> dict[str, Any]:
+    """The wizard's creed for the hero (belief-and-culture.md, section 4, Q-471): one of the creeds held where the
+    campaign opens (``opening_creeds``, the wizard's own reading), held from before the campaign, the first entry of
+    the hero's creed history; none by default. A creed the start does not hold refuses the launch."""
+    from app.apps.rpg.foundation.state import access as sections
+
+    chosen = str(dict(new_game or {}).get("hero_creed") or "").strip()
+    if not chosen:
+        return session
+    simulation = _record(sections.simulation_state_of(session))
+    start = str(_record(sections.player_state_of(simulation)).get("location_id") or "")
+    if chosen not in opening_creeds(revision, start, world):
+        raise ValueError(f"hero_creed_refused:{chosen} is not held where the campaign opens")
+    simulation["belief"] = {**_record(simulation.get("belief")),
+                            "creed": {"held": chosen, "since": None, "past": []}}
+    session["simulation_state"] = simulation
+    return session
+
+
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                       withheld: list[str]) -> dict[str, Any]:
     """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
@@ -883,6 +940,7 @@ def launch_published_scenario(
                                                             str(quest) for quest in (main_story or {}).get("opening") or ()))
                                 if main_story or premise else [])
     session = _make_hero_kin(session, new_game)  # the hero's own kin (family.md, 9), before the first save
+    session = _take_hero_creed(session, new_game, revision=revision, world=world)  # the hero's creed, chosen in the wizard (belief-and-culture.md, 4)
     if _record(world.get("metadata")).get("story_quests") is False:
         # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
         simulation = _record(session.get("simulation_state"))

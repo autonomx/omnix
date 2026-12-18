@@ -20,6 +20,7 @@ from . import coin_book as _book
 from . import broker_book as _broker_book
 from . import law_book as _law_book
 from . import family_book as _family_book
+from . import belief_book as _belief_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
 
@@ -27,6 +28,7 @@ from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
+    AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
     BriefLapsed,
@@ -140,6 +142,7 @@ from .changes import (
     WarMoved,
     HeroPoliticsMoved,
     RUNTIME_POLITIES_MOST,
+    RUNTIME_CREEDS_MOST,
     DuesOpened,
     DuesClosed,
     HolderOpened,
@@ -1197,8 +1200,67 @@ def _estate(writer: _Writer, change: EstateSettled) -> None:
     _family(writer, change)
 
 
+def _refuse_minor_actor(writer: _Writer, change: StateChange) -> None:
+    """No minor is the actor of a creed taken, a rite, a penance, a pilgrimage or sanctuary (belief-and-culture.md,
+    section 12, Q-482)."""
+    if change.type in _belief_book.ACTED:
+        actor = str(getattr(change, "actor", "") or "")
+        if actor and _kinship.is_minor(writer.get(("simulation_state",)) or {}, actor):
+            raise ChangeRejected(f"no rite binds a child: {actor}")
+
+
+_BELIEF = ("simulation_state", "belief")
+
+
+def _belief(writer: _Writer, change: StateChange) -> None:
+    """A belief change (belief-and-culture.md, section 15): the ``belief`` section's, opened when first written."""
+    try:
+        writer.set(_BELIEF, _belief_book.apply(writer.get(_BELIEF) or {}, change))
+    except _belief_book.BeliefRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _belief_politics(writer: _Writer, change: StateChange) -> None:
+    """Politics' state for belief (belief-and-culture.md, sections 10.2 and 10.3): ``anathemas`` in force, one a
+    (polity, subject); ``runtime_creeds`` and ``schisms``, a schism's creed and record."""
+    held = dict(writer.get(_POLITICS) or {})
+    if isinstance(change, AnathemaDeclared):
+        rows = dict(held.get("anathemas") or {})
+        key = f"{change.polity_id}|{change.subject}"
+        if key in rows:
+            raise ChangeRejected(f"{change.subject} is anathema to {change.polity_id} already")
+        if not isinstance(dict(held.get("polities") or {}).get(change.polity_id), dict):
+            raise ChangeRejected(f"no polity {change.polity_id}")
+        rows[key] = {"polity": change.polity_id, "subject": change.subject, "creed": change.creed, "since": change.day,
+                     "word": change.word_id}
+        held["anathemas"] = dict(sorted(rows.items()))
+    elif isinstance(change, AnathemaLifted):
+        rows = dict(held.get("anathemas") or {})
+        if rows.pop(f"{change.polity_id}|{change.subject}", None) is None:
+            raise ChangeRejected(f"{change.subject} is not anathema to {change.polity_id}")
+        held["anathemas"] = rows
+    elif isinstance(change, CreedFounded):
+        creed_id = str(change.creed.get("id") or "")
+        founded = dict(held.get("runtime_creeds") or {})
+        if not creed_id or creed_id in founded:
+            raise ChangeRejected(f"{creed_id or '?'} is no new creed")
+        if len(founded) >= RUNTIME_CREEDS_MOST:
+            raise ChangeRejected(f"a campaign founds {RUNTIME_CREEDS_MOST} creeds at most")
+        founded[creed_id] = copy_state(dict(change.creed))
+        held["runtime_creeds"] = founded
+    else:
+        records = dict(held.get("schisms") or {})
+        record_id = str(change.record.get("id") or "")
+        if not record_id or record_id in records:
+            raise ChangeRejected(f"{record_id or '?'} is no new schism")
+        records[record_id] = copy_state(dict(change.record))
+        held["schisms"] = records
+    writer.set(_POLITICS, held)
+
+
 def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
     _refuse_harm(writer, change)
+    _refuse_minor_actor(writer, change)
     if isinstance(change, PurseChanged):
         total = _copper(writer.get(_PLAYER + ("currency",)) or writer.get(_STORE + ("currency",))) + change.delta_copper
         if total < 0:
@@ -1767,6 +1829,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _family(writer, change)
     elif isinstance(change, _family_book.FAMILY_CHANGES):
         _family(writer, change)
+    elif isinstance(change, _belief_book.BELIEF_CHANGES):
+        _belief(writer, change)
+    elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
+        _belief_politics(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):
         _group_member(writer, change)
     elif isinstance(change, PersonDeepened):

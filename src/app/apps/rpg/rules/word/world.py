@@ -14,6 +14,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    AnathemaDeclared,
+    AnathemaLifted,
     ChallengeResolved,
     OfficeFilled,
     PolicyDecided,
@@ -73,6 +75,23 @@ class _Words:
                                           settlement=settlement, how="messenger", line=text[:600]))
 
 
+def _anathema_word(words: Any, simulation: Mapping[str, Any], change: StateChange) -> None:
+    """An anathema declared, or lifted by a sitting (a pardon), told from the polity's seat at weight 4; a removal for
+    a death or a lost office makes no word."""
+    from app.apps.rpg.rules.belief import world as B
+
+    row = _polity(simulation, change.polity_id)
+    who = "the hero" if change.subject == S.HERO else _person(simulation, change.subject)
+    if isinstance(change, AnathemaDeclared):
+        creed = _s(B.creed(simulation, change.creed).get("name")) or change.creed
+        words.tell(change.word_id, f"{_name(simulation, change.polity_id)} declares {who} anathema to {creed}.",
+                   _s(row.get("seat")), weight=4, actor=change.polity_id, subjects=[change.subject])
+    elif change.why == "sitting":
+        words.tell(f"anathema_lifted:{change.polity_id}:{change.subject}:{change.day}",
+                   f"{_name(simulation, change.polity_id)} lifts its anathema on {who}.", _s(row.get("seat")),
+                   weight=4, actor=change.polity_id, subjects=[change.subject])
+
+
 def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
                   events: Sequence[Mapping[str, Any]], *, day: int) -> list[StateChange]:
     """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
@@ -83,7 +102,9 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
     world = T.world_of(simulation)
     places = {key: _s(_d(row).get("name")) or key for key, row in _d(world.get("locations")).items()}
     for change in changes:
-        if isinstance(change, SittingAnnounced):
+        if isinstance(change, (AnathemaDeclared, AnathemaLifted)):  # belief-and-culture.md, 10.2
+            _anathema_word(words, simulation, change)
+        elif isinstance(change, SittingAnnounced):
             row = _polity(simulation, change.polity_id)
             sitting = int(_d(change.matter).get("sitting") or day)
             issue = _s(_d(change.matter).get("issue"))
@@ -264,7 +285,9 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
             word_id, people = f"family:born:{child}", [*parents, child]
         elif isinstance(change, PersonDied):
-            words = _s(K.customs(simulation).get("died_of_age")) or "died of old age"
+            from app.apps.rpg.rules.belief.cultures import family_custom
+
+            words = _s(family_custom(simulation, change.npc_id, "died_of_age")) or "died of old age"
             text = f"{_family_name(simulation, change.npc_id)} {words}."
             word_id, place, day, people = f"family:died:{change.npc_id}", change.place, change.day, [change.npc_id]
         else:

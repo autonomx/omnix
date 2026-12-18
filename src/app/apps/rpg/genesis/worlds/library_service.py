@@ -1,6 +1,7 @@
 """Application services for the RPG Worlds & Campaigns library."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Mapping
 
 from app.security.tenant_context import current_tenant
@@ -23,6 +24,40 @@ from .profile_authoring import require_approved_profile
 from .profile_generation_jobs import profile_manifest_run, profile_resolution_from_world
 from .published_world_setup import starting_item_choices
 from .world_play_sections import authorship, parse_play_sections
+
+
+def _creed_choices(document: dict[str, Any], world: Mapping[str, Any], starts: Iterable[str]) -> list[dict[str, Any]]:
+    """A revision's creeds a new hero may hold (belief-and-culture.md, section 4), each with ``held_at``: the starts of
+    the openings on this revision (``starts``) where it is held, read by ``opening_creeds``, the launch's own check,
+    so the wizard offers exactly what the launch accepts."""
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds.published_launch import opening_creeds
+    from app.apps.rpg.rules.belief.world import creed_choices
+
+    canon = dict(document.get("canon") or {})
+    choices = creed_choices(canon.get("belief"))
+    if not choices:
+        return []
+    revision = SimpleNamespace(canon=canon, topology=dict(document.get("topology") or {}),
+                               entity_manifest=dict(document.get("entity_manifest") or {}),
+                               blueprint_requirements=list(document.get("blueprint_requirements") or ()))
+    held = {start: set(opening_creeds(revision, start, world)) for start in sorted(set(starts)) if start}
+    return [{**row, "held_at": [start for start in held if row["id"] in held[start]]} for row in choices]
+
+
+def _opening_starts(scenarios: Iterable[Mapping[str, Any]],
+                    scenario_revisions: Mapping[str, Iterable[Mapping[str, Any]]]) -> dict[int, set[str]]:
+    """Each world revision's opening starts: its scenario revisions' ``starting_location_id``, else their
+    scenario's ``starting_location``, as the wizard reads an opening's start."""
+    starts: dict[int, set[str]] = {}
+    for scenario in scenarios:
+        fallback = str(dict(scenario.get("metadata") or {}).get("starting_location") or "")
+        for row in scenario_revisions.get(str(scenario.get("id")), ()):
+            start = str(dict(row.get("document") or {}).get("starting_location_id") or "") or fallback
+            if start and isinstance(row.get("world_revision"), int):
+                starts.setdefault(row["world_revision"], set()).add(start)
+    return starts
 
 
 def _world_generation_context(
@@ -136,6 +171,7 @@ def read_world_detail(
         manifest_run = profile_manifest_run(world)
         if manifest_run is not None:
             runs = [manifest_run]
+    starts = _opening_starts(scenarios, scenario_revisions)
     return {
         "ok": True,
         "world": world,
@@ -145,7 +181,9 @@ def read_world_detail(
         "revisions": [
             {**row, "play_sections": authorship(parse_play_sections(dict(row["document"]).get("canon") or {})[0]),
              # The world's things a new hero may pick for their pack (Q-59).
-             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {}))}
+             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {})),
+             # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
+             "creeds": _creed_choices(dict(row["document"]), world, starts.get(int(row["revision"]), ()))}
             for row in revisions
         ],
         "releases": releases,

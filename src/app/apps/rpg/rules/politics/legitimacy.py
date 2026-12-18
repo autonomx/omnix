@@ -100,8 +100,16 @@ def causes_today(simulation: Mapping[str, Any], polity_id: str, day: int) -> dic
              "battle": [_s(row.get("place")) for row in battles if _int(row.get("day"), -1) == day - 1
                         and _s(row.get("winner")) == polity_id],
              "defeat": [_s(row.get("place")) for row in battles if _int(row.get("day"), -1) == day - 1
-                        and _s(row.get("winner")) not in ("", polity_id)]}
+                        and _s(row.get("winner")) not in ("", polity_id)],
+             # an anathema against its ruler, heard at its seat (belief-and-culture.md, 10.2): a daily cause
+             "anathema": _anathema(simulation, polity_id, day)[0]}
     return {kind: subjects for kind, subjects in found.items() if subjects}
+
+
+def _anathema(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[list[str], int | None]:
+    from app.apps.rpg.rules.politics.anathema import cause
+
+    return cause(simulation, polity_id, day)
 
 
 def effect(kit: K.Kit, kind: str, subjects: int, base: int | None = None) -> int:
@@ -126,7 +134,9 @@ def moved(simulation: Mapping[str, Any], polity_id: str, day: int, *, extra: Map
         fresh = [subject for subject in kinds[kind] if f"{kind}:{subject}" not in cooled]
         cooled.update({f"{kind}:{subject}": day for subject in fresh})
         kinds[kind] = fresh
-    effects = {kind: effect(kit, kind, len(subjects)) for kind, subjects in sorted(kinds.items()) if subjects}
+    effects = {kind: effect(kit, kind, len(subjects), base=_anathema(simulation, polity_id, day)[1]
+                            if kind == "anathema" else None)
+               for kind, subjects in sorted(kinds.items()) if subjects}
     cash = _book.cash_of(_book_of(simulation), A.treasury_of_polity(polity_id))
     last_negative = day if any(value < 0 for value in effects.values()) else _int(record.get("last_negative"), -1)
     week_cash = _int(record.get("week_cash"), cash)
