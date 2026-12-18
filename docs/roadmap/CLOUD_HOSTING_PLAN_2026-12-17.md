@@ -1,6 +1,6 @@
 # Cloud hosting: Omnix on a rented server, separate accounts, each user's own OpenRouter key
 
-Status: **first draft, 2026-12-17; CH-1 to CH-12 decided by the owner the same day (section 7); building step 1.**
+Status: **first draft, 2026-12-17; CH-1 to CH-12 decided by the owner the same day (section 7); step 1's keys and their gate built on branch `cloud-hosting` (section 8).**
 The owner asked on 2026-12-17 for
 a hosted Omnix that uses cloud models only ("other services can just remain disabled"), with user logins, each user
 paying for their own models with their own OpenRouter key, and "proper user login and data separation, so that each
@@ -128,20 +128,31 @@ browser ── Cloudflare (DNS, TLS, optional Access) ── nginx (deploy/nginx
 
 ### 5.1 Each workspace's own keys (G1)
 
-- **A table** `omnix_workspace_secrets` (`workspace_id`, `name`, `ciphertext`, `nonce`, `key_version`, `updated_by`,
-  `updated_at`), a forward migration with the `tenant_isolation` policy every tenant table has. `name` is
-  `provider:openrouter` now; other providers' keys later use the same table.
-- **Encryption** with AES-GCM from `cryptography` (already locked, `requirements/gateway.lock.txt:324`). The master key
-  is `OMNIX_SECRET_KEY`, read from the environment and never stored in the database; `key_version` lets it be rotated
-  by re-encrypting rows.
-- **Reading**: `settings.access.load_secrets()` gains the tenant. On the cloud profile it returns the workspace's own
-  keys and nothing of the server's; on a local installation it behaves as today. The provider's config takes the
-  workspace's key (`providers/service.py:152` stops preferring the server's). The provider cache already keys on a
-  hash of the key (`providers/service.py:78-81`), so two workspaces never share a provider instance.
-- **No tenant, no key**: a model call made outside a workspace's context is refused on the cloud profile. Each
-  background path that calls a model is checked to run inside its workspace: jobs and the scheduler do today; live
-  call pre-warming, memory reactions (`assistant_memory/turn_reactions.py`) and the RPG's writer pools
-  (`dialogue.py:333`, `map_interior_authoring.py:440`, `item_description_authoring.py:244`) must be shown to carry it.
+- **A table** `omnix_workspace_secrets` (`workspace_id`, `name`, `key_id`, `nonce`, `ciphertext`, `updated_by`,
+  `updated_at`; migration 0230) with the `tenant_isolation` policy every tenant table has. `name` is
+  `provider:openrouter`, `provider:cerebras`, `research:brave` or `research:tavily`; later keys use the same table.
+- **Encryption** (`security/workspace_secrets.py`) with AES-GCM from `cryptography` (already locked,
+  `requirements/gateway.lock.txt:324`). The server key is `OMNIX_SECRET_KEY` (base64 of 32 random bytes), read from
+  the environment and never stored in the database; a cloud process does not start without it. A sealed value is
+  bound to its workspace and name, so a row copied into another workspace does not open. `key_id` names the key that
+  sealed a row; after a rotation the old keys are listed in `OMNIX_SECRET_KEYS_PREVIOUS` until their rows are sealed
+  again. A row no listed key opens reads as not set, and is logged.
+- **One gate**: the public functions of `security/provider_secret_store.py`, which every caller already goes through.
+  On `OMNIX_PROFILE=cloud` model and search keys are the calling workspace's own; the environment
+  (`OPENROUTER_API_KEY` and the rest) and the OS store are never read; trading credentials, alert secrets and the
+  model-hub token read as missing and cannot be set, so the installation's credentials stay out of reach even if one
+  of those features is switched on by mistake. Only a workspace's owner or an admin sets its keys; each change is
+  audited (`secret.set`, `secret.delete`), without the value. A local installation behaves as before.
+  `settings.access.load_secrets()` and the provider's config (`providers/service.py:152`) need no change, and the
+  provider cache keys on a hash of the key, so two workspaces never share a provider instance.
+- **No tenant, no key**: the workspace is the one a request or job pushed (`runtime.tenant_context.pushed_tenant`),
+  never the process default, and never the installation's own `workspace:local`. A call outside a workspace gets no
+  key (logged once) and fails as a missing key would; a save outside one is refused. On the cloud profile the server
+  also refuses to start with sign-in disabled, since every request would then act as `workspace:local`.
+- **Still to show for step 1**: each background path that calls a model runs inside its workspace. Jobs and the
+  scheduler do today; live call pre-warming, memory reactions (`assistant_memory/turn_reactions.py`) and the RPG's
+  writer pools (`dialogue.py:333`, `map_interior_authoring.py:440`, `item_description_authoring.py:244`) must be
+  shown to carry it. Until then those paths fail closed on the cloud, never on another account's key.
 - **The settings page**: enter, replace or remove the key; see that one is set (last four characters); a "check" that
   calls OpenRouter's `GET /key` and shows the free daily requests left.
 - **Signing in with OpenRouter** (OAuth with PKCE, which as far as we know OpenRouter offers) can replace pasting a
@@ -189,6 +200,7 @@ browser ── Cloudflare (DNS, TLS, optional Access) ── nginx (deploy/nginx
 | The URL policy | `strict` for every outbound address: loopback and private networks refused unless the operator lists them |
 | Features: trading, desktop companion, agent runtime, Hermes, image, portrait | `OMNIX_FEATURES_DISABLED`; their routes are not mounted |
 | Model-pack installs, engine swaps | Refused for every workspace |
+| The generic secret store (`security/secrets.py`): assistant-tool OAuth tokens and world-sharing tokens, named per workspace but kept in one server store | On Linux it is the read-only environment store, so those features fail closed today; they move to `omnix_workspace_secrets` before they are offered |
 | Files the server writes | Under the server's data folder, never served; logs hold ids, not user text, where they can |
 
 Whether the agent runtime, audiobook and dubbing come back later is CH-6.
@@ -268,7 +280,7 @@ Each step is usable on a local installation before the next, and none changes ho
 
 | Step | Work | Must prove |
 |---|---|---|
-| 1 | Workspace secrets (5.1): table, encryption, tenant-aware `load_secrets`, the settings page, no-tenant refusal | Two workspaces, two keys, each call on its own; no server fallback on the cloud profile |
+| 1 | Workspace secrets (5.1): table, encryption, tenant-aware `load_secrets`, the settings page, no-tenant refusal | Two workspaces, two keys, each call on its own; no server fallback on the cloud profile. **Built** (branch `cloud-hosting`): the table, the sealing, the gate, the start-up refusals; proved in `tests/security/test_workspace_secrets.py` and, under row-level security on PostgreSQL, `tests/persistence/test_row_level_security.py`. Left: the background paths (5.1), the key check on the settings page, the two-account test through the gateway |
 | 2 | OpenRouter chat by model (5.2): capabilities from the model list, tools and schema, data collection, limits; the RPG's routes and its model gates on the default model | The probe's results through Omnix itself; the RPG gates' bands |
 | 3 | The cloud profile and voices apart (5.4, 5.5), the database role (5.6) | Start-up refusals; nothing closed is reachable; the voice library separated |
 | 4 | Speech (5.3): TTS and STT providers; live calls with the browser's turn detection | Latency on the cloud; a live call end to end |

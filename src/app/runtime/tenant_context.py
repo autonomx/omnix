@@ -118,6 +118,16 @@ def current_tenant() -> TenantContext:
     return _PROCESS_DEFAULT
 
 
+def pushed_tenant() -> TenantContext | None:
+    """The tenant a request or job pushed, never the process default.
+
+    On a shared server (the ``cloud`` profile) the process default is the
+    installation's own workspace; work that runs outside any request must not
+    act as it, so anything that spends a workspace's credentials asks here.
+    """
+    return _CURRENT_TENANT.get()
+
+
 def current_tenant_for(_scope: object) -> TenantContext:
     """Adapt the installed tenant context to legacy database-scoped ports."""
     return current_tenant()
@@ -174,6 +184,7 @@ __all__ = [
     "local_tenant_context",
     "pop_tenant",
     "push_tenant",
+    "pushed_tenant",
     "reset_process_tenant_for_tests",
     "tenant_context",
 ]

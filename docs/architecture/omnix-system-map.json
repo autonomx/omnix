@@ -329,7 +329,7 @@
       "id": "security",
       "label": "Security & auth",
       "layer": "edge",
-      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials.",
+      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys.",
       "paths": [
         "src/app/security/"
       ],
@@ -337,10 +337,13 @@
         "src/app/security/auth/",
         "src/app/security/request_guard.py",
         "src/app/security/run_tokens.py",
-        "src/app/security/secrets.py"
+        "src/app/security/secrets.py",
+        "src/app/security/provider_secret_store.py",
+        "src/app/security/workspace_secrets.py"
       ],
       "invariants": [
-        "Secrets live in credential/env stores, never browser state or committed defaults."
+        "Secrets live in credential/env stores, never browser state or committed defaults.",
+        "On the cloud profile a workspace's keys are its own (sealed in PostgreSQL by OMNIX_SECRET_KEY); the environment and the installation's credentials are never read for an account."
       ],
       "tests": [
         "src/tests/security/"

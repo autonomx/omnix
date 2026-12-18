@@ -141,6 +141,16 @@ def create_production_app(config: RuntimeConfig | None = None):
     settings_service = SettingsService(database, tenant_provider.current, specs=core_setting_specs())
     from app.settings.access import install_settings_service
     install_settings_service(settings_service)
+    if config.is_cloud:
+        # Each workspace's own model and search keys (CH-1); a missing or malformed
+        # OMNIX_SECRET_KEY stops startup here rather than at a user's first call.
+        from app.security.workspace_secrets import (
+            SecretKeyring,
+            WorkspaceSecretStore,
+            install_workspace_secret_store,
+        )
+
+        install_workspace_secret_store(WorkspaceSecretStore(database, SecretKeyring.from_environment(environment())))
     from app.platform.live_voice.hardware_policy import apply_live_voice_process_defaults
 
     apply_live_voice_process_defaults()

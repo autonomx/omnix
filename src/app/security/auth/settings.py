@@ -224,6 +224,12 @@ def assert_auth_startup_allowed(
 ) -> None:
     """Fail startup when authentication is off outside a safe local context."""
     deployment = (env_str("OMNIX_ENV", "development", env=env) or "development").strip().lower()
+    from app.config.runtime import deployment_profile
+
+    if deployment_profile(env) == "cloud" and not settings.enforced:
+        # Without sign-in every request acts as the installation's own workspace:
+        # on a shared server that would put every visitor in one account (CH-1).
+        raise AuthConfigurationError("OMNIX_PROFILE=cloud requires sign-in; OMNIX_AUTH_MODE cannot be disabled")
     if settings.mode is AuthMode.DISABLED:
         if deployment == "test":
             return

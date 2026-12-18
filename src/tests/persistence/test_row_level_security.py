@@ -193,6 +193,64 @@ def test_pool_checkout_applies_the_current_tenant(two_workspaces):
         database.close()
 
 
+def test_workspace_secrets_stay_with_their_workspace(probe_role, two_workspaces, monkeypatch):
+    """Cloud hosting CH-1: each account's own keys, sealed, and invisible to every other account."""
+    from app.security import audit
+    from app.security.workspace_secrets import SecretKeyring, WorkspaceSecretStore
+
+    monkeypatch.setattr(audit, "record", lambda *args, **kwargs: None)
+    a, b = two_workspaces
+    database = PostgresDatabase(DatabaseSettings(url=os.environ["OMNIX_TEST_DATABASE_URL"], pool_min=1, pool_max=1))
+    store = WorkspaceSecretStore(database, SecretKeyring(bytes(range(32))))
+    contexts = {
+        workspace: TenantContext(user_id="user:rls", workspace_id=workspace, membership_id="m", roles=frozenset({"owner"}))
+        for workspace in (a, b)
+    }
+    try:
+        for workspace, value in ((a, "sk-or-a"), (b, "sk-or-b")):
+            token = push_tenant(contexts[workspace])
+            try:
+                store.write(contexts[workspace], {"provider:openrouter": value})
+                store.write(contexts[workspace], {"provider:openrouter": value + "-2", "research:brave": "brave"})
+            finally:
+                pop_tenant(token)
+        for workspace in (a, b):
+            token = push_tenant(contexts[workspace])
+            try:
+                assert store.read(contexts[workspace], ["provider:openrouter", "provider:cerebras"]) == {
+                    "provider:openrouter": ("sk-or-a-2" if workspace == a else "sk-or-b-2")
+                }
+            finally:
+                pop_tenant(token)
+        token = push_tenant(contexts[a])
+        try:
+            store.write(contexts[a], {"research:brave": ""})
+            assert store.read(contexts[a], ["research:brave"]) == {}
+        finally:
+            pop_tenant(token)
+    finally:
+        database.close()
+
+    with _as_probe(a) as connection:
+        rows = connection.execute("SELECT workspace_id, name, ciphertext FROM omnix_workspace_secrets").fetchall()
+        assert {(row[0], row[1]) for row in rows} == {(a, "provider:openrouter")}
+        assert all(b"sk-or" not in bytes(row[2]) for row in rows)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            connection.execute(
+                "INSERT INTO omnix_workspace_secrets (workspace_id, name, key_id, nonce, ciphertext)"
+                " VALUES (%s, 'provider:openrouter', 'k', %s, %s)",
+                (b, b"\0" * 12, b"x"),
+            )
+        assert connection.execute(
+            "UPDATE omnix_workspace_secrets SET ciphertext = 'x' WHERE workspace_id = %s", (b,)
+        ).rowcount == 0
+    with _as_probe(b) as connection:
+        assert {row[0] for row in connection.execute("SELECT name FROM omnix_workspace_secrets").fetchall()} == {
+            "provider:openrouter",
+            "research:brave",
+        }
+
+
 def test_system_scope_requires_a_listed_operation():
     with pytest.raises(ValueError):
         with system_scope("anything"):

@@ -104,9 +104,10 @@ NODES = [
          invariants=["Process capabilities never expand agent or trading authority.", "Explicit composition; no runtime patching (ADR-0014/0015).", "Modules import each other only through declared contracts in the depends_on direction (ADR-0016)."],
          tests=["src/tests/kernel/"], docs=["docs/architecture/ADR-0014-explicit-runtime-composition.md", "docs/architecture/ADR-0016-platform-tiers.md", "docs/architecture/OMNIX_RUNTIME_INVARIANTS.md"]),
     node("security", "Security & auth", "edge",
-         "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials.",
-         [A + "security/"], key_files=[A + "security/auth/", A + "security/request_guard.py", A + "security/run_tokens.py", A + "security/secrets.py"],
-         invariants=["Secrets live in credential/env stores, never browser state or committed defaults."], tests=["src/tests/security/"]),
+         "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys.",
+         [A + "security/"], key_files=[A + "security/auth/", A + "security/request_guard.py", A + "security/run_tokens.py", A + "security/secrets.py", A + "security/provider_secret_store.py", A + "security/workspace_secrets.py"],
+         invariants=["Secrets live in credential/env stores, never browser state or committed defaults.",
+                     "On the cloud profile a workspace's keys are its own (sealed in PostgreSQL by OMNIX_SECRET_KEY); the environment and the installation's credentials are never read for an account."], tests=["src/tests/security/"]),
     # ---- platform
     node("chat", "Chat", "platform",
          "Sessions/messages, admission, durable generation jobs, compaction, context budget, generative UI, assist modes, live-call actions/greeting/tasks/proactive lines, the post-call recap job, camera and screen glances, a watched film's story so far (screen_story.py), overlap judge.",
