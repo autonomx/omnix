@@ -36,12 +36,19 @@ NODES = [
     node("web_play", "Play screen", "client",
          "/rpg workspace: the scene text, the composer, story cards and replies, the player rail (sheet, party, quests, "
          "loadout), the outcome card, dice, the combat surface, settings and save points. Lazy-loaded by module.ts; "
-         "backend modules rpg and hermes. Presentation only: every state change is a POST that becomes a turn.",
+         "backend modules rpg and hermes. Presentation only: every state change is a POST that becomes a turn. The root "
+         "is the motion scope and holds four named areas (hero, story, panel, rail), docked or sheet by its own "
+         "measured width; a table theme (themes/, followed from the world's genre, chosen in the browser) dresses it.",
          [W], key_files=[W + "module.ts", W + "RpgWorkspace.tsx", W + "RpgActionComposer.tsx", W + "RpgSceneText.tsx",
                          W + "RpgStoryCards.tsx", W + "RpgPlayerRail.tsx", W + "RpgCombatSurface.tsx", W + "RpgDice.tsx",
-                         W + "useRpgAddressee.ts"],
-         invariants=["Browser state is presentation only; the campaign document is the server's."],
-         tests=[W + "RpgWorkspace.test.tsx"]),
+                         W + "useRpgAddressee.ts", W + "RpgPlayPanels.tsx", W + "useRpgLayout.ts",
+                         W + "rpgTableThemes.ts"],
+         invariants=["Browser state is presentation only; the campaign document is the server's.",
+                     "No global stylesheet holds an .rpg- rule; a theme file holds tokens only "
+                     "(scripts/check_play_screen_look.py)."],
+         tests=[W + "RpgWorkspace.test.tsx", W + "rpgTableThemes.test.ts", "web/tests/e2e/rpg-play-screen.spec.ts",
+                "web/tests/e2e/rpg-table-themes.spec.ts"],
+         docs=["docs/rpg/design/play-screen-look.md"]),
     node("web_turn", "Turn store & stream", "client",
          "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream "
          "(accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is "

@@ -1,8 +1,9 @@
 # The play screen's look: motion, layout, themes and speed
 
-Status: **fifth draft, 2026-12-18, for the owner; forwarded reviews 1, 2 and 3 taken (section 11); the owner's
-carved look and six genre themes added (section 6, Q-601 to Q-610); checked against the code; Q-610 decided by the
-owner, Q-569 to Q-609 and Q-611 to Q-617 open; not built.** The owner asked for it on 2026-12-18 after looking at Open Game Master (github.com/Lebbitheplow/open-game-master, MIT,
+Status: **built 2026-12-18 on branch `rpg-play-screen-look`, steps 1 to 8 and step 9's automatic gates, on every
+question's recommended answer; what was built differently is in section 12.** Forwarded reviews 1, 2 and 3 taken
+(section 11); Q-610 decided by the owner. Left for the owner: playing on the layout on the desktop app and a phone,
+approving the six kits by eye, and the screen-reader check of section 7.2. The owner asked for it on 2026-12-18 after looking at Open Game Master (github.com/Lebbitheplow/open-game-master, MIT,
 an AI game master for 5e tabletop play). First came motion ("add them to a new plan file"). Then the owner added
 layout, themes and speed ("it has animations for ui elements, fast, responsive and the layout is good. it also has
 themes"), with a screenshot of its play screen. Open Game Master gets its feel without an animation library or a
@@ -828,6 +829,9 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
 
 ## 9. Owner questions (Q-569 to Q-617)
 
+Built on the recommended answer to every question below (the owner asked for the plan to be implemented,
+2026-12-18); Q-610 is the owner's own decision. Any answer can still be changed.
+
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
 | Q-569 | **Shared tokens, opt-in scope**: the tokens and helpers go in `web/src/design` for the whole app, but only roots marked `data-motion-scope` get the press response and pill, and the RPG's is the only one in this plan? | Yes: one set of speeds for the app, and no other module's feel changes until it opts in. | step 2 (must settle) |
@@ -986,3 +990,55 @@ builds with (`lib.dom.d.ts`) confirm `startViewTransition` takes an options obje
 | Each theme needs its own material and shape, not a recoloured Fantasy frame | Each theme's shape language written down, and checked in the owner's review of its kit (section 6.5) |
 
 The review's seven new questions are Q-611 to Q-617, as it numbered them.
+
+## 12. As built (2026-12-18)
+
+Built on one branch rather than one per step. Where the build differs from the text above, the build is right:
+
+**Layout (section 5)**
+- The panel column opens on the World view, so the docked layout starts with all four areas in use.
+- The list of panels is `rpgPlayPanelList.ts`, with the ids `pack`, `character`, `journal`, `world`, `game-master`,
+  `voices` and `settings`.
+- The column widths are `minmax()` tracks measured in the workspace's own width (`cqw`), not the window's `vw`, so
+  the app's sidebar is counted in them too. Panels lay themselves out by the container `rpg-panel`: the pack's
+  detail, the hotbar and the journal go to one column when docked.
+
+**Motion (section 2)**
+- The router gets no default transition at all where typed transitions are missing: TanStack Router falls back to an
+  untyped crossfade there, which would reach every module. The first load is not crossfaded.
+- Mantine's loader and transitions stop inside the motion scope under either reduced-motion signal.
+- The composer's "Sending your turn" box is gone: it pushed the composer down on every send. The story's own pending
+  line says it, and only the long wait ("Still checking on your turn") keeps a box. A failure that stands in the log
+  is not repeated under the composer.
+
+**Table themes (section 6)**
+- The RPG's stylesheets keep the app token names they always used. A generated bridge (`themes/bridge.css`, from
+  `web/scripts/rpg-theme-bridge.mjs`) sets those names from the `--rpg-*` tokens under a genre theme, and a check
+  fails when it is stale. The Omnix theme has no bridge, so it cannot drift from the app.
+- The moved global rules live as rules in the Omnix theme's file, scoped to it, not as token values: they differ by
+  app theme in ways tokens could not say.
+- The app sheets' plain-element rules (`button`, `input`, `h1`…) reached into genre themes, most of all in light
+  mode. A genre theme's root carries `data-own-theme`, and those rules skip it (82 selectors, checked by script).
+  The attribute is neutral: any module may use it.
+- Added tokens: accent text, highlight, glare, shadow, the frame's fill, ink and focus, and the mana meter.
+- Corner ornaments are drawn in the frame image (a nine-slice border), not as separate files. A texture's strength is
+  baked into its SVG. Only Fantasy has its own icon set; the others draw the shared one in their own ink. Only Space
+  has a backdrop, and it is SVG: no painted picture was needed, so none was generated.
+- Map, grid and figure drawings keep their own palettes; a theme dresses what is around them.
+- In Settings the choice is its own tab, "RPG table theme", since the section's groups are tabs.
+
+**Budgets (section 7.1)**: the shell's ceiling rose from 200,372 to 201,500 gzipped bytes (200,477 measured: the
+own-theme guard). The RPG's rose from 625,487 to 645,000 (about 627,100 measured). Kits measure 0.2 to 58.4 KB.
+
+**Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (43 tests: every row of 5.1's table, the
+seven panels, the separators, both reduced-motion signals, the crossfade, other modules' screens and animations
+before and after the RPG, one request and one announcement a turn, the 60-entry story, and for each theme the text
+contrast of every panel and tab, one look in both app modes, its own kit only, the notice once, and Windows high
+contrast); the web unit suites of the RPG, design, settings and app; types; the two script checks; the table-look
+Python tests. Against `main`: the Omnix theme's computed styles differ in nothing but the active tab's fill, which
+the pill now draws, in eight app theme and mode pairs; the 38 visual-baseline screens of the other modules match.
+On the production build no task of the play screen's runs over 50 ms, a press paints within 40 ms, and nothing
+shifts when a turn arrives or a panel opens.
+
+**Already failing on `main`, left alone**: six browser specs (voice TTS, storyteller, podcast, voice cloning, an RPG
+replay job, Trading's accessibility), and the repository's committed visual baselines, which no longer match `main`.

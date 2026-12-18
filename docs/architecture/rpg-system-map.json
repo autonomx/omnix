@@ -109,7 +109,7 @@
       "id": "web_play",
       "label": "Play screen",
       "layer": "client",
-      "summary": "/rpg workspace: the scene text, the composer, story cards and replies, the player rail (sheet, party, quests, loadout), the outcome card, dice, the combat surface, settings and save points. Lazy-loaded by module.ts; backend modules rpg and hermes. Presentation only: every state change is a POST that becomes a turn.",
+      "summary": "/rpg workspace: the scene text, the composer, story cards and replies, the player rail (sheet, party, quests, loadout), the outcome card, dice, the combat surface, settings and save points. Lazy-loaded by module.ts; backend modules rpg and hermes. Presentation only: every state change is a POST that becomes a turn. The root is the motion scope and holds four named areas (hero, story, panel, rail), docked or sheet by its own measured width; a table theme (themes/, followed from the world's genre, chosen in the browser) dresses it.",
       "paths": [
         "web/src/features/rpg/"
       ],
@@ -122,13 +122,23 @@
         "web/src/features/rpg/RpgPlayerRail.tsx",
         "web/src/features/rpg/RpgCombatSurface.tsx",
         "web/src/features/rpg/RpgDice.tsx",
-        "web/src/features/rpg/useRpgAddressee.ts"
+        "web/src/features/rpg/useRpgAddressee.ts",
+        "web/src/features/rpg/RpgPlayPanels.tsx",
+        "web/src/features/rpg/useRpgLayout.ts",
+        "web/src/features/rpg/rpgTableThemes.ts"
       ],
       "invariants": [
-        "Browser state is presentation only; the campaign document is the server's."
+        "Browser state is presentation only; the campaign document is the server's.",
+        "No global stylesheet holds an .rpg- rule; a theme file holds tokens only (scripts/check_play_screen_look.py)."
       ],
       "tests": [
-        "web/src/features/rpg/RpgWorkspace.test.tsx"
+        "web/src/features/rpg/RpgWorkspace.test.tsx",
+        "web/src/features/rpg/rpgTableThemes.test.ts",
+        "web/tests/e2e/rpg-play-screen.spec.ts",
+        "web/tests/e2e/rpg-table-themes.spec.ts"
+      ],
+      "docs": [
+        "docs/rpg/design/play-screen-look.md"
       ]
     },
     {
