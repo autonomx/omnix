@@ -1,7 +1,8 @@
 """The words a turn shows: the take the player chose, else its first telling (takes-inspector-pacing-settings.md, part 1).
 
-Every reader of a turn's words asks here: the story the play screen shows (``session/turn/narration_timing.py``) and
-the story so far the narrator is told (``session/scene_telling.py``). What identifies, certifies, delivers, replays or
+For a turn narrated after its commit, whose words the campaign document does not hold. The story the play screen shows
+(``session/turn/narration_timing.py``) and the story so far the narrator is told (``session/scene_telling.py``) ask
+here; a reader of the document's own rows alone finds the game's plain line for such a turn. What identifies, certifies, delivers, replays or
 exports the first telling reads the canonical table itself, which no take changes.
 """
 from __future__ import annotations

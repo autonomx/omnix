@@ -180,9 +180,12 @@ _SCOPE: ContextVar[dict[str, Any] | None] = ContextVar("rpg_model_call_scope", d
 
 
 @contextmanager
-def model_call(kind: str, *, template: Any = None, parts: Sequence[Part] = ()) -> Iterator[None]:
+def model_call(kind: str, *, template: Any = None, parts: Sequence[Part] = (),
+               hold: list[ModelCallRecord] | None = None) -> Iterator[None]:
     """Label the model calls the enclosed code makes: their kind, their template and the parts of their prompt. A
-    call's record waits here for its outcome, and is handed on when the outcome is attached or this closes."""
+    call's record waits here for its outcome, and is handed on when the outcome is attached or this closes. With
+    ``hold``, a record still waiting then is put there instead, for code that judges the answer later: it must
+    ``take_up`` or ``settle_records`` them."""
     label = _Label(kind, str(getattr(template, "id", "") or ""), str(getattr(template, "version", "") or ""),
                    tuple(parts))
     token = _LABEL.set(label)
@@ -190,8 +193,11 @@ def model_call(kind: str, *, template: Any = None, parts: Sequence[Part] = ()) -
         yield
     finally:
         _LABEL.reset(token)
-        for record in label.pending:
-            _emit(record)
+        if hold is not None:
+            hold.extend(label.pending)
+        else:
+            for record in label.pending:
+                _emit(record)
         label.pending.clear()
 
 
@@ -230,10 +236,11 @@ def attach_structured(outcome: Any) -> None:
         attach_outcome("malformed", type(error).__name__ if error else "empty")
 
 
-def attach_kept(kept: Sequence[Any], dropped: Sequence[Any] = ()) -> None:
-    """The outcome of an answer read as rows and checked one by one: refused when every row was dropped."""
-    refused = bool(dropped) and not kept
-    attach_outcome("refused" if refused else "accepted", "; ".join(str(row) for row in dropped))
+def attach_kept(kept: Sequence[Any], dropped: Sequence[Any] = (), *, read: bool = True) -> None:
+    """The outcome of an answer read as rows and checked one by one: malformed when no rows could be ``read`` from it
+    (an answer of no rows is one), refused when every row was dropped."""
+    outcome = "malformed" if not read else "refused" if dropped and not kept else "accepted"
+    attach_outcome(outcome, "; ".join(str(row) for row in dropped))
 
 
 def attach_outcome(outcome: str, reason: str = "") -> None:
@@ -247,9 +254,47 @@ def attach_outcome(outcome: str, reason: str = "") -> None:
     for record in earlier:
         record.outcome = record.outcome or {"outcome": "retried"}
         _emit(record)
-    latest.outcome = {"outcome": outcome if outcome in OUTCOMES else "unknown",
+    _settle(latest, outcome, reason)
+
+
+def attach_latest(outcome: str, reason: str = "") -> None:
+    """``attach_outcome`` for an answer written in several calls: the latest's alone, the ones before it waiting on."""
+    label = _LABEL.get()
+    if label is not None and label.pending:
+        _settle(label.pending.pop(), outcome, reason)
+
+
+def attach_all(outcome: str, reason: str = "") -> None:
+    """The outcome of every call waiting in the enclosing ``model_call``: together they wrote one answer."""
+    label = _LABEL.get()
+    if label is not None:
+        settle_records(label.pending, outcome, reason)
+
+
+def settle_records(records: list[ModelCallRecord], outcome: str, reason: str = "") -> None:
+    """Hand on ``records`` with one outcome; a call that failed gave no answer to judge and keeps its error alone."""
+    while records:
+        record = records.pop(0)
+        if "error" in (record.result or {}):
+            _emit(record)
+        else:
+            _settle(record, outcome, reason)
+
+
+def take_up(records: list[ModelCallRecord]) -> None:
+    """Calls held back on another thread now wait here: the enclosing code judges their answer."""
+    label = _LABEL.get()
+    if label is None:
+        settle_records(records, "unknown")
+        return
+    label.pending.extend(records)
+    records.clear()
+
+
+def _settle(record: ModelCallRecord, outcome: str, reason: str) -> None:
+    record.outcome = {"outcome": outcome if outcome in OUTCOMES else "unknown",
                       **({"reason": str(reason)[:500]} if reason else {})}
-    _emit(latest)
+    _emit(record)
 
 
 @contextmanager

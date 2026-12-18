@@ -66,13 +66,14 @@ def regions_wanting(document: Mapping[str, Any]) -> dict[str, dict[str, int]]:
     return {region: lacks for region in dict.fromkeys(regions) if region and (lacks := wanted(simulation, region))}
 
 
-def _parse(raw: str) -> list[dict[str, Any]]:
+def _parse(raw: str) -> list[dict[str, Any]] | None:
+    """The answer's rows; None when it is not the JSON asked for."""
     match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
     try:
-        payload = json.loads(match.group(0)) if match else {}
+        rows = _d(json.loads(match.group(0)) if match else {}).get("cards")
     except json.JSONDecodeError:
-        return []
-    return [_d(row) for row in _l(_d(payload).get("cards"))]
+        return None
+    return [_d(row) for row in rows] if isinstance(rows, list) else None
 
 
 def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, Any]]
@@ -145,8 +146,9 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     except Exception:
         logger.warning("rpg_game_master_wayside_failed session=%s region=%s", session_id, region_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    kept, dropped = checked(document, region_id, _parse(_s(raw)))
-    attach_kept(kept, dropped)
+    rows = _parse(_s(raw))
+    kept, dropped = checked(document, region_id, rows or [])
+    attach_kept(kept, dropped, read=rows is not None)
     dealt = drawn(simulation, region_id)
     proposals = [Proposal(proposal_id=f"wayside:{session_id}:{region_id}:{dealt}:{revision}:{index}", kind="gm_wayside",
                           source="wayside", after_revision=revision, reason=f"encounters for {region_id}",

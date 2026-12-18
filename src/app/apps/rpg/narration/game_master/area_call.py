@@ -124,13 +124,14 @@ def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]
     return kept, dropped
 
 
-def _parse(raw: str) -> list[dict[str, Any]]:
+def _parse(raw: str) -> list[dict[str, Any]] | None:
+    """The answer's rows; None when it is not the JSON asked for."""
     match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
     try:
-        payload = json.loads(match.group(0)) if match else {}
+        rows = _d(json.loads(match.group(0)) if match else {}).get("entries")
     except json.JSONDecodeError:
-        return []
-    return [_d(row) for row in _l(_d(payload).get("entries"))]
+        return None
+    return [_d(row) for row in rows] if isinstance(rows, list) else None
 
 
 @model_call("gm_area")
@@ -173,8 +174,9 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
     except Exception:
         logger.warning("rpg_game_master_area_failed session=%s area=%s", session_id, area_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    kept, dropped = checked(document, area_id, _parse(_s(raw)), townsfolk_at=townsfolk_at)
-    attach_kept(kept, dropped)
+    rows = _parse(_s(raw))
+    kept, dropped = checked(document, area_id, rows or [], townsfolk_at=townsfolk_at)
+    attach_kept(kept, dropped, read=rows is not None)
     proposals = [Proposal(proposal_id=f"area:{session_id}:{area_id}:{index}", kind="gm_area", source="area",
                           after_revision=revision, reason=f"filling in {area_id}",
                           payload={"area_id": area_id, "entry": row})

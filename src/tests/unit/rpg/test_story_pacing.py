@@ -200,6 +200,9 @@ def test_the_direction_call_is_told_its_pacing_as_data(play, monkeypatch) -> Non
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: Gateway())
     monkeypatch.setattr("app.apps.rpg.foundation.persistence.rpg_proposal_repository.pending_proposals_of_kind",
                         lambda session_id, kind: [])
+    assert direction_call.direct("s", play.document, "stall", revision=1)["reason"] == "play moved on"
+    assert sent == []  # the job waited in the queue, and the hero has done something since
+    play.turn("look")
     for why, reason in (("stall", "stall"), ("the hero arrived somewhere: a scene ended", "scene_ended")):
         assert direction_call.direct("s", play.document, why, revision=1)["reason"] == why
         told = json.loads(sent[-1].split("\nPACING: ", 1)[1].split("\nCONTEXT: ", 1)[0])

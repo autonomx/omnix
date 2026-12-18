@@ -297,6 +297,8 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     if gateway is None:
         return {"proposed": 0, "dropped": [], "reason": "no model"}
     simulation = _d(_sections.simulation_state_of(document))
+    if why == "stall" and not _d(_sections.direction_of(simulation)).get("idle_run"):
+        return {"proposed": 0, "dropped": [], "reason": "play moved on"}  # the job waited, and the hero did something
     from app.apps.rpg.rules.budgets import budget
 
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
@@ -323,7 +325,8 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     rows = _parse(_s(raw))
     kept, dropped = checked(document, rows)
-    attach_kept(kept, dropped)
+    reply = _reply(_s(raw))
+    attach_kept(kept, dropped, read=any(isinstance(reply.get(key), list) for key in ("proposals", "directions")))
     # Only a direction not yet taken up frees what answers it from the day's limit (Q-49, ``direction.awaits``).
     # One answer at a time: a direction with an answer waiting to fold is not freed again, so calls made while it
     # waits cannot stack up events the day does not count.

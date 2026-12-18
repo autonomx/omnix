@@ -17,7 +17,7 @@ from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.model_records import attach_outcome, model_call
+from app.apps.rpg.foundation.model_records import ModelCallRecord, attach_outcome, model_call, settle_records, take_up
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
@@ -371,6 +371,7 @@ class HeldReply:
     speaker_id: str
     context: dict[str, Any]
     future: Future[str | None]
+    records: list[ModelCallRecord] = field(default_factory=list)  # its model calls', until the reply is judged
     used: bool = False
 
 
@@ -463,8 +464,9 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
         _HELD.set(None)
         return None
     scene = _scene_as_known(simulation, session, plan, hero)
-    future = _REPLIES.submit(copy_context().run, _write_held, plan, scene, text)
-    held = HeldReply(speaker_id=speaker_id, context=_held_context(plan), future=future)
+    records: list[ModelCallRecord] = []
+    future = _REPLIES.submit(copy_context().run, _write_held, plan, scene, text, records)
+    held = HeldReply(speaker_id=speaker_id, context=_held_context(plan), future=future, records=records)
     _HELD.set(held)
     return held
 
@@ -491,10 +493,10 @@ def _held_context(plan: DialoguePlan) -> dict[str, Any]:
     return {key: value for key, value in plan.context().items() if key != "memory_subjects"}
 
 
-def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str) -> str | None:
+def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str, records: list[ModelCallRecord]) -> str | None:
     from app.apps.rpg.foundation.model_calls import APART, counted_as
 
-    with counted_as(APART), model_call("dialogue_held"):  # counted apart: the turn may discard it (F3)
+    with counted_as(APART), model_call("dialogue_held", hold=records):  # counted apart: the turn may discard it (F3)
         return _write_line(plan, scene, text, held=True)
 
 
@@ -514,6 +516,7 @@ def take_held_reply(plan: DialoguePlan) -> tuple[bool, str | None]:
 
     held.used = True
     used_apart()  # the turn's own dialogue call after all
+    take_up(held.records)  # and judged as it is (``_answer``)
     return True, line
 
 
@@ -524,6 +527,9 @@ def settle_held_reply() -> str:
     _HELD.set(None)
     if held is None:
         return ""
+    if not held.used:  # once written: the turn does not wait for it
+        run = copy_context().run
+        held.future.add_done_callback(lambda _: run(settle_records, held.records, "unknown", "the turn did not use it"))
     return "used" if held.used else "discarded"
 
 

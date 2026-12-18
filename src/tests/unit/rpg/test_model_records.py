@@ -152,3 +152,18 @@ def test_what_rpg_sends_hermes_is_recorded(monkeypatch) -> None:
         assert client.rpg_plan({"goal": "find the well"}) == {"plan": "find the well"}
     [record] = recording.records
     assert record.kind == "hermes" and "sk-secret" not in json.dumps(record.as_dict())
+
+
+@pytest.mark.parametrize(("call", "key"), [("area_call", "entries"), ("creature_call", "entries"), ("wayside_call", "cards")])
+def test_an_answer_that_is_not_what_was_asked_is_malformed_and_an_empty_one_is_not(call, key) -> None:
+    from importlib import import_module
+
+    parse = import_module(f"app.apps.rpg.narration.game_master.{call}")._parse
+    assert parse("I cannot help with that.") is None and parse('{"other": 1}') is None and parse('{"a": ') is None
+    assert parse(json.dumps({key: []})) == []
+    with model_records.recording_required() as recording:
+        for rows in (None, []):
+            with model_records.model_call("gm"):
+                model_records.finish(model_records.begin("chat", (), {}, provider=None), result="words")
+                model_records.attach_kept([], [], read=rows is not None)
+    assert [record.outcome["outcome"] for record in recording.records] == ["malformed", "accepted"]

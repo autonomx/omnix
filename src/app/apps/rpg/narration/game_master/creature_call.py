@@ -89,13 +89,14 @@ def checked_type(document: Mapping[str, Any], region_id: str, row: Mapping[str, 
     return why
 
 
-def _parse(raw: str) -> list[dict[str, Any]]:
+def _parse(raw: str) -> list[dict[str, Any]] | None:
+    """The answer's rows; None when it is not the JSON asked for."""
     match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
     try:
-        payload = json.loads(match.group(0)) if match else {}
+        rows = _d(json.loads(match.group(0)) if match else {}).get("entries")
     except json.JSONDecodeError:
-        return []
-    return [_d(row) for row in _l(_d(payload).get("entries"))]
+        return None
+    return [_d(row) for row in rows] if isinstance(rows, list) else None
 
 
 def regions_wanting(document: Mapping[str, Any]) -> list[str]:
@@ -153,15 +154,15 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
         logger.warning("rpg_game_master_top_up_failed session=%s region=%s", session_id, region_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     names = _known_names(simulation)
-    kept, dropped = [], []
-    for row in _parse(_s(raw))[:wanted]:
+    kept, dropped, rows = [], [], _parse(_s(raw))
+    for row in (rows or [])[:wanted]:
         why = "only creatures" if _s(row.get("kind")) != "creature" else checked_type(document, region_id, row, names)
         if why:
             dropped.append(f"creature: {why}")
             continue
         names.add(_s(row.get("name")).strip().casefold())
         kept.append(row)
-    attach_kept(kept, dropped)
+    attach_kept(kept, dropped, read=rows is not None)
     proposals = [Proposal(proposal_id=f"topup:{session_id}:{region_id}:{revision}:{index}", kind="gm_area",
                           source="area", after_revision=revision, reason=f"topping up {region_id}",
                           payload={"area_id": region_id, "entry": row, "top_up": True})
