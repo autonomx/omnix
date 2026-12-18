@@ -63,7 +63,8 @@ export function useRpgTakes(sessionId: string, turnId: string): RpgTakesState {
         setAsking(false);
       };
       stream.addEventListener('take.final', () => {
-        show(asked.take).catch(refused).finally(done);
+        stream.close(); // first: the server ends the stream here, which an open one reports as an error
+        show(asked.take).catch(refused).finally(() => setAsking(false));
       });
       stream.addEventListener('take.refused', (event) => {
         const said = (JSON.parse((event as MessageEvent<string>).data) as { message?: unknown }).message;

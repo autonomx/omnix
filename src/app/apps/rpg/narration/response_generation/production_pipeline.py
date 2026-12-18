@@ -170,15 +170,24 @@ class HermesSidecarRecoveryClient:
                 },
             ],
         }
-        response = shared_http_client("hermes").post(
-            f"{base_url}/v1/chat/completions",
-            headers=headers,
-            data=json.dumps(request_payload),
-            timeout=min(float(timeout_seconds), 4.0),
-        )
-        response.raise_for_status()
-        data = response.json()
-        content = data["choices"][0]["message"]["content"]
+
+        def ask() -> Any:
+            response = shared_http_client("hermes").post(
+                f"{base_url}/v1/chat/completions",
+                headers=headers,
+                data=json.dumps(request_payload),
+                timeout=min(float(timeout_seconds), 4.0),
+            )
+            response.raise_for_status()
+            return response.json()["choices"][0]["message"]["content"]
+
+        from app.apps.rpg.foundation import model_records
+
+        # Posted here rather than through a method of the client, so recorded here as its calls are.
+        content = model_records.recorded(
+            "hermes", "chat/completions", (request_payload["messages"],),
+            {key: request_payload[key] for key in ("model", "stream", "response_format")},
+            provider=self._sidecar, call=ask)
         if isinstance(content, str):
             return json.loads(content.strip().strip("`").removeprefix("json").strip())
         return dict(content) if isinstance(content, Mapping) else {}

@@ -9,6 +9,7 @@ followed: the latest at its revision, or the latest there is. Nothing reads a re
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -16,11 +17,15 @@ KEEPS_TURNS = 30
 KEEPS_DAYS = 7
 KEEPS_ROWS = 10_000
 RECORD_BYTES = 256 * 1024
+BEFORE_FIRST_TURN = "before-the-first-turn"  # what the calls of a campaign with no turn yet are listed and read under
 _FIELDS = ("request", "parts", "result", "outcome")
+_NUL = re.compile(r"(?<!\\)((?:\\\\)*)\\u0000")  # an escaped NUL, and not a written backslash before "u0000"
 
 
 def _encoded(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str).replace("\\u0000", "")
+    """JSON as JSONB takes it: no NUL, no lone surrogate."""
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+    return _NUL.sub(r"\1", text).encode("utf-8", "replace").decode("utf-8")
 
 
 def _cut(value: Any, most: int) -> Any:
@@ -129,24 +134,25 @@ class PostgresRpgModelCallRepository:
         rows = self.connection.execute(
             """SELECT turn_id, revision, id, kind, outcome_jsonb->>'outcome', latency_ms
                  FROM omnix_rpg_model_call_records WHERE workspace_id = %s AND campaign_id = %s
-                ORDER BY revision DESC NULLS FIRST, id LIMIT 2000""",
+                ORDER BY revision DESC NULLS LAST, id LIMIT 2000""",
             (context.workspace_id, campaign_id)).fetchall()
         turns: dict[str, dict[str, Any]] = {}
         for turn_id, revision, record_id, kind, outcome, latency in rows:
-            turn = turns.setdefault(str(turn_id or ""), {"turn_id": str(turn_id or ""), "revision": revision,
-                                                         "calls": []})
+            name = str(turn_id or BEFORE_FIRST_TURN)
+            turn = turns.setdefault(name, {"turn_id": name, "revision": revision, "calls": []})
             turn["calls"].append({"id": int(record_id), "kind": kind, "outcome": outcome or "unknown",
                                   "latency_ms": latency})
         return list(turns.values())
 
     def calls(self, context: Any, campaign_id: str, turn_id: str) -> list[dict[str, Any]]:
-        """A turn's calls whole, in the order they ended."""
+        """A turn's calls whole, or those before the first turn (``BEFORE_FIRST_TURN``), in the order they ended."""
         rows = self.connection.execute(
             """SELECT id, kind, prompt_id, prompt_version, request_jsonb, parts_jsonb, result_jsonb, outcome_jsonb,
                       route, latency_ms, tokens_in, tokens_out, created_at
                  FROM omnix_rpg_model_call_records
-                WHERE workspace_id = %s AND campaign_id = %s AND turn_id = %s ORDER BY id LIMIT 200""",
-            (context.workspace_id, campaign_id, turn_id)).fetchall()
+                WHERE workspace_id = %s AND campaign_id = %s AND turn_id IS NOT DISTINCT FROM %s
+                ORDER BY id LIMIT 200""",
+            (context.workspace_id, campaign_id, None if turn_id == BEFORE_FIRST_TURN else turn_id)).fetchall()
         return [{"id": int(row[0]), "kind": row[1], "prompt_id": row[2], "prompt_version": row[3], "request": row[4],
                  "parts": row[5], "result": row[6], "outcome": row[7], "route": row[8], "latency_ms": row[9],
                  "tokens_in": row[10], "tokens_out": row[11], "created_at": row[12].isoformat()} for row in rows]
@@ -168,5 +174,5 @@ def in_unit_of_work(work: Callable[[PostgresRpgModelCallRepository, Any], Any], 
     return done
 
 
-__all__ = ["KEEPS_DAYS", "KEEPS_ROWS", "KEEPS_TURNS", "RECORD_BYTES", "PostgresRpgModelCallRepository", "bounded",
-           "in_unit_of_work", "switched_on"]
+__all__ = ["BEFORE_FIRST_TURN", "KEEPS_DAYS", "KEEPS_ROWS", "KEEPS_TURNS", "RECORD_BYTES",
+           "PostgresRpgModelCallRepository", "bounded", "in_unit_of_work", "switched_on"]

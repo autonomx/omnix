@@ -40,5 +40,27 @@ describe('RpgPromptsPanel', () => {
     expect(screen.getByText('{"beats": []}')).toBeInTheDocument();
     expect(asked).toHaveLength(2);
     expect(decodeURIComponent(asked[1])).toContain('/turns/interaction:4/model-calls');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); // the open turn is read again, not emptied
+    await waitFor(() => expect(asked).toHaveLength(4));
+    expect(screen.getByText('refused: no beat allowed')).toBeInTheDocument();
+  });
+
+  it('opens the calls made before the first turn', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      asked.push(new URL(typeof input === 'object' && 'url' in input ? input.url : String(input), 'http://localhost').pathname);
+      return new Response(JSON.stringify(asked.at(-1)?.includes('/turns/')
+        ? { ok: true, session_id: 'campaign:test', turn_id: 'before-the-first-turn', calls: [CALL] }
+        : { ok: true, session_id: 'campaign:test', turns: [{ turn_id: 'before-the-first-turn', revision: null,
+          calls: [{ id: 3, kind: 'gm_area', outcome: 'refused', latency_ms: 900 }] }] }), { status: 200 });
+    }));
+    render(<RpgPromptsPanel />);
+    const turn = (await screen.findByText(/Before the first turn/)).closest('details') as HTMLDetailsElement;
+    turn.open = true;
+    fireEvent(turn, new Event('toggle'));
+    await waitFor(() => expect(screen.getByText('refused: no beat allowed')).toBeInTheDocument());
+    expect(asked[1]).toContain('/turns/before-the-first-turn/model-calls');
   });
 });

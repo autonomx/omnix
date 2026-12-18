@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
 import './RpgPromptsPanel.css';
@@ -64,27 +64,39 @@ export function RpgPromptsPanel() {
   const [turns, setTurns] = useState<Turn[] | null>(null);
   const [calls, setCalls] = useState<Record<string, Call[]>>({});
   const [failed, setFailed] = useState(false);
+  const opened = useRef(new Set<string>());
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    const { data } = await api.GET('/api/rpg/sessions/{session_id}/model-calls', { params: { path: { session_id: sessionId } } });
-    if (data) {
-      setTurns(data.turns as Turn[]);
-      setCalls({});
-    } else setFailed(true);
-  }, [sessionId]);
-
-  useEffect(() => {
-    if (sessionId) load().catch(() => setFailed(true));
-  }, [load, sessionId]);
-
-  const open = async (turnId: string) => {
-    if (calls[turnId]) return;
+  const read = useCallback(async (turnId: string) => {
     const { data } = await api.GET('/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls', {
       params: { path: { session_id: sessionId, turn_id: turnId } },
     });
     if (data) setCalls((current) => ({ ...current, [turnId]: data.calls as Call[] }));
     else setFailed(true);
+  }, [sessionId]);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    const { data } = await api.GET('/api/rpg/sessions/{session_id}/model-calls', { params: { path: { session_id: sessionId } } });
+    if (data) {
+      const listed = new Set(data.turns.map((turn) => turn.turn_id));
+      opened.current = new Set([...opened.current].filter((turnId) => listed.has(turnId)));
+      setTurns(data.turns as Turn[]);
+      // The turns left open are read again; a closed one is read when it is next opened.
+      setCalls((current) => Object.fromEntries(Object.entries(current).filter(([turnId]) => opened.current.has(turnId))));
+      await Promise.all([...opened.current].map(read));
+    } else setFailed(true);
+  }, [read, sessionId]);
+
+  useEffect(() => {
+    if (sessionId) load().catch(() => setFailed(true));
+  }, [load, sessionId]);
+
+  const toggled = (turnId: string, isOpen: boolean) => {
+    if (!isOpen) opened.current.delete(turnId);
+    else {
+      opened.current.add(turnId);
+      if (!calls[turnId]) void read(turnId).catch(() => setFailed(true));
+    }
   };
 
   return (
@@ -98,9 +110,9 @@ export function RpgPromptsPanel() {
       {turns && !turns.length ? <p>No calls are recorded yet. Only turns played since it was switched on are kept.</p> : null}
       {turns?.map((turn) => (
         <details className="rpg-prompts-turn" key={turn.turn_id}
-          onToggle={(event) => { if (event.currentTarget.open && turn.turn_id) void open(turn.turn_id).catch(() => setFailed(true)); }}>
+          onToggle={(event) => toggled(turn.turn_id, event.currentTarget.open)}>
           <summary>
-            {turn.turn_id ? `Turn at revision ${turn.revision}` : 'Before the first turn'}
+            {turn.revision != null ? `Turn at revision ${turn.revision}` : 'Before the first turn'}
             <span>{turn.calls.map((call) => plain(call.kind)).join(', ')}</span>
           </summary>
           {(calls[turn.turn_id] ?? []).map((call) => <ModelCall call={call} key={call.id} />)}

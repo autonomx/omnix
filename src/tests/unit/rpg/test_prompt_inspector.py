@@ -100,6 +100,45 @@ def test_a_long_record_is_cut_within_its_bound_and_says_by_how_much() -> None:
     assert repository.bounded(small) == small
 
 
+def test_a_record_reaches_the_database_whatever_its_text_holds() -> None:
+    text = "a\x00b\x00\x00 and a written \\u0000, \\\x00 and half a pair \ud83d"
+    assert json.loads(repository._encoded({"text": text})) == {
+        "text": "ab and a written \\u0000, \\ and half a pair ?"}
+
+
+def test_what_cannot_be_described_is_recorded_as_such_and_the_call_goes_on() -> None:
+    class Odd:
+        def __str__(self) -> str:
+            raise ValueError("no words")
+
+    with model_records.recording_required() as recording, model_records.model_call("intent"):
+        call = model_records.begin("chat", ([{"role": "user", "content": "look"}],), {"stop": {Odd(): 1}}, provider=None)
+        model_records.finish(call, result=Odd())
+    [record] = recording.records
+    assert record.request["undescribed"] == "ValueError" and record.result["undescribed"] == "ValueError"
+
+
+def test_every_way_rpg_asks_hermes_is_recorded(monkeypatch) -> None:
+    from app.apps.rpg.foundation import provider_access
+    from app.apps.rpg.narration.response_generation.production_pipeline import HermesSidecarRecoveryClient
+    from app.runtime import http_client
+
+    answer = {"choices": [{"message": {"content": '{"evidence": []}'}}], "plan": "wait"}
+    posted: list[str] = []
+    http = SimpleNamespace(post=lambda url, **_: posted.append(url) or SimpleNamespace(
+        raise_for_status=lambda: None, json=lambda: answer))
+    sidecar = provider_access.hermes_client(base_url="http://hermes.test", timeout=1.0)
+    sidecar._client.http = http
+    monkeypatch.setattr(http_client, "shared_http_client", lambda name: http)
+    with model_records.recording_required() as recording:
+        assert HermesSidecarRecoveryClient(sidecar).plan({"line": "where is the mill"}, timeout_seconds=1.0) == {"evidence": []}
+        assert sidecar.rpg_plan({"context": {}}) == answer
+    assert posted == ["http://hermes.test/v1/chat/completions", "http://hermes.test/v1/rpg/plan"]
+    asked, planned = recording.records
+    assert (asked.kind, asked.route, planned.kind, planned.route) == ("hermes", "hermes", "hermes", "hermes")
+    assert "where is the mill" in json.dumps(asked.request) and asked.result == {"content": '{"evidence": []}'}
+
+
 def test_a_jobs_calls_name_its_campaign_and_no_turn() -> None:
     from app.apps.rpg.session.jobs.recorded import recorded
 

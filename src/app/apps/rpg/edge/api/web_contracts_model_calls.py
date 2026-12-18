@@ -20,7 +20,7 @@ class RpgModelCallSummary(TypedDict):
 
 
 class RpgModelCallTurn(TypedDict):
-    turn_id: str  # the interaction id; empty for the calls made before the campaign's first turn
+    turn_id: str  # the interaction id, or ``before-the-first-turn`` (its revision null) for the calls made then
     revision: int | None
     calls: list[RpgModelCallSummary]
 

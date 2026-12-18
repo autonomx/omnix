@@ -15,6 +15,7 @@ from tests.rpg.playthrough.campaigns import POSTGRES, Playthrough, new_starter_g
 from tests.rpg.playthrough.scripted_model import ScriptedRoleModel, scripted_model_installed
 
 pytestmark = POSTGRES
+TALK = "I ask Bran about the village."
 
 
 class _Storyteller(ScriptedRoleModel):
@@ -130,7 +131,8 @@ def _response_rows(play: Playthrough) -> list[tuple[Any, ...]]:
     told = "SELECT response_id FROM omnix_rpg_narrative_responses WHERE campaign_id = %s"
     return [_rows(f"SELECT to_jsonb(kept)::text FROM {table} AS kept WHERE response_id IN ({told}) ORDER BY 1",
                   play.session_id)
-            for table in ("omnix_rpg_narrative_responses", "omnix_rpg_narrative_deliveries")]
+            for table in ("omnix_rpg_narrative_responses", "omnix_rpg_narrative_deliveries",
+                          "omnix_rpg_narrative_retirement_records")]
 
 
 def test_a_turn_narrated_after_its_commit_is_answered_again_with_the_same_words(play) -> None:
@@ -416,6 +418,36 @@ def test_a_moved_campaign_keeps_the_take_it_shows(play) -> None:
     assert _shown(play, turn_id) == second["visible_response"]["narration"]
     refused = _ask(play, turn_id)
     assert refused.status_code == 409
+
+
+def _undo(play: Playthrough) -> None:
+    undone = play.client.post(f"/api/rpg/sessions/{play.session_id}/rewind", json={})
+    assert undone.status_code == 200, undone.text[:300]
+
+
+def test_undo_after_a_take_goes_back_a_turn_and_every_turn_keeps_the_take_it_shows(play) -> None:
+    first = _narrated(play, "look around", "look")["turn_id"]
+    _, chosen = _take(play, first)
+    assert _choose(play, first, 2).status_code == 200
+    before = play.turn_count()
+    second = _narrated(play, "look at the hearth", "next")["turn_id"]
+    _, again = _take(play, second)
+    assert _choose(play, second, 2).status_code == 200
+    _undo(play)
+    assert play.turn_count() == before  # the turn before the one told again, as any undo
+    assert _shown(play, first) == chosen["visible_response"]["narration"]
+    assert _shown(play, second) == again["visible_response"]["narration"]  # the turn undone stays in the history
+    assert _choose(play, second, 1).json()["detail"]["error"] == "rpg_take_story_moved_on"
+    assert _rows("SELECT turn_id, take, fixed_at IS NOT NULL FROM omnix_rpg_narration_choice WHERE campaign_id = %s"
+                 " ORDER BY revision", play.session_id) == [(first, 2, True), (second, 2, True)]
+
+
+def test_a_turn_a_person_answered_cannot_be_told_again(play) -> None:
+    _submit(play, TALK, "talk")
+    committed = dict(_events(play, "talk"))["committed"]
+    assert play.model.tellings == 0
+    refused = _ask(play, committed["interaction_id"])
+    assert refused.status_code == 409 and refused.json()["detail"]["error"] == "rpg_take_words_of_record"
 
 
 def test_compaction_takes_the_words_of_the_turns_it_folds_and_no_others(play, monkeypatch) -> None:

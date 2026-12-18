@@ -257,12 +257,19 @@ def test_a_turns_calls_are_kept_once_it_commits_and_every_view_is_audited(databa
         listed = routes["rpg_model_call_turns"](campaign_id)["turns"]
         assert [(turn["turn_id"], [row["kind"] for row in turn["calls"]]) for turn in listed] == [
             ("interaction:2", ["intent", "narrator", "refused_turn"])]
+        early = _campaign(database, tenant, turns=0)
+        with model_records.recording_scope(campaign_id=early):
+            call("area")  # a launch's job, before there is a turn to follow
+        assert prompt_inspector.flush()
+        [first] = routes["rpg_model_call_turns"](early)["turns"]
+        assert (first["turn_id"], first["revision"]) == ("before-the-first-turn", None)
+        assert [row["kind"] for row in routes["rpg_turn_model_calls"](early, first["turn_id"])["calls"]] == ["area"]
         calls = routes["rpg_turn_model_calls"](campaign_id, "interaction:2")["calls"]
         assert calls[0]["request"]["messages"] == [{"role": "user", "content": "the intent prompt"}]
 
         routes["rpg_switch_prompt_inspector"](RpgPromptInspectorBody(enabled=False))
         call("off_again")
-        assert prompt_inspector.flush() and _rows(database, tenant) == 3
+        assert prompt_inspector.flush() and _rows(database, tenant) == 4
     finally:
         model_records.remove_sink(prompt_inspector._sink)
         install_audit_sink(before)
@@ -272,4 +279,5 @@ def test_a_turns_calls_are_kept_once_it_commits_and_every_view_is_audited(databa
                                      (tenant.workspace_id,)).fetchall()
     assert [tuple(row) for row in audited] == [
         ("rpg.prompts.switch", tenant.workspace_id, None), ("rpg.prompts.view", campaign_id, ""),
+        ("rpg.prompts.view", early, ""), ("rpg.prompts.view", early, "before-the-first-turn"),
         ("rpg.prompts.view", campaign_id, "interaction:2"), ("rpg.prompts.switch", tenant.workspace_id, None)]

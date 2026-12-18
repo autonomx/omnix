@@ -298,6 +298,18 @@ def begin(method: str, args: Sequence[Any], kwargs: Mapping[str, Any], *, provid
     if not _SINKS:
         return None
     label = _LABEL.get()
+    try:
+        request = _request(method, args, kwargs, label)
+    except Exception as exc:  # what cannot be described is said so: a recorder never fails the call it records
+        request = {"label": "application request", "method": method, "undescribed": type(exc).__name__, "messages": []}
+    record = ModelCallRecord(
+        kind=label.kind if label else "provider", prompt_id=label.prompt_id if label else "",
+        prompt_version=label.prompt_version if label else "", request=request, parts=label.parts if label else (),
+        route=str(getattr(provider, "provider_name", "") or type(provider).__name__), scope=current_scope())
+    return _Call(record, time.perf_counter())
+
+
+def _request(method: str, args: Sequence[Any], kwargs: Mapping[str, Any], label: _Label | None) -> dict[str, Any]:
     messages = kwargs.get("messages", args[0] if args else None)
     request: dict[str, Any] = {"label": "application request", "method": method,
                                "messages": [_message(row) for row in messages or ()] if _rows(messages)
@@ -313,11 +325,21 @@ def begin(method: str, args: Sequence[Any], kwargs: Mapping[str, Any], *, provid
         request["positional"] = [_plain(value) for value in args[1:3] if isinstance(value, (str, int, float, bool))]
     if label is not None and label.parts:
         request["parts_cover"] = _cover(label.parts, request["messages"])
-    record = ModelCallRecord(
-        kind=label.kind if label else "provider", prompt_id=label.prompt_id if label else "",
-        prompt_version=label.prompt_version if label else "", request=request, parts=label.parts if label else (),
-        route=str(getattr(provider, "provider_name", "") or type(provider).__name__), scope=current_scope())
-    return _Call(record, time.perf_counter())
+    return request
+
+
+def recorded(kind: str, method: str, args: Sequence[Any], kwargs: Mapping[str, Any], *, provider: Any,
+             call: Callable[[], Any]) -> Any:
+    """``call()``, recorded as ``kind``: for a model reached by another way than the provider wrapper (Hermes)."""
+    with model_call(kind):
+        begun = begin(method, args, kwargs, provider=provider)
+        try:
+            result = call()
+        except Exception as exc:
+            finish(begun, error=exc)
+            raise
+        finish(begun, result=result)
+        return result
 
 
 def finish(call: _Call | None, *, result: Any = None, error: BaseException | None = None,
@@ -330,7 +352,10 @@ def finish(call: _Call | None, *, result: Any = None, error: BaseException | Non
     if error is not None:
         record.result = {"error": type(error).__name__, "message": str(error)[:500]}
     else:
-        record.result = _result(result, text)
+        try:
+            record.result = _result(result, text)
+        except Exception as exc:  # as in ``begin``
+            record.result = {"undescribed": type(exc).__name__}
         usage = getattr(result, "usage", None) if result is not None else None
         if isinstance(usage, Mapping):
             record.tokens_in = _int(usage.get("prompt_tokens", usage.get("input_tokens")))

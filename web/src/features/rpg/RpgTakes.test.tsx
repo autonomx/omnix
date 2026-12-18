@@ -33,6 +33,11 @@ class FakeEventSource {
     this.closed = true;
   }
 
+  /** The server ended the response: a browser reports it as an error, unless the page closed the stream first. */
+  end() {
+    if (!this.closed) this.listeners.get('error')?.({} as MessageEvent<string>);
+  }
+
   emit(name: string, data: unknown) {
     this.listeners.get(name)?.({ data: JSON.stringify(data) } as MessageEvent<string>);
   }
@@ -87,7 +92,11 @@ describe('RpgTakes', () => {
     expect(within(takes).getByRole('button', { name: 'Telling it again…' })).toBeDisabled();
     expect(sent.find((call) => call.method === 'POST')?.body).toEqual({ style: 'brief' });
 
-    await act(async () => FakeEventSource.last?.emit('take.final', { take: 2 }));
+    await act(async () => {
+      FakeEventSource.last?.emit('take.final', { take: 2 });
+      FakeEventSource.last?.end();
+    });
+    expect(within(takes).getByRole('status')).toBeEmptyDOMElement();
     const story = screen.getByRole('log', { name: 'Conversation' });
     await waitFor(() => expect(story).toHaveTextContent('The mill drips.'));
     expect(sent.find((call) => call.method === 'PUT')).toMatchObject({ path: `${PATH}/choice`, body: { take: 2 } });

@@ -94,6 +94,8 @@ def hermes_client(**options: Any) -> Any:
 class _HermesBoundary:
     """A Hermes client whose requests are recorded; every attribute is the client's own."""
 
+    provider_name = "hermes"
+
     def __init__(self, client: Any) -> None:
         self._client = client
 
@@ -105,14 +107,7 @@ class _HermesBoundary:
         def recorded(*args: Any, **kwargs: Any) -> Any:
             from app.apps.rpg.foundation import model_records
 
-            with model_records.model_call("hermes"):
-                call = model_records.begin(name, args, kwargs, provider=self._client)
-                try:
-                    result = attribute(*args, **kwargs)
-                except Exception as exc:
-                    model_records.finish(call, error=exc)
-                    raise
-                model_records.finish(call, result=result)
-                return result
+            return model_records.recorded("hermes", name, args, kwargs, provider=self,
+                                          call=lambda: attribute(*args, **kwargs))
 
         return recorded
