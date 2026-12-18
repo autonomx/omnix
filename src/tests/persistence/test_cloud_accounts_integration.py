@@ -264,6 +264,70 @@ def test_two_accounts_on_the_cloud_profile_never_meet(database, monkeypatch) -> 
         install_workspace_secret_store(None)
 
 
+def test_two_accounts_on_the_cloud_profile_see_none_of_each_others_things(database, monkeypatch) -> None:
+    """Alice fills the apps; Bob lists each and asks for each of her ids directly, and finds nothing (section 6)."""
+    from app.composition.gateway.main import create_gateway_app
+    from app.config.cloud import CLOSED_FEATURES
+
+    monkeypatch.setenv("OMNIX_PROFILE", "cloud")
+    monkeypatch.setenv("OMNIX_FEATURES_DISABLED", ",".join(sorted(CLOSED_FEATURES)))
+    app = create_gateway_app(auth_service=_service(database))
+
+    def account(address: str) -> TestClient:
+        client = TestClient(app, base_url="http://127.0.0.1", headers={"X-Omnix-Client": "test"},
+                            follow_redirects=False, client=(address, 50000))
+        created = client.post("/api/auth/register", json={"email": _email(), "password": PASSWORD})
+        assert created.status_code == 201, created.text
+        client.headers["X-Omnix-CSRF"] = client.cookies.get("omnix_csrf")
+        return client
+
+    def made(response) -> dict:
+        assert response.status_code in (200, 201), response.text
+        return response.json()
+
+    alice, bob = account("192.0.2.61"), account("192.0.2.62")
+    chat = made(alice.post("/api/chat/sessions", json={"title": "Alice's private chat"}))
+    character = made(alice.post("/api/characters", json={
+        "display_name": "Maya", "personality_prompt": "Be yourself.", "default_greeting": "Hey.",
+    }))
+    memory = made(alice.post(f"/api/memory-owners/{character['id']}/records",
+                             json={"category": "fact", "content": "Alice lives in Toronto"}))
+    story = made(alice.post("/api/story/projects", json={"title": "Alice's novel", "premise": "A secret premise"}))
+    job = made(alice.post("/api/jobs", json={"module": "platform", "type": "platform.probe", "resource_class": "cpu",
+                                             "input_payload": {"duration_ms": 1, "label": "alice"}}))
+
+    # Bob's lists hold nothing of Alice's.
+    for path in ("/api/chat/sessions", "/api/characters", "/api/story/projects", "/api/jobs", "/api/assets"):
+        listed = bob.get(path)
+        assert listed.status_code == 200, (path, listed.text)
+        for secret in (chat["id"], character["id"], story["id"], str(job["id"]), "Alice", "Toronto"):
+            assert secret not in listed.text, (path, secret)
+    # Each of Alice's ids, asked for directly, is not found.
+    for path in (f"/api/chat/sessions/{chat['id']}", f"/api/characters/{character['id']}",
+                 f"/api/memory-owners/{character['id']}", f"/api/story/projects/{story['id']}",
+                 f"/api/jobs/{job['id']}"):
+        assert bob.get(path).status_code == 404, path
+    assert bob.post(f"/api/memory-owners/{character['id']}/records",
+                    json={"category": "fact", "content": "planted"}).status_code == 404
+    assert bob.delete(f"/api/memory-owners/{character['id']}/records/{memory['id']}",
+                      params={"expected_revision": memory["revision"]}).status_code == 404
+    # Character ids never tell one account another's names: Bob's Maya, and Bob asking for Alice's very id, get
+    # ids of their own rather than a conflict.
+    bobs_maya = made(bob.post("/api/characters", json={
+        "display_name": "Maya", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
+    }))
+    chosen = made(bob.post("/api/characters", json={
+        "id": character["id"], "display_name": "Other", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
+    }))
+    assert len({character["id"], bobs_maya["id"], chosen["id"]}) == 3
+    assert character["id"] != "maya" and bobs_maya["id"] != "maya"
+    # Alice still has exactly her own.
+    assert made(alice.get(f"/api/characters/{character['id']}"))["display_name"] == "Maya"
+    assert alice.post("/api/characters", json={
+        "id": character["id"], "display_name": "Again", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
+    }).status_code == 409
+
+
 def test_the_operator_invites_the_first_account_with_nobody_signed_in(database) -> None:
     from app.composition.operator_cli import invite_link
 

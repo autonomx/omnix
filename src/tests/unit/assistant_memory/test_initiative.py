@@ -198,6 +198,27 @@ def test_repetition_cooldown_prevents_repeated_morning_prompt() -> None:
     assert later.proactive is True
 
 
+def test_one_account_surfacing_a_memory_never_cools_down_another_accounts() -> None:
+    reset_initiative_surface_history()
+    zone = ZoneInfo("America/Vancouver")
+    first_morning = datetime(2026, 7, 20, 7, 5, tzinfo=zone)
+    record_initiative_surface(_context(), "memory:route-x", surfaced_at=first_morning)
+    other_account = _context().model_copy(update={"workspace_id": "workspace:other"})
+
+    plan = plan_companion_initiative(
+        _result(first_morning + timedelta(hours=24)),
+        other_account,
+        LiveConversationProfile(initiative_mode="gentle"),
+        "hello",
+        privacy_mode=False,
+        capabilities=TrustedCapabilityManifest(available_tools=frozenset({"traffic"})),
+        now=first_morning + timedelta(hours=24),
+    )
+
+    assert plan.reason != "repetition_cooldown"
+    assert plan.proactive is True
+
+
 def test_initiative_surface_registry_is_bounded_expiring_and_clearable(monkeypatch) -> None:
     now = [20.0]
     monkeypatch.setattr(initiative.time, "monotonic", lambda: now[0])

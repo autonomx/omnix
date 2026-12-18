@@ -335,12 +335,25 @@ finds no key and fails closed: it never uses another account's.
 read; reset links; the operator role; invites; deleting an account removes its rows, blobs and voices and nothing of
 another's); `tests/chat/test_chat_execution_capacity.py` (a queued turn runs as its own tenant).
 
-**Process caches** (5.6), checked so far: the provider cache keys on a hash of the key; the RPG's turn stream and
-narration drafts key on user and workspace; job events are read through a scoped unit of work; character snapshots key
-on globally unique ids; the memory settings and the live prompt's identity cache now key on the workspace; the live
-speculation's primed sessions and the camera glances key on unguessable chat-session ids. The research search cache
-is shared by every workspace (public web results). The rest of `PROCESS_LOCAL_STATE.md` is not yet reviewed entry by
-entry: it is left, with its review column.
+**Process caches** (5.6), reviewed entry by entry for every app the cloud offers (the closed features excluded):
+none answers one workspace with another's data. They fall into five kinds.
+
+- *Keyed by workspace*: the memory settings, the live prompt's identity and voice-speaker caches, the RPG's lore
+  pins, drawn grids and kept interiors, and (changed in this review) the memory initiative's "last surfaced" times,
+  whose System Assistant owner id is the same in every account, so one account's surfacing cooled down another's.
+- *Keyed by a hash of the content or the key*: the provider cache, the RPG's drawn maps and its world integration,
+  the scene lore.
+- *Keyed by an id only its owner holds*: chat sessions and messages, live speculations and handshakes, speculative
+  TTS, prewarm marks, the screen frames, story and timeline, the call's paralinguistic state, the RPG's turn order,
+  foreground submissions and local maps. These ids are random UUIDs, and each cache is filled and read inside a
+  request or call already authorised for that session.
+- *Read after a scoped read*: job events, the companion context (session plus the approved memory's signature),
+  temporal preloads (profile, workspace, session and owner).
+- *Shared on purpose, public data only*: the research search and extraction cache (web results) and the model
+  catalog's context windows (OpenRouter's public model list).
+
+The file-backed stores' `_STATES` (chat, characters, memory) key on the database path. On the cloud the
+PostgreSQL repositories are the authority, so these stores are not used there.
 
 **Keys after a rotation**: `operator_cli reseal-keys` seals every stored key with the current `OMNIX_SECRET_KEY`;
 once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOUS`.
@@ -349,7 +362,6 @@ once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOU
 
 - Rent the server and run it (CH-12), behind Cloudflare Access until the rest passes. The image's arm64 build if the
   server is ARM (Oracle's free tier, Hetzner's CAX).
-- The rest of the process-cache review above.
 - The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets.
 - A restore from a real backup into a disposable database.
 - The RPG's model gates on the default chat model (CH-4) before the RPG is offered there.
