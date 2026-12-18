@@ -8542,6 +8542,11 @@ export interface components {
              */
             status: "open" | "resolved" | "abandoned" | "superseded";
         };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** OverlapJudgementRequest */
         OverlapJudgementRequest: {
             /**

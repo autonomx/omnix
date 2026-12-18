@@ -139,3 +139,59 @@ def test_a_background_catalog_refresh_runs_as_the_calling_workspace(monkeypatch)
     finally:
         pop_tenant(token)
     assert done.wait(5) and seen == [context]
+
+
+@pytest.mark.parametrize(("choice", "stored"), [("allow", "allow"), ("deny", "deny"), ("", None)])
+def test_the_profiles_data_collection_choice_reaches_the_openrouter_settings(local_profile, choice, stored) -> None:
+    from app.settings.profile_models import SettingsProfile
+    from app.settings.profile_repository import sync_profile_to_legacy
+
+    profile = SettingsProfile.model_validate({"providerConfigs": {"openrouter": {"model": "m/a", "dataCollection": choice}}})
+    settings = {"openrouter": {"data_collection": "allow"}}
+    sync_profile_to_legacy(settings, profile)
+    assert settings["openrouter"].get("data_collection") == stored
+
+
+def test_the_key_check_reports_the_workspace_key_without_showing_it(monkeypatch) -> None:
+    from app.composition.gateway import settings_control
+    from app.providers import openrouter_api
+    from app.providers.base import AuthenticationError
+
+    monkeypatch.setattr(settings_control, "load_secrets", lambda: {"api_keys": {}})
+    assert settings_control.openrouter_key_check().configured is False
+
+    asked = []
+
+    def status(_http, key):
+        asked.append(key)
+        return {"is_free_tier": True, "usage_daily": 0}
+
+    monkeypatch.setattr(settings_control, "load_secrets", lambda: {"api_keys": {"openrouter": "sk-or-v1-secret-wxyz"}})
+    monkeypatch.setattr(openrouter_api, "key_status", status)
+    check = settings_control.openrouter_key_check()
+    assert (check.configured, check.valid, check.masked, check.is_free_tier) == (True, True, "***wxyz", True)
+    assert "secret" not in check.model_dump_json() and asked == ["sk-or-v1-secret-wxyz"]
+
+    def refused(_http, _key):
+        raise AuthenticationError("401")
+
+    monkeypatch.setattr(openrouter_api, "key_status", refused)
+    assert settings_control.openrouter_key_check().valid is False
+
+
+def test_installation_permissions_belong_to_the_operator_on_the_cloud(cloud_profile) -> None:
+    from app.security.permissions import INSTALLATION_PERMISSIONS, has_permission
+
+    for permission in sorted(INSTALLATION_PERMISSIONS - {"internal:service"}):
+        assert not has_permission({"owner", "admin", "member"}, permission), permission
+        assert has_permission({"member", "operator"}, permission), permission
+    assert has_permission({"service"}, "internal:service")
+    assert not has_permission({"owner", "operator"}, "internal:service")
+    # A workspace's own permissions stay its owner's.
+    assert has_permission({"owner"}, "settings:write") and has_permission({"owner"}, "voice:clone")
+
+
+def test_a_local_owner_keeps_every_permission(local_profile) -> None:
+    from app.security.permissions import INSTALLATION_PERMISSIONS, has_permission
+
+    assert all(has_permission({"owner"}, permission) for permission in INSTALLATION_PERMISSIONS)

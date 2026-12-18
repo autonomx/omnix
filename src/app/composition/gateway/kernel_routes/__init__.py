@@ -40,6 +40,7 @@ from app.composition.gateway.settings_control import (
     SettingsPayload,
     SettingsSaveResponse,
     get_settings_payload,
+    openrouter_key_check,
     save_settings_payload,
 )
 from app.prompts import (
@@ -61,7 +62,7 @@ from app.runtime.worker_health import (
     get_worker_payload_policy,
 )
 from app.settings.api import settings_payload, save_settings_patch
-from app.settings.models import SettingsProfileSaveRequest
+from app.settings.models import OpenRouterKeyCheck, SettingsProfileSaveRequest
 from app.persistence.document_store import DocumentRevisionConflict
 from app.settings.service import SettingRevisionConflict, SettingsPatch
 from app.settings.access import load_settings
@@ -234,6 +235,9 @@ def create_kernel_router(
             return save_settings_patch(service, request)
         except SettingRevisionConflict as exc:
             raise HTTPException(status_code=409, detail="settings_revision_conflict") from exc
+        except PermissionError as exc:
+            # A read-only setting, or one a shared server does not offer (settings.cloud).
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (KeyError, TypeError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -246,6 +250,11 @@ def create_kernel_router(
     @router.post("/api/settings/profile", response_model=SettingsSaveResponse, tags=["settings"])
     def save_settings_profile(request: SettingsProfileSaveRequest) -> SettingsSaveResponse:
         return save_settings_payload(request.model_dump(by_alias=True, exclude_none=True))
+
+    @router.get("/api/settings/openrouter-key", response_model=OpenRouterKeyCheck, tags=["settings"])
+    def check_openrouter_key() -> OpenRouterKeyCheck:
+        """The workspace's own OpenRouter key: set or not, and what OpenRouter says it has left (plan 5.1)."""
+        return openrouter_key_check()
 
     @router.get(
         "/api/sessions",

@@ -658,6 +658,11 @@ export interface components {
         ModelResidencyStatus: core["schemas"]["ModelResidencyStatus"];
         /** ModelSummary */
         ModelSummary: core["schemas"]["ModelSummary"];
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** PackModelLicence */
         PackModelLicence: core["schemas"]["PackModelLicence"];
         /** PackModelStatus */

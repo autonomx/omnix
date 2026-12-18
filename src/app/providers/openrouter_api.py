@@ -166,6 +166,17 @@ def model_parameters(
     return parameters
 
 
+_KEY_FIELDS = ("is_free_tier", "limit", "limit_remaining", "usage", "usage_daily")
+
+
+def key_status(http: httpx.Client, api_key: str, *, base_url: str = API_BASE_URL) -> dict[str, Any]:
+    """What OpenRouter says about ``api_key`` (``GET /key``): its tier, limit and spend, no label or key text."""
+    response = http.get(f"{base_url}/key", headers=headers(api_key), timeout=15)
+    check_response(response)
+    data = response.json().get("data") or {}
+    return {field: data.get(field) for field in _KEY_FIELDS if field in data}
+
+
 def clear_model_parameters() -> None:
     with _MODEL_LOCK:
         _MODEL_PARAMETERS.clear()
@@ -179,6 +190,7 @@ __all__ = [
     "check_response",
     "clear_model_parameters",
     "headers",
+    "key_status",
     "model_parameters",
     "provider_preferences",
     "with_minute_retries",

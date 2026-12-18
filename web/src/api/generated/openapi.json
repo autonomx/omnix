@@ -43082,6 +43082,104 @@
         "title": "OpenLoopEffect",
         "type": "object"
       },
+      "OpenRouterKeyCheck": {
+        "description": "The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "is_free_tier": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Free Tier"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "limit_remaining": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Remaining"
+          },
+          "masked": {
+            "default": "",
+            "title": "Masked",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
+          },
+          "usage_daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Daily"
+          },
+          "valid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid"
+          }
+        },
+        "required": [
+          "configured",
+          "masked",
+          "valid",
+          "message",
+          "is_free_tier",
+          "limit",
+          "limit_remaining",
+          "usage",
+          "usage_daily"
+        ],
+        "title": "OpenRouterKeyCheck",
+        "type": "object"
+      },
       "OperationalPremarketState": {
         "additionalProperties": false,
         "properties": {
@@ -123662,6 +123760,28 @@
           }
         },
         "summary": "Save Settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/openrouter-key": {
+      "get": {
+        "description": "The workspace's own OpenRouter key: set or not, and what OpenRouter says it has left (plan 5.1).",
+        "operationId": "check_openrouter_key_api_settings_openrouter_key_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenRouterKeyCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Openrouter Key",
         "tags": [
           "settings"
         ]

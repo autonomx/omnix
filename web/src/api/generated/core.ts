@@ -1202,6 +1202,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/openrouter-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Openrouter Key
+         * @description The workspace's own OpenRouter key: set or not, and what OpenRouter says it has left (plan 5.1).
+         */
+        get: operations["check_openrouter_key_api_settings_openrouter_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/profile": {
         parameters: {
             query?: never;
@@ -3307,6 +3327,36 @@ export interface components {
             provider_id: string;
             /** Vram Hint Mb */
             vram_hint_mb: number | null;
+        };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: {
+            /** Configured */
+            configured: boolean;
+            /** Is Free Tier */
+            is_free_tier: boolean | null;
+            /** Limit */
+            limit: number | null;
+            /** Limit Remaining */
+            limit_remaining: number | null;
+            /**
+             * Masked
+             * @default
+             */
+            masked: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Usage */
+            usage: number | null;
+            /** Usage Daily */
+            usage_daily: number | null;
+            /** Valid */
+            valid: boolean | null;
         };
         /** PackModelLicence */
         PackModelLicence: {
@@ -6832,6 +6882,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_openrouter_key_api_settings_openrouter_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenRouterKeyCheck"];
                 };
             };
         };

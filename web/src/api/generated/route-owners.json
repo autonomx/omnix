@@ -579,6 +579,7 @@
     "PUT /api/sessions/{session_id}": "kernel",
     "GET /api/settings": "kernel",
     "POST /api/settings": "kernel",
+    "GET /api/settings/openrouter-key": "kernel",
     "GET /api/settings/profile": "kernel",
     "POST /api/settings/profile": "kernel",
     "GET /api/story/projects": "story",

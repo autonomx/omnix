@@ -7626,6 +7626,11 @@ export interface components {
              */
             shadow_only: true;
         };
+        /**
+         * OpenRouterKeyCheck
+         * @description The workspace's own OpenRouter key as OpenRouter sees it; never the key itself (plan 5.1).
+         */
+        OpenRouterKeyCheck: core["schemas"]["OpenRouterKeyCheck"];
         /** OperationalPremarketState */
         OperationalPremarketState: {
             /** Binding Id */
