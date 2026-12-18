@@ -146,6 +146,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="word", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("word:").partition(":")[0])
+    if reading.family == "rite" and reading.target_id.startswith("funeral:"):
+        # A death's funeral, listed with the acts of faith; attending it is family's act (belief-and-culture.md, 11).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="kin", target_id=reading.target_id.removeprefix("funeral:"), ticks=0,
+                             reason="funeral")
     if reading.family == "rite" and reading.target_id.startswith("rite:"):
         # An act of faith (belief-and-culture.md, 6): prayer, offering, service, initiation, renouncing, confession,
         # a penance accepted, a pilgrimage begun; never mid-fight.

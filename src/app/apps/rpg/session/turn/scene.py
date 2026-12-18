@@ -227,6 +227,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
+    from app.apps.rpg.rules.family.funerals import choices as funeral_choices
+
+    for funeral_id, name in funeral_choices(state):  # a death's funeral held here today (belief-and-culture.md, 11)
+        add(funeral_id, "rite", (name, name.removeprefix("attend ")), True)
     from app.apps.rpg.rules.crime import places as crime_places
 
     if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)

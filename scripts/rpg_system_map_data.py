@@ -470,7 +470,10 @@ NODES = [
          "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
          "the turn (lives_name folded as LivesNamed). Who of them has died, wed or had a child is the narrator's "
          "life_facts (rules/family/claims.py: facts, and claimed, the check that refuses an uncommitted one; a "
-         "figure of speech, a hedge or a question claims nothing).",
+         "figure of speech, a hedge or a question claims nothing). Funerals (rules/family/funerals.py, "
+         "belief-and-culture.md 11): one a death with kin news, a reading of place and day; attending is the kin "
+         "act (FuneralAttended), remembered by each recipient as their news lands (FuneralRemembered). The "
+         "family customs resolve field by field, the home culture's first (rules/belief/cultures.family_custom).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
@@ -479,7 +482,7 @@ NODES = [
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
                                            A + "rules/family/lives.py", A + "rules/family/claims.py",
-                                           A + "session/upgrades/family.py",
+                                           A + "rules/family/funerals.py", A + "session/upgrades/family.py",
                                            A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -555,7 +558,11 @@ NODES = [
          "saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned "
          "deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a "
          "culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's "
-         "observance days. The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
+         "observance days, rest days and festivals and what they do (observant believers at their creed's place "
+         "within its hours, read by routines' whereabouts; believers' stalls shut on a no-work day, read by trade; a "
+         "festival's one demand term in the economy's day; a gathering's crowd for crime's steal; the day's name for "
+         "small talk and the narrator); a lodging's guest-right makes harm_host a taboo; family's customs, naming and "
+         "funerals read the home culture (rules/family/funerals.py). The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
          "initiation, renouncing, confession and the penance it asks, pilgrimage; refused with a reason and no time "
          "spent); course.py (a consequence step after judging) ends a pilgrimage on arrival, settles a fast from "
          "survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment "
@@ -566,7 +573,8 @@ NODES = [
          key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
                     A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
                     A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
-                    A + "rules/belief/course.py", A + "rules/belief/day.py", A + "foundation/state/belief_book.py",
+                    A + "rules/belief/course.py", A + "rules/belief/day.py", A + "rules/belief/days.py",
+                    A + "foundation/state/belief_book.py",
                     A + "session/upgrades/belief.py"],
          invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
                      "seed, the person, kinship (ended ties included), the hero's creed history, schism records and "
@@ -578,7 +586,7 @@ NODES = [
                      "nobody.",
                      "Every collection the belief section keeps is bounded; no bound forgets something in force."],
          tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py",
-                "src/tests/unit/rpg/test_belief_rites.py"],
+                "src/tests/unit/rpg/test_belief_rites.py", "src/tests/unit/rpg/test_belief_customs.py"],
          docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

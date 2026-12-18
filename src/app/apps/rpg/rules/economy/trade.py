@@ -101,8 +101,13 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             return _s(provider.get("location_id")) == location
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
+    from app.apps.rpg.rules.belief.days import stall_shut
+
+    people, today = _d(world.get("npcs")), _today(simulation)
+    # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
-            if here(provider_id, _d(provider)) and provider_id not in closed]
+            if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and stall_shut(simulation, provider_id, today))]
 
 
 def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

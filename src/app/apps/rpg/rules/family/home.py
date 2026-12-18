@@ -404,7 +404,9 @@ def requests_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCha
         tie = K.partner_tie(simulation, K.HERO, npc_id)
         if tie.get("state") != "wed" or int(_d(row).get("day") or 0) >= day:
             continue
-        separated = K.customs(simulation).get("marriages_end") is False
+        from app.apps.rpg.rules.belief.cultures import family_custom
+
+        separated = family_custom(simulation, K.HERO, "marriages_end") is False
         made.append(MarriageEnded(tie_id=_s(tie.get("id")), day=day, by="them", separated=separated))
         if not separated:
             from app.apps.rpg.rules.family.matches import ended

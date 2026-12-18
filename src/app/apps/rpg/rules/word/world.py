@@ -264,7 +264,9 @@ def family_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             day = born if isinstance(born, int) and not isinstance(born, bool) else R.day_of(simulation)
             word_id, people = f"family:born:{child}", [*parents, child]
         elif isinstance(change, PersonDied):
-            words = _s(K.customs(simulation).get("died_of_age")) or "died of old age"
+            from app.apps.rpg.rules.belief.cultures import family_custom
+
+            words = _s(family_custom(simulation, change.npc_id, "died_of_age")) or "died of old age"
             text = f"{_family_name(simulation, change.npc_id)} {words}."
             word_id, place, day, people = f"family:died:{change.npc_id}", change.place, change.day, [change.npc_id]
         else:

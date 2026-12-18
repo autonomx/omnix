@@ -13,7 +13,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted, CompanionJoined, ItemAdded, ItemImproved, ItemPickedUp, ItemRemoved, NeedsChanged, PersonFinished,
@@ -91,6 +92,24 @@ def _is_crypt(simulation: Mapping[str, Any], place: str) -> bool:
     return site_kind_of(simulation, place) == "crypt"
 
 
+def _lodging(simulation: Mapping[str, Any]) -> tuple[str, str]:
+    """The lodging the hero holds while it runs (an active ``lodging`` service): (its holder, its place)."""
+    providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
+    for service in reversed(_l(simulation.get("active_services"))):
+        service = _d(service)
+        if service.get("status") == "active" and service.get("service_kind") == "lodging":
+            host = _s(service.get("provider_id"))
+            return host, _s(_d(providers.get(host)).get("location_id"))
+    return "", ""
+
+
+def _host(simulation: Mapping[str, Any], roof: str) -> list[tuple[str, str, list[str]]]:
+    """``harm_host``'s holder (section 5.1, Q-480): the lodging place's local culture, where it keeps guest-right."""
+    culture_id = W.local_culture(simulation, roof) if roof else ""
+    return [("culture", culture_id, [W.HARM_HOST])] if culture_id and W.HARM_HOST in _taboos(
+        simulation, "culture", culture_id) else []
+
+
 def _worked(changes: Sequence[StateChange]) -> bool:
     """The hero's trade, hire or craft (section 5.1): a trade, paid work, a hireling taken on, or something made from
     materials (a made item with materials used up and no trade), or an item improved."""
@@ -105,6 +124,12 @@ def _acts(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
     """The turn's acts that can break a taboo, by key: ``{"place", "taboos": [(kind, id, taboos)], "sacred"}``."""
     acts: dict[str, dict[str, Any]] = {}
     here = _hero_place(simulation)
+    host, roof = _lodging(simulation)
+    host_holders = _host(simulation, roof) if host or roof else []
+
+    def harms_host(victim: str, place: str) -> list[tuple[str, str, list[str]]]:
+        """An attack on, or theft from, the lodging's holder, or any under that roof (``harm_host``)."""
+        return host_holders if host_holders and ((host and victim == host) or (roof and place == roof)) else []
 
     def add(key: str, place: str, holders: list[tuple[str, str, list[str]]], *, sacred: bool = False) -> None:
         if not holders:
@@ -116,14 +141,18 @@ def _acts(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
     for change in changes:
         if isinstance(change, PersonFinished):  # a killing: a person, never a creature
             add(f"person:{change.npc_id}", here, _sacred(simulation, here, (KILL, VIOLENCE)), sacred=True)
+            add(f"person:{change.npc_id}", here, harms_host(change.npc_id, here))
         elif isinstance(change, ActCommitted) and change.outcome == "done":
             place = change.place_id or here
             if change.kind == "killing" and change.victim_id:
                 add(f"person:{change.victim_id}", place, _sacred(simulation, place, (KILL, VIOLENCE)), sacred=True)
+                add(f"person:{change.victim_id}", place, harms_host(change.victim_id, place))
             elif change.kind == "assault":
                 add(f"person:{change.victim_id or change.act_id}", place, _sacred(simulation, place, (VIOLENCE,)))
+                add(f"person:{change.victim_id or change.act_id}", place, harms_host(change.victim_id, place))
             elif change.kind in ("theft", "pickpocket"):
                 add(f"theft:{change.act_id}", place, _sacred(simulation, place, (THEFT,)), sacred=True)
+                add(f"theft:{change.act_id}", place, harms_host(change.victim_id, place))
         elif isinstance(change, ItemPickedUp) and _is_crypt(simulation, change.location_id):
             from app.apps.rpg.rules.exploration import room_loot
 

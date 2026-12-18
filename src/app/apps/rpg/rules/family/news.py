@@ -224,13 +224,18 @@ def _temper(simulation: Mapping[str, Any], person: str) -> str:
 def _landing(simulation: Mapping[str, Any], record_id: str, row: Mapping[str, Any], day: int,
              sworn: set[str]) -> tuple[list[StateChange], list[str]]:
     to, about, event = _s(row.get("to")), _s(row.get("about")), _s(row.get("event"))
+    from app.apps.rpg.rules.family.funerals import remembered
+
     if not K.alive(simulation, to):
-        return [KinLearned(record_id=record_id, delivered=False, day=day)], []
+        return [KinLearned(record_id=record_id, delivered=False, day=day),
+                *remembered(simulation, row, day, delivered=False)], []
     blamed, tie = row.get("blamed") is True, _s(row.get("tie"))
     death = event in ("killed", "died")
     angry = event == "killed" and blamed
     grief = {"since": day, "until": day + GRIEF_DAYS, "angry": angry, "for": about} if death else {}
-    made: list[StateChange] = [KinLearned(record_id=record_id, day=day, grief=grief)]
+    # the hero at the death's funeral, remembered as the news reaches them (belief-and-culture.md, 11, Q-549)
+    made: list[StateChange] = [KinLearned(record_id=record_id, day=day, grief=grief),
+                               *remembered(simulation, row, day, delivered=True)]
     delta = (KILLED_REGARD.get(tie, 0) if event == "killed" else ATTACKED_REGARD if event == "attacked"
              else QUEST_REGARD if event == "quest" else 0) if blamed else 0
     if delta:
@@ -314,12 +319,14 @@ def estate_heirs_of(simulation: Mapping[str, Any], person: str) -> list[str]:
     """The estate's order (section 5, Q-401), living heirs first in each group: the wed partner (a ``couple`` one only
     where the customs say ``couple_inherits``), the line (``lineage_of`` under the estate rule), the parents, the
     siblings then their lines, the grandparents then their lines; never a partner's kin or an in-law."""
-    customs = K.customs(simulation)
-    rule = _s(customs.get("estate_lineage")) or "blood_and_adoption"
+    from app.apps.rpg.rules.belief.cultures import family_custom
+
+    rule = _s(family_custom(simulation, person, "estate_lineage")) or "blood_and_adoption"
     every = K.ties_of(simulation, person, include_ended=True)
     order: list[str] = []
     partners = [tie for tie in every if tie.get("kind") == "partner" and tie.get("ended") in (None, "")
-                and (tie.get("state") == "wed" or (tie.get("state") == "couple" and customs.get("couple_inherits")))]
+                and (tie.get("state") == "wed" or (tie.get("state") == "couple"
+                                                 and family_custom(simulation, person, "couple_inherits")))]
     order += [K.other_end(tie, person) for tie in partners]
     line = lineage_of(simulation, person, rule)
     parents = sorted(K.other_end(tie, person) for tie in every

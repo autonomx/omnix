@@ -58,6 +58,23 @@ def family_custom(simulation: Mapping[str, Any], person: str, field: str) -> Any
     return own[field] if field in own else K.customs(simulation).get(field)
 
 
+# A culture's manner of naming (section 5.2), as the newborn's writer is told it.
+NAMING_WORDS = {
+    "given": "a given name alone",
+    "given_family": "a given name, then the family's name",
+    "patronymic": "a given name, then the father's given name made a patronymic",
+    "matronymic": "a given name, then the mother's given name made a matronymic",
+    "house": "a given name, then the name of the house the family belongs to",
+    "single": "one single name",
+}
+
+
+def naming_of(simulation: Mapping[str, Any], person: str) -> str:
+    """How ``person``'s home culture names its newborns, in words ("" where it names no manner)."""
+    kind = str(W.culture(simulation, culture_of(simulation, person)).get("naming") or "")
+    return NAMING_WORDS.get(kind, "")
+
+
 def outsiders_term(simulation: Mapping[str, Any], person: str) -> int:
     """The willingness term of ``person``'s culture toward a hero they have not met: no relationship row with the
     hero; the first row ends it, whatever its trust."""
@@ -68,5 +85,5 @@ def outsiders_term(simulation: Mapping[str, Any], person: str) -> int:
     return OUTSIDERS_TERM.get(str(W.culture(simulation, culture_of(simulation, person)).get("outsiders") or ""), 0)
 
 
-__all__ = ["OUTSIDERS_TERM", "culture_of", "culture_taboos", "family_custom", "hospitality", "local_culture",
-           "outsiders_term"]
+__all__ = ["NAMING_WORDS", "OUTSIDERS_TERM", "culture_of", "culture_taboos", "family_custom", "hospitality",
+           "local_culture", "naming_of", "outsiders_term"]

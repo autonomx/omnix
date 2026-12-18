@@ -61,12 +61,20 @@ def _no(line: str) -> RequestOutcome:
     return RequestOutcome(lines=[line], refused=True, minutes=0)
 
 
+def _custom(simulation: Mapping[str, Any], field: str, person: str = K.HERO) -> Any:
+    """One family custom for ``person``'s household (the hero's by default): their home culture's field, else the
+    world's (belief-and-culture.md, 5.2)."""
+    from app.apps.rpg.rules.belief.cultures import family_custom
+
+    return family_custom(simulation, person, field)
+
+
 def home_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(K.family_of(simulation).get("home"))
 
 
 def _place_kind_ok(simulation: Mapping[str, Any], place: str) -> bool:
-    wanted = [_s(kind).casefold() for kind in _l(K.customs(simulation).get("wedding_places")) if _s(kind)]
+    wanted = [_s(kind).casefold() for kind in _l(_custom(simulation, "wedding_places")) if _s(kind)]
     if not wanted:
         return True
     row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))
@@ -94,9 +102,9 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
             return _no(f"There can be no wedding: {why.replace(K.HERO, 'you')}.")
     place = _here(simulation)
     if not _place_kind_ok(simulation, place):
-        kinds = ", ".join(_s(kind) for kind in _l(K.customs(simulation).get("wedding_places")))
+        kinds = ", ".join(_s(kind) for kind in _l(_custom(simulation, "wedding_places")))
         return _no(f"A wedding here is not done where you stand: it wants a {kinds}.")
-    if _s(K.customs(simulation).get("blessing")) == "kin_blessing":
+    if _s(_custom(simulation, "blessing")) == "kin_blessing":
         elders = [other for other, word in K.close_kin(simulation, npc_id).items() if word == "parent"
                   and other != K.HERO]
         cold = [other for other in elders if (_trust(simulation, other) or 0) < 0]
@@ -108,7 +116,7 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.rules.economy.trade import purse
 
     settlement = settlement_of(_d(_sections.world_model_of(simulation)), place)
-    feast = _wage(simulation, settlement) * FEAST_DAYS.get(_s(K.customs(simulation).get("feast")) or "small", 0)
+    feast = _wage(simulation, settlement) * FEAST_DAYS.get(_s(_custom(simulation, "feast")) or "small", 0)
     if feast:  # the feast, paid to the settlement's households by the custom's size (section 6)
         if purse(simulation) < feast:
             return RequestOutcome(lines=["A wedding here wants a feast for the town, and you can't pay for it yet."])
@@ -151,7 +159,7 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
     if tie.get("state") != "wed":
         return _no(f"You and {name} are not married.")
     asked = npc_id in _d(K.family_of(simulation).get("requests"))
-    separated = K.customs(simulation).get("marriages_end") is False
+    separated = _custom(simulation, "marriages_end") is False
     made: list[StateChange] = [MarriageEnded(tie_id=_s(tie.get("id")), day=day, by="both" if asked else "hero",
                                              separated=separated)]
     if not asked:  # the leaver's cost: the hero left alone
@@ -470,6 +478,10 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
 
     if not family_on(simulation) and what in ("wed", "child", "adopt", "foster"):  # what exists keeps running (11)
         return _no("Family is off in this campaign's settings.")
+    if what == "funeral":  # a death's funeral, there on its day (belief-and-culture.md, 11, Q-524)
+        from app.apps.rpg.rules.family.funerals import attend
+
+        return attend(simulation, npc_id)
     if what == "home" and not npc_id:  # a home of the hero's own, with no one (section 7): a single hero's too
         return set_home(simulation, "")
     if npc_id not in K.people(simulation):

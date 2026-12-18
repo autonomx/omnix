@@ -36,6 +36,8 @@ MOST_WITNESSES = 4  # +1 for each witness beyond the first, at most +4
 NIGHT = -2
 ASLEEP = -4
 POCKET_MEALS = (1, 3)  # what a purse holds, in meals, rolled per pocket
+CROWD = -2  # a gathering on a creed's day or a festival's fair hides a hand (belief-and-culture.md, 8): one modifier
+CROWD_PURSE = (3, 2)  # and a purse brought to it holds more: the take times 3/2
 HUSH_SHARE = 5  # a keep-quiet ask is a fifth of the fine
 
 
@@ -82,7 +84,17 @@ def difficulty(simulation: Mapping[str, Any], who: N.Present, *, pocket: bool, c
     level = DIFFICULTY + min(MOST_WITNESSES, max(0, len(who.witnesses) - 1))
     if pocket and who.victim:
         level += ASLEEP if who.victim_asleep else N._trait(simulation, who.victim, "caution") - 3
+    if crowd(simulation):
+        level += CROWD
     return level + (NIGHT * N.cover(simulation) // 2 if covered else 0)
+
+
+def crowd(simulation: Mapping[str, Any]) -> str:
+    """The gathering where the hero stands now, by its day's name, else "" (``rules/belief/days.crowd``)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.belief.days import crowd as gathering
+
+    return gathering(simulation, routines.hero_location(simulation), L.now(simulation))
 
 
 def _name(world: Mapping[str, Any], npc_id: str) -> str:
@@ -131,6 +143,8 @@ def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int 
         meal = L.meal(simulation)
         low, high = POCKET_MEALS
         value = deterministic_roll(f"crime:pocket:{turn_key}:{npc_id}", low * meal, high * meal)
+        if crowd(simulation):
+            value = value * CROWD_PURSE[0] // CROWD_PURSE[1]
         if band == "cost":
             value = max(1, value // 2)
         account = market_trade.household_of_person(simulation, npc_id, "") if market_trade.active(simulation) else ""
@@ -426,5 +440,5 @@ def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     return stall(simulation, target_id, turn_key=turn_key, n=n)
 
 
-__all__ = ["DIFFICULTY", "MINUTES", "Reaction", "Stolen", "act_id_for", "difficulty", "floor", "marked",
-           "owned_floor_thing", "pocket", "react", "stall", "steal", "stolen_id", "strongbox"]
+__all__ = ["CROWD", "CROWD_PURSE", "DIFFICULTY", "MINUTES", "Reaction", "Stolen", "act_id_for", "crowd", "difficulty",
+           "floor", "marked", "owned_floor_thing", "pocket", "react", "stall", "steal", "stolen_id", "strongbox"]

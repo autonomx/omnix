@@ -123,6 +123,16 @@ def _scaled(table: Mapping[str, int], group: str) -> int:
     return max(0, min(MOST_K, value))
 
 
+FESTIVAL_DEMAND_K = {"drink": 1500, "luxury": 1500}  # a festival's fair (belief-and-culture.md, 8): one term a market
+
+
+def festival(out: Effects) -> Effects:
+    """A festival's demand term over ``out`` (once a market and day, beside the events'), bounded as theirs are."""
+    for group, value in FESTIVAL_DEMAND_K.items():
+        out.demand_k[group] = max(0, min(MOST_K, out.demand_k.get(group, F.K) * value // F.K))
+    return out
+
+
 def effects(model: Mapping[str, Any], events: Mapping[str, Any], market: str, day: int) -> Effects:
     """The effects of every event under way on ``day`` that takes in ``market``, multiplied together, bounded."""
     out = Effects()
@@ -294,7 +304,7 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
 
 __all__ = ["ALL", "EVENTS", "Effects", "HARVESTS", "KINDS", "Kind", "NAMES", "REGION", "SETTLEMENT", "SOURCES", "TALLY",
-           "WORLD",
-           "already", "closed_regions", "covers", "effects", "event_id", "fitting", "fold_event", "kept",
+           "WORLD", "FESTIVAL_DEMAND_K", "already", "closed_regions", "covers", "effects", "event_id", "festival",
+           "fitting", "fold_event", "kept",
            "place_name", "pressures_of", "record", "roll_k", "running", "scheduled", "season_length", "season_starts",
            "tax_add_k"]

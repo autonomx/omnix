@@ -66,4 +66,94 @@ def festival_here(simulation: Mapping[str, Any], place: str, day: int) -> dict[s
     return festival(simulation, culture_id, day) if culture_id else {}
 
 
-__all__ = ["creed_day", "festival", "festival_here", "no_work_today", "observance_today"]
+# --- what the day does (section 8): routines, the market, crime, talk ---------------------------------------------
+
+MINUTES_PER_DAY = 1440
+SERVICE_DEVOTIONS = ("observant", "devout", "zealous")  # who goes to their creed's place on its day
+
+
+def _in_hours(simulation: Mapping[str, Any], creed_id: str, minute: int) -> bool:
+    start, end = W.service_hours(simulation, creed_id)
+    hour = (int(minute) % MINUTES_PER_DAY) / 60
+    return start <= hour < end if start < end else hour >= start or hour < end
+
+
+def services_now(simulation: Mapping[str, Any], minute: int) -> list[str]:
+    """The creeds whose day it is at ``minute`` and whose service hours hold it, in id order (empty in a world with
+    no creeds: the guard every routine reading takes first)."""
+    day = int(minute) // MINUTES_PER_DAY
+    return [creed_id for creed_id in sorted(W.creeds(simulation))
+            if creed_day(simulation, creed_id, day) and _in_hours(simulation, creed_id, minute)]
+
+
+def at_service(simulation: Mapping[str, Any], person: str, services: Any) -> str:
+    """Where ``person`` is at service now (section 8, routines): a believer of observant devotion or more whose creed
+    is among ``services`` (``services_now``), at its ``primary`` observance place in their own settlement; "" for
+    anyone else, and for a settlement with no observance place of the creed (its believers keep their day)."""
+    if not services:
+        return ""
+    from . import creeds as C
+
+    creed_id, devotion = C.belief_of(simulation, person)
+    if not creed_id or creed_id not in services or devotion not in SERVICE_DEVOTIONS:
+        return ""
+    return W.primary_place(simulation, creed_id, C.first_settlement(simulation, person))
+
+
+def stall_shut(simulation: Mapping[str, Any], person: str, day: int) -> bool:
+    """Whether ``person``'s stall is shut on ``day`` (section 8, the market): a believer on a ``no_work`` day of
+    their creed. Others trade."""
+    if not person or not W.creeds(simulation):
+        return False
+    from . import creeds as C
+
+    creed_id, devotion = C.belief_of(simulation, person)
+    return bool(creed_id) and devotion != "none" and no_work_today(simulation, creed_id, day)
+
+
+def fair_place(simulation: Mapping[str, Any], settlement: str) -> str:
+    """Where a festival's fair is held (section 8): the settlement's market place (the economy's anchor, where its
+    stalls stand), else the settlement itself."""
+    from app.apps.rpg.rules.economy.market_trade import model_of
+
+    anchor = _s(_d(_d(_d(model_of(simulation)).get("settlements")).get(settlement)).get("anchor"))
+    return anchor or settlement
+
+
+def festival_markets(simulation: Mapping[str, Any], settlements: Any, day: int) -> list[str]:
+    """The settlements among ``settlements`` keeping a festival on ``day``: their market is a fair, one demand term
+    each however many keep the day."""
+    if not W.cultures(simulation):
+        return []
+    return [sid for sid in sorted(_s(item) for item in settlements) if sid and festival_here(simulation, sid, day)]
+
+
+def crowd(simulation: Mapping[str, Any], place: str, minute: int) -> str:
+    """The gathering at ``place`` at ``minute`` (section 8, crime), its day's name, else "": an observance place of a
+    creed held there within its service hours on its day, or a festival's fair. One modifier however many keep it."""
+    if not place or not W.any_belief(simulation):
+        return ""
+    day = int(minute) // MINUTES_PER_DAY
+    creed_id = W.creed_at(simulation, place)
+    if creed_id and creed_id in dict(W.shares(simulation, place)) and _in_hours(simulation, creed_id, minute):
+        held = creed_day(simulation, creed_id, day)
+        if held:
+            return _s(held.get("name"))
+    settlement = W.settlement_of(simulation, place) or place
+    held = festival_here(simulation, settlement, day)
+    if held and fair_place(simulation, settlement) == place:
+        return _s(held.get("name"))
+    return ""
+
+
+def day_named(simulation: Mapping[str, Any], place: str, day: int) -> list[str]:
+    """The names of what is kept on ``day`` where ``place`` is (the narrator's and small talk's), each once."""
+    if not place or not W.any_belief(simulation):
+        return []
+    return list(dict.fromkeys(_s(row.get("name")) for row in observance_today(simulation, place, day)
+                              if _s(row.get("name"))))
+
+
+__all__ = ["MINUTES_PER_DAY", "SERVICE_DEVOTIONS", "at_service", "creed_day", "crowd", "day_named", "fair_place",
+           "festival", "festival_here", "festival_markets", "no_work_today", "observance_today", "services_now",
+           "stall_shut"]

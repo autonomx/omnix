@@ -28,10 +28,18 @@ def _int(value: Any) -> int | None:
 
 
 def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """What the segment from ``before`` to ``after`` ends by time alone, and the lines the hero is told."""
-    del before
+    """What the segment from ``before`` to ``after`` ends by time alone, and the lines the hero is told: among them,
+    a new day's name where the hero stands, when a creed or a festival keeps it (section 8; the narrator is told)."""
     made: list[StateChange] = []
     lines: list[str] = []
+    if after // MINUTES_PER_DAY > before // MINUTES_PER_DAY:
+        from app.apps.rpg.rules.routines import hero_location
+
+        from .days import day_named
+
+        kept = day_named(simulation, hero_location(simulation), after // MINUTES_PER_DAY)
+        if kept:
+            lines.append(f"Today is {' and '.join(kept)} here.")
     held = S.sanctuary(simulation)
     until = _int(held.get("until"))
     if held and until is not None and until <= after:
