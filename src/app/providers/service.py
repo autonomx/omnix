@@ -145,23 +145,34 @@ def _provider_config(
     secrets: dict[str, Any],
 ) -> tuple[str, ProviderConfig]:
     name = provider_name or str(settings.get("provider") or "lmstudio")
+    cloud = _is_cloud()
+    if cloud:
+        from app.settings.cloud import cloud_chat_provider
+
+        name = cloud_chat_provider(name)
     if name == "openrouter":
+        from app.settings.cloud import data_collection_of
+
         cfg = dict(settings.get("openrouter") or {})
+        # On a shared server a key is only ever the workspace's sealed one, never a settings value.
+        setting_key = "" if cloud else cfg.get("api_key")
         config = ProviderConfig(
             provider_type=name,
-            api_key=str((secrets.get("api_keys") or {}).get("openrouter") or cfg.get("api_key") or ""),
+            api_key=str((secrets.get("api_keys") or {}).get("openrouter") or setting_key or ""),
             base_url="https://openrouter.ai/api/v1",
             model=str(cfg.get("model") or "openai/gpt-4o-mini"),
             extra_params={
                 "thinking_budget": cfg.get("thinking_budget", 0),
                 "context_size": cfg.get("context_size", 128000),
+                # Sent on a shared server always (deny unless allowed, CH-3); locally only once chosen.
+                **({"data_collection": data_collection_of(cfg)} if cloud or "data_collection" in cfg else {}),
             },
         )
     elif name == "cerebras":
         cfg = dict(settings.get("cerebras") or {})
         config = ProviderConfig(
             provider_type=name,
-            api_key=str((secrets.get("api_keys") or {}).get("cerebras") or cfg.get("api_key") or ""),
+            api_key=str((secrets.get("api_keys") or {}).get("cerebras") or ("" if cloud else cfg.get("api_key")) or ""),
             base_url="https://api.cerebras.ai",
             model=str(cfg.get("model") or "llama-3.3-70b-versatile"),
         )
@@ -210,6 +221,12 @@ def _provider_config(
     return name, config
 
 
+def _is_cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
 def _cached_provider(
     provider_name: Optional[str],
     *,
@@ -218,6 +235,10 @@ def _cached_provider(
 ) -> _CachedProvider:
     _subscribe_provider_cache_invalidation()
     name, config = _provider_config(provider_name, load_settings(), load_secrets())
+    if model and provider_name and _is_cloud() and name != str(provider_name).strip().casefold().removeprefix("llm:"):
+        # A route to a closed provider runs on the workspace's hosted model; that provider's model name means
+        # nothing there.
+        model = None
     if model:
         config.model = model
     key = _cache_key(name, config)

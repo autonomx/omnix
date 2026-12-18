@@ -71,7 +71,10 @@ def test_two_providers_stream_at_once_and_neither_is_closed_mid_stream() -> None
 
 
 @pytest.mark.parametrize(("status", "error"), [(401, AuthenticationError), (429, RateLimitError)])
-def test_error_statuses_map_to_provider_errors(status, error) -> None:
+def test_error_statuses_map_to_provider_errors(status, error, monkeypatch) -> None:
+    from app.providers import openrouter_api
+
+    monkeypatch.setattr(openrouter_api.time, "sleep", lambda _seconds: None)  # a 429 for the minute is retried
     provider = OpenRouterProvider(ProviderConfig(provider_type="openrouter", api_key="k", model="m"))
     install_provider_http(provider, lambda request: httpx.Response(status, json={"error": "no"}))
 
