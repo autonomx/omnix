@@ -406,10 +406,21 @@ def selected_tts_provider_id(settings: dict[str, Any] | None = None) -> str:
     return selected
 
 
+def _refuse_local_speech_on_cloud(name: str, kind: str) -> None:
+    """A shared server speaks and listens through OpenRouter only (cloud hosting plan 5.3): no engine on its GPU."""
+    if not _is_cloud():
+        return
+    from app.settings.cloud import CLOUD_SPEECH_PROVIDERS
+
+    if name not in CLOUD_SPEECH_PROVIDERS:
+        raise RuntimeError(f"{kind}_engine_not_offered:{name}")
+
+
 def get_tts_provider(provider_name: str | None = None) -> Any:
     global _tts_provider_instance, _tts_provider_name, _tts_model_owner_guard
     settings = load_settings()
     name = provider_name or selected_tts_provider_id(settings)
+    _refuse_local_speech_on_cloud(name, "tts")
     runtime = get_runtime_config()
     endpoint = runtime.tts.url if runtime.tts else ""
     api_replica = runtime.gateway_role is GatewayRole.API
@@ -430,7 +441,9 @@ def get_tts_provider(provider_name: str | None = None) -> Any:
             _tts_provider_name = key
         return _tts_provider_instance
 
-    RuntimeCapabilities.from_config(runtime).require(RuntimeCapability.RUN_LOCAL_TTS)
+    if local_gpu:
+        # A hosted engine (no LOCAL_DEVICE) runs in any process, an API replica included (ADR-0012).
+        RuntimeCapabilities.from_config(runtime).require(RuntimeCapability.RUN_LOCAL_TTS)
     if _tts_provider_instance is not None and _tts_provider_name == name:
         return _tts_provider_instance
     if _tts_provider_instance is not None:
@@ -521,6 +534,7 @@ def pinned_tts_provider(provider_name: str | None = None) -> Any:
     settings = load_settings()
     selected = selected_tts_provider_id(settings)
     name = str(provider_name or "").strip() or selected
+    _refuse_local_speech_on_cloud(name, "tts")
     runtime = get_runtime_config()
     local_gpu = provider_supports(name, LOCAL_DEVICE, "tts")
     if not local_gpu:
@@ -544,6 +558,7 @@ def get_stt_provider(provider_name: str | None = None) -> Any:
     global _stt_provider_instance, _stt_provider_name
     settings = load_settings()
     name = provider_name or str(settings.get("audio_provider_stt") or "parakeet")
+    _refuse_local_speech_on_cloud(name, "stt")
     if _stt_provider_instance is not None and _stt_provider_name == name:
         return _stt_provider_instance
     if _stt_provider_instance is not None:

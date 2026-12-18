@@ -19,8 +19,9 @@ def test_registries_hold_exactly_the_catalog() -> None:
     audio.discover_providers()
 
     assert sorted(llm._providers) == sorted(spec.id for spec in catalog.specs("llm"))
-    assert sorted(audio._tts_providers) == ["faster-qwen3-tts", "fish-s2-pro", "omnivoice", "qwen3-tts-voicedesign"]
-    assert sorted(audio._stt_providers) == ["parakeet"]
+    assert sorted(audio._tts_providers) == ["faster-qwen3-tts", "fish-s2-pro", "omnivoice", "openrouter-tts",
+                                            "qwen3-tts-voicedesign"]
+    assert sorted(audio._stt_providers) == ["openrouter-stt", "parakeet"]
 
 
 def test_a_duplicate_id_is_rejected() -> None:
