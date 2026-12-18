@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 66,
+      "nodes": 67,
       "edges": 145,
       "flows": 10
     }
@@ -1312,6 +1312,36 @@
       ],
       "docs": [
         "docs/rpg/design/news-and-reputation.md"
+      ]
+    },
+    {
+      "id": "belief",
+      "label": "Belief & culture",
+      "layer": "rules",
+      "summary": "Belief and culture: a resolver over a world's creeds and cultures (world data, checked at import: world.py), not a new owner. Who believes and how firmly is derived, never stored (creeds.py: a minor follows their guardian, else a parent, the hero first; an adult authored, else their parent's creed, the hero's at the child's coming of age; else a seeded roll over their first home's shares; then the schism records; lineage bounded at four generations); a person's own culture is their first home's, a place's local culture governs what happens there (cultures.py); what a card and dialogue are told (telling.py). It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the day's taboos broken (the belief section, foundation/state/belief_book.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/belief/"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/belief/world.py",
+        "src/app/apps/rpg/rules/belief/creeds.py",
+        "src/app/apps/rpg/rules/belief/cultures.py",
+        "src/app/apps/rpg/rules/belief/state.py",
+        "src/app/apps/rpg/rules/belief/telling.py",
+        "src/app/apps/rpg/foundation/state/belief_book.py",
+        "src/app/apps/rpg/session/upgrades/belief.py"
+      ],
+      "invariants": [
+        "Nothing about the world's people's belief is stored: creed and devotion are derived from the seed, the person, kinship (ended ties included), the hero's creed history, schism records and the world's shares.",
+        "No god acts by any rule; the model never decides whether a deed offends or a rite was kept.",
+        "No minor is the actor of a rite, penance, pilgrimage or sanctuary (refused by the reducer).",
+        "Every collection the belief section keeps is bounded; no bound forgets something in force."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_belief_who.py"
+      ],
+      "docs": [
+        "docs/rpg/design/belief-and-culture.md"
       ]
     },
     {
@@ -4099,6 +4129,7 @@
     "src/app/apps/rpg/rules/ability_use.py": "combat",
     "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
+    "src/app/apps/rpg/rules/belief/": "belief",
     "src/app/apps/rpg/rules/budgets.py": "hero",
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",

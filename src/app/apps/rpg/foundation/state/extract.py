@@ -249,6 +249,14 @@ CHANGE_SECTIONS: dict[str, str] = {
     "direction_given": "direction", "direction_withdrawn": "direction", "direction_answered": "direction",
     "settings_changed": "meta",
     "beat_advanced": "npcs", "rumour_spread": "world", "rumour_heard": "world", "invention_added": "world",
+    # Belief and culture (belief-and-culture.md, section 15): the hero's creed, rites, penance, sanctuary and the day's
+    # taboos are belief's own section; anathemas and a schism's creed and record are politics' state; a funeral is
+    # family's.
+    **{kind: "belief" for kind in ("creed_taken", "creed_left", "rite_observed", "penance_set", "pilgrimage_begun",
+                                   "pilgrimage_ended", "penance_done", "penance_lapsed", "forgiven", "sanctuary_taken",
+                                   "sanctuary_left", "taboo_broken", "belief_pruned")},
+    "anathema_declared": "politics", "anathema_lifted": "politics", "creed_founded": "politics",
+    "schism_recorded": "politics", "funeral_attended": "family", "funeral_remembered": "family",
     # Word (news-and-reputation.md, section 13): the word section is its own.
     **{kind: "word" for kind in ("word_made", "word_transmitted", "word_hushed", "word_heard", "lie_exposed",
                                  "boast_tried", "word_dropped", "challenger_met", "word_caravans_read")},

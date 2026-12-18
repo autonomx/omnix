@@ -673,6 +673,23 @@ class WordSection(Section):
                    extensions=_split(held, {"words", "heard"}))
 
 
+class BeliefSection(Section):
+    """Belief and culture (docs/rpg/design/belief-and-culture.md, section 15): the hero's creed and its history, the
+    rites' last days, pilgrimages, the penance, forgiveness, sanctuary and the day's taboos broken. Nothing about the
+    world's people's belief is stored: it is derived."""
+
+    PATHS = (("simulation_state", "belief"),)
+
+    creed: dict[str, Any] = Field(default_factory=dict)
+    rites: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> BeliefSection:
+        held = _mapping(read_path(document, ("simulation_state", "belief")))
+        return cls(creed=_mapping(held.get("creed")), rites=_mapping(held.get("rites")),
+                   extensions=_split(held, {"creed", "rites"}))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -716,6 +733,7 @@ SECTIONS: dict[str, type[Section]] = {
     "politics": PoliticsSection,
     "ambient_talk": AmbientTalkSection,
     "word": WordSection,
+    "belief": BeliefSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

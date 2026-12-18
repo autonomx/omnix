@@ -201,7 +201,10 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import CareChanged
 
     old = _s(home_of(simulation).get("place"))
-    moved = [CareChanged(npc_id=child, care={**_d(care), "home": here})  # residents move with the home (section 7)
+    # residents move with the home (section 7); the home they had before their first move is kept as their
+    # ``first_home``, once, which the creed resolver reads (belief-and-culture.md, section 4, step 1.4)
+    moved = [CareChanged(npc_id=child, care={**_d(care), "home": here,
+                                             "first_home": _s(_d(care).get("first_home")) or old})
              for child, care in sorted(_d(K.family_of(simulation).get("care")).items())
              if old and old != here and _s(_d(care).get("home")) == old]
     return RequestOutcome([HomeSet(home={**home, "settlement": settlement, "since": day,

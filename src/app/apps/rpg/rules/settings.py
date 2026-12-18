@@ -194,6 +194,15 @@ SETTINGS: tuple[Setting, ...] = (
             "and die of age by the world's own rules. Nobody the story needs, travels with you or is courted by you is "
             "ever taken. Off: nothing new begins, and a child already on the way is still born.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
+    # belief-and-culture.md, section 16 (Q-481): how much a world's creeds and cultures ask of the hero. Light:
+    # customs shown and kept, acts of faith open, nothing costs regard; Usual: everything; Strict: harsher judging.
+    # A campaign made before it reads Light; a new game starts at Usual (``preset``).
+    Setting("customs_faith", "world", "Customs and faith",
+            "How much the world's beliefs and customs weigh on you. Light: they are shown and kept, and you may keep a "
+            "creed, but no one thinks less of you for a broken taboo. Usual: believers judge what they see and hear, "
+            "and sacred places have the law behind them. Strict: believers judge harder.",
+            (Option("light", "Light", 0), Option("usual", "Usual", 1), Option("strict", "Strict", 2)),
+            default="light", harder=1),
     Setting("family_pace", "party", "Family pace",
             "How fast children born to you grow: Brisk, a season to walk and a year to grow up; or Lifelike, by the "
             "world's calendar.",
@@ -229,7 +238,8 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     """The settings a campaign starts with, from the New Game wizard's choices. ``new_game``: a campaign begun now,
     which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
     campaign given its settings by an upgrade keeps all three Off)."""
-    weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on"}
+    weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
+                "customs_faith": "usual"}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}

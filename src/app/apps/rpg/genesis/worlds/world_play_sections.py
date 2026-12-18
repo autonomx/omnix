@@ -915,7 +915,25 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append("word")
         except ValidationError as error:
             findings.append(f"play_section_invalid:word:{_error_code(error)}")
+    belief = canon.get("belief")
+    if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
+        findings.extend(f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
+                        for finding in belief_findings(canon))
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
+
+
+def belief_findings(canon: Mapping[str, Any]) -> list[str]:
+    """What is wrong with a world's ``belief`` block, read against its own calendar, places and regions."""
+    from app.apps.rpg.rules.belief.world import checked
+    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+
+    try:
+        calendar = world_calendar(_mapping(canon).get("calendar"))
+    except CalendarError:
+        calendar = {}
+    locations = {str(row.get("id") or ""): row for row in lore_rows(canon, "locations") if row.get("id")}
+    regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
+    return checked(_mapping(canon).get("belief"), calendar=calendar, locations=locations, regions=regions)[1]
 
 
 def _ids(canon: Mapping[str, Any], section: str) -> set[str]:

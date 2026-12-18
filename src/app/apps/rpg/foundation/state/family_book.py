@@ -16,7 +16,7 @@ from . import kinship
 from .changes import (
     ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ExpectingHomeChosen,
-    StallKept, LivesExpected, LivesSeason, PersonBorn,
+    StallKept, LivesExpected, LivesSeason, PersonBorn, FuneralAttended, FuneralRemembered,
     FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
@@ -325,6 +325,25 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
                     checked.get("id")) in _d(held.get("ties")):
                 raise FamilyRefused(f"{checked.get('id')} is a tie already")
             held["ties"] = {**_d(held.get("ties")), _s(checked.get("id")): {**checked, "source": "made"}}
+    elif isinstance(change, FuneralAttended):  # belief-and-culture.md, section 11 (Q-524, Q-549)
+        today = _d(held.get("funerals_today"))
+        deaths = [_s(item) for item in today.get("deaths") or ()] if today.get("day") == change.day else []
+        funerals = _d(held.get("funerals"))
+        if change.death in deaths or change.death in funerals:
+            raise FamilyRefused(f"the funeral of {change.death} was attended already")
+        held["funerals_today"] = {"day": change.day, "deaths": [*deaths, change.death]}
+        if change.recipients:
+            held["funerals"] = {**funerals, change.death: {"day": change.day, "place": change.place,
+                                                           "waiting": sorted(set(change.recipients))}}
+    elif isinstance(change, FuneralRemembered):
+        funerals = _d(held.get("funerals"))
+        row = _d(funerals.get(change.death))
+        waiting = [_s(item) for item in row.get("waiting") or ()]
+        if change.npc_id not in waiting:
+            raise FamilyRefused(f"{change.npc_id} has no funeral of {change.death} to remember")
+        left = [item for item in waiting if item != change.npc_id]
+        held["funerals"] = ({**funerals, change.death: {**row, "waiting": left}} if left
+                            else {key: value for key, value in funerals.items() if key != change.death})
     else:  # pragma: no cover - the reducer routes only family changes here
         raise FamilyRefused(f"{change.type} is not a family change")
     return held
@@ -334,6 +353,6 @@ FAMILY_CHANGES = (KinTied, KinUntied, ConflictTold, ConflictResolved, RebandedTo
                   NewsHeard, FeudSworn, FeudMet, FeudEnded, Wed, MarriageEnded, MarriageAsked, HomeSet, HomeLost,
                   HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
                   ExpectingHomeChosen, StrainCounted, StallKept, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached,
-                  LivesSeason, LivesExpected)
+                  LivesSeason, LivesExpected, FuneralAttended, FuneralRemembered)
 
 __all__ = ["DEATH_CHANGES", "FAMILY_CHANGES", "FamilyRefused", "PARTNER_MAKERS", "PARTNER_WRITES", "apply"]

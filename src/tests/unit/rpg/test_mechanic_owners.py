@@ -499,6 +499,7 @@ def _examples(doc: dict) -> list:
         *_law_examples(doc, npc, bread, market),
         *_travel_examples(doc),
         *_talk_examples(doc),
+        *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
     ]
@@ -724,6 +725,43 @@ def _travel_examples(doc: dict) -> list:
     ]
 
 
+def _belief_examples(doc: dict, npc: str) -> list:
+    """Belief and culture (belief-and-culture.md, section 15): the hero's creed, rites, penance, pilgrimage, sanctuary,
+    taboos and pruning; politics' anathemas and a schism's creed and record; family's funeral."""
+    held, _ = reduce(doc, [c.CreedTaken(creed="creed:x", day=1)])
+    penance = {"creed": "creed:x", "kind": "fast", "through": 3, "set": 1, "deadline": 31}
+    doing, _ = reduce(held, [c.PenanceSet(penance=penance)])
+    going, _ = reduce(held, [c.PilgrimageBegun(creed="creed:x", destination="p", day=1, deadline=91)])
+    sheltered, _ = reduce(doc, [c.SanctuaryTaken(place="p", minute=600, until=600 + 7 * 1440)])
+    polity = "polity:founded:x:1"
+    founded, _ = reduce(doc, [c.PolityFounded(polity_id=polity, polity={"origin": {"kind": "runtime"}})])
+    declared, _ = reduce(founded, [c.AnathemaDeclared(polity_id=polity, subject="hero", creed="creed:x", day=1)])
+    attended, _ = reduce(doc, [c.FuneralAttended(death=npc, day=2, place="p", recipients=["kin:a"])])
+    return [
+        (c.CreedTaken(creed="creed:x", day=1), doc), (c.CreedLeft(creed="creed:x", day=4), held),
+        (c.RiteObserved(creed="creed:x", rite="service", day=2, place="p", held=True), held),
+        (c.RiteObserved(creed="creed:y", rite="offering", day=2, place="p"), doc),
+        (c.PenanceSet(penance=penance), held), (c.PenanceDone(creed="creed:x", day=2), doing),
+        (c.PenanceLapsed(creed="creed:x", why="expired", day=31), doing),
+        (c.PilgrimageBegun(creed="creed:x", destination="p", day=1, deadline=91), held),
+        (c.PilgrimageEnded(creed="creed:x", how="arrived", day=5), going),
+        (c.Forgiven(creed="creed:x", through=3), held),
+        (c.SanctuaryTaken(place="p", minute=600, until=600 + 7 * 1440), doc),
+        (c.SanctuaryLeft(place="p", why="left", minute=900), sheltered),
+        (c.TabooBroken(act="theft:1", place="p", day=1, holders=[{"kind": "creed", "id": "creed:x",
+                                                                   "taboos": ["work_on_rest_day"]}],
+                       everyday=["creed:creed:x|work_on_rest_day"]), doc),
+        (c.BeliefPruned(past_kept=[], days_dropped=["0"]), held),
+        (c.AnathemaDeclared(polity_id=polity, subject="hero", creed="creed:x", day=1), founded),
+        (c.AnathemaLifted(polity_id=polity, subject="hero", why="sitting", day=3), declared),
+        (c.CreedFounded(creed={"id": "creed:schism:1", "name": "The Reformed"}), doc),
+        (c.SchismRecorded(record={"id": "schism:1", "parent_creed": "creed:x", "new_creed": "creed:schism:1",
+                                  "seceding_settlements": ["p"], "share": 500, "seed": 1, "day": 3}), doc),
+        (c.FuneralAttended(death=npc, day=2, place="p", recipients=["kin:a"]), doc),
+        (c.FuneralRemembered(death=npc, npc_id="kin:a"), attended),
+    ]
+
+
 def _talk_examples(doc: dict) -> list:
     """Talk around the hero (ambient-talk.md, section 8): a conversation heard, joined and closed."""
     heard = c.ConversationHeard(conversation_id="talk:1:p", place_id="p", minute=600, topic_key="small:day",
@@ -840,6 +878,8 @@ HARMLESS = frozenset({
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
     "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
+    # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
+    "funeral_attended", "funeral_remembered",
 })
 # Types that act on a person but whose examples here name none of the example world's people: decided by hand.
 DECIDED_BY_HAND = frozenset({"escort_changed", "arrest_opened"})

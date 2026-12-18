@@ -126,6 +126,12 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
     return int(relation.get("trust") or relation.get("score") or 0)
 
 
+def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a person has a relationship row with the hero (they have met): the outsiders term ends at the first
+    (belief-and-culture.md, 5.2)."""
+    return bool(_d(_d(simulation.get("relationship_state")).get(npc_id)))
+
+
 def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
     return _trust(simulation, npc_id)

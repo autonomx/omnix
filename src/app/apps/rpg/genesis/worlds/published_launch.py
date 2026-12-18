@@ -305,6 +305,20 @@ def _apply_published_opening_state(
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
     _ground(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
+    from app.apps.rpg.rules.belief.world import checked as belief_checked
+    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+
+    canon = _record(getattr(revision, "canon", None))
+    try:
+        calendar = world_calendar(canon.get("calendar"))
+    except CalendarError:
+        calendar = {}
+    # the world's creeds and cultures (belief-and-culture.md, sections 3 and 5.2), checked again on its grounded places
+    belief, _refused = belief_checked(canon.get("belief"), calendar=calendar,
+                                      locations=_record(world_model.get("locations")),
+                                      regions=list(_record(world_model.get("regions"))))
+    if belief:
+        world_model["belief"] = belief
     from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
 
     # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)
@@ -665,6 +679,26 @@ def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) 
         raise ValueError(f"hero_family_refused:{exc}") from exc
 
 
+def _take_hero_creed(session: dict[str, Any], new_game: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The wizard's creed for the hero (belief-and-culture.md, section 4, Q-471): one of the creeds held where the
+    campaign opens, held from before the campaign, the first entry of the hero's creed history; none by default. A
+    creed the start does not hold refuses the launch."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.belief.world import shares
+
+    chosen = str(dict(new_game or {}).get("hero_creed") or "").strip()
+    if not chosen:
+        return session
+    simulation = _record(sections.simulation_state_of(session))
+    start = str(_record(sections.player_state_of(simulation)).get("location_id") or "")
+    if chosen not in {creed_id for creed_id, _share in shares(simulation, start)}:
+        raise ValueError(f"hero_creed_refused:{chosen} is not held where the campaign opens")
+    simulation["belief"] = {**_record(simulation.get("belief")),
+                            "creed": {"held": chosen, "since": None, "past": []}}
+    session["simulation_state"] = simulation
+    return session
+
+
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                       withheld: list[str]) -> dict[str, Any]:
     """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
@@ -883,6 +917,7 @@ def launch_published_scenario(
                                                             str(quest) for quest in (main_story or {}).get("opening") or ()))
                                 if main_story or premise else [])
     session = _make_hero_kin(session, new_game)  # the hero's own kin (family.md, 9), before the first save
+    session = _take_hero_creed(session, new_game)  # the hero's creed, chosen in the wizard (belief-and-culture.md, 4)
     if _record(world.get("metadata")).get("story_quests") is False:
         # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
         simulation = _record(session.get("simulation_state"))
