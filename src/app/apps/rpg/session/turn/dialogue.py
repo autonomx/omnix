@@ -311,7 +311,15 @@ def _also_split(raw: str) -> tuple[str, str]:
     tail, rest = (after[: other.start()], after[other.start():]) if other else (after, "")
     quoted = _QUOTED.findall(tail)
     words = " ".join(part.strip() for part in quoted) if quoted else tail.strip().strip('"').strip()
+    # The prompt asks for "ALSO: alone" when they stay quiet: an unquoted word of that kind is no line (the joining
+    # gate of 2026-12-17 found "alone" shown as the other speaker's words in 4 joins of 20).
+    if not quoted and (len(words.split()) < 2 or words.casefold().strip(" .!()[]-") in _QUIET):
+        words = ""
     return raw[: found.start()] + rest, words[:MAX_LINE]
+
+
+_QUIET = frozenset({"alone", "none", "nothing", "silent", "silence", "quiet", "stays quiet", "they stay quiet",
+                    "n/a", "no line"})
 
 
 _ALSO_LINE = re.compile(r"^[ \t]*also\s*:", re.IGNORECASE | re.MULTILINE)

@@ -222,3 +222,54 @@ def test_a_home_of_the_heros_own_is_the_one_party_reading_aimed_at_no_one() -> N
     assert planned is not None and (planned.mechanic, planned.target_id, planned.reason) == ("kin", "", "home")
     assert valid_readings([{"family": "party", "confidence": 0.9}], SCENE) == []  # any other, still aimed at someone
     assert valid_readings([{"family": "party", "confidence": 0.9, "slots": {"kin": "wed"}}], SCENE) == []
+
+
+def test_the_reader_is_told_what_the_hero_holds_that_the_scene_may_not_list(monkeypatch) -> None:
+    """Owed intent gates (2026-12-17; prompt v29): the passage held on a line, the rides and where each stands, and
+    close kin reach the call as HERO, so "I rejoin the coach" and "keep our home" name something; wider kin don't."""
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.rules import lines, passage, rides
+    from app.apps.rpg.rules.family import kin
+    from app.apps.rpg.session.turn import intent
+
+    prompts: list[str] = []
+
+    class _Gateway:
+        def generate(self, prompt, **_kwargs):
+            prompts.append(prompt)
+            return '{"readings": []}'
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
+    monkeypatch.setattr(passage, "trip_of", lambda _sim: {"line_id": "coach", "to": "loc:haven", "status": "interrupted"})
+    monkeypatch.setattr(lines, "line_of", lambda _sim, line_id: {"id": line_id, "name": "The Haven coach"})
+    monkeypatch.setattr(rides, "ride_rows", lambda _sim: [{"name": "Ox cart", "place": "parked", "place_id": "loc:mill",
+                                                          "broken": True}])
+    monkeypatch.setattr(kin, "kin_of", lambda _sim, _who: {"npc:mira": {"word": "wife", "close": True},
+                                                          "npc:oswin": {"word": "cousin", "close": False}})
+    document = {"simulation_state": {"world_model": {"locations": {"loc:haven": {"name": "Frost Haven"},
+                                                                    "loc:mill": {"name": "Old Mill"}}}}}
+    intent.read_with_model(document, SCENE, "I rejoin the coach")
+    held = intent._hero_rows(document["simulation_state"])
+    assert held == {"passage": {"line": "The Haven coach", "to": "Frost Haven", "stopped": True},
+                    "rides": [{"name": "Ox cart", "where": "parked at Old Mill", "broken": True}],
+                    "kin": [{"id": "npc:mira", "tie": "wife"}]}
+    assert '"HERO"' in prompts[-1] and "The Haven coach" in prompts[-1] and "npc:oswin" not in prompts[-1]
+    assert "is never talk" in intent._PROMPT.text  # a proposal of marriage
+
+    monkeypatch.setattr(passage, "trip_of", lambda _sim: {})
+    monkeypatch.setattr(rides, "ride_rows", lambda _sim: [])
+    monkeypatch.setattr(kin, "kin_of", lambda _sim, _who: {})
+    intent.read_with_model(document, SCENE, "look around")
+    assert '"HERO"' not in prompts[-1]  # nothing held: no key
+
+
+def test_the_passage_held_is_gone_on_with_rejoined_or_given_up_aimed_at_nothing() -> None:
+    """Owed intent gate, 2026-12-17: "I rejoin the coach" read as move with trip and no target was dropped here, so
+    only the cards could rejoin a held trip; the planner carries it as the line's travel."""
+    from app.apps.rpg.session.turn.planning import plan_action
+
+    for act in ("go_on", "rejoin", "give_up"):
+        [reading] = valid_readings([{"family": "move", "confidence": 0.9, "slots": {"trip": act}}], SCENE)
+        planned = plan_action(reading)
+        assert planned is not None and (planned.mechanic, planned.trip_act, planned.means) == ("travel", act, "line")
+    assert valid_readings([{"family": "move", "confidence": 0.9}], SCENE) == []  # any other move needs its place

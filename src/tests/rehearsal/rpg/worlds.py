@@ -361,7 +361,9 @@ def launch_published(world: str, *, player_name: str = "Wren", scenario_hint: st
         default = str(metadata.get("default_scenario_id") or "")
         scenario = next((row for row in scenarios if scenario_hint and scenario_hint in str(row["id"])), None)
         scenario = scenario or next((row for row in scenarios if default and str(row["id"]).endswith(default.split(":")[-1])), None)
-        scenario = scenario or sorted(scenarios, key=lambda row: str(row["id"]))[0]
+        # By the opening's own name: an opening prepared from lore additions keeps an id without the world's prefix
+        # ("scenario:last-call-at-the-undertone"), and sorting whole ids made it Vesper-9's first, not the docks.
+        scenario = scenario or sorted(scenarios, key=lambda row: str(row["id"]).split(":")[-1])[0]
         document = dict(work.world_library.list_scenario_revisions(context, str(scenario["id"]))[0]["document"])
         work.rollback()
     launched = launch_published_scenario(

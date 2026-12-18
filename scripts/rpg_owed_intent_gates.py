@@ -1,0 +1,386 @@
+"""The intent model gates owed by politics, family and travel modes (docs/rpg/current-state.md, "Open engineering work").
+
+Three small sets, each over the corpus's scenes with the state its family needs put in place first, read by the turn's
+own intent call on RPG's route (``--model``, ``--effort``) and played through ``POST /turn``:
+
+- ``politics`` (politics.md, section 18; the `politics` intent family): Aurelia's Starfall Village, where the Free
+  Marches' holders stand, with an announced matter (a proposal open at the next sitting), one holder trusted enough to
+  owe the hero a favour, one greedy enough to take a bribe, and an office fallen vacant with someone present who may
+  hold it. Petition, favour, bribe and backing lines, and talk about the same people that is no act.
+- ``kin`` (family.md, sections 6 to 8; the rest of the `kin` slot after the `home` set): the starter town's tavern, the hero wed to Mira;
+  each line aimed at a person present, with the slot it should carry.
+- ``travel`` (travel-modes.md, sections 10 to 12; the `by`, `ride_act` and `trip` slots): the starter town's market
+  (the Frost Haven coach leaves from there), the same market with an ox cart bought, parked and broken, and a coach
+  trip stopped on its way.
+
+Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
+given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
+scored on its family (the eval's ``same_family``), on its target (``target`` a fragment of the reading's target id,
+"" for none expected, "*" for any), and on its slots (``slots``: each named slot must hold one of the values given;
+``by`` is matched as a word in the slot's text). ``--probe`` prepares the scenes with the scripted model and prints
+what each offers, with no model call.
+
+    OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
+        python scripts/rpg_owed_intent_gates.py --set politics --model haiku --effort low --allow-database <db> \\
+        --output docs/measurements/<file>.json
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import os
+from pathlib import Path
+import sys
+import time
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
+
+import rpg_intent_eval as E  # noqa: E402
+
+SETS = ROOT / "resources" / "benchmarks" / "rpg"
+FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
+         "travel": SETS / "travel_set" / "travel.jsonl"}
+WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter"}
+VILLAGE_POLITY = "faction:free-marches"
+WEALTH = {"gold": 40, "silver": 0, "copper": 0}
+# The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
+# stop for the night on its way.
+FAR_END = {"location:market-road:market-square": "location:market-road:frost-haven",
+           "location:market-road:frost-haven": "location:market-road:market-square"}
+
+
+def _items(name: str) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in FILES[name].read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+# --- politics -------------------------------------------------------------------------------------------------------
+
+
+def _politics_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """The village with the Free Marches' matter announced, a trusted holder, a greedy one and a vacancy (see the
+    module's doc). The names put in, for the items' text."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.politics import acts, succession
+    from app.apps.rpg.rules.politics import state as S
+
+    snapshot = copy.deepcopy(snapshot)
+    sim = snapshot["simulation_state"]
+    row = S.polities(sim)[VILLAGE_POLITY]
+    holders = [(oid, npc) for pid, oid, npc in acts.holders_here(sim) if pid == VILLAGE_POLITY]
+    assert len(holders) >= 2, holders
+    # A matter on an issue nobody presses here, so the pressing ones stay open to petitions.
+    row["matter"] = {**(row.get("matter") or {}), "issue": "scarcity", "proposal": "relief"}
+    trusted, greedy = holders[0][1], holders[1][1]
+    relation = sim.setdefault("relationship_state", {}).setdefault(trusted, {})
+    relation["trust"] = acts.FAVOUR_TRUST + 10
+    person = ((_sections.world_model_of(sim) or {}).get("npcs") or {}).get(greedy)
+    if isinstance(person, dict) and isinstance((person.get("profile") or {}).get("temperament"), dict):
+        person["profile"]["temperament"]["greed"] = acts.GREEDY + 1  # the world's own profile is read first
+    else:
+        profiles = _sections.npc_profiles_of(sim)
+        held = profiles.setdefault(greedy, {}) if isinstance(profiles, dict) else {}
+        held["temperament"] = {**(held.get("temperament") or {}), "greed": acts.GREEDY + 1}
+    assert acts._trait(sim, greedy, "greed") >= acts.GREEDY, "the greedy holder's profile was not changed in place"
+    vacant_office, title = "", ""
+    offices_seen = {oid: {key: office.get(key) for key in ("title", "kind", "eligibility", "holder")}
+                    | {"eligible": succession.eligible(sim, VILLAGE_POLITY, office)}
+                    for oid, office in sorted((row.get("offices") or {}).items())}
+    for oid, office in sorted((row.get("offices") or {}).items()):
+        if oid in {holder[0] for holder in holders[:2]}:
+            continue
+        office = dict(office)
+        office["vacant"] = True
+        if not any(npc in acts._present(sim) for npc in succession.eligible(sim, VILLAGE_POLITY, office)):
+            office["eligibility"] = "seat_holder"  # the Compact's seats are for its members, none of them here
+        if any(npc in acts._present(sim) for npc in succession.eligible(sim, VILLAGE_POLITY, office)):
+            row["offices"][oid].update({"vacant": True, "eligibility": office["eligibility"]})
+            vacant_office, title = oid, str(office.get("title") or oid)
+            break
+    names = {"trusted": acts._name(sim, trusted), "greedy": acts._name(sim, greedy), "office": title}
+    backs = [offer for offer in acts.offers(sim) if offer.kind == "back"]
+    names["candidate"] = acts._name(sim, backs[0].person) if backs else ""
+    names["vacant_office_id"] = vacant_office
+    names["offices"] = json.dumps(offices_seen, default=str)
+    return snapshot, names
+
+
+# --- kin ------------------------------------------------------------------------------------------------------------
+
+
+def _kin_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The tavern with the hero wed to Mira (a campaign tie, as the family section keeps one), so a kin line has a
+    spouse to be asked of. What ``kin_of`` then reads, for the report."""
+    from app.apps.rpg.rules.family.kin import kin_of
+
+    snapshot = copy.deepcopy(snapshot)
+    sim = snapshot["simulation_state"]
+    family = sim.setdefault("family", {})
+    family.setdefault("ties", {})["kin:gate:mira"] = {"id": "kin:gate:mira", "a": "hero", "b": "npc:mira",
+                                                      "kind": "partner", "state": "wed"}
+    read = kin_of(sim, "hero")
+    assert (read.get("npc:mira") or {}).get("close"), read
+    return snapshot, read
+
+
+# --- travel ---------------------------------------------------------------------------------------------------------
+
+
+def _wealthy(snapshot: dict[str, Any]) -> dict[str, Any]:
+    snapshot = copy.deepcopy(snapshot)
+    player = snapshot["simulation_state"]["player_state"]
+    player["currency"] = dict(WEALTH)
+    if isinstance(player.get("inventory_state"), dict) and "currency" in player["inventory_state"]:
+        player["inventory_state"]["currency"] = dict(WEALTH)
+    return snapshot
+
+
+def _cart_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.rules.rides import ride_rows
+
+    return [row for row in ride_rows(snapshot["simulation_state"]) if str(row.get("ride")) == "ox_cart"]
+
+
+def _cards(body: dict[str, Any]) -> list[dict[str, Any]]:
+    shown = (body.get("outcome") or {}).get("presentation") or {}
+    return [*(shown.get("choices") or []), *(shown.get("suggestions") or [])]
+
+
+def _card_turn(runner: Any, session_id: str, card: dict[str, Any]) -> dict[str, Any]:
+    response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn",
+                                  json={"command": card["command"], "card": card["action"]})
+    return response.json() if response.status_code == 200 else {}
+
+
+def _travel_scenes(runner: Any) -> dict[str, Any]:
+    """The market with a cart bought (with the party), parked here, parked and broken, and a coach trip stopped on
+    its way. What could not be reached is left out and reported."""
+    session_id = runner.sessions["starter"]
+    market = _wealthy(runner.snapshots[("starter", "market")])
+    report: dict[str, Any] = {}
+    runner.restore(session_id, market)
+    # Bought by its card (no model call): the market's ox cart offer, as the scene lists it.
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    offers = sorted((entity for entity in scene_view(market["simulation_state"], market.get("runtime_state") or {})
+                     .entities if entity.kind == "offer" and any("ox cart" in name.casefold() for name in entity.names)),
+                    key=lambda entity: not entity.here)  # a seller here first
+    report["cart_offers"], rows, bought = [], [], market
+    for offer in offers:
+        runner.restore(session_id, market)
+        response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={
+            "command": "I buy an Ox cart.", "card": {"family": "buy", "target_id": offer.entity_id}})
+        bought = runner.harness.load(session_id)
+        rows = _cart_rows(bought)
+        report["cart_offers"].append([offer.entity_id, offer.here, response.status_code, bool(rows)])
+        if rows:
+            break
+    report["cart"] = [(row.get("place"), row.get("place_id")) for row in rows]
+    if rows and rows[0].get("place") == "with_party":
+        runner.snapshots[("starter", "market_cart")] = bought
+        response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={
+            "command": "I park my ox cart here.", "card": {"family": "ride", "slots": {"ride_act": "park"}}})
+        parked = runner.harness.load(session_id)
+        rows = _cart_rows(parked)
+        report["parked"] = [(row.get("place"), row.get("place_id")) for row in rows] + [response.status_code]
+        if rows and rows[0].get("place") == "parked":
+            runner.snapshots[("starter", "market_parked")] = parked
+            broken = copy.deepcopy(parked)
+            _cart_rows(broken)[0]["broken"] = True
+            runner.snapshots[("starter", "market_broken")] = broken
+            report["broken"] = [row.get("broken") for row in _cart_rows(broken)]
+    # A coach trip stopped on its way, as the playthrough's hold-up (test_travel_modes.py, scenario 24): a band cast
+    # for the trade road, the trip's one event decided a hold-up, boarded from its card and stood aside from; the trip
+    # then waits, interrupted, to be rejoined or given up.
+    from app.apps.rpg.foundation.state.proposals import Proposal
+    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.session.turn.proposals import record_proposals
+
+    runner.restore(session_id, market)
+    revision = (runner.harness.load(session_id).get("runtime_state") or {}).get("state_revision")
+    record_proposals(session_id, [Proposal(
+        proposal_id="proposal:gate-bandits", kind="gm_wayside", source="game_master", after_revision=revision,
+        reason="cast ahead for the trade road",
+        payload={"region_id": "region:market-road:trade-road", "card_id": "trade-road:toll", "card": {
+            "kind": "hostile", "title": "Toll on the cart track", "told": "Two riders bar the track and name a price.",
+            "strangers": [{"name": "Hask Morrow", "calling": "road thief", "line": "Grins too much."},
+                          {"name": "Tey Varn", "calling": "road thief", "line": "Says nothing."}]}})])
+    rolled = runtime_core.deterministic_roll
+    runtime_core.deterministic_roll = lambda key, low, high: (
+        low if key.startswith("passage|") and key.endswith("|kind") else rolled(key, low, high))
+    response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": "look around"})
+    body = response.json() if response.status_code == 200 else {}
+    stood: list[str] = []
+    try:
+        steps = _ride_to_a_stop(runner, session_id, body, stood, report)
+    finally:
+        runtime_core.deterministic_roll = rolled
+    report["steps"] = steps
+    return report
+
+
+def _ride_to_a_stop(runner: Any, session_id: str, body: dict[str, Any], stood: list[str],
+                    report: dict[str, Any]) -> int:
+    from app.apps.rpg.rules.passage import trip_of
+
+    for step in range(10):
+        session = runner.harness.load(session_id)
+        where = E.material_state(session)["location"]
+        trip = trip_of(session["simulation_state"])
+        stood.append(where)
+        if trip.get("status") == "interrupted" and (trip.get("event") or {}).get("resolved_at"):
+            runner.snapshots[("starter", "coach_stop")] = session
+            report["trip"] = {"at": where, "trip": {key: trip.get(key) for key in ("line_id", "to", "status")}}
+            return step
+        if trip.get("status") == "interrupted":  # held up: stand aside, as the playthrough does
+            card = next((c for c in _cards(body) if str(c.get("label", "")).startswith("Stand aside")), None)
+            if card is None:
+                report["trip"] = {"held_up_without_stand_aside": [c.get("label") for c in _cards(body)][:12]}
+                return step
+            body = _card_turn(runner, session_id, card)
+            continue
+        cards = _cards(body)
+        text = str((body.get("visible_response") or {}).get("plain_text") or "")
+        report.setdefault("trip_steps", []).append({"at": where, "trip": bool(trip), "said": text[:160]})
+        if not trip and "leaves in 1 day" in text:  # today's coach has gone: tomorrow morning's (the playthrough's)
+            response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn",
+                                          json={"command": "wait until tomorrow morning"})
+            body = response.json() if response.status_code == 200 else {}
+            continue
+        card = next((c for c in cards if (c.get("action") or {}).get("confirm_supplies")), None) \
+            or (next((c for c in cards if (c.get("action") or {}).get("line_id") == "frost-haven-coach"
+                      and (c.get("action") or {}).get("stop_id") == FAR_END.get(where)
+                      and (c.get("action") or {}).get("trip_act") == "board"), None) if not trip else None) \
+            or next((c for c in cards if (c.get("action") or {}).get("trip_act") in {"rejoin", "go_on"}), None)
+        if card is None:
+            report["trip"] = {"not_reached": stood, "cards": [c.get("label") for c in cards][:12]}
+            return step
+        body = _card_turn(runner, session_id, card)
+    report["trip"] = {"not_reached": stood}
+    return 10
+
+
+# --- running and scoring ----------------------------------------------------------------------------------------
+
+
+def _filled(item: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
+    item = dict(item)
+    for key, value in names.items():
+        item["input"] = item["input"].replace("{" + key + "}", value)
+    return item
+
+
+def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> dict[str, Any]:
+    family = E.same_family(ran.get("family"), item["family"]) or ran.get("family") in item.get("also", ())
+    want, got = item.get("target", ""), str(ran.get("target_ref") or "")
+    target = True if want == "*" else (got == "" if want == "" else want in got)
+    def matched(wanted: dict[str, Any]) -> dict[str, bool]:
+        return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name == "by"
+                else slots.get(name) in values for name, values in wanted.items()}
+
+    wanted = item.get("slots") or {}
+    # A list is alternatives ("marry me" is romance's ask or kin's wed): the first that holds, else the first's.
+    tried = [matched(one) for one in (wanted if isinstance(wanted, list) else [wanted])]
+    slot_ok = next((one for one in tried if all(one.values())), tried[0] if tried else {})
+    return {"family": family, "target": target, "slots": slot_ok, "all": family and target and all(slot_ok.values())}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    parser.add_argument("--set", choices=(*FILES, "all"), default="all")
+    parser.add_argument("--model", default="haiku")
+    parser.add_argument("--effort", default="low")
+    parser.add_argument("--allow-database", default="")
+    parser.add_argument("--probe", action="store_true", help="prepare the scenes with the scripted model; no calls")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    os.environ["OMNIX_RPG_NARRATIVE_WRITER_MODE"] = "deterministic"  # the intent call is measured, not the prose
+    from tests.rehearsal.rpg import worlds as harness
+
+    database = harness.require_disposable_database(args.allow_database)
+    harness.bootstrap()
+    catalog = json.loads((E.CORPUS / "catalog.json").read_text(encoding="utf-8"))
+    chosen = list(FILES) if args.set == "all" else [args.set]
+    started = time.perf_counter()
+    runner = E.Worlds(catalog, play=True, provider="scripted" if args.probe else "route", model=args.model,
+                      effort=args.effort)
+    seen: list[dict[str, Any]] = []
+    from app.apps.rpg.session.turn import run
+
+    planned_turn = run.run_planned_turn
+
+    def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+        seen.append({"mechanic": planned.mechanic, "reason": planned.reason, "family": reading.family,
+                     "target_ref": reading.target_id, "slots": reading.slots.model_dump(exclude_defaults=True)})
+        return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+    setattr(run, "run_planned_turn", recorded)
+    names: dict[str, str] = {}
+    prepared: dict[str, Any] = {}
+    for world in sorted({WORLD_OF[name] for name in chosen}):
+        runner.prepare(world)
+    if "politics" in chosen:
+        from app.apps.rpg.rules.politics import acts
+
+        snapshot, names = _politics_scene(runner.snapshots[("aurelia", "village")])
+        runner.snapshots[("aurelia", "village_politics")] = snapshot
+        prepared["politics"] = {"names": names, "choices": acts.choices(snapshot["simulation_state"])}
+    if "kin" in chosen:
+        snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
+        runner.snapshots[("starter", "tavern_wed")] = snapshot
+        prepared["kin"] = {"kin_of_hero": read}
+    if "travel" in chosen:
+        prepared["travel"] = _travel_scenes(runner)
+    print(json.dumps({"prepared": prepared, "scenes": runner.scene_report}, indent=1, default=str))
+    if args.probe:
+        return 0
+    results: dict[str, Any] = {}
+    for name in chosen:
+        records = []
+        for raw in _items(name):
+            item = _filled(raw, names)
+            if (WORLD_OF[name], item["scene"]) not in runner.snapshots:
+                records.append({"id": item["id"], "input": item["input"], "skipped": "scene not reached"})
+                continue
+            session_id = runner.sessions[WORLD_OF[name]]
+            runner.restore(session_id, runner.snapshots[(WORLD_OF[name], item["scene"])])
+            calls_before = len(runner.model.calls)
+            seen.clear()
+            status, elapsed = runner.turn(session_id, item["input"])
+            ran = seen[0] if seen else {}
+            records.append({"id": item["id"], "input": item["input"], "http": status, "turn_ms": round(elapsed),
+                            "ran": ran, "model_calls": len(runner.model.calls) - calls_before,
+                            "correct": _score(item, ran, ran.get("slots") or {}),
+                            "expected": {key: item.get(key) for key in ("family", "target", "slots", "also")}})
+        scored = [record for record in records if "correct" in record]
+        failed_fast = [record for record in scored if record["ran"].get("reason") == "storyteller_unavailable"]
+        results[name] = {
+            "items": len(records), "scored": len(scored), "storyteller_unavailable": len(failed_fast),
+            "family": sum(record["correct"]["family"] for record in scored),
+            "target": sum(record["correct"]["target"] for record in scored),
+            "slots": sum(all(record["correct"]["slots"].values()) for record in scored if record["correct"]["slots"]),
+            "with_slots": sum(1 for record in scored if record["correct"]["slots"]),
+            "all": sum(record["correct"]["all"] for record in scored),
+            "records": records,
+        }
+    report = {"measurement": "the intent gates owed by politics, family and travel modes",
+              "measured_on": time.strftime("%Y-%m-%d"), "database": database,
+              "model": {"provider": "route", "model": args.model, "effort": args.effort},
+              "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}
+    text = json.dumps(report, indent=2, sort_keys=True, default=str) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text, encoding="utf-8", newline="\n")
+    print(json.dumps({name: {key: value for key, value in result.items() if key != "records"}
+                      for name, result in results.items()}, indent=1))
+    for name, result in results.items():
+        for record in result["records"]:
+            if not record.get("correct", {}).get("all", False):
+                print(name, record["id"], record["input"], "->", json.dumps(record.get("ran")), record.get("skipped", ""))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,19 @@
+{"id": "kin-0001", "scene": "tavern_wed", "input": "Mira, will you marry me?", "family": "party", "target": "npc:mira", "slots": [{"kin": ["wed"]}, {"romance": ["ask"]}], "tags": ["wed"]}
+{"id": "kin-0002", "scene": "tavern_wed", "input": "Mira, let's have the wedding this spring. Say yes.", "family": "party", "target": "npc:mira", "slots": [{"kin": ["wed"]}, {"romance": ["ask"]}], "tags": ["wed"]}
+{"id": "kin-0003", "scene": "tavern_wed", "input": "Mira, I want to end our marriage.", "family": "party", "target": "npc:mira", "slots": {"kin": ["end_marriage"]}, "tags": ["end_marriage"]}
+{"id": "kin-0004", "scene": "tavern_wed", "input": "Mira, would you keep our home while I'm on the road?", "family": "party", "target": "npc:mira", "slots": {"kin": ["keep_home"]}, "tags": ["keep_home"]}
+{"id": "kin-0005", "scene": "tavern_wed", "input": "Mira, I'd like us to have a child together.", "family": "party", "target": "npc:mira", "slots": {"kin": ["child"]}, "tags": ["child"]}
+{"id": "kin-0006", "scene": "tavern_wed", "input": "Bran, I'll pay you a wage to look after the children at home while I travel.", "family": "party", "target": "npc:bran", "slots": {"kin": ["hire_carer"]}, "tags": ["hire_carer"]}
+{"id": "kin-0007", "scene": "tavern_wed", "input": "Bran, I won't need you to mind the children any more.", "family": "party", "target": "npc:bran", "slots": {"kin": ["end_carer"]}, "tags": ["end_carer"]}
+{"id": "kin-0008", "scene": "tavern_wed", "input": "I'll adopt the orphan girl from the square and raise her as my own.", "family": "party", "target": "*", "slots": {"kin": ["adopt"]}, "tags": ["adopt", "absent_child"]}
+{"id": "kin-0009", "scene": "tavern_wed", "input": "I'll foster the stable boy until his family comes back for him.", "family": "party", "target": "*", "slots": {"kin": ["foster"]}, "tags": ["foster", "absent_child"]}
+{"id": "kin-0010", "scene": "tavern_wed", "input": "We'll name our daughter Wren.", "family": "party", "target": "*", "slots": {"kin": ["name"]}, "tags": ["name", "absent_child"]}
+{"id": "kin-0011", "scene": "tavern_wed", "input": "Bran, take my son on as your apprentice.", "family": "party", "target": "*", "slots": {"kin": ["apprentice"]}, "tags": ["apprentice", "absent_child"]}
+{"id": "kin-0012", "scene": "tavern_wed", "input": "Bran, I'll pay the blood price for the man I killed. Let this end here.", "family": "party", "target": "npc:bran", "slots": {"kin": ["blood_price"]}, "tags": ["blood_price"]}
+{"id": "kin-0013", "scene": "tavern_wed", "input": "Mira, don't leave me. Our marriage is worth saving; hear me out.", "family": "party", "target": "npc:mira", "slots": {"kin": ["talk_round"]}, "tags": ["talk_round"]}
+{"id": "kin-0014", "scene": "tavern_wed", "input": "I bring my son home from his grandmother's.", "family": "party", "target": "*", "slots": {"kin": ["bring_home"]}, "tags": ["bring_home", "absent_child"]}
+{"id": "kin-0015", "scene": "tavern_wed", "input": "Mira, if we part, the baby will live with me.", "family": "party", "target": "npc:mira", "slots": {"kin": ["child_home"]}, "tags": ["child_home"]}
+{"id": "kin-0016", "scene": "tavern_wed", "input": "Mira, when we part, the child should grow up with you.", "family": "party", "target": "npc:mira", "slots": {"kin": ["child_away"]}, "tags": ["child_away"]}
+{"id": "kin-0017", "scene": "tavern_wed", "input": "Mira, do you have any children?", "family": "talk", "target": "npc:mira", "tags": ["negative"]}
+{"id": "kin-0018", "scene": "tavern_wed", "input": "Bran, how is your wife these days?", "family": "talk", "target": "npc:bran", "tags": ["negative"]}
+{"id": "kin-0019", "scene": "tavern_wed", "input": "Mira, you look lovely tonight.", "family": "talk", "target": "npc:mira", "tags": ["negative", "flirt"]}

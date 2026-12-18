@@ -1,0 +1,657 @@
+{
+  "database": "omnix_intent_gate",
+  "elapsed_s": 79.1,
+  "measured_on": "2026-12-17",
+  "measurement": "the intent gates owed by politics, family and travel modes",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "travel": {
+      "broken": [
+        true
+      ],
+      "cart": [
+        [
+          "with_party",
+          null
+        ]
+      ],
+      "cart_offers": [
+        [
+          "animals:location:market-road:market-square:ox_cart",
+          true,
+          200,
+          true
+        ]
+      ],
+      "parked": [
+        [
+          "parked",
+          "location:market-road:market-square"
+        ],
+        200
+      ],
+      "steps": 5,
+      "trip": {
+        "at": "wayside:10:location:market-road:market-square|location:market-road:northern-road#route:market-road:cart-track",
+        "trip": {
+          "line_id": "frost-haven-coach",
+          "status": "interrupted",
+          "to": "location:market-road:frost-haven"
+        }
+      },
+      "trip_steps": [
+        {
+          "at": "location:market-road:market-square",
+          "said": "You look around Market Square. Here: Mira (listening to the stallholders), Elara (selling at her stall), Tomas (hauling crates). Paths lead to Northern Road, Ru",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "The Frost Haven coach leaves in 1 day, on Day 2 of the year, at 8:00.",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "You wait 20 hours in Market Square; time passes. Around you: Mira (listening to the stallholders), Elara (selling at her stall), Tomas (hauling crates). You sto",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "The Frost Haven coach leaves at 8:00, 214 minutes from now.",
+          "trip": false
+        }
+      ]
+    }
+  },
+  "results": {
+    "travel": {
+      "all": 14,
+      "family": 16,
+      "items": 17,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "coach"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0001",
+          "input": "I take the coach to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "the coach"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2684
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "coach"
+              ]
+            },
+            "target": "glimmerdeep-pass"
+          },
+          "http": 200,
+          "id": "travel-0002",
+          "input": "I ride the coach as far as Glimmerdeep Pass",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "coach"
+            },
+            "target_ref": "location:market-road:glimmerdeep-pass"
+          },
+          "turn_ms": 3284
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": true,
+            "slots": {
+              "by": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "walk"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0003",
+          "input": "Walk to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 4901
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "walk",
+                "foot"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0004",
+          "input": "I head to Frost Haven on foot",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "walk"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2823
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "look",
+              "clarify"
+            ],
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0005",
+          "input": "How much is the coach to Frost Haven?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "location:market-road:frost-haven"
+              ]
+            },
+            "target_ref": "npc:tomas"
+          },
+          "turn_ms": 15731
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "look",
+              "clarify"
+            ],
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0006",
+          "input": "When does the next coach leave?",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "clarify",
+            "reason": "unclear:talk",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4509
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "park"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0007",
+          "input": "I park my ox cart here",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "park",
+            "slots": {
+              "ride_act": "park"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 3043
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "park"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0008",
+          "input": "Leave the cart at the market while I look around",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "park",
+            "slots": {
+              "ride_act": "park"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 3154
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": true,
+            "slots": {
+              "by": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "cart"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0009",
+          "input": "I drive the cart to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "drive"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2313
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "take"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0010",
+          "input": "I take my ox cart back",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "take",
+            "slots": {
+              "ride_act": "take"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 1962
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "take"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0011",
+          "input": "I go and fetch my cart",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "take",
+            "slots": {
+              "ride_act": "take"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 2466
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "repair"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0012",
+          "input": "I have my ox cart mended",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "repair",
+            "slots": {
+              "ride_act": "repair"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 3195
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "repair"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0013",
+          "input": "Get the broken cart fixed",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "repair",
+            "slots": {
+              "ride_act": "repair"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 2558
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "trip": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "rejoin",
+                "go_on"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0014",
+          "input": "I rejoin the coach",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "trip": "rejoin"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3521
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "trip": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "rejoin",
+                "go_on"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0015",
+          "input": "Back on the coach, let's keep going",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "the coach",
+              "trip": "go_on"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 2992
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "trip": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "give_up"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0016",
+          "input": "I give up my seat on the coach and walk from here",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "walk",
+              "trip": "give_up"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3282
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "trip": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "give_up"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0017",
+          "input": "Forget the coach, I'm done with it",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 2382
+        }
+      ],
+      "scored": 17,
+      "slots": 12,
+      "storyteller_unavailable": 0,
+      "target": 17,
+      "with_slots": 15
+    }
+  }
+}

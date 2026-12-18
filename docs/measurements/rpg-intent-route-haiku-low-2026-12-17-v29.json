@@ -1,0 +1,1300 @@
+{
+  "by_family": {
+    "ask": {
+      "action_family_accuracy": {
+        "n": 344,
+        "rate": 0.5378,
+        "successes": 185,
+        "wilson_lower": 0.485,
+        "wilson_upper": 0.5898
+      },
+      "action_family_exact_label": {
+        "n": 344,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.011
+      },
+      "false_stateful_rate": {
+        "n": 340,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0112
+      },
+      "missed_stateful_rate": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "n": 344,
+      "target_entity_accuracy": {
+        "n": 330,
+        "rate": 0.5242,
+        "successes": 173,
+        "wilson_lower": 0.4704,
+        "wilson_upper": 0.5775
+      }
+    },
+    "attack": {
+      "action_family_accuracy": {
+        "n": 42,
+        "rate": 0.9524,
+        "successes": 40,
+        "wilson_lower": 0.8421,
+        "wilson_upper": 0.9868
+      },
+      "action_family_exact_label": {
+        "n": 42,
+        "rate": 0.9524,
+        "successes": 40,
+        "wilson_lower": 0.8421,
+        "wilson_upper": 0.9868
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 42,
+        "rate": 0.4286,
+        "successes": 18,
+        "wilson_lower": 0.2912,
+        "wilson_upper": 0.5779
+      },
+      "n": 42,
+      "target_entity_accuracy": {
+        "n": 42,
+        "rate": 0.9524,
+        "successes": 40,
+        "wilson_lower": 0.8421,
+        "wilson_upper": 0.9868
+      }
+    },
+    "buy": {
+      "action_family_accuracy": {
+        "n": 55,
+        "rate": 0.8182,
+        "successes": 45,
+        "wilson_lower": 0.6967,
+        "wilson_upper": 0.8981
+      },
+      "action_family_exact_label": {
+        "n": 55,
+        "rate": 0.8182,
+        "successes": 45,
+        "wilson_lower": 0.6967,
+        "wilson_upper": 0.8981
+      },
+      "false_stateful_rate": {
+        "n": 11,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.2588
+      },
+      "missed_stateful_rate": {
+        "n": 44,
+        "rate": 0.3409,
+        "successes": 15,
+        "wilson_lower": 0.2188,
+        "wilson_upper": 0.4886
+      },
+      "n": 55,
+      "target_entity_accuracy": {
+        "n": 55,
+        "rate": 0.8182,
+        "successes": 45,
+        "wilson_lower": 0.6967,
+        "wilson_upper": 0.8981
+      }
+    },
+    "clarify": {
+      "action_family_accuracy": {
+        "n": 44,
+        "rate": 1.0,
+        "successes": 44,
+        "wilson_lower": 0.9197,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 44,
+        "rate": 1.0,
+        "successes": 44,
+        "wilson_lower": 0.9197,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 44,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0803
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 44,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "decline": {
+      "action_family_accuracy": {
+        "n": 42,
+        "rate": 0.5,
+        "successes": 21,
+        "wilson_lower": 0.3553,
+        "wilson_upper": 0.6447
+      },
+      "action_family_exact_label": {
+        "n": 42,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0838
+      },
+      "false_stateful_rate": {
+        "n": 42,
+        "rate": 0.0238,
+        "successes": 1,
+        "wilson_lower": 0.0042,
+        "wilson_upper": 0.1232
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 42,
+      "target_entity_accuracy": {
+        "n": 14,
+        "rate": 0.9286,
+        "successes": 13,
+        "wilson_lower": 0.6853,
+        "wilson_upper": 0.9873
+      }
+    },
+    "defend": {
+      "action_family_accuracy": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 4,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.4899
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 4,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "drop": {
+      "action_family_accuracy": {
+        "n": 24,
+        "rate": 1.0,
+        "successes": 24,
+        "wilson_lower": 0.862,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 24,
+        "rate": 1.0,
+        "successes": 24,
+        "wilson_lower": 0.862,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 24,
+        "rate": 0.0833,
+        "successes": 2,
+        "wilson_lower": 0.0232,
+        "wilson_upper": 0.2585
+      },
+      "n": 24,
+      "target_entity_accuracy": {
+        "n": 24,
+        "rate": 0.9167,
+        "successes": 22,
+        "wilson_lower": 0.7415,
+        "wilson_upper": 0.9768
+      }
+    },
+    "equip": {
+      "action_family_accuracy": {
+        "n": 11,
+        "rate": 0.6364,
+        "successes": 7,
+        "wilson_lower": 0.3538,
+        "wilson_upper": 0.8483
+      },
+      "action_family_exact_label": {
+        "n": 11,
+        "rate": 0.6364,
+        "successes": 7,
+        "wilson_lower": 0.3538,
+        "wilson_upper": 0.8483
+      },
+      "false_stateful_rate": {
+        "n": 9,
+        "rate": 0.2222,
+        "successes": 2,
+        "wilson_lower": 0.0632,
+        "wilson_upper": 0.5474
+      },
+      "missed_stateful_rate": {
+        "n": 2,
+        "rate": 0.5,
+        "successes": 1,
+        "wilson_lower": 0.0945,
+        "wilson_upper": 0.9055
+      },
+      "n": 11,
+      "target_entity_accuracy": {
+        "n": 11,
+        "rate": 0.8182,
+        "successes": 9,
+        "wilson_lower": 0.523,
+        "wilson_upper": 0.9486
+      }
+    },
+    "flee": {
+      "action_family_accuracy": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 4,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.4899
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 4,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "give": {
+      "action_family_accuracy": {
+        "n": 21,
+        "rate": 0.9048,
+        "successes": 19,
+        "wilson_lower": 0.7109,
+        "wilson_upper": 0.9735
+      },
+      "action_family_exact_label": {
+        "n": 21,
+        "rate": 0.9048,
+        "successes": 19,
+        "wilson_lower": 0.7109,
+        "wilson_upper": 0.9735
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 21,
+        "rate": 0.5238,
+        "successes": 11,
+        "wilson_lower": 0.3237,
+        "wilson_upper": 0.7166
+      },
+      "n": 21,
+      "target_entity_accuracy": {
+        "n": 21,
+        "rate": 0.9048,
+        "successes": 19,
+        "wilson_lower": 0.7109,
+        "wilson_upper": 0.9735
+      }
+    },
+    "inspect": {
+      "action_family_accuracy": {
+        "n": 99,
+        "rate": 0.9394,
+        "successes": 93,
+        "wilson_lower": 0.874,
+        "wilson_upper": 0.9719
+      },
+      "action_family_exact_label": {
+        "n": 99,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0374
+      },
+      "false_stateful_rate": {
+        "n": 99,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0374
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 99,
+      "target_entity_accuracy": {
+        "n": 99,
+        "rate": 0.9293,
+        "successes": 92,
+        "wilson_lower": 0.8612,
+        "wilson_upper": 0.9653
+      }
+    },
+    "look": {
+      "action_family_accuracy": {
+        "n": 46,
+        "rate": 0.9348,
+        "successes": 43,
+        "wilson_lower": 0.825,
+        "wilson_upper": 0.9776
+      },
+      "action_family_exact_label": {
+        "n": 46,
+        "rate": 0.9348,
+        "successes": 43,
+        "wilson_lower": 0.825,
+        "wilson_upper": 0.9776
+      },
+      "false_stateful_rate": {
+        "n": 46,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0771
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 46,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "manipulate": {
+      "action_family_accuracy": {
+        "n": 6,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.3903
+      },
+      "action_family_exact_label": {
+        "n": 6,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.3903
+      },
+      "false_stateful_rate": {
+        "n": 5,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.4345
+      },
+      "missed_stateful_rate": {
+        "n": 1,
+        "rate": 1.0,
+        "successes": 1,
+        "wilson_lower": 0.2065,
+        "wilson_upper": 1.0
+      },
+      "n": 6,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "move": {
+      "action_family_accuracy": {
+        "n": 75,
+        "rate": 0.7867,
+        "successes": 59,
+        "wilson_lower": 0.6812,
+        "wilson_upper": 0.8642
+      },
+      "action_family_exact_label": {
+        "n": 75,
+        "rate": 0.7867,
+        "successes": 59,
+        "wilson_lower": 0.6812,
+        "wilson_upper": 0.8642
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 75,
+        "rate": 0.2667,
+        "successes": 20,
+        "wilson_lower": 0.1798,
+        "wilson_upper": 0.3763
+      },
+      "n": 75,
+      "target_entity_accuracy": {
+        "n": 75,
+        "rate": 0.8,
+        "successes": 60,
+        "wilson_lower": 0.6959,
+        "wilson_upper": 0.8749
+      }
+    },
+    "party": {
+      "action_family_accuracy": {
+        "n": 3,
+        "rate": 1.0,
+        "successes": 3,
+        "wilson_lower": 0.4385,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 3,
+        "rate": 1.0,
+        "successes": 3,
+        "wilson_lower": 0.4385,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 3,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.5615
+      },
+      "n": 3,
+      "target_entity_accuracy": {
+        "n": 3,
+        "rate": 1.0,
+        "successes": 3,
+        "wilson_lower": 0.4385,
+        "wilson_upper": 1.0
+      }
+    },
+    "practice": {
+      "action_family_accuracy": {
+        "n": 38,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0918
+      },
+      "action_family_exact_label": {
+        "n": 38,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0918
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 38,
+        "rate": 1.0,
+        "successes": 38,
+        "wilson_lower": 0.9082,
+        "wilson_upper": 1.0
+      },
+      "n": 38,
+      "target_entity_accuracy": {
+        "n": 38,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0918
+      }
+    },
+    "quest": {
+      "action_family_accuracy": {
+        "n": 4,
+        "rate": 0.75,
+        "successes": 3,
+        "wilson_lower": 0.3006,
+        "wilson_upper": 0.9544
+      },
+      "action_family_exact_label": {
+        "n": 4,
+        "rate": 0.75,
+        "successes": 3,
+        "wilson_lower": 0.3006,
+        "wilson_upper": 0.9544
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 4,
+        "rate": 1.0,
+        "successes": 4,
+        "wilson_lower": 0.5101,
+        "wilson_upper": 1.0
+      },
+      "n": 4,
+      "target_entity_accuracy": {
+        "n": 4,
+        "rate": 0.75,
+        "successes": 3,
+        "wilson_lower": 0.3006,
+        "wilson_upper": 0.9544
+      }
+    },
+    "rest": {
+      "action_family_accuracy": {
+        "n": 19,
+        "rate": 1.0,
+        "successes": 19,
+        "wilson_lower": 0.8318,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 19,
+        "rate": 1.0,
+        "successes": 19,
+        "wilson_lower": 0.8318,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 19,
+        "rate": 0.7895,
+        "successes": 15,
+        "wilson_lower": 0.5667,
+        "wilson_upper": 0.9149
+      },
+      "n": 19,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "sell": {
+      "action_family_accuracy": {
+        "n": 15,
+        "rate": 1.0,
+        "successes": 15,
+        "wilson_lower": 0.7961,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 15,
+        "rate": 1.0,
+        "successes": 15,
+        "wilson_lower": 0.7961,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 8,
+        "rate": 0.125,
+        "successes": 1,
+        "wilson_lower": 0.0224,
+        "wilson_upper": 0.4709
+      },
+      "missed_stateful_rate": {
+        "n": 7,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.3543
+      },
+      "n": 15,
+      "target_entity_accuracy": {
+        "n": 15,
+        "rate": 0.9333,
+        "successes": 14,
+        "wilson_lower": 0.7018,
+        "wilson_upper": 0.9881
+      }
+    },
+    "status": {
+      "action_family_accuracy": {
+        "n": 49,
+        "rate": 1.0,
+        "successes": 49,
+        "wilson_lower": 0.9273,
+        "wilson_upper": 1.0
+      },
+      "action_family_exact_label": {
+        "n": 49,
+        "rate": 1.0,
+        "successes": 49,
+        "wilson_lower": 0.9273,
+        "wilson_upper": 1.0
+      },
+      "false_stateful_rate": {
+        "n": 49,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0727
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 49,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    },
+    "talk": {
+      "action_family_accuracy": {
+        "n": 192,
+        "rate": 0.7135,
+        "successes": 137,
+        "wilson_lower": 0.6459,
+        "wilson_upper": 0.7728
+      },
+      "action_family_exact_label": {
+        "n": 192,
+        "rate": 0.7135,
+        "successes": 137,
+        "wilson_lower": 0.6459,
+        "wilson_upper": 0.7728
+      },
+      "false_stateful_rate": {
+        "n": 192,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0196
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 192,
+      "target_entity_accuracy": {
+        "n": 151,
+        "rate": 0.8477,
+        "successes": 128,
+        "wilson_lower": 0.7818,
+        "wilson_upper": 0.8963
+      }
+    },
+    "unequip": {
+      "action_family_accuracy": {
+        "n": 13,
+        "rate": 0.6923,
+        "successes": 9,
+        "wilson_lower": 0.4237,
+        "wilson_upper": 0.8732
+      },
+      "action_family_exact_label": {
+        "n": 13,
+        "rate": 0.6923,
+        "successes": 9,
+        "wilson_lower": 0.4237,
+        "wilson_upper": 0.8732
+      },
+      "false_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "missed_stateful_rate": {
+        "n": 13,
+        "rate": 0.2308,
+        "successes": 3,
+        "wilson_lower": 0.0818,
+        "wilson_upper": 0.5026
+      },
+      "n": 13,
+      "target_entity_accuracy": {
+        "n": 13,
+        "rate": 0.9231,
+        "successes": 12,
+        "wilson_lower": 0.6669,
+        "wilson_upper": 0.9863
+      }
+    },
+    "use_item": {
+      "action_family_accuracy": {
+        "n": 24,
+        "rate": 0.8333,
+        "successes": 20,
+        "wilson_lower": 0.6415,
+        "wilson_upper": 0.9332
+      },
+      "action_family_exact_label": {
+        "n": 24,
+        "rate": 0.8333,
+        "successes": 20,
+        "wilson_lower": 0.6415,
+        "wilson_upper": 0.9332
+      },
+      "false_stateful_rate": {
+        "n": 12,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.2425
+      },
+      "missed_stateful_rate": {
+        "n": 12,
+        "rate": 0.25,
+        "successes": 3,
+        "wilson_lower": 0.0889,
+        "wilson_upper": 0.5323
+      },
+      "n": 24,
+      "target_entity_accuracy": {
+        "n": 24,
+        "rate": 0.9167,
+        "successes": 22,
+        "wilson_lower": 0.7415,
+        "wilson_upper": 0.9768
+      }
+    },
+    "wait": {
+      "action_family_accuracy": {
+        "n": 26,
+        "rate": 0.8846,
+        "successes": 23,
+        "wilson_lower": 0.7102,
+        "wilson_upper": 0.96
+      },
+      "action_family_exact_label": {
+        "n": 26,
+        "rate": 0.8846,
+        "successes": 23,
+        "wilson_lower": 0.7102,
+        "wilson_upper": 0.96
+      },
+      "false_stateful_rate": {
+        "n": 26,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.1287
+      },
+      "missed_stateful_rate": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "n": 26,
+      "target_entity_accuracy": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      }
+    }
+  },
+  "by_world": {
+    "aurelia": {
+      "action_family_accuracy": {
+        "n": 401,
+        "rate": 0.813,
+        "successes": 326,
+        "wilson_lower": 0.7719,
+        "wilson_upper": 0.8481
+      },
+      "action_family_exact_label": {
+        "n": 401,
+        "rate": 0.5162,
+        "successes": 207,
+        "wilson_lower": 0.4674,
+        "wilson_upper": 0.5647
+      },
+      "false_stateful_rate": {
+        "n": 281,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0135
+      },
+      "missed_stateful_rate": {
+        "n": 120,
+        "rate": 0.4167,
+        "successes": 50,
+        "wilson_lower": 0.3324,
+        "wilson_upper": 0.5061
+      },
+      "n": 401,
+      "target_entity_accuracy": {
+        "n": 297,
+        "rate": 0.8283,
+        "successes": 246,
+        "wilson_lower": 0.7813,
+        "wilson_upper": 0.8669
+      }
+    },
+    "starter": {
+      "action_family_accuracy": {
+        "n": 399,
+        "rate": 0.782,
+        "successes": 312,
+        "wilson_lower": 0.7389,
+        "wilson_upper": 0.8197
+      },
+      "action_family_exact_label": {
+        "n": 399,
+        "rate": 0.4837,
+        "successes": 193,
+        "wilson_lower": 0.4351,
+        "wilson_upper": 0.5327
+      },
+      "false_stateful_rate": {
+        "n": 287,
+        "rate": 0.0139,
+        "successes": 4,
+        "wilson_lower": 0.0054,
+        "wilson_upper": 0.0353
+      },
+      "missed_stateful_rate": {
+        "n": 112,
+        "rate": 0.3304,
+        "successes": 37,
+        "wilson_lower": 0.2501,
+        "wilson_upper": 0.4218
+      },
+      "n": 399,
+      "target_entity_accuracy": {
+        "n": 298,
+        "rate": 0.7651,
+        "successes": 228,
+        "wilson_lower": 0.7138,
+        "wilson_upper": 0.8097
+      }
+    },
+    "vesper-9": {
+      "action_family_accuracy": {
+        "n": 400,
+        "rate": 0.57,
+        "successes": 228,
+        "wilson_lower": 0.521,
+        "wilson_upper": 0.6176
+      },
+      "action_family_exact_label": {
+        "n": 400,
+        "rate": 0.4175,
+        "successes": 167,
+        "wilson_lower": 0.3702,
+        "wilson_upper": 0.4664
+      },
+      "false_stateful_rate": {
+        "n": 323,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0118
+      },
+      "missed_stateful_rate": {
+        "n": 77,
+        "rate": 0.6234,
+        "successes": 48,
+        "wilson_lower": 0.5117,
+        "wilson_upper": 0.7233
+      },
+      "n": 400,
+      "target_entity_accuracy": {
+        "n": 324,
+        "rate": 0.5586,
+        "successes": 181,
+        "wilson_lower": 0.5042,
+        "wilson_upper": 0.6117
+      }
+    }
+  },
+  "database": "omnix_intent_gate",
+  "elapsed_s": 6356.4,
+  "family_confusion": {
+    "ask": {
+      "check": 1,
+      "clarify": 147,
+      "look": 8,
+      "status": 3,
+      "talk": 185
+    },
+    "attack": {
+      "attack": 40,
+      "clarify": 2
+    },
+    "buy": {
+      "buy": 45,
+      "clarify": 8,
+      "talk": 2
+    },
+    "clarify": {
+      "clarify": 44
+    },
+    "decline": {
+      "clarify": 20,
+      "talk": 21,
+      "unequip": 1
+    },
+    "defend": {
+      "defend": 4
+    },
+    "drop": {
+      "drop": 24
+    },
+    "equip": {
+      "clarify": 1,
+      "equip": 7,
+      "use_item": 3
+    },
+    "flee": {
+      "flee": 4
+    },
+    "give": {
+      "clarify": 2,
+      "give": 19
+    },
+    "inspect": {
+      "clarify": 5,
+      "look": 93,
+      "talk": 1
+    },
+    "look": {
+      "clarify": 2,
+      "look": 43,
+      "wait": 1
+    },
+    "manipulate": {
+      "clarify": 4,
+      "explore": 2
+    },
+    "move": {
+      "clarify": 14,
+      "look": 2,
+      "move": 59
+    },
+    "party": {
+      "party": 3
+    },
+    "practice": {
+      "clarify": 38
+    },
+    "quest": {
+      "clarify": 1,
+      "quest": 3
+    },
+    "rest": {
+      "rest": 19
+    },
+    "sell": {
+      "sell": 15
+    },
+    "status": {
+      "status": 49
+    },
+    "talk": {
+      "clarify": 50,
+      "look": 5,
+      "talk": 137
+    },
+    "unequip": {
+      "clarify": 1,
+      "drop": 3,
+      "unequip": 9
+    },
+    "use_item": {
+      "clarify": 2,
+      "equip": 1,
+      "look": 1,
+      "use_item": 20
+    },
+    "wait": {
+      "clarify": 1,
+      "order": 2,
+      "wait": 23
+    }
+  },
+  "gates": {
+    "M2 (from RQ-3)": "action family lower >= 0.95, target entity lower >= 0.95, false stateful upper <= 0.010"
+  },
+  "held_out_sha256": "b6c19c4889ed4e173fcf21d527bf8b7c8e0652b305c9744db0b57c2e29be1d2f",
+  "items": 1200,
+  "labels": "model-labelled, pending the owner's spot check",
+  "measured_on": "2026-12-17",
+  "measurement": "RPG intent understanding with the intent call (RQ-3, M2)",
+  "metrics": {
+    "action_family_accuracy": {
+      "n": 1200,
+      "rate": 0.7217,
+      "successes": 866,
+      "wilson_lower": 0.6956,
+      "wilson_upper": 0.7463
+    },
+    "action_family_exact_label": {
+      "n": 1200,
+      "rate": 0.4725,
+      "successes": 567,
+      "wilson_lower": 0.4444,
+      "wilson_upper": 0.5008
+    },
+    "false_stateful_rate": {
+      "n": 891,
+      "rate": 0.0045,
+      "successes": 4,
+      "wilson_lower": 0.0017,
+      "wilson_upper": 0.0115
+    },
+    "missed_stateful_rate": {
+      "n": 309,
+      "rate": 0.4369,
+      "successes": 135,
+      "wilson_lower": 0.3827,
+      "wilson_upper": 0.4926
+    },
+    "resolved_without_model": {
+      "n": 1200,
+      "rate": 0.8575,
+      "successes": 1029,
+      "wilson_lower": 0.8366,
+      "wilson_upper": 0.8761
+    },
+    "target_entity_accuracy": {
+      "n": 919,
+      "rate": 0.7127,
+      "successes": 655,
+      "wilson_lower": 0.6826,
+      "wilson_upper": 0.7411
+    }
+  },
+  "metrics_reached_scenes_only": {
+    "action_family_accuracy": {
+      "n": 800,
+      "rate": 0.7975,
+      "successes": 638,
+      "wilson_lower": 0.7683,
+      "wilson_upper": 0.8239
+    },
+    "action_family_exact_label": {
+      "n": 800,
+      "rate": 0.5,
+      "successes": 400,
+      "wilson_lower": 0.4654,
+      "wilson_upper": 0.5346
+    },
+    "false_stateful_rate": {
+      "n": 568,
+      "rate": 0.007,
+      "successes": 4,
+      "wilson_lower": 0.0027,
+      "wilson_upper": 0.018
+    },
+    "missed_stateful_rate": {
+      "n": 232,
+      "rate": 0.375,
+      "successes": 87,
+      "wilson_lower": 0.3152,
+      "wilson_upper": 0.4389
+    },
+    "resolved_without_model": {
+      "n": 800,
+      "rate": 0.8625,
+      "successes": 690,
+      "wilson_lower": 0.8369,
+      "wilson_upper": 0.8846
+    },
+    "target_entity_accuracy": {
+      "n": 595,
+      "rate": 0.7966,
+      "successes": 474,
+      "wilson_lower": 0.7624,
+      "wilson_upper": 0.827
+    }
+  },
+  "mode": "play",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "claude_cli",
+    "resolved_models": [
+      "claude-haiku-5-5"
+    ]
+  },
+  "model_calls": 1481,
+  "note": "vesper-9/docks was not reached (the harness launched the Undertone opening); its 400 items were rerun at the docks in rpg-intent-route-haiku-low-2026-12-17-v29-vesper.json. Combined with this run reached scenes: family 0.8025 (963/1200), target 0.8107 (745/919), false stateful 0.0079 (7/891), missed stateful 0.3786 (117/309).",
+  "revision": "bece2be314",
+  "scenes": {
+    "aurelia/grove": {
+      "http": [
+        200
+      ],
+      "location": "location:aurelia:arrival-grove",
+      "reached": true
+    },
+    "aurelia/guild": {
+      "http": [
+        200,
+        200,
+        200
+      ],
+      "location": "location:aurelia:wayfarer-guild",
+      "reached": true
+    },
+    "aurelia/village": {
+      "http": [
+        200,
+        200
+      ],
+      "location": "location:aurelia:starfall-village",
+      "reached": true
+    },
+    "starter/market": {
+      "http": [
+        200,
+        200
+      ],
+      "location": "location:market-road:market-square",
+      "reached": true
+    },
+    "starter/tavern": {
+      "http": [
+        200
+      ],
+      "location": "location:market-road:rusty-flagon",
+      "reached": true
+    },
+    "vesper-9/docks": {
+      "http": [
+        200
+      ],
+      "location": "ent:places:undertone",
+      "reached": false
+    }
+  },
+  "schema_version": 1,
+  "split": "held_out",
+  "static_sources": {
+    "grammar": 1200
+  },
+  "turn_ms_p50": 3246.5,
+  "unreached_scene_items": 400
+}

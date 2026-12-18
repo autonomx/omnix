@@ -147,6 +147,13 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "call_ms": {"median": times[len(times) // 2] if times else None, "max": times[-1] if times else None}}
 
 
+def _prompt_version() -> str:
+    """The direction prompt's version as the registry declares it (the report once named a fixed, stale one)."""
+    from app.apps.rpg.narration.game_master.direction_call import _PROMPT
+
+    return str(_PROMPT.version)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -178,7 +185,7 @@ def main() -> None:
     summary = report(rows)
     result = {"schema_version": 1, "measurement": "RPG directions to the game master (game-master-directions.md)",
               "measured_on": date.today().isoformat(), "provider": {"model": args.model, "effort": args.effort},
-              "prompt": "rpg.game_master.direction v5", "elapsed_s": round(time.perf_counter() - started, 1),
+              "prompt": f"rpg.game_master.direction v{_prompt_version()}", "elapsed_s": round(time.perf_counter() - started, 1),
               **summary, "rows": rows}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

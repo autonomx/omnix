@@ -114,7 +114,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "28",
+    "rpg.turn_intent.readings", "29",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -167,7 +167,13 @@ _PROMPT = prompt_template(
     "unclear and no reading fits, "
     "question is the one short question to ask the player, and question_about the family it is about; it asks only "
     "what the line leaves open (which of SCENE is meant, or what the hero means to do) and never supposes that "
-    "anything not in SCENE is here (no \"the broth he slid over\"). Idioms and figures of speech mean what they mean "
+    "anything not in SCENE is here (no \"the broth he slid over\"). HERO, when given, is what the hero already holds "
+    "though SCENE may not list it, never supposed: the passage they hold on a line (going on with it, rejoining it or "
+    "giving it up is move with trip, aimed at nothing, even with the coach or ship out of sight; stopped is true "
+    "when it waits to be rejoined), their rides and where each stands (parking one, taking it back, having it mended "
+    "is ride with ride_act), and their close kin by id and tie (a spouse or partner a kin line is asked of). A "
+    "proposal of marriage (\"will you marry me?\") is never talk: it is party aimed at them, with romance ask, or "
+    "kin wed when HERO names them the hero's partner. Idioms and figures of speech mean what they mean "
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). Give no reading for what none of FAMILIES does (a "
     "song, a gesture, a thought). A refusal or a declined offer (\"no thanks\", \"not now\", \"forget it\") is talk, "
     "with the one who offered or is being talked with; so is a remark said aloud (\"I hate this weather\"). "
@@ -218,6 +224,42 @@ def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
             row["weaknesses"] = [{"weakness": tag, "names": names} for tag, names in entity.weaknesses[:4]]
         rows.append(row)
     return rows
+
+
+def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """What the hero already holds that SCENE lists only when it is here (intent prompt v29, from the owed intent
+    gates of 2026-12-17): the passage they hold on a line, their rides and where each stands, and their close kin by
+    tie. Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
+    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.rules.lines import line_of
+    from app.apps.rpg.rules.passage import trip_of
+    from app.apps.rpg.rules.rides import definition_of, place_of, ride_id_of, ride_rows
+
+    places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    out: dict[str, Any] = {}
+    trip = trip_of(simulation)
+    if trip:
+        line = line_of(simulation, _s(trip.get("line_id")))
+        to = _s(trip.get("to"))
+        out["passage"] = {"line": _s(line.get("name")) or _s(trip.get("line_id")),
+                          "to": _s(_d(places.get(to)).get("name")) or to,
+                          "stopped": _s(trip.get("status")) == "interrupted"}
+    rides = []
+    for row in ride_rows(simulation):
+        where, place = place_of(row)
+        ride = {"name": _s(row.get("name")) or _s(definition_of(simulation, ride_id_of(row)).get("name")),
+                "where": "with the hero" if where == "with_party" else f"{where} at "
+                         + (_s(_d(places.get(place)).get("name")) or place)}
+        if row.get("broken") is True:
+            ride["broken"] = True
+        rides.append(ride)
+    if rides:
+        out["rides"] = rides[:6]
+    kin = [{"id": person, "tie": _s(row.get("word"))} for person, row in sorted(kin_of(simulation, "hero").items())
+           if row.get("close")]
+    if kin:
+        out["kin"] = kin[:12]
+    return out
 
 
 def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -> list[str]:
@@ -306,7 +348,11 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         if target and FAMILIES[family][1] == {""}:  # a family aimed at nothing ("how do I stand on this quest?"): its
             target, kind = "", ""  # target is dropped, not the reading
         own_home = family == "party" and not target and _s(_d(row.get("slots")).get("kin")) == "home"
-        if (target and target not in kinds or kind not in FAMILIES[family][1]) and not own_home:
+        # The passage the hero holds is gone on with, rejoined or given up aimed at nothing (travel-modes.md, 10; the
+        # planner carries it): until the owed intent gate of 2026-12-17 every such typed line was dropped here.
+        held_trip = family == "move" and not target and _s(_d(row.get("slots")).get("trip")) in {"go_on", "rejoin",
+                                                                                                 "give_up"}
+        if (target and target not in kinds or kind not in FAMILIES[family][1]) and not (own_home or held_trip):
             continue  # (a home of the hero's own is the one party reading aimed at no one: family.md, 7)
         reason = "model_reading"
         if family == "check":
@@ -375,9 +421,10 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         return ModelReading(unavailable=True)
     simulation = _d(_sections.simulation_state_of(document))
     choices = _level_choices(simulation, document)
+    held = _hero_rows(simulation)
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()}, "SCENE": _scene_rows(scene),
                "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": dict(ORDERS),
-               **({"LEVEL_CHOICES": choices} if choices else {}),
+               **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
     prompt = _PROMPT.format(v0=text[:500]) + world_data(context)

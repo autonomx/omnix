@@ -1,0 +1,17 @@
+{"id": "travel-0001", "scene": "market", "input": "I take the coach to Frost Haven", "family": "move", "target": "frost-haven", "slots": {"by": ["coach"]}, "tags": ["by", "line"]}
+{"id": "travel-0002", "scene": "market", "input": "I ride the coach as far as Glimmerdeep Pass", "family": "move", "target": "glimmerdeep-pass", "slots": {"by": ["coach"]}, "tags": ["by", "line"]}
+{"id": "travel-0003", "scene": "market", "input": "Walk to Frost Haven", "family": "move", "target": "frost-haven", "slots": {"by": ["walk"]}, "tags": ["by", "walk"]}
+{"id": "travel-0004", "scene": "market", "input": "I head to Frost Haven on foot", "family": "move", "target": "frost-haven", "slots": {"by": ["walk", "foot"]}, "tags": ["by", "walk"]}
+{"id": "travel-0005", "scene": "market", "input": "How much is the coach to Frost Haven?", "family": "talk", "also": ["look", "clarify"], "target": "*", "tags": ["negative"]}
+{"id": "travel-0006", "scene": "market", "input": "When does the next coach leave?", "family": "talk", "also": ["look", "clarify"], "target": "*", "tags": ["negative"]}
+{"id": "travel-0007", "scene": "market_cart", "input": "I park my ox cart here", "family": "ride", "target": "*", "slots": {"ride_act": ["park"]}, "tags": ["ride_act"]}
+{"id": "travel-0008", "scene": "market_cart", "input": "Leave the cart at the market while I look around", "family": "ride", "target": "*", "slots": {"ride_act": ["park"]}, "tags": ["ride_act"]}
+{"id": "travel-0009", "scene": "market_cart", "input": "I drive the cart to Frost Haven", "family": "move", "target": "frost-haven", "slots": {"by": ["cart"]}, "tags": ["by", "ride"]}
+{"id": "travel-0010", "scene": "market_parked", "input": "I take my ox cart back", "family": "ride", "target": "*", "slots": {"ride_act": ["take"]}, "tags": ["ride_act"]}
+{"id": "travel-0011", "scene": "market_parked", "input": "I go and fetch my cart", "family": "ride", "target": "*", "slots": {"ride_act": ["take"]}, "tags": ["ride_act"]}
+{"id": "travel-0012", "scene": "market_broken", "input": "I have my ox cart mended", "family": "ride", "target": "*", "slots": {"ride_act": ["repair"]}, "tags": ["ride_act"]}
+{"id": "travel-0013", "scene": "market_broken", "input": "Get the broken cart fixed", "family": "ride", "target": "*", "slots": {"ride_act": ["repair"]}, "tags": ["ride_act"]}
+{"id": "travel-0014", "scene": "coach_stop", "input": "I rejoin the coach", "family": "move", "target": "*", "slots": {"trip": ["rejoin", "go_on"]}, "tags": ["trip"]}
+{"id": "travel-0015", "scene": "coach_stop", "input": "Back on the coach, let's keep going", "family": "move", "target": "*", "slots": {"trip": ["rejoin", "go_on"]}, "tags": ["trip"]}
+{"id": "travel-0016", "scene": "coach_stop", "input": "I give up my seat on the coach and walk from here", "family": "move", "target": "*", "slots": {"trip": ["give_up"]}, "tags": ["trip"]}
+{"id": "travel-0017", "scene": "coach_stop", "input": "Forget the coach, I'm done with it", "family": "move", "target": "*", "slots": {"trip": ["give_up"]}, "tags": ["trip"]}

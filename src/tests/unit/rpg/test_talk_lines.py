@@ -397,3 +397,15 @@ def test_the_added_line_is_voiced_as_its_own_speaker() -> None:
     shown = scene_visible_response('She nods. "It stopped."', npc)
     assert [message["speaker_id"] for message in shown["messages"]] == [A, B]
     assert [span["speaker_id"] for span in shown["voices"]["narration"]] == [A, B]
+
+
+def test_an_also_line_that_only_says_the_speaker_stays_quiet_is_no_line() -> None:
+    """Joining gate, 2026-12-17: the line writer wrote "ALSO: alone" (the prompt's words for staying quiet) and it was
+    shown as the other speaker's line. Unquoted, a stay-quiet word or a single word is no line; a quoted one is."""
+    from app.apps.rpg.session.turn.dialogue import _also_split
+
+    for quiet in ("ALSO: alone", "ALSO: Alone.", "ALSO: (silent)", "ALSO: nothing", "ALSO:", "ALSO: they stay quiet"):
+        rest, also = _also_split(f'"It stopped in spring."\n{quiet}')  # REPLIES is split off first
+        assert also == "" and "ALSO" not in rest, quiet
+    assert _also_split('"Aye."\nALSO: "Aye."')[1] == "Aye."  # quoted, it is said
+    assert _also_split('"Aye."\nALSO: So Liora says, anyway.')[1] == "So Liora says, anyway."  # unquoted words still count

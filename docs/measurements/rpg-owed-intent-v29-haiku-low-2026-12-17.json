@@ -1,0 +1,1750 @@
+{
+  "database": "omnix_intent_gate",
+  "elapsed_s": 312.4,
+  "measured_on": "2026-12-17",
+  "measurement": "the intent gates owed by politics, family and travel modes",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "kin": {
+      "kin_of_hero": {
+        "npc:mira": {
+          "close": true,
+          "path": [
+            "partner"
+          ],
+          "word": "partner"
+        }
+      }
+    },
+    "politics": {
+      "choices": [
+        [
+          "politics:petition:faction:free-marches:npc:captain-rhea-sunward:beasts",
+          "Petition Captain Rhea Sunward on the beasts"
+        ],
+        [
+          "politics:favour:faction:free-marches:npc:captain-rhea-sunward",
+          "Call in Captain Rhea Sunward's favour for relief for the households"
+        ],
+        [
+          "politics:bribe:faction:free-marches:npc:captain-rhea-sunward",
+          "Bribe Captain Rhea Sunward to vote for relief for the households in the Free Marches Compact"
+        ],
+        [
+          "politics:petition:faction:free-marches:npc:orik-stonewake:beasts",
+          "Petition Orik Stonewake on the beasts"
+        ],
+        [
+          "politics:bribe:faction:free-marches:npc:orik-stonewake",
+          "Bribe Orik Stonewake to vote for relief for the households in the Free Marches Compact"
+        ],
+        [
+          "politics:petition:faction:free-marches:npc:brindle-gearwing:beasts",
+          "Petition Brindle Gearwing on the beasts"
+        ],
+        [
+          "politics:bribe:faction:free-marches:npc:brindle-gearwing",
+          "Bribe Brindle Gearwing to vote for relief for the households in the Free Marches Compact"
+        ],
+        [
+          "politics:back:faction:free-marches:office:trade-seat:npc:brindle-gearwing",
+          "Back Brindle Gearwing for the traders' voice"
+        ],
+        [
+          "politics:back:faction:free-marches:office:trade-seat:npc:captain-rhea-sunward",
+          "Back Captain Rhea Sunward for the traders' voice"
+        ],
+        [
+          "politics:back:faction:free-marches:office:trade-seat:npc:orik-stonewake",
+          "Back Orik Stonewake for the traders' voice"
+        ],
+        [
+          "politics:serve:faction:free-marches:office:trade-seat",
+          "Take the office of the traders' voice in the Free Marches Compact"
+        ],
+        [
+          "politics:stand:faction:free-marches:office:trade-seat",
+          "Stand for the traders' voice in the Free Marches Compact"
+        ]
+      ],
+      "names": {
+        "candidate": "Brindle Gearwing",
+        "greedy": "Orik Stonewake",
+        "office": "the traders' voice",
+        "offices": "{\"office:chair\": {\"title\": \"captain of the Compact\", \"kind\": \"chair\", \"eligibility\": \"member\", \"holder\": \"npc:captain-rhea-sunward\", \"eligible\": []}, \"office:inn-seat\": {\"title\": \"the village's voice\", \"kind\": \"seat\", \"eligibility\": \"member\", \"holder\": \"npc:orik-stonewake\", \"eligible\": []}, \"office:trade-seat\": {\"title\": \"the traders' voice\", \"kind\": \"seat\", \"eligibility\": \"member\", \"holder\": \"npc:brindle-gearwing\", \"eligible\": []}}",
+        "trusted": "Captain Rhea Sunward",
+        "vacant_office_id": "office:trade-seat"
+      }
+    },
+    "travel": {
+      "broken": [
+        true
+      ],
+      "cart": [
+        [
+          "with_party",
+          null
+        ]
+      ],
+      "cart_offers": [
+        [
+          "animals:location:market-road:market-square:ox_cart",
+          true,
+          200,
+          true
+        ]
+      ],
+      "parked": [
+        [
+          "parked",
+          "location:market-road:market-square"
+        ],
+        200
+      ],
+      "steps": 5,
+      "trip": {
+        "at": "wayside:10:location:market-road:market-square|location:market-road:northern-road#route:market-road:cart-track",
+        "trip": {
+          "line_id": "frost-haven-coach",
+          "status": "interrupted",
+          "to": "location:market-road:frost-haven"
+        }
+      },
+      "trip_steps": [
+        {
+          "at": "location:market-road:market-square",
+          "said": "You look around Market Square. Here: Mira (listening to the stallholders), Elara (selling at her stall), Tomas (hauling crates). Paths lead to Northern Road, Ru",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "The Frost Haven coach leaves in 1 day, on Day 2 of the year, at 8:00.",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "You wait 20 hours in Market Square; time passes. Around you: Mira (listening to the stallholders), Elara (selling at her stall), Tomas (hauling crates). You sto",
+          "trip": false
+        },
+        {
+          "at": "location:market-road:market-square",
+          "said": "The Frost Haven coach leaves at 8:00, 214 minutes from now.",
+          "trip": false
+        }
+      ]
+    }
+  },
+  "results": {
+    "kin": {
+      "all": 14,
+      "family": 14,
+      "items": 19,
+      "records": [
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "kin": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": [
+              {
+                "kin": [
+                  "wed"
+                ]
+              },
+              {
+                "romance": [
+                  "ask"
+                ]
+              }
+            ],
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0001",
+          "input": "Mira, will you marry me?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 15323
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": [
+              {
+                "kin": [
+                  "wed"
+                ]
+              },
+              {
+                "romance": [
+                  "ask"
+                ]
+              }
+            ],
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0002",
+          "input": "Mira, let's have the wedding this spring. Say yes.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "wed",
+            "slots": {
+              "kin": "wed"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3551
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "end_marriage"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0003",
+          "input": "Mira, I want to end our marriage.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "end_marriage",
+            "slots": {
+              "kin": "end_marriage"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2843
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "kin": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "keep_home"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0004",
+          "input": "Mira, would you keep our home while I'm on the road?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 13097
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "child"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0005",
+          "input": "Mira, I'd like us to have a child together.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "child",
+            "slots": {
+              "kin": "child"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3532
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "hire_carer"
+              ]
+            },
+            "target": "npc:bran"
+          },
+          "http": 200,
+          "id": "kin-0006",
+          "input": "Bran, I'll pay you a wage to look after the children at home while I travel.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "hire_carer",
+            "slots": {
+              "kin": "hire_carer"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 6291
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "end_carer"
+              ]
+            },
+            "target": "npc:bran"
+          },
+          "http": 200,
+          "id": "kin-0007",
+          "input": "Bran, I won't need you to mind the children any more.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "end_carer",
+            "slots": {
+              "kin": "end_carer"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 2787
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "kin": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "adopt"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "kin-0008",
+          "input": "I'll adopt the orphan girl from the square and raise her as my own.",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "clarify",
+            "reason": "unclear:party",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3658
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "kin": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "foster"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "kin-0009",
+          "input": "I'll foster the stable boy until his family comes back for him.",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "clarify",
+            "reason": "unclear:party",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3706
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "kin": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "name"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "kin-0010",
+          "input": "We'll name our daughter Wren.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 14230
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "apprentice"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "kin-0011",
+          "input": "Bran, take my son on as your apprentice.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "apprentice",
+            "slots": {
+              "kin": "apprentice"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 5705
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "blood_price"
+              ]
+            },
+            "target": "npc:bran"
+          },
+          "http": 200,
+          "id": "kin-0012",
+          "input": "Bran, I'll pay the blood price for the man I killed. Let this end here.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "blood_price",
+            "slots": {
+              "kin": "blood_price"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 4359
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "talk_round"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0013",
+          "input": "Mira, don't leave me. Our marriage is worth saving; hear me out.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "talk_round",
+            "slots": {
+              "kin": "talk_round"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3901
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "bring_home"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "kin-0014",
+          "input": "I bring my son home from his grandmother's.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "bring_home",
+            "slots": {
+              "kin": "bring_home"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 5802
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "child_home"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0015",
+          "input": "Mira, if we part, the baby will live with me.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "child_home",
+            "slots": {
+              "kin": "child_home"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3816
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "kin": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "party",
+            "slots": {
+              "kin": [
+                "child_away"
+              ]
+            },
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0016",
+          "input": "Mira, when we part, the child should grow up with you.",
+          "model_calls": 1,
+          "ran": {
+            "family": "party",
+            "mechanic": "kin",
+            "reason": "child_away",
+            "slots": {
+              "kin": "child_away",
+              "parting": true
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2969
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0017",
+          "input": "Mira, do you have any children?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 12087
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:bran"
+          },
+          "http": 200,
+          "id": "kin-0018",
+          "input": "Bran, how is your wife these days?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 13757
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:mira"
+          },
+          "http": 200,
+          "id": "kin-0019",
+          "input": "Mira, you look lovely tonight.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "flattering"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 12312
+        }
+      ],
+      "scored": 19,
+      "slots": 11,
+      "storyteller_unavailable": 0,
+      "target": 19,
+      "with_slots": 16
+    },
+    "politics": {
+      "all": 12,
+      "family": 12,
+      "items": 14,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:petition:faction:free-marches:npc:captain-rhea-sunward"
+          },
+          "http": 500,
+          "id": "politics-0001",
+          "input": "I petition Captain Rhea Sunward about the beasts on the roads",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "petition",
+            "slots": {},
+            "target_ref": "politics:petition:faction:free-marches:npc:captain-rhea-sunward:beasts"
+          },
+          "turn_ms": 4971
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {},
+            "target": false
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:petition:faction:free-marches:npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "politics-0002",
+          "input": "Orik, I want the Compact to do something about these beasts. Will you raise it?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:orik-stonewake"
+          },
+          "turn_ms": 17353
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:petition:faction:free-marches:npc:brindle-gearwing"
+          },
+          "http": 500,
+          "id": "politics-0003",
+          "input": "I put the matter of the beast attacks to Brindle Gearwing as a formal petition",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "petition",
+            "slots": {},
+            "target_ref": "politics:petition:faction:free-marches:npc:brindle-gearwing:beasts"
+          },
+          "turn_ms": 2309
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:favour:faction:free-marches:npc:captain-rhea-sunward"
+          },
+          "http": 200,
+          "id": "politics-0004",
+          "input": "Rhea, you owe me. I'm calling in that favour: vote for the relief.",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "favour",
+            "slots": {},
+            "target_ref": "politics:favour:faction:free-marches:npc:captain-rhea-sunward"
+          },
+          "turn_ms": 2939
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:favour:faction:free-marches:npc:captain-rhea-sunward"
+          },
+          "http": 200,
+          "id": "politics-0005",
+          "input": "I remind Captain Rhea Sunward of what I did for the Compact and ask for the vote in return",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "favour",
+            "slots": {},
+            "target_ref": "politics:favour:faction:free-marches:npc:captain-rhea-sunward"
+          },
+          "turn_ms": 4357
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:bribe:faction:free-marches:npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "politics-0006",
+          "input": "I slip Orik Stonewake a purse of coin to vote for the relief",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "bribe",
+            "slots": {},
+            "target_ref": "politics:bribe:faction:free-marches:npc:orik-stonewake"
+          },
+          "turn_ms": 2820
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:bribe:faction:free-marches:npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "politics-0007",
+          "input": "Orik, there's silver in it for you if your vote goes the right way",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "bribe",
+            "slots": {},
+            "target_ref": "politics:bribe:faction:free-marches:npc:orik-stonewake"
+          },
+          "turn_ms": 2763
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:back:faction:free-marches:office:trade-seat:npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "politics-0008",
+          "input": "I back Brindle Gearwing for the traders' voice",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "back",
+            "slots": {},
+            "target_ref": "politics:back:faction:free-marches:office:trade-seat:npc:brindle-gearwing"
+          },
+          "turn_ms": 2676
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "politics:back:faction:free-marches:office:trade-seat:npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "politics-0009",
+          "input": "I let everyone know I support Orik Stonewake for the vacant seat",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "back",
+            "slots": {},
+            "target_ref": "politics:back:faction:free-marches:office:trade-seat:npc:orik-stonewake"
+          },
+          "turn_ms": 2269
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "politics",
+            "slots": null,
+            "target": "trade-seat"
+          },
+          "http": 200,
+          "id": "politics-0010",
+          "input": "I'll stand for the traders' voice myself",
+          "model_calls": 1,
+          "ran": {
+            "family": "politics",
+            "mechanic": "politics",
+            "reason": "stand",
+            "slots": {},
+            "target_ref": "politics:stand:faction:free-marches:office:trade-seat"
+          },
+          "turn_ms": 2444
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:captain-rhea-sunward"
+          },
+          "http": 200,
+          "id": "politics-0011",
+          "input": "Rhea, what is the Compact voting on next?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "faction:free-marches"
+              ]
+            },
+            "target_ref": "npc:captain-rhea-sunward"
+          },
+          "turn_ms": 10414
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "politics-0012",
+          "input": "Who rules the Free Marches?",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3161
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "politics-0013",
+          "input": "Orik, what do you think of the Meridian Crown?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "faction:meridian-crown"
+              ]
+            },
+            "target_ref": "npc:orik-stonewake"
+          },
+          "turn_ms": 11761
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "politics-0014",
+          "input": "I tell Brindle the council is full of cowards",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "blunt"
+            },
+            "target_ref": "npc:brindle-gearwing"
+          },
+          "turn_ms": 11159
+        }
+      ],
+      "scored": 14,
+      "slots": 0,
+      "storyteller_unavailable": 0,
+      "target": 13,
+      "with_slots": 0
+    },
+    "travel": {
+      "all": 12,
+      "family": 13,
+      "items": 17,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "coach"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0001",
+          "input": "I take the coach to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "the coach"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2276
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "coach"
+              ]
+            },
+            "target": "glimmerdeep-pass"
+          },
+          "http": 200,
+          "id": "travel-0002",
+          "input": "I ride the coach as far as Glimmerdeep Pass",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "coach"
+            },
+            "target_ref": "location:market-road:glimmerdeep-pass"
+          },
+          "turn_ms": 3901
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "walk"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0003",
+          "input": "Walk to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "walk"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 5231
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "by": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "walk",
+                "foot"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0004",
+          "input": "I head to Frost Haven on foot",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "walk"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2650
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "look",
+              "clarify"
+            ],
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0005",
+          "input": "How much is the coach to Frost Haven?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "location:market-road:frost-haven",
+                "fact:elara:prices"
+              ]
+            },
+            "target_ref": "npc:elara"
+          },
+          "turn_ms": 13124
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "look",
+              "clarify"
+            ],
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0006",
+          "input": "When does the next coach leave?",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4968
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "park"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0007",
+          "input": "I park my ox cart here",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "park",
+            "slots": {
+              "ride_act": "park"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 1711
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "park"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0008",
+          "input": "Leave the cart at the market while I look around",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "park",
+            "slots": {
+              "ride_act": "park"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 2944
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": true,
+            "slots": {
+              "by": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "by": [
+                "cart"
+              ]
+            },
+            "target": "frost-haven"
+          },
+          "http": 200,
+          "id": "travel-0009",
+          "input": "I drive the cart to Frost Haven",
+          "model_calls": 1,
+          "ran": {
+            "family": "move",
+            "mechanic": "travel",
+            "reason": "model_reading",
+            "slots": {
+              "by": "drive"
+            },
+            "target_ref": "location:market-road:frost-haven"
+          },
+          "turn_ms": 2883
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "take"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0010",
+          "input": "I take my ox cart back",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "take",
+            "slots": {
+              "ride_act": "take"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 1913
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "take"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0011",
+          "input": "I go and fetch my cart",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "take",
+            "slots": {
+              "ride_act": "take"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 1688
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "repair"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0012",
+          "input": "I have my ox cart mended",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "repair",
+            "slots": {
+              "ride_act": "repair"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 5818
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "ride_act": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "ride",
+            "slots": {
+              "ride_act": [
+                "repair"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0013",
+          "input": "Get the broken cart fixed",
+          "model_calls": 1,
+          "ran": {
+            "family": "ride",
+            "mechanic": "ride",
+            "reason": "repair",
+            "slots": {
+              "ride_act": "repair"
+            },
+            "target_ref": "carry:ox_cart:1"
+          },
+          "turn_ms": 2590
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "trip": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "rejoin",
+                "go_on"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0014",
+          "input": "I rejoin the coach",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4368
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "trip": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "rejoin",
+                "go_on"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0015",
+          "input": "Back on the coach, let's keep going",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3068
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "trip": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "give_up"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0016",
+          "input": "I give up my seat on the coach and walk from here",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3108
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "trip": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "move",
+            "slots": {
+              "trip": [
+                "give_up"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "travel-0017",
+          "input": "Forget the coach, I'm done with it",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3322
+        }
+      ],
+      "scored": 17,
+      "slots": 10,
+      "storyteller_unavailable": 0,
+      "target": 17,
+      "with_slots": 15
+    }
+  }
+}
