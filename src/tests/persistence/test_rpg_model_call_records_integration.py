@@ -218,7 +218,7 @@ def _routes() -> dict:
     return {route.name: route.endpoint for route in router.routes}
 
 
-def test_a_turns_calls_are_kept_once_it_commits_and_every_view_is_audited(database, tenant) -> None:
+def test_a_turns_calls_are_kept_once_it_commits_and_every_view_is_audited(database, tenant, monkeypatch) -> None:
     from app.apps.rpg.edge.api.feature_routes.rpg_model_call_routes import RpgPromptInspectorBody
     from app.apps.rpg.foundation import model_records, prompt_inspector
     from app.persistence.audit import PostgresAuditSink
@@ -235,6 +235,7 @@ def test_a_turns_calls_are_kept_once_it_commits_and_every_view_is_audited(databa
 
     before = audit_sink()
     install_audit_sink(PostgresAuditSink(database))
+    monkeypatch.setattr(model_records, "_SINKS", [])  # another test of this process may have installed it for good
     model_records.add_sink(prompt_inspector._sink)
     try:
         assert routes["rpg_prompt_inspector"]() == {"ok": True, "enabled": False, "operator": True}

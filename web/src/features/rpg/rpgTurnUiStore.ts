@@ -500,6 +500,21 @@ export function finishRpgTurnNarration(
   setSessionEntries(sessionId, [...current.slice(0, at), ...replacement, ...current.slice(at + 1)]);
 }
 
+/**
+ * A turn the store holds, told in the words of another take of it: its narration and its people's lines give way,
+ * the player's line, the dice and the outcome stay. A turn it does not hold is read with the campaign.
+ */
+export function showRpgTurnTelling(sessionId: string, interactionId: string, visible: RpgVisibleResponseV2): void {
+  const current = getRpgTurnUiEntries(sessionId);
+  const told = (entry: RpgTurnUiEntry) => entry.interactionId === interactionId && (entry.id === `${interactionId}:narration`
+    || entry.id === `${interactionId}:response` || entry.id.startsWith(`${interactionId}:message:`));
+  const at = current.findIndex(told);
+  if (at < 0) return;
+  const telling = rpgNarrationEntries(sessionId, current[at].submissionId, interactionId, visible);
+  if (!telling.length) return;
+  setSessionEntries(sessionId, [...current.slice(0, at), ...telling, ...current.slice(at).filter((entry) => !told(entry))]);
+}
+
 const TURN_DRAFT_POLL_MS = 500;
 
 /** Show the narration as the model writes it, until the turn's answer arrives (it replaces the draft). */

@@ -4,7 +4,9 @@ The turn route publishes what happens to a submission as it happens: ``accepted`
 ``committed`` when its unit of work commits, ``outcome`` (the turn's TurnOutcome, so the outcome card renders at
 once), ``narration.delta`` as the narrative writer publishes its draft (the text so far), ``narration.final`` when
 the narrative response is inserted, and ``error`` when the turn or its narration fails. The stream route replays a
-submission's events after the client's last event id and waits for the rest, so a reconnect resumes.
+submission's events after the client's last event id and waits for the rest, so a reconnect resumes. Another take of
+the turn's narration has a stream of its own, the turn's having ended: ``take.started``, then ``take.final`` or
+``take.refused`` (``session/narration_takes.py``).
 
 Events are display transport, never game state: like the narration drafts they live in this process's memory for
 minutes and are scoped to the user and workspace that submitted the turn. What a client missed (another process,
@@ -19,7 +21,7 @@ from typing import Any, Iterator
 
 _TTL_SECONDS = 600.0
 _MAX_STREAMS = 256
-TERMINAL = frozenset({"narration.final", "error"})
+TERMINAL = frozenset({"narration.final", "error", "take.final", "take.refused"})
 
 StreamKey = tuple[str, str, str, str]  # user, workspace, session, submission
 

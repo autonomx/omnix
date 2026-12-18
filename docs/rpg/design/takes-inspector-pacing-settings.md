@@ -773,6 +773,23 @@ changes need it, and the words reader must be whole before the button is shown.
    7. the routes and the take's own stream;
    8. last, the play screen's button.
 
+   **What building it found** (the text above is the plan as reviewed; where they differ, this holds):
+   - **The compaction join.** A response's `turn_id` is the submission's interaction id, which the turn row does not
+     always hold in `interaction_id`. The delete joins through `omnix_rpg_interactions`
+     (`event_jsonb->>'interaction_id'`) as well as `omnix_rpg_turns.interaction_id` (`declarations.py`).
+   - **A replay did fail** the identity check for an after-commit turn (`NarrativeTurnIdentityConflict`): its request
+     cannot be rebuilt from the compact record. `narrative_replay.py` now hydrates such a turn from its stored
+     response before any request is made, so the replay no longer goes through `generate`.
+   - **"No submission queued or running" is the campaign's turn lock**, taken shared for the instant of each check
+     (`turn_order.holds_off_turns`), not the submission rows: a turn waiting in the queue has no row yet, and a row
+     left `running` by a crash would refuse takes for good. A turn only queued behind a finishing take therefore does
+     not make it `late` unless it has begun; its commit settles the choice either way.
+   - **The story so far** read the game's plain line for an after-commit turn in place of its narration
+     (`scene_telling._visible`). It now reads `chosen_response`, so prompts after such turns carry the told words.
+   - **An export** carries a turn's choice and take only when the choice is not the first telling, since no row means
+     take 1. Undo and the history need nothing more.
+   - **The replay's proposals** are the first telling's linked set at the turn's revision, both read from the kept row.
+
 Each step updates the RPG system map (`scripts/rpg_system_map_data.py`: the `committed_narration`,
 `narrative_engine`, `model_access`, `game_master`, `quests`, `rules_core` (settings), `turn_route` (`_linked`, the
 stream, the routes), `turn_pipeline` (`run.py`, `narration_timing.py`), `dialogue` (`scene_telling.py`), `tracing`

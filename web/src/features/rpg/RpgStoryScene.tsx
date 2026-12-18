@@ -14,6 +14,7 @@ import { speakerLabel } from './rpgUiRecords';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
+import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import './RpgVisualAssets.css';
@@ -56,6 +57,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
     [visibleStoryMessages],
   );
   const interactionKey = interactionIds.join('|');
+  const retold = isPreview ? undefined : latestNarration(visibleStoryMessages);
   const newest = visibleStoryMessages[visibleStoryMessages.length - 1];
   // What moves the end of the story: a new message, or the one being written growing as its words arrive.
   const storyEnd = `${visibleStoryMessages.length}:${newest?.text.length ?? 0}`;
@@ -157,6 +159,9 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                 ) : (
                   <p><RpgSceneText text={message.text} links={message.links} voices={message.voices} names={quoteNamer(message)} /></p>
                 )}
+                {retold && message === retold ? (
+                  <RpgTakes key={retold.interactionId} sessionId={selectedSessionSummary.id} turnId={retold.interactionId ?? ''} />
+                ) : null}
               </div>
             </article>
           ))
@@ -174,27 +179,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
       </div>
       {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       <RpgLoreEntryPanel />
-      {showDiagnostics && diagnostics ? (
-        <details className="rpg-turn-diagnostics">
-          <summary>Turn diagnostics</summary>
-          <dl>
-            <DiagnosticRow label="Trace" value={diagnostics.traceId} />
-            <DiagnosticRow label="Submission" value={diagnostics.submissionId} />
-            <DiagnosticRow label="Interaction" value={diagnostics.interactionId} />
-            <DiagnosticRow label="Response bytes" value={diagnostics.responseBytes} />
-            <DiagnosticRow label="Server attribution" value={formatPercent(diagnostics.serverAttributionPercent)} />
-            <DiagnosticRow label="Request → headers" value={formatMs(diagnostics.client.requestToHeadersMs)} />
-            <DiagnosticRow label="Headers → body" value={formatMs(diagnostics.client.headersToBodyMs)} />
-            <DiagnosticRow label="Body → parse" value={formatMs(diagnostics.client.bodyToParseMs)} />
-            <DiagnosticRow label="Parse → store" value={formatMs(diagnostics.client.parseToStoreMs)} />
-            <DiagnosticRow label="Store → React commit" value={formatMs(diagnostics.client.storeToCommitMs)} />
-            <DiagnosticRow label="Commit → visible" value={formatMs(diagnostics.client.commitToVisibleMs)} />
-            <DiagnosticRow label="Request → visible" value={formatMs(diagnostics.client.requestToVisibleMs)} />
-          </dl>
-          {diagnostics.serverTiming ? <code>{diagnostics.serverTiming}</code> : null}
-          {diagnostics.serverPayloadTiming ? <pre>{JSON.stringify(diagnostics.serverPayloadTiming, null, 2)}</pre> : null}
-        </details>
-      ) : null}
+      {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}
     </section>
   );
@@ -243,6 +228,16 @@ export function withoutStoryAheadOfDice(messages: RpgStoryMessagePreview[], anim
     || message.messageKind === 'dice' || message.tone === 'player');
 }
 
+/** The latest turn's narration once it is final: what can be told again (RpgTakes). None while a turn is on its way. */
+export function latestNarration(messages: RpgStoryMessagePreview[]): RpgStoryMessagePreview | undefined {
+  const turns = messages.filter((message) => message.messageKind !== 'roll_offer');
+  const latest = turns[turns.length - 1]?.interactionId;
+  if (!latest || turns.some((message) => ['pending', 'optimistic'].includes((message as { status?: string }).status ?? ''))) {
+    return undefined;
+  }
+  return turns.find((message) => message.interactionId === latest && message.messageKind === 'narration');
+}
+
 const NOT_SPOKEN = new Set(['outcome', 'dice', 'roll_offer']);
 
 /** A line that can be read aloud: one the player did not write, final, with words (not the outcome card or dice). */
@@ -264,6 +259,30 @@ function quoteNamer(message: RpgStoryMessagePreview): (speakerId: string) => str
 /** What names a line while it is read, so its button and its place in the story show it. */
 function lineKey(message: RpgStoryMessagePreview): string {
   return String(message.id ?? `${message.interactionId ?? ''}:${message.messageKind ?? ''}:${message.messageIndex ?? 0}`);
+}
+
+function TurnDiagnostics({ diagnostics }: { diagnostics: NonNullable<ReturnType<typeof useLatestRpgTurnDiagnostics>> }) {
+  return (
+    <details className="rpg-turn-diagnostics">
+      <summary>Turn diagnostics</summary>
+      <dl>
+        <DiagnosticRow label="Trace" value={diagnostics.traceId} />
+        <DiagnosticRow label="Submission" value={diagnostics.submissionId} />
+        <DiagnosticRow label="Interaction" value={diagnostics.interactionId} />
+        <DiagnosticRow label="Response bytes" value={diagnostics.responseBytes} />
+        <DiagnosticRow label="Server attribution" value={formatPercent(diagnostics.serverAttributionPercent)} />
+        <DiagnosticRow label="Request → headers" value={formatMs(diagnostics.client.requestToHeadersMs)} />
+        <DiagnosticRow label="Headers → body" value={formatMs(diagnostics.client.headersToBodyMs)} />
+        <DiagnosticRow label="Body → parse" value={formatMs(diagnostics.client.bodyToParseMs)} />
+        <DiagnosticRow label="Parse → store" value={formatMs(diagnostics.client.parseToStoreMs)} />
+        <DiagnosticRow label="Store → React commit" value={formatMs(diagnostics.client.storeToCommitMs)} />
+        <DiagnosticRow label="Commit → visible" value={formatMs(diagnostics.client.commitToVisibleMs)} />
+        <DiagnosticRow label="Request → visible" value={formatMs(diagnostics.client.requestToVisibleMs)} />
+      </dl>
+      {diagnostics.serverTiming ? <code>{diagnostics.serverTiming}</code> : null}
+      {diagnostics.serverPayloadTiming ? <pre>{JSON.stringify(diagnostics.serverPayloadTiming, null, 2)}</pre> : null}
+    </details>
+  );
 }
 
 function DiagnosticRow({ label, value }: { label: string; value: string | number | undefined }) {

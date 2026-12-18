@@ -501,7 +501,8 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
         # Its names that open their lore (EV-12); a turn narrated after its commit is linked when its narration is.
         if isinstance(payload.get("visible_response"), dict) and result.get("narration_after_commit") is not True:
             payload["visible_response"] = _linked(payload["visible_response"], session_id, session,
-                                                  revision=result.get("state_revision"))
+                                                  revision=result.get("state_revision"),
+                                                  kept=result.get("linked_entry_ids"))
         from app.apps.rpg.session.around_you import around_you
 
         # The "Around you" strip (ambient-talk.md, 5): the open threads at the hero's place, with their lines.
@@ -532,16 +533,19 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
     return payload
 
 
-def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision: Any) -> dict[str, Any]:
+def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision: Any,
+            kept: list[str] | None = None) -> dict[str, Any]:
     """The visible response with its lore links, worked out on its final text (EV-12); and the entries it named that
-    the hero did not know, proposed as heard of for the next turn (EV-11). Never fails the turn."""
-    from app.apps.rpg.narration.lore_links import propose_heard_of, taken, with_links
+    the hero did not know, proposed as heard of for the next turn (EV-11). ``kept``: a resubmitted turn's, the entries
+    its first telling linked: they alone are linked and proposed, whichever telling it shows. Never fails the turn."""
+    from app.apps.rpg.narration.lore_links import links_to, propose_heard_of, taken, with_links
 
     try:
         if not (visible.get("narration") or visible.get("messages")):
             return visible
-        linked = with_links(visible, document)
-        propose_heard_of(session_id, document, linked.get("links") or {}, revision=int(revision or 0))
+        linked = with_links(visible, document, only=kept)
+        propose_heard_of(session_id, document, linked.get("links") or {} if kept is None else links_to(kept),
+                         revision=int(revision or 0))
         return linked
     except Exception:
         logger.warning("rpg_lore_links_failed session=%s", session_id, exc_info=True)
@@ -580,12 +584,20 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
                     turn_scope("turn.narration", turn, fields={"submission_id": submission_id}):
                 settle_turn(result.get("interaction_id"), result.get("state_revision"))
                 narrated = narrate_turn_after_commit(result, session_id=session_id, command=turn.text)
+            from app.apps.rpg.narration.lore_links import linked_entries
             from app.apps.rpg.narration.presentation.turn_response import build_visible_response
+            from app.apps.rpg.session.narration_takes import keep_first_telling
 
             visible = _linked(dict(narrated.result.get("visible_response")
                                    or build_visible_response(narrated.result, turn.text)),
-                              session_id, narrated.session, revision=result.get("state_revision"))
+                              session_id, narrated.session, revision=result.get("state_revision"),
+                              kept=narrated.result.get("linked_entry_ids"))
             canonical = narrated.result.get("canonical_narrative_response")
+            # Kept before the narration is final: from then on the player may ask for another take of it.
+            keep_first_telling(narrated.telling, canonical, session_id=session_id,
+                               turn_id=str(result.get("interaction_id") or ""),
+                               revision=int(result.get("state_revision") or 0),
+                               linked_entry_ids=linked_entries(visible.get("links") or {}))
             turn_stream.publish(stream, "narration.final", {
                 "visible_response": visible,
                 "response_id": canonical.get("response_id") if isinstance(canonical, Mapping) else None})

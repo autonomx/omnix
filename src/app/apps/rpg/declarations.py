@@ -125,13 +125,27 @@ def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: in
             (campaign_id, base),
         )
         deleted += int(connection.execute(
-            "DELETE FROM omnix_rpg_narrative_responses WHERE campaign_id = %s AND revision <= %s",
+            # Keyed by the revision its turn left, not the response's own revision, which is always 1: every response
+            # of the campaign went once. A response's turn_id is the interaction's own id, which the turn's event holds
+            # (a campaign imported from the older store names it on the turn's row).
+            """
+            DELETE FROM omnix_rpg_narrative_responses AS response
+             USING omnix_rpg_turns AS turn
+              LEFT JOIN omnix_rpg_interactions AS interaction
+                ON interaction.workspace_id = turn.workspace_id AND interaction.turn_id = turn.id
+             WHERE response.campaign_id = %s
+               AND turn.workspace_id = response.workspace_id AND turn.campaign_id = response.campaign_id
+               AND turn.resulting_revision <= %s
+               AND response.turn_id IN (interaction.event_jsonb->>'interaction_id', turn.interaction_id)
+            """,
             (campaign_id, base),
         ).rowcount)
-        deleted += int(connection.execute(  # the prompt inspector's records go with their turns
-            "DELETE FROM omnix_rpg_model_call_records WHERE campaign_id = %s AND revision <= %s",
-            (campaign_id, base),
-        ).rowcount)
+        for table in ("omnix_rpg_model_call_records",  # the prompt inspector's records go with their turns
+                      "omnix_rpg_narration_takes", "omnix_rpg_narration_choice", "omnix_rpg_narration_take_requests"):
+            deleted += int(connection.execute(
+                f"DELETE FROM {table} WHERE campaign_id = %s AND revision <= %s",
+                (campaign_id, base),
+            ).rowcount)
         # Interactions cascade from their turn.
         deleted += int(connection.execute(
             "DELETE FROM omnix_rpg_turns WHERE campaign_id = %s AND resulting_revision <= %s",

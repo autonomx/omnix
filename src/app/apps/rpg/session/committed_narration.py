@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.performance_trace import rpg_pipeline_span
 from app.apps.rpg.foundation.safe_values import safe_dict
+from app.apps.rpg.session.first_telling import FirstTelling, noting_first_telling
 
 
 class NarrationRefused(RuntimeError):
@@ -25,16 +26,19 @@ class NarrationRefused(RuntimeError):
 
 @dataclass(frozen=True)
 class NarratedTurn:
-    """A turn narrated after its commit, and the campaign its commit left."""
+    """A turn narrated after its commit, the campaign its commit left, and what its telling was asked for (None for a
+    turn whose words were already written)."""
 
     result: dict[str, Any]
     session: dict[str, Any] | None
+    telling: FirstTelling | None = None
 
 
 def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: str,
                            delivery_mode: Any) -> dict[str, Any]:
     """The committed turn's result with its narration: replay hydrated, presented, delivery opened, consumer bundle
-    attached, production checks passed and the shadow report attached."""
+    attached, production checks passed and the shadow report attached. A resubmitted turn that shows another take of
+    its narration is then answered with that take's words."""
     with rpg_pipeline_span("turn.narrative_replay_hydration") as span:
         from app.apps.rpg.narration.narrative_replay import (
             CanonicalNarrativeReplayError,
@@ -125,7 +129,9 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["latency_ms"] = shadow.get("latency_ms")
         span["beat_count"] = len(shadow.get("beat_purposes") or [])
 
-    return result
+    from app.apps.rpg.session.narration_takes import with_chosen_words
+
+    return with_chosen_words(result, session_id=session_id)
 
 
 def narrate_turn_after_commit(result: dict[str, Any], *, session_id: str, command: str) -> NarratedTurn:
@@ -141,13 +147,14 @@ def narrate_turn_after_commit(result: dict[str, Any], *, session_id: str, comman
 
     committed = dict(result)
     committed["session"] = load_session(session_id) or result.get("session")
-    written = canonicalize_resolved_turn_result(committed, session_id=session_id, player_input=command)
+    with noting_first_telling() as noted:
+        written = canonicalize_resolved_turn_result(committed, session_id=session_id, player_input=command)
     # The committed document keeps no narration (readers take it from the response table); the copy in hand carries
     # its projection, which the production checks compare.
     patch_session_canonical_projection(written)
     narrated = narrate_committed_turn(written, session_id=session_id, command=command,
                                       delivery_mode=DeliveryMode.BLOCKING)
-    return NarratedTurn(result=narrated, session=committed.get("session"))
+    return NarratedTurn(result=narrated, session=committed.get("session"), telling=noted[0] if noted else None)
 
 
 __all__ = ["NarratedTurn", "NarrationRefused", "narrate_committed_turn", "narrate_turn_after_commit"]

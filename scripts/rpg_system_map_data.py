@@ -45,10 +45,13 @@ NODES = [
     node("web_turn", "Turn store & stream", "client",
          "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream "
          "(accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is "
-         "missing. useRpgResumeAfterAway sends the time away as a world_tick turn.",
-         [W + "rpgTurn*", W + "useRpgResumeAfterAway.ts", W + "rpgPlayerMessage.ts"],
+         "missing. useRpgResumeAfterAway sends the time away as a world_tick turn. useRpgTakes asks for another take of "
+         "the latest turn, follows the take's own stream and settles which telling the turn shows (RpgTakes).",
+         [W + "rpgTurn*", W + "useRpgResumeAfterAway.ts", W + "rpgPlayerMessage.ts", W + "RpgTakes*", W + "useRpgTakes.ts",
+          W + "api/rpgTakesClient.ts"],
          key_files=[W + "rpgTurnUiStore.ts", W + "rpgTurnEntries.ts", W + "rpgTurnOffers.ts"],
-         tests=[W + "rpgTurnUiStore.test.ts"], docs=["docs/rpg/design/turn-stream.md"]),
+         tests=[W + "rpgTurnUiStore.test.ts", W + "RpgTakes.test.tsx"],
+         docs=["docs/rpg/design/turn-stream.md", "docs/rpg/design/takes-inspector-pacing-settings.md"]),
     node("web_maps", "Maps & tactical grid", "client",
          "The map dialog: world, region, town, interior and site levels drawn in SVG from the server's drawn maps "
          "(mapArt/), painted surfaces under them, people and creature figures, the tactical grid in a fight. Browsing "
@@ -95,7 +98,8 @@ NODES = [
          "turn_pipeline.py: the one way a turn enters, for the turn route, map and tactical routes, loadout and Hermes. "
          "Gates (launch-ready, campaign ended, turn budget), the campaign's turn order, the foreground submission, "
          "pipeline.apply_turn on a worker thread, then the response at the commit and narration beside it, every event "
-         "published to the submission's stream. rpg.turn jobs run the same steps (turn_job.py).",
+         "published to the submission's stream. rpg.turn jobs run the same steps (turn_job.py). Once the narration is "
+         "final it keeps the first telling, with the lore entries it linked, for another take.",
          [A + "edge/api/turn_pipeline.py", A + "edge/api/turn_job.py", A + "edge/api/stale_view.py", A + "edge/api/traced_response.py"],
          key_files=[A + "edge/api/turn_pipeline.py"],
          invariants=["A view-dependent action names the revision it saw; a stale one is refused with the fresh state (RQ-8.9).",
@@ -104,7 +108,7 @@ NODES = [
          docs=["docs/architecture/RPG_ENTRY_POINTS.md"]),
     node("play_routes", "Campaign routes", "edge",
          "Feature routes for play: launch and new game, sessions, save points, resume, rewind, loadout, the turn and "
-         "its stream, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, "
+         "its stream, another take of its narration, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, "
          "campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*).",
          [FR, A + "edge/api/compat_router.py", A + "edge/api/payloads/", A + "edge/services/", A + "edge/api/__init__.py"],
          key_files=[FR + "rpg_session_routes.py", FR + "rpg_voice_routes.py", FR + "rpg_game_master_routes.py",
@@ -171,14 +175,15 @@ NODES = [
          "writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no "
          "wrong price, nothing offered it does not hold) before it becomes DialogueExchanged and the turn's answer. "
          "A joining speaker's ALSO line that only says they stay quiet (\"alone\") is no line.",
-         [T + "dialogue.py", A + "session/scene_telling.py"], key_files=[T + "dialogue.py"],
+         [T + "dialogue.py", A + "session/scene_telling.py"], key_files=[T + "dialogue.py", A + "session/scene_telling.py"],
          invariants=["A speaker's secrets never reach the model.", "World text is untrusted data in prompts."],
          tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_dialogue_line_stream.py"],
          docs=["docs/rpg/design/dialogue.md"]),
     node("commit", "Turn commit", "session",
          "Step 7: one unit of work writes the campaign document (changed parts only) and its revision, the turn row "
          "and patch, the interaction, the submission's claim, folded proposals' consumed markers, map events and a "
-         "pending narration delivery; then queues the game master when the turn calls for it. Turns of one campaign "
+         "pending narration delivery, and fixes which telling of the turn before is shown; then queues the game master "
+         "when the turn calls for it. Turns of one campaign "
          "run one at a time, in arrival order (turn_order).",
          [A + "session/interaction_stages.py", A + "session/interaction_lifecycle.py", A + "session/interaction_event_store.py",
           A + "session/interaction_timeline.py", A + "session/foreground_turn_record.py", A + "session/turn_budget.py",
@@ -206,13 +211,20 @@ NODES = [
          "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, "
          "presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread "
          "beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, "
-         "and rpg.narration jobs for deferred and ambient narration.",
+         "and rpg.narration jobs for deferred and ambient narration. Another take of the latest turn (narration_takes) is "
+         "written from the first telling's kept request and evidence, checked as any narration, and shown if chosen "
+         "until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row.",
          [A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
           A + "session/deferred_narration_guard.py", A + "session/narration_jobs.py", A + "session/narration_queue_runtime.py",
-          A + "session/narration_trace.py", A + "session/narration_worker.py", A + "session/jobs/narration_job.py"],
-         key_files=[A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py"],
-         invariants=["Narration changes no state; its side effects are proposals a later turn folds in."],
-         tests=["src/tests/unit/rpg/test_committed_narration.py", "src/tests/rpg/test_rpg_narration_job.py"]),
+          A + "session/narration_trace.py", A + "session/narration_worker.py", A + "session/jobs/narration_job.py",
+          A + "session/narration_takes.py", A + "session/first_telling.py"],
+         key_files=[A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
+                    A + "session/narration_takes.py"],
+         invariants=["Narration changes no state; its side effects are proposals a later turn folds in.",
+                     "Another take never makes a proposal, links what the first telling did not, or touches a canonical row."],
+         tests=["src/tests/unit/rpg/test_committed_narration.py", "src/tests/rpg/test_rpg_narration_job.py",
+                "src/tests/unit/rpg/test_narration_takes.py", "src/tests/persistence/test_rpg_narration_takes_integration.py"],
+         docs=["docs/rpg/design/takes-inspector-pacing-settings.md"]),
     node("campaign_creation", "New game", "session",
          "The classic new game and demo presets: deterministic setup from the wizard's choices (no model, image, "
          "voice or job), launched as an opening of a built-in world.",
@@ -311,8 +323,10 @@ NODES = [
          "them through the narrator's model, validates claims against the outcome (repair, else the fallback line; "
          "among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, "
          "from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable "
-         "response with a resumable delivery.",
-         [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/"],
+         "response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player "
+         "chose, else the canonical response.",
+         [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/",
+          A + "narration/chosen_response.py"],
          key_files=[A + "narration/narrative_engine/service.py", A + "narration/narrative_engine/planner.py",
                     A + "narration/narrative_engine/writer.py", A + "narration/narrative_engine/validation.py",
                     A + "narration/narrative_engine/claims.py", A + "narration/narrative_provider.py",
@@ -655,7 +669,7 @@ NODES = [
     node("repositories", "Repositories", "foundation",
          "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, "
          "patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and "
-         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent; save packages.",
+         "generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
          [A + "foundation/persistence/"], key_files=[A + "foundation/persistence/document_parts.py", A + "foundation/persistence/rpg_repository.py",
                                                      A + "foundation/persistence/rpg_proposal_repository.py",
                                                      A + "foundation/persistence/foreground_submission_repository.py",
@@ -679,7 +693,7 @@ NODES = [
                 "src/tests/persistence/test_rpg_model_call_records_integration.py", "src/tests/unit/rpg/test_model_prompts.py",
                 "src/tests/unit/rpg/test_prompt_canaries.py"]),
     node("tracing", "Tracing & turn stream", "foundation",
-         "A turn's events in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, "
+         "A turn's events, or another take's, in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, "
          "trace headers, debug logging, timeline and tick-diff analytics.",
          [A + "foundation/turn_stream.py", A + "foundation/performance_trace.py", A + "foundation/debug_logging.py",
           A + "foundation/response_trace_headers.py", A + "foundation/analytics/"],

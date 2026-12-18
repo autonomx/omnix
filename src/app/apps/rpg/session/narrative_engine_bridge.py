@@ -30,6 +30,7 @@ from app.apps.rpg.genesis.forge.turn_grounding import (
     build_turn_grounding_packet,
     narrative_grounding_footer,
 )
+from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
@@ -165,7 +166,12 @@ def _response_mode(result: Mapping[str, Any]) -> str:
     return _MODE_ALIASES.get(mode, mode)
 
 
-def _profile(result: Mapping[str, Any], default: PresentationProfile) -> PresentationProfile:
+def _profiles(
+    result: Mapping[str, Any],
+    default: PresentationProfile,
+) -> tuple[PresentationProfile, PresentationProfile]:
+    """The profile the turn is told in, and the one it has at no style of the player's (the mode's own default, or the
+    campaign's named one), which another take of it is styled from."""
     session = _mapping(result.get("session"))
     runtime = _mapping(_sections.runtime_state_of(session) or _sections.runtime_state_of(result))
     settings = _mapping(runtime.get("runtime_settings") or runtime.get("settings"))
@@ -177,9 +183,11 @@ def _profile(result: Mapping[str, Any], default: PresentationProfile) -> Present
     from app.apps.rpg.narration.narration_style import styled_profile
 
     try:
-        return PresentationProfile(value) if value else styled_profile(default)  # the player's Narration setting
+        named = PresentationProfile(value) if value else None
     except ValueError:
-        return styled_profile(default)
+        named = None
+    # The player's Narration setting styles the mode's default; a campaign's named profile stands as it is.
+    return (named, named) if named is not None else (styled_profile(default), default)
 
 
 def _scene_changes(
@@ -467,8 +475,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
 def _generate(
     grounding: TurnGroundingPacket,
     request: TurnPresentationRequest,
+    default_profile: PresentationProfile,
 ) -> Any:
-    return NarrativeEngineService(
+    generated = NarrativeEngineService(
         evidence_broker=EvidenceBroker(
             [
                 InMemoryEvidenceSource(
@@ -478,6 +487,9 @@ def _generate(
             ]
         ),
     ).generate(request)
+    if not generated.response.metadata.get("idempotent_replay"):  # a replay was given no evidence
+        note_first_telling(FirstTelling(request, default_profile, generated.grants.all_records()))
+    return generated
 
 
 def canonicalize_direct_dialogue_result(
@@ -522,6 +534,7 @@ def canonicalize_direct_dialogue_result(
         runtime_only=quality_context.get("fast_path") is True,
         sessions=SESSION_CAMPAIGN_SESSIONS,
     )
+    profile, default_profile = _profiles(result, PresentationProfile.FAST)
     request = _request(
         result,
         session_id=session_id,
@@ -529,11 +542,11 @@ def canonicalize_direct_dialogue_result(
         mode="dialogue",
         evidence=grounding.evidence,
         grounding_metadata=grounding.metadata,
-        profile=_profile(result, PresentationProfile.FAST),
+        profile=profile,
         target_actor_id=speaker_id,
         dialogue_quality_context=quality_context,
     )
-    generated = _generate(grounding, request)
+    generated = _generate(grounding, request, default_profile)
     return _publish(
         result,
         generated,
@@ -706,6 +719,7 @@ def canonicalize_scene_turn_result(
     changes = _scene_changes(result, mode, grounding.evidence)
     if mode not in _SCENE_MODES and not changes:
         return result
+    profile, default_profile = _profiles(result, PresentationProfile.IMMERSIVE)
     request = _request(
         result,
         session_id=session_id,
@@ -714,14 +728,14 @@ def canonicalize_scene_turn_result(
         evidence=grounding.evidence,
         grounding_metadata=grounding.metadata,
         changes=changes,
-        profile=_profile(result, PresentationProfile.IMMERSIVE),
+        profile=profile,
         significance=(
             NarrativeSignificance.NOTABLE
             if changes
             else NarrativeSignificance.ROUTINE
         ),
     )
-    generated = _generate(grounding, request)
+    generated = _generate(grounding, request, default_profile)
     return _publish(
         result,
         generated,
@@ -853,6 +867,7 @@ def canonicalize_resolved_turn_result(
         speaker_id=speaker_id if speaker_id != "npc:npc" else None,
         sessions=SESSION_CAMPAIGN_SESSIONS,
     )
+    profile, default_profile = _profiles(result, PresentationProfile.IMMERSIVE)
     request = _request(
         result,
         session_id=session_id,
@@ -860,7 +875,7 @@ def canonicalize_resolved_turn_result(
         mode=mode,
         evidence=grounding.evidence,
         grounding_metadata=grounding.metadata,
-        profile=_profile(result, PresentationProfile.IMMERSIVE),
+        profile=profile,
         significance=_resolved_significance(result, mode),
         # A fight is the hero against the foe: someone standing by is not answering the player.
         target_actor_id=(
@@ -869,7 +884,7 @@ def canonicalize_resolved_turn_result(
             else None
         ),
     )
-    generated = _generate(grounding, request)
+    generated = _generate(grounding, request, default_profile)
     return _publish(
         result,
         generated,

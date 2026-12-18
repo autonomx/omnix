@@ -17,8 +17,10 @@ from app.runtime.tenant_context import local_tenant_context, pop_tenant, push_te
 
 @pytest.fixture()
 def recorder(monkeypatch):
-    """The recorder with its own queue and writes kept in a list, a tenant bound and the sink added."""
+    """The recorder with its own queue and writes kept in a list, a tenant bound and the sink added, once: another test
+    of this process may have handed out a provider, which adds it for good."""
     written: list[dict] = []
+    monkeypatch.setattr(model_records, "_SINKS", [])
     monkeypatch.setattr(prompt_inspector, "_QUEUE", queue.Queue(maxsize=3))
     monkeypatch.setattr(prompt_inspector, "_WRITER", None)
     monkeypatch.setattr(prompt_inspector, "_OFF_UNTIL", {})

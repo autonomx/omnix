@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 from contextvars import ContextVar
-from typing import Any, Iterable, Mapping
+from typing import Any, Collection, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -252,8 +252,27 @@ def visible_links(visible: Mapping[str, Any], simulation: Mapping[str, Any],
                          for message in _l(visible.get("messages"))]}
 
 
-def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None) -> dict[str, Any]:
-    """``visible`` with its links (``links``), worked out on its final text against the campaign ``document``."""
+def _only(links: Mapping[str, Any], allowed: Collection[str]) -> dict[str, Any]:
+    return {"narration": [span for span in _l(links.get("narration")) if span["entry_id"] in allowed],
+            "messages": [[span for span in row if span["entry_id"] in allowed] for row in _l(links.get("messages"))]}
+
+
+def linked_entries(links: Mapping[str, Any]) -> list[str]:
+    """The entries a response's links name, in order, each once."""
+    named = [_s(_d(span).get("entry_id")) for span in _l(links.get("narration"))]
+    named += [_s(_d(span).get("entry_id")) for row in _l(links.get("messages")) for span in _l(row)]
+    return [entry_id for entry_id in dict.fromkeys(named) if entry_id]
+
+
+def links_to(entry_ids: Iterable[str]) -> dict[str, Any]:
+    """Links naming ``entry_ids`` wherever they stand: what a response's kept set is proposed from."""
+    return {"narration": [{"entry_id": entry_id} for entry_id in entry_ids], "messages": []}
+
+
+def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None, *,
+               only: Collection[str] | None = None) -> dict[str, Any]:
+    """``visible`` with its links (``links``), worked out on its final text against the campaign ``document``. ``only``:
+    the entries it may link, for another take of a turn; any other it names stays plain text."""
     if not isinstance(document, Mapping):
         return dict(visible)
     simulation = _d(_sections.simulation_state_of(document))
@@ -265,7 +284,8 @@ def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None) -
     noted = taken_quotes()
     found = [] if held else voices(_s(visible.get("narration")), simulation, noted)
     merged = {(span.get("start"), span.get("end")): span for span in [*held, *found]}
-    return {**dict(visible), "links": visible_links(visible, simulation, taken()),
+    links = visible_links(visible, simulation, taken())
+    return {**dict(visible), "links": links if only is None else _only(links, only),
             "voices": {"narration": sorted(merged.values(), key=lambda span: int(span.get("start") or 0))}}
 
 
@@ -274,9 +294,7 @@ def heard_of_now(links: Mapping[str, Any], simulation: Mapping[str, Any]) -> lis
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
     known = known_entries(simulation)
-    named = [_s(_d(span).get("entry_id")) for span in _l(links.get("narration"))]
-    named += [_s(_d(span).get("entry_id")) for row in _l(links.get("messages")) for span in _l(row)]
-    return [entry_id for entry_id in dict.fromkeys(named) if entry_id and entry_id not in known]
+    return [entry_id for entry_id in linked_entries(links) if entry_id not in known]
 
 
 def propose_heard_of(session_id: str, document: Mapping[str, Any] | None, links: Mapping[str, Any], *,
@@ -395,5 +413,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "family_scene", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "family_scene", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "linked_entries", "links_to", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

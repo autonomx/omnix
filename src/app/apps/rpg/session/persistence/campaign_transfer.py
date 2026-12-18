@@ -7,6 +7,8 @@ narrations. Its ``transfer`` section carries what the campaign plays from beside
 - its binding to a world (the world, revision, release and opening it was launched from);
 - its local maps as they stand (a drawn room's grid with its definition: the campaign's own, made from a design kept
   outside the document), and its canonical narrative responses;
+- each turn the player chose another take for, with that take (takes-inspector-pacing-settings.md, part 1), so the
+  words read the same after a move; a turn showing its first telling needs nothing more than its response;
 - the proposals still pending for its next turn to fold in (EV-11);
 - the written lines of the overheard conversations its document lists (ambient-talk.md, 8), imported closed: an
   imported row has no claims and never reads pending.
@@ -58,6 +60,7 @@ def export_campaign(session_id: str) -> dict[str, Any]:
             context, row["map_id"], row["definition_revision"]) for row in maps
             if str(row["map_id"]).startswith(DRAWN_PREFIX)}
         responses = work.narrative_responses.list_campaign(context, session_id, limit=2_000)
+        takes = work.rpg_narration_takes.exported(context, session_id)
         proposals = work.rpg_proposals.pending(context, session_id, through_revision=2**31 - 1)
         talk_lines = work.rpg_talk_lines.written(context, session_id, _talk_listed(document))
         # The chronicle's rows on the current line of descent only (living-world.md, section 5, Q-463).
@@ -82,6 +85,7 @@ def export_campaign(session_id: str) -> dict[str, Any]:
             for row in maps
         ],
         "narrative_responses": [response.as_dict() for response in responses],
+        "narration_takes": takes,
         "proposals": [{key: row[key] for key in ("proposal_id", "kind", "source", "reason", "payload")}
                       for row in proposals],
         "talk_lines": [{key: row[key] for key in ("conversation_id", "revision", "minute", "lines")}
@@ -110,6 +114,26 @@ def _talk_rows(transfer: Mapping[str, Any], listed: list[str]) -> list[dict[str,
                  for line in (row.get("lines") or ())[:6] if isinstance(line, Mapping)]
         if str(row.get("conversation_id") or "") in listed and lines:
             found.append({**row, "lines": lines})
+    return found
+
+
+def _chosen_takes(transfer: Mapping[str, Any], campaign_id: str, told: set[str]) -> list[tuple[dict[str, Any], str]]:
+    """The package's chosen takes, each with its words' hash: those of a turn (``told``) whose first telling came too."""
+    from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import LAST_TAKE
+    from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
+    from app.apps.rpg.narration.narration_style import STYLES
+
+    found: list[tuple[dict[str, Any], str]] = []
+    for raw in transfer.get("narration_takes") or ():
+        row = _mapping(raw)
+        response = canonical_response_from_dict(_mapping(row.get("response")))
+        take, revision = int(row.get("take") or 0), int(row.get("revision") or 0)
+        if (response.campaign_id != campaign_id or response.turn_id != str(row.get("turn_id") or "")
+                or response.turn_id not in told or not response.blocks or not 2 <= take <= LAST_TAKE or revision < 0):
+            continue
+        style = str(row.get("style") or "")
+        found.append(({**row, "take": take, "revision": revision, "style": style if style in STYLES else "",
+                       "response": response.as_dict()}, response.content_hash))
     return found
 
 
@@ -203,8 +227,11 @@ def import_campaign(package: Any) -> dict[str, Any]:
                 definition_hash=str(row["definition_hash"]),
                 snapshot=_mapping(row.get("snapshot")),
             )
+        told: set[str] = set()
         for raw in transfer.get("narrative_responses") or ():
-            work.narrative_responses.save(context, canonical_response_from_dict(_mapping(raw)))
+            told.add(work.narrative_responses.save(context, canonical_response_from_dict(_mapping(raw))).turn_id)
+        for row, content_hash in _chosen_takes(transfer, campaign_id, told):
+            work.rpg_narration_takes.put_imported(context, campaign_id, row, content_hash=content_hash)
         for row in transfer.get("proposals") or ():  # pending: the imported campaign's next turn folds them in
             row = _mapping(row)
             work.rpg_proposals.put(context, campaign_id=campaign_id, proposal_id=str(row["proposal_id"]),

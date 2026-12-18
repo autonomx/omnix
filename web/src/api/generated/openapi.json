@@ -66306,6 +66306,186 @@
         "title": "RpgModelCallsResponse",
         "type": "object"
       },
+      "RpgNarrationChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "take": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Take",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "take"
+        ],
+        "title": "RpgNarrationChoiceBody",
+        "type": "object"
+      },
+      "RpgNarrationTake": {
+        "properties": {
+          "status": {
+            "enum": [
+              "writing",
+              "ready",
+              "late",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "take": {
+            "title": "Take",
+            "type": "integer"
+          },
+          "visible_response": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible Response"
+          }
+        },
+        "required": [
+          "take",
+          "status",
+          "style",
+          "visible_response"
+        ],
+        "title": "RpgNarrationTake",
+        "type": "object"
+      },
+      "RpgNarrationTakeAskedResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "stream_path": {
+            "title": "Stream Path",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "take": {
+            "title": "Take",
+            "type": "integer"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "turn_id",
+          "take",
+          "style",
+          "submission_id",
+          "stream_path"
+        ],
+        "title": "RpgNarrationTakeAskedResponse",
+        "type": "object"
+      },
+      "RpgNarrationTakeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "brief",
+                  "vivid",
+                  "immersive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          }
+        },
+        "title": "RpgNarrationTakeBody",
+        "type": "object"
+      },
+      "RpgNarrationTakesResponse": {
+        "properties": {
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "chosen": {
+            "title": "Chosen",
+            "type": "integer"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "takes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgNarrationTake"
+            },
+            "title": "Takes",
+            "type": "array"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "turn_id",
+          "can_ask",
+          "reason",
+          "message",
+          "chosen",
+          "left",
+          "takes"
+        ],
+        "title": "RpgNarrationTakesResponse",
+        "type": "object"
+      },
       "RpgNarrativeDelivery": {
         "properties": {
           "block_ids": {
@@ -119027,6 +119207,188 @@
         "summary": "Rpg Turn Model Calls",
         "tags": [
           "rpg-debug"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/takes": {
+      "get": {
+        "operationId": "rpg_narration_takes_api_rpg_sessions__session_id__turns__turn_id__takes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgNarrationTakesResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Narration Takes Api Rpg Sessions  Session Id  Turns  Turn Id  Takes Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Narration Takes",
+        "tags": [
+          "rpg-session"
+        ]
+      },
+      "post": {
+        "description": "Tell the turn again in other words: the number reserved, and the stream its words come on.",
+        "operationId": "rpg_ask_for_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgNarrationTakeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgNarrationTakeAskedResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Ask For Narration Take Api Rpg Sessions  Session Id  Turns  Turn Id  Takes Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Ask For Narration Take",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/takes/choice": {
+      "put": {
+        "description": "The telling the turn shows from now on, on the play screen and in the story so far; fixed by the next turn.",
+        "operationId": "rpg_choose_narration_take_api_rpg_sessions__session_id__turns__turn_id__takes_choice_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgNarrationChoiceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgNarrationTakesResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Choose Narration Take Api Rpg Sessions  Session Id  Turns  Turn Id  Takes Choice Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Choose Narration Take",
+        "tags": [
+          "rpg-session"
         ]
       }
     },
