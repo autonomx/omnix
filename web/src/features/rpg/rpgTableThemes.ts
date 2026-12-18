@@ -248,11 +248,13 @@ export function tableThemeChoice(): RpgTableThemeChoice {
 
 /**
  * A new choice restyles the play screen inside the RPG's typed crossfade (6.7, Q-611), the new look drawn at once. It
- * is kept before the crossfade starts, so leaving the page straight away loses nothing.
+ * is kept before the crossfade starts, so leaving the page straight away loses nothing. Chosen on the Settings page,
+ * where no play screen shows, it changes at once.
  */
 export function setTableThemeChoice(choice: RpgTableThemeChoice) {
   keep(TABLE_THEME_KEY, choice);
-  withRpgTransition(() => flushSync(tellOfChange));
+  if (document.querySelector('.rpg-workstation')) withRpgTransition(() => flushSync(tellOfChange));
+  else tellOfChange();
 }
 
 export function tableThemeNoticeSeen(): boolean {

@@ -323,6 +323,58 @@ describe('rpgTurnUiStore', () => {
     }
   });
 
+  it('takes a dropped stream up again, and says so when it cannot, after a turn that rolled', async () => {
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      listeners: Record<string, ((event: MessageEvent<string>) => void)[]> = {};
+      readyState = 0;
+      constructor(public url: string) {
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
+        (this.listeners[name] ||= []).push(listener);
+      }
+      emit(name: string, data?: unknown) {
+        for (const listener of this.listeners[name] || []) listener({ data: data && JSON.stringify(data) } as MessageEvent<string>);
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let turn = 0;
+    const fetchImpl = vi.fn(async () => {
+      turn += 1;
+      return new Response(JSON.stringify({
+        ok: true, contract_version: 'rpg_turn_response_v2', session_id: 'session:drop', interaction_id: `interaction:${turn}`,
+        visible_response: { plain_text: '', status: 'pending' },
+        outcome: { presentation: { rolls: [{ label: 'Sneak', natural: 8, total: 9, bonus: 1, against: 10, result: 'failure' }] } },
+        narration: { status: 'pending', stream_path: `/api/rpg/sessions/session:drop/submissions/${turn}/stream` },
+      }), { status: 200 });
+    });
+    installRpgTurnUiFetchInterceptor(fetchImpl as typeof fetch);
+    const sneak = () => pipelineFetch('/api/rpg/sessions/session%3Adrop/turn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'I sneak' }),
+    });
+    const told = () => getRpgTurnUiEntries('session:drop').filter((entry) => entry.tone !== 'player' && entry.messageKind !== 'dice');
+    try {
+      await sneak();
+      expect(told().map((entry) => entry.status)).toEqual(['pending']);
+      FakeEventSource.all[0].emit('narration.delta', { text: 'A board' });
+      FakeEventSource.all[0].emit('error');
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['A board', 'pending']]);
+      FakeEventSource.all[0].emit('narration.final', { visible_response: { narration: 'A board creaks.' } });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['A board creaks.', 'complete']]);
+
+      await sneak();
+      FakeEventSource.all[1].emit('narration.delta', { text: 'The guard' });
+      FakeEventSource.all[1].readyState = 2;
+      FakeEventSource.all[1].emit('error');
+      expect(told().slice(1).map((entry) => [entry.text, entry.status])).toEqual([
+        ['The guard', 'complete'], [expect.stringContaining('The connection was lost'), 'complete']]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("puts the narration in place of the game's plain account of a look, and keeps the account if it fails", async () => {
     class FakeEventSource {
       static all: FakeEventSource[] = [];

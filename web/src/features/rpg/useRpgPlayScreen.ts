@@ -29,6 +29,7 @@ export function useRpgPlayScreen() {
       setOpenPanel(null);
     } else if (layout === 'docked' && openPanel) {
       dockedPanel.current = openPanel;
+      setPanelFolded(false); // folded once, perhaps, but opened since as a sheet
     } else if (layout === 'docked' && !panelFolded) {
       setOpenedQuietly(true);
       setOpenPanel(dockedPanel.current);

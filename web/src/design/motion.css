@@ -75,13 +75,14 @@
       animation: motion-flash var(--motion-beat) var(--motion-ease-snap);
     }
 
-    /* The crossfade into and out of the RPG (2.5), and a table-theme change (6.7): typed, so nothing else uses it. */
+    /* The crossfade into and out of the RPG (2.5), and a table-theme change (6.7): typed, so nothing else uses it.
+       Short, because the page takes no press while a view transition runs. */
     :root:not(.omnix-reduce-motion):active-view-transition-type(rpg)::view-transition-old(root) {
-      animation: motion-crossfade-out var(--motion-move) var(--motion-ease-snap) both;
+      animation: motion-crossfade-out var(--motion-quick) var(--motion-ease-snap) both;
     }
 
     :root:not(.omnix-reduce-motion):active-view-transition-type(rpg)::view-transition-new(root) {
-      animation: motion-crossfade-in var(--motion-scene) var(--motion-ease-settle) both;
+      animation: motion-crossfade-in var(--motion-quick) var(--motion-ease-settle) both;
     }
   }
 

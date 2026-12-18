@@ -22,7 +22,7 @@ import { rpgSessionClient, type RpgLoadoutActionRequest, type RpgNewGameRequest 
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
 import { RpgTableThemeNotice } from './RpgTableThemeNotice';
-import { Reveal } from '../../design/motion/Reveal';
+import { useRpgUnansweredTurn } from './useRpgUnansweredTurn';
 import { useRpgPlayScreen } from './useRpgPlayScreen';
 import { useRpgTableTheme } from './useRpgTableTheme';
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
@@ -311,6 +311,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     },
     onError: refreshAfterTurn, // the turn may have been taken with its answer lost
   });
+  useRpgUnansweredTurn(selectedLiveSessionId ?? '', storyMessages, refetchSelectedSession, refreshAfterTurn);
   const activeSubmittedTurnJobId = createJobMutation.data?.id ?? null;
   // Polled until the turn's job settles; a finished turn is not fetched again.
   const submittedTurnJobQuery = useJob(activeSubmittedTurnJobId, { intervalMs: 1500 });
@@ -355,8 +356,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const recoveredSubmittedTurnJob = (() => {
     const pending = pendingTurnSubmissionRef.current;
     if (!pending) return undefined;
-    const recoveryStart = pending.submittedAt - 5_000;
-    const recoveryEnd = pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS;
+    const [recoveryStart, recoveryEnd] = [pending.submittedAt - 5_000, pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS];
     return rpgJobs
       .filter((job) => {
         const sessionId = typeof job.input_ref?.session_id === 'string' ? job.input_ref.session_id : '';
@@ -486,7 +486,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         />
       </header>
 
-      <Reveal when={tableTheme.notice}><RpgTableThemeNotice label={tableTheme.theme.label} /></Reveal>
+      <RpgTableThemeNotice label={tableTheme.theme.label} when={tableTheme.notice} />
 
       <RpgLiveDataStatus
         cards={liveDataStatusCards}

@@ -197,7 +197,7 @@ export function rpgTurnEntriesFromPayload(
       });
     }
   }
-  if (narrationPending && !entries.length) {
+  if (narrationPending && entries.every((entry) => entry.messageKind === 'dice')) {
     // The storyteller is still writing: the stream replaces this (RQ-6.2). Until then the game's plain account of
     // the turn stands in, and it stays if the storyteller fails.
     entries.push({

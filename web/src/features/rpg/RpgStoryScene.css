@@ -212,7 +212,17 @@
     padding: 0.6rem;
   }
 
-  /* On a phone the moves come before the board: Attack is one tap away. */
+  /* On a phone, and in a narrow docked column, the moves come before the board: Attack is one tap away. */
+  @container rpg-story (max-width: 36rem) {
+    :where([data-layout="docked"]) .rpg-story-stage .rpg-grid-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    :where([data-layout="docked"]) .rpg-story-stage .rpg-grid-side {
+      order: -1;
+    }
+  }
+
   @media (max-width: 760px) {
     .rpg-story-stage .rpg-grid-layout {
       grid-template-columns: minmax(0, 1fr);

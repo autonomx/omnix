@@ -244,6 +244,7 @@
   }
 
   .rpg-center-stage {
+    container: rpg-story / inline-size;
     display: flex;
     flex-direction: column;
     min-height: 0;

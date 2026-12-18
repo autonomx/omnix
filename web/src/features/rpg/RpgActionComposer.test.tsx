@@ -37,6 +37,18 @@ function renderComposer(overrides: Partial<Parameters<typeof RpgActionComposer>[
 }
 
 describe('RpgActionComposer', () => {
+  it('says why the dice do not tumble while motion is reduced', () => {
+    document.documentElement.classList.add('omnix-reduce-motion');
+    try {
+      renderComposer();
+      const choice = screen.getByRole('checkbox', { name: 'Dice animation (motion reduced)' });
+      expect(choice).toBeDisabled();
+      expect(choice).not.toBeChecked();
+    } finally {
+      document.documentElement.classList.remove('omnix-reduce-motion');
+    }
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

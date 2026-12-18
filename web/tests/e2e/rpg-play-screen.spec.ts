@@ -9,6 +9,7 @@ test.describe('layout (5)', () => {
     { width: 1440, sidebar: true, scale: 100, layout: 'docked' },
     { width: 1280, sidebar: true, scale: 100, layout: 'sheet' },
     { width: 1180, sidebar: false, scale: 100, layout: 'docked' },
+    { width: 1024, sidebar: false, scale: 100, layout: 'docked' },
     { width: 1440, sidebar: true, scale: 140, layout: 'sheet' },
     { width: 1920, sidebar: true, scale: 140, layout: 'docked' },
     { width: 761, sidebar: false, scale: 100, layout: 'sheet' },
@@ -32,6 +33,8 @@ test.describe('layout (5)', () => {
         if (row.layout === 'docked') {
           expect(panel.x, `${name} covers the story`).toBeGreaterThanOrEqual(story.x + story.width - 1);
           expect(story.width).toBeGreaterThanOrEqual((22 * 16 * row.scale) / 100 - 1);
+          const field = (await composer(page).boundingBox())!;
+          expect(field.width, 'room to see what is typed').toBeGreaterThanOrEqual((14 * 16 * row.scale) / 100);
         } else {
           await region.getByRole('button', { name: 'Close panel' }).click();
           await expect(region).toHaveCount(0);
@@ -62,6 +65,19 @@ test.describe('layout (5)', () => {
     await apart('.rpg-hotbar-slot-list', '.rpg-loadout-detail');
     await panelButton(page, 'Journal').click();
     await apart('.rpg-journal-list', '.rpg-journal-detail');
+  });
+
+  test('in a narrow docked story the board of a fight has the width, its moves above it', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await openRpg(page, { storage: OMNIX });
+    const [story, board, side] = await page.locator('.rpg-story-card').evaluate((card) => {
+      // The stage as a fight draws it, without its data: the layout is the stylesheets' own.
+      card.insertAdjacentHTML('beforeend', `<div class="rpg-story-stage"><div class="rpg-grid"><div class="rpg-grid-layout">
+        <div class="rpg-grid-board-frame">board</div><div class="rpg-grid-side">moves</div></div></div></div>`);
+      return ['.rpg-story-stage', '.rpg-grid-board-frame', '.rpg-grid-side'].map((name) => card.querySelector(name)!.getBoundingClientRect().toJSON());
+    });
+    expect(board.width).toBeGreaterThan(story.width * 0.9);
+    expect(side.bottom).toBeLessThanOrEqual(board.top);
   });
 
   test("flips at 63rem of the play screen's own width", async ({ page }) => {
@@ -136,6 +152,14 @@ test.describe('the docked panel', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect(panel).toHaveAttribute('data-panel', 'journal');
     await expect(composer(page)).toBeFocused();
+    // Folded, opened as a sheet, docked with it: from then on it comes and goes with the room again.
+    await page.getByRole('button', { name: 'Fold the panel' }).click();
+    await page.setViewportSize({ width: 820, height: 900 });
+    await panelButton(page, 'Voices').click();
+    for (const width of [1600, 820, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(panel).toHaveCount(width === 820 ? 0 : 1);
+    }
   });
 
   test('folds on Escape only from inside it, and gives the focus back to its button', async ({ page }) => {
@@ -279,6 +303,26 @@ test.describe('the crossfade (2.5)', () => {
     await expect(page.locator('.rpg-announcer')).toBeEmpty();
   });
 
+  test('gives the page back to the pointer within a moment', async ({ page }) => {
+    await openSpied(page);
+    // How long after a press that crossfades the page under the pointer is out of reach.
+    const outOfReach = () => page.evaluate(() => new Promise<number>((resolve) => {
+      const start = performance.now();
+      let last = 0;
+      const look = () => {
+        const now = performance.now() - start;
+        if (document.elementFromPoint(700, 400) === document.documentElement) last = now;
+        if (now < 1500) requestAnimationFrame(look);
+        else resolve(last);
+      };
+      look();
+    }));
+    const leaving = outOfReach();
+    await page.getByRole('button', { name: 'Open Podcast mode', exact: true }).click();
+    expect(await leaving).toBeLessThan(600);
+    expect(await crossfades(page)).toEqual([['rpg']]);
+  });
+
   test('leaves the focus where a plain navigation leaves it', async ({ page, context }) => {
     const focusAfter = async (on: Page, typed: boolean) => {
       await openSpied(on, typed);
@@ -378,6 +422,17 @@ test.describe('the turn on screen (7.2)', () => {
     await expect(said.getByText(/Your turn was not taken\./)).toHaveCount(1);
     await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(1);
     expect(turns).toHaveLength(3);
+  });
+
+  test('a turn saved after its answer was lost takes the place of the line that had none', async ({ page }) => {
+    await openRpg(page, { storage: OMNIX, turn: () => ({ drop: true, takenAfterMs: 1000 }) });
+    await send(page, 'I climb on.');
+    await expect(log(page).getByText('No answer', { exact: true })).toBeVisible();
+    await expect(log(page).getByText('You come out above the tree line.')).toBeVisible({ timeout: 10_000 });
+    await expect(log(page).getByText('I climb on.')).toHaveCount(1);
+    await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: 'Your turn' })).toHaveCount(0);
+    await expect(page.locator('.rpg-announcer')).toContainText('You come out above the tree line.');
   });
 
   test("a roll shown first and a person's answer are said too", async ({ page }) => {

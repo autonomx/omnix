@@ -9,8 +9,8 @@ import demo from './rpgDemoCampaign.json' with { type: 'json' };
 export const SESSION_ID: string = demo.session.session_id;
 
 /** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, a roll
- * shown first, or no answer. */
-export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true } | { offer: string };
+ * shown first, or no answer (and perhaps the turn saved a while later). */
+export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true; takenAfterMs?: number } | { offer: string };
 
 export interface RpgMockOptions {
   /** The world's look the session read sends (play-screen-look.md, 6.4). */
@@ -75,7 +75,11 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
     if (method === 'POST' && options.turn && path === `/api/rpg/sessions/${SESSION_ID}/turn`) {
       const command = String((request.postDataJSON() as { command?: string }).command ?? '');
       const answer = await options.turn(command);
-      if ('drop' in answer) return route.abort('failed');
+      if ('drop' in answer) {
+        const late = interaction(timeline.length + 1, command, 'You come out above the tree line.');
+        if (answer.takenAfterMs) setTimeout(() => timeline.push(late), answer.takenAfterMs);
+        return route.abort('failed');
+      }
       if ('refused' in answer) return route.fulfill({ status: 409, json: { detail: { message: answer.refused } } });
       if ('offer' in answer) {
         return route.fulfill({ json: { ok: true, contract_version: 'rpg_turn_response_v2', turn_taken: false, roll_offer: { id: 'roll:e2e', label: answer.offer } } });

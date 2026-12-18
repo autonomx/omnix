@@ -3,7 +3,7 @@
  * player rolls it) and Dice animation. They are kept on this device, like the narration style: they change how a
  * turn is shown, never what happens, so they are not part of the campaign and changing one is not a turn.
  */
-import { motionReduced } from '../../design/motion/motionReduced';
+import { motionReduced, onMotionReducedChange } from '../../design/motion/motionReduced';
 import { useEffect, useState } from 'react';
 
 const CLICK_TO_ROLL_KEY = 'omnix:rpg:click-to-roll';
@@ -12,6 +12,8 @@ const DICE_ANIMATION_KEY = 'omnix:rpg:dice-animation';
 export interface RpgDiceSettings {
   clickToRoll: boolean;
   animation: boolean;
+  /** Motion is reduced, by the system or in Omnix's settings: the dice rest whatever the player chose. */
+  atRest?: boolean;
 }
 
 // The choices made on this page, kept here too: where storage fails (a private window) they last the page.
@@ -40,7 +42,7 @@ export function rpgDiceAnimation(): boolean {
 }
 
 export function rpgDiceSettings(): RpgDiceSettings {
-  return { clickToRoll: rpgClickToRoll(), animation: rpgDiceAnimation() };
+  return { clickToRoll: rpgClickToRoll(), animation: rpgDiceAnimation(), atRest: motionReduced() };
 }
 
 function keep(key: string, on: boolean): void {
@@ -68,7 +70,9 @@ export function useRpgDiceSettings(): RpgDiceSettings {
   useEffect(() => {
     const listener = () => setSettings(rpgDiceSettings());
     listeners.add(listener);
+    const stopListening = onMotionReducedChange(listener);
     return () => {
+      stopListening();
       listeners.delete(listener);
     };
   }, []);

@@ -96,7 +96,8 @@ test('the notice is shown once, and keeping the look ends it', async ({ page }) 
   await openRpg(page, { table: look('fantasy') });
   const notice = page.getByText('This world has its own look: Fantasy.');
   await expect(notice).toBeVisible();
-  await page.getByRole('button', { name: 'Keep it' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Campaign Menu' })).toBeFocused();
   await expect(notice).toHaveCount(0);
   await page.reload();
   await log(page).waitFor();
@@ -134,7 +135,11 @@ test('Settings has the same row, apart from the app\'s own appearance', async ({
   await page.goto('/settings');
   await page.getByRole('button', { name: /Appearance/ }).first().click();
   await page.getByRole('tab', { name: 'RPG table theme' }).click();
+  await page.evaluate(() => {
+    document.startViewTransition = () => { throw new Error('the Settings page has nothing to crossfade'); };
+  });
   await page.getByRole('group', { name: 'Table theme' }).getByText('Space', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: /Space/ })).toBeChecked();
   await page.goto('/rpg');
   await log(page).waitFor();
   await expect(workspace(page)).toHaveAttribute('data-rpg-theme', 'space');

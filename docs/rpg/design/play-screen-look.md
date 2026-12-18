@@ -1003,6 +1003,8 @@ Built on one branch rather than one per step. Where the build differs from the t
   it is back when there is room again.
 - Escape closes a sheet from anywhere, but folds a docked panel only for a press inside it. The focus returns to what
   opened the panel, or to the panel's own button, and only when it was inside the panel.
+- The story column is a container too (`rpg-story`). Docked and 36rem or narrower, the command field has a row of its
+  own and a fight's moves stand above its board, so both keep the column's width.
 - A phone's header leaves out its Game Master button: the bar under the story has that panel.
 - The column widths are `minmax()` tracks measured in the workspace's own width (`cqw`), not the window's `vw`, so
   the app's sidebar is counted in them too. Panels lay themselves out by the container `rpg-panel`: the pack's
@@ -1010,14 +1012,18 @@ Built on one branch rather than one per step. Where the build differs from the t
 
 **Motion (section 2)**
 - The router gets no default transition at all where typed transitions are missing: TanStack Router falls back to an
-  untyped crossfade there, which would reach every module. The first load is not crossfaded.
+  untyped crossfade there, which would reach every module. The first load is not crossfaded. The crossfade lasts one
+  `--motion-quick`, not `--motion-scene`: the page takes no press while a view transition runs.
 - Mantine's loader and transitions stop inside the motion scope under either reduced-motion signal.
 - `<Reveal>` carries the first-use notice. `rpgTransition` was not written: the RPG uses no animated Mantine component.
 - The announcer says one text a turn, once none of it is still being written: the dice, the story, what people said,
   what changed, the notices. It also says that a roll is waiting, and it tells the turns that come by the campaign's
   read (a map journey, a pack action).
 - A turn that got no answer (the connection lost, or the gateway failing) is not called "Not taken": it may have been
-  saved. The log says "No answer" and that it is not known, and the campaign is read again.
+  saved. The log says "No answer" and that it is not known, and the campaign is read again for a minute; a turn found
+  there takes the line's place.
+- A dropped narration stream is taken up again by the browser; only when it cannot be does the log say so.
+- A turn that rolled dice gets its pending line as well, so its streamed story shows at once (a fault `main` has).
 - The composer's "Sending your turn" box is gone: it pushed the composer down on every send. The story's own pending
   line says it, and only the long wait ("Still checking on your turn") keeps a box. A failure that stands in the log
   is not repeated under the composer.
@@ -1039,9 +1045,9 @@ Built on one branch rather than one per step. Where the build differs from the t
 - In Settings the choice is its own tab, "RPG table theme", since the section's groups are tabs.
 
 **Budgets (section 7.1)**: the shell's ceiling rose from 200,372 to 201,500 gzipped bytes (200,477 measured: the
-own-theme guard). The RPG's rose from 625,487 to 645,000 (about 643,500 measured). Kits measure 0.2 to 58.4 KB.
+own-theme guard). The RPG's rose from 625,487 to 645,000 (about 644,100 measured). Kits measure 0.2 to 58.4 KB.
 
-**Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (50 tests: every row of 5.1's table, the
+**Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (54 tests: every row of 5.1's table, the
 seven panels, the separators, both reduced-motion signals, the crossfade, other modules' screens and animations
 before and after the RPG, one request and one announcement a turn, the 60-entry story, and for each theme the text
 contrast of every panel and tab, one look in both app modes, its own kit only, the notice once, and Windows high
@@ -1062,3 +1068,9 @@ the story. Escape anywhere folded the docked panel and took the focus. A lost co
 minor findings were fixed as well: focus after a fold, lines fading in twice, a false alert after an undo, "Sending"
 over text being read, the phone header, the sheet over the bar, the meters' easing and a wrong unit here. The
 long-story browser test could not fail, found while fixing these, and now can.
+
+**Agent review 2 (2026-12-18)**: NOT SATISFIED. The six fixes of review 1 hold. Two new major findings, both fixed: at
+the narrow end of the docked layout the command field shrank to 26 pixels and a fight's board to 127, and the
+crossfade kept the whole page from the pointer for 1.1 seconds. Minor findings, fixed: a turn saved after its answer
+was lost never showed, half a narration stood as the whole, the notice lost the focus, the Settings page crossfaded,
+the dice setting gave no reason under reduced motion, and a panel that did not come back after widening.
