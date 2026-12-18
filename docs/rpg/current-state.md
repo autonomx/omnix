@@ -352,7 +352,7 @@ The four strict xfails in the playthrough suite:
 ## Open engineering work
 
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
-  taken on the recommended answers, owner 2026-12-18; branch `rpg-takes`, worktree `omnix-takes`; document version 57).
+  taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its
   request, answer and outcome; the gates and the playthrough suite must record (`--prompts DIR` writes the calls,
   `--canaries` fails a run whose prompts hold a world secret). Step 2, built: the game master is asked to move the
