@@ -5,7 +5,7 @@ import pytest
 
 from app.apps.rpg.foundation.llm_app_gateway import AppLLMGateway
 from app.apps.rpg.foundation.model_calls import (
-    CountedProvider,
+    ModelBoundary,
     counting_model_calls,
     current_model_calls,
     current_model_failures,
@@ -24,7 +24,7 @@ class _Down:
 def test_a_failed_call_is_counted_as_a_failure_not_only_as_a_call() -> None:
     with counting_model_calls():
         with pytest.raises(TimeoutError):
-            CountedProvider(_Down()).chat_completion(messages=[])
+            ModelBoundary(_Down()).chat_completion(messages=[])
         assert current_model_calls() == {"provider": 1}
         assert current_model_failures() == {"provider": 1}
     assert current_model_failures() == {}  # outside a turn nothing is kept

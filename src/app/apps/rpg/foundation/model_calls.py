@@ -80,27 +80,42 @@ def record_model_failure(kind: str) -> None:
         calls[_FAILED + kind] += 1
 
 
-class CountedProvider:
-    """A provider whose calls are counted as ``provider`` calls; every other attribute is the provider's."""
+class ModelBoundary:
+    """A provider as RPG holds it (takes-inspector-pacing-settings.md, part 2): every call through it is recorded
+    (``model_records``) and, when ``counted``, counted as a ``provider`` call of the turn making it. Every other
+    attribute is the provider's own. ``provider_access.provider_for`` is the one place one is made (AL023)."""
 
-    def __init__(self, provider: Any) -> None:
+    def __init__(self, provider: Any, *, counted: bool = True) -> None:
         self._provider = provider
+        self._counted = counted
+
+    @property
+    def unwrapped(self) -> Any:
+        return self._provider
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._provider, name)
 
     def chat_completion(self, *args: Any, **kwargs: Any) -> Any:
-        record_model_call("provider")
-        try:
-            return self._provider.chat_completion(*args, **kwargs)
-        except Exception:
-            record_model_failure("provider")
-            raise
+        return self._call("chat_completion", args, kwargs)
 
     def chat(self, *args: Any, **kwargs: Any) -> Any:
-        record_model_call("provider")
+        return self._call("chat", args, kwargs)
+
+    def _call(self, method: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
+        from app.apps.rpg.foundation import model_records
+
+        if self._counted:
+            record_model_call("provider")
+        call = model_records.begin(method, args, kwargs, provider=self._provider)
         try:
-            return self._provider.chat(*args, **kwargs)
-        except Exception:
-            record_model_failure("provider")
+            result = getattr(self._provider, method)(*args, **kwargs)
+        except Exception as exc:
+            if self._counted:
+                record_model_failure("provider")
+            model_records.finish(call, error=exc)
             raise
+        if kwargs.get("stream") is True and not isinstance(result, (str, bytes)) and hasattr(result, "__next__"):
+            return model_records.streamed(call, result)
+        model_records.finish(call, result=result)
+        return result

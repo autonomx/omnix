@@ -33,7 +33,8 @@ _PRESENTATION_CONTEXT = frozenset({"scene_so_far", "moment", "quote_speakers", "
                                    "member_reaction", "member_romances"})
 
 
-def _request_identity_hash(request: TurnPresentationRequest) -> str:
+def request_identity_hash(request: TurnPresentationRequest) -> str:
+    """What one turn's narration was asked for, as its stored response names it (``request_identity_hash``)."""
     payload = request.as_dict()
     payload.pop("delivery_mode", None)
     # Presentation context read from the campaign as it stands when the narration is written (scene-prose.md): the
@@ -108,7 +109,7 @@ def _replay_result(
         response.request_id != request.request_id
         or (
             stored_identity_hash
-            and stored_identity_hash != _request_identity_hash(request)
+            and stored_identity_hash != request_identity_hash(request)
         )
     ):
         raise NarrativeTurnIdentityConflict(
@@ -200,7 +201,7 @@ class NarrativeEngineService(_NarrativeEngineService):
             response,
             metadata={
                 **_metadata(response.metadata),
-                "request_identity_hash": _request_identity_hash(request),
+                "request_identity_hash": request_identity_hash(request),
             },
         ).with_content_hash()
 

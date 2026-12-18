@@ -352,6 +352,18 @@ def pytest_addoption(parser):
         default=BASE_URL,
         help="Base URL for the running Omnix application",
     )
+    parser.addoption(
+        "--prompts",
+        action="store",
+        default="",
+        help="RPG playthrough: write every model call's record, whole, as JSON under this folder (one per test)",
+    )
+    parser.addoption(
+        "--canaries",
+        action="store_true",
+        default=False,
+        help="RPG playthrough: mark every secret of each campaign and fail a test whose prompts hold one",
+    )
     try:
         parser.addoption(
             "--headed",

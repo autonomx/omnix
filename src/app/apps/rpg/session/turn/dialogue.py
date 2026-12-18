@@ -17,11 +17,12 @@ from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.model_records import ModelCallRecord, attach_outcome, model_call, settle_records, take_up
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
                                               line_names_the_wares, plan_changes)
 from app.apps.rpg.rules.dialogue.names import hears_hero_name, unnamed
@@ -237,7 +238,8 @@ def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held
     also = ALSO_TOKENS if plan.joining.get("also") else 0
     options = {**_LINE_OPTIONS, "max_tokens": max_tokens + OFFERS_TOKENS + REMEMBERS_TOKENS + REPLIES_TOKENS + also}
     # The plan's world text, as data, last; why the last answer could not be used comes before it.
-    prompt = _LINE_PROMPT.format(v0=text[:500], v1=length, v2=_AGAIN[again].text if again else "") + world_data(context)
+    prompt = world_prompt(_LINE_PROMPT, context, names={"v0": "player_input", "v1": "length", "v2": "retry"},
+                          v0=text[:500], v1=length, v2=_AGAIN[again].text if again else "")
     try:
         if narration_draft_active() and not held:  # the line is shown as it is written (Q-12)
             return _streamed_line(gateway, prompt, plan.speaker_name, options, joining=bool(plan.joining))
@@ -369,6 +371,7 @@ class HeldReply:
     speaker_id: str
     context: dict[str, Any]
     future: Future[str | None]
+    records: list[ModelCallRecord] = field(default_factory=list)  # its model calls', until the reply is judged
     used: bool = False
 
 
@@ -461,8 +464,9 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
         _HELD.set(None)
         return None
     scene = _scene_as_known(simulation, session, plan, hero)
-    future = _REPLIES.submit(copy_context().run, _write_held, plan, scene, text)
-    held = HeldReply(speaker_id=speaker_id, context=_held_context(plan), future=future)
+    records: list[ModelCallRecord] = []
+    future = _REPLIES.submit(copy_context().run, _write_held, plan, scene, text, records)
+    held = HeldReply(speaker_id=speaker_id, context=_held_context(plan), future=future, records=records)
     _HELD.set(held)
     return held
 
@@ -489,10 +493,10 @@ def _held_context(plan: DialoguePlan) -> dict[str, Any]:
     return {key: value for key, value in plan.context().items() if key != "memory_subjects"}
 
 
-def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str) -> str | None:
+def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str, records: list[ModelCallRecord]) -> str | None:
     from app.apps.rpg.foundation.model_calls import APART, counted_as
 
-    with counted_as(APART):  # counted apart: the turn may discard it (F3)
+    with counted_as(APART), model_call("dialogue_held", hold=records):  # counted apart: the turn may discard it (F3)
         return _write_line(plan, scene, text, held=True)
 
 
@@ -512,6 +516,7 @@ def take_held_reply(plan: DialoguePlan) -> tuple[bool, str | None]:
 
     held.used = True
     used_apart()  # the turn's own dialogue call after all
+    take_up(held.records)  # and judged as it is (``_answer``)
     return True, line
 
 
@@ -522,6 +527,9 @@ def settle_held_reply() -> str:
     _HELD.set(None)
     if held is None:
         return ""
+    if not held.used:  # once written: the turn does not wait for it
+        run = copy_context().run
+        held.future.add_done_callback(lambda _: run(settle_records, held.records, "unknown", "the turn did not use it"))
     return "used" if held.used else "discarded"
 
 
@@ -578,6 +586,7 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         written = _clean(answer, plan.speaker_name)
         scene_text, words = _scene(written)
         fault, beyond = _fault(plan, written, words, reading, scene)
+        attach_outcome("refused" if fault else "accepted", fault)
         tries.append((fault, _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text),
                                      also)))
         if not fault:
@@ -589,6 +598,7 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
     return _Answer()
 
 
+@model_call("dialogue")
 def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, topics: tuple[str, ...] = (),
                      step: str = "", manner: str = "") -> DialogueResolution | None:
     """The answer of the person spoken to, to the line ``text``, which asks about its reading's ``topics`` and may

@@ -5,7 +5,11 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
 
 - **meaningful events**: a fact set; a quest offered, advanced or ended; a fight started; a goal's beat advanced; a
   person arriving or leaving where the hero is; an item or coin gained beyond a purchase. The campaign keeps the turn
-  of the last one (``DirectionTracked``), and a stall is the hero's turns since;
+  of the last one (``DirectionTracked``);
+- **the pace** (takes-inspector-pacing-settings.md, part 3): each of the hero's turns is meaningful, busy, idle or
+  neither (``ACTIVITY``), and a run of idle turns, not of unremarkable ones, is a stall that asks the game master to
+  move the story. After a peak (a fight or a quest over, a story ended) there is a **breath**: for ``BREATH_TURNS``
+  turns no complication, encounter or force move of the game master's, unless the player asked for it since;
 - **daily limits**: at most ``EVENTS_PER_DAY`` of its events a day (the world's activity setting moves it,
   ``rules/settings.py``), and ``COMPLICATIONS_PER_SCENE`` complication a scene;
 - **protected people**: no companion, giver of an open quest, or person an open quest's step needs fails, leaves or
@@ -21,12 +25,14 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import minors  # re-exported: the set itself (family.md, section 4)
 from app.apps.rpg.foundation.state.changes import (
+    ArcEnded,
+    CombatEnded,
     CombatStarted,
     CombatAdvanced,
     DirectionAnswered,
@@ -46,7 +52,24 @@ from app.apps.rpg.foundation.state.changes import (
 
 EVENTS_PER_DAY = 3
 COMPLICATIONS_PER_SCENE = 1
-STALL_TURNS = 8  # turns with nothing meaningful: the game master is asked to move the story
+# Idle turns in a row after which, and at each further multiple of which, the game master is asked to move the story,
+# by the world's activity (``rules/settings.py``).
+IDLE_TURNS = {"quiet": 10, "standard": 6, "busy": 4}
+BREATH_TURNS = 3  # the turns after a peak that its breath covers
+BREATH = "the hero has just come through something"
+Activity = Literal["idle", "neither", "busy"]
+# What a turn of each mechanic is to the story's pace when nothing meaningful came of it: ``idle``, play stands still;
+# ``neither``, housekeeping that is no play at all; ``busy``, the hero is doing something. Every mechanic of the
+# pipeline has its entry (``test_mechanic_owners.py``).
+ACTIVITY: dict[str, Activity] = {
+    **dict.fromkeys(("look", "wait", "clarify"), "idle"),
+    **dict.fromkeys(("status", "hotbar", "equip", "unequip", "drop", "settings", "note_preference", "rewind", "grow",
+                     "story_arc"), "neither"),
+    **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
+                     "talk", "fight", "ability", "check", "growth_service", "act", "explore", "provision", "wayside",
+                     "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
+                     "word", "rite"), "busy"),
+}
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
 # ``usual`` takes a wish back: the story goes as the game master would have it (the panel's "as usual").
@@ -99,6 +122,80 @@ def tracked(simulation: Mapping[str, Any], applied: Iterable[StateChange], turn_
     return [DirectionTracked(last_event_turn=int(turn_count))]
 
 
+def peak(applied: Iterable[StateChange]) -> str:
+    """The last peak among a turn's changes, by kind ("" for none): a fight over, however it ended; a quest completed
+    or failed, not set so by the player's log; a story thread ended. A quest's step or a thread's stage is none."""
+    found = ""
+    for change in applied:
+        if isinstance(change, CombatEnded):
+            found = "fight"
+        elif isinstance(change, QuestStatusChanged) and change.status in {"completed", "failed"} and not change.by_log:
+            found = "quest"
+        elif isinstance(change, ArcEnded):
+            found = "story"
+    return found
+
+
+def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: str, refused: bool,
+                 applied: Iterable[StateChange]) -> list[StateChange]:
+    """What one of the hero's turns did to the story's pace, refused, asked back and housekeeping turns too: its
+    meaningful event (``tracked``), the run of idle turns it adds to, ends or leaves, and its peak. Nothing when it
+    changes none of them."""
+    applied = list(applied)
+    held = direction(simulation)
+    event = bool(tracked(simulation, applied, turn_count))
+    kind = peak(applied)
+    activity = "idle" if refused else ACTIVITY.get(mechanic, "busy")
+    run = int(held.get("idle_run") or 0)
+    after = 0 if event or activity == "busy" else run + 1 if activity == "idle" else run
+    if not event and not kind and after == run:
+        return []
+    return [DirectionTracked(last_event_turn=int(turn_count if event else held.get("last_event_turn") or 0),
+                             idle_run=after if after != run else None,
+                             last_peak_turn=int(turn_count) if kind else None,
+                             last_peak_kind=kind or None)]  # type: ignore[arg-type]
+
+
+def idle_turns(simulation: Mapping[str, Any]) -> int:
+    """How long a run of idle turns is a stall, by the world's activity."""
+    from app.apps.rpg.rules.settings import settings
+
+    return IDLE_TURNS.get(settings(simulation)["world_activity"], IDLE_TURNS["standard"])
+
+
+def breathing(simulation: Mapping[str, Any], turn: int) -> bool:
+    """Whether ``turn`` (the one a proposal folds in on) is in the breath after a peak: one of the ``BREATH_TURNS``
+    turns that follow the peak's own."""
+    last = direction(simulation).get("last_peak_turn")
+    return last is not None and 0 < int(turn) - int(last) <= BREATH_TURNS
+
+
+def wished_since_peak(simulation: Mapping[str, Any], direction_id: Any) -> bool:
+    """A direction not yet taken up that the player gave after the last peak: what answers it is asked for, so the
+    breath does not hold it. An older one is no leave to break the breath."""
+    if not awaits(simulation, direction_id):
+        return False
+    given = next(row for row in standing(simulation) if _s(row.get("id")) == _s(direction_id)).get("given_turn")
+    return int(given or 0) > int(direction(simulation).get("last_peak_turn") or 0)
+
+
+def pacing(document: Mapping[str, Any], reason: str) -> dict[str, Any]:
+    """Where the story stands, as the direction call is told it: why it is asked, how long play has stood still, the
+    last peak and its breath, and what the moment leans to (``wants``: pressure on the quests the hero has ``on``, or
+    an opportunity when they have none)."""
+    simulation = _d(_sections.simulation_state_of(document))
+    held, turns = direction(simulation), _sections.turn_count_of(document)
+    last = held.get("last_peak_turn")
+    active = [_s(row.get("quest_id") or row.get("id"))
+              for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+              if _s(row.get("status")) == "active" and row.get("archived") is not True]
+    return {"reason": reason, "idle_run": int(held.get("idle_run") or 0),
+            "turns_without_event": stall(simulation, turns),
+            "since_peak": None if last is None else max(0, int(turns) - int(last)),
+            "last_peak": _s(held.get("last_peak_kind")) or None, "breath": breathing(simulation, int(turns) + 1),
+            "wants": "pressure" if active else "opportunity", "on": active}
+
+
 def stall(simulation: Mapping[str, Any], turn_count: int) -> int:
     """The hero's turns since the last meaningful event."""
     return max(0, int(turn_count) - int(direction(simulation).get("last_event_turn") or 0))
@@ -109,11 +206,19 @@ def events_today(simulation: Mapping[str, Any]) -> int:
     return int(held.get(str(_day(simulation))) or 0)
 
 
-def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "") -> str:
-    """Why a game master's event cannot happen now ("" when it can): the day's limit, or a scene's complication. An
-    event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49)."""
+def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "",
+           turn: int | None = None) -> str:
+    """Why a game master's event cannot happen now ("" when it can): the day's limit, a scene's complication, or the
+    breath after a peak, which holds back a complication and an encounter folded in on ``turn`` (they must say it).
+    An event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49), nor to
+    a breath that began before the player gave it."""
     from app.apps.rpg.rules.settings import events_per_day
 
+    if kind in _HELD_BY_BREATH:
+        if turn is None:
+            raise ValueError(f"a {kind} is folded in on a turn: allows needs it for the breath after a peak")
+        if breathing(simulation, turn) and not wished_since_peak(simulation, answering):
+            return BREATH
     if not awaits(simulation, answering) and events_today(simulation) >= (limit := events_per_day(simulation)):
         return f"the day's limit of {limit} of the game master's events is reached"
     if kind == "complication" and scene:
@@ -121,6 +226,9 @@ def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answeri
         if int(done.get(scene) or 0) >= COMPLICATIONS_PER_SCENE:
             return "this scene already had its complication"
     return ""
+
+
+_HELD_BY_BREATH = frozenset({"complication", "encounter"})
 
 
 def counted(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "") -> DirectionTracked:
@@ -292,7 +400,8 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([DirectionAnswered(direction_id=direction_id, status="could_not", turn=turn, reason=reason)])
 
 
-__all__ = ["COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING", "DIRECTION_LENGTH", "EVENTS_PER_DAY", "STALL_TURNS", "USUAL",
-           "WISHES", "allows", "awaits", "counted", "direction", "directions", "events_today", "fold_direction", "give_direction",
-           "meaningful", "note_preference", "panel_view", "protected", "stall", "standing", "stands", "tracked", "wishes",
+__all__ = ["ACTIVITY", "BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING",
+           "DIRECTION_LENGTH", "EVENTS_PER_DAY", "IDLE_TURNS", "USUAL", "WISHES", "allows", "awaits", "breathing",
+           "counted", "direction", "directions", "events_today", "fold_direction", "give_direction", "idle_turns",
+           "meaningful", "note_preference", "pace_tracked", "pacing", "panel_view", "peak", "protected", "stall", "standing", "stands", "tracked", "wishes",
            "withdraw_direction"]

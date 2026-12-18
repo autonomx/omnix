@@ -135,11 +135,14 @@
       "id": "web_turn",
       "label": "Turn store & stream",
       "layer": "client",
-      "summary": "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream (accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is missing. useRpgResumeAfterAway sends the time away as a world_tick turn.",
+      "summary": "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream (accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is missing. useRpgResumeAfterAway sends the time away as a world_tick turn. useRpgTakes asks for another take of the latest turn, follows the take's own stream and settles which telling the turn shows (RpgTakes).",
       "paths": [
         "web/src/features/rpg/rpgTurn*",
         "web/src/features/rpg/useRpgResumeAfterAway.ts",
-        "web/src/features/rpg/rpgPlayerMessage.ts"
+        "web/src/features/rpg/rpgPlayerMessage.ts",
+        "web/src/features/rpg/RpgTakes*",
+        "web/src/features/rpg/useRpgTakes.ts",
+        "web/src/features/rpg/api/rpgTakesClient.ts"
       ],
       "key_files": [
         "web/src/features/rpg/rpgTurnUiStore.ts",
@@ -147,10 +150,12 @@
         "web/src/features/rpg/rpgTurnOffers.ts"
       ],
       "tests": [
-        "web/src/features/rpg/rpgTurnUiStore.test.ts"
+        "web/src/features/rpg/rpgTurnUiStore.test.ts",
+        "web/src/features/rpg/RpgTakes.test.tsx"
       ],
       "docs": [
-        "docs/rpg/design/turn-stream.md"
+        "docs/rpg/design/turn-stream.md",
+        "docs/rpg/design/takes-inspector-pacing-settings.md"
       ]
     },
     {
@@ -292,7 +297,7 @@
       "id": "turn_route",
       "label": "Turn route",
       "layer": "edge",
-      "summary": "turn_pipeline.py: the one way a turn enters, for the turn route, map and tactical routes, loadout and Hermes. Gates (launch-ready, campaign ended, turn budget), the campaign's turn order, the foreground submission, pipeline.apply_turn on a worker thread, then the response at the commit and narration beside it, every event published to the submission's stream. rpg.turn jobs run the same steps (turn_job.py).",
+      "summary": "turn_pipeline.py: the one way a turn enters, for the turn route, map and tactical routes, loadout and Hermes. Gates (launch-ready, campaign ended, turn budget), the campaign's turn order, the foreground submission, pipeline.apply_turn on a worker thread, then the response at the commit and narration beside it, every event published to the submission's stream. rpg.turn jobs run the same steps (turn_job.py). Once the narration is final it keeps the first telling, with the lore entries it linked, for another take.",
       "paths": [
         "src/app/apps/rpg/edge/api/turn_pipeline.py",
         "src/app/apps/rpg/edge/api/turn_job.py",
@@ -318,7 +323,7 @@
       "id": "play_routes",
       "label": "Campaign routes",
       "layer": "edge",
-      "summary": "Feature routes for play: launch and new game, sessions, save points, resume, rewind, loadout, the turn and its stream, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*).",
+      "summary": "Feature routes for play: launch and new game, sessions, save points, resume, rewind, loadout, the turn and its stream, another take of its narration, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*).",
       "paths": [
         "src/app/apps/rpg/edge/api/feature_routes/",
         "src/app/apps/rpg/edge/api/compat_router.py",
@@ -501,7 +506,8 @@
         "src/app/apps/rpg/session/scene_telling.py"
       ],
       "key_files": [
-        "src/app/apps/rpg/session/turn/dialogue.py"
+        "src/app/apps/rpg/session/turn/dialogue.py",
+        "src/app/apps/rpg/session/scene_telling.py"
       ],
       "invariants": [
         "A speaker's secrets never reach the model.",
@@ -519,7 +525,7 @@
       "id": "commit",
       "label": "Turn commit",
       "layer": "session",
-      "summary": "Step 7: one unit of work writes the campaign document (changed parts only) and its revision, the turn row and patch, the interaction, the submission's claim, folded proposals' consumed markers, map events and a pending narration delivery; then queues the game master when the turn calls for it. Turns of one campaign run one at a time, in arrival order (turn_order).",
+      "summary": "Step 7: one unit of work writes the campaign document (changed parts only) and its revision, the turn row and patch, the interaction, the submission's claim, folded proposals' consumed markers, map events and a pending narration delivery, and fixes which telling of the turn before is shown; then queues the game master when the turn calls for it. Turns of one campaign run one at a time, in arrival order (turn_order).",
       "paths": [
         "src/app/apps/rpg/session/interaction_stages.py",
         "src/app/apps/rpg/session/interaction_lifecycle.py",
@@ -588,7 +594,7 @@
       "id": "committed_narration",
       "label": "Committed narration",
       "layer": "session",
-      "summary": "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, and rpg.narration jobs for deferred and ambient narration.",
+      "summary": "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, and rpg.narration jobs for deferred and ambient narration. Another take of the latest turn (narration_takes) is written from the first telling's kept request and evidence, checked as any narration, and shown if chosen until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row.",
       "paths": [
         "src/app/apps/rpg/session/committed_narration.py",
         "src/app/apps/rpg/session/narrative_engine_bridge.py",
@@ -598,19 +604,28 @@
         "src/app/apps/rpg/session/narration_queue_runtime.py",
         "src/app/apps/rpg/session/narration_trace.py",
         "src/app/apps/rpg/session/narration_worker.py",
-        "src/app/apps/rpg/session/jobs/narration_job.py"
+        "src/app/apps/rpg/session/jobs/narration_job.py",
+        "src/app/apps/rpg/session/narration_takes.py",
+        "src/app/apps/rpg/session/first_telling.py"
       ],
       "key_files": [
         "src/app/apps/rpg/session/committed_narration.py",
         "src/app/apps/rpg/session/narrative_engine_bridge.py",
-        "src/app/apps/rpg/session/turn_presenter.py"
+        "src/app/apps/rpg/session/turn_presenter.py",
+        "src/app/apps/rpg/session/narration_takes.py"
       ],
       "invariants": [
-        "Narration changes no state; its side effects are proposals a later turn folds in."
+        "Narration changes no state; its side effects are proposals a later turn folds in.",
+        "Another take never makes a proposal, links what the first telling did not, or touches a canonical row."
       ],
       "tests": [
         "src/tests/unit/rpg/test_committed_narration.py",
-        "src/tests/rpg/test_rpg_narration_job.py"
+        "src/tests/rpg/test_rpg_narration_job.py",
+        "src/tests/unit/rpg/test_narration_takes.py",
+        "src/tests/persistence/test_rpg_narration_takes_integration.py"
+      ],
+      "docs": [
+        "docs/rpg/design/takes-inspector-pacing-settings.md"
       ]
     },
     {
@@ -853,11 +868,12 @@
       "id": "narrative_engine",
       "label": "Narrative engine",
       "layer": "narration",
-      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line; among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable response with a resumable delivery.",
+      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line; among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player chose, else the canonical response.",
       "paths": [
         "src/app/apps/rpg/narration/narrative_engine/",
         "src/app/apps/rpg/narration/narrative_*",
-        "src/app/apps/rpg/narration/persistence/"
+        "src/app/apps/rpg/narration/persistence/",
+        "src/app/apps/rpg/narration/chosen_response.py"
       ],
       "key_files": [
         "src/app/apps/rpg/narration/narrative_engine/service.py",
@@ -1405,7 +1421,7 @@
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
-      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds.",
+      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py).",
       "paths": [
         "src/app/apps/rpg/rules/quest/",
         "src/app/apps/rpg/rules/arc/",
@@ -1421,7 +1437,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_quest_steps.py",
-        "src/tests/unit/rpg/test_story_arc.py"
+        "src/tests/unit/rpg/test_story_arc.py",
+        "src/tests/unit/rpg/test_story_pacing.py"
       ],
       "docs": [
         "docs/rpg/design/quests.md",
@@ -1507,7 +1524,7 @@
       "id": "repositories",
       "label": "Repositories",
       "layer": "foundation",
-      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent; save packages.",
+      "summary": "PostgreSQL repositories for every RPG table: campaigns stored in parts (head + changed parts), turns, patches and narrations, foreground submissions, proposals, map instances, interiors, worlds and generation, voices and speech audio, profiles, portraits, director drafts, lore review, overheard lines (talk lines), newborns' naming budgets, the chronicle and its lines of descent, narration takes and their choice; save packages.",
       "paths": [
         "src/app/apps/rpg/foundation/persistence/"
       ],
@@ -1531,30 +1548,42 @@
       "id": "model_access",
       "label": "Model access",
       "layer": "foundation",
-      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, and counting the calls a turn makes.",
+      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was sent, answered and made of (model_records: in the gates always, in play through prompt_inspector's queue and writer while the workspace's operator has it on; provider_access is the only acquisition, AL023).",
       "paths": [
         "src/app/apps/rpg/foundation/provider_access.py",
         "src/app/apps/rpg/foundation/llm_app_gateway.py",
         "src/app/apps/rpg/foundation/llm_gateway_adapter.py",
         "src/app/apps/rpg/foundation/llm_priority.py",
         "src/app/apps/rpg/foundation/model_calls.py",
+        "src/app/apps/rpg/foundation/model_records.py",
+        "src/app/apps/rpg/foundation/prompt_inspector.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py",
         "src/app/apps/rpg/foundation/semantic_packet_contract.py"
       ],
       "key_files": [
         "src/app/apps/rpg/foundation/provider_access.py",
         "src/app/apps/rpg/foundation/llm_app_gateway.py",
-        "src/app/apps/rpg/foundation/model_calls.py"
+        "src/app/apps/rpg/foundation/model_calls.py",
+        "src/app/apps/rpg/foundation/model_records.py"
+      ],
+      "invariants": [
+        "No world secret in a model's prompt: the gates' canary runs scan every recorded request."
       ],
       "tests": [
         "src/tests/unit/rpg/test_llm_gateway_adapter.py",
-        "src/tests/unit/rpg/test_rpg_llm_route.py"
+        "src/tests/unit/rpg/test_rpg_llm_route.py",
+        "src/tests/unit/rpg/test_model_records.py",
+        "src/tests/unit/rpg/test_prompt_inspector.py",
+        "src/tests/persistence/test_rpg_model_call_records_integration.py",
+        "src/tests/unit/rpg/test_model_prompts.py",
+        "src/tests/unit/rpg/test_prompt_canaries.py"
       ]
     },
     {
       "id": "tracing",
       "label": "Tracing & turn stream",
       "layer": "foundation",
-      "summary": "A turn's events in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, trace headers, debug logging, timeline and tick-diff analytics.",
+      "summary": "A turn's events, or another take's, in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, trace headers, debug logging, timeline and tick-diff analytics.",
       "paths": [
         "src/app/apps/rpg/foundation/turn_stream.py",
         "src/app/apps/rpg/foundation/performance_trace.py",
@@ -4091,8 +4120,11 @@
     "src/app/apps/rpg/foundation/llm_gateway_adapter.py": "model_access",
     "src/app/apps/rpg/foundation/llm_priority.py": "model_access",
     "src/app/apps/rpg/foundation/model_calls.py": "model_access",
+    "src/app/apps/rpg/foundation/model_records.py": "model_access",
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
+    "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
+    "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
@@ -4134,6 +4166,7 @@
     "src/app/apps/rpg/genesis/worlds/world_play_sections.py": "world_people",
     "src/app/apps/rpg/migrations/": "postgres",
     "src/app/apps/rpg/narration/": "narrator_support",
+    "src/app/apps/rpg/narration/chosen_response.py": "narrative_engine",
     "src/app/apps/rpg/narration/game_master/": "game_master",
     "src/app/apps/rpg/narration/lore_links.py": "presentation",
     "src/app/apps/rpg/narration/narration_drafts.py": "presentation",
@@ -4189,6 +4222,7 @@
     "src/app/apps/rpg/session/deferred_narration_guard.py": "committed_narration",
     "src/app/apps/rpg/session/director_drafts.py": "off_turn_jobs",
     "src/app/apps/rpg/session/durable_store.py": "campaign_store",
+    "src/app/apps/rpg/session/first_telling.py": "committed_narration",
     "src/app/apps/rpg/session/foreground_turn_record.py": "commit",
     "src/app/apps/rpg/session/interaction_event_store.py": "commit",
     "src/app/apps/rpg/session/interaction_lifecycle.py": "commit",
@@ -4206,6 +4240,7 @@
     "src/app/apps/rpg/session/migrations.py": "campaign_store",
     "src/app/apps/rpg/session/narration_jobs.py": "committed_narration",
     "src/app/apps/rpg/session/narration_queue_runtime.py": "committed_narration",
+    "src/app/apps/rpg/session/narration_takes.py": "committed_narration",
     "src/app/apps/rpg/session/narration_trace.py": "committed_narration",
     "src/app/apps/rpg/session/narration_worker.py": "committed_narration",
     "src/app/apps/rpg/session/narrative_engine_bridge.py": "committed_narration",
@@ -4273,10 +4308,12 @@
     "web/src/features/rpg/RpgSpeakButton*": "web_voices",
     "web/src/features/rpg/RpgStarterBubblePromotionPanel*": "web_forge",
     "web/src/features/rpg/RpgTacticalGrid*": "web_maps",
+    "web/src/features/rpg/RpgTakes*": "web_turn",
     "web/src/features/rpg/RpgVoiceDesigns*": "web_voices",
     "web/src/features/rpg/RpgVoices*": "web_voices",
     "web/src/features/rpg/RpgWorld*": "web_forge",
     "web/src/features/rpg/api/": "web_api",
+    "web/src/features/rpg/api/rpgTakesClient.ts": "web_turn",
     "web/src/features/rpg/figures/": "web_maps",
     "web/src/features/rpg/hSeqPreviewModel.test.ts": "web_gm",
     "web/src/features/rpg/hermesSequence*": "web_gm",
@@ -4293,6 +4330,7 @@
     "web/src/features/rpg/rpgWizardDefaults*": "web_forge",
     "web/src/features/rpg/rpgWorld*": "web_forge",
     "web/src/features/rpg/useRpgHermesAssist.ts": "web_gm",
-    "web/src/features/rpg/useRpgResumeAfterAway.ts": "web_turn"
+    "web/src/features/rpg/useRpgResumeAfterAway.ts": "web_turn",
+    "web/src/features/rpg/useRpgTakes.ts": "web_turn"
   }
 }

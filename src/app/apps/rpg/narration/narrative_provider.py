@@ -6,13 +6,13 @@ import json
 import re
 from dataclasses import dataclass, replace
 from time import monotonic, perf_counter
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.providers.base import BaseProvider, ChatMessage, ChatResponse
-from app.providers.registry import get_provider
 from app.apps.rpg.foundation.model_calls import record_model_call
+from app.apps.rpg.foundation.model_records import describe_messages
 from app.providers.structured import (
     StructuredCapabilities,
     StructuredContract,
@@ -270,6 +270,7 @@ class ProviderNarrativeGenerator:
         if remaining_seconds <= 0:
             raise RuntimeError("structured RPG narrative operation deadline exhausted")
         gateway: StructuredOutputGateway[Any] = StructuredOutputGateway(self.provider)
+        describe_messages(_PROMPT_1, payload)
         outcome = gateway.try_generate(
             [
                 ChatMessage(role="system", content=_system_prompt()),
@@ -528,11 +529,7 @@ class UnavailableNarrativeWriter:
         raise RuntimeError(self.reason)
 
 
-def build_production_narrative_writer(
-    config: NarrativeProviderConfig | None = None,
-    *,
-    provider_factory: Callable[..., BaseProvider | None] = get_provider,
-) -> NarrativeWriter:
+def build_production_narrative_writer(config: NarrativeProviderConfig | None = None) -> NarrativeWriter:
     """Create the configured live typed writer or an explicit safe fallback."""
 
     resolved = config or NarrativeProviderConfig.from_environment()
@@ -551,9 +548,12 @@ def build_production_narrative_writer(
     if not resolved.live_enabled:
         return DeterministicNarrativeWriter()
     try:
-        provider = provider_factory(
+        from app.apps.rpg.foundation.provider_access import provider_for
+
+        provider = provider_for(
             resolved.provider,
-            {
+            counted=False,
+            config={
                 "api_key": resolved.api_key,
                 "base_url": resolved.base_url,
                 "model": resolved.model or None,

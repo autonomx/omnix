@@ -597,6 +597,10 @@ class PostgresRpgRepository:
         record_revision(self.connection, context.workspace_id, campaign_id, resulting_revision, parent)
         if chronicle_rows:
             insert_rows(self.connection, context.workspace_id, campaign_id, resulting_revision, chronicle_rows)
+        from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
+
+        # The telling the turn before shows is its own from here on (takes-inspector-pacing-settings.md, part 1).
+        PostgresRpgNarrationTakeRepository(self.connection).settle(context, campaign_id)
         updated_campaign = _campaign(updated, state=next_state, part_hashes=form.part_hashes)
         # The document as now stored, kept for the next turn's reads: what the commit wrote, and the parts it left.
         _keep((context.workspace_id, campaign_id), resulting_revision, after_hash, updated[11],
@@ -697,18 +701,27 @@ class PostgresRpgRepository:
         }
 
     def recent_turns_by_owner(self, context: TenantContext, *, window_seconds: int) -> tuple[int, Any]:
-        """How many turns the caller's own campaigns committed in the window, and the oldest one's time."""
+        """How many turns the caller's own campaigns committed in the window, with the other takes of a turn's
+        narration asked for in them (Q-556: each is a call of the writer's), and the oldest one's time."""
+        window = (context.workspace_id, context.user_id, max(1, int(window_seconds)))
         row = self.connection.execute(
             """
-            SELECT count(*), min(turn.created_at)
-              FROM omnix_rpg_turns AS turn
-              JOIN omnix_rpg_campaigns AS campaign
-                ON campaign.id = turn.campaign_id AND campaign.workspace_id = turn.workspace_id
-             WHERE turn.workspace_id = %s
-               AND campaign.owner_user_id = %s
-               AND turn.created_at > CURRENT_TIMESTAMP - make_interval(secs => %s)
+            SELECT count(*), min(spent.created_at)
+              FROM (SELECT turn.created_at
+                      FROM omnix_rpg_turns AS turn
+                      JOIN omnix_rpg_campaigns AS campaign
+                        ON campaign.id = turn.campaign_id AND campaign.workspace_id = turn.workspace_id
+                     WHERE turn.workspace_id = %s
+                       AND campaign.owner_user_id = %s
+                       AND turn.created_at > CURRENT_TIMESTAMP - make_interval(secs => %s)
+                    UNION ALL
+                    SELECT created_at
+                      FROM omnix_rpg_narration_take_usage
+                     WHERE workspace_id = %s
+                       AND owner_id = %s
+                       AND created_at > CURRENT_TIMESTAMP - make_interval(secs => %s)) AS spent
             """,
-            (context.workspace_id, context.user_id, max(1, int(window_seconds))),
+            (*window, *window),
         ).fetchone()
         return int(row[0] or 0), row[1]
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.narration.narrative_engine.contracts import CanonicalNarrativeResponse
 from app.apps.rpg.narration.narrative_engine.repository import NarrativeResponseRepository
 from app.apps.rpg.narration.narrative_reference import compact_canonical_narrative_reference
 
@@ -29,6 +30,11 @@ def hydrate_canonical_narrative_replay(
         output.get("canonical_narrative")
     )
     if not reference:
+        # A turn narrated after its commit has a record built before its words were written, so it names none; the
+        # words it was then given are in the response table under its interaction.
+        told = _told_after_commit(output, campaign_id, repository)
+        if told is not None:
+            return _hydrated(output, told)
         output["canonical_narrative_replay"] = {
             "status": "legacy_record_without_reference",
             "hydrated": False,
@@ -40,13 +46,7 @@ def hydrate_canonical_narrative_replay(
             f"{reference['campaign_id']}/{campaign_id}"
         )
 
-    if repository is None:
-        from app.apps.rpg.narration.narrative_repository import (
-            build_production_narrative_repository,
-        )
-
-        repository = build_production_narrative_repository()
-
+    repository = repository or _production_repository()
     response = repository.get_for_turn(campaign_id, reference["turn_id"])
     if response is None:
         response = repository.get(reference["response_id"])
@@ -61,7 +61,28 @@ def hydrate_canonical_narrative_replay(
         raise CanonicalNarrativeReplayError("canonical replay content hash mismatch")
     if response.campaign_id != campaign_id or response.turn_id != reference["turn_id"]:
         raise CanonicalNarrativeReplayError("canonical replay turn identity mismatch")
+    return _hydrated(output, response)
 
+
+def _production_repository() -> NarrativeResponseRepository:
+    from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
+
+    return build_production_narrative_repository()
+
+
+def _told_after_commit(
+    output: Mapping[str, Any],
+    campaign_id: str,
+    repository: NarrativeResponseRepository | None,
+) -> CanonicalNarrativeResponse | None:
+    turn_id = str(output.get("interaction_id") or "").strip()
+    if not turn_id:
+        return None
+    response = (repository or _production_repository()).get_for_turn(campaign_id, turn_id)
+    return response if response is not None and response.campaign_id == campaign_id else None
+
+
+def _hydrated(output: dict[str, Any], response: CanonicalNarrativeResponse) -> dict[str, Any]:
     output["canonical_narrative_response"] = response.as_dict()
     output["canonical_narrative_source"] = "durable_submission_replay_v1"
     output["canonical_narrative_replay"] = {

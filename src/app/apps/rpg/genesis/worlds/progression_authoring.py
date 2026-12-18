@@ -20,6 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
 from app.apps.rpg.rules.player import tree as _tree
 from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
 from app.prompts import prompt_template
@@ -139,13 +140,14 @@ def lore_digest(world: Mapping[str, Any], document: Mapping[str, Any]) -> dict[s
     }
 
 
+@model_call("forge_progression")
 def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
     """The World Forge route's model answers the conversation. Raises ``TreeProposalUnavailable`` when there is no
     model, or no answer."""
     from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -153,9 +155,10 @@ def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError as exc:
         raise TreeProposalUnavailable(f"no_world_forge_model:{exc}") from exc
-    provider = get_provider(route.provider) if not route.is_deterministic else None
+    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
     if provider is None:
         raise TreeProposalUnavailable(f"provider_unavailable:{route.provider}")
+    describe_conversation(_SYSTEM_PROMPT, conversation)
     messages = [ChatMessage(role=row["role"], content=row["content"]) for row in conversation]
     contract = StructuredContract(contract_id="rpg.world_progression_tree", version=1, output_model=TreeAnswer,
                                   temperature=0.4, max_tokens=16000)
@@ -163,6 +166,7 @@ def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=route.model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=1, max_transport_retries=1, deadline_seconds=300.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         raise TreeProposalUnavailable(f"model_answer_invalid:{type(outcome.error).__name__ if outcome.error else 'empty'}")
     return {**outcome.value.model_dump(), "_route": {"provider": route.provider, "model": route.model}}

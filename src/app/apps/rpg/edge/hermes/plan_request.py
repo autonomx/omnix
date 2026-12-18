@@ -4,8 +4,8 @@ from app.config.env import environment
 
 from typing import Any, Protocol
 
-from app.providers.hermes_client import HermesSidecarClient
 from app.apps.rpg.edge.hermes.planner_contract import normalize_hermes_planner_response
+from app.apps.rpg.foundation.provider_access import hermes_client
 from app.providers.hermes_status import hermes_runtime_config
 
 
@@ -23,7 +23,7 @@ def request_hermes_rpg_plan(
     is_enabled = config.enabled if enabled is None else enabled
     if not is_enabled:
         return _inactive("hermes_disabled")
-    active_client = client or HermesSidecarClient(
+    active_client = client or hermes_client(
         base_url=config.base_url,
         api_key=environment().get("HERMES_API_KEY") or None,
         timeout=config.timeout_seconds,

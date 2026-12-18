@@ -72,8 +72,9 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
                drafts: bool = True) -> Iterator[Any]:
     """The scopes a turn runs in, yielding its pipeline trace: one authority snapshot, every model call counted for
     its outcome (RQ-1.3), and with ``drafts`` the narration's draft open under the submission, so the client can
-    read it while the turn runs."""
+    read it while the turn runs. The prompt inspector's records carry the campaign and, once it commits, the turn."""
     from app.apps.rpg.foundation.model_calls import counting_model_calls
+    from app.apps.rpg.foundation.model_records import recording_turn
     from app.apps.rpg.narration.narration_drafts import narration_draft_context
     from app.persistence.authority import authority_snapshot_scope
 
@@ -81,6 +82,7 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
         authority_snapshot_scope(),
         narration_draft_context(request.session_id, request.submission_id) if drafts else nullcontext(),
         counting_model_calls(),
+        recording_turn(request.session_id),
         rpg_pipeline_trace(name, session_id=request.session_id, trace_id=trace_id, fields=dict(fields)) as trace,
     ):
         yield trace
@@ -330,6 +332,7 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
 
     from app.apps.rpg.session import pipeline
     from app.apps.rpg.foundation.llm_priority import foreground_rpg_llm_priority
+    from app.apps.rpg.foundation.model_records import settle_turn
     from app.apps.rpg.session.jobs.foreground_turn import execute_foreground_turn
     from app.apps.rpg.session.deferred_narration_guard import canonical_presentation_follows_context
     from app.apps.rpg.session.turn.narration_timing import narrating_after_commit
@@ -385,6 +388,7 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             )
             raise HTTPException(status_code=status_code, detail=result)
 
+        settle_turn(result.get("interaction_id"), result.get("state_revision"))  # what its model calls belong to
         stream = turn_stream.stream_key(session_id, submission_id)
         turn_stream.publish(stream, "committed", {"turn_id": result.get("turn_id"),
                                                   "interaction_id": result.get("interaction_id"),
@@ -497,7 +501,8 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
         # Its names that open their lore (EV-12); a turn narrated after its commit is linked when its narration is.
         if isinstance(payload.get("visible_response"), dict) and result.get("narration_after_commit") is not True:
             payload["visible_response"] = _linked(payload["visible_response"], session_id, session,
-                                                  revision=result.get("state_revision"))
+                                                  revision=result.get("state_revision"),
+                                                  kept=result.get("linked_entry_ids"))
         from app.apps.rpg.session.around_you import around_you
 
         # The "Around you" strip (ambient-talk.md, 5): the open threads at the hero's place, with their lines.
@@ -528,16 +533,19 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
     return payload
 
 
-def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision: Any) -> dict[str, Any]:
+def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision: Any,
+            kept: list[str] | None = None) -> dict[str, Any]:
     """The visible response with its lore links, worked out on its final text (EV-12); and the entries it named that
-    the hero did not know, proposed as heard of for the next turn (EV-11). Never fails the turn."""
-    from app.apps.rpg.narration.lore_links import propose_heard_of, taken, with_links
+    the hero did not know, proposed as heard of for the next turn (EV-11). ``kept``: a resubmitted turn's, the entries
+    its first telling linked: they alone are linked and proposed, whichever telling it shows. Never fails the turn."""
+    from app.apps.rpg.narration.lore_links import links_to, propose_heard_of, taken, with_links
 
     try:
         if not (visible.get("narration") or visible.get("messages")):
             return visible
-        linked = with_links(visible, document)
-        propose_heard_of(session_id, document, linked.get("links") or {}, revision=int(revision or 0))
+        linked = with_links(visible, document, only=kept)
+        propose_heard_of(session_id, document, linked.get("links") or {} if kept is None else links_to(kept),
+                         revision=int(revision or 0))
         return linked
     except Exception:
         logger.warning("rpg_lore_links_failed session=%s", session_id, exc_info=True)
@@ -565,6 +573,7 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
     stream = turn_stream.stream_key(session_id, submission_id)
 
     def narrate() -> None:
+        from app.apps.rpg.foundation.model_records import settle_turn
         from app.apps.rpg.foundation.persistence.rpg_session_save_policy import rpg_session_save_policy
         from app.apps.rpg.session.committed_narration import narrate_turn_after_commit
 
@@ -573,13 +582,22 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
             # asks for is staged, as inside a turn, and nothing commits it.
             with rpg_session_save_policy(defer=True), \
                     turn_scope("turn.narration", turn, fields={"submission_id": submission_id}):
+                settle_turn(result.get("interaction_id"), result.get("state_revision"))
                 narrated = narrate_turn_after_commit(result, session_id=session_id, command=turn.text)
+            from app.apps.rpg.narration.lore_links import linked_entries
             from app.apps.rpg.narration.presentation.turn_response import build_visible_response
+            from app.apps.rpg.session.narration_takes import keep_first_telling
 
             visible = _linked(dict(narrated.result.get("visible_response")
                                    or build_visible_response(narrated.result, turn.text)),
-                              session_id, narrated.session, revision=result.get("state_revision"))
+                              session_id, narrated.session, revision=result.get("state_revision"),
+                              kept=narrated.result.get("linked_entry_ids"))
             canonical = narrated.result.get("canonical_narrative_response")
+            # Kept before the narration is final: from then on the player may ask for another take of it.
+            keep_first_telling(narrated.telling, canonical, session_id=session_id,
+                               turn_id=str(result.get("interaction_id") or ""),
+                               revision=int(result.get("state_revision") or 0),
+                               linked_entry_ids=linked_entries(visible.get("links") or {}))
             turn_stream.publish(stream, "narration.final", {
                 "visible_response": visible,
                 "response_id": canonical.get("response_id") if isinstance(canonical, Mapping) else None})

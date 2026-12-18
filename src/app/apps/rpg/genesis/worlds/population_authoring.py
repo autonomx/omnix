@@ -20,6 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.prompts import prompt_template
@@ -64,13 +65,14 @@ class MakerUnavailable(RuntimeError):
 
 
 
+@model_call("forge_population")
 def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model answers the digest. Raises ``MakerUnavailable`` when there is none, or no answer."""
     from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
     from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -78,9 +80,10 @@ def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError as exc:
         raise MakerUnavailable(f"no_world_forge_model:{exc}") from exc
-    provider = get_provider(route.provider) if not route.is_deterministic else None
+    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
     if provider is None:
         raise MakerUnavailable(f"provider_unavailable:{route.provider}")
+    describe_messages(_SYSTEM_PROMPT, digest)
     messages = [ChatMessage(role="system", content=_SYSTEM_PROMPT.text),
                 ChatMessage(role="user", content=json.dumps(dict(digest), ensure_ascii=False, sort_keys=True))]
     contract = StructuredContract(contract_id="rpg.world_population", version=1, output_model=PopulationAnswer,
@@ -89,6 +92,7 @@ def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=route.model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=1, max_transport_retries=1, deadline_seconds=600.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         cause = getattr(outcome.error, "last_error", None) or outcome.error
         why = "model_unavailable" if provider_side_failure(cause) else "model_answer_invalid"

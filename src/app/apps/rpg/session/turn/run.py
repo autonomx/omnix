@@ -117,15 +117,12 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
 
 
 def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
-    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1), and the
-    game master's note of a meaningful event (``rules/direction.py``, EV-0)."""
-    from app.apps.rpg.rules.direction import tracked
+    """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1)."""
     from app.apps.rpg.rules.exploration import rooms_cleared
     from app.apps.rpg.rules.hero_knowledge import entries_met
 
     simulation = _d(_sections.simulation_state_of(document))
-    turns = _sections.turn_count_of(document)
-    met: list[StateChange] = [*entries_met(simulation, applied), *tracked(simulation, applied, turns),
+    met: list[StateChange] = [*entries_met(simulation, applied),
                               *rooms_cleared(simulation, applied)]  # a site's room beaten or looted (EV-10)
     if met:
         document, _ = reduce(document, met)
@@ -357,6 +354,15 @@ def run_planned_turn(
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # what the hero now knows
         document, known = _knowledge(document, applied)
         applied += known
+    # The story's pace (takes-inspector-pacing-settings.md, part 3), for every turn of the hero's: one refused, or
+    # that asked back, is play standing still too.
+    from app.apps.rpg.rules.direction import pace_tracked
+
+    paced = pace_tracked(_d(_sections.simulation_state_of(document)), turn_count=_sections.turn_count_of(document),
+                         mechanic=planned.mechanic, refused=resolution.refused, applied=applied)
+    if paced:
+        document, _ = reduce(document, paced)
+        applied += paced
     from app.apps.rpg.world.map_world_integration import projected_map_state
 
     projected = projected_map_state(document)  # the world map the play screen shows, from where the hero now is

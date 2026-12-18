@@ -28,6 +28,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.world.map_contracts import MapPieceDrawing
 from app.apps.rpg.world.map_interior_design import (
     FLOORS,
@@ -185,13 +186,13 @@ def design_model_available() -> bool:
         WorldForgeRouteUnavailableError,
         resolve_world_forge_route,
     )
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
 
     try:
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError:
         return False
-    return not route.is_deterministic and get_provider(route.provider) is not None
+    return not route.is_deterministic and provider_for(route.provider, counted=False) is not None
 
 
 def can_design_places() -> bool:
@@ -203,6 +204,7 @@ def can_design_places() -> bool:
         return False
 
 
+@model_call("forge_map_interior")
 def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The design model answers the digest. Raises ``DesignUnavailable`` when there is no model or no valid answer."""
     from app.apps.rpg.genesis.worlds.generation_routing import (
@@ -211,7 +213,7 @@ def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     )
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -221,10 +223,11 @@ def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         raise DesignUnavailable(f"no_world_forge_model:{exc}", counted=False) from exc
     if route.is_deterministic:
         raise DesignUnavailable("deterministic_route", counted=False)
-    provider = get_provider(route.provider)
+    provider = provider_for(route.provider, counted=False)
     if provider is None:
         raise DesignUnavailable(f"provider_unavailable:{route.provider}", counted=False)
     model = DESIGN_MODEL if route.provider == "claude_cli" else route.model
+    describe_messages(_SYSTEM_PROMPT, digest)
     messages = [ChatMessage(role="system", content=_SYSTEM_PROMPT.text),
                 ChatMessage(role="user", content=json.dumps(dict(digest), ensure_ascii=False, sort_keys=True))]
     contract = StructuredContract(contract_id="rpg.world_map_interior", version=1, output_model=InteriorDesignAnswer,
@@ -233,6 +236,7 @@ def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=2, max_transport_retries=1, deadline_seconds=180.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         cause = getattr(outcome.error, "last_error", None) or outcome.error
         if provider_side_failure(cause):  # the model was not there to answer (an account limit, a dropped call)

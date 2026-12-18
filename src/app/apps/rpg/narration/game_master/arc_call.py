@@ -16,6 +16,7 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
@@ -30,7 +31,7 @@ from app.apps.rpg.narration.game_master.story_call import (
     _secrets,
 )
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
-from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.arc.view import public_record
 from app.apps.rpg.rules.arc import threads as _threads
 from app.apps.rpg.rules.arc.acts import ACT_LIMITS, HISTORY_TOPICS, act_givers
@@ -323,6 +324,7 @@ def _directions(simulation: Mapping[str, Any]) -> list[str]:
     return [_s(_d(row).get("text")) for row in standing(simulation) if _s(_d(row).get("text"))]
 
 
+@model_call("gm_story_thread")
 def _ask(template: Any, document: Mapping[str, Any], data: dict[str, Any], *, temperature: float = 0.8) -> dict[str, Any]:
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.rules.secrets import for_the_model
@@ -331,11 +333,13 @@ def _ask(template: Any, document: Mapping[str, Any], data: dict[str, Any], *, te
     if gateway is None:
         return {}
     simulation = _d(_sections.simulation_state_of(document))
-    prompt = template.format() + world_data({**with_chronicle(_context(document), document),
-                                             **for_the_model(data, _secrets(simulation))})
+    prompt = world_prompt(template, {**with_chronicle(_context(document), document),
+                                     **for_the_model(data, _secrets(simulation))})
     raw = gateway.generate(prompt, timeout_s=STORY_TIMEOUT_SECONDS,
                            provider_options={"temperature": temperature, "max_tokens": STORY_MAX_TOKENS})
-    return _parse(_s(raw))
+    answer = _parse(_s(raw))
+    attach_outcome("accepted" if answer else "malformed")
+    return answer
 
 
 def _wanted(document: Mapping[str, Any], thread_id: str, job: str, revision: int) -> dict[str, Any] | None:

@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:d622727258b27176c9a3f8cb594763886d3f04e81f8f014451bae0257e96241b",
+    "document_hash": "sha256:b52b8c42e1c33aa28cc37368994d26b80d4473e9a9cff068dddd8f1eedcbd23a",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:c01441ef07dd65c1730348ee3a06fe3de7ad3c58f5c3a2dfa8ca87865bc3ce0c",
+      "document_hash": "sha256:0a5f1664cf30412aa61a2148f37996006c6c4b6ebf22da9a03cb6b5af1727af0",
       "facts": {
         "combat": {
           "active": false,
@@ -190,6 +190,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/npc_index",
         "simulation_state/survival",
@@ -204,6 +205,7 @@
           "survival",
           "npcs",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "narrative_engine_scene_turn_v1",
@@ -214,6 +216,7 @@
             "survival",
             "npcs",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 1
@@ -238,7 +241,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:fcf7a8399c5d0b511790ca34f2e399e9cb5b71b0140f360c0ff5d7d9964fafab",
+      "document_hash": "sha256:cf7a11919b192c5821351318c1b0829c345e94c794203f0ea73e8457972eb84a",
       "facts": {
         "combat": {
           "active": false,
@@ -341,6 +344,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/dialogue",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/family",
         "simulation_state/hero_knowledge",
@@ -359,6 +363,7 @@
           "survival",
           "world",
           "family",
+          "direction",
           "narrative"
         ],
         "source": "compact_dialogue_provider_canonical_v1",
@@ -372,6 +377,7 @@
             "survival",
             "world",
             "family",
+            "direction",
             "narrative"
           ],
           "revision": 2
@@ -401,7 +407,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:0ccbb31d46523c49bb2dc15a3482183edbd332e010151f7ba9abe55234e0abe8",
+      "document_hash": "sha256:22fd9656c9404762c4bc06c9423ff8351cd2d1bd03bdc0c849fa4d42dc52faf3",
       "facts": {
         "combat": {
           "active": false,
@@ -553,7 +559,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:bd8a139ed219437d26bf9ac613a163106cee1fc735bb2fac9bd5f6e8a01384f5",
+      "document_hash": "sha256:792fb5a21a5fb4f29339cc0eeae249182feaaf57b9c9523c40a35cf0863ca27b",
       "facts": {
         "combat": {
           "active": false,
@@ -654,18 +660,21 @@
         "runtime_state/last_interaction",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/direction",
         "state/current_turn",
         "state/turn_count"
       ],
       "response": {
         "changed_domains": [
-          "time"
+          "time",
+          "direction"
         ],
         "source": "rpg_turn_pipeline_v1",
         "state": {
           "changed": true,
           "changed_domains": [
-            "time"
+            "time",
+            "direction"
           ],
           "revision": 4
         }
@@ -695,7 +704,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:b9990aed8f6051f9ae8590a25d12f033147f6cc6ca344ef059ab8939061e882f",
+      "document_hash": "sha256:567df5d9817174b1b8a4ce4cc9484f15577950aebf6f454671aadfc99d25d950",
       "facts": {
         "combat": {
           "active": false,
@@ -804,6 +813,7 @@
         "runtime_state/state_revision",
         "simulation_state/causal_runtime_projection",
         "simulation_state/causal_world_runtime",
+        "simulation_state/direction",
         "simulation_state/economy_state",
         "simulation_state/environment",
         "simulation_state/faction_reputation",
@@ -828,6 +838,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "narrative_engine_resolved_turn_v1",
@@ -840,6 +851,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 5
@@ -874,7 +886,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:99a473de31c67e25c6c2b3845d6a5efd850bc1bc2474b06342058aec55f2058b",
+      "document_hash": "sha256:ac0670b5ab84294667d30419c6c8e78d2ad0cba0be50d7d8dc7583dd4a9e9305",
       "facts": {
         "combat": {
           "active": false,
@@ -1073,7 +1085,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:0bc485fc7af3793ead0bdbfaea7ee456220ae363927f9308a4c04a16480159f3",
+      "document_hash": "sha256:f509ac4abcda183459778d339e10a47fc300b7dd1f6ea60727f701bd3eb9c31b",
       "facts": {
         "combat": {
           "active": false,
@@ -1185,6 +1197,7 @@
         "runtime_state/state_revision",
         "simulation_state/causal_runtime_projection",
         "simulation_state/causal_world_runtime",
+        "simulation_state/direction",
         "simulation_state/economy_state",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
@@ -1205,6 +1218,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "narrative_engine_scene_turn_v1",
@@ -1216,6 +1230,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 7
@@ -1238,7 +1253,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:c4ee6bba08c5c8d1a7dba72af1f4fe163e47abad400e17c5d65d8329e7320f98",
+      "document_hash": "sha256:e065109345a09185b7ef144c090bba79427652ae184cf6c742365242ff6601db",
       "facts": {
         "combat": {
           "active": false,
@@ -1347,6 +1362,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/dialogue",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
         "simulation_state/player_state",
@@ -1365,6 +1381,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "compact_dialogue_provider_canonical_v1",
@@ -1378,6 +1395,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 8
@@ -1402,7 +1420,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:fb943af61fa91bea415b612bce36681c8a14830cbd13302cb43ae27994cc9901",
+      "document_hash": "sha256:845596901d09da1fbf1e497dc86b1c6a7aef84b16d7b14a070211848d3400ab7",
       "facts": {
         "combat": {
           "active": false,
@@ -1563,7 +1581,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:8dbb6432d23af0550e12cbaea40699de8f3c8feeb72688f16101fc8120501a2d",
+      "document_hash": "sha256:2a5dbace742a7bb4bfe1a897d386ef9680de5a72410339026176431f68f1627d",
       "facts": {
         "combat": {
           "active": false,
@@ -1732,7 +1750,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:0511a4e3b54b37dda2f10dbf1b98252365667b75d8223d3f45883ccf9ab3d9e6",
+      "document_hash": "sha256:9abf6eed70935869076df8c3d86d2a948dd61a4c5ae71e3f41737bd357398a38",
       "facts": {
         "combat": {
           "active": false,
@@ -1886,7 +1904,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:f00bc64a2a09236f4d1e4bd40e7b8dea3e0f6741fc1dfb8212292eb434115c87",
+      "document_hash": "sha256:b40cdd757de0ed3a2153c7c72c67bd7fbbe32fd2c7c754048ccd52cebd275aed",
       "facts": {
         "combat": {
           "active": false,
@@ -2045,7 +2063,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:e34c434a6ff586e09f97716373c8269a6cabfeb04c93810d46cd8490b598a8e2",
+      "document_hash": "sha256:74fef069e94b68a1c10129e535221a82c93b316ae59e69213256f4892aa0b1f8",
       "facts": {
         "combat": {
           "active": false,
@@ -2236,7 +2254,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:cf8b91eb76bdfbf76b527b05943dd650e9e254f9fc20d39d18a7a6bbeb597c9f",
+      "document_hash": "sha256:0d6ce24ef4fe58f23696f9804de152c440aab1e2d03459eed6f37a42080eef38",
       "facts": {
         "combat": {
           "active": false,
@@ -2340,6 +2358,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/player_state",
         "simulation_state/survival",
@@ -2354,6 +2373,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "narrative_engine_scene_turn_v1",
@@ -2364,6 +2384,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 14
@@ -2399,7 +2420,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:0efcb86724c59a95f28fa541eb7d66efd601ecc9c07b9a25f1400b00706bba6e",
+      "document_hash": "sha256:01cff846240226e174e9d39e29b2eb19f6dbc9f39ee48f9d974a88b033ffcd6f",
       "facts": {
         "combat": {
           "active": false,
@@ -2509,6 +2530,7 @@
         "simulation_state/current_location",
         "simulation_state/current_location_id",
         "simulation_state/current_location_name",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/location_id",
         "simulation_state/location_name",
@@ -2543,6 +2565,7 @@
           "npcs",
           "world",
           "ambient_talk",
+          "direction",
           "narrative"
         ],
         "source": "narrative_engine_scene_turn_v1",
@@ -2556,6 +2579,7 @@
             "npcs",
             "world",
             "ambient_talk",
+            "direction",
             "narrative"
           ],
           "revision": 15
@@ -2578,7 +2602,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:5db770e85fe6de31df961c48c5f83328f6782ebb14497f09351dedcea4be0e48",
+      "document_hash": "sha256:6bf9f339a3529a168fd08aed25729ed840de76c37bcd0354eb4160ea2d463d02",
       "facts": {
         "combat": {
           "active": false,
@@ -2725,7 +2749,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:15dac768f63c7394b99b656886833f33a9541be8772d885df1c00973e583cc3b",
+      "document_hash": "sha256:ef84fe87af1d301717bed589273456e9d9287dfc320d9e510cfb49debef2f66f",
       "facts": {
         "combat": {
           "active": false,
@@ -2887,7 +2911,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8d35a119b4dfffefe2e5719c214ca2792bcfbfde9dd09b284be8b82d95a58edb",
+      "document_hash": "sha256:f8e614bde11bc9a4b6b6b090b6a68112d68da3dcd400009180f9d70f7f921e2a",
       "facts": {
         "combat": {
           "active": false,
@@ -3055,7 +3079,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:29ca7ad61c93d8e061c51c2448579c89334f482eed651bcab9f36a49d6455caa",
+      "document_hash": "sha256:3268c7886bfea983b718c4ecccc75f2d58ff60e9ebcb03449684b64f181c4954",
       "facts": {
         "combat": {
           "active": false,
@@ -3228,7 +3252,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:37f539d82647b58c11aa38793f36aee74a022056171184d9f1cd98a92be778c5",
+      "document_hash": "sha256:dcbb93a2693ccefb2f734935cf7ebdac54e6a9d136b5f04a1cecf536933092f2",
       "facts": {
         "combat": {
           "active": false,
@@ -3331,6 +3355,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/player_state",
         "simulation_state/survival",
@@ -3345,6 +3370,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "rpg_turn_pipeline_v1",
@@ -3355,6 +3381,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 20
@@ -3396,7 +3423,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:110268630a983ae4676976b8e7feda2a7fd0e9bb9c12900dabe1e66cad06ae3a",
+      "document_hash": "sha256:9edc417c11016613951c92ce738d57c982580894993230d3d6d89c2fde87c7cb",
       "facts": {
         "combat": {
           "active": true,
@@ -3614,7 +3641,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:bad7216c10f6dbe2075cbeea521d4532e9229aaf070daf5f0bf5bbdc5dfd602d",
+      "document_hash": "sha256:eba5bedee75cdb14810b35d7547d5b71a933b0f6215f339bd67ed96c68d83f1d",
       "facts": {
         "combat": {
           "active": true,
@@ -3772,7 +3799,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:18b21dc8dfb794a4087703e8c2cc0aaf26080bcadaa406cd2ee9ee116f2abf90",
+      "document_hash": "sha256:a814de29ebf9ea82488de870bb67acefdac923d4412c0c1ac870e72a8ea0f530",
       "facts": {
         "combat": {
           "active": true,
@@ -3909,7 +3936,7 @@
           }
         }
       },
-      "document_hash": "sha256:e84725fc4bb998246c746c87a74d2f0688b58ea5d60d9bd1fbdf7e759d887636",
+      "document_hash": "sha256:8f03202eb3dccbbb39e3da4c8abded061e760f0d5865395ab91b523216c12467",
       "facts": {
         "combat": {
           "active": true,
@@ -4079,7 +4106,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:e7a6b4aec970bd938c9c1b3e18173a5a25dd86e9123cfda807a4280cec621a4f",
+      "document_hash": "sha256:3faa16a2ad712b0b41369af097eb922fbe1c3de509b2fd69b8eca5137d9a7031",
       "facts": {
         "combat": {
           "active": true,
@@ -4235,7 +4262,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:0c85688b782e0b215fb681a79ac4b1b5bb65526debb696405ca29c6bc1efdf54",
+      "document_hash": "sha256:b85b64f5520905ca35761339fb78e702ac7b76ca4d765c1467cbcd7045349895",
       "facts": {
         "combat": {
           "active": false,
@@ -4391,7 +4418,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:1ce7d9c6c1f57c11d2042832aacd93c1da2eafd48d7ee0d5ef9f59d35cb2a674",
+      "document_hash": "sha256:493a2632967b99404c9465856d7533e56e143c18021e26e2df581d1c6e5605fa",
       "facts": {
         "combat": {
           "active": false,
@@ -4538,7 +4565,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:a2295dc1ffbb9b891eba8556baccb101cfed25965e065795b2310784ff840524",
+      "document_hash": "sha256:8975f5890f08cf172ed39fda505de67c77e066c2786539f272062d5263438d03",
       "facts": {
         "combat": {
           "active": false,
@@ -4689,7 +4716,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:0bb383c14329d4a3e13c4ceeca771a406bd3df148950621e32d02f167666cc3a",
+      "document_hash": "sha256:659c69a906a2889ed80e6307166042933313c4d1c01d34d009a845d273951a5a",
       "facts": {
         "combat": {
           "active": false,
@@ -4888,7 +4915,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:27aa10672127aed097f7ddc7ffcce7a14b87e28d941900f2c93dd17b0badc53a",
+      "document_hash": "sha256:6bb3c9404d030c85d82abcd19bbb009c7dbfa39a1589b2a3e3ce38d2382ac15c",
       "facts": {
         "combat": {
           "active": false,
@@ -5075,7 +5102,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:1e88099812c436e6aaf091ff47015eb396a4073c6b4438dd1806587eaf1b99fd",
+      "document_hash": "sha256:825dc81b214847cfa5eb8a4cdbcae84a788c9e30329ca398f8b257a5aca8d1a6",
       "facts": {
         "combat": {
           "active": false,
@@ -5179,6 +5206,7 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/direction",
         "simulation_state/environment",
         "simulation_state/player_state",
         "simulation_state/survival",
@@ -5193,6 +5221,7 @@
           "survival",
           "party",
           "world",
+          "direction",
           "narrative"
         ],
         "source": "rpg_turn_pipeline_v1",
@@ -5203,6 +5232,7 @@
             "survival",
             "party",
             "world",
+            "direction",
             "narrative"
           ],
           "revision": 31

@@ -13,10 +13,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ def _parse(raw: str) -> dict[str, Any]:
         return {}
 
 
+@model_call("gm_deepen")
 def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master to make a light person full, and store the answer as a proposal for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -58,7 +60,7 @@ def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revisio
     place = _d(_d(world.get("locations")).get(_s(person.get("location_id"))))
     context = {"PERSON": {key: person.get(key) for key in ("name", "role", "description", "household")},
                "PLACE": {key: place.get(key) for key in ("name", "description")}}
-    prompt = _PROMPT.format(v0="the one named in PERSON") + world_data(context)  # their name only as world data
+    prompt = world_prompt(_PROMPT, context, v0="the one named in PERSON")  # their name only as world data
     try:
         raw = gateway.generate(prompt, timeout_s=DEEPEN_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.7, "max_tokens": 1200})
@@ -67,7 +69,9 @@ def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revisio
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     answer = _parse(_s(raw))
     if not (_l(answer.get("goals")) or _s(answer.get("secret")) or _l(answer.get("knowledge"))):
+        attach_outcome("malformed", "an empty answer")
         return {"proposed": 0, "dropped": ["an empty answer"], "reason": "the model failed"}
+    attach_outcome("accepted")
     proposal = Proposal(proposal_id=f"deepen:{revision}:{session_id}:{npc_id}"[:300], kind="gm_deepen", source="game_master",
                         after_revision=revision, reason=f"{_s(person.get('name'))} becomes a full person",
                         payload={"npc_id": npc_id, "goals": _l(answer.get("goals"))[:2],

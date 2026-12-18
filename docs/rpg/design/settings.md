@@ -2,18 +2,48 @@
 
 Owner decisions: roadmap §7 Q-46 (which settings), Q-47 (changed at any time, as a turn; a hardcore campaign's only
 get harder), Q-48 (the New Game wizard's difficulty, economy, combat lethality and world activity become presets).
+The rule for adding one, the presets and the words: Q-564 to Q-568 (takes-inspector-pacing-settings.md, section 4).
 Rules in `rules/settings.py`; the panel is `web/src/features/rpg/RpgSettingsPanel.tsx`.
+
+## The rule for adding a setting (Q-564)
+
+Asked of every plan's Settings section, and of every review:
+
+1. **A complete, sensible default for new games.** If one choice serves most players, the feature needs no setting.
+   Off as a new game's default is right only when not using the system is itself a reasonable preference, never to
+   hide a system that is not finished. An upgraded campaign keeping a new system off is a separate matter: it
+   protects a game already under way.
+2. **Out of the New Game wizard** unless it must be decided before the first turn and has no safe default.
+3. **One control per idea.** A preset beats several rows; **Custom** opens the preset's rows.
+4. **Shown only where it can matter**: a setting that counts only beside another names it (`Setting.while_on`), and the
+   panel hides it while that one is Off (Family pace beside Family).
+5. **Justified before built.** The plan's Settings section says what goes wrong without the control, why a default or
+   an existing control cannot cover it, and who will use it. A section that cannot say all three adds no setting.
+6. **Words a player understands**, one vocabulary for one kind of scale, a description on every row, and the panel's
+   accessibility as now (radio groups, labels, keyboard). The words: intensity is Off, Gentle, Normal, Harsh;
+   activity Quiet, Normal, Busy; turbulence Calm, Normal, Turbulent; strictness Relaxed, Normal, Strict; a rate Slow,
+   Normal, Fast; a frequency Off, Fewer, Normal, More. A label is free to change; a stored value never is.
 
 ## What the player experiences
 
 **More → Settings** opens a panel beside the story. Each setting is a row of choices, grouped: survival needs, time,
-danger, economy & growth, the world. The player picks what they want and presses **Apply**: the story shows "Settings
+on the road, danger, economy & growth, the world, the party. The player picks what they want and presses **Apply**: the story shows "Settings
 changed: Thirst Off, Time pace Fast.", no game time passes, and the change holds from the next turn. **Undo** takes
 it back like any turn. In a hardcore campaign the easier choices are greyed out: its settings only get harder.
 
 A new campaign starts from the wizard's choices: Story difficulty means slow needs, fewer road encounters and easy
 checks; Harsh the opposite; a relaxed economy low prices, a strict one high; safe or deadly combat gentle or deadly
 blows; a quiet or living world a quiet or busy one. Before settings these choices were saved and read by no rule.
+
+**Presets.** A group may hold presets, one choice over several of its settings (`PRESETS`). **Needs** covers hunger,
+thirst, fatigue, going without and the days without food and water (Off, Gentle, Normal, Harsh); **Danger on the
+way** hostile encounters, camp encounters and others' fights; **Meetings on the way** travellers, situations and the
+game master's specials (both Off, Fewer, Normal, More). A preset is shown by name when every one of its settings holds
+its value, and as **Custom** otherwise; choosing Custom opens the settings themselves. A preset is a view: choosing
+one changes the settings that differ in one turn, refused whole or made whole, so a hardcore campaign is never left
+half on one, and the panel greys out a preset the rule would refuse and says why. A Story game shows Needs Gentle and
+Danger on the way Fewer; a Harsh game Needs Harsh and Danger on the way More. A tuning setting with no preset waits
+under its group's **Advanced** (how much each person remembers of you).
 
 ## Rules (deterministic; seeded rolls named by purpose)
 
@@ -27,9 +57,9 @@ blows; a quiet or living world a quiet or busy one. Before settings these choice
 | Prices | Low 85%, **Normal**, High 125% | every offer's price, before scarcity, trust and haggling; no reason is told | `trade.price_of` |
 | Experience | Slow 50%, **Normal**, Fast 150%, Very fast 200% | every award (quests, fights, discoveries, checks) | `progression.gain` |
 | Check difficulty | Easy −2, **Normal**, Hard +2 | every try's difficulty; experience and practice are paid by the try's own difficulty | `checks.check` |
-| World activity | Quiet, **Standard**, Busy | the game master's events a day (1, 3, 5) and the world's pressures (50%, 100%, 150% of the hours the clock crosses, at most 12) | `direction.allows`, `world_tick` |
+| World activity | Quiet, **Normal** (`standard`), Busy | the game master's events a day (1, 3, 5) and the world's pressures (50%, 100%, 150% of the hours the clock crosses, at most 12) | `direction.allows`, `world_tick` |
 | Travellers, Situations, Game master specials | Off, Fewer, **Normal**, More | the chance of each kind of wayside encounter (encounters.md, Q-89); not a difficulty: a hardcore campaign may change them either way | `wayside.due` |
-| Memories per person | 10, 20, **50**, 100, 200 | how many memories of the hero each person keeps (Q-68); lowering it drops nothing until that person next gains one (Q-73); not a difficulty, so a hardcore campaign may change it either way | `people_memory` (memory.md) |
+| How much each person remembers of you (`memory_per_person`, Advanced) | 10, 20, **50**, 100, 200 | how many memories of the hero each person keeps (Q-68); lowering it drops nothing until that person next gains one (Q-73); not a difficulty, so a hardcore campaign may change it either way | `people_memory` (memory.md) |
 
 - **A fraction is a seeded chance.** A percentage of a small figure (half of +1 hunger) rises by the whole part and
   by one more on a seeded roll the size of the rest (`settings.scaled`, `setting.<key>|<turn key>`), so a slow need
@@ -61,8 +91,8 @@ told as they always were.
 ## Scenarios
 
 `src/tests/unit/rpg/test_settings.py` (each setting at its rule, the change and its refusals, the upgrade, the
-panel's view) and `src/tests/rpg/playthrough/test_settings.py` (the wizard's Story preset, a change as a turn that
-takes no time, thirst Off and time Fast followed by a look, Undo, hardcore refused easier and allowed harder).
+panel's view, presets and their refusals, the words) and `src/tests/rpg/playthrough/test_settings.py` (the wizard's Story preset, a change as a turn that
+takes no time, thirst Off and time Fast followed by a look, Undo, hardcore refused easier and allowed harder, a preset chosen and undone).
 
 ## Out of scope
 

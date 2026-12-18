@@ -115,7 +115,7 @@ def test_job_generator_uses_stored_provider_and_model(monkeypatch) -> None:
 
     assert isinstance(generator, ReferenceSafeWorldForgeGenerator)
     assert isinstance(generator.generator, ProviderWorldForgeTopicGenerator)
-    assert generator.generator.transport_provider is provider
+    assert generator.generator.transport_provider.unwrapped is provider  # every provider comes wrapped (AL023)
     assert generator.generator.config.provider == "lmstudio"
     assert generator.generator.config.model == "qwen-durable"
 

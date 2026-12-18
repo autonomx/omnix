@@ -2169,6 +2169,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             scenes = dict(held.get("complications") or {})
             scenes[change.complication_scene] = int(scenes.get(change.complication_scene) or 0) + 1
             held["complications"] = dict(list(scenes.items())[-SCENES_KEPT:])
+        for key in ("idle_run", "last_peak_turn", "last_peak_kind"):
+            if (value := getattr(change, key)) is not None:
+                held[key] = value
         writer.set(_DIRECTION, held)
     elif isinstance(change, PreferenceNoted):
         held = dict(writer.get(_DIRECTION) or {})

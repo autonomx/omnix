@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import './RpgPlayPanels.css';
 
-export type RpgPlayPanelId = 'pack' | 'character' | 'journal' | 'world' | 'game-master' | 'voices' | 'settings';
+export type RpgPlayPanelId = 'pack' | 'character' | 'journal' | 'world' | 'game-master' | 'voices' | 'settings' | 'prompts';
 
 const BAR_PANELS: Array<{ id: RpgPlayPanelId; label: string; shortcut: string }> = [
   { id: 'pack', label: 'Inventory', shortcut: 'I' },
@@ -18,6 +18,7 @@ const PANEL_TITLES: Record<RpgPlayPanelId, string> = {
   'game-master': 'Game master',
   voices: 'Voices',
   settings: 'Settings',
+  prompts: 'Prompts',
 };
 
 interface RpgPlayPanelsProps {

@@ -1,15 +1,27 @@
-"""Safe serialization adapters for canonical narrative responses."""
+"""Safe serialization adapters for canonical narrative responses, and for the request and evidence they came from."""
 from __future__ import annotations
 
 from typing import Any, Mapping
 
-from .authority import AuthorityClass, BeatKind, BeatPurpose, DeliveryMode
+from .authority import (
+    AuthorityClass,
+    BeatKind,
+    BeatPurpose,
+    DeliveryMode,
+    EvidenceLifetime,
+    NarrativeSignificance,
+    PresentationProfile,
+    VisibilityClass,
+)
 from .contracts import (
     CanonicalNarrativeResponse,
     ClaimAssertion,
     DeliveryMetadata,
+    EvidenceRecord,
     GenerationMetadata,
     NarrativeBlock,
+    SceneChange,
+    TurnPresentationRequest,
     ValidationIssue,
     ValidationReport,
 )
@@ -48,6 +60,53 @@ def _integer(
 ) -> int:
     raw = value.get(key)
     return default if raw is None else int(raw)
+
+
+def _texts(value: Any) -> tuple[str, ...]:
+    return tuple(str(item) for item in value or ())
+
+
+def presentation_request_from_dict(value: Mapping[str, Any]) -> TurnPresentationRequest:
+    """A request as ``TurnPresentationRequest.as_dict`` wrote it; a field it must have and lacks raises ``KeyError``."""
+    target = value.get("target_actor_id")
+    return TurnPresentationRequest(
+        request_id=str(value["request_id"]),
+        turn_id=str(value["turn_id"]),
+        campaign_id=str(value["campaign_id"]),
+        player_input=str(value["player_input"]),
+        authoritative_outcome=dict(value.get("authoritative_outcome") or {}),
+        scene_snapshot=dict(value.get("scene_snapshot") or {}),
+        actor_ids=_texts(value.get("actor_ids")),
+        target_actor_id=str(target) if target is not None else None,
+        scene_changes=tuple(
+            SceneChange(kind=str(row["kind"]), importance=str(row["importance"]),
+                        evidence_refs=_texts(row.get("evidence_refs")), metadata=dict(row.get("metadata") or {}))
+            for row in value.get("scene_changes") or ()
+        ),
+        significance=NarrativeSignificance(value["significance"]),
+        presentation_profile=PresentationProfile(value["presentation_profile"]),
+        delivery_mode=DeliveryMode(value["delivery_mode"]),
+        schema_version=str(value["schema_version"]),
+        metadata=dict(value.get("metadata") or {}),
+    )
+
+
+def evidence_record_from_dict(value: Mapping[str, Any]) -> EvidenceRecord:
+    """A record as ``EvidenceRecord.as_dict`` wrote it; a field it must have and lacks raises ``KeyError``."""
+    return EvidenceRecord(
+        evidence_id=str(value["evidence_id"]),
+        content=str(value["content"]),
+        authority=AuthorityClass(value["authority"]),
+        visibility=VisibilityClass(value["visibility"]),
+        known_by=_texts(value.get("known_by")),
+        entity_refs=_texts(value.get("entity_refs")),
+        source_revision=int(value.get("source_revision") or 0),
+        confidence=value["confidence"],
+        lifetime=EvidenceLifetime(value["lifetime"]),
+        claim_refs=_texts(value.get("claim_refs")),
+        metadata=dict(value.get("metadata") or {}),
+        schema_version=str(value["schema_version"]),
+    )
 
 
 def canonical_response_from_dict(value: Mapping[str, Any]) -> CanonicalNarrativeResponse:

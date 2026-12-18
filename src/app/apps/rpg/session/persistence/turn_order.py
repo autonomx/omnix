@@ -70,6 +70,23 @@ def _give_back(database: Any, connection: Any) -> None:
     connection.close()
 
 
+def _turn_key(workspace_id: str, session_id: str) -> str:
+    return f"omnix:rpg:campaign-turn:{workspace_id}:{session_id}"
+
+
+def holds_off_turns(connection: Any, workspace_id: str, session_id: str, *, patience_seconds: float = 2.0) -> bool:
+    """Whether no turn of the campaign is running or waiting to; if so none starts until ``connection``'s transaction
+    ends, which must be soon. A turn just answering is given ``patience_seconds`` to let go."""
+    waited = 0.0
+    while not connection.execute("SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s, 0))",
+                                 (_turn_key(workspace_id, session_id),)).fetchone()[0]:
+        if waited >= patience_seconds:
+            return False
+        connection.execute("SELECT pg_sleep(0.05)")
+        waited += 0.05
+    return True
+
+
 @contextmanager
 def campaign_turn(session_id: str) -> Iterator[None]:
     """Hold the campaign's turn for the block (PostgreSQL runtime; elsewhere turns are not shared)."""
@@ -83,7 +100,7 @@ def campaign_turn(session_id: str) -> Iterator[None]:
     from app.apps.rpg.session.persistence.session_records import _context, _database
 
     database = _database()
-    key = f"omnix:rpg:campaign-turn:{_context(database).workspace_id}:{session_id}"
+    key = _turn_key(_context(database).workspace_id, session_id)
     seconds = turn_wait_seconds()
     connection = _borrow(database, seconds)
     clean = False  # holds no lock and no transaction: it may serve another turn
@@ -108,4 +125,5 @@ def campaign_turn(session_id: str) -> Iterator[None]:
             connection.close()  # one whose lock may still be held is never reused
 
 
-__all__ = ["DEFAULT_TURN_WAIT_SECONDS", "TURN_WAIT_ENV", "TurnInProgress", "campaign_turn", "turn_wait_seconds"]
+__all__ = ["DEFAULT_TURN_WAIT_SECONDS", "TURN_WAIT_ENV", "TurnInProgress", "campaign_turn", "holds_off_turns",
+           "turn_wait_seconds"]

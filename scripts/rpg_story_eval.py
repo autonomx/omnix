@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from tests.rehearsal.rpg import worlds  # noqa: E402
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 AURELIA_SETUP = ("go to Starfall Village", "talk to Orik Stonewake")
 # (npc, topic) leads on Aurelia, on the people a lead may name in Starfall Village (not protected: no companion, no
@@ -476,6 +477,7 @@ def run(model: str, effort: str, *, only: str = "", smoke: bool = False) -> dict
             "model_calls": len(counting.calls) + len(recorder.calls)}
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -484,6 +486,7 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     os.environ["OMNIX_RPG_TURNS_PER_HOUR"] = "0"
     worlds.require_disposable_database(args.allow_database)

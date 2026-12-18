@@ -18,12 +18,13 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_all, attach_latest, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
     STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _WAYS_RULE, _context, _parse, _secrets,
 )
-from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.quest import director as _director
 from app.prompts import prompt_template
@@ -162,7 +163,7 @@ def _story_so_far(package: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _first(shared: Mapping[str, Any], generate: Generate, reason: str = "") -> dict[str, Any]:
-    prompt = _FIRST.format() + world_data(dict(shared)) + (_REPAIR.format(reason=reason) if reason else "")
+    prompt = world_prompt(_FIRST, shared, then=_REPAIR.format(reason=reason) if reason else "")
     answer = _parse(generate(prompt, FIRST_MAX_TOKENS))
     stages = _l(answer.pop("stages", None))
     return {**answer, "chapters": [{"stages": stages}]} if answer.get("title") else {}
@@ -170,8 +171,8 @@ def _first(shared: Mapping[str, Any], generate: Generate, reason: str = "") -> d
 
 def _chapter(shared: Mapping[str, Any], package: Mapping[str, Any], number: int, generate: Generate,
              reason: str = "") -> list[Any]:
-    prompt = _NEXT.format() + world_data({**shared, "CHAPTER": number, "STORY": _story_so_far(package)}) \
-        + (_REPAIR.format(reason=reason) + _REPAIR_LATER if reason else "")
+    prompt = world_prompt(_NEXT, {**shared, "CHAPTER": number, "STORY": _story_so_far(package)},
+                          then=_REPAIR.format(reason=reason) + _REPAIR_LATER if reason else "")
     return _l(_parse(generate(prompt, CHAPTER_MAX_TOKENS)).get("stages"))
 
 
@@ -217,6 +218,7 @@ def _write(shared: Mapping[str, Any], size: _director.Size, generate: Generate, 
         if start == 1:
             package = _first(shared, generate, reason)
             if not package:
+                attach_latest("malformed")
                 return {}, 1, _UNREADABLE
             start, reason = 2, ""
             if progress:
@@ -227,6 +229,7 @@ def _write(shared: Mapping[str, Any], size: _director.Size, generate: Generate, 
             stages = _chapter(shared, {**package, "chapters": chapters}, number, generate,
                               reason if number == start else "")
             if not stages:
+                attach_latest("malformed")
                 return {**package, "chapters": chapters}, number, _UNREADABLE
             chapters.append({"stages": stages})
             if progress:
@@ -247,10 +250,12 @@ def _point(value: Any) -> int:
     return int(text) if text.isascii() and text.isdigit() else 0  # "²" is a digit int() cannot read
 
 
+@model_call("gm_director")
 def write_draft(document: Mapping[str, Any], draft: Mapping[str, Any], *, generate: Generate | None = None,
                 progress: Progress | None = None) -> dict[str, Any]:
     """Write a director's whole story and check it: ``{"ready", "package", "report", "model"}``. The report holds
-    where each point landed (ready), or the refusal's category and reason (failed); never the campaign's state."""
+    where each point landed (ready), or the refusal's category and reason (failed); never the campaign's state. The story's calls are judged together,
+    once it is whole: each call's record waits until then."""
     simulation = _d(_sections.simulation_state_of(document))
     points = _director.brief_points(_s(draft.get("brief")))
     if not points:
@@ -285,6 +290,7 @@ def write_draft(document: Mapping[str, Any], draft: Mapping[str, Any], *, genera
         refused_points = [(number, row) for number, row in cannot if number not in insisted]
         if refused_points:
             number, row = refused_points[0]
+            attach_all("refused", f"it cannot hold point {number}")
             return {"ready": False, "package": package, "points": points, "model": model,
                     "report": {"category": "cannot", "point": number,
                                "reason": f"point {number}: {_s(row.get('reason'))[:300]}"}}
@@ -292,9 +298,11 @@ def write_draft(document: Mapping[str, Any], draft: Mapping[str, Any], *, genera
             checked = _director.check_director(document, {**checked_draft, "package": package})
         except _director.Refused as exc:
             reason, category = exc.reason, exc.category
+            attach_all("refused", reason)
             start = exc.call if 1 <= exc.call <= size.chapters else _repair_call(reason, category, size.chapters)
             told = f"{reason}. {exc.hint}" if exc.hint else reason
             continue
+        attach_all("accepted")
         return {"ready": True, "package": package, "points": points, "model": model,
                 "report": {"placed": checked.placed, "quest_id": checked.quest_id, "repaired": attempt}}
     return {"ready": False, "package": package, "points": points, "model": model,

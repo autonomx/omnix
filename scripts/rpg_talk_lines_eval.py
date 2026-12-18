@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
+
 HERE = "location:aurelia:arrival-grove"
 MINUTES = (540, 900, 1140)  # morning, afternoon, evening
 RUMOURS = ("The toll on the south bridge has doubled since the new reeve came.",
@@ -170,6 +172,7 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "call_seconds_max": seconds[-1] if seconds else None}
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--model", default="haiku")
@@ -179,6 +182,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     from tests.rehearsal.rpg import worlds
 

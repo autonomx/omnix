@@ -34,20 +34,80 @@ def rpg_llm_route() -> tuple[str, str] | None:
     return (route.provider, route.own_model) if route.provider else None
 
 
-def routed_provider(*, counted: bool = True) -> Any:
-    """The provider RPG's model calls use: its settings route, or the app default.
+def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | None = None,
+                 counted: bool = True) -> Any:
+    """The one way RPG acquires a model provider (takes-inspector-pacing-settings.md, part 2; AL023).
 
-    Its calls are counted for the turn making them (``model_calls``); the narrative writer counts its own.
+    No ``provider_id``: RPG's settings route, or the app default. A ``provider_id``: the process's provider of that
+    name. A ``config`` as well: a provider of that name built from it (the World Forge's and the narrator's own
+    settings). The provider comes wrapped in ``ModelBoundary``, so every call is recorded, and counted for the turn
+    making it when ``counted`` (the narrative writer counts its own). None when there is no such provider.
     """
-    from app.apps.rpg.foundation.model_calls import CountedProvider
+    from app.apps.rpg.foundation.model_calls import ModelBoundary
     from app.providers import service
 
-    route = rpg_llm_route()
-    provider = service.get_provider() if route is None else service.get_routed_provider(*route)
-    return CountedProvider(provider) if counted and provider is not None else provider
+    if config is not None:
+        from app.providers import registry
+
+        provider = registry.get_provider(provider_id, config)
+    elif provider_id:
+        provider = service.get_provider(provider_id)
+    else:
+        route = rpg_llm_route()
+        provider = service.get_provider() if route is None else service.get_routed_provider(*route)
+    if provider is None or isinstance(provider, ModelBoundary):
+        return provider
+    _inspected()
+    return ModelBoundary(provider, counted=counted)
+
+
+def _inspected() -> None:
+    """The operator's prompt inspector hears this process's calls; it never keeps a provider from being handed out."""
+    try:
+        from app.apps.rpg.foundation import prompt_inspector
+
+        prompt_inspector.install()
+    except Exception:
+        logger.warning("rpg_prompt_inspector_not_installed", exc_info=True)
+
+
+def routed_provider(*, counted: bool = True) -> Any:
+    """The provider RPG's model calls use: its settings route, or the app default."""
+    return provider_for(counted=counted)
 
 
 def get_provider() -> Any:
     from app.apps.rpg.foundation.llm_gateway_adapter import adapt_base_provider
 
     return adapt_base_provider(routed_provider())
+
+
+def hermes_client(**options: Any) -> Any:
+    """The one place RPG makes a Hermes sidecar client (AL023). The sidecar makes its model calls in its own
+    process; what RPG sends it is recorded here (kind ``hermes``), and the sidecar's own prompts are its own."""
+    from app.providers.hermes_client import HermesSidecarClient
+
+    _inspected()
+    return _HermesBoundary(HermesSidecarClient(**options))
+
+
+class _HermesBoundary:
+    """A Hermes client whose requests are recorded; every attribute is the client's own."""
+
+    provider_name = "hermes"
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    def __getattr__(self, name: str) -> Any:
+        attribute = getattr(self._client, name)
+        if not callable(attribute) or name.startswith("_") or name in {"close", "health", "capabilities", "get_structured_capabilities"}:
+            return attribute
+
+        def recorded(*args: Any, **kwargs: Any) -> Any:
+            from app.apps.rpg.foundation import model_records
+
+            return model_records.recorded("hermes", name, args, kwargs, provider=self,
+                                          call=lambda: attribute(*args, **kwargs))
+
+        return recorded

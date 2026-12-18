@@ -30,6 +30,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from rpg_story_eval import Recorder, _d, _secret_texts, wilson  # noqa: E402
@@ -154,6 +155,7 @@ def _prompt_version() -> str:
     return str(_PROMPT.version)
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -162,6 +164,7 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true", help="the wiring: one direction, once")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     os.environ["OMNIX_RPG_TURNS_PER_HOUR"] = "0"
     worlds.require_disposable_database(args.allow_database)

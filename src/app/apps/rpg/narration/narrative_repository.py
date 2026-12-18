@@ -112,9 +112,17 @@ def _repository_mode(environ: dict[str, str] | None = None) -> str:
     return "in_memory"
 
 
+_POSTGRESQL_MODES = frozenset({"postgres", "postgresql", "production_authoritative"})
+
+
+def narrations_in_postgresql() -> bool:
+    """Whether the canonical responses, and with them the other takes of a turn, are kept in PostgreSQL."""
+    return _repository_mode() in _POSTGRESQL_MODES
+
+
 @bounded_lru_cache(max_entries=4, ttl_seconds=3600.0)
 def _cached_repository(mode: str) -> NarrativeResponseRepository:
-    if mode in {"postgres", "postgresql", "production_authoritative"}:
+    if mode in _POSTGRESQL_MODES:
         return PostgresNarrativeResponseRepositoryAdapter()
     if mode in {"in_memory", "memory", "test", "development_portable", "portable"}:
         return InMemoryNarrativeResponseRepository()

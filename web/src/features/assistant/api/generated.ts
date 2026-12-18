@@ -9320,6 +9320,10 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RunChangeSet
          * @description Canonical run-owned change subject bound to one exact candidate state.

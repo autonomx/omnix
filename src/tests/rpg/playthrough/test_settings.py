@@ -55,3 +55,25 @@ def test_a_hardcore_campaigns_settings_only_get_harder(launch) -> None:
     refused = _change(play, "Settings: Hunger Off.", hunger="off")
     assert refused.status_code == 409 and "only get harder" in refused.text
     assert _change(play, "Settings: Hunger Fast.", hunger="fast").status_code == 200
+
+
+def _presets(play) -> dict[str, dict]:
+    shown = play.client.get(f"/api/rpg/sessions/{play.session_id}/settings")
+    assert shown.status_code == 200, shown.text[:300]
+    return {preset["key"]: preset for group in shown.json()["groups"] for preset in group["presets"]}
+
+
+def test_a_preset_is_chosen_as_one_turn_and_undone_as_one(launch) -> None:
+    play = launch("aurelia", gameplay={"difficulty": "story"})
+    shown = _presets(play)
+    assert (shown["needs"]["value"], shown["road_danger"]["value"], shown["road_meetings"]["value"]) == (
+        "gentle", "fewer", "normal")
+
+    rows = len(play.turn_rows())
+    harsh = next(option["settings"] for option in shown["needs"]["options"] if option["value"] == "harsh")
+    assert _change(play, "Settings: Needs Harsh.", **harsh).status_code == 200
+    assert len(play.turn_rows()) == rows + 1
+    assert _presets(play)["needs"]["value"] == "harsh"
+
+    assert play.client.post(f"/api/rpg/sessions/{play.session_id}/rewind", json={}).status_code == 200
+    assert _presets(play)["needs"]["value"] == "gentle"

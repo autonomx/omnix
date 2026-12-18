@@ -244,6 +244,10 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/worlds/{world_id}/progression-tree/proposal"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/progression-tree/adopt"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/progression-tree/discard"): "rpg:author",
+    # The prompt inspector shows what the game master is sent, secrets of the story included: the operator's alone.
+    ("PUT", "/api/rpg/prompt-inspector"): "rpg:admin",
+    ("GET", "/api/rpg/sessions/{session_id}/model-calls"): "rpg:admin",
+    ("GET", "/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls"): "rpg:admin",
     # A world's place redesigned (or the redesign undone) for its campaigns (Q-16) is authoring the world.
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo"): "rpg:author",

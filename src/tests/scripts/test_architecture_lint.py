@@ -61,6 +61,8 @@ CASES = [
     ("AL020", {APP + "apps/rpg/edge/api/turn_pipeline.py": "def turn(session):\n    return session.get('simulation_state')"}),
     ("AL020", {APP + "apps/rpg/edge/api/turn_pipeline.py": "def turn(runtime_state):\n    return runtime_state.get('interaction_seq')"}),
     ("AL021", {APP + "apps/rpg/rules/economy/a.py": "SELLER = 'Bran'"}),
+    ("AL022", {APP + "apps/rpg/rules/quest/b.py": "PAID = 'ten gold for it'"}),
+    ("AL023", {APP + "apps/rpg/genesis/worlds/a.py": "def work():\n    from app.providers.service import get_provider\n    return get_provider('x')"}),
     ("AL016", {APP + "platform/chat/a.py": "SQL = 'SELECT id FROM omnix_rpg_turns'", lint.MIGRATIONS + "0001_platform.sql": "CREATE TABLE omnix_rpg_turns (id int);", "resources/architecture/historical-table-owners.json": '{"tables": {"omnix_rpg_turns": {"owner": "rpg", "created_by": "0001_platform"}}}'}),
 ]
 
@@ -602,3 +604,23 @@ def test_world_content_counts_strings_that_name_the_world_outside_docstrings_and
     assert names({APP + "apps/rpg/world/a.py": code}) == ["loc_tavern"]  # a whole name, not part of one
     assert names({APP + "apps/rpg/genesis/worlds/a.py": code}) == []  # worlds are made outside the engine contexts
 
+
+def _acquisitions(sources):
+    return sorted((entry["path"], entry["fingerprint"]) for entry in report(sources)["violations"]
+                  if entry["rule"] == "AL023")
+
+
+def test_al023_counts_acquisitions_and_aliases_not_type_imports_or_strings():
+    owner = APP + "apps/rpg/foundation/provider_access.py"
+    other = APP + "apps/rpg/narration/a.py"
+    assert _acquisitions({owner: "from app.providers import service\nservice.get_provider()"}) == []
+    assert _acquisitions({other: "from app.providers.base import ChatMessage, ProviderError\n"
+                                 "from app.providers.structured import StructuredOutputGateway\n"
+                                 "MESSAGE = 'get_provider() returned no provider'"}) == []
+    assert _acquisitions({other: "from app.providers import registry\nfactory = registry.get_provider\n"}) == [
+        (other, "app.providers.registry.get_provider")]
+    assert _acquisitions({other: "def build(provider_factory):\n    return provider_factory('x', {})"}) == [
+        (other, "provider_factory")]
+    assert _acquisitions({other: "import app.providers.hermes_client as hermes\nhermes.HermesSidecarClient()"}) == [
+        (other, "app.providers.hermes_client.HermesSidecarClient")]
+    assert _acquisitions({other: "from app.apps.rpg.foundation.provider_access import provider_for\nprovider_for('x')"}) == []

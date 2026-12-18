@@ -521,22 +521,29 @@ class FactsSection(Section):
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
-    ``{id, text, given_turn, status, taken_turn, reason}``)."""
+    ``{id, text, given_turn, status, taken_turn, reason}``). Its pace (``rules/direction.py``): the turns in a row in
+    which play stood still, and the turn and kind of the last peak (none: no turn)."""
 
     PATHS = (("simulation_state", "direction"),)
 
     last_event_turn: int = 0
+    idle_run: int = 0
+    last_peak_turn: int | None = None
+    last_peak_kind: str = ""
     wishes: dict[str, str] = Field(default_factory=dict)
     directions: list[dict[str, Any]] = Field(default_factory=list)
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> DirectionSection:
         held = _mapping(read_path(document, ("simulation_state", "direction")))
-        return cls(last_event_turn=_int(held.get("last_event_turn")),
+        return cls(last_event_turn=_int(held.get("last_event_turn")), idle_run=_int(held.get("idle_run")),
+                   last_peak_turn=None if held.get("last_peak_turn") is None else _int(held.get("last_peak_turn")),
+                   last_peak_kind=str(held.get("last_peak_kind") or ""),
                    wishes={str(_mapping(row).get("kind")): str(_mapping(row).get("value"))
                            for row in held.get("wishes") or () if isinstance(row, Mapping)},
                    directions=[dict(row) for row in held.get("directions") or () if isinstance(row, Mapping)],
-                   extensions=_split(held, {"last_event_turn", "wishes", "directions"}))
+                   extensions=_split(held, {"last_event_turn", "idle_run", "last_peak_turn", "last_peak_kind", "wishes",
+                                            "directions"}))
 
 
 class ArcSection(Section):

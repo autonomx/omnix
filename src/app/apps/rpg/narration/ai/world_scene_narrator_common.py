@@ -24,6 +24,7 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.narration.ai.grounding_settings import normalize_grounding_settings
 from app.apps.rpg.narration.ai.grounding_validator import select_grounded_narration_candidate
 from app.apps.rpg.world.memory.npc_memory_recall import memory_reference_is_backed
@@ -85,6 +86,7 @@ def _extract_llm_text(response):
     return ""
 
 
+@model_call("scene_narration")
 def _llm_text(llm_gateway, prompt, *, context=None, on_chunk=None):
     """Call the LLM gateway and return the response as a clean string."""
     logger.info(

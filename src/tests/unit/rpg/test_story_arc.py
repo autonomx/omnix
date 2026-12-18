@@ -1032,6 +1032,29 @@ def test_a_force_move_folds_within_its_scope_and_one_refused_is_a_move_that_did_
                                              "fact": threads.thread_fact(MAIN_THREAD, "move-3-carts-stop")}
 
 
+def test_a_force_move_waits_out_the_breath_after_a_peak_and_is_asked_for_again_a_day_on() -> None:
+    from app.apps.rpg.rules import direction
+    from app.apps.rpg.rules.arc.clock import _reasked, fold_move
+    from app.apps.rpg.rules.routines import MINUTES_PER_DAY
+
+    document = _begun()
+    turns = int(document["state"].get("turn_count") or 0)
+    document = _apply(document, [c.ArcJobWanted(thread_id=MAIN_THREAD, job="move", act=3, revision=5, minute=0),
+                                 c.DirectionTracked(last_event_turn=turns, last_peak_turn=turns, last_peak_kind="fight")])
+    payload = {"thread_id": MAIN_THREAD, "at": 3, "revision": 5,
+               "move": {"fact": "carts-stop", "rumour": "No carts today.", "effects": []}}
+    held = fold_move(document, payload)
+    assert held.refused == direction.BREATH and not held.changes  # no failed move in the thread's record
+    assert "move" in _main(document)["wanted"]
+    assert _reasked(_main(document), MINUTES_PER_DAY - 1, 9) == []
+    again = [change for change in _reasked(_main(document), MINUTES_PER_DAY, 9) if change.job == "move"]
+    assert [(change.act, change.revision) for change in again] == [(3, 9)]
+    document["state"]["turn_count"] = turns + direction.BREATH_TURNS  # folded in on P+4
+    # The day's limit of the game master's events is not the story threads': a full day holds no move.
+    document["simulation_state"]["direction"]["events"] = {str(day): 99 for day in range(40)}
+    assert not fold_move(document, payload).refused
+
+
 def test_a_premise_s_first_call_folds_the_throughline_and_act_one_or_stalls() -> None:
     document = _document()
     document = _apply(document, begin_main_story(_sim(document), main_story=None, premise="A thief's redemption", revision=0))

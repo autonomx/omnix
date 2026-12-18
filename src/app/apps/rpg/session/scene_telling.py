@@ -22,8 +22,8 @@ SO_FAR_CHARS = 1_200  # each one's text, at most
 def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[str]:
     """What the last ``SO_FAR`` interactions before ``interaction_id`` showed, oldest first: each one's narration and
     what was said in it. A turn narrated after its commit keeps no narration in the document (roadmap §4.1), so its
-    response is read from the response table, as the play screen does (``turn/narration_timing.with_narrations``);
-    one that cannot be read is left out."""
+    words are the telling it shows (``narration/chosen_response.py``), as on the play screen
+    (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line."""
     rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
             if isinstance(row, Mapping)]
     ids = [_s(row.get("interaction_id")) for row in rows]
@@ -39,16 +39,17 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[s
 
 def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
     visible = _d(row.get("visible_response"))
-    if _s(visible.get("narration")) or _l(visible.get("messages")) or row.get("narrative_response_id"):
+    if row.get("narrative_response_id"):  # its words were committed with it
         return visible
+    # Else the row holds at most the game's own plain line: what the player read is the telling the turn shows.
     campaign_id = _s(_d(session.get("manifest")).get("session_id"))
     if not campaign_id or not _s(row.get("interaction_id")):
         return visible
     try:
+        from app.apps.rpg.narration.chosen_response import chosen_response
         from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
-        from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
 
-        response = build_production_narrative_repository().get_for_turn(campaign_id, _s(row["interaction_id"]))
+        response = chosen_response(campaign_id, _s(row["interaction_id"]))
     except Exception:  # presentation context only: a turn without it is still narrated
         logger.warning("rpg_scene_so_far_unreadable campaign=%s", campaign_id, exc_info=True)
         return visible
