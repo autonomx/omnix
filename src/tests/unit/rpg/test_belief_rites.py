@@ -242,3 +242,28 @@ def test_the_wizards_creeds_say_where_each_is_held() -> None:
              "places": {"town": {"creeds": {"hill": 1000}}, "q": {"creeds": {"vale": 1000}}}}
     choices = {row["id"]: row["held_at"] for row in W.creed_choices(block, locations)}
     assert choices == {"hill": ["peak", "shrine", "town"], "vale": ["far"]}
+
+
+# --- review round 2 ---------------------------------------------------------------------------------------------
+
+
+def test_the_scene_offers_no_pilgrimage_at_its_destination() -> None:
+    there = _sim(_document(at="peak"))
+    assert "rite:pilgrimage:hill" not in [act_id for act_id, _name in A.choices(there)]
+    assert "rite:pilgrimage:hill" in [act_id for act_id, _name in A.choices(_sim(_document()))]
+
+
+def test_a_cultures_taboo_is_not_the_creeds_that_shares_its_id() -> None:
+    """A culture's violation of the same id neither keeps the creed's anathema nor refuses its sanctuary."""
+    from app.apps.rpg.rules.belief import law as L
+    from app.apps.rpg.rules.politics import anathema as An
+
+    def profaned(kind: str) -> dict:
+        row = R.word_row(word_id="profaned:x", act="profaned", day=NOW, minute=NOW * DAY, source="seen",
+                         actor=WS.HERO, place="shrine", settlement="town")
+        row["belief"] = {"violations": [{"kind": kind, "id": "hill", "taboo": "kill_in_sacred_place"}], "sacred": True}
+        return _sim(reduce(_document(), [R.made(row)])[0])
+
+    assert An._unforgiven_words(profaned("creed"), "hill") and L._profaned_here(profaned("creed"), "hill", "shrine")
+    assert not An._unforgiven_words(profaned("culture"), "hill")
+    assert not L._profaned_here(profaned("culture"), "hill", "shrine")

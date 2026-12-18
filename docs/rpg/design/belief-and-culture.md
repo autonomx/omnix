@@ -1220,6 +1220,17 @@ question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner'
 - Renouncing a creed lapses its penance.
 - Runtime creeds are capped (see Schism above).
 
+**Agent review, round 2 (fixed):**
+
+- A believer with no day of their own stayed at the shrine after a service. Where they were last put no longer
+  counts as home when it was a service.
+- The wizard's `held_at` read places ungrounded, so an inn in a town missed the town's list. It now grounds them as
+  the launch does (`published_launch.ground_places`), so it offers exactly what the launch accepts.
+- A culture sharing a creed's id was read as that creed in the anathema and in sanctuary. Both now match the
+  violation's kind.
+- The scene no longer offers a pilgrimage at its own destination.
+- A second profanation of the same subject on the same day made no word. The word is now keyed by the minute.
+
 **Owed gates:** intent on prompt v31 (the rite family: rites, funerals, sanctuary); `rpg.lives_name` v2 (naming); the
 Forge's two nodes on a real model (section 17); the full RPG suites and the playthroughs (the owner runs them). Two
 PostgreSQL tests fail on `main` as well and are not this lane's: the play sections readiness test (`group_members`

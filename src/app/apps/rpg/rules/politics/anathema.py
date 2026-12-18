@@ -81,7 +81,8 @@ def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapp
     for row in WS.words(simulation).values():
         belief = row.get("belief")
         if (_s(row.get("act")) != "profaned" or _s(row.get("actor")) != WS.HERO or not isinstance(belief, Mapping)
-                or not any(_s(_d(item).get("id")) == creed_id for item in belief.get("violations") or ())):
+                or not any(_s(_d(item).get("kind")) == "creed" and _s(_d(item).get("id")) == creed_id
+                           for item in belief.get("violations") or ())):
             continue
         if through is None or int(row.get("minute") or 0) > through:
             out.append(row)

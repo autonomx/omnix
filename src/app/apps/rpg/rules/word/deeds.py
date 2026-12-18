@@ -250,7 +250,8 @@ def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:
                    and item.subject == change.act]
             violations = [{"kind": _s(_d(entry).get("kind")), "id": _s(_d(entry).get("id")), "taboo": _s(taboo)}
                           for entry in change.holders for taboo in _d(entry).get("taboos") or ()]
-            maker.make(f"profaned:{change.act}:{change.day}", "profaned", witnesses=saw, onlookers=saw,
+            # by the minute: the same subject profaned again later in the day is a second word, not the first
+            maker.make(f"profaned:{change.act}:{maker.minute}", "profaned", witnesses=saw, onlookers=saw,
                        place=change.place or maker.place,
                        extra={"belief": {"violations": violations, "sacred": change.sacred}})
         elif isinstance(change, CreedLeft):

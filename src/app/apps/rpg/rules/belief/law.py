@@ -123,7 +123,8 @@ def _profaned_here(simulation: Mapping[str, Any], creed_id: str, place: str) -> 
         if (not isinstance(belief, Mapping) or _s(row.get("act")) != "profaned" or _s(row.get("actor")) != WS.HERO
                 or _s(row.get("place")) != place):
             continue
-        if not any(_s(item.get("id")) == creed_id for item in belief.get("violations") or () if isinstance(item, Mapping)):
+        if not any(_s(item.get("kind")) == "creed" and _s(item.get("id")) == creed_id  # a culture may share the id
+                   for item in belief.get("violations") or () if isinstance(item, Mapping)):
             continue
         if through is None or int(row.get("minute") or 0) > through:
             return True

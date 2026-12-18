@@ -60,3 +60,27 @@ def test_vesper_holds_the_charter_and_a_street_faith() -> None:
     belief, _refused = checked(canon["belief"])
     assert belief["creeds"]["erased-names"]["sanctuary"] is True
     assert [day["name"] for day in belief["cultures"]["undercity"]["festivals"]] == ["Lantern Drift"]
+
+
+def _oakford(places: dict[str, Any]) -> dict[str, Any]:
+    """A town with an inn in it (the lore's map levels say so), its creed's list keyed as ``places`` says."""
+    canon = {"regions": [{"id": "r", "name": "Vale", "summary": "green hills", "capital": "loc:town"}],
+             "locations": [{"id": "loc:town", "name": "Oakford", "region_id": "r"},
+                           {"id": "loc:inn", "name": "The Oak Inn", "region_id": "r"}],
+             "belief": {"creeds": [{"id": "hill", "name": "The Hill"}], "places": places}}
+    return {"canon": canon,
+            "topology": {"locations": [{"id": "loc:town", "region_id": "r"}, {"id": "loc:inn", "region_id": "r"}],
+                         "routes": [{"id": "road", "from": "loc:town", "to": "loc:inn"}]},
+            "blueprint_requirements": [{"location_id": "loc:inn", "level": "interior"},
+                                       {"location_id": "loc:town", "level": "settlement"}]}
+
+
+def test_the_wizards_creeds_read_places_as_the_launch_does() -> None:
+    """A creed held by a town is held at the inn in it; one keyed by the inn is not, since the launch reads the inn's
+    town (review round 2)."""
+    from app.apps.rpg.genesis.worlds.library_service import _creed_choices
+
+    by_town = _creed_choices(_oakford({"loc:town": {"creeds": {"hill": 1000}}}), {"genre": "fantasy"})
+    assert by_town[0]["held_at"] == ["loc:inn", "loc:town"]
+    by_inn = _creed_choices(_oakford({"loc:inn": {"creeds": {"hill": 1000}}}), {"genre": "fantasy"})
+    assert by_inn[0]["held_at"] == []

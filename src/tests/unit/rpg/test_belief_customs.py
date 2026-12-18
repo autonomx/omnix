@@ -84,6 +84,16 @@ def test_observant_believers_go_to_their_creeds_place_within_its_hours_on_its_da
     assert routines.whereabouts(_sim(_document(belief=False)), SERVICE)["baker"].location_id == "market"
 
 
+def test_a_believer_with_no_day_of_their_own_goes_back_after_the_service() -> None:
+    document = _document()
+    simulation = _sim(document)
+    simulation["world_model"]["routines"] = []
+    assert routines.whereabouts(simulation, SERVICE)["baker"] == routines.Whereabouts("shrine", routines.OBSERVANCE)
+    simulation["npc_index"] = {"baker": {"location_id": "shrine", "activity": routines.OBSERVANCE}}  # as the tick put
+    assert routines.whereabouts(simulation, NOW * DAY + 14 * 60)["baker"].location_id == "market"
+    assert routines.whereabouts(simulation, (NOW + 1) * DAY + 8 * 60)["baker"].location_id == "market"
+
+
 def test_the_service_turns_a_persons_day_even_in_the_heros_scene() -> None:
     document = _document(at="market")
     _sim(document)["present_npc_state"]["present_npc_ids"] = ["baker"]

@@ -266,9 +266,10 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     session["state"] = state
 
 
-def _ground(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
+def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
     """Each place's ground for the needs (needs.md): from the atlas the world's author adopted, else the one its
-    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas)."""
+    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas). The
+    wizard's creed choices read their places through it too, so it offers what the launch accepts."""
     from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
     from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
 
@@ -303,7 +304,7 @@ def _apply_published_opening_state(
     from app.apps.rpg.rules.economy.staples import with_stalls
 
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
-    _ground(world_model, revision, world)
+    ground_places(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
     from app.apps.rpg.rules.belief.world import checked as belief_checked
     from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar

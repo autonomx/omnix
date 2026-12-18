@@ -185,6 +185,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             at_home = place == HOME and HOME not in _d(world.get("locations"))
             found[npc_id] = Whereabouts("" if at_home else place, _s(step.get("activity")))
         else:
+            # No step: where they were last put, unless that was a service now over, which is no home to stay in.
+            kept = {} if _s(kept.get("activity")) == OBSERVANCE else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
     return found

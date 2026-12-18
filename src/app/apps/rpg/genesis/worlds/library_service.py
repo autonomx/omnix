@@ -25,16 +25,27 @@ from .published_world_setup import starting_item_choices
 from .world_play_sections import authorship, parse_play_sections
 
 
+def _creed_choices(document: dict[str, Any], world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A revision's creeds a new hero may hold, each with the world's places that hold it (belief-and-culture.md, 4):
+    its places grounded as the launch grounds them (``ground_places``), so a place in a town reads the town's entry
+    as the launch's check does."""
+    from types import SimpleNamespace
 
-def _creed_choices(document: dict[str, Any]) -> list[dict[str, Any]]:
-    """A revision's creeds a new hero may hold, each with the world's places that hold it (belief-and-culture.md, 4)."""
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows
+    from app.apps.rpg.genesis.worlds.published_launch import ground_places
+    from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
     from app.apps.rpg.rules.belief.world import creed_choices
 
-    canon = dict(document.get("canon") or {})
-    locations = {str(row.get("id")): row for row in lore_location_rows(canon, dict(document.get("topology") or {}))
-                 if row.get("id")}
-    return creed_choices(canon.get("belief"), locations)
+    canon, topology = dict(document.get("canon") or {}), dict(document.get("topology") or {})
+    manifest = dict(document.get("entity_manifest") or {})
+    revision = SimpleNamespace(canon=canon, topology=topology, entity_manifest=manifest,
+                               blueprint_requirements=list(document.get("blueprint_requirements") or ()))
+    rows = published_locations(canon, topology, manifest.get("locations") or ())
+    world_model: dict[str, Any] = {"locations": {str(row.get("id")): dict(row) for row in rows if row.get("id")},
+                                   "routes": published_routes(revision, canon, rows)}
+    if canon.get("belief"):  # the atlas only for a world that has creeds to place
+        ground_places(world_model, revision, world)
+    return creed_choices(canon.get("belief"), world_model["locations"])
+
 
 def _world_generation_context(
     world: Mapping[str, Any],
@@ -158,7 +169,7 @@ def read_world_detail(
              # The world's things a new hero may pick for their pack (Q-59).
              "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {})),
              # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
-             "creeds": _creed_choices(dict(row["document"]))}
+             "creeds": _creed_choices(dict(row["document"]), world)}
             for row in revisions
         ],
         "releases": releases,

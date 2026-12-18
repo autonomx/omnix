@@ -122,11 +122,9 @@ def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, A
 def _penances(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
     """The penances the creed can set now: a pilgrimage only to a place of pilgrimage the hero is not at and with
     none under way, a gift only where the creed has a place to give at (a schism's creed may have none)."""
-    from app.apps.rpg.rules.routines import hero_location
-
     allowed = [_s(kind) for kind in _l(W.creed(simulation, creed_id).get("penances")) if _s(kind) in W.PENANCES]
     destination = W.pilgrimage_place(simulation, creed_id)
-    if S.pilgrimage(simulation) or not destination or hero_location(simulation) == destination:
+    if S.pilgrimage(simulation) or not destination or _here(simulation) == destination:
         allowed = [kind for kind in allowed if kind != "pilgrimage"]
     if not W.observance_places(simulation, creed_id):
         allowed = [kind for kind in allowed if kind != "gift"]
@@ -202,7 +200,9 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
             if unforgiven(simulation, held):
                 out.append((f"{PREFIX}confession:{held}", f"confess to {_name(simulation, held)}"))
                 out.append((f"{PREFIX}penance:{held}", f"accept the penance {_name(simulation, held)} asks"))
-        if "pilgrimage" in _rites(simulation, held) and W.pilgrimage_place(simulation, held) and not S.pilgrimage(simulation):
+        destination = W.pilgrimage_place(simulation, held)
+        if ("pilgrimage" in _rites(simulation, held) and destination and not S.pilgrimage(simulation)
+                and _here(simulation) != destination):
             out.append((f"{PREFIX}pilgrimage:{held}", f"set out on a pilgrimage of {_name(simulation, held)}"))
     return out
 
@@ -376,9 +376,7 @@ def _pilgrimage(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
     destination = W.pilgrimage_place(simulation, creed_id)
     if not destination:
         return _refused(f"{_name(simulation, creed_id)} has no place of pilgrimage.")
-    from app.apps.rpg.rules.routines import hero_location
-
-    if hero_location(simulation) == destination:
+    if _here(simulation) == destination:
         return _refused("You are at the place of pilgrimage already: a pilgrimage is the road to it.")
     day = K.today(simulation)
     return Done([PilgrimageBegun(creed=creed_id, destination=destination, day=day, deadline=day + PILGRIMAGE_DAYS)],

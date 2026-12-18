@@ -240,6 +240,11 @@ def test_word_makes_one_profaned_word_an_act_carrying_its_holders() -> None:
     assert {(row["kind"], row["id"]) for row in rows[0]["belief"]["violations"]} == {("creed", "hill"),
                                                                                     ("culture", "valley")}
     assert R.TRAITS["profaned"] == ("profane",) and Rep.DEFAULT_SIGN["profane"] == -1
+    # the same subject profaned again later that day is a word of its own (review round 2)
+    first = reduce(_document(), made)[0]
+    again, _lines = deeds(_sim(first), changes,
+                          seen={"place": "shrine", "day": NOW, "minute": NOW * DAY + 90, "awake": ["obs"]})
+    assert [change.word["act"] for change in again if isinstance(change, c.WordMade)].count("profaned") == 1
 
 
 # --- people's memory and party ----------------------------------------------------------------------------------
