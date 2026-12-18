@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMotionScope } from '../../design/motion/useMotionScope';
 import type { RpgPlayPanelId } from './rpgPlayPanelList';
 import { useRpgColumnWidths } from './useRpgColumnWidths';
-import { useRpgLayout } from './useRpgLayout';
+import { useRpgLayout, type RpgLayout } from './useRpgLayout';
 import { useRpgPlayPanel } from './useRpgPlayPanel';
 
 /**
  * The play screen's frame (play-screen-look.md, 5): its measured layout, the open panel and its tabs, the column
  * widths the player set, and the motion scope. Docked, the panel column starts on the World view, as the right column
- * did; folding it gives the story the room, and it stays folded until the player opens a panel.
+ * did; folding it gives the story the room, and it stays folded until the player opens a panel. When the screen grows
+ * too narrow to dock, the panel closes rather than cover the story as a sheet, and it is back when there is room.
  */
 export function useRpgPlayScreen() {
   const workstationRef = useRef<HTMLElement | null>(null);
@@ -19,14 +20,23 @@ export function useRpgPlayScreen() {
   const { openPanel } = panels;
   const [panelFolded, setPanelFolded] = useState(false);
   const [openedQuietly, setOpenedQuietly] = useState(false);
-  useEffect(() => {
-    if (layout !== 'docked' || openPanel || panelFolded) return;
-    setOpenedQuietly(true);
-    openPanelAt('world');
-  }, [layout, openPanel, panelFolded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastLayout = useRef<RpgLayout>('sheet');
+  const dockedPanel = useRef<RpgPlayPanelId>('world');
+  useLayoutEffect(() => {
+    const undocked = lastLayout.current === 'docked' && layout === 'sheet';
+    lastLayout.current = layout;
+    if (undocked) {
+      setOpenPanel(null);
+    } else if (layout === 'docked' && openPanel) {
+      dockedPanel.current = openPanel;
+    } else if (layout === 'docked' && !panelFolded) {
+      setOpenedQuietly(true);
+      setOpenPanel(dockedPanel.current);
+    }
+  }, [layout, openPanel, panelFolded, setOpenPanel]);
   const choosePanel = (panel: RpgPlayPanelId | null, tabs?: Parameters<typeof openPanelAt>[1]) => {
     setOpenedQuietly(false);
-    setPanelFolded(panel === null);
+    if (layout === 'docked') setPanelFolded(panel === null);
     openPanelAt(panel, tabs);
   };
   const gridStyle = {

@@ -3,11 +3,13 @@ import { registerFetchMiddleware } from '../../api/fetchPipeline';
 import { useEffect, useState } from 'react';
 import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
+  CONSIDERING,
   rpgNarrationEntries,
   rpgTurnChangedDomains,
   rpgRollOfferEntry,
   rpgTurnEntriesFromPayload,
   STORYTELLER_WRITING,
+  type RpgTurnFailure,
   type RpgTurnResponseV2,
   type RpgTurnUiEntry,
   type RpgVisibleResponseV2,
@@ -83,7 +85,7 @@ export function beginRpgTurnUiSubmission(input: BeginSubmissionInput): void {
     status: 'pending',
     avatar: 'O',
     speaker: 'Omnix',
-    text: 'Considering the scene…',
+    text: CONSIDERING,
     tone: 'narrator',
     messageKind: 'pending',
     messageIndex: 0,
@@ -162,18 +164,23 @@ export function draftRpgTurnUiSubmission(sessionId: string, submissionId: string
   if (changed) setSessionEntries(sessionId, next);
 }
 
+/** Said when no answer came: the turn may stand, so the player is never told to send it again. */
+const OUTCOME_UNKNOWN = 'No answer came back, so your turn may or may not have been taken. If it was, the story shows it.';
+
 export function failRpgTurnUiSubmission(
   sessionId: string,
   submissionId: string,
   errorMessage: string,
+  failure: RpgTurnFailure = 'refused',
 ): void {
   const current = getRpgTurnUiEntries(sessionId);
   const next = current.map((entry) => {
     if (entry.submissionId !== submissionId) return entry;
-    if (entry.tone === 'player') return { ...entry, status: 'failed' as const };
+    if (entry.tone === 'player') return { ...entry, status: 'failed' as const, failure };
     return {
       ...entry,
       status: 'failed' as const,
+      failure,
       text: errorMessage || 'The turn could not be completed.',
     };
   });
@@ -337,8 +344,13 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         if (!response.ok) {
           if (response.status === 404 || response.status === 405) {
             discardRpgTurnUiSubmission(sessionId, submissionId);
-          } else {
+          } else if (response.status < 500 && response.status !== 408) {
             failRpgTurnUiSubmission(sessionId, submissionId, await turnFailureMessage(response.clone()));
+          } else {
+            // The gateway failed, perhaps after the turn was saved: the campaign is read again to see.
+            sessionResponseCache.delete(`/api/rpg/sessions/${encodeURIComponent(sessionId)}`);
+            failRpgTurnUiSubmission(sessionId, submissionId,
+              `${await turnFailureMessage(response.clone())} ${OUTCOME_UNKNOWN}`, 'unknown');
           }
           return response;
         }
@@ -366,11 +378,8 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         }
         return response;
       } catch (error) {
-        failRpgTurnUiSubmission(
-          sessionId,
-          submissionId,
-          error instanceof Error ? error.message : 'The turn request failed.',
-        );
+        sessionResponseCache.delete(`/api/rpg/sessions/${encodeURIComponent(sessionId)}`);
+        failRpgTurnUiSubmission(sessionId, submissionId, OUTCOME_UNKNOWN, 'unknown');
         throw error;
       }
     }
@@ -484,11 +493,15 @@ function followTurnNarration(sessionId: string, submissionId: string, interactio
       // The turn stands; only its narration failed. Reading the campaign later shows what it holds.
       const message = (JSON.parse(raw) as { message?: unknown }).message;
       finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+    } else {
+      // The stream was lost and is not followed again: the line must not stand as still being written.
+      finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST);
     }
     close();
   });
 }
 
+const STREAM_LOST = 'The connection was lost while the storyteller was writing. The turn stands; its story shows when the campaign is opened again.';
 const STORYTELLER_SILENT = 'The storyteller could not narrate this turn; what happened is in the outcome above.';
 
 /** The turn's pending narration replaced by what the stream ended with. */

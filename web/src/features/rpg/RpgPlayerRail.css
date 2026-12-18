@@ -81,6 +81,13 @@
     height: 100%;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-meter > span,
+    :root:not(.omnix-reduce-motion) .rpg-survival-meter > span {
+      transition: width var(--motion-move) var(--motion-ease-settle);
+    }
+  }
+
   .rpg-meter-danger > span {
     background: linear-gradient(90deg, var(--c-red-640), var(--c-red-720));
   }

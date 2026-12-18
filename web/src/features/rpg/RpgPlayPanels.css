@@ -12,6 +12,7 @@
   }
 
   .rpg-play-bar button {
+    white-space: nowrap;
     align-items: center;
     display: inline-flex;
     gap: 0.4rem;

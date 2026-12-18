@@ -3,9 +3,9 @@ import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgAnnouncer, rpgTurnOutcomes } from './RpgAnnouncer';
 import { RpgColumnSeparator } from './RpgColumnSeparator';
-import { RpgCountedValue } from './RpgPlayerRail';
-import { entryClassName, entryStatus } from './RpgStoryScene';
-import { STORYTELLER_WRITING, type RpgTurnUiEntry, type RpgTurnUiStatus } from './rpgTurnEntries';
+import { RpgCountedValue } from './RpgCountedValue';
+import { entryClassName, entryStateLabel, entryStatus } from './RpgStoryScene';
+import { CONSIDERING, STORYTELLER_WRITING, type RpgTurnUiEntry, type RpgTurnUiStatus } from './rpgTurnEntries';
 import { RPG_DOCKED_MIN_REM, rpgLayoutFor, useRpgLayout } from './useRpgLayout';
 
 function entry(submissionId: string, status: RpgTurnUiStatus, text: string, extra: Partial<RpgTurnUiEntry> = {}): RpgTurnUiEntry {
@@ -29,25 +29,67 @@ describe('the announcer', () => {
       entry('d', 'failed', 'You cannot afford that.'),
       entry('e', 'failed', 'I buy the sword', { tone: 'player' }),
     ])).toEqual([
-      { key: 'c:final', text: 'The door gives.' },
-      { key: 'd:failed', text: 'Your turn was not taken. You cannot afford that.' },
+      { key: 'c', text: 'The door gives.' },
+      { key: 'd', text: 'Your turn was not taken. You cannot afford that.' },
     ]);
+  });
+
+  it('tells one turn whole, once nothing of it is still being written', () => {
+    const turn = (status: RpgTurnUiStatus) => [
+      entry('a', 'complete', 'I ask about the arch', { tone: 'player', messageKind: 'player', interactionId: 'i1' }),
+      entry('a', 'complete', 'Persuade: rolled 14', { messageKind: 'dice', interactionId: 'i1' }),
+      entry('a', status, 'Thorin looks up.', { interactionId: 'i1' }),
+      entry('a', 'complete', 'It is older than the road.', { tone: 'npc', speaker: 'Thorin', messageKind: 'npc_dialogue', interactionId: 'i1' }),
+      entry('a', 'complete', 'You learned of the arch', { messageKind: 'outcome', interactionId: 'i1' }),
+      entry('a', 'complete', 'The storyteller is away.', { messageKind: 'storyteller_unavailable', interactionId: 'i1' }),
+    ];
+    expect(rpgTurnOutcomes(turn('pending'))).toEqual([]);
+    expect(rpgTurnOutcomes(turn('complete'))).toEqual([{
+      key: 'i1',
+      text: 'Dice: Persuade: rolled 14. Thorin looks up. Thorin: It is older than the road. What changed: You learned of the arch. The storyteller is away.',
+    }]);
+  });
+
+  it('says a roll is waiting, and never that an unanswered turn was not taken', () => {
+    expect(rpgTurnOutcomes([
+      entry('a', 'offered', 'Sneak · +1', { messageKind: 'roll_offer' }),
+      entry('b', 'failed', 'No answer came back.', { failure: 'unknown' }),
+    ])).toEqual([
+      { key: 'a', text: 'A roll is waiting: Sneak · +1. Press Roll to make it.' },
+      { key: 'b', text: 'No answer came back.' },
+    ]);
+  });
+
+  it("tells a turn only the campaign's read knows (a journey, a pack action), the newest alone", () => {
+    const read = (interactionId: string, text: string) => (
+      { avatar: 'O', speaker: 'Omnix', text, tone: 'narrator' as const, messageKind: 'narration', interactionId });
+    expect(rpgTurnOutcomes([read('i1', 'You set out.'), read('i2', 'You reach the ford.')]))
+      .toEqual([{ key: 'i2', text: 'You reach the ford.' }]);
+  });
+
+  it('takes what a campaign loads with as history', () => {
+    const read = { avatar: 'O', speaker: 'Omnix', text: 'Long ago.', tone: 'narrator' as const, interactionId: 'i1' };
+    const { rerender } = render(<RpgAnnouncer loaded={false} messages={[]} />);
+    rerender(<RpgAnnouncer loaded messages={[read]} />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(<RpgAnnouncer loaded messages={[read, { ...read, interactionId: 'i2', text: 'You reach the ford.' }]} />);
+    expect(screen.getByRole('status')).toHaveTextContent('You reach the ford.');
   });
 
   it('treats what is there when it mounts as history, and says each new outcome once, in order', () => {
     vi.useFakeTimers();
     const old = entry('old', 'complete', 'Long ago.');
-    const { rerender } = render(<RpgAnnouncer entries={[old]} />);
+    const { rerender } = render(<RpgAnnouncer messages={[old]} />);
     const region = screen.getByRole('status');
     expect(region).toHaveAttribute('aria-live', 'polite');
     expect(region).toBeEmptyDOMElement();
     const first = entry('n1', 'complete', 'The bell rings.');
     const second = entry('n2', 'failed', 'That was offered for an earlier moment.');
-    rerender(<RpgAnnouncer entries={[old, first, second]} />);
+    rerender(<RpgAnnouncer messages={[old, first, second]} />);
     expect([...region.querySelectorAll('p')].map((node) => node.textContent)).toEqual([
       'The bell rings.', 'Your turn was not taken. That was offered for an earlier moment.',
     ]);
-    rerender(<RpgAnnouncer entries={[old, first, second]} />);
+    rerender(<RpgAnnouncer messages={[old, first, second]} />);
     expect(region.querySelectorAll('p')).toHaveLength(2);
     act(() => { vi.advanceTimersByTime(8000); });
     expect(region.querySelectorAll('p')).toHaveLength(1);
@@ -63,6 +105,14 @@ describe("a story line's state", () => {
     expect(entryStatus(sending)).toBe('pending');
     expect(entryStatus(refused)).toBe('failed');
     expect(entryStatus({ avatar: 'O', speaker: 'N', text: 't', tone: 'narrator' })).toBeUndefined();
+    expect(entryStateLabel(sending)).toBe('Sending');
+    expect(entryStateLabel({ ...refused, tone: 'player' } as RpgTurnUiEntry)).toBe('Not taken');
+    expect(entryStateLabel({ ...refused, tone: 'player', failure: 'unknown' } as RpgTurnUiEntry)).toBe('No answer');
+    // A line standing for words to come breathes; once it holds them it is being read, and keeps still.
+    expect(entryStateLabel(entry('c', 'pending', CONSIDERING))).toBe('');
+    expect(entryClassName(entry('c', 'pending', STORYTELLER_WRITING), false, false)).toBe('is-pending motion-breathe');
+    expect(entryStateLabel(entry('c', 'pending', 'The door'))).toBe('Writing');
+    expect(entryClassName(entry('c', 'pending', 'The door'), false, false)).toBe('is-pending');
     expect(entryClassName(sending, true, false)).toBe('motion-live-in is-pending motion-breathe');
     expect(entryClassName(refused, false, true)).toBe('is-failed motion-flash is-speaking');
     expect(entryClassName({ avatar: 'O', speaker: 'N', text: 't', tone: 'narrator' }, false, false)).toBeUndefined();
@@ -75,6 +125,8 @@ describe("the hero's numbers", () => {
     expect(screen.getByText('12 gold')).not.toHaveClass('motion-count');
     rerender(<RpgCountedValue value="9 gold" />);
     expect(screen.getByText('9 gold')).toHaveClass('motion-count');
+    rerender(<RpgCountedValue value="12 gold" />);
+    expect(screen.getByText('12 gold')).toHaveClass('motion-count');
   });
 });
 

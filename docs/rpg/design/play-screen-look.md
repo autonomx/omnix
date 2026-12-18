@@ -999,6 +999,11 @@ Built on one branch rather than one per step. Where the build differs from the t
 - The panel column opens on the World view, so the docked layout starts with all four areas in use.
 - The list of panels is `rpgPlayPanelList.ts`, with the ids `pack`, `character`, `journal`, `world`, `game-master`,
   `voices` and `settings`.
+- When the screen becomes too narrow to dock, the open panel closes instead of turning into a sheet over the story, and
+  it is back when there is room again.
+- Escape closes a sheet from anywhere, but folds a docked panel only for a press inside it. The focus returns to what
+  opened the panel, or to the panel's own button, and only when it was inside the panel.
+- A phone's header leaves out its Game Master button: the bar under the story has that panel.
 - The column widths are `minmax()` tracks measured in the workspace's own width (`cqw`), not the window's `vw`, so
   the app's sidebar is counted in them too. Panels lay themselves out by the container `rpg-panel`: the pack's
   detail, the hotbar and the journal go to one column when docked.
@@ -1007,6 +1012,12 @@ Built on one branch rather than one per step. Where the build differs from the t
 - The router gets no default transition at all where typed transitions are missing: TanStack Router falls back to an
   untyped crossfade there, which would reach every module. The first load is not crossfaded.
 - Mantine's loader and transitions stop inside the motion scope under either reduced-motion signal.
+- `<Reveal>` carries the first-use notice. `rpgTransition` was not written: the RPG uses no animated Mantine component.
+- The announcer says one text a turn, once none of it is still being written: the dice, the story, what people said,
+  what changed, the notices. It also says that a roll is waiting, and it tells the turns that come by the campaign's
+  read (a map journey, a pack action).
+- A turn that got no answer (the connection lost, or the gateway failing) is not called "Not taken": it may have been
+  saved. The log says "No answer" and that it is not known, and the campaign is read again.
 - The composer's "Sending your turn" box is gone: it pushed the composer down on every send. The story's own pending
   line says it, and only the long wait ("Still checking on your turn") keeps a box. A failure that stands in the log
   is not repeated under the composer.
@@ -1028,9 +1039,9 @@ Built on one branch rather than one per step. Where the build differs from the t
 - In Settings the choice is its own tab, "RPG table theme", since the section's groups are tabs.
 
 **Budgets (section 7.1)**: the shell's ceiling rose from 200,372 to 201,500 gzipped bytes (200,477 measured: the
-own-theme guard). The RPG's rose from 625,487 to 645,000 (about 627,100 measured). Kits measure 0.2 to 58.4 KB.
+own-theme guard). The RPG's rose from 625,487 to 645,000 (about 643,500 measured). Kits measure 0.2 to 58.4 KB.
 
-**Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (43 tests: every row of 5.1's table, the
+**Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (50 tests: every row of 5.1's table, the
 seven panels, the separators, both reduced-motion signals, the crossfade, other modules' screens and animations
 before and after the RPG, one request and one announcement a turn, the 60-entry story, and for each theme the text
 contrast of every panel and tab, one look in both app modes, its own kit only, the notice once, and Windows high
@@ -1042,3 +1053,12 @@ shifts when a turn arrives or a panel opens.
 
 **Already failing on `main`, left alone**: six browser specs (voice TTS, storyteller, podcast, voice cloning, an RPG
 replay job, Trading's accessibility), and the repository's committed visual baselines, which no longer match `main`.
+
+**Agent review 1 of the build (2026-12-18)**: NOT SATISFIED, six major findings, all confirmed and fixed. The press
+response lifted a control once and then took its own lift for the control's transform, so it never sank or came down.
+The announcer said only narrations, not a waiting roll, people's answers, notices or turns made on the map. A map
+journey and a new campaign dropped the world's look until the next read. Narrowing the window put the World sheet over
+the story. Escape anywhere folded the docked panel and took the focus. A lost connection was told as "not taken". The
+minor findings were fixed as well: focus after a fold, lines fading in twice, a false alert after an undo, "Sending"
+over text being read, the phone header, the sheet over the bar, the meters' easing and a wrong unit here. The
+long-story browser test could not fail, found while fixing these, and now can.

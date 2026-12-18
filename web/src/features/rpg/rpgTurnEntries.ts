@@ -8,12 +8,16 @@ type RpgLoreSpan = { entry_id: string; start: number; end: number };
 /** `offered`: a roll shown before it is made (dice.md), which is not a turn and falls away with the next one. */
 export type RpgTurnUiStatus = 'optimistic' | 'pending' | 'complete' | 'failed' | 'offered';
 
+export type RpgTurnFailure = 'refused' | 'unknown';
+
 export interface RpgTurnUiEntry extends RpgStoryMessagePreview {
   id: string;
   sessionId: string;
   submissionId: string;
   interactionId?: string;
   status: RpgTurnUiStatus;
+  /** Why a failed line failed: the game refused the turn, or no answer came and it may have been taken. */
+  failure?: RpgTurnFailure;
   messageKind?: string;
   messageIndex?: number;
 }
@@ -86,6 +90,9 @@ export function rpgRollOfferEntry(
     rollOffer: { ...offer, command },
   };
 }
+
+/** A turn's pending line before its answer comes. */
+export const CONSIDERING = 'Considering the scene…';
 
 /** The pending narration's words while nothing else stands in for it. */
 export const STORYTELLER_WRITING = 'The storyteller is writing…';

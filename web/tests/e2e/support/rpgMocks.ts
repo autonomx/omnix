@@ -8,8 +8,9 @@ import demo from './rpgDemoCampaign.json' with { type: 'json' };
  */
 export const SESSION_ID: string = demo.session.session_id;
 
-/** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, or no answer. */
-export type RpgTurnAnswer = { narration: string } | { refused: string } | { drop: true };
+/** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, a roll
+ * shown first, or no answer. */
+export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true } | { offer: string };
 
 export interface RpgMockOptions {
   /** The world's look the session read sends (play-screen-look.md, 6.4). */
@@ -76,6 +77,9 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
       const answer = await options.turn(command);
       if ('drop' in answer) return route.abort('failed');
       if ('refused' in answer) return route.fulfill({ status: 409, json: { detail: { message: answer.refused } } });
+      if ('offer' in answer) {
+        return route.fulfill({ json: { ok: true, contract_version: 'rpg_turn_response_v2', turn_taken: false, roll_offer: { id: 'roll:e2e', label: answer.offer } } });
+      }
       const next = interaction(timeline.length + 1, command, answer.narration);
       timeline.push(next);
       return route.fulfill({
@@ -85,8 +89,19 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
           turn_id: next.turn_id,
           interaction_id: next.interaction_id,
           response: answer.narration,
-          visible_response: { narration: answer.narration, messages: [] },
+          visible_response: {
+            narration: answer.narration,
+            messages: answer.says ? [{ kind: 'npc_dialogue', speaker: 'Thorin', text: answer.says }] : [],
+          },
           state: { changed_domains: ['runtime'] },
+        },
+      });
+    }
+    if (method === 'POST' && path === `/api/rpg/sessions/${SESSION_ID}/rewind`) {
+      return route.fulfill({
+        json: {
+          ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:undo',
+          visible_response: { narration: 'The moment is as it was.', messages: [] }, state: { changed_domains: ['runtime'] },
         },
       });
     }

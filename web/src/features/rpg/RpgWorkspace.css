@@ -94,6 +94,13 @@
     white-space: nowrap;
   }
 
+  /* A phone's header has no room for it beside the campaign menu; the play bar under the story has the same panel. */
+  @media (max-width: 480px) {
+    .rpg-unified-header .rpg-game-master-entry-control {
+      display: none;
+    }
+  }
+
   .rpg-workstation-header-collapsed {
     align-items: center;
     margin-bottom: 0.45rem;

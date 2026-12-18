@@ -63,10 +63,10 @@ export function RpgActionComposer({
     setIsUndoing(true);
     try {
       await rpgSessionClient.rewindRpgSession(liveSessionId);
-      onTurnApplied();
     } catch {
       // A refused undo (nothing to undo, a hardcore campaign) is told in the story log, like any turn.
     } finally {
+      onTurnApplied(); // read again even then: an undo whose answer was lost may stand
       setIsUndoing(false);
     }
   };

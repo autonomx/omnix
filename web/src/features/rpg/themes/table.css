@@ -89,6 +89,14 @@
     padding-inline-start: 2.9rem;
   }
 
+  /* A phone's header has room for its controls only. */
+  @media (max-width: 760px) {
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header {
+      background: var(--rpg-frame-fill);
+      padding-inline-start: 0.5rem;
+    }
+  }
+
   [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header > * button,
   [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-campaign-menu-host .rpg-session-launcher > button {
     background: var(--rpg-hover-surface);

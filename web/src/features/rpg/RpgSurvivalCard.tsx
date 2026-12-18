@@ -1,3 +1,4 @@
+import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgSurvivalCard.css';
 
@@ -24,7 +25,7 @@ export function RpgSurvivalCard({ onSelectCommand, survival }: RpgSurvivalCardPr
         {survival.needs.map((need) => (
           <div className="rpg-survival-need" key={need.id}>
             <span>{need.label}</span>
-            <strong>{need.value}</strong>
+            <RpgCountedValue value={need.value} />
             <span
               role="img"
               aria-label={`${need.label} pressure ${need.value}`}

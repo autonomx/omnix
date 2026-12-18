@@ -20,9 +20,12 @@ interface RpgPlayPanelsProps {
   icons?: Partial<Record<RpgPlayPanelId, string>> | null;
 }
 
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+}
+
 function isTypingOrInDialog(target: EventTarget | null): boolean {
-  const element = target instanceof HTMLElement ? target : null;
-  if (element?.closest('input, textarea, select, [contenteditable="true"]')) return true;
+  if (isTyping(target)) return true;
   return Boolean(document.querySelector('[aria-modal="true"], dialog[open]'));
 }
 
@@ -39,16 +42,22 @@ function PanelIcon({ src }: { src: string }) {
 export function RpgPlayPanels({ children, layout, onChange, open, focusOnOpen = true, icons }: RpgPlayPanelsProps) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const docked = layout === 'docked';
   const wasOpen = useRef<RpgPlayPanelId | null>(null);
   const [otherPanelsOpen, setOtherPanelsOpen] = useState(false);
   const iconFor = (id: RpgPlayPanelId) => icons?.[id] ?? DEFAULT_PANEL_ICONS[id];
 
   useEffect(() => {
-    if (open) {
-      if (!wasOpen.current) returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (focusOnOpen && wasOpen.current !== open) headingRef.current?.focus();
-    } else if (wasOpen.current && returnFocusRef.current?.isConnected) {
-      returnFocusRef.current.focus();
+    const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    if (open && wasOpen.current !== open) {
+      returnFocusRef.current = focusOnOpen && !active?.closest(`#${RPG_PLAY_PANEL_ELEMENT_ID}`) ? active : null;
+      if (focusOnOpen) headingRef.current?.focus();
+    } else if (!open && wasOpen.current && !active) {
+      // The focus was in the panel: back to what opened it, or to the panel's own button. Elsewhere, it stays.
+      const opener = returnFocusRef.current?.isConnected ? returnFocusRef.current
+        : navRef.current?.querySelector<HTMLElement>(`[data-panel-button="${wasOpen.current}"]`);
+      opener?.focus();
     }
     wasOpen.current = open;
     setOtherPanelsOpen(false);
@@ -57,7 +66,12 @@ export function RpgPlayPanels({ children, layout, onChange, open, focusOnOpen = 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (open && !isTypingOrInDialog(null)) onChange(null);
+        if (!open || event.defaultPrevented || isTypingOrInDialog(null)) return;
+        // A sheet covers the story, so Escape closes it from anywhere. A docked panel is part of the screen: it folds
+        // only for a press inside it, and not one that leaves a field.
+        const inPanel = event.target instanceof Element && event.target.closest(`#${RPG_PLAY_PANEL_ELEMENT_ID}`);
+        if (docked && (!inPanel || isTyping(event.target))) return;
+        onChange(null);
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || isTypingOrInDialog(event.target)) return;
@@ -69,9 +83,8 @@ export function RpgPlayPanels({ children, layout, onChange, open, focusOnOpen = 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onChange, open]);
+  }, [docked, onChange, open]);
 
-  const docked = layout === 'docked';
   return (
     <>
       {open ? (
@@ -113,7 +126,7 @@ export function RpgPlayPanels({ children, layout, onChange, open, focusOnOpen = 
           <div className="rpg-play-panel-body">{children}</div>
         </section>
       ) : null}
-      <nav aria-label="Play panels" className={docked ? 'rpg-panel-rail' : 'rpg-play-bar'} data-pill-group="">
+      <nav aria-label="Play panels" className={docked ? 'rpg-panel-rail' : 'rpg-play-bar'} data-pill-group="" ref={navRef}>
         {RPG_PLAY_PANELS.map((panel) => (
           <button
             aria-controls={RPG_PLAY_PANEL_ELEMENT_ID}
@@ -121,6 +134,7 @@ export function RpgPlayPanels({ children, layout, onChange, open, focusOnOpen = 
             aria-label={panel.title}
             className={open === panel.id ? 'is-open' : undefined}
             data-on={open === panel.id ? 'true' : undefined}
+            data-panel-button={panel.id}
             key={panel.id}
             onClick={() => onChange(open === panel.id ? null : panel.id)}
             title={panel.shortcut ? `${panel.title} (${panel.shortcut})` : panel.title}

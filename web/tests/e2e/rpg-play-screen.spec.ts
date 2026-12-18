@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockRpg, openRpg } from './support/rpgMocks';
-import { goTo, log, movement, OMNIX, PANELS, panelButton, pixelsApart, SEEN, send, sidewaysOverflow, workspace } from './support/rpgPlay';
+import { composer, goTo, log, movement, OMNIX, PANELS, panelButton, pixelsApart, SEEN, send, sidewaysOverflow, workspace } from './support/rpgPlay';
 
 /** The play screen's layout, motion and turns in a real browser (play-screen-look.md, section 8). */
 
@@ -121,7 +121,80 @@ test.describe('layout (5)', () => {
 const turn = (command: string) => (command.includes('moon')
   ? { refused: 'Nobody here sells that.' } : { narration: 'The snow thickens over the arch.' });
 
+test.describe('the docked panel', () => {
+  test('is gone, not a sheet over the story, when the screen narrows, and back when it widens', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+    const panel = page.locator('#rpg-play-panel');
+    await expect(panel).toHaveAttribute('data-panel', 'world');
+    await panelButton(page, 'Journal').click();
+    await composer(page).focus();
+    await page.setViewportSize({ width: 820, height: 900 });
+    await expect(workspace(page)).toHaveAttribute('data-layout', 'sheet');
+    await expect(panel).toHaveCount(0);
+    await expect(composer(page)).toBeFocused();
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(panel).toHaveAttribute('data-panel', 'journal');
+    await expect(composer(page)).toBeFocused();
+  });
+
+  test('folds on Escape only from inside it, and gives the focus back to its button', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+    const panel = page.locator('#rpg-play-panel');
+    await composer(page).focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(1);
+    await expect(composer(page)).toBeFocused();
+    await page.getByRole('button', { name: 'Fold the panel' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(panel).toHaveCount(0);
+    await expect(panelButton(page, 'World')).toBeFocused();
+    await panelButton(page, 'World').click();
+    await panelButton(page, 'Journal').click();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(panelButton(page, 'Journal')).toBeFocused();
+  });
+});
+
+test("the sheet stops above the bar, and a genre theme's phone header keeps its controls apart", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await openRpg(page, { storage: { ...SEEN, 'omnix.rpg.tableTheme': 'fantasy' } });
+  await panelButton(page, 'World').click();
+  await page.waitForTimeout(400);
+  const bottom = await page.locator('#rpg-play-panel').evaluate((node) => node.getBoundingClientRect().bottom);
+  const top = await page.locator('.rpg-play-bar').evaluate((node) => node.getBoundingClientRect().top);
+  expect(bottom).toBeLessThanOrEqual(top);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const over = await page.locator('.rpg-unified-header').evaluate((header) => {
+    const boxes = [...header.querySelectorAll('button')].filter((node) => node.checkVisibility()).map((node) => ({ node, box: node.getBoundingClientRect() }));
+    return boxes.flatMap((one, at) => boxes.slice(at + 1)
+      .filter((two) => !one.node.contains(two.node) && !two.node.contains(one.node)
+        && one.box.right > two.box.left + 1 && two.box.right > one.box.left + 1 && one.box.bottom > two.box.top + 1 && two.box.bottom > one.box.top + 1)
+      .map((two) => `${one.node.textContent} over ${two.node.textContent}`));
+  });
+  expect(over).toEqual([]);
+});
+
 test.describe('motion (2, 4)', () => {
+  test('a control lifts under the pointer, sinks when pressed, and comes back down', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+    const button = panelButton(page, 'Journal');
+    const style = (name: 'translate' | 'scale') => button.evaluate((node, key) => getComputedStyle(node)[key], name);
+    for (let round = 0; round < 2; round += 1) {
+      await button.hover();
+      await expect.poll(() => style('translate')).toBe('0px -1px');
+      await page.mouse.down();
+      await expect.poll(() => style('scale'), { intervals: [10] }).not.toBe('none');
+      await page.mouse.up();
+      await page.mouse.move(700, 300);
+      await expect.poll(() => style('translate')).toBe('none');
+      await expect.poll(() => style('scale')).toBe('none');
+    }
+  });
+
   async function play(page: Page, check: () => Promise<void>) {
     await send(page, 'I wait by the arch.');
     await check();
@@ -301,8 +374,43 @@ test.describe('the turn on screen (7.2)', () => {
     await expect(log(page).getByText(/Nobody here sells that\./)).toBeVisible();
     expect(turns).toHaveLength(2);
     await send(page, 'I walk on.');
-    await expect(said.getByText(/Your turn was not taken\./)).toHaveCount(2);
+    await expect(said.getByText(/may or may not have been taken/)).toHaveCount(1);
+    await expect(said.getByText(/Your turn was not taken\./)).toHaveCount(1);
+    await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(1);
     expect(turns).toHaveLength(3);
+  });
+
+  test("a roll shown first and a person's answer are said too", async ({ page }) => {
+    await openRpg(page, {
+      storage: OMNIX,
+      turn: (command) => command.includes('sneak') ? { offer: 'Sneak' } : { narration: 'Thorin looks up.', says: 'Keep to the wall.' },
+    });
+    const said = page.locator('.rpg-announcer p');
+    await send(page, 'I sneak past.');
+    await expect(said).toHaveText([/^A roll is waiting: Sneak/]);
+    await send(page, 'I ask Thorin the way.');
+    await expect(said.last()).toHaveText('Thorin looks up. Thorin: Keep to the wall.');
+  });
+
+  test('nothing already said fades in again: not the history, not the line the player sent', async ({ page }) => {
+    await openRpg(page, { storage: OMNIX, turn });
+    await expect(log(page).locator('article')).not.toHaveCount(0);
+    await expect(log(page).locator('article.motion-live-in')).toHaveCount(0);
+    await send(page, 'I wait by the arch.');
+    const mine = log(page).locator('article').filter({ hasText: 'I wait by the arch.' });
+    await mine.evaluate((node) => { (node as HTMLElement).dataset.sent = 'this one'; });
+    await expect(log(page).getByText('The snow thickens over the arch.')).toBeVisible();
+    await expect(mine).toHaveAttribute('data-sent', 'this one');
+    await expect(mine).not.toHaveClass(/motion-live-in/);
+  });
+
+  test("an undo after a refusal leaves no alert about the refused turn", async ({ page }) => {
+    await openRpg(page, { storage: OMNIX, turn });
+    await send(page, 'I buy the moon.');
+    await expect(log(page).getByText(/Nobody here sells that\./)).toBeVisible();
+    await page.getByRole('button', { name: /Undo/ }).first().click();
+    await expect(log(page).getByText('Undo my last turn')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Your turn' })).toHaveCount(0);
   });
 
   test('a turn arriving and a panel opening shift nothing already on screen', async ({ page }) => {
@@ -355,13 +463,15 @@ test.describe('the turn on screen (7.2)', () => {
           const from = within.scrollTop;
           within.scrollBy({ top: step, behavior: 'instant' });
           if (within.scrollTop === from) break;
+          // The last step at either end moves by what is left.
+          const atEnd = within.scrollTop <= 0 || within.scrollTop >= within.scrollHeight - within.clientHeight - 1;
           await drawn();
-          if (entry) jump = Math.max(jump, Math.abs(entry.getBoundingClientRect().top - top + step) - 160);
+          if (entry && !atEnd) jump = Math.max(jump, Math.abs(entry.getBoundingClientRect().top - top + step));
         }
       }
       return jump;
     });
-    expect(worst).toBeGreaterThanOrEqual(-160);
+    expect(worst).toBeGreaterThanOrEqual(0);
     expect(worst, 'the line being read moved').toBeLessThanOrEqual(28);
   });
 });

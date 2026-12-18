@@ -22,6 +22,7 @@ import { rpgSessionClient, type RpgLoadoutActionRequest, type RpgNewGameRequest 
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
 import { RpgTableThemeNotice } from './RpgTableThemeNotice';
+import { Reveal } from '../../design/motion/Reveal';
 import { useRpgPlayScreen } from './useRpgPlayScreen';
 import { useRpgTableTheme } from './useRpgTableTheme';
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
@@ -60,6 +61,8 @@ import { speakTalk } from './rpgVoices';
 
 const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'replay-inventory'],
+  // The campaign itself, whose own read alone sends the world's look.
+  ['feature', 'rpg', 'session'],
   // The loadout's skills, abilities and effects change with story turns too.
   ['feature', 'rpg', 'ability-tree-session'],
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
@@ -277,7 +280,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   });
   // After a turn run outside the composer's job (an undo, a return to a save point, coming back after time away).
   const refreshAfterTurn = () => {
-    void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'session', selectedLiveSessionId] });
+    if (createJobMutation.isError) createJobMutation.reset(); // an earlier turn's failure is no longer the news
     void invalidateRpgWorkspaceQueries();
   };
   useRpgResumeAfterAway(
@@ -302,12 +305,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     },
     onSuccess: (_job, values) => {
       const sessionId = values.sessionId || selectedLiveSessionId || '';
-      if (sessionId) {
-        writeStoredRpgSessionId(sessionId);
-      }
+      if (sessionId) writeStoredRpgSessionId(sessionId);
       reset({ sessionId, command: '' });
       refreshAfterTurn(); // the hero, the place and the pack as the turn left them
     },
+    onError: refreshAfterTurn, // the turn may have been taken with its answer lost
   });
   const activeSubmittedTurnJobId = createJobMutation.data?.id ?? null;
   // Polled until the turn's job settles; a finished turn is not fetched again.
@@ -484,7 +486,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         />
       </header>
 
-      {tableTheme.notice ? <RpgTableThemeNotice label={tableTheme.theme.label} /> : null}
+      <Reveal when={tableTheme.notice}><RpgTableThemeNotice label={tableTheme.theme.label} /></Reveal>
 
       <RpgLiveDataStatus
         cards={liveDataStatusCards}
@@ -537,6 +539,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
                 ) : null}
               </>
             ) : null}
+            storyLoaded={!selectedSessionQuery.isPending}
             storyMessages={visibleStoryMessages}
             timeLabel={worldStateRows.find((row) => row.label === 'Day / Time')?.value}
           >

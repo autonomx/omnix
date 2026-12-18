@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { RpgAroundYou } from './RpgAroundYou';
+import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgTalkThread } from './api/rpgTalkClient';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
@@ -119,7 +120,7 @@ export function RpgPlayerRail({
               <article className="rpg-party-line" key={member.name}>
                 <strong>{member.look ? <PersonBadge look={member.look} seed={member.npcId ?? member.name} /> : null}{member.name}</strong>
                 <span>{member.hp}</span>
-                {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
+                {member.bond ? <span className="rpg-party-bond"><RpgCountedValue as="span" value={member.bond} /></span> : null}
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
@@ -233,14 +234,4 @@ function PathPicks({ member, npcId, onApply }: {
       ))}
     </span>
   );
-}
-
-/**
- * A hero's number: when it changes after the rail first shows it, the new value pops once (play-screen-look.md, 2.7).
- * Keyed by its value, so each change plays again; the first value shown is history and does not move.
- */
-export function RpgCountedValue({ value }: { value: string | number }) {
-  const first = useRef(value);
-  const changed = value !== first.current;
-  return <strong key={String(value)} className={changed ? 'motion-count' : undefined}>{value}</strong>;
 }
