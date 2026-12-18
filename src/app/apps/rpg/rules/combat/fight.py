@@ -1472,7 +1472,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         foe_ids = living_enemy_ids(combat)
         roll = deterministic_roll(combat_seed(combat, "flee", "player"), 1, 20)
         beside = distance.parted(combat)
-        total = roll + int(hero.get("initiative_bonus") or 0) + (0 if beside else distance.UNENGAGED_BREAK)
+        # (``rolls`` is this turn's dice here, not the module.)
+        terms = [{"label": "Initiative", "value": int(hero.get("initiative_bonus") or 0)},
+                 {"label": "No foe beside you", "value": 0 if beside else distance.UNENGAGED_BREAK}]
+        total = roll + sum(row["value"] for row in terms)
         bar = 10 + 2 * max([int(participant(combat, foe).get("initiative_bonus") or 0) for foe in foe_ids] or [0])
         # Guardians never leave their post: from them the hero walks away, unpursued (encounters.md).
         unpursued = bool(foe_ids) and all(_s(participant(combat, foe).get("behaviour")) == "guards"
@@ -1483,7 +1486,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                                                     "needed": bar, "escaped": escaped})
         report.update(reason="combat_fled" if escaped else "combat_flee_failed", escaped=escaped, foe_ids=foe_ids)
         rolls.append(die("Break away", roll, bonus=total - roll, against=bar, against_label="Needed",
-                         result="success" if escaped else "failure", chosen=True))
+                         result="success" if escaped else "failure", chosen=True, terms=terms))
         if escaped:
             for foe_id, member_id in [] if unpursued else beside:
                 if int(participant(combat, "player").get("hp") or 0) <= 0:

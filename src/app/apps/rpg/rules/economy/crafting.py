@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.livelihood import Outcome, hourly_k
@@ -163,7 +164,6 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
     from app.apps.rpg.rules.interactions import gear
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of, hero_level, instance_row
     from app.apps.rpg.rules.settings import check_shift
-    from app.apps.rpg.rules.survival import attribute_modifier
 
     made = recipe(simulation, _definition_of(simulation, target_id))
     if made.get("refused"):
@@ -200,7 +200,8 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
                               f"you have {coins(purse(simulation), simulation)}."], refused=True)
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     natural = deterministic_roll(f"craft.{made['row']['id']}|{turn_key}", 1, 20)
-    bonus = max(attribute_modifier(simulation, "intelligence"), attribute_modifier(simulation, "dexterity"))
+    terms = [rolls.attribute_term(simulation, "intelligence", "dexterity")]
+    bonus = rolls.total(terms)
     total = natural + bonus
     rarity = _s(_d(made["row"].get("gear")).get("rarity")) or "common"
     at = gear.RARITIES.index(rarity) if rarity in gear.RARITIES else 0
@@ -234,7 +235,7 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
     return Outcome(changes, [f"{at} and make {name} ({roll}){how}."],
                    minutes=hours * 60,
                    rolls=(die("Craft", natural, bonus=bonus, against=target,
-                              result="success" if step >= 0 else "failure", chosen=True),))
+                              result="success" if step >= 0 else "failure", chosen=True, terms=terms),))
 
 
 __all__ = ["FORGE", "HEARTH", "SHAPES", "STATION_NAMES", "TABLE", "USED_UP_SHAPES", "WORKBENCH", "craft", "recipe", "station_here"]

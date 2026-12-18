@@ -38,6 +38,44 @@ def test_a_checks_bonus_is_the_sum_of_the_terms_its_die_shows() -> None:
     assert shown["terms"] == rolls.shown(terms)
 
 
+def test_a_checks_die_and_its_offer_name_terms_that_add_up_to_its_bonus() -> None:
+    from app.apps.rpg.rules.dice import offered
+
+    simulation = _simulation()
+    simulation["player_state"]["stats"] = {"dexterity": 16}
+    simulation["player_state"]["conditions"] = [battered("player")]
+    (shown,) = check(simulation, "sneak", turn_key="7").rolls
+    assert {"label": "Dexterity", "value": 3} in shown["terms"] and {"label": "Battered", "value": -2} in shown["terms"]
+    assert rolls.total(shown["terms"]) == shown["bonus"]
+    assert offered([shown])["terms"] == shown["terms"]  # named before the roll too
+
+
+def test_armour_is_taken_from_a_sneak_once(monkeypatch) -> None:
+    from app.apps.rpg.rules.interactions import equipment_runtime
+
+    real = equipment_runtime.project_equipment_stats
+
+    def in_plate(simulation, **kwargs):
+        found = real(simulation, **kwargs)
+        return {**found, "stats": {**found["stats"], "stealth_penalty": 2}}
+
+    simulation = _simulation()
+    light = check(simulation, "sneak", turn_key="7").record["bonus"]
+    monkeypatch.setattr(equipment_runtime, "project_equipment_stats", in_plate)
+    plated = check(simulation, "sneak", turn_key="7")
+    assert plated.record["bonus"] == light - 2
+    assert {"label": "Armour", "value": -2} in plated.rolls[0]["terms"]
+
+
+def test_the_best_of_two_attributes_is_named() -> None:
+    simulation = _simulation()
+    simulation["player_state"]["stats"] = {"strength": 12, "dexterity": 16}
+    assert rolls.attribute_term(simulation, "strength", "dexterity") == {"label": "Dexterity", "value": 3}
+    assert rolls.attribute_term(simulation, "strength") == {"label": "Strength", "value": 1}
+    simulation["player_state"]["stats"] = {"strength": 14, "dexterity": 14}
+    assert rolls.attribute_term(simulation, "strength", "dexterity")["label"] == "Strength"  # the first, on a tie
+
+
 def test_a_condition_counts_against_checks_and_battered_no_longer_writes_a_check_penalty() -> None:
     simulation = _simulation()
     simulation["player_state"]["conditions"] = [battered("player")]

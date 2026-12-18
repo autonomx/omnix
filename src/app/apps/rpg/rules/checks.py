@@ -110,15 +110,13 @@ def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
 
 def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]]:
     """What gear adds to the check (gear-and-items.md sections 5 and 6), and what helps, named on the roll's line:
-    the best carried tool, the sum of the worn slots' properties and the best running boost add; a sneak loses what
-    heavier armour costs it (its kind's stealth penalty)."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, project_equipment_stats, tool_help
+    the best carried tool, the sum of the worn slots' properties and the best running boost. What heavier armour
+    costs a sneak is the roll's own term (``rolls.stealth_terms``), not counted here too."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help
 
     worn, pieces = check_bonus(simulation, kind)
     tool, tool_name = tool_help(simulation, kind)
     total = worn + tool + survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
-    if kind == "sneak":
-        total -= int(project_equipment_stats(simulation)["stats"].get("stealth_penalty") or 0)
     return total, [*([tool_name] if tool_name else []), *pieces]
 
 
@@ -248,7 +246,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
               "minute": routines.clock(simulation), **({"ask_id": ask_id} if ask_id else {}),
               **({"subject": subject} if subject else {})}
     shown = die(check_label(kind, _name(record, "") if target_id else ""), natural, bonus=bonus, against=difficulty,
-                result=band, chosen=True)
+                result=band, chosen=True, terms=terms)
     return CheckOutcome([CheckResolved(**result), *changes], [roll_line, *lines], minutes=MINUTES + extra, band=band,
                         record=result, rolls=(shown,))
 

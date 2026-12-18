@@ -70,6 +70,7 @@ def test_a_shield_against_a_two_handed_weapon_loses_the_weapon() -> None:
 
 
 def test_the_sheet_adds_up_as_the_fight_and_the_checks_do() -> None:
+    from app.apps.rpg.rules import rolls
     from app.apps.rpg.rules.checks import _gear_help
     from app.apps.rpg.rules.combat.fight import _start
 
@@ -84,7 +85,8 @@ def test_the_sheet_adds_up_as_the_fight_and_the_checks_do() -> None:
     assert int(fights["armour"]["total"]) == hero["armor"] and int(fights["defence"]["total"]) == hero["defense"]
     assert int(fights["initiative"]["total"]) == hero["initiative_bonus"]
     checks = {row["label"]: row for row in shown["checks"]}
-    assert int(checks["sneak checks"]["total"]) == _gear_help(simulation, "sneak")[0]
+    armour = rolls.total(rolls.stealth_terms(rolls.hero_stats(simulation)))
+    assert armour < 0 and int(checks["sneak checks"]["total"]) == _gear_help(simulation, "sneak")[0] + armour
     assert {source["name"] for source in checks["sneak checks"]["from"]} == {"Cloak of the Owl", "armour"}
     assert {"name": "Iron Hauberk", "amount": f"+{hero['armor']}"} in fights["armour"]["from"]
 

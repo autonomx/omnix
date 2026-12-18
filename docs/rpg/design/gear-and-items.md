@@ -218,10 +218,8 @@ There is no fighting with two weapons.
 This plan changes that one line: a melee blow reaches the weapon's `range` when the weapon isn't `ranged`. That is
 how a polearm strikes 2 squares away.
 
-Text fights have no distance until combat's step D. Until then:
-
-- a bow in a text fight fights as a sword does;
-- the card says nothing about range that the fight doesn't do.
+Text fights had no distance when this was written, so a bow fought as a sword does there. Since combat's step D
+(combat.md, part 3) they do: a melee blow needs the foe beside the hero, and a bow shoots from further off.
 
 Section 14 asks combat.md to define a melee weapon of range 2.
 
@@ -712,7 +710,8 @@ Where the text above left a choice, the build made it this way (`rules/interacti
 - **A world's own words** (`item_types`, `item_words`, `item_rarities`, `property_words`, `item_materials`) are read
   from the canon's `gear_words` and kept in the world model. Aurelia's bundle writes none yet: its materials come
   from its gear's authored `equipment.material`.
-- **Heavier armour's stealth** (medium −1, heavy −2) is taken from a `sneak` check, beside the worn bonuses. The
+- **Heavier armour's stealth** (medium −1, heavy −2) is taken from a `sneak` check once, as the roll's own term
+  "Armour" (`rolls.stealth_terms`; until 2026-12-18 the worn bonuses took it a second time). The
   check's line names the pieces that help ("with your Cloak of the Owl").
 - **World Forge findings:** `item_property_refused:<item>:<property>` for an authored property the kind may not carry,
   and `play_section_unique_offered:economy:<item>` for a unique in an offer. Either keeps a world from publishing.

@@ -20,6 +20,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
@@ -106,7 +107,6 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.settings import check_shift
-    from app.apps.rpg.rules.survival import attribute_modifier
 
     if not market_trade.market_here(simulation):
         return Outcome(lines=["There is no work to be had here; it is found in a town or a village."], refused=True)
@@ -121,7 +121,8 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
     span = max(1, min(hours or opening["hours"], opening["hours"], left_today))
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     natural = deterministic_roll(f"work.{opening['employer']}|{turn_key}", 1, 20)
-    bonus = max(attribute_modifier(simulation, "strength"), attribute_modifier(simulation, "dexterity"))
+    terms = [rolls.attribute_term(simulation, "strength", "dexterity")]
+    bonus = rolls.total(terms)
     total = natural + bonus
     rate = (F.WORK_WELL_K if total >= target + 5 or natural == 20 else
             F.WORK_POORLY_K if total < target - 5 or natural == 1 else F.K)
@@ -142,7 +143,7 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
                               counterparty=opening["employer"])],
         lines=lines, minutes=span * 60,
         rolls=(die("Work", natural, bonus=bonus, against=target,
-                   result="success" if rate >= F.K else "failure", chosen=True),))
+                   result="success" if rate >= F.K else "failure", chosen=True, terms=terms),))
 
 
 def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome:
@@ -155,7 +156,7 @@ def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome
     from app.apps.rpg.rules.economy.markets import GOODS_PREFIX, derived_good
     from app.apps.rpg.rules.interactions.gear_items import make
     from app.apps.rpg.rules.settings import check_shift
-    from app.apps.rpg.rules.survival import attribute_modifier, body_of, land_of
+    from app.apps.rpg.rules.survival import body_of, land_of
     from app.apps.rpg.foundation.state import access as _sections
 
     here = routines.hero_location(simulation)
@@ -171,14 +172,15 @@ def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome
                        refused=True)
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     natural = deterministic_roll(f"gather.{here}|{turn_key}", 1, 20)
-    bonus = attribute_modifier(simulation, "wisdom")
+    terms = [rolls.attribute_term(simulation, "wisdom")]
+    bonus = rolls.total(terms)
     total = natural + bonus
     found = total >= target or natural == 20
     units = (F.GATHER_UNITS + 1 if total >= target + 5 or natural == 20 else F.GATHER_UNITS) if found else 0
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     changes: list[Any] = [Foraged(location_id=here, day=day, kind=GATHERED_GROUP)]
     shown = (die("Gather", natural, bonus=bonus, against=target, result="success" if found else "failure",
-                 chosen=True),)
+                 chosen=True, terms=terms),)
     if not found:
         return Outcome(changes, [f"You search for materials worth carrying ({roll}) and find none."],
                        minutes=F.GATHER_MINUTES, rolls=shown)

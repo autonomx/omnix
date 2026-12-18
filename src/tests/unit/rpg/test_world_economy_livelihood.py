@@ -6,6 +6,7 @@ the treasury of the settlement offering them.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import gzip
 import json
 from pathlib import Path
@@ -47,6 +48,10 @@ def test_the_hero_works_for_an_employer_here_at_the_markets_wage() -> None:
     assert any(row["employer"] == B.treasury_of(CITY) for row in openings)  # the council's repairs
     outcome = livelihood.work(simulation, 3, turn_key="t1")
     assert not outcome.refused and outcome.minutes == 180 and outcome.rolls
+    strong = deepcopy(simulation)
+    strong["player_state"].setdefault("stats", {})["strength"] = 18
+    (die,) = livelihood.work(strong, 3, turn_key="t1").rolls
+    assert die["terms"] == [{"label": "Strength", "value": 4}] and die["bonus"] == 4  # the die names its bonus
     done = next(change for change in outcome.changes if change.type == "work_done")
     paid = next(change for change in outcome.changes if change.type == "purse_changed")
     assert done.hours == 3 and paid.counterparty == done.employer_id and paid.delta_copper > 0
@@ -125,6 +130,7 @@ def test_a_cloak_is_made_from_cloth_at_a_rented_workbench() -> None:
     assert not outcome.refused and outcome.minutes == made["hours"] * 60, outcome.lines
     kinds = [change.type for change in outcome.changes]
     assert kinds[-2:] == ["purse_changed", "item_added"] and "item_removed" in kinds
+    assert sum(term["value"] for term in outcome.rolls[0]["terms"]) == outcome.rolls[0]["bonus"]
     added = outcome.changes[-1]
     assert added.made and added.definition_id == "kit:travel-cloak"
     rent = -outcome.changes[-2].delta_copper

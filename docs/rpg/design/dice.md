@@ -199,6 +199,8 @@ A roll's bonus now comes as **named terms** from the shared rules core (`rules/r
 (`DiceTerm`: label and value, only those that add something), and the offer carries them too. Checks name the
 skill, the attribute, trust, conditions, fatigue, and on the body's checks the load and the armour (Q-185). The
 hero's blow names their weapon, level, strength or dexterity, weapon skill, an ability's sharpness, flanking, load,
-conditions and fatigue. Foraging names wisdom, and exploring names the searching skill. The play screen lists them
+conditions and fatigue. Foraging names wisdom, and exploring names the searching skill. Crafting, work and gathering
+name the attribute used, and breaking away names initiative and the +5 for no foe beside you (2026-12-18; until then
+these, and checks, showed only the sum). The play screen lists them
 under the sum and under the offer's bonus ("Dexterity +2 · Wounded −1"). The bonus is always the sum of its terms, so
 a term added later (a helper's "Ines +1") shows wherever it counts.

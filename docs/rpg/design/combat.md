@@ -141,7 +141,7 @@ fighters of the same levels and health.
   on the hero.
 - **Distance.** Text fights have none. Weapons carry a `range` (1, or 4 for the catalog's bow), and the grid's reach
   reads it. Abilities name their attack: `melee_attack`, `ranged_attack`, or a plain `attack`. In text, a bow fights
-  exactly as a sword does.
+  exactly as a sword does. (As it was before part 3, which gave text fights distance.)
 
 ### Build order within step D
 

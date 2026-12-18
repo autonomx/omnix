@@ -37,6 +37,14 @@ def shown(terms: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
             if int(_d(row).get("value") or 0)]
 
 
+def attribute_term(simulation: Mapping[str, Any], *attributes: str) -> dict[str, Any]:
+    """The best of the hero's ``attributes`` as a roll's term, worn points and effects included; the first on a tie."""
+    from app.apps.rpg.rules.survival import attribute_modifier
+
+    best = max(attributes, key=lambda name: attribute_modifier(simulation, name))
+    return term(best.capitalize(), attribute_modifier(simulation, best))
+
+
 def d20(seed: str, *, disadvantage_seed: str = "") -> int:
     """A seeded d20; with ``disadvantage_seed``, the lower of two (a parting blow)."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
@@ -122,6 +130,7 @@ def cover_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str, Any]
 
 __all__ = [
     "BODY_CHECKS",
+    "attribute_term",
     "check_body_terms",
     "condition_terms",
     "cover_terms",

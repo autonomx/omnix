@@ -124,6 +124,9 @@ def test_breaking_away_is_easier_when_no_foe_stands_beside_the_party() -> None:
     held = fight(pressed["simulation_state"], action="flee", turn_key="2")
     assert free is not None and held is not None
     assert free.report["rolls"][-1]["bonus"] - held.report["rolls"][-1]["bonus"] == distance.UNENGAGED_BREAK
+    for turn in (free, held):  # the die names what its bonus is made of
+        assert sum(term["value"] for term in turn.report["rolls"][-1]["terms"]) == turn.report["rolls"][-1]["bonus"]
+    assert {"label": "No foe beside you", "value": distance.UNENGAGED_BREAK} in free.report["rolls"][-1]["terms"]
     assert free.report["parting_blows"] == []
 
 
