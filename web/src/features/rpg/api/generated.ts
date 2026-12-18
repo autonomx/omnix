@@ -1116,6 +1116,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/prompt-inspector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Prompt Inspector */
+        get: operations["rpg_prompt_inspector_api_rpg_prompt_inspector_get"];
+        /**
+         * Rpg Switch Prompt Inspector
+         * @description Switched on, it records from then on and recovers nothing earlier; off, it records nothing. What was
+         *     recorded stays until its bounds.
+         */
+        put: operations["rpg_switch_prompt_inspector_api_rpg_prompt_inspector_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/scenarios": {
         parameters: {
             query?: never;
@@ -1813,6 +1835,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Model Call Turns
+         * @description The campaign's turns that have recorded calls, newest first, each call named by kind and outcome.
+         */
+        get: operations["rpg_model_call_turns_api_rpg_sessions__session_id__model_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/overheard": {
         parameters: {
             query?: never;
@@ -2062,6 +2104,26 @@ export interface paths {
          * @description The narration so far of the caller's own turn in progress, named by its submission id.
          */
         get: operations["rpg_turn_draft_api_rpg_sessions__session_id__turn_draft_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Turn Model Calls
+         * @description Each model call of a turn, and of the jobs that followed it: its request, parts, reply and outcome.
+         */
+        get: operations["rpg_turn_model_calls_api_rpg_sessions__session_id__turns__turn_id__model_calls_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15409,6 +15471,92 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RpgModelCall
+         * @description One call: the application request as RPG handed it to the provider service, the parts that explain it, the
+         *     reply, and what the code made of the reply.
+         */
+        RpgModelCall: {
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Outcome */
+            outcome: {
+                [key: string]: unknown;
+            };
+            /** Parts */
+            parts: components["schemas"]["RpgModelCallPart"][];
+            /** Prompt Id */
+            prompt_id: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            };
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Route */
+            route: string;
+            /** Tokens In */
+            tokens_in: number | null;
+            /** Tokens Out */
+            tokens_out: number | null;
+        };
+        /** RpgModelCallPart */
+        RpgModelCallPart: {
+            /** Label */
+            label: string;
+            /** Text */
+            text?: string;
+        };
+        /** RpgModelCallSummary */
+        RpgModelCallSummary: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Outcome */
+            outcome: string;
+        };
+        /** RpgModelCallTurn */
+        RpgModelCallTurn: {
+            /** Calls */
+            calls: components["schemas"]["RpgModelCallSummary"][];
+            /** Revision */
+            revision: number | null;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /** RpgModelCallTurnsResponse */
+        RpgModelCallTurnsResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /** Turns */
+            turns: components["schemas"]["RpgModelCallTurn"][];
+        };
+        /** RpgModelCallsResponse */
+        RpgModelCallsResponse: {
+            /** Calls */
+            calls: components["schemas"]["RpgModelCall"][];
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /** Turn Id */
+            turn_id: string;
+        };
         /** RpgNarrativeDelivery */
         RpgNarrativeDelivery: {
             /** Block Ids */
@@ -15907,6 +16055,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /** RpgPublishScenarioRevisionRequestBody */
         RpgPublishScenarioRevisionRequestBody: {
             /**
@@ -22677,6 +22829,59 @@ export interface operations {
             };
         };
     };
+    rpg_prompt_inspector_api_rpg_prompt_inspector_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPromptInspectorResponse"];
+                };
+            };
+        };
+    };
+    rpg_switch_prompt_inspector_api_rpg_prompt_inspector_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgPromptInspectorBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPromptInspectorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_create_scenario_api_rpg_scenarios_post: {
         parameters: {
             query?: never;
@@ -24003,6 +24208,37 @@ export interface operations {
             };
         };
     };
+    rpg_model_call_turns_api_rpg_sessions__session_id__model_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgModelCallTurnsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_overheard_api_rpg_sessions__session_id__overheard_get: {
         parameters: {
             query?: never;
@@ -24456,6 +24692,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgTurnDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_turn_model_calls_api_rpg_sessions__session_id__turns__turn_id__model_calls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgModelCallsResponse"];
                 };
             };
             /** @description Validation Error */

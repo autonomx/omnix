@@ -125,7 +125,43 @@ class ModelCallRecord:
                 "parts": [{"label": part.label, "text": part.text} for part in self.parts] or [{"label": WHOLE}],
                 "result": self.result, "outcome": self.outcome or {"outcome": "unknown"}, "route": self.route,
                 "latency_ms": self.latency_ms, "tokens_in": self.tokens_in, "tokens_out": self.tokens_out,
-                **{key: value for key, value in self.scope.items() if value not in (None, "")}}
+                **_scope_fields(self.scope)}
+
+
+class TurnMark:
+    """A turn under way, whose id is known only when it commits: ``settle`` names it, and what waits for it
+    (``when_settled``) runs then, or when the turn ends without one (a refused turn)."""
+
+    def __init__(self) -> None:
+        self.turn_id = ""
+        self.revision: int | None = None
+        self._over = False
+        self._waiting: list[Callable[[], None]] = []
+        self._lock = threading.Lock()
+
+    def settle(self, turn_id: str, revision: int | None) -> None:
+        self.turn_id, self.revision = str(turn_id or ""), revision
+        self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            self._over, waiting, self._waiting = True, self._waiting, []
+        for run in waiting:
+            run()
+
+    def when_settled(self, run: Callable[[], None]) -> None:
+        with self._lock:
+            if not self._over:
+                self._waiting.append(run)
+                return
+        run()
+
+
+def _scope_fields(scope: Mapping[str, Any]) -> dict[str, Any]:
+    mark = scope.get("turn")
+    named = {"turn_id": mark.turn_id, "revision": mark.revision} if isinstance(mark, TurnMark) else {}
+    return {key: value for key, value in {**scope, **named}.items()
+            if value not in (None, "") and not isinstance(value, TurnMark)}
 
 
 # --- labels: what the code making a call says about it -----------------------------------------------------------
@@ -224,6 +260,24 @@ def recording_scope(**scope: Any) -> Iterator[None]:
         yield
     finally:
         _SCOPE.reset(token)
+
+
+@contextmanager
+def recording_turn(campaign_id: str) -> Iterator[TurnMark]:
+    """The calls of one turn of ``campaign_id``, whose id ``settle_turn`` gives once it has committed."""
+    mark = TurnMark()
+    with recording_scope(campaign_id=campaign_id, turn=mark):
+        try:
+            yield mark
+        finally:
+            mark.close()
+
+
+def settle_turn(turn_id: Any, revision: Any) -> None:
+    """The enclosing turn has committed as ``turn_id`` (its interaction id) at ``revision``."""
+    mark = (_SCOPE.get() or {}).get("turn")
+    if isinstance(mark, TurnMark):
+        mark.settle(str(turn_id or ""), _int(revision))
 
 
 def current_scope() -> dict[str, Any]:

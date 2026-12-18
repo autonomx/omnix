@@ -957,6 +957,10 @@ export interface components {
         RevokeSessionsRequest: core["schemas"]["RevokeSessionsRequest"];
         /** RevokeSessionsResponse */
         RevokeSessionsResponse: core["schemas"]["RevokeSessionsResponse"];
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.

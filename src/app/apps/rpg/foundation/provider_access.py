@@ -57,7 +57,18 @@ def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | Non
         provider = service.get_provider() if route is None else service.get_routed_provider(*route)
     if provider is None or isinstance(provider, ModelBoundary):
         return provider
+    _inspected()
     return ModelBoundary(provider, counted=counted)
+
+
+def _inspected() -> None:
+    """The operator's prompt inspector hears this process's calls; it never keeps a provider from being handed out."""
+    try:
+        from app.apps.rpg.foundation import prompt_inspector
+
+        prompt_inspector.install()
+    except Exception:
+        logger.warning("rpg_prompt_inspector_not_installed", exc_info=True)
 
 
 def routed_provider(*, counted: bool = True) -> Any:
@@ -76,6 +87,7 @@ def hermes_client(**options: Any) -> Any:
     process; what RPG sends it is recorded here (kind ``hermes``), and the sidecar's own prompts are its own."""
     from app.providers.hermes_client import HermesSidecarClient
 
+    _inspected()
     return _HermesBoundary(HermesSidecarClient(**options))
 
 

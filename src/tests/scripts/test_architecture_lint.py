@@ -61,6 +61,7 @@ CASES = [
     ("AL020", {APP + "apps/rpg/edge/api/turn_pipeline.py": "def turn(session):\n    return session.get('simulation_state')"}),
     ("AL020", {APP + "apps/rpg/edge/api/turn_pipeline.py": "def turn(runtime_state):\n    return runtime_state.get('interaction_seq')"}),
     ("AL021", {APP + "apps/rpg/rules/economy/a.py": "SELLER = 'Bran'"}),
+    ("AL022", {APP + "apps/rpg/rules/quest/b.py": "PAID = 'ten gold for it'"}),
     ("AL023", {APP + "apps/rpg/genesis/worlds/a.py": "def work():\n    from app.providers.service import get_provider\n    return get_provider('x')"}),
     ("AL016", {APP + "platform/chat/a.py": "SQL = 'SELECT id FROM omnix_rpg_turns'", lint.MIGRATIONS + "0001_platform.sql": "CREATE TABLE omnix_rpg_turns (id int);", "resources/architecture/historical-table-owners.json": '{"tables": {"omnix_rpg_turns": {"owner": "rpg", "created_by": "0001_platform"}}}'}),
 ]

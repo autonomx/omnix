@@ -1532,7 +1532,7 @@
       "id": "model_access",
       "label": "Model access",
       "layer": "foundation",
-      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was sent, answered and made of (model_records: in the gates always; provider_access is the only acquisition, AL023).",
+      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was sent, answered and made of (model_records: in the gates always, in play through prompt_inspector's queue and writer while the workspace's operator has it on; provider_access is the only acquisition, AL023).",
       "paths": [
         "src/app/apps/rpg/foundation/provider_access.py",
         "src/app/apps/rpg/foundation/llm_app_gateway.py",
@@ -1540,6 +1540,8 @@
         "src/app/apps/rpg/foundation/llm_priority.py",
         "src/app/apps/rpg/foundation/model_calls.py",
         "src/app/apps/rpg/foundation/model_records.py",
+        "src/app/apps/rpg/foundation/prompt_inspector.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py",
         "src/app/apps/rpg/foundation/semantic_packet_contract.py"
       ],
       "key_files": [
@@ -1555,6 +1557,8 @@
         "src/tests/unit/rpg/test_llm_gateway_adapter.py",
         "src/tests/unit/rpg/test_rpg_llm_route.py",
         "src/tests/unit/rpg/test_model_records.py",
+        "src/tests/unit/rpg/test_prompt_inspector.py",
+        "src/tests/persistence/test_rpg_model_call_records_integration.py",
         "src/tests/unit/rpg/test_model_prompts.py",
         "src/tests/unit/rpg/test_prompt_canaries.py"
       ]
@@ -4103,6 +4107,8 @@
     "src/app/apps/rpg/foundation/model_records.py": "model_access",
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
+    "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
+    "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",

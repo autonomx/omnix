@@ -128,6 +128,10 @@ def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: in
             "DELETE FROM omnix_rpg_narrative_responses WHERE campaign_id = %s AND revision <= %s",
             (campaign_id, base),
         ).rowcount)
+        deleted += int(connection.execute(  # the prompt inspector's records go with their turns
+            "DELETE FROM omnix_rpg_model_call_records WHERE campaign_id = %s AND revision <= %s",
+            (campaign_id, base),
+        ).rowcount)
         # Interactions cascade from their turn.
         deleted += int(connection.execute(
             "DELETE FROM omnix_rpg_turns WHERE campaign_id = %s AND resulting_revision <= %s",
@@ -138,6 +142,19 @@ def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: in
             (campaign_id, base),
         ).rowcount)
     return deleted
+
+
+def _delete_model_call_records(connection: Any, retention_days: int, batch_size: int) -> int:
+    """The prompt inspector's records (migration 0232) of campaigns no longer played: a played one's go by the insert."""
+    return int(connection.execute(
+        """
+        DELETE FROM omnix_rpg_model_call_records
+         WHERE id IN (SELECT id FROM omnix_rpg_model_call_records
+                       WHERE created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+                       ORDER BY created_at LIMIT %s)
+        """,
+        (max(1, int(retention_days)), max(1, int(batch_size))),
+    ).rowcount or 0)
 
 
 def _count(table: str) -> Any:
@@ -165,6 +182,7 @@ def _delete_turn_metrics(connection: Any, retention_days: int, batch_size: int) 
 RETENTION = (
     RetentionDeclaration("rpg_narration_events", delete=_delete_narration_events, capacity_cleanup=True),
     RetentionDeclaration("rpg_turn_metrics", delete=_delete_turn_metrics),
+    RetentionDeclaration("rpg_model_call_records", delete=_delete_model_call_records),
     RetentionDeclaration("rpg_snapshots", delete=_delete_snapshots),
     RetentionDeclaration("rpg_archived_campaigns", delete=_delete_archived_campaigns),
     RetentionDeclaration("rpg_turn_compaction", delete=_compact_long_campaigns),

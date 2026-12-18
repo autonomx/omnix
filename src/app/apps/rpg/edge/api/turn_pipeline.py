@@ -72,8 +72,9 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
                drafts: bool = True) -> Iterator[Any]:
     """The scopes a turn runs in, yielding its pipeline trace: one authority snapshot, every model call counted for
     its outcome (RQ-1.3), and with ``drafts`` the narration's draft open under the submission, so the client can
-    read it while the turn runs."""
+    read it while the turn runs. The prompt inspector's records carry the campaign and, once it commits, the turn."""
     from app.apps.rpg.foundation.model_calls import counting_model_calls
+    from app.apps.rpg.foundation.model_records import recording_turn
     from app.apps.rpg.narration.narration_drafts import narration_draft_context
     from app.persistence.authority import authority_snapshot_scope
 
@@ -81,6 +82,7 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
         authority_snapshot_scope(),
         narration_draft_context(request.session_id, request.submission_id) if drafts else nullcontext(),
         counting_model_calls(),
+        recording_turn(request.session_id),
         rpg_pipeline_trace(name, session_id=request.session_id, trace_id=trace_id, fields=dict(fields)) as trace,
     ):
         yield trace
@@ -330,6 +332,7 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
 
     from app.apps.rpg.session import pipeline
     from app.apps.rpg.foundation.llm_priority import foreground_rpg_llm_priority
+    from app.apps.rpg.foundation.model_records import settle_turn
     from app.apps.rpg.session.jobs.foreground_turn import execute_foreground_turn
     from app.apps.rpg.session.deferred_narration_guard import canonical_presentation_follows_context
     from app.apps.rpg.session.turn.narration_timing import narrating_after_commit
@@ -385,6 +388,7 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             )
             raise HTTPException(status_code=status_code, detail=result)
 
+        settle_turn(result.get("interaction_id"), result.get("state_revision"))  # what its model calls belong to
         stream = turn_stream.stream_key(session_id, submission_id)
         turn_stream.publish(stream, "committed", {"turn_id": result.get("turn_id"),
                                                   "interaction_id": result.get("interaction_id"),
@@ -565,6 +569,7 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
     stream = turn_stream.stream_key(session_id, submission_id)
 
     def narrate() -> None:
+        from app.apps.rpg.foundation.model_records import settle_turn
         from app.apps.rpg.foundation.persistence.rpg_session_save_policy import rpg_session_save_policy
         from app.apps.rpg.session.committed_narration import narrate_turn_after_commit
 
@@ -573,6 +578,7 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
             # asks for is staged, as inside a turn, and nothing commits it.
             with rpg_session_save_policy(defer=True), \
                     turn_scope("turn.narration", turn, fields={"submission_id": submission_id}):
+                settle_turn(result.get("interaction_id"), result.get("state_revision"))
                 narrated = narrate_turn_after_commit(result, session_id=session_id, command=turn.text)
             from app.apps.rpg.narration.presentation.turn_response import build_visible_response
 

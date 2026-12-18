@@ -162,6 +162,9 @@ role to permission list; `owner` cannot be changed).
 | POST | `/api/image-generation/model/unload` | `image:models:admin` |
 | POST | `/api/image-generation/service/start` | `image:models:admin` |
 | POST | `/api/jobs/{job_id}/cancel` | `jobs:cancel` |
+| PUT | `/api/rpg/prompt-inspector` | `rpg:admin` |
+| GET | `/api/rpg/sessions/{session_id}/model-calls` | `rpg:admin` |
+| GET | `/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls` | `rpg:admin` |
 | POST | `/api/rpg/world-catalog/{entry_id}/install` | `rpg:author` |
 | DELETE | `/api/rpg/world-sharing/github` | `rpg:author` |
 | POST | `/api/rpg/world-sharing/github/device` | `rpg:author` |

@@ -31,6 +31,7 @@ from app.apps.rpg.session.jobs import (
     world_voices_job,
 )
 from app.apps.rpg.session.jobs.last10_report import run_rpg_last10_report_job
+from app.apps.rpg.session.jobs.recorded import recorded
 from app.apps.rpg.session.jobs.debug_observer import rpg_debug_job_observer
 from app.apps.rpg.genesis.forge import scene_lore_job
 from app.apps.rpg.genesis.forge.scene_lore_job import RpgSceneLoreJobInput
@@ -110,7 +111,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # Deferred narration (WP-5.6); the jobs system owns its claims and retries.
             type="rpg.narration",
-            run=narration_job.run_rpg_narration_job,
+            run=recorded(narration_job.run_rpg_narration_job),
             failure_code="rpg_narration_failed",
             input_model=RpgNarrationJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -120,7 +121,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # Newcomers' full dossiers, written after the turn that met them.
             type="rpg.scene_lore",
-            run=scene_lore_job.run_scene_lore_job,
+            run=recorded(scene_lore_job.run_scene_lore_job),
             failure_code="rpg_scene_lore_failed",
             input_model=RpgSceneLoreJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -130,7 +131,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # The game master's direction after a turn (EV-0): its proposals go to the proposal record.
             type="rpg.game_master",
-            run=game_master_job.run_game_master_job,
+            run=recorded(game_master_job.run_game_master_job),
             failure_code="rpg_game_master_failed",
             input_model=RpgGameMasterJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -140,7 +141,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # A director's quest, written whole and checked (docs/rpg/design/director-quests.md).
             type=director_job.JOB_TYPE,
-            run=director_job.run_director_job,
+            run=recorded(director_job.run_director_job),
             failure_code="rpg_director_failed",
             input_model=director_job.RpgDirectorJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -150,7 +151,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # A world's designed voices: described by the chat model (designed-voices.md) ...
             type=world_voices_job.DESCRIBE_JOB,
-            run=world_voices_job.run_describe_job,
+            run=recorded(world_voices_job.run_describe_job),
             failure_code="rpg_world_voices_describe_failed",
             input_model=world_voices_job.RpgWorldVoicesJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -170,7 +171,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # The lines of a conversation the hero overheard (ambient-talk.md, 8): two calls at most, no stale drop.
             type=talk_lines_job.JOB_TYPE,
-            run=talk_lines_job.run_talk_lines_job,
+            run=recorded(talk_lines_job.run_talk_lines_job),
             failure_code="rpg_talk_lines_failed",
             input_model=talk_lines_job.RpgTalkLinesJobInput,
             resource_class=ResourceClass.GPU_LLM,
@@ -180,7 +181,7 @@ FEATURE = FeatureModule(
         JobHandlerSpec(
             # A world newborn's name (living-world.md, 4): two calls at most, then described for good.
             type=lives_names_job.JOB_TYPE,
-            run=lives_names_job.run_lives_name_job,
+            run=recorded(lives_names_job.run_lives_name_job),
             failure_code="rpg_lives_name_failed",
             input_model=lives_names_job.RpgLivesNameJobInput,
             resource_class=ResourceClass.GPU_LLM,

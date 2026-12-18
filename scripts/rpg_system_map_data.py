@@ -665,15 +665,18 @@ NODES = [
     node("model_access", "Model access", "foundation",
          "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, "
          "foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was "
-         "sent, answered and made of (model_records: in the gates always; provider_access is the only acquisition, AL023).",
+         "sent, answered and made of (model_records: in the gates always, in play through prompt_inspector's queue and "
+         "writer while the workspace's operator has it on; provider_access is the only acquisition, AL023).",
          [A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/llm_gateway_adapter.py",
           A + "foundation/llm_priority.py", A + "foundation/model_calls.py", A + "foundation/model_records.py",
+          A + "foundation/prompt_inspector.py", A + "foundation/persistence/rpg_model_call_repository.py",
           A + "foundation/semantic_packet_contract.py"],
          key_files=[A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/model_calls.py",
                     A + "foundation/model_records.py"],
          invariants=["No world secret in a model's prompt: the gates' canary runs scan every recorded request."],
          tests=["src/tests/unit/rpg/test_llm_gateway_adapter.py", "src/tests/unit/rpg/test_rpg_llm_route.py",
-                "src/tests/unit/rpg/test_model_records.py", "src/tests/unit/rpg/test_model_prompts.py",
+                "src/tests/unit/rpg/test_model_records.py", "src/tests/unit/rpg/test_prompt_inspector.py",
+                "src/tests/persistence/test_rpg_model_call_records_integration.py", "src/tests/unit/rpg/test_model_prompts.py",
                 "src/tests/unit/rpg/test_prompt_canaries.py"]),
     node("tracing", "Tracing & turn stream", "foundation",
          "A turn's events in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, "

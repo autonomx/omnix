@@ -66056,6 +66056,256 @@
         "title": "RpgMaterializeDeferredLocationRequestBody",
         "type": "object"
       },
+      "RpgModelCall": {
+        "description": "One call: the application request as RPG handed it to the provider service, the parts that explain it, the\nreply, and what the code made of the reply.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "outcome": {
+            "additionalProperties": true,
+            "title": "Outcome",
+            "type": "object"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/RpgModelCallPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "prompt_id": {
+            "title": "Prompt Id",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "request": {
+            "additionalProperties": true,
+            "title": "Request",
+            "type": "object"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "tokens_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens In"
+          },
+          "tokens_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Out"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt_id",
+          "prompt_version",
+          "request",
+          "parts",
+          "result",
+          "outcome",
+          "route",
+          "latency_ms",
+          "tokens_in",
+          "tokens_out",
+          "created_at"
+        ],
+        "title": "RpgModelCall",
+        "type": "object"
+      },
+      "RpgModelCallPart": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "RpgModelCallPart",
+        "type": "object"
+      },
+      "RpgModelCallSummary": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "outcome",
+          "latency_ms"
+        ],
+        "title": "RpgModelCallSummary",
+        "type": "object"
+      },
+      "RpgModelCallTurn": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/RpgModelCallSummary"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "revision",
+          "calls"
+        ],
+        "title": "RpgModelCallTurn",
+        "type": "object"
+      },
+      "RpgModelCallTurnsResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/RpgModelCallTurn"
+            },
+            "title": "Turns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "turns"
+        ],
+        "title": "RpgModelCallTurnsResponse",
+        "type": "object"
+      },
+      "RpgModelCallsResponse": {
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/RpgModelCall"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "turn_id",
+          "calls"
+        ],
+        "title": "RpgModelCallsResponse",
+        "type": "object"
+      },
       "RpgNarrativeDelivery": {
         "properties": {
           "block_ids": {
@@ -67236,6 +67486,43 @@
           }
         },
         "title": "RpgPreviewWorldEntityDossierRegenerationRequestBody",
+        "type": "object"
+      },
+      "RpgPromptInspectorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "RpgPromptInspectorBody",
+        "type": "object"
+      },
+      "RpgPromptInspectorResponse": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "operator": {
+            "title": "Operator",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "enabled",
+          "operator"
+        ],
+        "title": "RpgPromptInspectorResponse",
         "type": "object"
       },
       "RpgPublishScenarioRevisionRequestBody": {
@@ -115828,6 +116115,73 @@
         ]
       }
     },
+    "/api/rpg/prompt-inspector": {
+      "get": {
+        "operationId": "rpg_prompt_inspector_api_rpg_prompt_inspector_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgPromptInspectorResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Prompt Inspector Api Rpg Prompt Inspector Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          }
+        },
+        "summary": "Rpg Prompt Inspector",
+        "tags": [
+          "rpg-debug"
+        ]
+      },
+      "put": {
+        "description": "Switched on, it records from then on and recovers nothing earlier; off, it records nothing. What was\nrecorded stays until its bounds.",
+        "operationId": "rpg_switch_prompt_inspector_api_rpg_prompt_inspector_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgPromptInspectorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgPromptInspectorResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Switch Prompt Inspector Api Rpg Prompt Inspector Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Switch Prompt Inspector",
+        "tags": [
+          "rpg-debug"
+        ]
+      }
+    },
     "/api/rpg/scenarios": {
       "post": {
         "operationId": "rpg_create_scenario_api_rpg_scenarios_post",
@@ -117846,6 +118200,52 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/model-calls": {
+      "get": {
+        "description": "The campaign's turns that have recorded calls, newest first, each call named by kind and outcome.",
+        "operationId": "rpg_model_call_turns_api_rpg_sessions__session_id__model_calls_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgModelCallTurnsResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Model Call Turns Api Rpg Sessions  Session Id  Model Calls Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Model Call Turns",
+        "tags": [
+          "rpg-debug"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/overheard": {
       "get": {
         "description": "The journal's *Overheard*: what the hero overheard, newest first, with lines where written.",
@@ -118572,6 +118972,61 @@
         "summary": "Rpg Turn Draft",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/turns/{turn_id}/model-calls": {
+      "get": {
+        "description": "Each model call of a turn, and of the jobs that followed it: its request, parts, reply and outcome.",
+        "operationId": "rpg_turn_model_calls_api_rpg_sessions__session_id__turns__turn_id__model_calls_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgModelCallsResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Turn Model Calls Api Rpg Sessions  Session Id  Turns  Turn Id  Model Calls Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Turn Model Calls",
+        "tags": [
+          "rpg-debug"
         ]
       }
     },
