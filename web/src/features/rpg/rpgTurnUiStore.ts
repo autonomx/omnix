@@ -498,8 +498,10 @@ function followTurnNarration(sessionId: string, submissionId: string, interactio
     const raw = (event as MessageEvent<string>).data;
     if (typeof raw === 'string' && raw) {
       // The turn stands; only its narration failed. Reading the campaign later shows what it holds.
-      const message = (JSON.parse(raw) as { message?: unknown }).message;
-      finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+      const { error, message } = JSON.parse(raw) as { error?: unknown; message?: unknown };
+      // A gateway started again since no longer holds the stream: what came before it is cut short.
+      if (error === 'turn_stream_not_found') finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST, true);
+      else finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
     } else {
       // A dropped connection: the browser takes the stream up again after the last event it had. When it cannot, the
       // line must not stand as still being written.

@@ -286,14 +286,6 @@
     border-color: color-mix(in srgb, var(--accent-violet-660) 42%, transparent);
   }
 
-  /* A story column between its neighbours can be 22rem: the line to type in gets a row of its own. */
-  @container rpg-story (max-width: 36rem) {
-    :where([data-layout="docked"]) .rpg-action-composer {
-      grid-template-areas: "command command command command" "style submit undo ask" "dice dice dice dice";
-      grid-template-columns: auto minmax(0, 1fr) 2.75rem 2.75rem;
-    }
-  }
-
   @media (max-width: 480px) {
     .rpg-action-composer {
       gap: 0.3rem;
@@ -308,6 +300,14 @@
     .rpg-submit-button {
       min-width: 4rem;
       padding-inline: 0.4rem;
+    }
+  }
+
+  /* On a phone, and in a docked story between its neighbours: the line to type in gets a row of its own. */
+  @container rpg-story (max-width: 36rem) {
+    .rpg-action-composer {
+      grid-template-areas: "command command command command" "style submit undo ask" "dice dice dice dice";
+      grid-template-columns: auto minmax(0, 1fr) 2.75rem 2.75rem;
     }
   }
 }

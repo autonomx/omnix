@@ -370,6 +370,12 @@ describe('rpgTurnUiStore', () => {
       FakeEventSource.all[1].emit('error');
       expect(told().slice(1).map((entry) => [entry.text, entry.status])).toEqual([
         ['The guard', 'complete'], [expect.stringContaining('The connection was lost'), 'complete']]);
+
+      // The gateway started again: it no longer holds the stream the browser takes up.
+      await sneak();
+      FakeEventSource.all[2].emit('narration.delta', { text: 'You push the door and' });
+      FakeEventSource.all[2].emit('error', { error: 'turn_stream_not_found' });
+      expect(told().at(-1)?.text).toContain('The connection was lost');
     } finally {
       vi.unstubAllGlobals();
     }

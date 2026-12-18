@@ -134,12 +134,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   });
   const trustedUnindexedSessionIdsRef = useRef<Set<string>>(new Set());
   const {
-    register,
-    handleSubmit,
-    reset,
-    setFocus,
-    setValue,
-    watch,
+    register, handleSubmit, reset, setFocus, setValue, getValues, watch,
     formState: { errors },
   } = useForm<RpgFormValues>({
     defaultValues: { sessionId: readStoredRpgSessionId(), command: '' },
@@ -311,7 +306,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     },
     onError: refreshAfterTurn, // the turn may have been taken with its answer lost
   });
-  useRpgUnansweredTurn(selectedLiveSessionId ?? '', storyMessages, refetchSelectedSession, refreshAfterTurn);
+  useRpgUnansweredTurn(selectedLiveSessionId ?? '', storyMessages, refetchSelectedSession, (words) => {
+    refreshAfterTurn();
+    if (getValues('command').trim() === words) setValue('command', ''); // taken: not to be sent again
+  });
   const activeSubmittedTurnJobId = createJobMutation.data?.id ?? null;
   // Polled until the turn's job settles; a finished turn is not fetched again.
   const submittedTurnJobQuery = useJob(activeSubmittedTurnJobId, { intervalMs: 1500 });

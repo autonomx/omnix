@@ -133,7 +133,12 @@
     display: grid;
     flex: 3 1 0;
     gap: 0.4rem;
-    min-height: 0;
+    min-height: 10rem;
+    overflow-y: auto;
+  }
+
+  /* A short screen scrolls the story's card rather than squeeze the fight out of it. */
+  .rpg-story-card:has(> .rpg-story-stage) {
     overflow-y: auto;
   }
 

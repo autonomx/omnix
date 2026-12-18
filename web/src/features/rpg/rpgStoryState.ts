@@ -219,6 +219,7 @@ export function buildInteractionStoryMessages(
         speaker: `${hero.name} (You)`,
         text: playerInput,
         tone: 'player',
+        ...(interactionId && !firstString(event.narrative_response_id) ? { storyToCome: true } : {}),
       });
     }
     if (narration) {

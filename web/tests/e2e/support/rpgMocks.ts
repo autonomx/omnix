@@ -9,8 +9,9 @@ import demo from './rpgDemoCampaign.json' with { type: 'json' };
 export const SESSION_ID: string = demo.session.session_id;
 
 /** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, a roll
- * shown first, or no answer (and perhaps the turn saved a while later). */
-export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true; takenAfterMs?: number } | { offer: string };
+ * shown first, or no answer (and perhaps the
+ * turn saved a while later, and its story written later still). */
+export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true; takenAfterMs?: number; toldAfterMs?: number } | { offer: string };
 
 export interface RpgMockOptions {
   /** The world's look the session read sends (play-screen-look.md, 6.4). */
@@ -20,6 +21,8 @@ export interface RpgMockOptions {
   onRequest?: (method: string, path: string) => void;
   /** Answers each turn; an accepted one is in the campaign's timeline from then on. */
   turn?: (command: string) => RpgTurnAnswer | Promise<RpgTurnAnswer>;
+  /** An undo is saved, and its answer lost. */
+  undoLost?: boolean;
   /** More committed turns in the log, oldest first. */
   history?: Array<{ player: string; narration: string }>;
 }
@@ -77,7 +80,15 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
       const answer = await options.turn(command);
       if ('drop' in answer) {
         const late = interaction(timeline.length + 1, command, 'You come out above the tree line.');
-        if (answer.takenAfterMs) setTimeout(() => timeline.push(late), answer.takenAfterMs);
+        const { takenAfterMs, toldAfterMs } = answer;
+        if (takenAfterMs !== undefined) {
+          setTimeout(() => {
+            const at = timeline.length;
+            const bare = interaction(at + 1, command, 'You climb.');
+            timeline.push(toldAfterMs ? { ...bare, narrative_response_id: '' } : { ...late, interaction_id: bare.interaction_id });
+            if (toldAfterMs) setTimeout(() => { timeline[at] = { ...late, interaction_id: bare.interaction_id }; }, toldAfterMs);
+          }, takenAfterMs);
+        }
         return route.abort('failed');
       }
       if ('refused' in answer) return route.fulfill({ status: 409, json: { detail: { message: answer.refused } } });
@@ -102,6 +113,10 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
       });
     }
     if (method === 'POST' && path === `/api/rpg/sessions/${SESSION_ID}/rewind`) {
+      if (options.undoLost) {
+        timeline.push(interaction(timeline.length + 1, 'I undo my last turn.', 'The moment is as it was.'));
+        return route.abort('failed');
+      }
       return route.fulfill({
         json: {
           ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:undo',

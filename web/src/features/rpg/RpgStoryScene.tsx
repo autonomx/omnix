@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { CONSIDERING, STORYTELLER_WRITING, type RpgTurnUiEntry } from './rpgTurnEntries';
 import type { RpgHeroSummaryPreview, RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
@@ -95,6 +95,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
     }
     previousScrollHeight.current = element.scrollHeight;
   }, [selectedSessionSummary.id, storyEnd]);
+  useOpensAtItsEnd(dialogueRef, selectedSessionSummary.id, storyLoaded);
 
   useLayoutEffect(() => {
     markRpgTurnReactCommitted(selectedSessionSummary.id, interactionIds);
@@ -227,6 +228,34 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
       {children}
     </section>
   );
+}
+
+const OPENING_MS = 1000;
+
+/**
+ * A campaign opens at the end of its story. Older lines take their real height only once they come near the screen
+ * (`content-visibility`), which moves the end after the first scroll to it: for a moment after loading the log is
+ * kept there, unless the player moves it first.
+ */
+function useOpensAtItsEnd(log: RefObject<HTMLElement | null>, sessionId: string, loaded: boolean): void {
+  useLayoutEffect(() => {
+    const element = log.current;
+    if (!element || !loaded || typeof requestAnimationFrame !== 'function') return undefined;
+    const until = performance.now() + OPENING_MS;
+    let frame = 0;
+    const keep = () => {
+      element.scrollTop = element.scrollHeight;
+      if (performance.now() < until) frame = requestAnimationFrame(keep);
+    };
+    const stop = () => cancelAnimationFrame(frame);
+    const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    frame = requestAnimationFrame(keep);
+    for (const move of moves) element.addEventListener(move, stop, { passive: true });
+    return () => {
+      stop();
+      for (const move of moves) element.removeEventListener(move, stop);
+    };
+  }, [loaded, log, sessionId]);
 }
 
 /**

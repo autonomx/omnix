@@ -33,13 +33,13 @@ test.describe('layout (5)', () => {
         if (row.layout === 'docked') {
           expect(panel.x, `${name} covers the story`).toBeGreaterThanOrEqual(story.x + story.width - 1);
           expect(story.width).toBeGreaterThanOrEqual((22 * 16 * row.scale) / 100 - 1);
-          const field = (await composer(page).boundingBox())!;
-          expect(field.width, 'room to see what is typed').toBeGreaterThanOrEqual((14 * 16 * row.scale) / 100);
         } else {
           await region.getByRole('button', { name: 'Close panel' }).click();
           await expect(region).toHaveCount(0);
         }
       }
+      const field = (await composer(page).boundingBox())!;
+      expect(field.width, 'room to see what is typed').toBeGreaterThanOrEqual((14 * 16 * row.scale) / 100);
       // At 760px and narrower the bar keeps its icons alone; the names stay on the buttons.
       const label = panelButton(page, 'Journal').locator('.rpg-panel-button-label');
       if (row.width <= 760) await expect(label).toBeHidden();
@@ -78,6 +78,11 @@ test.describe('layout (5)', () => {
     });
     expect(board.width).toBeGreaterThan(story.width * 0.9);
     expect(side.bottom).toBeLessThanOrEqual(board.top);
+    await page.setViewportSize({ width: 900, height: 700 });
+    const stage = await page.locator('.rpg-story-stage').evaluate((node) => node.getBoundingClientRect().height);
+    expect(stage, 'a short window keeps room for the fight').toBeGreaterThanOrEqual(159);
+    await page.getByRole('button', { name: 'Submit' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: 'Submit' })).toBeInViewport();
   });
 
   test("flips at 63rem of the play screen's own width", async ({ page }) => {
@@ -433,6 +438,31 @@ test.describe('the turn on screen (7.2)', () => {
     await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('alert').filter({ hasText: 'Your turn' })).toHaveCount(0);
     await expect(page.locator('.rpg-announcer')).toContainText('You come out above the tree line.');
+    await expect(composer(page)).toHaveValue('');
+  });
+
+  test('a turn found before its story is written is read again until it is', async ({ page }) => {
+    await openRpg(page, { storage: OMNIX, turn: () => ({ drop: true, takenAfterMs: 0, toldAfterMs: 3000 }) });
+    await send(page, 'I climb on.');
+    await expect(log(page).getByText('You climb.')).toBeVisible({ timeout: 10_000 });
+    await expect(log(page).getByText('You come out above the tree line.')).toBeVisible({ timeout: 15_000 });
+    await expect(log(page).getByText('I climb on.')).toHaveCount(1);
+  });
+
+  test('two turns that got no answer each find their own, and an undo is known by its own words', async ({ page }) => {
+    await openRpg(page, {
+      storage: OMNIX, undoLost: true,
+      turn: (command) => ({ drop: true, takenAfterMs: command.includes('climb') ? 1500 : undefined }),
+    });
+    await send(page, 'I climb on.');
+    await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(1);
+    await send(page, 'I look up.');
+    await expect(log(page).getByText('You come out above the tree line.')).toBeVisible({ timeout: 15_000 });
+    await expect(log(page).getByText('I climb on.')).toHaveCount(1);
+    await expect(log(page).getByText('No answer', { exact: true })).toHaveCount(1); // the second was never taken
+    await page.getByRole('button', { name: /Undo/ }).first().click();
+    await expect(log(page).getByText('I undo my last turn.')).toBeVisible({ timeout: 15_000 });
+    await expect(log(page).getByText('Undo my last turn', { exact: true })).toHaveCount(0);
   });
 
   test("a roll shown first and a person's answer are said too", async ({ page }) => {
@@ -498,6 +528,10 @@ test.describe('the turn on screen (7.2)', () => {
     }));
     await openRpg(page, { storage: OMNIX, history });
     await expect(log(page).getByText(/^Line 60\./)).toBeInViewport();
+    // The player's own wheel, which lets go of the end at once.
+    await log(page).hover();
+    await page.mouse.wheel(0, -200);
+    await expect.poll(() => log(page).evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeGreaterThan(100);
     const worst = await log(page).evaluate(async (node) => {
       let scroller: Element | null = node;
       while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
