@@ -1231,6 +1231,18 @@ question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner'
 - The scene no longer offers a pilgrimage at its own destination.
 - A second profanation of the same subject on the same day made no word. The word is now keyed by the minute.
 
+**Agent review, round 3 (fixed; the last round allowed, so these fixes had no further review):**
+
+- The wizard still built its places without their people, and without the roads joined from the start. A place
+  with no map level then grounded differently, for example the starter town's inn read as a site rather than a
+  building on the square.
+  - The wizard and the launch now share one reading, `published_launch.opening_creeds(revision, start, world)`:
+    the opening's own world model (`session_world_model`), grounded.
+  - The launch's check calls it, and `held_at` is now the starts of the revision's openings that hold the creed.
+  - It runs before the opening's present people are placed, which the launch does later.
+- A revision with an id-less road made the world's detail page fail once places were grounded. The reading now
+  falls back to ungrounded places, as that revision's launch fails on its own anyway.
+
 **Owed gates:** intent on prompt v31 (the rite family: rites, funerals, sanctuary); `rpg.lives_name` v2 (naming); the
 Forge's two nodes on a real model (section 17); the full RPG suites and the playthroughs (the owner runs them). Two
 PostgreSQL tests fail on `main` as well and are not this lane's: the play sections readiness test (`group_members`

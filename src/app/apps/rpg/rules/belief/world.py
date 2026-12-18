@@ -455,8 +455,8 @@ def checked(raw: Any, *, calendar: Mapping[str, Any] | None = None, locations: M
 def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """The creeds a new hero may hold, for the wizard (section 4, Q-471): id, name, description and ``held_at``, the
     world's places (``locations``, by id) where it is held, read as the launch reads them (the place's settlement's
-    entry, else its region's), in id order; a creed's ``secret`` is never among them. The wizard offers a creed only
-    where the opening's start holds it, as the launch refuses any other."""
+    entry, else its region's), in id order; a creed's ``secret`` is never among them. Given grounded places
+    (``published_launch.opening_creeds``), it is the launch's check and the wizard's offer at once."""
     from app.apps.rpg.rules.politics.authority import region_of, settlement_of
 
     locations = _d(locations)
