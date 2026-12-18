@@ -21190,7 +21190,7 @@
       },
       "DirectionTracked": {
         "additionalProperties": false,
-        "description": "The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,\nthe day it is counted against (``day``) and the scene a complication was had in.",
+        "description": "The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,\nthe day it is counted against (``day``) and the scene a complication was had in. And the story's pace\n(``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each\nof the three set replaces what is kept, and each left ``None`` keeps it.",
         "properties": {
           "complication_scene": {
             "default": "",
@@ -21209,10 +21209,50 @@
             ],
             "title": "Day"
           },
+          "idle_run": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idle Run"
+          },
           "last_event_turn": {
             "minimum": 0,
             "title": "Last Event Turn",
             "type": "integer"
+          },
+          "last_peak_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fight",
+                  "quest",
+                  "story"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Peak Kind"
+          },
+          "last_peak_turn": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Peak Turn"
           },
           "type": {
             "const": "direction_tracked",
@@ -68072,6 +68112,10 @@
       },
       "RpgSetting": {
         "properties": {
+          "advanced": {
+            "title": "Advanced",
+            "type": "boolean"
+          },
           "default": {
             "title": "Default",
             "type": "string"
@@ -68083,6 +68127,10 @@
           "harder": {
             "title": "Harder",
             "type": "integer"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
           },
           "key": {
             "title": "Key",
@@ -68102,6 +68150,10 @@
           "value": {
             "title": "Value",
             "type": "string"
+          },
+          "while_on": {
+            "title": "While On",
+            "type": "string"
           }
         },
         "required": [
@@ -68111,6 +68163,9 @@
           "value",
           "default",
           "harder",
+          "advanced",
+          "hint",
+          "while_on",
           "options"
         ],
         "title": "RpgSetting",
@@ -68144,6 +68199,13 @@
             "title": "Label",
             "type": "string"
           },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSettingsPreset"
+            },
+            "title": "Presets",
+            "type": "array"
+          },
           "settings": {
             "items": {
               "$ref": "#/components/schemas/RpgSetting"
@@ -68155,9 +68217,86 @@
         "required": [
           "id",
           "label",
+          "presets",
           "settings"
         ],
         "title": "RpgSettingsGroup",
+        "type": "object"
+      },
+      "RpgSettingsPreset": {
+        "description": "One control over several of its group's settings; ``value`` is ``custom`` when they hold no choice's values.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSettingsPresetOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "value",
+          "rows",
+          "options"
+        ],
+        "title": "RpgSettingsPreset",
+        "type": "object"
+      },
+      "RpgSettingsPresetOption": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "string"
+          },
+          "settings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "settings",
+          "refused"
+        ],
+        "title": "RpgSettingsPresetOption",
         "type": "object"
       },
       "RpgSettingsResponse": {

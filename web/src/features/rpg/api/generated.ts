@@ -7127,7 +7127,9 @@ export interface components {
         /**
          * DirectionTracked
          * @description The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,
-         *     the day it is counted against (``day``) and the scene a complication was had in.
+         *     the day it is counted against (``day``) and the scene a complication was had in. And the story's pace
+         *     (``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each
+         *     of the three set replaces what is kept, and each left ``None`` keeps it.
          */
         DirectionTracked: {
             /**
@@ -7137,8 +7139,14 @@ export interface components {
             complication_scene: string;
             /** Day */
             day?: number | null;
+            /** Idle Run */
+            idle_run?: number | null;
             /** Last Event Turn */
             last_event_turn: number;
+            /** Last Peak Kind */
+            last_peak_kind?: ("fight" | "quest" | "story") | null;
+            /** Last Peak Turn */
+            last_peak_turn?: number | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -16370,12 +16378,16 @@ export interface components {
         };
         /** RpgSetting */
         RpgSetting: {
+            /** Advanced */
+            advanced: boolean;
             /** Default */
             default: string;
             /** Description */
             description: string;
             /** Harder */
             harder: number;
+            /** Hint */
+            hint: string;
             /** Key */
             key: string;
             /** Label */
@@ -16384,6 +16396,8 @@ export interface components {
             options: components["schemas"]["RpgSettingOption"][];
             /** Value */
             value: string;
+            /** While On */
+            while_on: string;
         };
         /** RpgSettingOption */
         RpgSettingOption: {
@@ -16398,8 +16412,41 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+            /** Presets */
+            presets: components["schemas"]["RpgSettingsPreset"][];
             /** Settings */
             settings: components["schemas"]["RpgSetting"][];
+        };
+        /**
+         * RpgSettingsPreset
+         * @description One control over several of its group's settings; ``value`` is ``custom`` when they hold no choice's values.
+         */
+        RpgSettingsPreset: {
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["RpgSettingsPresetOption"][];
+            /** Rows */
+            rows: string[];
+            /** Value */
+            value: string;
+        };
+        /** RpgSettingsPresetOption */
+        RpgSettingsPresetOption: {
+            /** Label */
+            label: string;
+            /** Refused */
+            refused: string;
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Value */
+            value: string;
         };
         /**
          * RpgSettingsResponse

@@ -7,6 +7,10 @@ is, how busy the world is, and how much each person remembers of the hero. Each 
 (the game as it played before settings). A change is a turn that takes no time (``change``), undone like any other;
 a hardcore campaign's settings only get harder. The New Game wizard's difficulty, economy, combat lethality and world
 activity choose the settings a campaign starts with (``preset``).
+
+The panel reads them by group (``catalog``): a group may hold presets, each over some of its rows (``PRESETS``: one
+choice for one idea, shown as Custom when its rows hold no preset's values), plain rows, and Advanced rows. Presets
+are a view: what is stored, and what each setting does, is its own row's value.
 """
 from __future__ import annotations
 
@@ -35,12 +39,16 @@ class Setting:
     options: tuple[Option, ...]
     default: str = "normal"
     harder: int = 1  # 1: a larger amount is harder; -1: a smaller one is; 0: neither (hardcore may change it freely)
+    advanced: bool = False  # a tuning row with no preset, in its group's Advanced part (Q-568)
+    hint: str = ""  # a few words beside an advanced row's choices, saying what they count
+    while_on: str = ""  # the setting this one only matters beside: the panel hides it while that one is Off
 
     def option(self, value: str) -> Option | None:
         return next((option for option in self.options if option.value == value), None)
 
 
-GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("danger", "Danger"),
+GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("road", "On the road"),
+                                       ("danger", "Danger"),
                                        ("economy", "Economy & growth"), ("world", "World"), ("party", "Party"))
 
 
@@ -62,11 +70,12 @@ SETTINGS: tuple[Setting, ...] = (
     _need("hunger", "Hunger"),
     _need("thirst", "Thirst"),
     _need("fatigue", "Fatigue"),
-    # Q-78, Q-80, Q-81 (needs.md): what going without does past critical. A new game starts at Mild.
+    # Q-78, Q-80, Q-81 (needs.md): what going without does past critical. A new game starts at Gentle (the
+    # value ``mild``).
     Setting("going_without", "survival", "Effects of going without",
             "What hunger, thirst and fatigue past critical do: worn strength, lost health and in the end death "
             "without food or water, and a penalty and a forced sleep when exhausted. Off: they are only labels.",
-            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+            (Option("off", "Off", 0), Option("mild", "Gentle", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="mild"),
     Setting("food_days", "survival", "Days to die without food",
             "How long the hero lasts without food. Never: going without wears them down but never kills.",
@@ -81,14 +90,14 @@ SETTINGS: tuple[Setting, ...] = (
             "morning and waiting for a set time take as long as they say.",
             (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 200)), harder=0),
     # Q-89 (encounters.md): one row for each kind of encounter; the key stays the hostile row's, as it was.
-    Setting("road_encounters", "danger", "Hostile encounters",
+    Setting("road_encounters", "road", "Hostile encounters",
             "How often a dangerous region's creatures, or a hostile band, bar your way in the wild.",
             _FREQUENCY),
     # Q-184 (party.md, 3): a camp in the wild come upon in the night; a companion on watch may see it coming.
-    Setting("camp_encounters", "danger", "Camp encounters",
+    Setting("camp_encounters", "road", "Camp encounters",
             "How often something comes at your camp in the wild at night. A companion keeping watch may see it "
             "coming.", _FREQUENCY),
-    Setting("others_fights", "danger", "Others' fights",
+    Setting("others_fights", "road", "Others' fights",
             "How often you come on others fighting in the wild (a caravan set upon), to join or to stand aside.",
             _FREQUENCY),
     Setting("damage_taken", "danger", "Damage taken", "How hard blows land on you and your companions.",
@@ -104,14 +113,14 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("world_activity", "world", "World activity",
             "How busy the world is: how many events the game master brings a day, and how fast the world's "
             "pressures move.",
-            (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
+            (Option("quiet", "Quiet", 50), Option("standard", "Normal", 100), Option("busy", "Busy", 150)),
             default="standard", harder=0),
     # World-economy.md, section 22: how busy the world's trade is. Not a difficulty: either way in hardcore.
     Setting("economy_activity", "world", "Economy activity",
             "How busy the world's trade is: how many caravan journeys a seller starts in a week, and how often the "
             "seasons and the world's pressures bring a bad harvest, a plague or unrest. The game master's events keep "
             "their own limit.",
-            (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
+            (Option("quiet", "Quiet", 50), Option("standard", "Normal", 100), Option("busy", "Busy", 150)),
             default="standard", harder=0),
     # World-economy.md, section 22: how far prices swing with supply, and how hard the law looks.
     Setting("trade_margins", "economy", "Trade margins",
@@ -122,13 +131,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("law", "economy", "Law",
             "How hard customs men and the watch look: how hard it is to slip contraband or undeclared goods past a "
             "customs post.",
-            (Option("lax", "Lax", 50), Option("normal", "Normal", 100), Option("strict", "Strict", 150))),
+            (Option("lax", "Relaxed", 50), Option("normal", "Normal", 100), Option("strict", "Strict", 150))),
     # Politics.md, Q-362: how restless the world's polities are. Calm rolls no challenge or secession; Turbulent
     # rolls them half as often again and rests legitimacy at 50, not 60.
     Setting("politics", "world", "Politics",
-            "How restless the world's rulers and their people are: Calm, no coups, uprisings or breakaways; Usual; "
+            "How restless the world's rulers and their people are: Calm, no coups, uprisings or breakaways; Normal; "
             "Turbulent, more of them, and rulers' standing rests lower.",
-            (Option("calm", "Calm", 0), Option("usual", "Usual", 100), Option("turbulent", "Turbulent", 150)),
+            (Option("calm", "Calm", 0), Option("usual", "Normal", 100), Option("turbulent", "Turbulent", 150)),
             default="usual", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
     # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
@@ -137,17 +146,15 @@ SETTINGS: tuple[Setting, ...] = (
             "How much the weather does to you: heat, rain and cold on your needs and your camps, mud and snow on the "
             "roads, foraging by the season, who is out on the road, and how far fog and rain hide you. Off: the "
             "weather is only described. Darkness and the seasons count either way.",
-            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+            (Option("off", "Off", 0), Option("mild", "Gentle", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
-    # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
-    # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
-    Setting("traveller_encounters", "world", "Travellers",
+    Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
             harder=0),
-    Setting("situation_encounters", "world", "Situations",
+    Setting("situation_encounters", "road", "Situations",
             "How often the wild puts something in your way to deal with: a hurt traveller, a flooded ford, a shrine.",
             _FREQUENCY, harder=0),
-    Setting("special_encounters", "world", "Game master specials",
+    Setting("special_encounters", "road", "Game master specials",
             "How often the game master brings an encounter of its own making, shaped from the region's lore.",
             _FREQUENCY, harder=0),
     # Q-93 (main-story.md, 4): how often an untouched story's force gains ground, in campaign days. Fewer is harder.
@@ -155,10 +162,13 @@ SETTINGS: tuple[Setting, ...] = (
             "How fast a story's adversary moves while you leave its current part untouched. Waits: never.",
             (Option("waits", "Waits", NEVER), Option("slow", "Slow", 3), Option("normal", "Normal", 2),
              Option("fast", "Fast", 1)), harder=-1),
-    Setting("memory_per_person", "world", "Memories per person",
-            "How many things each person remembers of you. When one is full, the least important memory goes. A "
+    # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
+    # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
+    Setting("memory_per_person", "world", "How much each person remembers of you",
+            "How many things a person keeps of you. When one is full, the least important memory goes. A "
             "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
-            tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0),
+            tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0,
+            advanced=True, hint="memories a person"),
     # party.md, 3 (Q-171): active members besides the hero. Smaller is harder. Lowered below the members travelling,
     # those who joined last wait where they stand (rules/party/waiting.py); nobody is dismissed.
     # party.md, 8: two companions talking among themselves, at a rest or at a journey's end.
@@ -194,19 +204,20 @@ SETTINGS: tuple[Setting, ...] = (
             "and die of age by the world's own rules. Nobody the story needs, travels with you or is courted by you is "
             "ever taken. Off: nothing new begins, and a child already on the way is still born.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
-    # belief-and-culture.md, section 16 (Q-481): how much a world's creeds and cultures ask of the hero. Light:
-    # customs shown and kept, acts of faith open, nothing costs regard; Usual: everything; Strict: harsher judging.
-    # A campaign made before it reads Light; a new game starts at Usual (``preset``).
+    # belief-and-culture.md, section 16 (Q-481): how much a world's creeds and cultures ask of the hero. Relaxed
+    # (``light``): customs shown and kept, acts of faith open, nothing costs regard; Normal (``usual``): everything;
+    # Strict: harsher judging. A campaign made before it reads Relaxed; a new game starts at Normal (``preset``).
     Setting("customs_faith", "world", "Customs and faith",
-            "How much the world's beliefs and customs weigh on you. Light: they are shown and kept, and you may keep a "
-            "creed, but no one thinks less of you for a broken taboo. Usual: believers judge what they see and hear, "
+            "How much the world's beliefs and customs weigh on you. Relaxed: they are shown and kept, and you may keep a "
+            "creed, but no one thinks less of you for a broken taboo. Normal: believers judge what they see and hear, "
             "and sacred places have the law behind them. Strict: believers judge harder.",
-            (Option("light", "Light", 0), Option("usual", "Usual", 1), Option("strict", "Strict", 2)),
+            (Option("light", "Relaxed", 0), Option("usual", "Normal", 1), Option("strict", "Strict", 2)),
             default="light", harder=1),
     Setting("family_pace", "party", "Family pace",
             "How fast children born to you grow: Brisk, a season to walk and a year to grow up; or Lifelike, by the "
             "world's calendar.",
-            (Option("brisk", "Brisk", 0), Option("lifelike", "Lifelike", 1)), default="brisk", harder=0),
+            (Option("brisk", "Brisk", 0), Option("lifelike", "Lifelike", 1)), default="brisk", harder=0,
+            while_on="family"),
     Setting("party_size", "party", "Party size",
             "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
             "where you are; members told to wait don't count.",
@@ -214,6 +225,60 @@ SETTINGS: tuple[Setting, ...] = (
 )
 BY_KEY: dict[str, Setting] = {setting.key: setting for setting in SETTINGS}
 DEFAULTS: dict[str, str] = {setting.key: setting.default for setting in SETTINGS}
+
+
+@dataclass(frozen=True)
+class Choice:
+    value: str
+    label: str
+    rows: dict[str, str]  # every one of the preset's rows, at the value this choice gives it
+
+
+@dataclass(frozen=True)
+class Preset:
+    """One control over several rows of a group (plan takes-inspector-pacing-settings.md, 4.2; Q-565, Q-566)."""
+    key: str
+    group: str
+    label: str
+    description: str
+    choices: tuple[Choice, ...]
+
+    @property
+    def rows(self) -> tuple[str, ...]:
+        return tuple(self.choices[0].rows)
+
+    def held(self, now: Mapping[str, str]) -> str:
+        """The choice whose every row the campaign holds, or ``CUSTOM``."""
+        return next((choice.value for choice in self.choices
+                     if all(now[key] == value for key, value in choice.rows.items())), CUSTOM)
+
+
+CUSTOM = "custom"
+
+
+def _needs(value: str, label: str, rate: str, without: str, food: str, water: str) -> Choice:
+    return Choice(value, label, {"hunger": rate, "thirst": rate, "fatigue": rate, "going_without": without,
+                                 "food_days": food, "water_days": water})
+
+
+def _frequency(*rows: str) -> tuple[Choice, ...]:
+    return tuple(Choice(option.value, option.label, dict.fromkeys(rows, option.value)) for option in _FREQUENCY)
+
+
+PRESETS: tuple[Preset, ...] = (
+    Preset("needs", "survival", "Needs",
+           "How much hunger, thirst and tiredness ask of you: how fast they rise, and what going without does.",
+           (_needs("off", "Off", "off", "off", "never", "never"), _needs("gentle", "Gentle", "slow", "mild", "30", "3"),
+            _needs("normal", "Normal", "normal", "mild", "30", "3"),
+            _needs("harsh", "Harsh", "fast", "harsh", "30", "3"))),
+    # Two presets, not one: a hardcore campaign's dangers only get more, and its meetings may change either way.
+    Preset("road_danger", "road", "Danger on the way",
+           "How often the wild turns on you: creatures and bands on the road, something at your camp, others' fights.",
+           _frequency("road_encounters", "camp_encounters", "others_fights")),
+    Preset("road_meetings", "road", "Meetings on the way",
+           "How often you meet someone or something to deal with: travellers, situations, the game master's own.",
+           _frequency("traveller_encounters", "situation_encounters", "special_encounters")),
+)
 # The game master's events a day by world activity (rules/direction.py; standard was its one limit).
 EVENTS_PER_DAY = {"quiet": 1, "standard": 3, "busy": 5}
 
@@ -223,7 +288,7 @@ _DIFFICULTY = {"story": {"hunger": "slow", "thirst": "slow", "fatigue": "slow", 
                          "others_fights": "fewer", "checks": "easy"},
                "harsh": {"hunger": "fast", "thirst": "fast", "fatigue": "fast", "road_encounters": "more",
                          "camp_encounters": "more",
-                         "others_fights": "more", "checks": "hard", "going_without": "harsh"}}  # Q-81: the rest start at Mild
+                         "others_fights": "more", "checks": "hard", "going_without": "harsh"}}  # Q-81: the rest start at Gentle
 _ECONOMY = {"relaxed": {"prices": "low"}, "strict": {"prices": "high"}}
 _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "deadly"}}
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
@@ -412,19 +477,43 @@ def _amount(setting: Setting, value: str) -> int:
     return chosen.amount if chosen else 0
 
 
+def _shown(setting: Setting, now: Mapping[str, str]) -> dict[str, Any]:
+    return {"key": setting.key, "label": setting.label, "description": setting.description,
+            "value": now[setting.key], "default": setting.default, "harder": setting.harder,
+            "advanced": setting.advanced, "hint": setting.hint, "while_on": setting.while_on,
+            "options": [{"value": option.value, "label": option.label} for option in setting.options]}
+
+
+def _shown_preset(preset: Preset, simulation: Mapping[str, Any], now: Mapping[str, str]) -> dict[str, Any]:
+    """A preset with the choice the campaign holds, and for each choice the line ``change`` would refuse it with."""
+    held = preset.held(now)
+
+    def refused(choice: Choice) -> str:
+        if choice.value == held:
+            return ""
+        answer = change(simulation, choice.rows)
+        return " ".join(answer.lines) if answer.refused else ""
+
+    return {"key": preset.key, "label": preset.label, "description": preset.description, "value": held,
+            "rows": list(preset.rows),
+            "options": [{"value": choice.value, "label": choice.label, "settings": dict(choice.rows),
+                         "refused": refused(choice)} for choice in preset.choices]}
+
+
 def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The settings as the play screen's panel shows them: by group, each with its options and the campaign's value."""
+    """The settings as the play screen's panel shows them: by group, its presets and every one of its settings, each
+    with its options and the campaign's value. A preset's rows show under its Custom; advanced ones under Advanced."""
     now = settings(simulation)
     return {
         "hardcore": _hardcore(simulation),
-        "groups": [{"id": group, "label": label, "settings": [
-            {"key": setting.key, "label": setting.label, "description": setting.description,
-             "value": now[setting.key], "default": setting.default, "harder": setting.harder,
-             "options": [{"value": option.value, "label": option.label} for option in setting.options]}
-            for setting in SETTINGS if setting.group == group]} for group, label in GROUPS],
+        "groups": [{"id": group, "label": label,
+                    "presets": [_shown_preset(preset, simulation, now) for preset in PRESETS if preset.group == group],
+                    "settings": [_shown(setting, now) for setting in SETTINGS if setting.group == group]}
+                   for group, label in GROUPS],
     }
 
 
-__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "family_on", "story_pace_days",
+__all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
+           "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings"]
