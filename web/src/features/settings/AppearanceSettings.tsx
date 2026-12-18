@@ -29,7 +29,6 @@ export function AppearanceSettings() {
         <h2>Appearance & Accessibility</h2>
         <p>Choose an Omnix palette, light level, text size, density, motion, and caption preferences.</p>
       </div>
-      <h3 className="settings-group-heading">App appearance</h3>
       <SettingsSection title="Theme palette" scope="local">
         <div className="settings-theme-grid" role="radiogroup" aria-label="Omnix theme palette">
           {OMNIX_THEME_PRESETS.map((theme) => {
@@ -123,8 +122,7 @@ export function AppearanceSettings() {
         </div>
       </SettingsSection>
       {/* The play screen's own look (play-screen-look.md, 6.7): keep one app theme everywhere else, another at the table. */}
-      <h3 className="settings-group-heading">RPG table appearance</h3>
-      <SettingsSection title="Table theme" scope="local">
+      <SettingsSection title="RPG table theme" scope="local">
         <RpgTableThemePicker />
       </SettingsSection>
     </div>

@@ -203,6 +203,15 @@ export function useRpgTurnUiEntries(sessionId: string): RpgTurnUiEntry[] {
   return getRpgTurnUiEntries(sessionId);
 }
 
+/**
+ * Whether the story log already says the last turn failed, in words: then no second notice says it again
+ * (play-screen-look.md, 7.2). A failure that left nothing in the log (a queued job refused) still needs its notice.
+ */
+export function useRpgFailureInLog(sessionId: string): boolean {
+  const entries = useRpgTurnUiEntries(sessionId);
+  return entries.at(-1)?.status === 'failed';
+}
+
 export function mergeRpgTurnUiMessages(
   baseMessages: RpgStoryMessagePreview[],
   entries: RpgTurnUiEntry[],

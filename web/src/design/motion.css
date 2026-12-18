@@ -85,6 +85,24 @@
     }
   }
 
+  /* Mantine's own loaders, stripes and transitions stand still in a motion scope under either signal (2.6).
+     `!important`, because Mantine writes some of its transitions inline (a working button's loader). */
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"],
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"]::before,
+  :root.omnix-reduce-motion [data-motion-scope] [class*="mantine-"]::after {
+    animation: none;
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion-scope] [class*="mantine-"],
+    [data-motion-scope] [class*="mantine-"]::before,
+    [data-motion-scope] [class*="mantine-"]::after {
+      animation: none;
+      transition: none !important;
+    }
+  }
+
   /* The single revealed block lets go of its clip when it has opened, so a focus ring is never cut. */
   .motion-reveal-height > * {
     min-height: 0;

@@ -50,6 +50,7 @@ import { buildRpgFight } from './rpgCombatState';
 import { createRpgWorkspaceState } from './rpgUiState';
 import './RpgWorkspace.css';
 import { RPG_TURN_QUEUE_TIMEOUT_MS, RPG_TURN_RECOVERY_WINDOW_MS, buildSubmittedTurnStoryMessages, isRpgTurnJobType, readStoredDeveloperTools, rpgTurnJobRequest, readStoredRpgSessionId, timestampMs, writeStoredDeveloperTools, writeStoredRpgSessionId } from './rpgWorkspaceSupport';
+import { useRpgFailureInLog } from './rpgTurnUiStore';
 import type { PendingRpgTurnSubmission, RpgFormValues } from './rpgWorkspaceSupport';
 import type { RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
@@ -378,6 +379,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     : '';
   const recoveredAfterQueueTimeout = Boolean(!createJobMutation.data && createJobMutation.isError && recoveredSubmittedTurnJob);
   const isReconcilingTimedOutTurn = Boolean(createJobMutation.error instanceof ApiTimeoutError && !submittedTurnJob);
+  const failureInLog = useRpgFailureInLog(selectedSessionId);
   const submitStatus = createJobMutation.isPending
     ? 'queueing'
     : submittedTurnFailed
@@ -461,7 +463,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   return (
     <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
     <WorkspacePanel labelledBy="module-title" className="rpg-workstation" panelRef={workstationRef} style={tableTheme.style}
-      data={{ 'data-layout': layout, 'data-rpg-theme': tableTheme.attribute }}>
+      data={{ 'data-layout': layout, ...tableTheme.attributes }}>
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
       <header className="rpg-unified-header" aria-label="Campaign menu header">
         <div className="rpg-campaign-menu-host" ref={setCampaignMenuHost} />
@@ -583,11 +585,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             <FeatureSubmitFeedback
               error={recoveredAfterQueueTimeout || isReconcilingTimedOutTurn ? null : createJobMutation.error}
               errorPrefix="Your turn"
-              isError={createJobMutation.isError && !recoveredAfterQueueTimeout && !isReconcilingTimedOutTurn}
-              isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
+              isError={createJobMutation.isError && !recoveredAfterQueueTimeout && !isReconcilingTimedOutTurn && !failureInLog}
+              isPending={isReconcilingTimedOutTurn}
               jobId={submittedTurnFailed || !developerTools ? undefined : submittedTurnJob?.id}
-              pendingMessage={isReconcilingTimedOutTurn ? 'Still checking on your turn…' : 'Sending your turn…'}
-              successPrefix="Turn job"
+              pendingMessage="Still checking on your turn…" successPrefix="Turn job"
             />
           </RpgStoryScene>
 

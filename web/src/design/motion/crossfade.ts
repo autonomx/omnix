@@ -31,8 +31,9 @@ export function rpgViewTransitionTypes({ fromLocation, toLocation, pathChanged }
   toLocation: Location;
   pathChanged: boolean;
 }): string[] | false {
-  if (!pathChanged || !crossfadeSupported() || motionReduced()) return false;
-  return isRpgPath(fromLocation?.pathname) || isRpgPath(toLocation.pathname) ? [RPG_TRANSITION_TYPE] : false;
+  // The first page load comes from nowhere: there is no screen to fade from.
+  if (!fromLocation || !pathChanged || !crossfadeSupported() || motionReduced()) return false;
+  return isRpgPath(fromLocation.pathname) || isRpgPath(toLocation.pathname) ? [RPG_TRANSITION_TYPE] : false;
 }
 
 /**

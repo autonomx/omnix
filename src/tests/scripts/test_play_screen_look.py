@@ -14,6 +14,11 @@ def test_literal_timings_stay_under_their_ceiling() -> None:
     assert look.literal_timings() <= look.LITERAL_TIMING_CEILING
 
 
+def test_the_app_themes_leave_a_screen_with_its_own_theme_alone() -> None:
+    assert look.global_rpg_selectors() == []
+    assert look.unguarded_app_theme_selectors() == []
+
+
 def test_the_gate_checker_finds_what_it_must(tmp_path: Path) -> None:
     sheet = tmp_path / "x.css"
     sheet.write_text(

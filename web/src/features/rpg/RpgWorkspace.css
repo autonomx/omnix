@@ -500,6 +500,18 @@
     grid-template-columns: minmax(12rem, 0.72fr) minmax(0, 1fr);
   }
 
+  @container rpg-panel (max-width: 34rem) {
+    .rpg-journal-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rpg-journal-grid > .rpg-journal-list {
+      border-right: 0;
+      max-height: 12rem;
+      padding-right: 0;
+    }
+  }
+
   /* The bestiary (enemies.md, 13b): each kind met, what the hero knows of it. */
   .rpg-bestiary {
     display: grid;

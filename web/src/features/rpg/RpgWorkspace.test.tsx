@@ -341,7 +341,7 @@ describe('RpgWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     await vi.waitFor(() => {
-      expect(screen.getByText('Sending your turn…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sending your turn' })).toBeDisabled();
     });
 
     await vi.advanceTimersByTimeAsync(45_000);

@@ -1,0 +1,367 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mockRpg, openRpg } from './support/rpgMocks';
+import { goTo, log, movement, OMNIX, PANELS, panelButton, pixelsApart, SEEN, send, sidewaysOverflow, workspace } from './support/rpgPlay';
+
+/** The play screen's layout, motion and turns in a real browser (play-screen-look.md, section 8). */
+
+test.describe('layout (5)', () => {
+  const rows = [
+    { width: 1440, sidebar: true, scale: 100, layout: 'docked' },
+    { width: 1280, sidebar: true, scale: 100, layout: 'sheet' },
+    { width: 1180, sidebar: false, scale: 100, layout: 'docked' },
+    { width: 1440, sidebar: true, scale: 140, layout: 'sheet' },
+    { width: 1920, sidebar: true, scale: 140, layout: 'docked' },
+    { width: 761, sidebar: false, scale: 100, layout: 'sheet' },
+    { width: 760, sidebar: false, scale: 100, layout: 'sheet' },
+    { width: 390, sidebar: false, scale: 100, layout: 'sheet' },
+  ];
+  for (const row of rows) {
+    test(`${row.width}px, sidebar ${row.sidebar ? 'shown' : 'hidden'}, text ${row.scale}%: ${row.layout}`, async ({ page }) => {
+      await page.setViewportSize({ width: row.width, height: 900 });
+      await openRpg(page, { storage: { ...OMNIX, 'omnix.appearance.textScale': String(row.scale) } });
+      if (row.sidebar) await page.getByRole('button', { name: 'Show Omnix sidebar' }).click();
+      await expect(workspace(page)).toHaveAttribute('data-layout', row.layout);
+      const region = page.locator('#rpg-play-panel');
+      for (const name of PANELS) {
+        if (await panelButton(page, name).getAttribute('aria-expanded') !== 'true') await panelButton(page, name).click();
+        await expect(panelButton(page, name)).toHaveAttribute('aria-expanded', 'true');
+        await expect(region).toBeVisible();
+        expect(await sidewaysOverflow(page), `${name} overflows sideways`).toBeLessThanOrEqual(0);
+        const panel = (await region.boundingBox())!;
+        const story = (await page.locator('.rpg-center-stage').boundingBox())!;
+        if (row.layout === 'docked') {
+          expect(panel.x, `${name} covers the story`).toBeGreaterThanOrEqual(story.x + story.width - 1);
+          expect(story.width).toBeGreaterThanOrEqual((22 * 16 * row.scale) / 100 - 1);
+        } else {
+          await region.getByRole('button', { name: 'Close panel' }).click();
+          await expect(region).toHaveCount(0);
+        }
+      }
+      // At 760px and narrower the bar keeps its icons alone; the names stay on the buttons.
+      const label = panelButton(page, 'Journal').locator('.rpg-panel-button-label');
+      if (row.width <= 760) await expect(label).toBeHidden();
+      else await expect(label).toBeVisible();
+    });
+  }
+
+  test('a docked panel lays out its parts for its own width, none over another', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 950 });
+    await openRpg(page, { storage: OMNIX });
+    const region = page.locator('#rpg-play-panel');
+    const apart = async (first: string, second: string) => {
+      const [a, b] = [(await region.locator(first).boundingBox())!, (await region.locator(second).boundingBox())!];
+      const overlap = Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x) + 1
+        && Math.min(a.y + a.height, b.y + b.height) > Math.max(a.y, b.y) + 1;
+      expect(overlap, `${first} over ${second}`).toBe(false);
+      expect(a.width, `${first} has the room it needs`).toBeGreaterThan(300);
+    };
+    await panelButton(page, 'Inventory').click();
+    await apart('.rpg-inventory-column', '.rpg-item-panel');
+    await panelButton(page, 'Character').click();
+    await region.getByText('Hotbar', { exact: true }).click();
+    await apart('.rpg-hotbar-slot-list', '.rpg-loadout-detail');
+    await panelButton(page, 'Journal').click();
+    await apart('.rpg-journal-list', '.rpg-journal-detail');
+  });
+
+  test("flips at 63rem of the play screen's own width", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+    const around = 1100 - (await workspace(page).boundingBox())!.width;
+    await page.setViewportSize({ width: Math.ceil(1008 + around), height: 900 });
+    await expect(workspace(page)).toHaveAttribute('data-layout', 'docked');
+    await page.setViewportSize({ width: Math.ceil(1008 + around) - 2, height: 900 });
+    await expect(workspace(page)).toHaveAttribute('data-layout', 'sheet');
+  });
+
+  test('on a phone the sheet fills the width and offers the other six panels', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRpg(page, { storage: OMNIX });
+    await panelButton(page, 'Journal').click();
+    const sheet = page.locator('#rpg-play-panel');
+    expect((await sheet.boundingBox())!.width).toBeGreaterThan(350);
+    await sheet.getByRole('button', { name: 'Other panels' }).click();
+    const others = sheet.locator('#rpg-play-panel-others-list');
+    await expect(others.getByRole('button')).toHaveCount(6);
+    await others.getByRole('button', { name: 'World' }).click();
+    await expect(page.locator('#rpg-play-panel')).toHaveAttribute('data-panel', 'world');
+  });
+
+  test('a width the player drags is kept over a reload and through a narrow window', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+    const separator = page.getByRole('separator', { name: 'Resize the hero column' });
+    const heroWidth = async () => Math.round((await page.locator('.rpg-left-rail').boundingBox())!.width);
+    const saved = () => page.evaluate(() => localStorage.getItem('omnix.rpg.layout.heroWidth'));
+    const before = await heroWidth();
+    const box = (await separator.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    const dragged = await heroWidth();
+    expect(dragged).toBeGreaterThan(before + 60);
+    const kept = await saved();
+    await page.reload();
+    await log(page).waitFor();
+    expect(Math.abs(await heroWidth() - dragged)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1060, height: 900 });
+    await expect(workspace(page)).toHaveAttribute('data-layout', 'docked');
+    expect(await heroWidth()).toBeLessThanOrEqual(dragged + 1);
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    expect(await saved()).toBe(kept);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect.poll(async () => Math.abs(await heroWidth() - dragged)).toBeLessThanOrEqual(1);
+    await separator.focus();
+    await page.keyboard.press('Home');
+    await expect.poll(async () => Math.abs(await heroWidth() - before)).toBeLessThanOrEqual(1);
+  });
+});
+
+const turn = (command: string) => (command.includes('moon')
+  ? { refused: 'Nobody here sells that.' } : { narration: 'The snow thickens over the arch.' });
+
+test.describe('motion (2, 4)', () => {
+  async function play(page: Page, check: () => Promise<void>) {
+    await send(page, 'I wait by the arch.');
+    await check();
+    await expect(log(page).getByText('The snow thickens over the arch.')).toBeVisible();
+    await check();
+    await send(page, 'I buy the moon.');
+    await expect(log(page).getByText(/Nobody here sells that\./)).toBeVisible();
+    await check();
+    await panelButton(page, 'Journal').click();
+    await check();
+    await panelButton(page, 'Inventory').click();
+    await check();
+  }
+
+  test('with motion on, a new line fades up and the pill travels', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openRpg(page, { storage: OMNIX, turn });
+    await page.evaluate(() => {
+      document.addEventListener('animationstart', (event) => {
+        document.body.dataset.seen = `${document.body.dataset.seen ?? ''} ${event.animationName}`;
+      }, true);
+    });
+    await send(page, 'I wait by the arch.');
+    await expect(log(page).getByText('The snow thickens over the arch.')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-seen', /motion-fade-up/);
+    const pill = page.getByRole('navigation', { name: 'Play panels' }).locator('.motion-pill');
+    const top = async () => Math.round((await pill.boundingBox())!.y);
+    const topOf = async (name: string) => Math.round((await panelButton(page, name).boundingBox())!.y);
+    await panelButton(page, 'Journal').click();
+    await expect.poll(async () => Math.abs(await top() - await topOf('Journal'))).toBeLessThanOrEqual(2);
+    await panelButton(page, 'Settings').click();
+    await expect.poll(async () => Math.abs(await top() - await topOf('Settings'))).toBeLessThanOrEqual(2);
+  });
+
+  test("under the system's reduced motion nothing moves, after any step", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openRpg(page, { storage: SEEN, table: { genre: 'space', art_style: '' }, turn });
+    await play(page, async () => expect(await movement(page)).toEqual([]));
+  });
+
+  test("under Omnix's own reduced-motion setting nothing moves, after any step", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openRpg(page, { storage: SEEN, table: { genre: 'fantasy', art_style: '' }, turn });
+    await page.evaluate(() => document.documentElement.classList.add('omnix-reduce-motion'));
+    await expect.poll(() => movement(page)).toEqual([]);
+    await play(page, async () => expect(await movement(page)).toEqual([]));
+  });
+});
+
+test.describe('the crossfade (2.5)', () => {
+  const crossfades = (page: Page) => page.evaluate(() => (window as unknown as { crossfades: string[][] }).crossfades);
+
+  async function openSpied(page: Page, typed = true) {
+    await page.addInitScript((supported) => {
+      const calls: string[][] = [];
+      (window as unknown as { crossfades: string[][] }).crossfades = calls;
+      const original = document.startViewTransition.bind(document);
+      document.startViewTransition = ((options: { types?: string[] }) => {
+        calls.push([...(options?.types ?? [])]);
+        return original(options as never);
+      }) as typeof document.startViewTransition;
+      if (supported) return;
+      const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+      CSS.supports = ((...args: string[]) => !args[0].includes('active-view-transition-type') && supports(...args)) as typeof CSS.supports;
+    }, typed);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX });
+  }
+
+  test('runs into and out of the RPG and nowhere else, and reads nothing out again', async ({ page }) => {
+    await openSpied(page);
+    await goTo(page, 'Podcast', '/podcast');
+    expect(await crossfades(page)).toEqual([['rpg']]);
+    await goTo(page, 'Audiobook', '/audiobook');
+    expect(await crossfades(page)).toEqual([['rpg']]);
+    await goTo(page, 'RPG', '/rpg');
+    await log(page).waitFor();
+    expect(await crossfades(page)).toEqual([['rpg'], ['rpg']]);
+    await expect(page.locator('.rpg-announcer')).toBeEmpty();
+  });
+
+  test('leaves the focus where a plain navigation leaves it', async ({ page, context }) => {
+    const focusAfter = async (on: Page, typed: boolean) => {
+      await openSpied(on, typed);
+      await goTo(on, 'Podcast', '/podcast');
+      return on.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent}`);
+    };
+    expect(await focusAfter(page, true)).toBe(await focusAfter(await context.newPage(), false));
+  });
+
+  test('does not start without typed transitions', async ({ page }) => {
+    await openSpied(page, false);
+    await goTo(page, 'Podcast', '/podcast');
+    await goTo(page, 'RPG', '/rpg');
+    expect(await crossfades(page)).toEqual([]);
+  });
+
+  test('does not start under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSpied(page);
+    await goTo(page, 'Podcast', '/podcast');
+    expect(await crossfades(page)).toEqual([]);
+  });
+
+  test('carries a theme change', async ({ page }) => {
+    await openSpied(page);
+    await panelButton(page, 'Settings').click();
+    await page.getByRole('group', { name: 'Table theme' }).getByText('Horror', { exact: true }).click();
+    await expect(workspace(page)).toHaveAttribute('data-rpg-theme', 'horror');
+    expect(await crossfades(page)).toEqual([['rpg']]);
+  });
+});
+
+test('no other module gains anything from the RPG having been open', async ({ page }) => {
+  test.setTimeout(120_000);
+  const modules: Array<[string, string]> = [['Chatbot', '/chatbot'], ['Voice Studio', '/voice'], ['Audiobook', '/audiobook'], ['Trading', '/trading']];
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+  await mockRpg(page, { storage: SEEN, table: { genre: 'fantasy', art_style: '' } });
+  const look = async () => {
+    const seen = [];
+    for (const [name, path] of modules) {
+      await goTo(page, name, path);
+      await page.mouse.move(5, 895);
+      await page.waitForTimeout(4000);
+      seen.push({
+        name,
+        scopes: await page.locator('[data-motion-scope]').count(),
+        animations: await page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? 'transition').sort()),
+        shot: await page.screenshot({ animations: 'disabled', caret: 'hide' }),
+      });
+    }
+    return seen;
+  };
+  await page.goto('/podcast');
+  await look();  // a module's first visit loads it; the second is the one compared
+  const before = await look();
+  await goTo(page, 'RPG', '/rpg');
+  await log(page).waitFor();
+  await panelButton(page, 'Journal').click();
+  const after = await look();
+  for (const [index, module] of before.entries()) {
+    expect(after[index].animations, module.name).toEqual(module.animations);
+    expect(after[index].scopes, module.name).toBe(0);
+    expect(await pixelsApart(page, after[index].shot, module.shot), `${module.name} looks the same`).toBe(0);
+  }
+});
+
+test.describe('the turn on screen (7.2)', () => {
+  test('one send makes one request, and each outcome is said once', async ({ page }) => {
+    const turns: string[] = [];
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await openRpg(page, {
+      storage: OMNIX,
+      onRequest: (method, path) => { if (method === 'POST' && path.endsWith('/turn')) turns.push(path); },
+      turn: async (command) => {
+        if (command.includes('wait')) await held;
+        return command.includes('walk') ? { drop: true } : turn(command);
+      },
+    });
+    const said = page.locator('.rpg-announcer');
+    await expect(log(page)).toHaveAttribute('aria-live', 'off');
+    await send(page, 'I wait by the arch.');
+    await expect(log(page).getByText('I wait by the arch.')).toBeVisible();
+    await expect(said).toBeEmpty();
+    release();
+    await expect(said.locator('p')).toHaveText(['The snow thickens over the arch.']);
+    await expect(log(page).getByText('The snow thickens over the arch.')).toHaveCount(1);
+    expect(turns).toHaveLength(1);
+    await send(page, 'I buy the moon.');
+    await expect(said.getByText(/Nobody here sells that\./)).toHaveCount(1);
+    await expect(page.getByRole('alert').filter({ hasText: 'Your turn' })).toHaveCount(0);
+    await expect(log(page).getByText(/Nobody here sells that\./)).toBeVisible();
+    expect(turns).toHaveLength(2);
+    await send(page, 'I walk on.');
+    await expect(said.getByText(/Your turn was not taken\./)).toHaveCount(2);
+    expect(turns).toHaveLength(3);
+  });
+
+  test('a turn arriving and a panel opening shift nothing already on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openRpg(page, { storage: OMNIX, turn });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      const shifts: string[] = [];
+      (window as unknown as { shifts: string[] }).shifts = shifts;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as Array<PerformanceEntry & { value: number; sources?: Array<{ node?: Node }> }>) {
+          const moved = (entry.sources ?? []).map((source) => source.node instanceof Element ? source.node.className : source.node?.nodeName);
+          if (entry.value > 0.001) shifts.push(`${entry.value.toFixed(4)} ${moved.join(', ')}`);
+        }
+      }).observe({ type: 'layout-shift', buffered: false });
+    });
+    await send(page, 'I wait by the arch.');
+    await expect(log(page).getByText('The snow thickens over the arch.')).toBeVisible();
+    await page.waitForTimeout(700);
+    await panelButton(page, 'Journal').click();
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => (window as unknown as { shifts: string[] }).shifts)).toEqual([]);
+  });
+
+  test('a long story opens at its end and does not jump while old lines are drawn', async ({ page }) => {
+    const gust = 'The wind moves over the pass and the snow gives way. ';
+    const history = Array.from({ length: 60 }, (_, index) => ({
+      player: `Step ${index + 1}.`,
+      narration: `Line ${index + 1}. ${gust.repeat(index % 7 === 0 ? 14 : index % 3)}`.trim(),
+    }));
+    await openRpg(page, { storage: OMNIX, history });
+    await expect(log(page).getByText(/^Line 60\./)).toBeInViewport();
+    const worst = await log(page).evaluate(async (node) => {
+      let scroller: Element | null = node;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+        scroller = scroller.parentElement;
+      }
+      if (!scroller) return -1;
+      const within: Element = scroller;
+      const drawn = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      let jump = 0;
+      for (const step of [-160, 160]) {
+        for (let moves = 0; moves < 500; moves += 1) {
+          const box = within.getBoundingClientRect();
+          const entry = [...node.children].find((child) => {
+            const rect = child.getBoundingClientRect();
+            return rect.bottom > box.top + 200 && rect.top < box.bottom;
+          });
+          const top = entry?.getBoundingClientRect().top ?? 0;
+          const from = within.scrollTop;
+          within.scrollBy({ top: step, behavior: 'instant' });
+          if (within.scrollTop === from) break;
+          await drawn();
+          if (entry) jump = Math.max(jump, Math.abs(entry.getBoundingClientRect().top - top + step) - 160);
+        }
+      }
+      return jump;
+    });
+    expect(worst).toBeGreaterThanOrEqual(-160);
+    expect(worst, 'the line being read moved').toBeLessThanOrEqual(28);
+  });
+});

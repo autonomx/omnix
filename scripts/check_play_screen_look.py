@@ -6,6 +6,8 @@
 - Literal timings (rule 2): the count of transition and animation declarations with a literal time in the RPG's
   stylesheets, held under a ceiling that each step lowers.
 - No global stylesheet restyles an `.rpg-` class (6.3, Q-600): the table themes own the play screen's look.
+- A global stylesheet's app-theme rule for a plain element (`button`, `input`, `p`) leaves a screen with a theme of its
+  own alone, by the `OWN_THEME` guard; otherwise the app's brightness would show through a genre theme.
 
     python scripts/check_play_screen_look.py
 """
@@ -109,7 +111,7 @@ def motion_gate_problems() -> list[str]:
             where = f"{decl.path.relative_to(ROOT).as_posix()}:{decl.line}"
             if decl.prop in ("animation", "animation-name") and decl.value != "none":
                 problems.append(f"{where}: {decl.prop} outside the motion gate")
-            elif decl.prop in ("transition", "transition-property") and decl.value != "none":
+            elif decl.prop in ("transition", "transition-property") and decl.value.split()[0] != "none":
                 names = _transition_properties(decl.value) if decl.prop == "transition" else [
                     name.strip() for name in decl.value.split(",")]
                 moving = [name for name in names if name not in ALLOWED_TRANSITION]
@@ -143,12 +145,32 @@ def global_rpg_selectors() -> list[str]:
     return found
 
 
+OWN_THEME = ":where(:not([data-own-theme], [data-own-theme] *))"
+_APP_THEME = re.compile(r'^:root(?:\[data-omnix-(?:theme|appearance)(?:=["\'][a-z-]+["\'])?\])+')
+_PLAIN_ELEMENT = re.compile(r"^(?:(?:\.omnix-main|\.workspace-card)\s+)?(?:(?!body\b)[a-z][a-z0-9]*|\.workspace-card)(?![\w.-])[^\s]*$")
+
+
+def unguarded_app_theme_selectors(names: tuple[str, ...] = GLOBAL_SHEETS) -> list[str]:
+    found = []
+    for name in names:
+        path = WEB / name
+        for selector in re.findall(r"[^{};]+(?=\{)", _strip_comments(path.read_text(encoding="utf-8"))):
+            for part in re.split(r",(?![^(]*\))", selector):
+                text = " ".join(part.split())
+                match = _APP_THEME.match(text)
+                if match and _PLAIN_ELEMENT.match(text[match.end():].strip()) and OWN_THEME not in text:
+                    found.append(f"web/src/{name}: {text}")
+    return found
+
+
 def main() -> int:
     problems = motion_gate_problems()
     timings = literal_timings()
     if timings > LITERAL_TIMING_CEILING:
         problems.append(f"{timings} literal timings in the RPG's stylesheets, over the ceiling of {LITERAL_TIMING_CEILING}")
     problems += [f"{where}: an .rpg- selector in a global stylesheet" for where in global_rpg_selectors()]
+    problems += [f"{where}: an app theme's plain-element rule without the own-theme guard"
+                 for where in unguarded_app_theme_selectors()]
     for problem in problems:
         print(problem)
     print(f"{len(problems)} problems; {timings} literal timings (ceiling {LITERAL_TIMING_CEILING})")

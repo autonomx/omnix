@@ -8,31 +8,87 @@ import demo from './rpgDemoCampaign.json' with { type: 'json' };
  */
 export const SESSION_ID: string = demo.session.session_id;
 
+/** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, or no answer. */
+export type RpgTurnAnswer = { narration: string } | { refused: string } | { drop: true };
+
 export interface RpgMockOptions {
   /** The world's look the session read sends (play-screen-look.md, 6.4). */
   table?: { genre: string; art_style: string };
-  /** Stored in the browser before the page loads. */
+  /** Stored in the browser before the page loads, where nothing is stored yet. */
   storage?: Record<string, string>;
   onRequest?: (method: string, path: string) => void;
-  /** Answers a turn's request (POST); its first value is the status. */
-  turn?: () => { status: number; body: unknown };
+  /** Answers each turn; an accepted one is in the campaign's timeline from then on. */
+  turn?: (command: string) => RpgTurnAnswer | Promise<RpgTurnAnswer>;
+  /** More committed turns in the log, oldest first. */
+  history?: Array<{ player: string; narration: string }>;
+}
+
+type Session = typeof demo.session;
+type Interaction = Session['session']['runtime_state']['recent_interactions'][number];
+
+function interaction(sequence: number, player: string, narration: string): Interaction {
+  const base = demo.session.session.runtime_state.recent_interactions[1];
+  const id = `interaction:${sequence}`;
+  const response = `narrative:${SESSION_ID}:${id}:1`;
+  const visible = { ...base.visible_response, response_id: response, narration, plain_text: narration, messages: [] };
+  return {
+    ...base,
+    interaction_id: id,
+    turn_id: `turn:${sequence}`,
+    sequence,
+    state_revision: sequence,
+    simulation_tick: sequence,
+    submission_id: `submit:e2e-${sequence}`,
+    trace_id: `turn-e2e-${sequence}`,
+    narrative_response_id: response,
+    player_input: player,
+    narration,
+    lifecycle: { ...base.lifecycle, turn_id: `turn:${sequence}`, authoritative_response: visible },
+    visible_response: visible,
+  } as unknown as Interaction;
 }
 
 export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
-  const session = { ...demo.session, ...(options.table ? { table: options.table } : {}) };
+  await mockRpg(page, options);
+  await page.goto('/rpg');
+  await page.getByRole('log', { name: 'Conversation' }).waitFor({ timeout: 30_000 });
+}
+
+/** The mocked gateway alone, for a spec that starts on another module. */
+export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
+  const session: Session = structuredClone(demo.session);
+  if (options.table) session.table = options.table;
+  const timeline = session.session.runtime_state.recent_interactions as Interaction[];
+  for (const turn of options.history ?? []) timeline.push(interaction(timeline.length + 1, turn.player, turn.narration));
   await page.addInitScript((stored) => {
     for (const [key, value] of Object.entries(stored)) {
       if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
     }
   }, { 'omnix:rpg:selected-session-id': SESSION_ID, ...options.storage });
   await page.route((url) => url.pathname === '/events' || url.pathname.startsWith('/events/'), (route) => route.abort());
-  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
-    const method = route.request().method();
-    const path = new URL(route.request().url()).pathname;
+  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+    const request = route.request();
+    const method = request.method();
+    const path = new URL(request.url()).pathname;
     options.onRequest?.(method, path);
-    if (method === 'POST' && options.turn && (path === '/api/jobs' || path.endsWith('/turn') || path.endsWith('/turn/stream'))) {
-      const { status, body } = options.turn();
-      return route.fulfill({ status, json: body });
+    if (method === 'POST' && options.turn && path === `/api/rpg/sessions/${SESSION_ID}/turn`) {
+      const command = String((request.postDataJSON() as { command?: string }).command ?? '');
+      const answer = await options.turn(command);
+      if ('drop' in answer) return route.abort('failed');
+      if ('refused' in answer) return route.fulfill({ status: 409, json: { detail: { message: answer.refused } } });
+      const next = interaction(timeline.length + 1, command, answer.narration);
+      timeline.push(next);
+      return route.fulfill({
+        json: {
+          ok: true,
+          contract_version: 'rpg_turn_response_v2',
+          turn_id: next.turn_id,
+          interaction_id: next.interaction_id,
+          response: answer.narration,
+          visible_response: { narration: answer.narration, messages: [] },
+          state: { changed_domains: ['runtime'] },
+        },
+      });
     }
     if (path === '/api/rpg/sessions') return route.fulfill({ json: demo.sessions });
     if (path === `/api/rpg/sessions/${SESSION_ID}`) return route.fulfill({ json: session });
@@ -41,6 +97,4 @@ export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise
     if (path === '/api/reports') return route.fulfill({ json: { reports: [] } });
     return route.fulfill({ status: 404, json: { detail: 'not mocked' } });
   });
-  await page.goto('/rpg');
-  await page.getByRole('log', { name: 'Conversation' }).waitFor({ timeout: 30_000 });
 }

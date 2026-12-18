@@ -14,11 +14,11 @@ export function useRpgTableTheme(inCampaign: boolean, look: { genre?: string; ar
   const id = !inCampaign ? 'omnix' : choice === 'follow' ? worldTheme ?? 'omnix' : choice;
   const theme = rpgTableTheme(id);
   useEffect(() => registerKitFont(theme), [theme]);
-  const root = tableThemeAttributes(id);
+  const { style, ...attributes } = tableThemeAttributes(id);
   return {
     theme, worldTheme,
-    attribute: root['data-rpg-theme'],
-    style: root.style as CSSProperties,
+    attributes,
+    style: style as CSSProperties,
     /** Follow the world shows a look of its own for the first time in this browser. */
     notice: choice === 'follow' && id !== 'omnix' && !noticeSeen,
   };

@@ -185,7 +185,9 @@ describe('each kit (6.5)', () => {
     expect(fantasy['data-rpg-theme']).toBe('fantasy');
     expect(fantasy.style['--rpg-frame-image']).toMatch(/^url\(".*frame\.svg(\?[^"]*)?"\)$/);
     expect(tableThemeAttributes('modern').style['--rpg-frame-image']).toBe('none');
-    expect(tableThemeAttributes('omnix').style).toEqual({});
+    expect(fantasy['data-own-theme']).toBe('');
+    expect(fantasy.style.colorScheme).toBe('light');
+    expect(tableThemeAttributes('omnix')).toEqual({ 'data-rpg-theme': 'omnix', 'data-own-theme': undefined, style: {} });
   });
 });
 

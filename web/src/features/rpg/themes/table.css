@@ -5,6 +5,28 @@
   .rpg-workstation[data-rpg-theme]:not([data-rpg-theme="omnix"]) {
     accent-color: var(--rpg-accent);
     color: var(--rpg-ink);
+    scrollbar-color: var(--rpg-edge) transparent;
+  }
+
+  /* Fields, which the app theme leaves alone here (data-own-theme): the theme's raised surface, edge and ink. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea
+  ) {
+    background: var(--rpg-surface-raised);
+    border-color: var(--rpg-edge);
+    color: var(--rpg-ink);
+  }
+
+  /* Mantine's veil over a button that is working: it follows the app's brightness by itself. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .mantine-Button-root::before {
+    background-color: color-mix(in srgb, var(--rpg-ink) 15%, transparent);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) ::placeholder {
+    color: var(--rpg-ink-muted);
+    opacity: 1;
   }
 
   /* Every surface with text: the theme's fill, its texture over it at the theme's strength, its frame around it. */
@@ -32,8 +54,8 @@
 
   /* The frame, where the kit has one: a nine-slice image drawn in the border of the play screen's own panels. A card
      inside a framed panel keeps a plain edge, so frames never nest. */
-  [data-rpg-theme]:not([data-rpg-theme="omnix"]):not([data-rpg-theme="modern"]) :where(
-    .rpg-player-rail > .rpg-card,
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]):where(:not([data-rpg-theme="modern"])) :where(
+    .rpg-left-rail > .rpg-card,
     .rpg-story-card,
     .rpg-play-panel
   ) {
@@ -74,12 +96,6 @@
     color: var(--rpg-ink);
   }
 
-  /* The turn's own button: the theme's accent with the ink made for it. */
-  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-submit-button {
-    background: var(--rpg-accent);
-    color: var(--rpg-accent-ink);
-  }
-
   [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-panel-rail, .rpg-play-bar) button.is-open {
     background: color-mix(in srgb, var(--rpg-accent) 28%, transparent);
     outline: 1px solid var(--rpg-icon-colour);
@@ -88,6 +104,41 @@
   /* An icon on a panel's own surface is in that surface's accent: the kit's icon colour is made for the frame. */
   [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-play-panel) .rpg-panel-icon {
     --rpg-icon-colour: var(--rpg-accent-text);
+  }
+
+  /* Rarity is told by hue as well as by its word, each kind one the theme's text colours keep readable. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-item-rarity-rare {
+    --rpg-item-rarity: color-mix(in srgb, var(--rpg-meter-mana) 60%, var(--rpg-ink));
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-item-rarity-epic {
+    --rpg-item-rarity: var(--rpg-accent-text);
+  }
+
+  /* Text whose app colour is a fill's, or sits on a fill: at the table it takes the ink made for where it is. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-goal-label, .rpg-quest-next-label, .rpg-world-readiness li.is-written small) {
+    color: var(--rpg-accent-text);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-quest-action[data-danger] {
+    color: var(--rpg-danger);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-quest-action[data-confirming],
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-growth-points-waiting strong {
+    color: var(--rpg-surface);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-growth-points-waiting strong {
+    background: var(--rpg-highlight);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) :where(.rpg-growth-owned, .rpg-growth-paths) small {
+    color: var(--rpg-ink);
+  }
+
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-avatar {
+    color: var(--rpg-accent-ink);
   }
 
   /* Type: the headings in the theme's display face, the story in its system stack. */
@@ -196,10 +247,49 @@
     color: var(--rpg-ink);
   }
 
+  /* The turn's own button, whose app look is in this layer: the theme's accent with the ink made for it. */
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-submit-button {
+    background: var(--rpg-accent);
+    border-color: var(--rpg-edge);
+    color: var(--rpg-accent-ink);
+  }
+
+  /* Quiet text is the theme's muted ink, already as light as it may be: never thinned again by opacity. Important,
+     because some of these sheets are in no layer. */
+  [data-own-theme] :is(
+    .rpg-suggest-about,
+    .rpg-suggest-quest,
+    .rpg-broker-card-standing,
+    .rpg-broker-card-previews,
+    .rpg-bestiary-kind,
+    .rpg-bestiary-entry dt,
+    .rpg-die-kind,
+    .rpg-director-draft > small,
+    .rpg-director-story small,
+    .rpg-gm-direction-list li small,
+    .rpg-gm-form-foot small,
+    .rpg-gm-log strong,
+    .rpg-gm-withheld,
+    .rpg-lore-entry-day,
+    .rpg-lore-generation small,
+    .rpg-party-body,
+    .rpg-party-waiting,
+    .rpg-quest-entry small,
+    .rpg-story-card small,
+    .rpg-story-card-status
+  ) {
+    opacity: 1 !important;
+  }
+
   @media (forced-colors: active) {
     :root .rpg-workstation.workspace-card[data-rpg-theme]:not([data-rpg-theme="omnix"]) {
       background: Canvas;
       color: CanvasText;
+    }
+
+    [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-submit-button {
+      background: ButtonFace;
+      color: ButtonText;
     }
   }
 }

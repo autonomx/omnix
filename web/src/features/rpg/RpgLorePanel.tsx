@@ -282,14 +282,16 @@ export function RpgLorePanel({
     return jobs.length ? `${completed}/${jobs.length} topics compiled` : 'No generation jobs recorded';
   }, [jobs]);
 
+  // The tab names this panel whatever it shows.
+  const panel = { 'aria-labelledby': labelledById, id: panelId, role };
   if (!sessionId) {
-    return <div className="rpg-journal-detail"><h3>Lore</h3><p>Select or create a campaign to browse its Campaign Bible.</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Lore</h3><p>Select or create a campaign to browse its Campaign Bible.</p></div>;
   }
   if (error && !lore) {
-    return <div className="rpg-journal-detail"><h3>Lore unavailable</h3><p>{error}</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Lore unavailable</h3><p>{error}</p></div>;
   }
   if (!lore) {
-    return <div className="rpg-journal-detail"><h3>Loading Campaign Bible…</h3><p>Reading PostgreSQL canon and discovery state.</p></div>;
+    return <div {...panel} className="rpg-journal-detail"><h3>Loading Campaign Bible…</h3><p>Reading PostgreSQL canon and discovery state.</p></div>;
   }
 
   const selectedDossier = selectedEntry?.dossier;
@@ -304,7 +306,7 @@ export function RpgLorePanel({
   const storageLabel = lore.storage?.persisted ? 'PostgreSQL authority' : 'Portable fallback';
 
   return (
-    <div aria-labelledby={labelledById} className="rpg-journal-grid" id={panelId} role={role}>
+    <div {...panel} className="rpg-journal-grid">
       <div role="group" className="rpg-journal-list" aria-label="Campaign Bible navigation">
         <article
           aria-pressed={selectedId === 'overview'}

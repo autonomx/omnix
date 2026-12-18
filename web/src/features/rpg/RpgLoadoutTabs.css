@@ -122,6 +122,20 @@
     opacity: 0.58;
   }
 
+  /* A panel with no room for two columns: the list in its own short scroll, what is picked right under it. */
+  @container rpg-panel (max-width: 40rem) {
+    .rpg-loadout-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rpg-item-loadout-layout > .rpg-inventory-column,
+    .rpg-loadout-layout > .rpg-hotbar-slot-list {
+      max-height: 21rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
   @media (max-width: 980px) {
     .rpg-loadout-layout,
     .rpg-loadout-actions,

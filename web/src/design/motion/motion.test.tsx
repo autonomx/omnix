@@ -76,6 +76,7 @@ describe('the RPG crossfade', () => {
     expect(rpgViewTransitionTypes({ fromLocation: { pathname: '/rpg' }, toLocation: { pathname: '/chat' }, pathChanged: true })).toEqual(['rpg']);
     expect(rpgViewTransitionTypes({ fromLocation: { pathname: '/chat' }, toLocation: { pathname: '/settings' }, pathChanged: true })).toBe(false);
     expect(rpgViewTransitionTypes({ ...toRpg, pathChanged: false })).toBe(false);
+    expect(rpgViewTransitionTypes({ toLocation: { pathname: '/rpg' }, pathChanged: true })).toBe(false);
   });
 
   it('never fades under reduced motion', () => {

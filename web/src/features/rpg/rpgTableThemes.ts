@@ -229,12 +229,15 @@ function read(key: string): string | null {
   }
 }
 
-function write(key: string, value: string) {
+function keep(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // A browser that keeps nothing still shows the choice for this visit.
+    // A browser that keeps nothing goes on as it was.
   }
+}
+
+function tellOfChange() {
   window.dispatchEvent(new Event(CHANGED));
 }
 
@@ -243,9 +246,13 @@ export function tableThemeChoice(): RpgTableThemeChoice {
   return value && (RPG_TABLE_THEME_IDS as readonly string[]).includes(value) ? value as RpgTableThemeId : 'follow';
 }
 
-/** A new choice restyles the play screen inside the RPG's typed crossfade (6.7, Q-611), the new look drawn at once. */
+/**
+ * A new choice restyles the play screen inside the RPG's typed crossfade (6.7, Q-611), the new look drawn at once. It
+ * is kept before the crossfade starts, so leaving the page straight away loses nothing.
+ */
 export function setTableThemeChoice(choice: RpgTableThemeChoice) {
-  withRpgTransition(() => flushSync(() => write(TABLE_THEME_KEY, choice)));
+  keep(TABLE_THEME_KEY, choice);
+  withRpgTransition(() => flushSync(tellOfChange));
 }
 
 export function tableThemeNoticeSeen(): boolean {
@@ -253,7 +260,8 @@ export function tableThemeNoticeSeen(): boolean {
 }
 
 export function dismissTableThemeNotice() {
-  write(TABLE_THEME_NOTICE_KEY, '1');
+  keep(TABLE_THEME_NOTICE_KEY, '1');
+  tellOfChange();
 }
 
 function subscribe(listener: () => void) {
@@ -285,16 +293,21 @@ export function registerKitFont(theme: RpgTableTheme) {
   void face.load().catch(() => undefined);  // the heading's system stack stands in
 }
 
-/** The attributes and art tokens a theme sets on the workspace root (6.5): the only place art reaches the page. */
-export function tableThemeAttributes(id: RpgTableThemeId): { 'data-rpg-theme': RpgTableThemeId; style: Record<string, string> } {
+/**
+ * What a theme sets on the workspace root (6.5): its name, its brightness and its art, the only place art reaches the
+ * page. `data-own-theme` tells the app theme's rules for plain elements (`button`, `input`, `p`) to leave it alone.
+ */
+export function tableThemeAttributes(id: RpgTableThemeId): {
+  'data-rpg-theme': RpgTableThemeId; 'data-own-theme': string | undefined; style: Record<string, string>;
+} {
   const theme = rpgTableTheme(id);
   const art = theme.kit;
-  const style: Record<string, string> = {};
+  const style: Record<string, string> = theme.brightness === 'app' ? {} : { colorScheme: theme.brightness };
   if (art) {
     style['--rpg-frame-image'] = art.frame ? `url("${art.frame.src}")` : 'none';
     style['--rpg-emblem-image'] = art.emblem ? `url("${art.emblem}")` : 'none';
     style['--rpg-texture-image'] = art.texture ? `url("${art.texture.src}")` : 'none';
     style['--rpg-backdrop-image'] = art.backdrop ? `url("${art.backdrop}")` : 'none';
   }
-  return { 'data-rpg-theme': id, style };
+  return { 'data-rpg-theme': id, 'data-own-theme': theme.brightness === 'app' ? undefined : '', style };
 }

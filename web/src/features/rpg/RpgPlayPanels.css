@@ -89,7 +89,9 @@
     width: 2.25rem;
   }
 
+  /* What is in a panel follows the panel's own width (5.1), which a docked column keeps far under the window's. */
   .rpg-play-panel-body {
+    container: rpg-panel / inline-size;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
