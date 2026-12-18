@@ -19,6 +19,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
@@ -129,6 +130,7 @@ def give(session_id: str, revision: int, child: str, birth_revision: int, name: 
     return record_proposals(session_id, [proposal])
 
 
+@model_call("lives_name")
 def write_name(request: RpgLivesNameJobInput, *, generate: Any = None) -> dict[str, Any]:
     """Claim, call, check and give, at most twice; what happened (``proposed``, or why not)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -162,6 +164,7 @@ def write_name(request: RpgLivesNameJobInput, *, generate: Any = None) -> dict[s
             continue
         name = read_reply(_s(raw))
         reason = failure = name_refused(simulation, child, name)
+        attach_outcome("refused" if reason else "accepted", reason)
         if reason:
             logger.info("rpg_lives_name_refused child=%s reason=%s", child, reason)
             continue

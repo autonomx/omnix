@@ -329,8 +329,9 @@ def test_lmstudio_uses_supported_json_schema_response_format() -> None:
     assert schema["properties"]["blocks"]["type"] == "array"
 
 
-def test_configured_provider_failure_uses_validated_canonical_fallback() -> None:
+def test_configured_provider_failure_uses_validated_canonical_fallback(monkeypatch) -> None:
     provider = _Provider([ConnectionError("down"), ConnectionError("still down")])
+    monkeypatch.setattr("app.providers.registry.get_provider", lambda name, config: provider)
     writer = build_production_narrative_writer(
         NarrativeProviderConfig(
             mode="live",
@@ -338,7 +339,6 @@ def test_configured_provider_failure_uses_validated_canonical_fallback() -> None
             model="phase28-model",
             max_retries=1,
         ),
-        provider_factory=lambda name, config: provider,
     )
 
     validated = write_validate_repair(
@@ -390,7 +390,7 @@ def test_provider_claim_metadata_is_rebuilt_without_unsupported_prose() -> None:
     )
 
 
-def test_offline_mode_deliberately_uses_deterministic_writer() -> None:
+def test_offline_mode_deliberately_uses_deterministic_writer(monkeypatch) -> None:
     called = False
 
     def factory(name, config):
@@ -398,10 +398,8 @@ def test_offline_mode_deliberately_uses_deterministic_writer() -> None:
         called = True
         return _Provider([_structured_payload()])
 
-    writer = build_production_narrative_writer(
-        NarrativeProviderConfig(mode="offline", provider="phase28"),
-        provider_factory=factory,
-    )
+    monkeypatch.setattr("app.providers.registry.get_provider", factory)
+    writer = build_production_narrative_writer(NarrativeProviderConfig(mode="offline", provider="phase28"))
     assert writer.__class__.__name__ == "DeterministicNarrativeWriter"
     assert called is False
 

@@ -25,9 +25,10 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.prompts import prompt_template
+from app.prompts import PromptTemplate, prompt_template
 
 _LOGGER = logging.getLogger(__name__)
 Writer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
@@ -129,22 +130,23 @@ def _worlds(ids: Any) -> list[str]:
 def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model writes the profile. Raises ``ProfileUnavailable`` when there is no model or no
     valid answer."""
-    return _structured(digest, _SYSTEM_PROMPT.text, ProfileAnswer, "rpg.world_person_profile", max_tokens=1600)
+    return _structured(digest, _SYSTEM_PROMPT, ProfileAnswer, "rpg.world_person_profile", max_tokens=1600)
 
 
 def extension_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model writes the fields a profile was written without (``wanted``)."""
-    return _structured(digest, _EXTENSION_PROMPT.text, ExtensionAnswer, "rpg.world_person_profile_extension",
+    return _structured(digest, _EXTENSION_PROMPT, ExtensionAnswer, "rpg.world_person_profile_extension",
                        max_tokens=400)
 
 
-def _structured(digest: Mapping[str, Any], system: str, answer: type[BaseModel], contract_id: str, *,
+@model_call("forge_person_profile")
+def _structured(digest: Mapping[str, Any], template: PromptTemplate, answer: type[BaseModel], contract_id: str, *,
                 max_tokens: int) -> Mapping[str, Any]:
     from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
     from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -152,10 +154,11 @@ def _structured(digest: Mapping[str, Any], system: str, answer: type[BaseModel],
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError as exc:
         raise ProfileUnavailable(f"no_world_forge_model:{exc}", counted=False) from exc
-    provider = get_provider(route.provider) if not route.is_deterministic else None
+    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
     if provider is None:
         raise ProfileUnavailable(f"provider_unavailable:{route.provider}", counted=False)
-    messages = [ChatMessage(role="system", content=system),
+    describe_messages(template, digest)
+    messages = [ChatMessage(role="system", content=template.text),
                 ChatMessage(role="user", content=json.dumps(dict(digest), ensure_ascii=False, sort_keys=True))]
     contract = StructuredContract(contract_id=contract_id, version=1, output_model=answer,
                                   temperature=0.7, max_tokens=max_tokens)
@@ -163,6 +166,7 @@ def _structured(digest: Mapping[str, Any], system: str, answer: type[BaseModel],
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=route.model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=2, max_transport_retries=1, deadline_seconds=120.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         cause = getattr(outcome.error, "last_error", None) or outcome.error
         if provider_side_failure(cause):

@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
 import rpg_intent_eval as E  # noqa: E402
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 JOIN_LINES = ("Sorry to cut in. What's that you were saying?", "I couldn't help overhearing. Tell me more.",
               "Is that so? Go on.")
@@ -52,6 +53,7 @@ def _thread_view(row: dict[str, Any]) -> dict[str, Any]:
     return {key: copy.deepcopy(row[key]) for key in keep if key in row}
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -60,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--waits", type=int, default=4, help="the most hour-long waits a scene is given")
     parser.add_argument("--most", type=int, default=8, help="the most conversations joined")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ["OMNIX_RPG_NARRATIVE_WRITER_MODE"] = "deterministic"  # the waits' prose is not measured
     from tests.rehearsal.rpg import worlds as harness

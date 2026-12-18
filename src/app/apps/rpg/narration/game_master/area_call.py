@@ -16,12 +16,13 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import TYPE_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,7 @@ def _parse(raw: str) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(payload).get("entries"))]
 
 
+@model_call("gm_area")
 def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, revision: int,
               townsfolk_at: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Ask the game master to fill in ``area_id``, check what it writes, and store what passes as proposals."""
@@ -164,7 +166,7 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
                "WORLD": _palette(simulation), "AREA": for_the_model({"id": area_id, "places": places}, secrets),
                "PALETTE": for_the_model(_d(_d(_d(world.get("gm_guide")).get("areas")).get(area_id)), secrets)}
     context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)
-    prompt = _PROMPT.format(v0=area_id) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, v0=area_id)
     try:
         raw = gateway.generate(prompt, timeout_s=AREA_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.7, "max_tokens": 3000})
@@ -172,6 +174,7 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
         logger.warning("rpg_game_master_area_failed session=%s area=%s", session_id, area_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     kept, dropped = checked(document, area_id, _parse(_s(raw)), townsfolk_at=townsfolk_at)
+    attach_kept(kept, dropped)
     proposals = [Proposal(proposal_id=f"area:{session_id}:{area_id}:{index}", kind="gm_area", source="area",
                           after_revision=revision, reason=f"filling in {area_id}",
                           payload={"area_id": area_id, "entry": row})

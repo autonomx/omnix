@@ -16,10 +16,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,7 @@ def regions_wanting(document: Mapping[str, Any]) -> list[str]:
             and (wants_top_up(simulation, region) or wished and room_for(simulation, region) > 0)]
 
 
+@model_call("gm_creatures")
 def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master for new kinds for ``region_id``, check them, and store what passes as proposals."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -143,7 +145,7 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     wishes = [_s(row.get("text")) for row in standing(simulation) if _s(row.get("text"))]
     if wishes:  # the player's words, as data (game-master-directions.md)
         context["WISHES"] = wishes
-    prompt = _PROMPT.format(v0=region_id) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, v0=region_id)
     try:
         raw = gateway.generate(prompt, timeout_s=TOP_UP_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.7, "max_tokens": 1500})
@@ -159,6 +161,7 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
             continue
         names.add(_s(row.get("name")).strip().casefold())
         kept.append(row)
+    attach_kept(kept, dropped)
     proposals = [Proposal(proposal_id=f"topup:{session_id}:{region_id}:{revision}:{index}", kind="gm_area",
                           source="area", after_revision=revision, reason=f"topping up {region_id}",
                           payload={"area_id": region_id, "entry": row, "top_up": True})

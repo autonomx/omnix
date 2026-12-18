@@ -22,6 +22,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.prompts import prompt_template
 
@@ -88,6 +89,7 @@ def checked_description(text: str) -> str | None:
     return cleaned
 
 
+@model_call("forge_item_description")
 def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model (the app's default chat model) describes the thing. Raises
     ``DescriptionUnavailable`` when there is no model or no valid answer."""
@@ -95,7 +97,7 @@ def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -103,9 +105,10 @@ def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError as exc:
         raise DescriptionUnavailable(f"no_world_forge_model:{exc}", counted=False) from exc
-    provider = get_provider(route.provider) if not route.is_deterministic else None
+    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
     if provider is None:
         raise DescriptionUnavailable(f"provider_unavailable:{route.provider}", counted=False)
+    describe_messages(_SYSTEM_PROMPT, digest)
     messages = [ChatMessage(role="system", content=_SYSTEM_PROMPT.text),
                 ChatMessage(role="user", content=json.dumps(dict(digest), ensure_ascii=False, sort_keys=True))]
     contract = StructuredContract(contract_id="rpg.world_item_description", version=1,
@@ -114,6 +117,7 @@ def model_writer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=route.model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=2, max_transport_retries=1, deadline_seconds=120.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         cause = getattr(outcome.error, "last_error", None) or outcome.error
         if provider_side_failure(cause):

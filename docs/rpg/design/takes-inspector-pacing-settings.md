@@ -1,7 +1,8 @@
 # Another take, the prompt inspector, pacing and a rule for settings
 
 Status: **fifth draft, 2026-12-18, for the owner; forwarded review 1 and agent reviews 1 to 4 taken, the fourth
-SATISFIED (section 8); checked against the code; Q-553 to Q-568 open; not built.** The owner asked for it on
+SATISFIED (section 8); checked against the code; building on the recommended answer to Q-553 to Q-568
+(owner, 2026-12-18: "go with recommended on any decision").** The owner asked for it on
 2026-12-18 ("write a plan for all of these") after comparing Omnix's RPG with Open Game Master
 (github.com/Lebbitheplow/open-game-master, an AI game master for 5e tabletop play), which has four things worth
 taking: a narration reroll, a context inspector, a stall nudge, and a written rule for adding settings. Each is small,
@@ -744,6 +745,15 @@ changes need it, and the words reader must be whole before the button is shown.
    - the allowlist, `assemble` and its byte test, the three stages;
    - `--prompts DIR`, and recording required in a gate;
    - the canary transform and its list test, and both scans in their own run of the playthrough suite and model gates.
+
+   Found while building it: calls that record `whole` (a kind, no parts) are the World Forge's topic, registry,
+   recovery and world-profile generators, the campaign's lore writers (`genesis/forge`), the voice descriptions, the
+   ability card and the older scene and conversation writers; every other call has parts. Where the structured-output
+   gateway adds its schema or a correction to the messages, the record's parts read `differs`, and the whole request
+   stands beside them. Providers that transform the request after RPG hands it over: the Claude CLI and Codex
+   (system messages joined, a conversation folded into one prompt) and LM Studio's native chat (system and user text
+   joined); the hosted ones send the messages as they are. The gate helpers (`--prompts`, `--canaries`) live in
+   `src/tests/rehearsal/rpg/recording.py`.
 2. **Pacing** (part 3): the `ACTIVITY` table, `pace_tracked`, the optional fields of `DirectionTracked`, `idle_run`, the
    threshold, the breath and `allows`' `turn`, `PACING`, the document version and its upgrade, the direction prompt's
    new version, the model gate read through step 1's records.

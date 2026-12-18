@@ -19,9 +19,10 @@ from typing import Any, Mapping
 
 from pydantic import ValidationError
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.contracts import CHECK_KINDS as _CHECK_KINDS
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
 from app.prompts import prompt_template
@@ -415,6 +416,7 @@ def decide(readings: list[IntentCandidate]) -> ModelReading:
     return ModelReading(reading=first)
 
 
+@model_call("intent")
 def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) -> ModelReading:
     """The intent call's reading of ``text`` in ``scene``; no reading without a model, or past its time."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -431,7 +433,7 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
                **({"LEVEL_CHOICES": choices} if choices else {}), **({"HERO": held} if held else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
                "location": _s(_d(_sections.player_state_of(simulation)).get("location_id"))}
-    prompt = _PROMPT.format(v0=text[:500]) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, names={"v0": "player_input"}, v0=text[:500])
     try:
         raw = gateway.generate(prompt, timeout_s=INTENT_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.0, "max_tokens": 400,
@@ -441,6 +443,10 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
         return ModelReading(unavailable=True)
     rows, question, about = _parse(_s(raw))
     readings = valid_readings(rows, scene, choices=choices)
+    if readings or question:
+        attach_outcome("accepted")
+    else:
+        attach_outcome("refused" if rows else "malformed", "no reading the scene holds" if rows else "no reading")
     # Asked or supposed, not done: an answer, the hero's standing, or a look at something here; a question about a
     # place elsewhere ("what is the pass like?") is no look at it, and no deed is done.
     # Asked of someone not here, the line is a question to someone who is (``answered``).

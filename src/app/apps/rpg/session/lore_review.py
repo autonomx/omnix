@@ -21,6 +21,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import assemble, attach_outcome, describe_call, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.genesis.worlds.approved_inventions import (  # the publication's side, re-exported for the queue
     APPROVED_KEY,
@@ -85,6 +86,7 @@ def file_inventions(work: Any, context: Any, *, campaign_id: str, document: Mapp
     return filed
 
 
+@model_call("lore_review")
 def consistency_check(draft: Mapping[str, Any], canon: Mapping[str, Any]) -> dict[str, Any]:
     """The model's findings on a draft against the world's canon (the author's tool: it reads the canon whole)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -93,12 +95,15 @@ def consistency_check(draft: Mapping[str, Any], canon: Mapping[str, Any]) -> dic
     if gateway is None:
         return {"findings": [], "checked": False, "reason": "no model"}
     entry = {"family": draft.get("family"), "name": draft.get("name"), **_d(draft.get("entry"))}
-    prompt = _CHECK.format(v0=json.dumps(entry, ensure_ascii=False)[:6000]) + json.dumps(
-        {key: canon.get(key) for key in ("entities", "characters", "locations", "items", "bestiary", "quests")
-         if canon.get(key)}, ensure_ascii=False)[:24000]
+    shown = json.dumps({key: canon.get(key) for key in ("entities", "characters", "locations", "items", "bestiary",
+                                                        "quests") if canon.get(key)}, ensure_ascii=False)[:24000]
+    prompt = assemble(_CHECK, {"v0": json.dumps(entry, ensure_ascii=False)[:6000]}, then=[("canon", shown)],
+                      names={"v0": "entry"})
+    describe_call(_CHECK, prompt.parts)
     try:
-        raw = _s(gateway.generate(prompt, timeout_s=60.0, provider_options={"temperature": 0.0, "max_tokens": 800}))
+        raw = _s(gateway.generate(prompt.text, timeout_s=60.0, provider_options={"temperature": 0.0, "max_tokens": 800}))
         match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+        attach_outcome("accepted" if match else "malformed")
         found = _l(_d(json.loads(match.group(0)) if match else {}).get("findings"))
     except Exception:
         logger.warning("rpg_lore_review_check_failed draft=%s", draft.get("id"), exc_info=True)

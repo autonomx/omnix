@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
@@ -134,6 +135,7 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
             "voice": for_the_model({"genre": world.get("genre"), "tone": world.get("tone")}, secrets)}
 
 
+@model_call("talk_lines")
 def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
     """Claim, call, check and store, at most twice; what happened (``written``, or why not)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -170,6 +172,7 @@ def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
                        secrets=writing["secrets"],
                        coins=writing["coins"], world=writing["words"])
         failure = reason
+        attach_outcome("refused" if reason else "accepted", reason)
         if reason:
             logger.info("rpg_talk_lines_refused conversation=%s reason=%s", request.conversation_id, reason)
             continue

@@ -18,11 +18,12 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
-from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -285,6 +286,7 @@ def _weaving(simulation: Mapping[str, Any], thread_id: str) -> dict[str, Any]:
                                  "record": public_record(row)}}}
 
 
+@model_call("gm_story")
 def write_story(session_id: str, document: Mapping[str, Any], lead_id: str) -> dict[str, Any]:
     """Ask for a lead's story and store it as a ``gm_story`` proposal; a failure is stored as one too, marked
     ``failed``, so the lead is used up (section 1). A lead no longer pending (an undone turn) asks nothing."""
@@ -302,13 +304,14 @@ def write_story(session_id: str, document: Mapping[str, Any], lead_id: str) -> d
     package: dict[str, Any] = {}
     weave = weave_for(simulation, lead_id, lead)  # 1 in 3, a reveal lead's story ties into a thread (Q-95)
     if gateway is not None:
-        prompt = _PROMPT.format() + world_data(
-            {**with_chronicle(_context(document), document), "LEAD": _lead_view(simulation, lead),
+        prompt = world_prompt(
+            _PROMPT, {**with_chronicle(_context(document), document), "LEAD": _lead_view(simulation, lead),
              **_weaving(simulation, weave)})
         try:
             raw = gateway.generate(prompt, timeout_s=STORY_TIMEOUT_SECONDS,
                                    provider_options={"temperature": 0.8, "max_tokens": STORY_MAX_TOKENS})
             package = _parse(_s(raw))
+            attach_outcome("accepted" if package.get("title") else "malformed")
         except Exception:
             logger.warning("rpg_game_master_story_failed session=%s lead=%s", session_id, lead_id, exc_info=True)
     if not package.get("title"):
@@ -321,6 +324,7 @@ def write_story(session_id: str, document: Mapping[str, Any], lead_id: str) -> d
     return {"proposed": stored, "dropped": [], "reason": f"story:{lead_id}"}
 
 
+@model_call("gm_chapter")
 def write_chapter(session_id: str, document: Mapping[str, Any], quest_id: str, chapter: int, *,
                   revision: int = 0) -> dict[str, Any]:
     """Ask for a story's next chapter and store it as a ``gm_chapter`` proposal; one attempt, and nothing stored
@@ -343,8 +347,8 @@ def write_chapter(session_id: str, document: Mapping[str, Any], quest_id: str, c
              "endings": [_s(_d(row).get("title")) for row in _l(quest.get("endings"))],
              "facts": {fact: row.get("value") for fact, row in world_facts(simulation).items()
                        if fact.startswith(f"quest:{quest_id}:")}}
-    prompt = _CHAPTER.format() + world_data(
-        {**with_chronicle(_context(document), document), "STORY": for_the_model(story, _secrets(simulation))})
+    prompt = world_prompt(
+        _CHAPTER, {**with_chronicle(_context(document), document), "STORY": for_the_model(story, _secrets(simulation))})
     try:
         raw = gateway.generate(prompt, timeout_s=STORY_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.8, "max_tokens": STORY_MAX_TOKENS})
@@ -352,6 +356,7 @@ def write_chapter(session_id: str, document: Mapping[str, Any], quest_id: str, c
         logger.warning("rpg_game_master_chapter_failed session=%s quest=%s", session_id, quest_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     stages = _l(_parse(_s(raw)).get("stages"))
+    attach_outcome("accepted" if stages else "malformed")
     if not stages:
         return {"proposed": 0, "dropped": [], "reason": "no chapter came back"}
     stored = _record(session_id, document, f"chapter:{session_id}:{quest_id}:{chapter}:{revision}", "gm_chapter",

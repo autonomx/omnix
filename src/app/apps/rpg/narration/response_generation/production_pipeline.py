@@ -128,9 +128,9 @@ class HermesSidecarRecoveryClient:
 
     def __init__(self, sidecar: Any | None = None) -> None:
         if sidecar is None:
-            from app.providers.hermes_client import HermesSidecarClient
+            from app.apps.rpg.foundation.provider_access import hermes_client
 
-            sidecar = HermesSidecarClient(timeout=4.0)
+            sidecar = hermes_client(timeout=4.0)
         self._sidecar = sidecar
 
     def plan(

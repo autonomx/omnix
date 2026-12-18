@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from tests.rehearsal.rpg import worlds  # noqa: E402
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 QUESTIONS = ROOT / "resources/benchmarks/rpg/game_master_panel/questions.jsonl"
 # The commands that bring the campaign to each point, played with the scripted model.
@@ -273,6 +274,7 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--provider", choices=("route", "scripted"), default="route",
@@ -281,6 +283,7 @@ def main() -> None:
     parser.add_argument("--effort", default="low", choices=("", "low", "medium", "high", "xhigh", "max"))
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     # The per-user hourly budget counts questions with turns (RQ-8.2); a benchmark's 150 would be refused past it.
     os.environ["OMNIX_RPG_TURNS_PER_HOUR"] = "0"

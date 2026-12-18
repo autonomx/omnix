@@ -20,7 +20,7 @@ from architecture_analysis import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = tuple(f"AL{number:03}" for number in range(1, 23))
+RULES = tuple(f"AL{number:03}" for number in range(1, 24))
 MIGRATIONS = "src/app/persistence/migrations/"
 RETIRED_MIGRATIONS = "src/app/persistence/retired/"
 REGISTRY = "resources/architecture/migration-checksums.json"
@@ -364,6 +364,58 @@ def rpg_coin_word_violations(analysis: SourceAnalysis) -> list[Violation]:
     return violations
 
 
+_PROVIDER_ACQUISITIONS = frozenset({
+    "app.providers.service.get_provider", "app.providers.service.get_routed_provider",
+    "app.providers.registry.get_provider", "app.providers.hermes_client.HermesSidecarClient",
+})
+
+
+def rpg_provider_acquisition_violations(analysis: SourceAnalysis) -> list[Violation]:
+    """AL023 (takes-inspector-pacing-settings.md, part 2): RPG acquires a model provider only through
+    ``foundation.provider_access``, whose ``provider_for`` wraps it so every call is recorded. Outside it, a call of
+    the provider service's or registry's ``get_provider``, ``get_routed_provider``, a ``HermesSidecarClient`` or a
+    ``provider_factory`` counts, and so does any name bound to one of them by import or assignment. It reads the
+    syntax tree, so a string naming one does not count, and type and helper imports from ``app.providers`` stay
+    allowed."""
+    policy = analysis.config.get("rpg_provider_acquisition", {})
+    owners = {f"app.apps.rpg.{module}" for module in policy.get("owners", ())}
+    violations: list[Violation] = []
+    for path, tree in analysis.trees.items():
+        module = module_name(path)
+        if not module.startswith("app.apps.rpg.") or module in owners:
+            continue
+        bound: dict[str, str] = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                for alias in node.names:
+                    bound[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    bound[alias.asname or alias.name.split(".")[0]] = alias.name if alias.asname else alias.name.split(".")[0]
+
+        def resolved(expression: ast.AST) -> str:
+            if isinstance(expression, ast.Name):
+                return bound.get(expression.id, expression.id)
+            if isinstance(expression, ast.Attribute):
+                return resolved(expression.value) + "." + expression.attr
+            return ""
+
+        for node in ast.walk(tree):
+            found = ""
+            if isinstance(node, ast.ImportFrom) and node.module:
+                found = next((f"{node.module}.{alias.name}" for alias in node.names
+                              if f"{node.module}.{alias.name}" in _PROVIDER_ACQUISITIONS), "")
+            elif isinstance(node, ast.Assign):
+                found = resolved(node.value) if resolved(node.value) in _PROVIDER_ACQUISITIONS else ""
+            elif isinstance(node, ast.Call):
+                name = resolved(node.func)
+                if name in _PROVIDER_ACQUISITIONS or name.split(".")[-1] == "provider_factory":
+                    found = name
+            if found:
+                violations.append(Violation("AL023", path, found, getattr(node, "lineno", 1)))
+    return violations
+
+
 def cycle_violations(analysis: SourceAnalysis) -> list[Violation]:
     # The metric counts reciprocal package pairs. Lint additionally rejects
     # longer module-level package cycles, whose edges may use different modules.
@@ -423,6 +475,7 @@ def measure(sources: dict[str, str], config: dict, protected: dict[str, str]) ->
     violations = (analysis.violations() + cycle_violations(analysis) + reciprocal_violations(analysis)
                   + rpg_context_violations(analysis) + rpg_turn_path_violations(analysis)
                   + rpg_world_content_violations(analysis) + rpg_coin_word_violations(analysis)
+                  + rpg_provider_acquisition_violations(analysis)
                   + analysis.table_ownership_violations()
                   + migration_violations(sources, protected))
     counts = Counter((item.rule, item.path, item.fingerprint) for item in violations)

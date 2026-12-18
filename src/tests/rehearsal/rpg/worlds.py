@@ -186,13 +186,14 @@ def install_scripted_model() -> ScriptedModel:
     from app.apps.rpg.narration.narrative_engine import service as narrative_service
     from app.apps.rpg.narration.narrative_engine.writer import StructuredNarrativeWriter
     from app.providers import service as provider_service
+    from tests.rehearsal.rpg.recording import recorded_writer
 
     global _INSTALLED
     model = ScriptedModel()
     _INSTALLED = model
     setattr(provider_service, "get_provider", lambda *args, **kwargs: model)
     setattr(narrative_service, "_production_writer",
-            lambda: StructuredNarrativeWriter(scripted_narrative, provider="scripted", model="scripted"))
+            lambda: StructuredNarrativeWriter(recorded_writer(scripted_narrative), provider="scripted", model="scripted"))
     return model
 
 
@@ -394,9 +395,11 @@ _INSTALLED: ScriptedModel | None = None
 
 def launch(world: str, *, starter_gear: tuple[str, ...] = (), backstory: str = "") -> str:
     from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
+    from tests.rehearsal.rpg.recording import plant_campaign
 
     session_id = (launch_starter() if world == "starter"
                   else launch_published(world, starter_gear=starter_gear, backstory=backstory))
+    plant_campaign(session_id)  # a canary run's marks (``recording.py``), before the launch's own model calls
     fill_areas_at_launch(session_id)  # as the launch routes do: the start's areas, filled in ahead (EV-10)
     if _INSTALLED is not None:  # the scripted model reads this campaign's lines (EV-9)
         _INSTALLED.session_id = session_id

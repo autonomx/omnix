@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
 from app.caching.bounded_cache import bounded_lru_cache
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.rules.interactions import gear as _gear
 
 from .authority import BeatKind
@@ -618,6 +619,15 @@ def _validate_and_repair(
     return None, repaired_report
 
 
+def _record_outcome(validated: ValidatedWriterResult | None, report: ValidationReport) -> None:
+    """The writer's call as the recorder keeps it: accepted, repaired, or refused with the checks it failed."""
+    if validated is None:
+        attach_outcome("refused", ",".join(sorted({issue.code for issue in report.issues})))
+    else:
+        repairs = validated.validation.repair_history
+        attach_outcome("repaired" if repairs else "accepted", ",".join(str(row) for row in repairs))
+
+
 def _revise_with_feedback(
     request: TurnPresentationRequest,
     plan: NarrativePlan,
@@ -639,6 +649,7 @@ def _revise_with_feedback(
         logger.warning("rpg narrative revision call failed", exc_info=True)
         return None
     validated, still_failing = _validate_and_repair(request, plan, evidence, revised, validator, repairer)
+    _record_outcome(validated, still_failing)
     if validated is None:
         logger.info(
             "rpg narrative revision still failed validation (%s)",
@@ -657,6 +668,7 @@ def _revise_with_feedback(
     )
 
 
+@model_call("narrator")
 def write_validate_repair(
     request: TurnPresentationRequest,
     plan: NarrativePlan,
@@ -681,6 +693,7 @@ def write_validate_repair(
     except Exception as exc:
         from app.apps.rpg.foundation.model_calls import record_model_failure
 
+        attach_outcome("fallback", type(exc).__name__)
         record_model_failure("narrative_writer")  # the storyteller is down or too slow: the turn says so (RQ-8.8)
         if not allow_deterministic_fallback:
             logger.warning("rpg narrative provider failed; publishing validated fallback prose", exc_info=True)
@@ -703,6 +716,7 @@ def write_validate_repair(
         )
 
     validated, failed = _validate_and_repair(request, plan, evidence, result, validator, repairer)
+    _record_outcome(validated, failed)
     if validated is not None:
         return validated
     if result.source == "structured_provider":

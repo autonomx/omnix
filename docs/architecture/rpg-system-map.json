@@ -1531,23 +1531,31 @@
       "id": "model_access",
       "label": "Model access",
       "layer": "foundation",
-      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, and counting the calls a turn makes.",
+      "summary": "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was sent, answered and made of (model_records: in the gates always; provider_access is the only acquisition, AL023).",
       "paths": [
         "src/app/apps/rpg/foundation/provider_access.py",
         "src/app/apps/rpg/foundation/llm_app_gateway.py",
         "src/app/apps/rpg/foundation/llm_gateway_adapter.py",
         "src/app/apps/rpg/foundation/llm_priority.py",
         "src/app/apps/rpg/foundation/model_calls.py",
+        "src/app/apps/rpg/foundation/model_records.py",
         "src/app/apps/rpg/foundation/semantic_packet_contract.py"
       ],
       "key_files": [
         "src/app/apps/rpg/foundation/provider_access.py",
         "src/app/apps/rpg/foundation/llm_app_gateway.py",
-        "src/app/apps/rpg/foundation/model_calls.py"
+        "src/app/apps/rpg/foundation/model_calls.py",
+        "src/app/apps/rpg/foundation/model_records.py"
+      ],
+      "invariants": [
+        "No world secret in a model's prompt: the gates' canary runs scan every recorded request."
       ],
       "tests": [
         "src/tests/unit/rpg/test_llm_gateway_adapter.py",
-        "src/tests/unit/rpg/test_rpg_llm_route.py"
+        "src/tests/unit/rpg/test_rpg_llm_route.py",
+        "src/tests/unit/rpg/test_model_records.py",
+        "src/tests/unit/rpg/test_model_prompts.py",
+        "src/tests/unit/rpg/test_prompt_canaries.py"
       ]
     },
     {
@@ -4091,6 +4099,7 @@
     "src/app/apps/rpg/foundation/llm_gateway_adapter.py": "model_access",
     "src/app/apps/rpg/foundation/llm_priority.py": "model_access",
     "src/app/apps/rpg/foundation/model_calls.py": "model_access",
+    "src/app/apps/rpg/foundation/model_records.py": "model_access",
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",

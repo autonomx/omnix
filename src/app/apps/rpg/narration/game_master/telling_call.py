@@ -12,10 +12,11 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ _PROMPT = prompt_template(
 )
 
 
+@model_call("gm_telling")
 def tell(session_id: str, document: Mapping[str, Any], moment_id: str, *, revision: int) -> dict[str, Any]:
     """Ask for a telling of the moment, and store it as a proposal for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -43,7 +45,7 @@ def tell(session_id: str, document: Mapping[str, Any], moment_id: str, *, revisi
     gateway = build_app_llm_gateway()
     if gateway is None:
         return {"proposed": 0, "dropped": [], "reason": "no model"}
-    prompt = _PROMPT.text + world_data({"MOMENT": {key: value for key, value in moment.items() if key != "id"}})
+    prompt = world_prompt(_PROMPT, {"MOMENT": {key: value for key, value in moment.items() if key != "id"}})
     try:
         raw = gateway.generate(prompt, timeout_s=TELLING_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.8, "max_tokens": 300})
@@ -51,6 +53,7 @@ def tell(session_id: str, document: Mapping[str, Any], moment_id: str, *, revisi
         logger.warning("rpg_game_master_telling_failed session=%s moment=%s", session_id, moment_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     text = " ".join(_s(raw).strip().strip('"').split())
+    attach_outcome("accepted" if text else "malformed")
     if not text:
         return {"proposed": 0, "dropped": ["an empty answer"], "reason": "the model failed"}
     proposal = Proposal(proposal_id=f"telling:{revision}:{session_id}:{moment_id}"[:300], kind="politics_telling",

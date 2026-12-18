@@ -7,6 +7,7 @@ import re
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Mapping
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
@@ -319,6 +320,7 @@ def _fallback_location_text(name: str) -> str:
     )
 
 
+@model_call("lore_location")
 def _generate_location_text(
     bible: Mapping[str, Any],
     session: Mapping[str, Any],
@@ -932,6 +934,7 @@ def _apply_regenerated_lore(
     return candidate
 
 
+@model_call("lore_page")
 def regenerate_campaign_lore_document(
     session_id: str,
     session: Mapping[str, Any],

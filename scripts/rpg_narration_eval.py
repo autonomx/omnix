@@ -51,6 +51,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rpg_intent_eval as intent  # noqa: E402
@@ -515,6 +516,7 @@ def write_calibration_template(records: list[dict[str, Any]], rng: random.Random
     return len(rows)
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--provider", choices=("route", "scripted"), default="scripted")
@@ -532,6 +534,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--records", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ.setdefault("OMNIX_RPG_TURNS_PER_HOUR", "0")
     if args.provider == "route":

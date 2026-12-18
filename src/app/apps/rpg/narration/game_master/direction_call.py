@@ -17,11 +17,12 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
-from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -279,6 +280,7 @@ def _direction_outcomes(document: Mapping[str, Any], session_id: str, revision: 
     return outcomes
 
 
+@model_call("gm_direction")
 def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master, check what it proposes, and store what passes as proposals for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -304,7 +306,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     if directions:  # the player's words, as data (game-master-directions.md)
         context["DIRECTIONS"] = [{"id": _s(row.get("id")), "text": _s(row.get("text"))} for row in directions]
     context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)
-    prompt = _PROMPT.format(v0=why[:200]) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, v0=why[:200])
     try:
         raw = gateway.generate(prompt, timeout_s=DIRECTION_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.7, "max_tokens": 600})
@@ -313,6 +315,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
     rows = _parse(_s(raw))
     kept, dropped = checked(document, rows)
+    attach_kept(kept, dropped)
     # Only a direction not yet taken up frees what answers it from the day's limit (Q-49, ``direction.awaits``).
     # One answer at a time: a direction with an answer waiting to fold is not freed again, so calls made while it
     # waits cannot stack up events the day does not count.

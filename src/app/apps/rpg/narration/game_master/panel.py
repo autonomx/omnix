@@ -19,9 +19,10 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,7 @@ def answer_is_safe(document: Mapping[str, Any], answer: str, question: str = "")
                    and name.casefold() not in shown for name in _unknown_names(document))
 
 
+@model_call("gm_panel")
 def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
     """The game master's answer to ``question`` (or that it was withheld), and the wish it proposes, checked."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -127,7 +129,7 @@ def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
     # Taking a wish back is the player's own control in the panel, not a wish the game master offers.
     offered = {kind: [value for value in values if value != USUAL] for kind, values in WISHES.items()}
     context = {"KNOWN": known_view(document), "WISHES": offered}
-    prompt = _PROMPT.format(v0=question[:600]) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, v0=question[:600])
     try:
         raw = _s(gateway.generate(prompt, timeout_s=PANEL_TIMEOUT_SECONDS,
                                   provider_options={"temperature": 0.4, "max_tokens": 300}))
@@ -141,6 +143,7 @@ def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
         payload = {"answer": raw}
     answer = _s(payload.get("answer")).strip()[:1500]
     safe = bool(answer) and answer_is_safe(document, answer, question)
+    attach_outcome("accepted" if safe else "refused", "" if safe else "the answer would tell what the hero does not know")
     wish = _d(payload.get("wish"))
     simulation = _d(_sections.simulation_state_of(document))
     offered = None

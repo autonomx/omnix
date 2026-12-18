@@ -41,6 +41,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from tests.rehearsal.rpg import worlds  # noqa: E402
@@ -643,6 +644,7 @@ def run(model: str, effort: str, *, only: str = "", to_finale: bool = False, tri
             "growth": grown, "model_calls": len(captured.calls)}
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="sonnet")  # owner, 2026-12-09: the main story is written by Sonnet 5.5
@@ -652,6 +654,7 @@ def main() -> None:
     parser.add_argument("--tries", type=int, default=TRIES, help="tries an act before the climb stops")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     os.environ["OMNIX_RPG_TURNS_PER_HOUR"] = "0"
     worlds.require_disposable_database(args.allow_database)

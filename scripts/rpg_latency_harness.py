@@ -53,6 +53,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 from tests.rehearsal.rpg.stats import summary  # noqa: E402
 
@@ -297,6 +298,7 @@ def checks(classes: dict[str, Any], rows: dict[str, list[dict[str, Any]]]) -> di
     }
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--provider", choices=("route", "scripted"), default="scripted")
@@ -308,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--classes", nargs="+", choices=tuple(CLASSES), default=list(CLASSES))
     parser.add_argument("--allow-database", default="", help="a disposable database whose name lacks 'test'/'bench'")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ.setdefault("OMNIX_RPG_TURNS_PER_HOUR", "0")
     if args.provider == "route":

@@ -17,6 +17,7 @@ import json
 import logging
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.model_records import assemble, attach_outcome, describe_call, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
@@ -95,6 +96,7 @@ def write_story(session_id: str, document: Mapping[str, Any], broker_id: str, *,
     return {"proposed": proposed, "dropped": []}
 
 
+@model_call("gm_broker_words")
 def write_words(session_id: str, document: Mapping[str, Any], broker_id: str, day: int, *,
                 generate: Any = None) -> dict[str, Any]:
     """Titles and notices for a broker's listings without words, proposed (``job_words``); nothing when none waits
@@ -115,16 +117,20 @@ def write_words(session_id: str, document: Mapping[str, Any], broker_id: str, da
 
         def generate(text: str, tokens: int) -> str:
             return _s(gateway.generate(text, timeout_s=60, provider_options={"temperature": 0.7, "max_tokens": tokens}))
-    text = _WORDS_PROMPT.format(broker=prompt["broker"], words=json.dumps(prompt["words"], ensure_ascii=False),
-                         jobs=json.dumps(prompt["jobs"], ensure_ascii=False))
+    text = assemble(_WORDS_PROMPT, {"broker": prompt["broker"],
+                                    "words": json.dumps(prompt["words"], ensure_ascii=False),
+                                    "jobs": json.dumps(prompt["jobs"], ensure_ascii=False)})
+    describe_call(_WORDS_PROMPT, text.parts)
     try:
-        answer = _parse(generate(text, WORDS_MAX_TOKENS))
+        answer = _parse(generate(text.text, WORDS_MAX_TOKENS))
     except (ProviderError, OSError, TimeoutError, RuntimeError, ValueError):  # a failed call or answer: nothing
         # recorded, and the board's day moves the attempt on
+        attach_outcome("malformed")
         logger.warning("rpg_broker_words_failed session=%s broker=%s", session_id, broker_id, exc_info=True)
         return {"proposed": 0, "reason": "the model failed"}
     jobs = [{"job_id": _s(_d(row).get("job_id")), "title": _s(_d(row).get("title"))[:120],
              "notice": _s(_d(row).get("notice"))[:600]} for row in _l(answer.get("jobs")) if _s(_d(row).get("job_id"))]
+    attach_outcome("accepted" if jobs else "refused", "" if jobs else "no job in it")
     if not jobs:
         return {"proposed": 0, "reason": "the model failed"}
     proposed = _record(session_id, document, f"job_words:{session_id}:{broker_id}:{day}", "job_words",

@@ -663,11 +663,17 @@ NODES = [
          tests=["src/tests/unit/rpg/test_document_parts.py", "src/tests/rpg/persistence/"]),
     node("model_access", "Model access", "foundation",
          "The RPG's one boundary to the provider service: the model route from settings, an app LLM gateway, "
-         "foreground-first priority for a turn's calls, and counting the calls a turn makes.",
+         "foreground-first priority for a turn's calls, counting the calls a turn makes, and recording what each was "
+         "sent, answered and made of (model_records: in the gates always; provider_access is the only acquisition, AL023).",
          [A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/llm_gateway_adapter.py",
-          A + "foundation/llm_priority.py", A + "foundation/model_calls.py", A + "foundation/semantic_packet_contract.py"],
-         key_files=[A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/model_calls.py"],
-         tests=["src/tests/unit/rpg/test_llm_gateway_adapter.py", "src/tests/unit/rpg/test_rpg_llm_route.py"]),
+          A + "foundation/llm_priority.py", A + "foundation/model_calls.py", A + "foundation/model_records.py",
+          A + "foundation/semantic_packet_contract.py"],
+         key_files=[A + "foundation/provider_access.py", A + "foundation/llm_app_gateway.py", A + "foundation/model_calls.py",
+                    A + "foundation/model_records.py"],
+         invariants=["No world secret in a model's prompt: the gates' canary runs scan every recorded request."],
+         tests=["src/tests/unit/rpg/test_llm_gateway_adapter.py", "src/tests/unit/rpg/test_rpg_llm_route.py",
+                "src/tests/unit/rpg/test_model_records.py", "src/tests/unit/rpg/test_model_prompts.py",
+                "src/tests/unit/rpg/test_prompt_canaries.py"]),
     node("tracing", "Tracing & turn stream", "foundation",
          "A turn's events in order for the play screen's stream (turn_stream), pipeline spans and stage metrics, "
          "trace headers, debug logging, timeline and tick-diff analytics.",

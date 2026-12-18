@@ -20,6 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.world.map_atlas import (
     ART_STYLES,
     BUILDING_ROLES,
@@ -133,6 +134,7 @@ Use only the ids in the digest and only the words in "allowed". Read the descrip
 travel times: a place a few minutes from a town, that is a room or a hall, is a building in that town.""")
 
 
+@model_call("forge_map_atlas")
 def model_proposer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge's configured model proposes the atlas. Raises ``AtlasProposalUnavailable`` when there is
     no model, or it gave no valid answer."""
@@ -142,7 +144,7 @@ def model_proposer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     )
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -152,9 +154,10 @@ def model_proposer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         raise AtlasProposalUnavailable(f"no_world_forge_model:{exc}") from exc
     if route.is_deterministic:
         raise AtlasProposalUnavailable("deterministic_world_forge")
-    provider = get_provider(route.provider)
+    provider = provider_for(route.provider, counted=False)
     if provider is None:
         raise AtlasProposalUnavailable(f"provider_unavailable:{route.provider}")
+    describe_messages(_SYSTEM_PROMPT, digest)
     messages = [ChatMessage(role="system", content=_SYSTEM_PROMPT.text),
                 ChatMessage(role="user", content=json.dumps(dict(digest), ensure_ascii=False, sort_keys=True))]
     contract = StructuredContract(contract_id="rpg.world_map_atlas", version=1, output_model=AtlasProposal,
@@ -163,6 +166,7 @@ def model_proposer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
         outcome = StructuredOutputGateway(provider).try_generate(
             messages, contract=contract, model=route.model or None,
             retry_budget=StructuredRetryBudget(max_provider_calls=2, max_transport_retries=1, deadline_seconds=150.0))
+    attach_structured(outcome)
     if not outcome.succeeded or outcome.value is None:
         raise AtlasProposalUnavailable(f"model_answer_invalid:{type(outcome.error).__name__ if outcome.error else 'empty'}")
     return {**outcome.value.model_dump(), "_route": {"provider": route.provider, "model": route.model}}

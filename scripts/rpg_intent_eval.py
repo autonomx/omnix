@@ -49,6 +49,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
@@ -477,6 +478,7 @@ def grammar_records(catalog: dict[str, Any], items: list[dict[str, Any]]) -> dic
     return records
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--split", choices=("held_out", "dev", "all"), default="held_out")
@@ -492,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--records", type=Path, help="also write every item's reading (JSONL)")
     parser.add_argument("--corpus", type=Path, help="another frozen set of items over the corpus's scenes, in place of "
                         "--split (EV-9's idiom set: resources/benchmarks/rpg/idiom_set/idioms.jsonl)")
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     require_frozen_held_out()
     catalog = json.loads((CORPUS / "catalog.json").read_text(encoding="utf-8"))

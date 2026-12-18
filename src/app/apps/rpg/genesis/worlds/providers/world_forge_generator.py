@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from typing import Any, Callable, Mapping
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.providers.base import BaseProvider, ChatMessage
 from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
 from app.apps.rpg.genesis.worlds.place_connections import completed_connections
@@ -243,6 +244,7 @@ class ProviderWorldForgeTopicGenerator:
             assigned_entities=assigned_entities,
         )
 
+    @model_call("forge_registry")
     def _generate_entity_registry(
         self,
         node: CampaignTopicNode,
@@ -470,6 +472,7 @@ class ProviderWorldForgeTopicGenerator:
                 extra={"topic_id": node.topic_id},
             )
 
+    @model_call("forge_topic")
     def _generate_response(
         self,
         node: CampaignTopicNode,

@@ -18,12 +18,13 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
     STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _WAYS_RULE, _context, _parse, _secrets,
 )
-from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.quest import director as _director
 from app.prompts import prompt_template
@@ -161,17 +162,19 @@ def _story_so_far(package: Mapping[str, Any]) -> dict[str, Any]:
                          for number, chapter in enumerate(_l(package.get("chapters")), start=1)]}
 
 
+@model_call("gm_director")
 def _first(shared: Mapping[str, Any], generate: Generate, reason: str = "") -> dict[str, Any]:
-    prompt = _FIRST.format() + world_data(dict(shared)) + (_REPAIR.format(reason=reason) if reason else "")
+    prompt = world_prompt(_FIRST, shared, then=_REPAIR.format(reason=reason) if reason else "")
     answer = _parse(generate(prompt, FIRST_MAX_TOKENS))
     stages = _l(answer.pop("stages", None))
     return {**answer, "chapters": [{"stages": stages}]} if answer.get("title") else {}
 
 
+@model_call("gm_director")
 def _chapter(shared: Mapping[str, Any], package: Mapping[str, Any], number: int, generate: Generate,
              reason: str = "") -> list[Any]:
-    prompt = _NEXT.format() + world_data({**shared, "CHAPTER": number, "STORY": _story_so_far(package)}) \
-        + (_REPAIR.format(reason=reason) + _REPAIR_LATER if reason else "")
+    prompt = world_prompt(_NEXT, {**shared, "CHAPTER": number, "STORY": _story_so_far(package)},
+                          then=_REPAIR.format(reason=reason) + _REPAIR_LATER if reason else "")
     return _l(_parse(generate(prompt, CHAPTER_MAX_TOKENS)).get("stages"))
 
 
