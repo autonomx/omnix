@@ -623,10 +623,11 @@ NODES = [
                "docs/rpg/design/ambient-talk.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
-         "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds.",
+         "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
+         "its trouble back (direction.py).",
          [A + "rules/quest/", A + "rules/arc/", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
          key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
-         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py"],
+         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py"],
          docs=["docs/rpg/design/quests.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),
     node("party", "Party", "rules",
          "Who travels with the hero: joining and leaving, callings and orders, deeds and bonds, pairs, growth and "

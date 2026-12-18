@@ -221,7 +221,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.changes import FactEffectsAdded, FactSet
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.arc.acts import effect_scope
-    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.direction import BREATH, breathing, protected
     from app.apps.rpg.rules.quest import story as _story
     from app.apps.rpg.rules.routines import hero_location
 
@@ -242,6 +242,9 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if payload.get("failed") is True or not rumour or not _story._LOCAL_FACT.match(name):
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])
+    if breathing(simulation, _sections.turn_count_of(document) + 1):
+        # Held, not failed: the thread still waits for its move, and asks for it again a campaign day on (_reasked).
+        return refused(BREATH)
     try:
         package = _story._Package(document, f"arc-move:{thread_id}:{revision}")
         guarded = protected(simulation)

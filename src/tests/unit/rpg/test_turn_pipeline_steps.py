@@ -111,7 +111,7 @@ def test_a_planned_turn_is_its_changes_reduced_onto_the_turn_start_campaign() ->
     assert document["simulation_state"]["environment"]["absolute_minutes"] == 9 * 60 + 30
     assert [change["type"] for change in result["turn_pipeline"]["changes"]] == [
         "turn_counted", "time_advanced", "needs_changed", "body_clocked", "attributes_worn", "maximums_changed",
-        "whereabouts_changed", "world_ticked", "entry_met", "entry_met", "journal_written"]  # thirst 99: going without  # the place the hero stands in and the person there (EV-1)
+        "whereabouts_changed", "world_ticked", "entry_met", "entry_met", "direction_tracked", "journal_written"]  # thirst 99: going without  # the place the hero stands in and the person there (EV-1)
     assert document["simulation_state"]["npc_index"]["npc:wren"]["location_id"] == "loc:gate"  # in the scene: here
     # Thirst at 99 wears the hero down at once (needs.md): the narrator is told the body's new state in words.
     assert result["resolved_result"]["outcome_lines"] == ["You wait a while in The Gate; time passes.", "Around you: Wren.",
@@ -133,7 +133,8 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     result = run_planned_turn(campaign, request=TurnRequest(kind="player_text", session_id="rpg_test",
                                                             text="I talk to him."),
                               planned=planned, reading=reading, resolution=resolve_turn(planned, campaign, ""))
-    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == ["turn_counted"]
+    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == ["turn_counted", "direction_tracked"]
+    assert result["session"]["simulation_state"]["direction"]["idle_run"] == 1  # play stood still
     assert result["clarification"] == "Who are you speaking to?"
     canonical = result["canonical_narrative_response"]
     assert [block["text"] for block in canonical["blocks"]] == ["Who are you speaking to?"]

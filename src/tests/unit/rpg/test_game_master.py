@@ -135,21 +135,6 @@ def test_as_usual_takes_a_wish_back() -> None:
     assert direction.wishes(simulation) == {"tone": "darker"}
 
 
-def test_a_stall_asks_the_game_master_once_each_stretch_not_every_turn() -> None:
-    """A 60-turn timed autoplay (EV-10's harness, a model that could not move the hero) asked the game master on 53
-    turns: once a stall passed STALL_TURNS, every turn after it asked again."""
-    from app.apps.rpg.narration.game_master.direction_call import trigger
-
-    document = _document()
-    start = int(document["state"].get("turn_count") or 0)
-    asked = []
-    for turn in range(start + 1, start + 3 * direction.STALL_TURNS + 1):
-        document["state"]["turn_count"] = turn
-        if trigger({"turn_pipeline": {"changes": []}}, document):
-            asked.append(turn - start)
-    assert asked == [direction.STALL_TURNS, 2 * direction.STALL_TURNS, 3 * direction.STALL_TURNS]
-
-
 def test_the_areas_ahead_are_queued_at_launch(monkeypatch) -> None:
     """EV-10's timed gate: an area queued behind the game master's direction, or only after the first turn, was not
     filled by the hero's arrival. At launch the starting area and its neighbours are queued, the starting area first

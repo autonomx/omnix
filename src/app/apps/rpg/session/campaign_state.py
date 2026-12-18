@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 56
+CURRENT_SCHEMA_VERSION = 57
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -713,6 +713,14 @@ def _to_v56_belief(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_belief(document)
 
 
+def _to_v57_pacing(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 57 (docs/rpg/design/takes-inspector-pacing-settings.md, part 3): the direction section's run of idle
+    turns, starting at none; no peak is kept (``session/upgrades/pacing.py``)."""
+    from app.apps.rpg.session.upgrades.pacing import upgrade_pacing
+
+    return upgrade_pacing(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -768,6 +776,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (54, _to_v54_talked_round),
     (55, _to_v55_world_lives),
     (56, _to_v56_belief),
+    (57, _to_v57_pacing),
 )
 
 

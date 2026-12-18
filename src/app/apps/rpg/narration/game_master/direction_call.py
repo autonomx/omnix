@@ -1,7 +1,7 @@
 """The game master's direction call (evolution roadmap EV-0, part 1): after a turn commits, off its path.
 
-When the turn ends a scene (the hero arrived somewhere), comes back after time away, or play has stalled
-(``rules/direction.STALL_TURNS`` turns with nothing meaningful), a job asks the reference model what should happen
+When the turn ends a scene (the hero arrived somewhere), comes back after time away, or play has stood still
+(``rules/direction.idle_turns`` idle turns in a row), a job asks the reference model what should happen
 next, and why. Its prompt holds the public canon only (``rules/secrets.for_the_model``: no secret field, no sentence
 telling one), the campaign's state as it stands, the facts, the open threads, the player's wishes and the world's
 palette (its creatures sized to the hero, its quests, its people and places). It answers with proposals from a closed
@@ -28,12 +28,13 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 DIRECTION_TIMEOUT_SECONDS = 60.0
 MAX_PROPOSALS = 3
-# Why the game master is asked when the player gave it a direction (game-master-directions.md).
-DIRECTED = "the player gave a direction: answer it if the world allows"
+# Why the game master is asked (PACING's ``reason``); ``directed``: the player gave it a direction.
+DIRECTED = "directed"
+REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "8",
+    "rpg.game_master.direction", "9",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -53,29 +54,34 @@ _PROMPT = prompt_template(
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
     "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
-    "naming no secret}} to \"directions\" beside \"proposals\". " + ECONOMY_RULE + CHRONICLE_RULE + WORLD_DATA_RULE + "\nWHY_NOW: {v0}\nCONTEXT: ",
+    "naming no secret}} to \"directions\" beside \"proposals\". PACING is where the story stands. Its reason is why you "
+    "are asked: stall (the hero has stood still for idle_run turns: give them something to act on), scene_ended (they "
+    "arrived somewhere), returned (they are back after time away) or directed (they gave a direction: answer it if the "
+    "world allows). When breath is true the hero has just come through last_peak: propose no gm_complication and no "
+    "gm_encounter, unless it answers a direction given since; word, an offer, people moving or a beat may come. wants is a lean, never a rule: pressure, something that "
+    "presses on the quests in on; opportunity, an opening, since the hero has no quest under way. " + ECONOMY_RULE + CHRONICLE_RULE + WORLD_DATA_RULE + "\nPACING: {v0}\nCONTEXT: ",
 )
 
 
 def trigger(result: Mapping[str, Any], document: Mapping[str, Any]) -> str:
-    """Why the game master is asked after this turn ("" when it is not): a scene ended (the hero arrived somewhere),
-    a return after time away, or a stall."""
-    from app.apps.rpg.rules.direction import STALL_TURNS, stall
+    """Why the game master is asked after this turn (one of ``REASONS``; "" when it is not): a scene ended (the hero
+    arrived somewhere), a return after time away, a direction given, or a stall: the idle turn that brought their run
+    to the world's threshold, or a further multiple of it. Read from the turn's own change, never the stored run: a
+    housekeeping turn leaves the run where it stands, and must not ask again."""
+    from app.apps.rpg.rules.direction import idle_turns
 
     pipeline = _d(result.get("turn_pipeline"))
-    changes = [_s(_d(row).get("type")) for row in _l(pipeline.get("changes"))]
+    rows = [_d(row) for row in _l(pipeline.get("changes"))]
+    changes = [_s(row.get("type")) for row in rows]
     if pipeline.get("kind") == "world_tick":
-        return "the hero came back after time away"
+        return "returned"
     if "direction_given" in changes:  # its words are in DIRECTIONS, as data, never in this line
         return DIRECTED
     if "location_changed" in changes:
-        return "the hero arrived somewhere: a scene ended"
-    simulation = _d(_sections.simulation_state_of(document))
-    turns = _sections.turn_count_of(document)
-    stalled = stall(simulation, turns)
-    if stalled >= STALL_TURNS and stalled % STALL_TURNS == 0:  # once each stretch of stalled turns, not every turn
-        return f"nothing meaningful has happened for {stalled} turns"
-    return ""
+        return "scene_ended"
+    idle = next((int(row.get("idle_run") or 0) for row in reversed(rows) if _s(row.get("type")) == "direction_tracked"
+                 and row.get("idle_run") is not None), 0)
+    return "stall" if idle and idle % idle_turns(_d(_sections.simulation_state_of(document))) == 0 else ""
 
 
 def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -294,7 +300,7 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     from app.apps.rpg.rules.budgets import budget
 
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    from app.apps.rpg.rules.direction import standing
+    from app.apps.rpg.rules.direction import pacing, standing
 
     directions = standing(simulation)
     context = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),
@@ -306,7 +312,9 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     if directions:  # the player's words, as data (game-master-directions.md)
         context["DIRECTIONS"] = [{"id": _s(row.get("id")), "text": _s(row.get("text"))} for row in directions]
     context = with_chronicle(context, document)  # what has happened lately (living-world.md, 6, Q-461)
-    prompt = world_prompt(_PROMPT, context, v0=why[:200])
+    # A job queued before the reasons were a closed set carries a sentence: it is read as a scene's end.
+    paced = json.dumps(pacing(document, why if why in REASONS else "scene_ended"), ensure_ascii=False)
+    prompt = world_prompt(_PROMPT, context, names={"v0": "PACING"}, v0=paced)
     try:
         raw = gateway.generate(prompt, timeout_s=DIRECTION_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.7, "max_tokens": 600})
@@ -334,4 +342,4 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     return {"proposed": stored, "dropped": dropped, "reason": why}
 
 
-__all__ = ["KINDS", "checked", "direct", "trigger"]
+__all__ = ["KINDS", "REASONS", "checked", "direct", "trigger"]

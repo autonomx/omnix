@@ -1405,7 +1405,7 @@
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
-      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds.",
+      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py).",
       "paths": [
         "src/app/apps/rpg/rules/quest/",
         "src/app/apps/rpg/rules/arc/",
@@ -1421,7 +1421,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_quest_steps.py",
-        "src/tests/unit/rpg/test_story_arc.py"
+        "src/tests/unit/rpg/test_story_arc.py",
+        "src/tests/unit/rpg/test_story_pacing.py"
       ],
       "docs": [
         "docs/rpg/design/quests.md",
