@@ -185,14 +185,6 @@
     .assignment-card,
     .generate-card,
     .now-playing-bar,
-    .rpg-shell,
-    .rpg-panel,
-    .rpg-card,
-    .rpg-player-rail,
-    .rpg-world-rail,
-    .rpg-story-scene,
-    .rpg-session-launcher,
-    .rpg-item-panel,
     .image-flow-banner,
     .image-system-card,
     .image-surface,
@@ -658,14 +650,6 @@
     .assignment-card,
     .generate-card,
     .now-playing-bar,
-    .rpg-shell,
-    .rpg-panel,
-    .rpg-card,
-    .rpg-player-rail,
-    .rpg-world-rail,
-    .rpg-story-scene,
-    .rpg-session-launcher,
-    .rpg-item-panel,
     .image-flow-banner,
     .image-system-card,
     .image-surface,
@@ -1333,63 +1317,6 @@
     background: color-mix(in srgb, var(--c-cyan-660) 12%, transparent);
     border-color: color-mix(in srgb, var(--c-teal-600) 24%, transparent);
     color: var(--c-teal-520);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-shell {
-    background:
-      radial-gradient(circle at 15% 2%, color-mix(in srgb, var(--c-neutral-1000) 34%, transparent), transparent 26rem),
-      transparent;
-    color: var(--omnix-text);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-unified-header,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-card,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-panel,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-player-rail,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-world-rail,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-story-scene,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-session-launcher,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-item-panel {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--c-neutral-1000) 58%, transparent), color-mix(in srgb, var(--c-slate-930) 24%, transparent)),
-      color-mix(in srgb, var(--c-neutral-960) 28%, transparent);
-    border-color: color-mix(in srgb, var(--c-blue-560) 20%, transparent);
-    box-shadow: var(--omnix-glass-bevel), var(--omnix-glass-shadow-soft);
-    color: var(--omnix-text);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation-header h2,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation h3,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-hero-summary h3,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-stat-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-resource-grid strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-list-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-party-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-quest-row strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-dialogue-stack strong,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail h3 {
-    color: var(--c-blue-310);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation-header p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-hero-summary p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-list-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-party-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-quest-row span,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-workstation small,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-scene-copy,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-dialogue-stack p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail p,
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-journal-detail li {
-    color: var(--c-blue-560);
-  }
-
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-resource-grid div {
-    background: color-mix(in srgb, var(--c-neutral-960) 30%, transparent);
-    border-color: color-mix(in srgb, var(--c-blue-560) 17%, transparent);
   }
 
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .storyteller-library,

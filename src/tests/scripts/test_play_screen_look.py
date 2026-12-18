@@ -32,3 +32,25 @@ def test_the_gate_checker_finds_what_it_must(tmp_path: Path) -> None:
     assert outside == ["transition!", "transition!", "animation!", "animation", "transition", "animation!"]
     assert look._transition_properties("width 1s, color 1s, transform 1s cubic-bezier(0, 0, 1, 1)") == [
         "width", "color", "transform"]
+
+
+def _catalog_lists(field: str) -> set[str]:
+    """Every string in the table theme catalog's `aliases` or `artStyles` lists (web/src/features/rpg/rpgTableThemes.ts)."""
+    import re
+
+    text = (Path(__file__).resolve().parents[3] / "web/src/features/rpg/rpgTableThemes.ts").read_text(encoding="utf-8")
+    found: set[str] = set()
+    for body in re.findall(rf"\b{field}: \[([^\]]*)\]", text):
+        found.update(re.findall(r"'([a-z0-9_]+)'", body))
+    return found
+
+
+def test_every_built_in_genre_and_art_style_has_a_table_theme() -> None:
+    """A new art style or built-in genre arrives with its table theme in the same change (play-screen-look.md, 6.4)."""
+    from app.apps.rpg.genesis.creator.defaults import _GENRE_ROLES
+    from app.apps.rpg.world.map_atlas import ART_STYLES
+
+    aliases = _catalog_lists("aliases")
+    assert aliases, "the catalog's aliases were not found"
+    assert sorted(set(_GENRE_ROLES) - aliases) == []
+    assert sorted(set(ART_STYLES) - _catalog_lists("artStyles")) == []

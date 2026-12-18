@@ -26,6 +26,8 @@ interface RpgWorkspaceHeaderProps {
   /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
   onOpenGameMaster?: () => void;
   onOpenSettings?: () => void;
+  /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
+  onOpenTableTheme?: () => void;
   onOpenVoices?: () => void;
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
@@ -62,6 +64,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     isPlayerRailCollapsed,
     onOpenGameMaster,
     onOpenSettings,
+    onOpenTableTheme,
     onOpenVoices,
     onToggleDeveloperTools,
     onToggleLiveData,
@@ -183,6 +186,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           </button>
           <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Table theme" onOpen={onOpenTableTheme} />
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
           </button>

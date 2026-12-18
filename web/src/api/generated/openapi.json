@@ -63848,6 +63848,9 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "table": {
+            "$ref": "#/components/schemas/RpgTableLook"
           }
         },
         "required": [
@@ -64060,6 +64063,9 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "table": {
+            "$ref": "#/components/schemas/RpgTableLook"
           }
         },
         "required": [
@@ -68640,6 +68646,25 @@
           "world_id"
         ],
         "title": "RpgStoredWorldRevision",
+        "type": "object"
+      },
+      "RpgTableLook": {
+        "description": "What the play screen dresses itself by (play-screen-look.md, 6.4): the world's genre key and its art style,\neach empty when unknown.",
+        "properties": {
+          "art_style": {
+            "title": "Art Style",
+            "type": "string"
+          },
+          "genre": {
+            "title": "Genre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "genre",
+          "art_style"
+        ],
+        "title": "RpgTableLook",
         "type": "object"
       },
       "RpgTacticalAttackRequestBody": {

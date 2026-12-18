@@ -8,6 +8,7 @@ import {
   OMNIX_TEXT_SCALE_STEP,
   normalizeTextScale,
 } from '../../design/appearanceEffects';
+import { RpgTableThemePicker } from '../rpg';
 import { SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
 import './AppearanceTextScale.css';
@@ -28,6 +29,7 @@ export function AppearanceSettings() {
         <h2>Appearance & Accessibility</h2>
         <p>Choose an Omnix palette, light level, text size, density, motion, and caption preferences.</p>
       </div>
+      <h3 className="settings-group-heading">App appearance</h3>
       <SettingsSection title="Theme palette" scope="local">
         <div className="settings-theme-grid" role="radiogroup" aria-label="Omnix theme palette">
           {OMNIX_THEME_PRESETS.map((theme) => {
@@ -119,6 +121,11 @@ export function AppearanceSettings() {
           <label><input type="checkbox" checked={value.reduceMotion} onChange={(event) => dispatch({ type: 'update', path: 'appearance.reduceMotion', value: event.currentTarget.checked })} /><span>Reduce motion</span></label>
           <label><input type="checkbox" checked={value.liveCaptions} onChange={(event) => dispatch({ type: 'update', path: 'appearance.liveCaptions', value: event.currentTarget.checked })} /><span>Live captions</span></label>
         </div>
+      </SettingsSection>
+      {/* The play screen's own look (play-screen-look.md, 6.7): keep one app theme everywhere else, another at the table. */}
+      <h3 className="settings-group-heading">RPG table appearance</h3>
+      <SettingsSection title="Table theme" scope="local">
+        <RpgTableThemePicker />
       </SettingsSection>
     </div>
   );

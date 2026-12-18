@@ -193,15 +193,7 @@
   :root[data-omnix-appearance='light'] .settings-status-card,
   :root[data-omnix-appearance='light'] .settings-status-row,
   :root[data-omnix-appearance='light'] .provider-config-group,
-  :root[data-omnix-appearance='light'] .provider-settings-card,
-  :root[data-omnix-appearance='light'] .rpg-shell,
-  :root[data-omnix-appearance='light'] .rpg-panel,
-  :root[data-omnix-appearance='light'] .rpg-card,
-  :root[data-omnix-appearance='light'] .rpg-player-rail,
-  :root[data-omnix-appearance='light'] .rpg-world-rail,
-  :root[data-omnix-appearance='light'] .rpg-story-scene,
-  :root[data-omnix-appearance='light'] .rpg-session-launcher,
-  :root[data-omnix-appearance='light'] .rpg-item-panel {
+  :root[data-omnix-appearance='light'] .provider-settings-card {
     background: var(--omnix-panel-bg);
     border-color: var(--omnix-border);
     color: var(--omnix-text);

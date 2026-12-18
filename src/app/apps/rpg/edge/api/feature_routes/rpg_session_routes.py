@@ -500,6 +500,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         from app.apps.rpg.session.turn.narration_timing import with_narrations
 
         session = dict(with_narrations(session))  # turns narrated after their commit read theirs from the table
+        from app.apps.rpg.edge.api.payloads.table_look import table_look
         from app.apps.rpg.session.around_you import around_you
 
         return _with_rpg_response_surface(
@@ -509,6 +510,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 "session": session,
                 "game": session.get("state", {}),
                 "around_you": around_you(session_id, session),  # the strip's threads (ambient-talk.md, 5)
+                "table": table_look(session),  # what the play screen dresses itself by (play-screen-look.md, 6.4)
             }
         )
 

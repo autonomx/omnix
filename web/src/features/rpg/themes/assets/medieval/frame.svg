@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><linearGradient id="i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6a64"/><stop offset=".5" stop-color="#4a4742"/><stop offset="1" stop-color="#302e2b"/></linearGradient>
+<radialGradient id="r" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#c4beb1"/><stop offset="1" stop-color="#4a463f"/></radialGradient></defs>
+<path fill="url(#i)" fill-rule="evenodd" d="M0 0h96v96H0zM13 13v70h70V13z"/>
+<path fill="none" stroke="#141312" d="M.5.5h95v95H.5zM12.5 12.5h71v71h-71z"/>
+<path fill="none" stroke="#8b867c" stroke-width=".7" opacity=".6" d="M1.5 1.5h93M1.5 1.5v93"/>
+<path fill="none" stroke="#1d1b1a" stroke-width=".8" d="M64 1v11M64 84v11M1 64h11M84 64h11"/>
+<g fill="url(#r)" stroke="#141312" stroke-width=".6"><circle cx="40" cy="6.5" r="2.4"/><circle cx="40" cy="89.5" r="2.4"/><circle cx="6.5" cy="40" r="2.4"/><circle cx="89.5" cy="40" r="2.4"/>
+<circle cx="7" cy="7" r="3.4"/><circle cx="89" cy="7" r="3.4"/><circle cx="7" cy="89" r="3.4"/><circle cx="89" cy="89" r="3.4"/></g>
+</svg>

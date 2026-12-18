@@ -14512,6 +14512,7 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            table?: components["schemas"]["RpgTableLook"];
         };
         /**
          * RpgLegacyWorldImportResponse
@@ -14598,6 +14599,7 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            table?: components["schemas"]["RpgTableLook"];
         };
         /** RpgLocalDialogueFixtureRequestBody */
         RpgLocalDialogueFixtureRequestBody: {
@@ -16602,6 +16604,17 @@ export interface components {
             workspace_id: string;
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgTableLook
+         * @description What the play screen dresses itself by (play-screen-look.md, 6.4): the world's genre key and its art style,
+         *     each empty when unknown.
+         */
+        RpgTableLook: {
+            /** Art Style */
+            art_style: string;
+            /** Genre */
+            genre: string;
         };
         /** RpgTacticalAttackRequestBody */
         RpgTacticalAttackRequestBody: {

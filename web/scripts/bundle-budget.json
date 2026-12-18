@@ -1,7 +1,7 @@
 {
-  "_note": "Gzipped bytes (play-screen-look.md, section 7.1). Raising a budget is a deliberate change, with its reason in the commit. Baseline 2026-12-18 at main 39d2053286: shell 200372, RPG 625487.",
+  "_note": "Gzipped bytes (play-screen-look.md, section 7.1). Raising a budget is a deliberate change, with its reason in the commit. Baseline 2026-12-18 at main 39d2053286: shell 200372, RPG 625487. RPG raised 2026-12-18 to 645000 (measured 641281): the motion helpers, the docked layout with its separators, and the table themes, which brought the app themes' RPG rules into the RPG's own stylesheets.",
   "shellBytes": 200372,
-  "rpgBytes": 625487,
+  "rpgBytes": 645000,
   "kitBytes": 153600,
   "kitSvgBytes": 8192
 }

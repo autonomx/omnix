@@ -958,6 +958,14 @@ class RpgWorldLibraryResponse(TypedDict, total=False):
     generation_runs: Required[list[RpgWorldGenerationRun]]
 
 
+class RpgTableLook(TypedDict, total=True):
+    """What the play screen dresses itself by (play-screen-look.md, 6.4): the world's genre key and its art style,
+    each empty when unknown."""
+
+    genre: str
+    art_style: str
+
+
 class RpgLaunchResponse(TypedDict, total=False):
     ok: Required[bool]
     session_id: NotRequired[str]
@@ -969,6 +977,7 @@ class RpgLaunchResponse(TypedDict, total=False):
     creation_job: NotRequired[dict[str, Any]]
     creation_progress: NotRequired[dict[str, Any]]
     around_you: NotRequired[dict[str, Any]]  # the strip's threads (ambient-talk.md, 5)
+    table: NotRequired[RpgTableLook]  # the session read only (play-screen-look.md, 6.4)
     error: NotRequired[str]
 
 

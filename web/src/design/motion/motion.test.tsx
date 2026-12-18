@@ -102,13 +102,13 @@ describe('the RPG crossfade', () => {
 describe('the answer to the pointer', () => {
   it('skips what must not move', () => {
     const scope = document.createElement('div');
-    scope.innerHTML = `
+    scope.append(document.createRange().createContextualFragment(`
       <button id="plain">Go</button>
       <button id="off" disabled>Off</button>
       <div data-no-motion><button id="kept">Kept</button></div>
       <p>Read <a id="inline" href="/x">this</a></p>
       <a id="nav" href="/y">Away</a>
-      <button id="mantine" class="mantine-Button-root">M</button>`;
+      <button id="mantine" class="mantine-Button-root">M</button>`));
     document.body.append(scope);
     const outside = document.createElement('button');
     document.body.append(outside);
@@ -125,7 +125,7 @@ describe('the answer to the pointer', () => {
 describe('the travelling pill', () => {
   it('marks a row ready under its chosen item, and leaves it as it was when removed', async () => {
     const scope = document.createElement('div');
-    scope.innerHTML = '<div role="tablist"><button role="tab" aria-selected="true">A</button><button role="tab">B</button></div>';
+    scope.append(document.createRange().createContextualFragment('<div role="tablist"><button role="tab" aria-selected="true">A</button><button role="tab">B</button></div>'));
     document.body.append(scope);
     const remove = installPill(scope);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)); });
