@@ -322,7 +322,10 @@ first bytes in 0.24 to 0.78 s. STT 0.47 s for a short clip, word for word. A typ
 gateway (the production app on the cloud profile, served over HTTP on this machine, a runtime database role, the
 account's own sealed key and data collection allowed): first words 1.61 s median over five turns (0.95 to 2.47 s),
 the whole reply 6.4 s median (1.6 to 12.4 s, replies of 200 to 1,800 characters) on
-`nvidia/nemotron-3-ultra-550b-a55b:free`.
+`nvidia/nemotron-3-ultra-550b-a55b:free`. A live-call turn is these parts in a row: once the page has found the end of
+the turn, about 0.5 s to transcribe, about 1.6 s to the reply's first sentence and about 0.85 s to its first audio,
+some 3 s before network to the server (today's local median is 8.1 s). That is an estimate from parts; the end-to-end
+figure is measured on the server (CH-5).
 
 **Found by running it as a server.** The tests above ran each part alone; booting the production app on the cloud
 profile and chatting as a new account found three faults, now fixed with regression tests:
