@@ -82,6 +82,10 @@ def resolve_visual_provider_key(config: Dict[str, Any] | None = None) -> str:
 def build_visual_provider(config: Dict[str, Any] | None = None) -> Tuple[str, BaseImageProvider]:
     cfg = dict(config or {})
     key = resolve_visual_provider_key(cfg)
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        key = "disabled"  # scene pictures run on the server's GPU; a shared server has none (CH-6)
     entry = _REGISTRY.get(key)
     if not entry:
         key = "disabled"

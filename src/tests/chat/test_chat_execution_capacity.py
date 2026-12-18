@@ -328,3 +328,35 @@ def test_provider_calls_are_bounded_and_a_cancelled_queued_call_never_runs(monke
         for job_id in ("job-1", "job-2"):
             jobs._drop_job_cancel_event(job_id)
         dispatcher.close(timeout=0)
+
+
+def test_a_queued_turn_runs_as_the_tenant_that_queued_it(monkeypatch):
+    """Worker threads are shared by every workspace: each turn looks up its job, chats and key as its own tenant."""
+    from app.runtime.tenant_context import TenantContext, pop_tenant, push_tenant, pushed_tenant
+
+    seen: dict[str, object] = {}
+    done = threading.Event()
+
+    def run(**kwargs):
+        seen[kwargs["job"].id] = getattr(pushed_tenant(), "workspace_id", None)
+        if len(seen) == 2:
+            done.set()
+
+    def get_job(job_id):
+        seen[f"lookup:{job_id}"] = getattr(pushed_tenant(), "workspace_id", None)
+        return SimpleNamespace(id=job_id, status=jobs.JobStatus.QUEUED)
+
+    monkeypatch.setattr(jobs, "_run_chat_generation_job", run)
+    store = SimpleNamespace(get_job=get_job,
+                            mark_running=lambda job_id: SimpleNamespace(id=job_id, status=jobs.JobStatus.RUNNING))
+    dispatcher = jobs._ChatGenerationDispatcher(worker_count=1, outstanding_limit=2)
+    for job_id, workspace in (("a", "workspace:a"), ("b", "workspace:b")):
+        token = push_tenant(TenantContext(user_id=f"user:{job_id}", workspace_id=workspace,
+                                          membership_id=f"membership:{job_id}", roles=frozenset({"owner"})))
+        try:
+            dispatcher.submit(work(job_id, store, session=f"session-{job_id}"))
+        finally:
+            pop_tenant(token)
+    assert done.wait(3)
+    dispatcher._ready_sessions.join()
+    assert seen == {"lookup:a": "workspace:a", "a": "workspace:a", "lookup:b": "workspace:b", "b": "workspace:b"}

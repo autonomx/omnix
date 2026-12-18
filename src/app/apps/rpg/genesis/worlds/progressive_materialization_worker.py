@@ -1,6 +1,7 @@
 """Lease-backed worker for progressive reusable-world map materialization."""
 from __future__ import annotations
 
+import contextvars
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -15,7 +16,8 @@ from .progressive_materialization_job_planning import (
 
 _DEFAULT_LEASE_SECONDS = 900
 _worker_lock = threading.Lock()
-_worker_active = False
+# One worker per workspace, run as that workspace (see generation_worker._active_workspaces).
+_active_workspaces: set[str] = set()
 
 
 def _database(value: Any | None) -> Any:
@@ -116,25 +118,27 @@ def run_materialization_worker_once(
         return {"ok": False, "job": failed, "error": failed.get("error")}
 
 
-def _worker_loop(database: Any | None) -> None:
-    global _worker_active
+def _worker_loop(database: Any | None, workspace: str = "") -> None:
     try:
         while run_materialization_worker_once(database=database) is not None:
             pass
     finally:
         with _worker_lock:
-            _worker_active = False
+            _active_workspaces.discard(workspace)
 
 
 def kick_materialization_worker(*, database: Any | None = None) -> bool:
-    global _worker_active
+    try:
+        workspace = current_tenant().workspace_id
+    except RuntimeError:
+        workspace = ""
     with _worker_lock:
-        if _worker_active:
+        if workspace in _active_workspaces:
             return False
-        _worker_active = True
+        _active_workspaces.add(workspace)
     thread = threading.Thread(
-        target=_worker_loop,
-        args=(database,),
+        target=contextvars.copy_context().run,
+        args=(_worker_loop, database, workspace),
         daemon=True,
         name="omnix-rpg-map-materialization",
     )

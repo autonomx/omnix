@@ -1,6 +1,7 @@
 """Provider-backed World Forge generation implementation."""
 
 from __future__ import annotations
+import contextvars
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -140,6 +141,7 @@ class ProviderWorldForgeTopicGenerator:
             with ThreadPoolExecutor(max_workers=len(wave_indexes)) as executor:
                 futures = {
                     batch_index: executor.submit(
+                        contextvars.copy_context().run,  # as the caller's workspace, with its key
                         self._generate_entity_batch,
                         node,
                         batch_index=batch_index,

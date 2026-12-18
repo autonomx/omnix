@@ -6,6 +6,7 @@ topic contract.
 """
 from __future__ import annotations
 
+import contextvars
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Protocol
@@ -323,7 +324,9 @@ def generate_campaign_topics(
                 }
                 scoped_context = _topic_campaign_context(topic_id, context)
                 generation_node = _authoritative_generation_node(original_node, scoped_context)
+                # Each topic runs as the caller: its workspace's rows and its key (cloud plan 5.6).
                 future = executor.submit(
+                    contextvars.copy_context().run,
                     selected_generator.generate,
                     generation_node,
                     seed=seed,

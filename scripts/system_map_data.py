@@ -104,9 +104,10 @@ NODES = [
          invariants=["Process capabilities never expand agent or trading authority.", "Explicit composition; no runtime patching (ADR-0014/0015).", "Modules import each other only through declared contracts in the depends_on direction (ADR-0016)."],
          tests=["src/tests/kernel/"], docs=["docs/architecture/ADR-0014-explicit-runtime-composition.md", "docs/architecture/ADR-0016-platform-tiers.md", "docs/architecture/OMNIX_RUNTIME_INVARIANTS.md"]),
     node("security", "Security & auth", "edge",
-         "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials.",
-         [A + "security/"], key_files=[A + "security/auth/", A + "security/request_guard.py", A + "security/run_tokens.py", A + "security/secrets.py"],
-         invariants=["Secrets live in credential/env stores, never browser state or committed defaults."], tests=["src/tests/security/"]),
+         "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys, operator-only installation rights, and the operator's account commands (composition/operator_cli.py: invites, the operator role, one-time password-reset links, resealing keys after a rotation, deleting an account with persistence/account_deletion.py); no program an account names runs, and OIDC is refused.",
+         [A + "security/", A + "composition/operator_cli.py"], key_files=[A + "security/auth/", A + "composition/operator_cli.py", A + "security/request_guard.py", A + "security/run_tokens.py", A + "security/secrets.py", A + "security/provider_secret_store.py", A + "security/workspace_secrets.py"],
+         invariants=["Secrets live in credential/env stores, never browser state or committed defaults.",
+                     "On the cloud profile a workspace's keys are its own (sealed in PostgreSQL by OMNIX_SECRET_KEY); the environment and the installation's credentials are never read for an account."], tests=["src/tests/security/"]),
     # ---- platform
     node("chat", "Chat", "platform",
          "Sessions/messages, admission, durable generation jobs, compaction, context budget, generative UI, assist modes, live-call actions/greeting/tasks/proactive lines, the post-call recap job, camera and screen glances, a watched film's story so far (screen_story.py), overlap judge.",
@@ -123,7 +124,7 @@ NODES = [
          invariants=["The voice is never held up by the portrait (bounded queue; drop and mark degraded).", "Do not restart services during a live call."],
          tests=["src/tests/live_voice/"], docs=["docs/roadmap/LIVE_COMPANION_ROADMAP_2026-11-15.md", "docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
     node("voice", "Voice", "platform",
-         "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name). "
+         "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). "
          "The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; "
          "speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, "
          "caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. "
@@ -273,8 +274,8 @@ NODES = [
          [A + "apps/dubbing/"], feature="dubbing", tests=["src/tests/dubbing/"]),
     # ---- kernel
     node("providers", "Providers & models", "kernel",
-         "One provider/model facade for every feature: LM Studio, llama.cpp, Claude CLI, OpenRouter, Cerebras, ChatGPT Codex, OpenAI-compatible; TTS/STT providers, Smart Turn, Nemotron EOU streaming.",
-         [A + "providers/"], key_files=[A + "providers/facade.py", A + "providers/registry.py", A + "providers/lmstudio_provider.py", A + "providers/claude_cli_provider.py", A + "providers/tts_service.py"],
+         "One provider/model facade for every feature: LM Studio, llama.cpp, Claude CLI, OpenRouter, Cerebras, ChatGPT Codex, OpenAI-compatible; TTS/STT providers, Smart Turn, Nemotron EOU streaming. On the cloud profile speech is OpenRouter's (openrouter_speech.py: streamed PCM TTS with clip voices, transcription with word times), with each workspace's key, models and choices read per call.",
+         [A + "providers/"], key_files=[A + "providers/facade.py", A + "providers/openrouter_speech.py", A + "providers/openrouter_api.py", A + "providers/registry.py", A + "providers/lmstudio_provider.py", A + "providers/claude_cli_provider.py", A + "providers/tts_service.py"],
          invariants=["Features never own provider discovery; use the shared facade.",
                      "Provider ids and llm:<provider>:<model> references are parsed only by catalog.provider_id_of and model_route (ModelRoute, model_name_of); callers do not split them."],
          tests=["src/tests/providers/"]),
@@ -298,7 +299,7 @@ NODES = [
          [A + "persistence/asset_service.py", A + "persistence/asset_repository.py", A + "persistence/blob_store.py"],
          key_files=[A + "composition/gateway/kernel_routes/core_assets_routes.py", A + "persistence/s3_blob_store.py"]),
     node("persistence", "Persistence", "kernel",
-         "Unit of work, transaction policy, repositories, document store, retention, tenant scope, forward migrations.",
+         "Unit of work, transaction policy, repositories, document store, retention, tenant scope, forward migrations. Deleting an account (account_deletion.py, cloud CH-10) removes every row of each workspace it alone belongs to, in foreign-key order, and returns the blob keys for after the commit.",
          [A + "persistence/"], key_files=[A + "persistence/unit_of_work.py", A + "persistence/transaction_policy.py", A + "persistence/migrations/", A + "persistence/repository_registry.py"],
          invariants=["Schema change = forward migration under persistence/migrations (or the module's migrations/) + persistence tests.", "Preserve idempotency and recovery semantics."],
          tests=["src/tests/persistence/"], docs=["docs/architecture/MIGRATION_POLICY.md", "docs/architecture/ADR-0010-postgresql-production-authority.md"]),

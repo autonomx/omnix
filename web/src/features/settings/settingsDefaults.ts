@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS_DOCUMENT: SettingsDocument = {
   },
   providerConfigs: {
     lmstudio: { baseUrl: 'http://localhost:1234', model: '', direct: false },
-    openrouter: { apiKey: '', model: 'openai/gpt-4o-mini', contextSize: 128000, thinkingBudget: 0 },
+    openrouter: { apiKey: '', model: 'openai/gpt-4o-mini', contextSize: 128000, thinkingBudget: 0, dataCollection: '' },
     cerebras: { apiKey: '', model: 'llama-3.3-70b-versatile' },
     chatgptCodex: { model: 'gpt-5.6-sol', reasoningEffort: 'medium', fastMode: false, codexPath: 'codex', transport: 'app_server' },
     claudeCli: { model: 'sonnet', effort: '', claudePath: 'claude' },

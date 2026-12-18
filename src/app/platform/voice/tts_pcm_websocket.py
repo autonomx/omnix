@@ -1,6 +1,8 @@
 """Raw PCM websocket transport for browser TTS streaming."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import asyncio
 import hashlib
 import json
@@ -318,7 +320,8 @@ def register_tts_pcm_websocket(router: APIRouter, state: Any) -> None:
                     )
 
             producer = threading.Thread(
-                target=produce,
+                target=copy_context().run,
+                args=(produce,),
                 name=f"omnix-tts-{stream_id[:24]}",
                 daemon=True,
             )

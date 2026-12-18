@@ -18,7 +18,11 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from app.assets.canonical_voice_clones import canonical_voice_clone_root
+from app.assets.canonical_voice_clones import (
+    canonical_voice_clone_root,
+    cloud_shared_voice_ids,
+    refuse_library_write_on_cloud,
+)
 
 
 from app.caching.bounded_cache import bounded_lru_cache
@@ -77,7 +81,12 @@ def _profiles(root: Path) -> list[str]:
 
 
 def _catalog(root: str) -> tuple[dict[str, Any], ...]:
-    return _catalog_at(root, _library_state(Path(root)))
+    catalog = _catalog_at(root, _library_state(Path(root)))
+    shared = cloud_shared_voice_ids(Path(root))
+    if shared is None:
+        return catalog
+    # The cloud profile: the server's folder offers its shared designed voices only, and the service's own voice.
+    return tuple(row for row in catalog if row["voice_id"] == DEFAULT_VOICE or row["voice_id"].casefold() in shared)
 
 
 @bounded_lru_cache(max_entries=4, ttl_seconds=3600.0)
@@ -130,6 +139,7 @@ def _write_casting(root: Path, change: Callable[[dict[str, dict[str, Any]]], boo
 
 def list_castable(voice_id: str, *, name: str, description: str, root: Path | None = None) -> None:
     """List a library voice as castable (a character's designed voice, Q-153), with the description it is matched by."""
+    refuse_library_write_on_cloud("list_castable")
     entry = {"castable": True, "name": name, "description": description, "source": "designed"}
 
     def change(voices: dict[str, dict[str, Any]]) -> bool:
@@ -142,6 +152,7 @@ def list_castable(voice_id: str, *, name: str, description: str, root: Path | No
 def unlist_castable(voice_id: str, *, root: Path | None = None) -> None:
     """Take a designed voice off the castable list (its character was given a new one); it stays in the library.
     Only an entry listed for a designed voice is removed: a voice listed by hand is never touched."""
+    refuse_library_write_on_cloud("unlist_castable")
     def change(voices: dict[str, dict[str, Any]]) -> bool:
         if voices.get(voice_id, {}).get("source") != "designed":
             return False

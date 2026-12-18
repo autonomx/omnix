@@ -56,20 +56,6 @@
     "type": "string"
   },
   {
-    "default": "",
-    "description": "Controls google oauth client id for assistant-tools.",
-    "feature": "assistant-tools",
-    "name": "GOOGLE_OAUTH_CLIENT_ID",
-    "type": "string"
-  },
-  {
-    "default": null,
-    "description": "Controls google oauth client secret for assistant-tools.",
-    "feature": "assistant-tools",
-    "name": "GOOGLE_OAUTH_CLIENT_SECRET",
-    "type": "string"
-  },
-  {
     "default": null,
     "description": "Controls hermes api key for chat, providers, research, rpg, trading.",
     "feature": "chat, providers, research, rpg, trading",
@@ -2065,6 +2051,13 @@
     "type": "string"
   },
   {
+    "default": "local",
+    "description": "Controls profile for kernel.",
+    "feature": "kernel",
+    "name": "OMNIX_PROFILE",
+    "type": "string"
+  },
+  {
     "default": null,
     "description": "Controls provider secrets path for security.",
     "feature": "security",
@@ -2276,6 +2269,20 @@
   },
   {
     "default": null,
+    "description": "Controls secret key for security.",
+    "feature": "security",
+    "name": "OMNIX_SECRET_KEY",
+    "type": "string"
+  },
+  {
+    "default": null,
+    "description": "Controls secret keys previous for security.",
+    "feature": "security",
+    "name": "OMNIX_SECRET_KEYS_PREVIOUS",
+    "type": "string"
+  },
+  {
+    "default": null,
     "description": "Controls secret store for security.",
     "feature": "security",
     "name": "OMNIX_SECRET_STORE",
@@ -2434,6 +2441,13 @@
     "feature": "trading",
     "name": "OMNIX_TRADING_AI_SHADOW_MONITOR_IN_TESTS",
     "type": "boolean"
+  },
+  {
+    "default": "low",
+    "description": "Controls trading ai shadow thinking for trading.",
+    "feature": "trading",
+    "name": "OMNIX_TRADING_AI_SHADOW_THINKING",
+    "type": "string"
   },
   {
     "default": "15",

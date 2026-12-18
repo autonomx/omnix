@@ -13,6 +13,7 @@ the camera.
 """
 from __future__ import annotations
 
+import contextvars
 from app.conversation.contracts import is_live_voice_message
 import concurrent.futures
 import logging
@@ -248,7 +249,7 @@ def look_at_camera_image(
     question = CAMERA_QUESTION_TEMPLATE.format(words=" ".join(str(words or "").split())[:400])
     try:
         client = client_factory()
-        future = _executor.submit(client.describe, image_data_url, question, _vision_model(assistant) or None)
+        future = _executor.submit(contextvars.copy_context().run, client.describe, image_data_url, question, _vision_model(assistant) or None)
         item = future.result(timeout=timeout_seconds)
     except concurrent.futures.TimeoutError:
         logger.warning("live call camera: vision took longer than %.1f s", timeout_seconds)

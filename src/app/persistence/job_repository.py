@@ -51,7 +51,6 @@ NOT EXISTS (
     SELECT 1 FROM omnix_runtime_nodes AS owner
      WHERE owner.id = jobs.metadata #>> '{compat_contract,compat,execution_owner}'
        AND owner.node_type = 'gateway'
-       AND owner.metadata ->> 'workspace_id' = jobs.workspace_id
        AND owner.status IN ('active', 'draining')
        AND owner.lease_expires_at > clock_timestamp()
 )

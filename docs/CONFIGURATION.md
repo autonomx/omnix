@@ -12,8 +12,6 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `COINMARKETCAP_API_KEY` | string | — | trading | Controls coinmarketcap api key for trading. |
 | `CONDA_ROOT` | string | — | kernel | Controls conda root for kernel. |
 | `FRED_API_KEY` | string | — | trading | Controls fred api key for trading. |
-| `GOOGLE_OAUTH_CLIENT_ID` | string | — | assistant-tools | Controls google oauth client id for assistant-tools. |
-| `GOOGLE_OAUTH_CLIENT_SECRET` | string | — | assistant-tools | Controls google oauth client secret for assistant-tools. |
 | `HERMES_API_KEY` | string | — | chat, providers, research, rpg, trading | Controls hermes api key for chat, providers, research, rpg, trading. |
 | `HERMES_BASE_URL` | string | `http://127.0.0.1:8642` | launcher, providers | Controls hermes base url for launcher, providers. |
 | `HERMES_ENABLED` | string | — | chat, launcher, providers, research | Controls hermes enabled for chat, launcher, providers, research. |
@@ -299,6 +297,7 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `OMNIX_PORTRAIT_VRAM_CAP_MB` | integer | — | tooling | Controls portrait vram cap mb for tooling. |
 | `OMNIX_PRIVATE_BROWSER` | string | — | launcher | Controls private browser for launcher. |
 | `OMNIX_PRODUCT_NAME` | string | — | kernel | Controls product name for kernel. |
+| `OMNIX_PROFILE` | string | `local` | kernel | Controls profile for kernel. |
 | `OMNIX_PROVIDER_SECRETS_PATH` | string | — | security | Controls provider secrets path for security. |
 | `OMNIX_QWEN3_TTS_MODEL_DIR` | string | — | providers | Controls qwen3 tts model dir for providers. |
 | `OMNIX_RESEARCH_LEGACY_ALIASES_ENABLED` | string | `1` | conversation | Controls research legacy aliases enabled for conversation. |
@@ -329,6 +328,8 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `OMNIX_S3_TIMEOUT_SECONDS` | integer | `60` | kernel | Controls s3 timeout seconds for kernel. |
 | `OMNIX_SCHEDULER_PROCESS_WORKERS` | integer | `2` | kernel | Controls scheduler process workers for kernel. |
 | `OMNIX_SCHEDULER_THREAD_WORKERS` | integer | `4` | kernel | Controls scheduler thread workers for kernel. |
+| `OMNIX_SECRET_KEY` | string | — | security | Controls secret key for security. |
+| `OMNIX_SECRET_KEYS_PREVIOUS` | string | — | security | Controls secret keys previous for security. |
 | `OMNIX_SECRET_STORE` | string | — | security | Controls secret store for security. |
 | `OMNIX_SECRET_STORE_PATH` | string | — | security | Controls secret store path for security. |
 | `OMNIX_SEC_USER_AGENT` | string | — | trading | Controls sec user agent for trading. |
@@ -352,6 +353,7 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `OMNIX_TRADING_AI_SHADOW_INTERVAL_SECONDS` | string | `15` | trading | Controls trading ai shadow interval seconds for trading. |
 | `OMNIX_TRADING_AI_SHADOW_MONITOR` | boolean | `1` | trading | Controls trading ai shadow monitor for trading. |
 | `OMNIX_TRADING_AI_SHADOW_MONITOR_IN_TESTS` | boolean | `0` | trading | Controls trading ai shadow monitor in tests for trading. |
+| `OMNIX_TRADING_AI_SHADOW_THINKING` | string | `low` | trading | Controls trading ai shadow thinking for trading. |
 | `OMNIX_TRADING_AI_SHADOW_V2_INTERVAL_SECONDS` | string | `15` | trading | Controls trading ai shadow v2 interval seconds for trading. |
 | `OMNIX_TRADING_AI_SHADOW_V2_MONITOR` | boolean | `1` | trading | Controls trading ai shadow v2 monitor for trading. |
 | `OMNIX_TRADING_AI_SHADOW_V2_MONITOR_IN_TESTS` | boolean | `0` | trading | Controls trading ai shadow v2 monitor in tests for trading. |

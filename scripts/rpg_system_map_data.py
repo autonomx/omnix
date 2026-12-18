@@ -256,7 +256,8 @@ NODES = [
          invariants=["No world's names or content in rules, world, session or narration (AL021): worlds are bundles."],
          tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py"], docs=["docs/rpg/world-author-guide.md"]),
     node("world_generation", "World Forge generation", "genesis",
-         "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool, "
+         "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool per "
+         "workspace (run as that workspace, so its rows and key), "
          "structured model calls, candidate spools, audits and review, then compiled into a revision and release.",
          [A + "genesis/worlds/generation_*", A + "genesis/forge/world_forge_*", A + "genesis/worlds/profile_generation_jobs.py"],
          key_files=[A + "genesis/worlds/generation_coordinator.py", A + "genesis/worlds/generation_worker.py",

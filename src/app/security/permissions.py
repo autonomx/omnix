@@ -329,8 +329,29 @@ def role_permissions() -> dict[str, frozenset[str]]:
     return mapping
 
 
+# What acts on the installation rather than one workspace: its processes, models, users and services. On a shared
+# server (``OMNIX_PROFILE=cloud``) a workspace's owner owns that workspace only, so these go to the operator alone
+# (cloud hosting plan 5.4, CH-1); ``internal:service`` stays with the service principal.
+INSTALLATION_PERMISSIONS = frozenset({
+    "internal:service", "admin:diagnostics", "admin:metrics", "admin:docs", "admin:features", "admin:users",
+    "models:admin", "models:runtimes:admin", "image:models:admin", "agent:workflows:admin", "rpg:admin",
+    "trading:control", "trading:strategies:admin", "secrets:export",
+})
+OPERATOR_ROLE = "operator"
+
+
+def _cloud() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
 def has_permission(roles: Iterable[str], permission: str) -> bool:
     granted = set(roles)
+    if permission in INSTALLATION_PERMISSIONS and _cloud():
+        if permission == "internal:service":
+            return "service" in granted
+        return OPERATOR_ROLE in granted
     if "owner" in granted:
         return True
     mapping = role_permissions()
@@ -497,6 +518,8 @@ __all__ = [
     "ALL",
     "CATALOG",
     "DEFAULT_ROLE_PERMISSIONS",
+    "INSTALLATION_PERMISSIONS",
+    "OPERATOR_ROLE",
     "FEATURE_DEFAULTS",
     "KERNEL_DEFAULTS",
     "PERMISSION_EXTRA_KEY",

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from app.config.env import environment as _environment
 
+import contextvars
 import logging
 import threading
 import time
@@ -45,7 +46,9 @@ _DAG_IDLE_POLL_SECONDS = 0.25
 _DAG_IDLE_POLLS_BEFORE_STOP = 4
 _LOGGER = logging.getLogger(__name__)
 _worker_lock = threading.Lock()
-_worker_active = False
+# One pool per workspace, run as that workspace: a pool claims through its tenant's row-level security, so on a
+# shared server a pool started for one account never sees, nor stands in for, another's jobs (cloud plan 5.6).
+_active_workspaces: set[str] = set()
 _SUPPORTED_JOB_TYPES = (WORLD_TOPIC_JOB_TYPE, WORLD_PROFILE_JOB_TYPE)
 
 
@@ -558,8 +561,7 @@ def _worker_loop(slot: int, database: Any | None, state: _WorkerPoolState) -> No
             time.sleep(_DAG_IDLE_POLL_SECONDS)
 
 
-def _worker_pool_loop(database: Any | None, provider_route: str) -> None:
-    global _worker_active
+def _worker_pool_loop(database: Any | None, provider_route: str, workspace: str = "") -> None:
     worker_limit = world_generation_worker_limit(provider_route=provider_route)
     try:
         recovered = _recover_interrupted_jobs(database=database)
@@ -580,8 +582,8 @@ def _worker_pool_loop(database: Any | None, provider_route: str) -> None:
         )
         workers = [
             threading.Thread(
-                target=_worker_loop,
-                args=(slot, database, state),
+                target=contextvars.copy_context().run,
+                args=(_worker_loop, slot, database, state),
                 daemon=True,
                 name=f"omnix-rpg-world-generation-{slot}",
             )
@@ -605,7 +607,16 @@ def _worker_pool_loop(database: Any | None, provider_route: str) -> None:
             fields={"worker_limit": worker_limit, "provider_route": provider_route},
         )
         with _worker_lock:
-            _worker_active = False
+            _active_workspaces.discard(workspace)
+
+
+def _calling_workspace() -> str:
+    from app.runtime.tenant_context import current_tenant
+
+    try:
+        return current_tenant().workspace_id
+    except RuntimeError:
+        return ""
 
 
 def kick_world_generation_worker(
@@ -615,9 +626,9 @@ def kick_world_generation_worker(
 ) -> bool:
     """Start one bounded provider-aware worker pool when none is already active."""
 
-    global _worker_active
+    workspace = _calling_workspace()
     with _worker_lock:
-        if _worker_active:
+        if workspace in _active_workspaces:
             log_world_generation_event(
                 "world_generation.worker_pool_already_active",
                 fields={
@@ -626,10 +637,10 @@ def kick_world_generation_worker(
                 },
             )
             return False
-        _worker_active = True
+        _active_workspaces.add(workspace)
     thread = threading.Thread(
-        target=_worker_pool_loop,
-        args=(database, provider_route),
+        target=contextvars.copy_context().run,
+        args=(_worker_pool_loop, database, provider_route, workspace),
         daemon=True,
         name="omnix-rpg-world-generation-supervisor",
     )

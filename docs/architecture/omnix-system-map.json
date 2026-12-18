@@ -329,18 +329,23 @@
       "id": "security",
       "label": "Security & auth",
       "layer": "edge",
-      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials.",
+      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys, operator-only installation rights, and the operator's account commands (composition/operator_cli.py: invites, the operator role, one-time password-reset links, resealing keys after a rotation, deleting an account with persistence/account_deletion.py); no program an account names runs, and OIDC is refused.",
       "paths": [
-        "src/app/security/"
+        "src/app/security/",
+        "src/app/composition/operator_cli.py"
       ],
       "key_files": [
         "src/app/security/auth/",
+        "src/app/composition/operator_cli.py",
         "src/app/security/request_guard.py",
         "src/app/security/run_tokens.py",
-        "src/app/security/secrets.py"
+        "src/app/security/secrets.py",
+        "src/app/security/provider_secret_store.py",
+        "src/app/security/workspace_secrets.py"
       ],
       "invariants": [
-        "Secrets live in credential/env stores, never browser state or committed defaults."
+        "Secrets live in credential/env stores, never browser state or committed defaults.",
+        "On the cloud profile a workspace's keys are its own (sealed in PostgreSQL by OMNIX_SECRET_KEY); the environment and the installation's credentials are never read for an account."
       ],
       "tests": [
         "src/tests/security/"
@@ -407,7 +412,7 @@
       "id": "voice",
       "label": "Voice",
       "layer": "platform",
-      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
+      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
       "paths": [
         "src/app/platform/voice/"
       ],
@@ -760,12 +765,14 @@
       "id": "providers",
       "label": "Providers & models",
       "layer": "kernel",
-      "summary": "One provider/model facade for every feature: LM Studio, llama.cpp, Claude CLI, OpenRouter, Cerebras, ChatGPT Codex, OpenAI-compatible; TTS/STT providers, Smart Turn, Nemotron EOU streaming.",
+      "summary": "One provider/model facade for every feature: LM Studio, llama.cpp, Claude CLI, OpenRouter, Cerebras, ChatGPT Codex, OpenAI-compatible; TTS/STT providers, Smart Turn, Nemotron EOU streaming. On the cloud profile speech is OpenRouter's (openrouter_speech.py: streamed PCM TTS with clip voices, transcription with word times), with each workspace's key, models and choices read per call.",
       "paths": [
         "src/app/providers/"
       ],
       "key_files": [
         "src/app/providers/facade.py",
+        "src/app/providers/openrouter_speech.py",
+        "src/app/providers/openrouter_api.py",
         "src/app/providers/registry.py",
         "src/app/providers/lmstudio_provider.py",
         "src/app/providers/claude_cli_provider.py",
@@ -867,7 +874,7 @@
       "id": "persistence",
       "label": "Persistence",
       "layer": "kernel",
-      "summary": "Unit of work, transaction policy, repositories, document store, retention, tenant scope, forward migrations.",
+      "summary": "Unit of work, transaction policy, repositories, document store, retention, tenant scope, forward migrations. Deleting an account (account_deletion.py, cloud CH-10) removes every row of each workspace it alone belongs to, in foreign-key order, and returns the blob keys for after the commit.",
       "paths": [
         "src/app/persistence/"
       ],
@@ -3982,6 +3989,7 @@
     "src/app/capabilities/": "capabilities",
     "src/app/composition/gateway/": "gateway",
     "src/app/composition/launcher/": "launcher",
+    "src/app/composition/operator_cli.py": "security",
     "src/app/composition/runtime_composition.py": "runtime",
     "src/app/composition/worker/": "worker",
     "src/app/composition/worker_runtime/": "worker",

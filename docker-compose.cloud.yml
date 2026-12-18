@@ -1,0 +1,41 @@
+# Omnix on a rented server: many accounts, each with its own OpenRouter key, no GPU
+# (docs/roadmap/CLOUD_HOSTING_PLAN_2026-12-17.md; how to run it: docs/operations/CLOUD_DEPLOYMENT.md).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.cloud.yml up -d --build
+#
+# Never with --profile gpu: the cloud profile refuses the local TTS, STT and image engines.
+# Set in .env, beside what docker-compose.yml already asks for:
+#   OMNIX_SECRET_KEY        base64 of 32 random bytes; seals each workspace's keys. Keep a copy off the server:
+#                           without it no stored key opens.
+#   OMNIX_ALLOWED_HOSTS     the server's name, e.g. omnix.example.com
+#   OMNIX_ALLOWED_ORIGINS   its address, e.g. https://omnix.example.com
+
+x-omnix-cloud-env: &omnix-cloud-env
+  OMNIX_PROFILE: cloud
+  OMNIX_SECRET_KEY: ${OMNIX_SECRET_KEY:?set OMNIX_SECRET_KEY in .env (base64 of 32 random bytes)}
+  OMNIX_SECRET_KEYS_PREVIOUS: ${OMNIX_SECRET_KEYS_PREVIOUS:-}
+  # What the cloud profile does not run (app/config/cloud.py CLOSED_FEATURES); the server refuses to start without it.
+  OMNIX_FEATURES_DISABLED: agent-runtime,audiobook,desktop-companion,dubbing,hermes,trading
+  # Accounts: sign-in on, invite-only, no guests (CH-8).
+  OMNIX_AUTH_MODE: local
+  OMNIX_AUTH_REGISTRATION: invite
+  OMNIX_AUTH_GUESTS: "false"
+  # Speech goes to OpenRouter with each account's key; no speech service runs here.
+  OMNIX_GATEWAY_TTS_HTTP: "0"
+
+services:
+  migrate:
+    environment: *omnix-cloud-env
+  gateway-worker:
+    environment: *omnix-cloud-env
+  api:
+    environment: *omnix-cloud-env
+    deploy:
+      # One server first (plan section 9): a single API replica beside the worker.
+      replicas: ${OMNIX_API_REPLICAS:-1}
+  job-worker:
+    environment:
+      <<: *omnix-cloud-env
+      # Every pool whose work is an OpenRouter call on this server: chat-model work (the RPG's, memory's), speech,
+      # transcription (voice uploads too), research. Not audio or image: those are local models, refused on the cloud.
+      OMNIX_JOB_WORKER_POOLS: ${OMNIX_JOB_WORKER_POOLS:-cpu=2,llm=2,tts=2,stt=2,research=2}

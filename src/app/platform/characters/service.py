@@ -24,6 +24,7 @@ from .models import (
     CreateCharacterRequest,
     UpdateCharacterRequest,
 )
+from app.runtime.config import is_cloud_profile
 from app.runtime.ports import Port, implementations
 
 from .repository import (
@@ -76,6 +77,10 @@ class CharacterVoiceAssetError(ValueError):
     pass
 
 
+def _unique_character_id(seed: str) -> str:
+    return f"{_normalize_character_id(seed)[:150]}-{uuid.uuid4().hex[:8]}"
+
+
 class CharacterService:
     def __init__(
         self,
@@ -108,15 +113,27 @@ class CharacterService:
         asset = self._validate_voice_asset(request.default_voice_asset_id)
         if asset is not None and request.default_voice_asset_id != asset.id:
             request = request.model_copy(update={"default_voice_asset_id": asset.id})
+        # Ids are unique across the server. On a shared server an id taken from the name, or a conflict with a character
+        # the caller cannot see, would tell one account what another's characters are called (cloud hosting plan 5.6),
+        # so there every id taken from a name is made unique, and an id the caller chose that another account holds
+        # is made unique in place of a conflict.
+        shared_server = is_cloud_profile()
+        if shared_server and not request.id:
+            request = request.model_copy(update={"id": _unique_character_id(request.display_name)})
         try:
             result = self.repository.create(request)
         except CharacterConflictError:
-            if request.id:
+            if shared_server:
+                if self.repository.get(str(request.id), include_archived=True) is not None:
+                    raise  # the caller's own character holds the id
+                seed = str(request.id)
+            elif request.id:
                 raise
-            # Only an id the caller chose can conflict: an id taken from the name is made unique (names may repeat, and
-            # the id is kept when a character is renamed).
-            unique_id = f"{_normalize_character_id(request.display_name)[:150]}-{uuid.uuid4().hex[:8]}"
-            result = self.repository.create(request.model_copy(update={"id": unique_id}))
+            else:
+                # Only an id the caller chose can conflict: an id taken from the name is made unique (names may repeat,
+                # and the id is kept when a character is renamed).
+                seed = request.display_name
+            result = self.repository.create(request.model_copy(update={"id": _unique_character_id(seed)}))
         _invalidate_snapshot_caches(result.id)
         return result
 

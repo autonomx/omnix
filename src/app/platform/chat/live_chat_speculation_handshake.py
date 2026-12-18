@@ -7,6 +7,8 @@ SSE frames are held in a bounded per-generation buffer until the browser attache
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import threading
 import time
 import uuid
@@ -118,8 +120,8 @@ def register_live_chat_speculation_handshake_routes(router: APIRouter,
         )
         generation = _HandshakeGeneration(store=store, session=session)
         worker = threading.Thread(
-            target=_run_generation,
-            args=(pending, generation),
+            target=copy_context().run,
+            args=(_run_generation, pending, generation),
             name=f"omnix-live-speculation-{generation_id[-8:]}",
             daemon=True,
         )

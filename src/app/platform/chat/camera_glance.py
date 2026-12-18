@@ -13,6 +13,7 @@ time. Only the person's sharing sends a glance; nothing here opens a camera.
 """
 from __future__ import annotations
 
+import contextvars
 from app.conversation.contracts import is_live_voice_message
 import concurrent.futures
 import logging
@@ -200,7 +201,7 @@ class GlanceBoard:
             current = self._glances.get(session_id)
             if current is not None and not current.future.done():
                 return "in_progress"
-            future = _executor.submit(_describe, image_data_url, self._question, self._label, client_factory,
+            future = _executor.submit(contextvars.copy_context().run, _describe, image_data_url, self._question, self._label, client_factory,
                                       assistant_settings, history)
             glance = _Glance(started, now().isoformat(), future)
             self._glances[session_id] = glance

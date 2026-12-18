@@ -67,6 +67,14 @@ def enabled_feature_ids(config: RuntimeConfig) -> tuple[str, ...]:
     else:
         selected = set(requested)
     selected -= disabled
+    if config.is_cloud:
+        from app.config.cloud import CLOSED_FEATURES
+
+        closed = sorted(selected & CLOSED_FEATURES)
+        if closed:
+            raise ValueError(
+                "OMNIX_PROFILE=cloud does not run these features; add them to OMNIX_FEATURES_DISABLED: " + ", ".join(closed)
+            )
     for feature_id in tuple(selected):
         feature = load_feature(feature_id)
         unknown_uses = set(feature.uses) - set(FEATURE_CATALOG)

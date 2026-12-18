@@ -111,7 +111,8 @@ CATALOG: tuple[ProviderSpec, ...] = (
         LOADED_MODEL, NATIVE_JSON_SCHEMA,
     ),
     _llm("openai_compatible", "openai_compatible_provider", "OpenAICompatibleProvider", STREAMING, MODELS, TOOLS),
-    _llm("openrouter", "openrouter_provider", "OpenRouterProvider", STREAMING, MODELS, API_KEY),
+    # Tools and structured output depend on the model; the adapter reads them from OpenRouter's list (plan 5.2).
+    _llm("openrouter", "openrouter_provider", "OpenRouterProvider", STREAMING, MODELS, API_KEY, TOOLS),
     ProviderSpec(
         "faster-qwen3-tts", "tts", "app.providers.faster_qwen3_tts_provider", "FasterQwen3TTSProvider",
         frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, LOCAL_ARTIFACTS, LOCAL_DEVICE, VOICE_BLEND}),
@@ -130,6 +131,11 @@ CATALOG: tuple[ProviderSpec, ...] = (
     ),
     ProviderSpec("parakeet", "stt", "app.providers.audio_plugins", "ParakeetSTT",
                  frozenset({TRANSCRIPTION, WORD_TIMESTAMPS, DIARIZATION})),
+    # Hosted speech with the workspace's own key (cloud hosting plan 5.3): no LOCAL_DEVICE, so any replica may call it.
+    ProviderSpec("openrouter-tts", "tts", "app.providers.openrouter_speech", "OpenRouterTTSProvider",
+                 frozenset({SYNTHESIS, STREAMING, VOICE_CLONE, API_KEY})),
+    ProviderSpec("openrouter-stt", "stt", "app.providers.openrouter_speech", "OpenRouterSTTProvider",
+                 frozenset({TRANSCRIPTION, WORD_TIMESTAMPS, API_KEY})),
 )
 
 

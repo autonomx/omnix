@@ -10,7 +10,6 @@ AND (
            AND execution_owner.node_type = 'gateway'
            AND execution_owner.status IN ('active', 'draining')
            AND execution_owner.lease_expires_at > clock_timestamp()
-           AND execution_owner.metadata ->> 'workspace_id' = omnix_jobs.workspace_id
     ))
     OR (job_type = 'rpg.turn.foreground_record'
         AND module = 'rpg'
