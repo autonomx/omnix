@@ -1,6 +1,7 @@
 # Cloud hosting: Omnix on a rented server, separate accounts, each user's own OpenRouter key
 
-Status: **first draft, 2026-12-17; CH-1 to CH-12 decided by the owner the same day (section 7); step 1's keys and their gate built on branch `cloud-hosting` (section 8).**
+Status: **built, 2026-12-17: steps 1 to 5 on branch `cloud-hosting` (section 8); CH-1 to CH-12 decided by the owner the
+same day (section 7). Left for the owner: the gates that need the real server or a model run (section 10).**
 The owner asked on 2026-12-17 for
 a hosted Omnix that uses cloud models only ("other services can just remain disabled"), with user logins, each user
 paying for their own models with their own OpenRouter key, and "proper user login and data separation, so that each
@@ -184,10 +185,12 @@ browser ── Cloudflare (DNS, TLS, optional Access) ── nginx (deploy/nginx
 - **An STT provider** for `POST /audio/transcriptions` (`verbose_json`, word timestamps, markers stripped) for
   transcription jobs, dubbing and subtitles, cutting long audio to the documented limits (25 MB a file; under 60 s a
   piece is safest).
-- **Live calls** need the end of a turn found without the STT service: the browser detects speech and silence (a
-  voice-activity model in the page) and posts each utterance when it ends. Partial captions and the account voiceprint
-  are lost; a turn waits about a second longer for its transcript. The overlap judgement is unchanged (it is the
-  chat model). Live calls are offered on the cloud once this passes its latency check (CH-5).
+- **Live calls** need the end of a turn found without the STT service. As built: the page already finds the end of a
+  turn itself (its loudness and silence timers ask for the final transcript), so on the cloud the gateway serves the
+  same `segmented-v1` socket (`platform/voice/cloud_live_stt.py`) and transcribes each segment the page finalizes with
+  OpenRouter and the workspace's key. The page is unchanged; a voice-activity model in the page was not needed.
+  Partial captions and the account voiceprint are lost (no authority probe); the overlap judgement is unchanged (it is
+  the chat model). Live calls are offered on the cloud once this passes its latency check on the server (CH-5).
 
 ### 5.4 The cloud profile (G3, G4, G5, G8)
 
@@ -198,7 +201,11 @@ browser ── Cloudflare (DNS, TLS, optional Access) ── nginx (deploy/nginx
 | Providers that run programs or reach the server's network: `claude_cli`, `chatgpt_codex`, `lmstudio`, `llamacpp`, `openai_compatible` | Left out of the catalog on this profile; settings naming them refused |
 | Server addresses users type: `tts_worker_url`, `stt_worker_url`, `image_worker_url`, provider `base_url` | Server-only (environment); not writable from a workspace |
 | The URL policy | `strict` for every outbound address: loopback and private networks refused unless the operator lists them |
-| Features: trading, desktop companion, agent runtime, Hermes, image, portrait | `OMNIX_FEATURES_DISABLED`; their routes are not mounted |
+| Features: trading, desktop companion, agent runtime, Hermes, audiobook, dubbing (`config/cloud.py` `CLOSED_FEATURES`) | `OMNIX_FEATURES_DISABLED` must list them, or the server refuses to start; their routes are not mounted |
+| Image generation and the talking portrait | Their engines are local: refused on this profile (`image_generation_not_offered`), the RPG's pictures off |
+| Assistant tools that reach the server's or the owner's world: browser, calendar, contacts, GitHub, Gmail, home, Kasa, MCP | Not listed and refused when called (`tool_not_offered`) |
+| Local speech engines and engine selection | Refused (`tts_engine_not_offered`, `stt_engine_not_offered`); speech is OpenRouter's |
+| Installation settings (providers, features, the server's own) | Only the `operator` role, granted by the operator's CLI, holds them; a workspace owner does not |
 | Model-pack installs, engine swaps | Refused for every workspace |
 | The generic secret store (`security/secrets.py`): assistant-tool OAuth tokens and world-sharing tokens, named per workspace but kept in one server store | On Linux it is the read-only environment store, so those features fail closed today; they move to `omnix_workspace_secrets` before they are offered |
 | Files the server writes | Under the server's data folder, never served; logs hold ids, not user text, where they can |
@@ -228,11 +235,16 @@ Whether the agent runtime, audiobook and dubbing come back later is CH-6.
 
 ### 5.7 Accounts for strangers (G9)
 
-- Registration stays invite-only (CH-8); guests off.
-- **Password reset** by the operator at first (a CLI that issues a one-time reset link, `operator.cli` already a
-  system operation), by email later if SMTP is set up (CH-9). Google sign-in needs no reset.
-- **Deleting an account** removes its workspace's rows (the tables cascade from the workspace) and blobs, and its
-  key; a later step, but before opening registration (CH-10).
+- Registration stays invite-only (CH-8); guests off. The operator's CLI issues invites with nobody signed in, the
+  first account's included (`python -m app.composition.operator_cli invite`).
+- **Password reset** by the operator (CH-9): `reset-password EMAIL` prints a one-time link (a day) to
+  `/login?reset=...`, where the page asks for the new password; using it signs the account out everywhere
+  (migration 0231, `POST /api/auth/password/reset`). Email later if SMTP is set up. Google sign-in needs no reset.
+- **Deleting an account** (CH-10): `delete-account EMAIL --confirm EMAIL` removes every row of each workspace the
+  account alone belongs to, from every table with a `workspace_id` (104 cascade from the workspace, the rest are
+  deleted in foreign-key order), its audit trail, its sealed key, then the user; after the commit, its blobs and its
+  voice folders. A workspace shared with someone else keeps its rows and the account leaves it. The installation's own
+  account is never deleted. Backups taken earlier keep the account until they age out.
 
 ## 6. Gates
 
@@ -280,11 +292,11 @@ Each step is usable on a local installation before the next, and none changes ho
 
 | Step | Work | Must prove |
 |---|---|---|
-| 1 | Workspace secrets (5.1): table, encryption, tenant-aware `load_secrets`, the settings page, no-tenant refusal | Two workspaces, two keys, each call on its own; no server fallback on the cloud profile. **Built** (branch `cloud-hosting`): the table, the sealing, the gate, the start-up refusals; proved in `tests/security/test_workspace_secrets.py` and, under row-level security on PostgreSQL, `tests/persistence/test_row_level_security.py`. Left: the background paths (5.1), the key check on the settings page, the two-account test through the gateway |
-| 2 | OpenRouter chat by model (5.2): capabilities from the model list, tools and schema, data collection, limits; the RPG's routes and its model gates on the default model | The probe's results through Omnix itself; the RPG gates' bands |
-| 3 | The cloud profile and voices apart (5.4, 5.5), the database role (5.6) | Start-up refusals; nothing closed is reachable; the voice library separated |
-| 4 | Speech (5.3): TTS and STT providers; live calls with the browser's turn detection | Latency on the cloud; a live call end to end |
-| 5 | The deployment (section 4), accounts for strangers (5.7) | The two-account test on the real server; a restore from backup |
+| 1 | Workspace secrets (5.1): table, encryption, tenant-aware `load_secrets`, the settings page, no-tenant refusal | Two workspaces, two keys, each call on its own; no server fallback on the cloud profile. **Built** (8dab651d9e, 7bcffa28a7): the table, the sealing, the gate, the start-up refusals, the key check on the settings page; the background paths carry their workspace (section 10) |
+| 2 | OpenRouter chat by model (5.2): capabilities from the model list, tools and schema, data collection, limits; the RPG's routes and its model gates on the default model | The probe's results through Omnix itself; the RPG gates' bands. **Built** (8cf491a08a, 7bcffa28a7); the RPG's gates on the default model are left (section 10) |
+| 3 | The cloud profile and voices apart (5.4, 5.5), the database role (5.6) | Start-up refusals; nothing closed is reachable; the voice library separated. **Built** (5c847baa64) |
+| 4 | Speech (5.3): TTS and STT providers; live calls with the page's own turn ends | Latency on the cloud; a live call end to end. **Built** (2c9bbcd158); measured from here, the server's latency is left |
+| 5 | The deployment (section 4), accounts for strangers (5.7) | The two-account test on the real server; a restore from backup. **Built**: `docker-compose.cloud.yml`, `docs/operations/CLOUD_DEPLOYMENT.md`, the operator's CLI, password reset, account deletion; the real server is left |
 
 The two-account test is written in step 1 and grows with each step; the cloud is not opened to anyone until it
 passes on the server.
@@ -296,3 +308,37 @@ passes on the server.
 - Several gateway replicas (ADR-0012 covers it when needed); one server first.
 - Sharing between accounts (a shared world, a shared character): everything is private until a later plan.
 - Trading for other users.
+
+## 10. As built (2026-12-17)
+
+Branch `cloud-hosting`, worktree `F:/LLM/omnix-cloud`; how to run it: `docs/operations/CLOUD_DEPLOYMENT.md`.
+
+**Measured from the owner's machine** with the owner's key (2026-12-17): TTS first audio 0.85 s through Omnix with a
+cloned designed voice (Brother Static), 0.70 s to render 3.95 s of speech; OpenRouter's PCM is 44.1 kHz 16-bit mono,
+first bytes in 0.24 to 0.78 s. STT 0.47 s for a short clip, word for word. The chat model's figures are the probe's
+(section 2).
+
+**Background work keeps its workspace.** Work handed to another thread copies the caller's context, so it reads its
+own workspace's rows and spends its own key: the chat dispatcher's turns (its worker threads ran each queued turn
+without the tenant of the request that queued it, so what the turn read through the request's tenant, its job,
+settings and key, resolved to the installation's workspace), the live-call speculation and call actions, the live
+TTS producers, research jobs and page extraction, and the memory readers. Anything else that runs without a tenant
+finds no key and fails closed: it never uses another account's.
+
+**Proved** (unit, and PostgreSQL on a scratch database): `tests/security/test_cloud_profile.py`,
+`test_workspace_secrets.py`, `test_cloud_separation.py`; `tests/unit/providers/test_openrouter_cloud.py`,
+`test_openrouter_speech.py`; `tests/voice/test_cloud_live_stt.py`; `tests/persistence/test_cloud_accounts_integration.py`
+(two accounts through the gateway on the cloud profile, each with only its own key and the server's key never
+read; reset links; the operator role; invites; deleting an account removes its rows, blobs and voices and nothing of
+another's); `tests/chat/test_chat_execution_capacity.py` (a queued turn runs as its own tenant).
+
+**Left for the owner** (needs the server, the owner's key or a model run):
+
+- Rent the server and run it (CH-12), behind Cloudflare Access until the rest passes.
+- The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets.
+- A restore from a real backup into a disposable database.
+- The RPG's model gates on the default chat model (CH-4) before the RPG is offered there.
+- A live call end to end on the server and its latency (CH-5).
+- Not offered on the cloud until built: voice design (a local engine), image and portrait, audiobook and dubbing
+  (CH-6), and the generic secret store's features (assistant-tool sign-ins, world sharing), which fail closed until
+  they move to `omnix_workspace_secrets`.

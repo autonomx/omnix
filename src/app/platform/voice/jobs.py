@@ -1126,6 +1126,13 @@ def _workspace_folder() -> str:
     return _safe_segment(tenant.workspace_id)
 
 
+def workspace_voice_folders(workspace_id: str) -> tuple[Path, ...]:
+    """The folders a workspace's voices are written to on the cloud profile, for deleting its account (CH-10)."""
+    segment = _safe_segment(workspace_id)
+    root = resources_data_root()
+    return (root / "workspace_voices" / segment, root / "voice_clone_sources" / segment)
+
+
 def _workspace_voice_id(voice_id: str) -> str:
     """On the cloud profile a voice's id carries a mark of its workspace: asset ids are unique across the server, so
     two accounts naming a voice alike must not meet on one id."""

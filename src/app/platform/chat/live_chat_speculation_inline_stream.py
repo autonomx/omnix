@@ -7,6 +7,8 @@ fallback.
 """
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import re
 import threading
 import time
@@ -146,8 +148,8 @@ def register_live_chat_speculation_inline_stream_routes(router: APIRouter,
             session=session,
         )
         worker = threading.Thread(
-            target=handshake_runtime._run_generation,
-            args=(pending, generation),
+            target=copy_context().run,
+            args=(handshake_runtime._run_generation, pending, generation),
             name=f"omnix-live-speculation-{generation_id[-8:]}",
             daemon=True,
         )

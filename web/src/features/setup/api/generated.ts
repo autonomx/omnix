@@ -532,6 +532,11 @@ export interface components {
         PasswordChangeResponse: core["schemas"]["PasswordChangeResponse"];
         /** PasswordLoginRequest */
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
+        /**
+         * PasswordResetRequest
+         * @description A reset link's token (``/login?reset=...``, issued by the operator) and the new password.
+         */
+        PasswordResetRequest: core["schemas"]["PasswordResetRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
         /** PodcastResearchRequest */

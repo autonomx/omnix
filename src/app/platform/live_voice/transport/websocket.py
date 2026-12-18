@@ -1,6 +1,8 @@
 """Session-scoped persistent PCM websocket transport for live voice."""
 from __future__ import annotations
 
+from contextvars import copy_context
+
 import asyncio
 import json
 import math
@@ -781,7 +783,8 @@ async def _stream_phrase(
                 )
 
         producer = threading.Thread(
-            target=produce,
+            target=copy_context().run,
+            args=(produce,),
             name=f"omnix-tts-live-{stream_id[:19]}",
             daemon=True,
         )
