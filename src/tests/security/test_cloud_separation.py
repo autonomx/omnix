@@ -308,6 +308,9 @@ def test_a_job_no_cloud_worker_takes_is_refused_when_submitted(cloud_profile) ->
     with pytest.raises(DependencyUnavailable) as refused:
         _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type="voice.separate", resource_class="gpu:audio"))
     assert refused.value.code == "not_offered_on_this_server"
+    for job_type in ("models.install", "models.remove", "models.verify"):  # review r2: not through /api/jobs either
+        with pytest.raises(DependencyUnavailable):
+            _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type=job_type, resource_class="cpu"))
     for resource in ("gpu:tts", "gpu:stt", "gpu:llm", "network", "cpu"):
         _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type="tts.synthesize", resource_class=resource))
 

@@ -38,7 +38,7 @@ from .unit_of_work import run_unit_of_work, unit_of_work
 
 def _refuse_closed_resources_on_cloud(request: CreateJobRequest) -> None:
     """A job no worker of a shared server takes (a local model's work) is refused, not queued for ever."""
-    from app.config.cloud import CLOSED_JOB_RESOURCES
+    from app.config.cloud import CLOSED_JOB_RESOURCES, CLOSED_JOB_TYPES
     from app.errors import DependencyUnavailable
     from app.runtime.config import is_cloud_profile
 
@@ -46,7 +46,7 @@ def _refuse_closed_resources_on_cloud(request: CreateJobRequest) -> None:
         return
     classes = {str(getattr(request.resource_class, "value", request.resource_class))}
     classes.update(str(getattr(stage.resource_class, "value", stage.resource_class)) for stage in request.stages or [])
-    if classes & CLOSED_JOB_RESOURCES:
+    if request.type in CLOSED_JOB_TYPES or classes & CLOSED_JOB_RESOURCES:
         raise DependencyUnavailable(f"{request.type} needs a local model this server does not run",
                                     hint="Use it on a local installation of Omnix.", code="not_offered_on_this_server")
 

@@ -22,3 +22,6 @@ CLOSED_ASSISTANT_TOOLS = frozenset({"browser", "calendar", "contacts", "github",
 # separation, enhancement and watermark tools; image generation). A job of one is refused when it is submitted,
 # rather than waiting for ever (docker-compose.cloud.yml runs the cpu, llm, tts, stt and research pools).
 CLOSED_JOB_RESOURCES = frozenset({"gpu:audio", "gpu:image"})
+# Job types a shared server never runs, whatever their class: installing, removing or checking local model packs
+# (the routes are closed there; the generic jobs route must not reopen them, the operator's role included).
+CLOSED_JOB_TYPES = frozenset({"models.install", "models.remove", "models.verify"})
