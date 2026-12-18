@@ -7,17 +7,18 @@
   border-radius: 0.35rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  transition: background-color 120ms ease, box-shadow 120ms ease;
+  transition: background-color var(--motion-quick) var(--motion-ease-snap);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-scene-quote {
+    transition: background-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap);
+  }
 }
 
 .rpg-scene-quote:hover,
 .rpg-scene-quote:focus-within {
   background: color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
   box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rpg-scene-quote { transition: none; }
 }
 
 .rpg-scene-quote[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }

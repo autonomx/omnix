@@ -66,13 +66,3 @@
     transform-origin: 0 0;
   }
 }
-
-/* Declarations that must win over every other layer. */
-@layer overrides {
-  @media (prefers-reduced-motion: reduce) {
-  .rpg-map-object,
-    .rpg-map-canvas [data-map-viewport='true'] {
-      transition: none;
-    }
-  }
-}

@@ -1,8 +1,8 @@
 # The play screen's look: motion, layout, themes and speed
 
-Status: **fourth draft, 2026-12-18, for the owner; forwarded reviews 1 and 2 taken (section 11); the owner's
-carved look and six genre themes added (section 6, Q-601 to Q-610); checked against the code; Q-569 to Q-610 open;
-not built.** The owner asked for it on 2026-12-18 after looking at Open Game Master (github.com/Lebbitheplow/open-game-master, MIT,
+Status: **fifth draft, 2026-12-18, for the owner; forwarded reviews 1, 2 and 3 taken (section 11); the owner's
+carved look and six genre themes added (section 6, Q-601 to Q-610); checked against the code; Q-610 decided by the
+owner, Q-569 to Q-609 and Q-611 to Q-617 open; not built.** The owner asked for it on 2026-12-18 after looking at Open Game Master (github.com/Lebbitheplow/open-game-master, MIT,
 an AI game master for 5e tabletop play). First came motion ("add them to a new plan file"). Then the owner added
 layout, themes and speed ("it has animations for ui elements, fast, responsive and the layout is good. it also has
 themes"), with a screenshot of its play screen. Open Game Master gets its feel without an animation library or a
@@ -17,14 +17,14 @@ map's invariant for `web_play` holds: "Browser state is presentation only; the c
 No animation may delay a turn's submission, hide a refusal or stand in for a state the server has not confirmed. A
 layout width or a theme choice is the player's browser preference, never campaign state.
 
-Question numbers: Q-569 to Q-610. The next free number is Q-611.
+Question numbers: Q-569 to Q-617. The next free number is Q-618.
 
 **The owner's look (2026-12-18).** After the layout was drawn, the owner asked for a more authentic look and
 sent concept images: a carved-wood header and panel rail, worn parchment panels with brass trim, a display face for
 headings, a painted portrait and scene, and the same screen in six genre themes (Cyberpunk, Modern, Fantasy, Space,
 Medieval, Horror). Section 6 takes them. That reopens Q-583 (which themes), Q-584 (how a theme is chosen) and
 Q-585 (CSS only), replaced by Q-601 to Q-610. The concepts also show a mode row on the composer (Do, Say, OOC,
-Direct). Omnix has no such modes; Q-610 keeps them out of this plan.
+Direct). Omnix has no such modes, and the owner decided to keep Omnix's own composer (Q-610, decided 2026-12-18).
 
 ## 0. What Open Game Master does (read from its repository, 2026-12-18)
 
@@ -442,25 +442,40 @@ kind of each:
 
 | Kind | Tokens | A value is |
 |---|---|---|
-| colour | surface, raised surface, sunken surface, ink, muted ink, rule, border, accent, accent ink, focus, danger, success, warning, the meters' colours (health, stamina, the needs, XP) | a six-digit hex colour, so the contrast check can read it |
-| material | each surface's background (`--rpg-surface-fill`), inset shadow, border style, grain, texture and its strength (`--rpg-surface-texture`, `--rpg-texture-opacity`), the frame (`--rpg-frame`, a `border-image`), the corner ornament, the header emblem, the backdrop | a gradient, a shadow or a border built only from the theme's colour tokens, or `url()` of an asset of the theme's own kit in `web/src/features/rpg/themes/assets/<id>/` (section 6.5) |
-| type | the story's typeface, the headings' typeface, the story's size step | the story: a stack of system fonts. The headings: the theme's one bundled display font (Q-605), then system fonts. A size in `rem`, so the app's text scale still applies (it sets the root's font size, `appearanceEffects.ts:81`) |
+| colour | surface, raised surface, sunken surface, ink, muted ink, rule, border, accent, accent ink, focus, the control states (hover surface, pressed surface, disabled ink, disabled surface), danger, success, warning, the meters' colours (health, stamina, the needs, XP), the icon colour | a six-digit hex colour, so the contrast check can read it |
+| material | each surface's background (`--rpg-surface-fill`), inset shadow, border style, grain, texture and its strength (`--rpg-surface-texture`, `--rpg-texture-opacity`), the frame (`--rpg-frame`, a `border-image`), the corner ornament, the header emblem, the backdrop | a gradient, a shadow or a border built only from the theme's colour tokens, and the strengths and slice widths the kit's art is drawn at. **No theme stylesheet names a file**: the tokens that carry kit art (`--rpg-frame-image`, `--rpg-corner-image`, `--rpg-emblem-image`, `--rpg-texture-image`, `--rpg-backdrop-image`) are set on the workspace root from the theme's kit manifest (section 6.5, Q-612) |
+| type | the story's typeface, the headings' typeface, the story's size step | the story: a stack of system fonts. The headings: the theme's bundled display font if it has one (Q-605, Q-616), then system fonts. A size in `rem`, so the app's text scale still applies (it sets the root's font size, `appearanceEffects.ts:81`) |
 
 **Fonts ship with Omnix; nothing is fetched from a font service.** The story stays in system fonts, as now
 (Georgia, `'Times New Roman'` and `serif`, 36 rules in `web/src/features/rpg`), because the story is read for hours
-and must scale cleanly. A theme may bundle **one display font for headings** (Q-605): an SIL Open Font License
-face, a Latin `woff2` subset in the theme's kit, declared by `@font-face` with `font-display: swap` and a system
-fallback, so the heading shows at once and changes face when the file arrives. The browser fetches it only when a
-heading in that theme is drawn. It counts against the theme's share of the budget (section 7.1, Q-606).
+and must scale cleanly. A theme may bundle **up to one display font, for headings only** (Q-605, Q-616): an SIL Open
+Font License face, a Latin `woff2` subset in the theme's kit with its licence file beside it. A theme may as well
+use a system stack and bundle nothing: Modern does, and Omnix keeps the app's fonts.
+
+A bundled font is not an `@font-face` rule in the theme's stylesheet, which holds tokens only (section 6.6, Q-612).
+The kit manifest names it, and the play screen registers it through the FontFace API (`new FontFace(family, url,
+{ display: 'swap' })`, added to `document.fonts`) the first time that theme is applied, so a player of another theme
+never downloads it. The heading's token names the family first and a system stack after it, so the heading shows at
+once in the fallback and changes face when the file arrives. It counts against the theme's share of the budget
+(section 7.1, Q-606).
 
 ### 6.3 Moving today's RPG styles onto the tokens (Q-591)
 
 Today four global stylesheets restyle RPG classes directly: 47 `.rpg-` rules in `liquid-glass-theme.css`, 8 in
 `theme-presets.css`, 12 in `appearance-overrides.css`, and 8 in `styles.css` (the light mode's RPG surfaces,
 `:197-204`). A table theme's tokens cannot win against a rule that sets a background outright. Each of the 75 rules
-is classed (Q-600): **appearance** (a colour, a background, a border, a shadow) becomes a token value of the Omnix
-table theme; **structure** (a size, a gap, a position) moves into the RPG feature stylesheet it belongs to. No
-global stylesheet keeps an RPG rule of either kind. So the order is:
+is classed (Q-600), and a rule holding several kinds of declaration is split among them:
+
+- **appearance** (a colour, a background, a border, a shadow, and their hover, pressed and disabled states) becomes
+  a token value of the Omnix table theme, the states through the control-state tokens of section 6.2;
+- **typography** (a family, a weight, a size step) becomes a value of the Omnix theme's type tokens;
+- **structure** (a size, a gap, a position) moves into the RPG feature stylesheet it belongs to;
+- **responsive behaviour** (a rule under a width query) moves into the feature stylesheet's layout rules, under the
+  measured `data-layout` of section 5.1 where it is about the tracks, or the window query where it is about phones;
+- **motion** (a transition or an animation) moves into the motion system, inside the gate of section 2.6 unless it
+  is on the allowlist.
+
+No global stylesheet keeps an RPG rule of any kind. So the order is:
 
 1. Write the token contract (section 6.2).
 2. Move the RPG stylesheets onto the tokens.
@@ -504,23 +519,29 @@ a world to a theme (Q-602). It reads, in order:
 1. **The world's genre.** A campaign keeps its world's genre from creation (`setup_payload.genre`,
    `session/new_game.py:503`; the brokers upgrade already reads it, `session/upgrades/brokers.py:69`). Genres are
    free text, normalized as the server does (`normalize_genre_key`, `genesis/forge/world_forge_profile_generation.py:18`:
-   lower case, words joined by `_`). The catalog holds each theme's genre words; the resolver tries the whole key,
-   then each word from the last (`dark_fantasy` reads `fantasy`, `cosmic_horror` reads `horror`):
+   lower case, words joined by `_`). The catalog holds each theme's **aliases**, and the resolver matches the
+   whole key against them and nothing else (Q-615). It never splits a key into words: `space_fantasy` could read as
+   Space or as Fantasy, and the order of its words must not decide. A compound genre gets a theme by being listed:
 
-   | Theme | Genre words |
+   | Theme | Aliases |
    |---|---|
-   | Fantasy | `fantasy`, `classic_fantasy`, `high_fantasy`, `sword_and_sorcery`, `fairy_tale`, `mythic` |
-   | Medieval | `medieval`, `historical`, `grimdark`, `low_fantasy`, `political`, `intrigue`, `survival` |
+   | Fantasy | `fantasy`, `classic_fantasy`, `high_fantasy`, `epic_fantasy`, `sword_and_sorcery`, `fairy_tale`, `mythic` |
+   | Medieval | `medieval`, `historical`, `historical_fantasy`, `low_fantasy`, `dark_fantasy`, `grimdark`, `political`, `intrigue`, `survival` |
    | Cyberpunk | `cyberpunk`, `cyber`, `dystopia`, `dystopian` |
-   | Space | `space`, `space_opera`, `sci_fi`, `scifi`, `science_fiction` |
-   | Modern | `modern`, `contemporary`, `mystery`, `noir`, `thriller`, `detective`, `urban` |
-   | Horror | `horror`, `gothic`, `cosmic_horror` |
+   | Space | `space`, `space_opera`, `space_fantasy`, `science_fantasy`, `sci_fi`, `scifi`, `science_fiction` |
+   | Modern | `modern`, `contemporary`, `urban_fantasy`, `mystery`, `noir`, `thriller`, `detective`, `urban` |
+   | Horror | `horror`, `gothic`, `gothic_horror`, `cosmic_horror` |
 
-2. **The world's art style**, when the genre names no theme: `village` → Fantasy, `cyber` → Cyberpunk, the two
+   No alias is listed under two themes, and a test holds that.
+
+2. **The world's art style**, when the genre matches no alias: `village` → Fantasy, `cyber` → Cyberpunk, the two
    styles the server knows (`world/map_atlas.py:23`, `ART_STYLES`).
 3. **Neither set** → Fantasy. The server reads a missing style as `village` (for example `rpg_bestiary_routes.py:65`),
    and so do the figures (`figures/paint.ts:9`).
-4. **A genre and a style it does not know** → Omnix, until a theme claims them.
+4. **A style it does not know**, with a genre that matches no alias → Omnix, until a theme claims them.
+
+So a world whose genre is listed nowhere takes the theme of its art style: `steampunk` with the `village` style
+reads as Fantasy, which the player can change. A new alias is one line in the catalog, with a test.
 
 If the play screen is not sent the campaign's genre today, it gains it as a read-only field of the play payload.
 That is a web contract change (`edge/api/web_contracts.py` and the generated client), not a change to the campaign's
@@ -552,6 +573,37 @@ CSS alone gives a tidy screen, not the carved and weathered one the owner asked 
 | icon set | SVG, one stroke style per theme | the rail's seven panel icons and the headings' icons, drawn for the theme on the same 24-unit grid, so each icon keeps its meaning and its accessible name across themes |
 | surface texture | a small tiling WebP, or SVG noise | parchment fibres, wood grain, stone, brushed metal, glass speckle |
 | backdrop | a dim WebP, optional | the starfield, the haunted sky, the stone wall seen around the panels; never under text |
+| display font | a `woff2` subset and its licence, optional | the headings (section 6.2) |
+
+**One manifest for each kit** (Q-612, Q-613). `rpgTableThemes.ts` holds, for every theme, a typed kit manifest and
+is the only place a kit's files are named. The CSS, the components and the tests all read it:
+
+```ts
+type RpgPanelIcon = 'inventory' | 'character' | 'journal' | 'world' | 'game_master' | 'voices' | 'settings';
+
+type RpgThemeKit = {
+  frame?: { src: string; slice: number; width: string };
+  corners?: string;
+  emblem?: string;
+  icons: Record<RpgPanelIcon, string> | null; // null: the shared default icons
+  texture?: { src: string; lightest: string; darkest: string }; // measured, section 6.6
+  backdrop?: string;
+  font?: { family: string; src: string; licence: string };
+};
+```
+
+The paths come from `import.meta.glob` over the kit's folder with `?url`, so a URL is a string in the RPG chunk and
+the file is fetched only when used. When a theme is applied, the play screen sets the art tokens of section 6.2 on
+the workspace root from its manifest, and registers its font. The icon set maps the seven panels' **stable ids** to
+SVG files: a theme changes an icon's shape, never which panel it stands for or the button's accessible name, which
+stays the panel's title. An icon is drawn as a CSS mask filled with `--rpg-icon-colour`, and is `aria-hidden`. A
+theme with no icon set uses today's icons. A test fails when a manifest names a file that does not exist, a file in
+a kit folder is named by no manifest, an icon set lacks one of the seven ids, or a file has no provenance line.
+
+**Each theme its own shape language.** The carved frame and wooden rail are Fantasy's signature, not a frame every
+theme recolours. Medieval's frame is riveted iron plates, Cyberpunk's is a thin angled line with clipped corners,
+Space's a rounded instrument bezel, Modern's a plain soft-shadowed edge with no frame image at all, and Horror's
+blackened wood with cracked plaster. The owner's review of a kit checks this as well as the art's quality.
 
 **Where the art comes from** (Q-604). Every SVG piece is drawn for Omnix in the repository, as the map's figures
 are. A raster texture or backdrop is made for Omnix, with the image generation painted worlds already use, or is a
@@ -570,8 +622,8 @@ no text: in the gaps around the panels, under a scrim. So contrast stays checkab
 
 **A share of the budget for each theme, fetched on use** (Q-606). A kit's files, with its font, total at most
 **150 KB gzipped**, and each SVG piece at most 8 KB. The theme stylesheets are all in the RPG's chunk and hold only
-tokens; the browser fetches a `url()` image or an `@font-face` file only when a rule that uses it applies, so a
-player downloads only the kit of the theme on screen. The budget check measures each kit on its own (section 7.1).
+tokens. A kit's art tokens are set, and its font registered, only when its theme is applied, and the browser
+fetches an image only when a rule that uses it applies, so a player downloads only the kit of the theme on screen. The budget check measures each kit on its own (section 7.1).
 
 Still out of this plan: themes players make from their own colours, and a different arrival animation for each
 theme. **No theme animates**: a neon edge glows but does not flicker, and a backdrop does not move. The rest of Omnix
@@ -579,12 +631,18 @@ keeps the app themes.
 
 ### 6.6 One catalog, checked (Q-586)
 
-- `rpgTableThemes.ts` is the only list of ids: id, label, description, the art styles it serves, and a preview. The
+- `rpgTableThemes.ts` is the only list of ids: id, label, description, its brightness (`light`, `dark`, or `app`
+  for Omnix), its genre aliases, the art styles it serves, its kit manifest (section 6.5), and a preview. The
   appearance settings, the play screen, the resolver and the tests all read it.
 - Each theme is one stylesheet, `web/src/features/rpg/themes/<id>.css`, in the `themes` layer, scoped to
-  `[data-rpg-theme="<id>"]` (with `[data-omnix-appearance="light"]` or `"dark"`, the attribute the app's mode already
-  sets, where a value differs). It holds `--rpg-*` declarations only.
-- A unit test reads every theme in both brightnesses and fails on:
+  `[data-rpg-theme="<id>"]`. It holds `--rpg-*` declarations only: no `@font-face`, no file, no other rule (Q-612).
+  Only the Omnix theme's file keys on the app's mode (`[data-omnix-appearance="light"]` or `"dark"`) and app theme;
+  a genre theme has one set of values and never reads either.
+- **Each theme is checked in the brightness it has** (Q-614). The six genre themes are checked and screenshotted
+  in their own brightness only: Fantasy and Modern light, Medieval, Cyberpunk, Space and Horror dark. Omnix is
+  checked and screenshotted in both. Each genre theme is also drawn under both values of the app's mode, and the two
+  must compute the same tokens, so changing the app's brightness never changes a genre theme.
+- A unit test reads every theme, in the brightness or brightnesses above, and fails on:
   - a theme missing a token, or a declaration that is not an `--rpg-*` token of the contract;
   - a value of the wrong kind (a colour that is not six-digit hex, a material naming anything but the theme's
     colour tokens or its own kit, a font stack naming a font that is neither a system font nor the theme's bundled
@@ -614,8 +672,19 @@ Settings, Appearance is split into two headed groups, **App appearance** (the ap
 density, reduced motion, as now) and **RPG table appearance**, so a player can keep Graphite everywhere else and
 Fantasy at the table. The table group has a preview card for Follow the world and for each theme. The
 play screen's More menu gains **Table theme**, which opens the same row in the panel column (or the sheet), so the
-player sees a pick restyle the screen in place. A change crossfades through `document.startViewTransition` when
-`motionReduced()` is false and the browser has it. Otherwise it swaps at once.
+player sees a pick restyle the screen in place. A change crossfades with the RPG's own transition, typed so that
+section 2.5's `:active-view-transition-type(rpg)` rules style it (Q-611):
+
+```ts
+if (crossfadeSupported() && !motionReduced()) {
+  document.startViewTransition({ update: () => applyTableTheme(themeId), types: ['rpg'] });
+} else {
+  applyTableTheme(themeId);
+}
+```
+
+An untyped `startViewTransition(callback)` would get the browser's default crossfade instead. `applyTableTheme`
+sets `data-rpg-theme` and the kit's art tokens, and registers the kit's font.
 
 ## 7. Speed
 
@@ -663,9 +732,14 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
     its text ("sending", "failed");
   - the conversation log keeps its role and name ("Conversation", `RpgStoryScene.tsx:105`) but is set to
     `aria-live="off"`, so no change inside it is announced by itself;
-  - one visually hidden `role="status"` region, `RpgAnnouncer`, speaks each outcome once, keyed by `submissionId`
-    so a re-render never repeats it: the turn's narration when it is final, a refusal when it arrives, a failure in
-    words. Sending announces nothing: the player knows what they sent.
+  - one visually hidden `role="status"` region, `RpgAnnouncer`, speaks each outcome once: the turn's narration
+    when it is final, a refusal when it arrives, a failure in words. Sending announces nothing: the player knows
+    what they sent.
+  - **Outcomes are queued, not overwritten** (Q-617). Each outcome is keyed by its `submissionId` and its kind
+    (final, refused, failed), so a re-render or a repeated event never adds it twice. Each is appended to the region
+    as its own child node, rather than replacing the region's text, so two outcomes arriving together (a refusal,
+    and another send failing) are both read, in the order they came. A node leaves the region after it has been
+    there for several seconds, and the region never holds more than a few.
 
   That changes what a screen reader hears today (every addition to the log). The manual check below confirms it is
   better before it lands.
@@ -698,9 +772,16 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
   - the separators: role, orientation, names, `aria-controls` and values; arrows, Home and double-click; a clamp
     that leaves the saved width alone;
   - the theme catalog, the token kinds, the contrast check and the scoping check (section 6.6);
-  - `tableThemeFor`: each genre word of section 6.4's table, a key read by its last word (`dark_fantasy`), a genre
-    it does not know with `village`, with `cyber` and with no style, neither set, and both unknown; and the
-    player's choice kept in the browser.
+  - `tableThemeFor`: every alias of section 6.4's table; the compounds that could read two ways (`space_fantasy`,
+    `historical_fantasy`, `dark_fantasy`, `urban_fantasy`) reading as listed; no alias under two themes; a genre it
+    does not know with `village`, with `cyber` and with no style; neither set; both unknown; and the player's choice
+    kept in the browser;
+  - the kit manifests: every file named exists, every kit file is named, every icon set has the seven ids, every
+    file has a provenance line, and applying a theme sets its art tokens and registers its font once;
+  - the theme switch starting `startViewTransition` with `types: ['rpg']`, and swapping at once when typed
+    transitions are missing or motion is reduced;
+  - `RpgAnnouncer`: two outcomes in one frame both appended, in order; the same outcome twice appended once;
+    old nodes removed.
 - **Scripts (`src/tests/scripts`):**
   - the literal-timing check counts `transition` and `animation` declarations with literal times in
     `web/src/features/rpg/*.css`. Today's count is the ceiling, and each step lowers it;
@@ -733,8 +814,9 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
     through entries never drawn before, then back to the latest, with the entry in view never moving by more than
     a line; Tab reaching a control in an old entry;
   - themes: the Omnix table theme matching today's screenshots in every app theme and both brightnesses; each theme
-    screenshotted for the owner (the Omnix theme in light and dark, each genre theme in its own brightness); axe
-    passing on each; a kit fetched only while its theme shows; under emulated forced colours, no grain, texture,
+    screenshotted for the owner (the Omnix theme in light and dark, each genre theme in its own brightness); each
+    genre theme identical under both app modes; axe passing on each; a kit, and its font, fetched only while its
+    theme shows; under emulated forced colours, no grain, texture,
     frame image or gradient drawn, the focus ring visible, and every card's edge drawn; the first-use notice shown once and never
     again.
 - **Manual:** the screen-reader check of section 7.2, written in step 5's review.
@@ -744,7 +826,7 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
 - **Size:** the budget check (section 7.1). The motion files add under 4 KB gzipped, each theme's stylesheet under
   4 KB, and each kit within its 150 KB.
 
-## 9. Owner questions (Q-569 to Q-610)
+## 9. Owner questions (Q-569 to Q-617)
 
 | Q | Question | Recommendation | Needed before |
 |---|---|---|---|
@@ -765,7 +847,7 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
 | Q-583 | ~~The first three themes: Parchment, Chrome and Omnix~~ | Replaced by Q-601. | |
 | Q-584 | ~~The default follows the world's art style~~ | Replaced by Q-602; the first-use notice and the split Appearance groups stay. | |
 | Q-585 | ~~Materials in CSS only~~ | Replaced by Q-603. | |
-| Q-586 | **A typed token contract** (colour, material, type), local fonts only, checked theme files, and contrast held in both brightnesses? | Yes. | step 7 |
+| Q-586 | **A typed token contract** (colour, material, type), fonts bundled or system only (Q-605), checked theme files, and contrast held in the brightness or brightnesses each theme has (Q-614)? | Yes. | step 7 |
 | Q-587 | **A size budget** on the whole static closure of the shell and of entering the RPG, assets and fonts included? | Yes. | step 1 |
 | Q-588 | **The motion scope, the crossfade and the Mantine timings stay in the RPG**: no change to `theme.ts` or to how any other module navigates, held by a browser test? | Yes. | step 2 (must settle) |
 | Q-589 | **Reduced motion checked on the RPG workspace's subtree**, allowing only colour, background, border and outline transitions, with its own test for any canvas added later? | Yes. | step 2 |
@@ -779,17 +861,24 @@ budget. Raising a budget is a deliberate change to that file, with its reason in
 | Q-597 | **The docked layout chosen by the play screen's measured width** (63rem at the current text scale), not by the window, so the app's sidebar and a large text scale are counted? | Yes. | step 6 (must settle) |
 | Q-598 | **One announcer**: the log stays readable but stops announcing by itself, and a status region says each outcome once (narration when final, a refusal, a failure), checked by ear with NVDA, and VoiceOver where a Mac is at hand? | Yes. | step 5 |
 | Q-599 | **Submission stays outside this plan**: a send that makes two requests, if a test finds one, is fixed on its own branch in the submission code? | Yes. | step 5 |
-| Q-600 | **All 75 global RPG rules classed and moved**, `styles.css`'s 8 included: appearance into the Omnix table theme, structure into the feature stylesheets, none left in a global sheet? | Yes. | step 7 |
+| Q-600 | **All 75 global RPG rules classed and moved**, `styles.css`'s 8 included: appearance (with hover, pressed and disabled states) and typography into the Omnix table theme's tokens, structure and responsive rules into the feature stylesheets, motion into the motion system and its gate, none left in a global sheet? | Yes. | step 7 |
 | Q-601 | **Six genre themes and Omnix**: Fantasy, Medieval, Cyberpunk, Space, Modern and Horror, looking as section 6.4 describes, plus today's look as Omnix; Parchment becomes Fantasy and Chrome becomes Cyberpunk? | Yes. | step 7 (must settle) |
 | Q-602 | **The default follows the world's genre, then its art style**, through one resolver and a table of genre words (no style and no genre to Fantasy, anything unknown to Omnix), with the genre sent to the play screen if it is not already, and a test that every built-in genre and art style has a theme? | Yes. | step 7 (must settle) |
 | Q-603 | **Each genre theme may carry a kit**: SVG frames, corner ornaments, an emblem and an icon set, small tiling textures and an optional dim backdrop? | Yes: this is what makes the look authentic rather than tidy. | step 7 (must settle) |
 | Q-604 | **Where kit art comes from**: SVG drawn for Omnix in the repository; textures and backdrops made for Omnix with the image generation painted worlds use, or CC0; a provenance line for every file; the owner approves each kit by eye? | Yes. | step 7 |
-| Q-605 | **One bundled display font per theme, for headings only**: an Open Font License face, a Latin woff2 subset in the kit, never fetched from a font service, the story staying in system fonts? | Yes: headings carry the genre, the story stays easy to read for hours. | step 7 |
+| Q-605 | **Up to one bundled display font per theme, for headings only**: an Open Font License face, a Latin woff2 subset with its licence in the kit, registered when the theme is first applied, never fetched from a font service, the story staying in system fonts? | Yes: headings carry the genre, the story stays easy to read for hours. | step 7 |
 | Q-606 | **A size cap per kit**: 150 KB gzipped with its font, 8 KB per SVG piece, fetched only while its theme shows, measured apart from the shell and the RPG entry? | Yes. | step 7 |
 | Q-607 | **Each genre theme has one brightness** (Fantasy and Modern light, the others dark), with the app's brightness applying to the Omnix theme and outside the play screen? | Yes: one look per genre, as the concepts show; a player wanting their own brightness picks Omnix. | step 7 (must settle) |
 | Q-608 | **Text never on raw art**: text surfaces filled with colour tokens and the texture laid over at a set strength, backdrops only where there is no text, and the texture's lightest and darkest pixels counted in the contrast check? | Yes. | step 7 |
 | Q-609 | **Pictures are the world's**: the portrait and scene come from a painted world or from today's drawn figure and scene, inside the theme's frame, and no theme supplies stock pictures? | Yes. | step 7 |
-| Q-610 | **No composer modes in this plan**: the concepts' Do, Say, OOC and Direct row is left out; the composer keeps its own controls (the command field, Narration, Ask the game master, the quick actions, Undo last turn), and modes, if wanted, get their own plan because they change how a command is read? | Yes: a theme dresses the screen and never changes what a control does. | step 7 |
+| Q-610 | **No composer modes in this plan**: the concepts' Do, Say, OOC and Direct row is left out; the composer keeps its own controls (the command field, Narration, Ask the game master, the quick actions, Undo last turn), and modes, if wanted, get their own plan because they change how a command is read? | **Decided by the owner, 2026-12-18: keep Omnix's current way.** No composer modes; a theme dresses the composer and never changes what a control does. | decided |
+| Q-611 | **A theme change uses the RPG's typed transition**: `startViewTransition({ update, types: ['rpg'] })` behind `crossfadeSupported()` and `motionReduced()`, a plain swap otherwise? | Yes. | step 7 |
+| Q-612 | **Theme stylesheets hold tokens only**: no `@font-face` and no file path in them; fonts registered through the FontFace API and art tokens set from the kit manifest? | Yes. | step 2 (must settle) |
+| Q-613 | **One typed kit manifest per theme** in `rpgTableThemes.ts`, the only place a kit's files are named, mapping the seven panels' stable icon ids and every kit file? | Yes. | step 2 (must settle) |
+| Q-614 | **Each genre theme checked and screenshotted in its own brightness only, Omnix in both**, and each genre theme drawn the same under both app modes? | Yes. | step 7 |
+| Q-615 | **Genre matching by whole aliases only**, compound genres listed explicitly, no alias under two themes, never by splitting a key into words? | Yes: predictable as genres grow. | step 7 (must settle) |
+| Q-616 | **Display fonts optional**: Modern bundles none, Omnix keeps the app's fonts, and any theme may use a system stack? | Yes. | step 7 |
+| Q-617 | **The announcer queues outcomes**: keyed by submission and kind, each appended as its own node in order, old nodes removed, so near-simultaneous outcomes are all read? | Yes. | step 5 |
 
 ## 10. Build order
 
@@ -798,7 +887,8 @@ Each step is its own branch and review, in this order:
 1. **The size budget** (section 7.1), so every later step is measured against today.
 2. **The boundaries**, written down and tested before any motion. The motion scope, installed and removed by the RPG
    module. `motionReduced()` and the CSS gate. The router's `types` callback, returning `false` for now. The panel
-   list and the four named tracks as types and tests. The token contract of section 6.2. The browser boundary test.
+   list and the four named tracks as types and tests. The token contract of section 6.2, and the kit manifest's
+   type with its seven icon ids (section 6.5). The browser boundary test.
 3. **Motion foundation**: the tokens, `motion.css` with its classes inside the gate, `<Reveal>`, the RPG's 16
    keyframes moved into the gate, the dice onto `motionReduced()`, the literal-timing and motion-gate checks.
 4. **Pointer and pill**: `answer.ts` and `pill.ts` in the RPG's scope.
@@ -809,7 +899,8 @@ Each step is its own branch and review, in this order:
    on it**, on the desktop app and a phone, before any theme is built: the geometry, the density and how the panels
    behave are settled first, so a theme never dresses a layout that is wrong.
 7. **Table themes**: section 6.3's six steps in order, with Fantasy and Cyberpunk and their kits, then the resolver,
-   the catalog and its checks, the kit budget, the split Appearance groups, the first-use notice and the More menu
+   the catalog and its checks, the kit manifests and the loading of kit art and fonts, the kit budget, the typed
+   theme-switch transition, the split Appearance groups, the first-use notice and the More menu
    entry. The owner approves both kits by eye.
 8. **The other four themes**: Medieval, Space, Modern and Horror, one review each, each kit approved by the owner
    before it lands.
@@ -877,3 +968,21 @@ not see, both marked below.
 | The owner should look at the layout before themes are built | Step 6 ends with the owner playing on the layout, on the desktop app and a phone, before step 7 |
 
 The review's seven new questions are Q-594 to Q-600, as it numbered them.
+
+**Forwarded review 3 (2026-12-18)**, on the fourth draft: "visual direction approved, layout and motion
+architecture approved, theme implementation contract needs refinement". Checked and taken; the DOM types Omnix
+builds with (`lib.dom.d.ts`) confirm `startViewTransition` takes an options object with `types`.
+
+| Point | Fifth draft |
+|---|---|
+| A manual `startViewTransition` gets no `rpg` type | The theme switch passes `types: ['rpg']`, behind `crossfadeSupported()` and `motionReduced()` (section 6.7, Q-611) |
+| `@font-face` cannot live in a tokens-only stylesheet; icons need a runtime mapping | Theme stylesheets hold tokens only. Fonts are registered through the FontFace API from the kit manifest, and art tokens are set from it, so no stylesheet names a file. The manifest maps the seven panels' stable icon ids (sections 6.2, 6.5, Q-612, Q-613) |
+| "Both brightnesses" contradicts Q-607 | Genre themes are checked and screenshotted in their own brightness, Omnix in both, and each genre theme must compute the same under both app modes (section 6.6, Q-614) |
+| "One display font per theme" contradicts Modern | Up to one; Modern bundles none and Omnix keeps the app's fonts (Q-605, Q-616) |
+| Last-word matching becomes ambiguous (`space_fantasy`, `historical_fantasy`) | Whole aliases only, compounds listed, no alias under two themes, conflicting compounds tested (section 6.4, Q-615) |
+| One authoritative kit catalog | A typed `RpgThemeKit` manifest per theme in `rpgTableThemes.ts`, paths from `import.meta.glob`, checked both ways against the kit folder (section 6.5) |
+| Migration must class typography, states and motion too | Five classes: appearance with its control states, typography, structure, responsive behaviour, motion; a mixed rule is split (section 6.3, Q-600) |
+| Rapid outcomes could overwrite one live region | Outcomes keyed by submission and kind, appended as separate nodes in order, pruned after a few seconds (section 7.2, Q-617) |
+| Each theme needs its own material and shape, not a recoloured Fantasy frame | Each theme's shape language written down, and checked in the owner's review of its kit (section 6.5) |
+
+The review's seven new questions are Q-611 to Q-617, as it numbered them.

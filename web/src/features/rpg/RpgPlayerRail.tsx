@@ -63,7 +63,7 @@ export function RpgPlayerRail({
   const goals = currentGoals(activeQuests);
 
   return (
-    <aside className={railClassName} aria-label="Player, party, and quests">
+    <aside className={railClassName} aria-label="Player, party, and quests" id="rpg-hero-column">
       <section className="rpg-card rpg-hero-card" aria-label="Your hero">
         <div className="rpg-hero-summary">
           <div className={heroAvatarClassName} aria-hidden="true">

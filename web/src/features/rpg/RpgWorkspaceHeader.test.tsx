@@ -23,11 +23,9 @@ const rpgModule: OmnixModuleDefinition = {
 const headerProps = {
   isLiveDataExpanded: false,
   isPlayerRailCollapsed: false,
-  isWorldRailCollapsed: false,
   module: rpgModule,
   onToggleLiveData: () => undefined,
   onTogglePlayerRail: () => undefined,
-  onToggleWorldRail: () => undefined,
   selectedSessionSummary: previewSessionSummary,
   submitStatus: 'ready',
 };
@@ -60,7 +58,6 @@ describe('RpgWorkspaceHeader', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'World Lore' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide world rail' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Expand live data' })).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: 'World Lore' }));

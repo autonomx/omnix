@@ -234,8 +234,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .rpg-map-marker-event {
-      animation: rpg-map-event-pulse 2.2s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-map-marker-event {
+      animation: rpg-map-event-pulse 2.2s var(--motion-ease-drift) infinite;
     }
   }
 

@@ -179,20 +179,19 @@
     display: none;
   }
 
-  @media (max-width: 1180px) {
-    .rpg-story-card {
-      flex: 1 1 0;
-      gap: 0.45rem;
-      padding: 0.55rem;
-    }
+  /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
+  :where([data-layout="sheet"]) .rpg-story-card {
+    flex: 1 1 0;
+    gap: 0.45rem;
+    padding: 0.55rem;
+  }
 
-    .rpg-scene-copy {
-      -webkit-line-clamp: 1;
-    }
+  :where([data-layout="sheet"]) .rpg-scene-copy {
+    -webkit-line-clamp: 1;
+  }
 
-    .rpg-story-card > .rpg-dialogue-stack {
-      padding: 0.6rem;
-    }
+  :where([data-layout="sheet"]) .rpg-story-card > .rpg-dialogue-stack {
+    padding: 0.6rem;
   }
 
   /* On a phone the moves come before the board: Attack is one tap away. */

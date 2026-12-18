@@ -22,7 +22,6 @@ interface RpgWorkspaceHeaderProps {
   developerTools?: boolean;
   isLiveDataExpanded: boolean;
   isPlayerRailCollapsed: boolean;
-  isWorldRailCollapsed: boolean;
   module: OmnixModuleDefinition;
   /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
   onOpenGameMaster?: () => void;
@@ -31,7 +30,6 @@ interface RpgWorkspaceHeaderProps {
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
   onTogglePlayerRail: () => void;
-  onToggleWorldRail: () => void;
   selectedSessionSummary: RpgSessionSummaryPreview;
   submitStatus: string;
 }
@@ -62,14 +60,12 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     developerTools = false,
     isLiveDataExpanded,
     isPlayerRailCollapsed,
-    isWorldRailCollapsed,
     onOpenGameMaster,
     onOpenSettings,
     onOpenVoices,
     onToggleDeveloperTools,
     onToggleLiveData,
     onTogglePlayerRail,
-    onToggleWorldRail,
     selectedSessionSummary,
   } = props;
   const [isHidden, setIsHidden] = useState(false);
@@ -197,14 +193,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
             onClick={onTogglePlayerRail}
           >
             {isPlayerRailCollapsed ? 'Show player rail' : 'Hide player rail'}
-          </button>
-          <button
-            className="rpg-secondary-button"
-            type="button"
-            aria-pressed={isWorldRailCollapsed}
-            onClick={onToggleWorldRail}
-          >
-            {isWorldRailCollapsed ? 'Show world rail' : 'Hide world rail'}
           </button>
           <button
             className="rpg-secondary-button rpg-live-data-toggle"

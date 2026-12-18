@@ -125,7 +125,13 @@
     color: color-mix(in srgb, var(--fg-neutral-960) 90%, transparent);
     cursor: pointer;
     font-size: 0.72rem;
-    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 100ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-primary-actions button {
+      transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-instant) var(--motion-ease-snap);
+    }
   }
 
   .rpg-generation-primary-actions button:not(:disabled):hover {
@@ -179,7 +185,7 @@
   }
 
   .rpg-generation-primary-actions label {
-    transition: color 140ms ease;
+    transition: color var(--motion-quick) var(--motion-ease-snap);
   }
 
   .rpg-generation-primary-actions label:focus-within {
@@ -187,7 +193,13 @@
   }
 
   .rpg-generation-primary-actions label input {
-    transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    transition: border-color var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-primary-actions label input {
+      transition: border-color var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap), background-color var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-generation-primary-actions label input:hover {
@@ -232,7 +244,12 @@
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
-    transition: width 180ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-dossier-repair-progress-meter i {
+      transition: width var(--motion-quick) var(--motion-ease-settle);
+    }
   }
 
   .rpg-dossier-repair-progress small {
@@ -444,7 +461,12 @@
 
   .rpg-generation-row-progress.is-indeterminate i {
     background: linear-gradient(90deg, var(--c-yellow-770), var(--c-yellow-870));
-    animation: rpg-generation-pulse 1.4s ease-in-out infinite alternate;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-generation-row-progress.is-indeterminate i {
+      animation: rpg-generation-pulse 1.4s var(--motion-ease-drift) infinite alternate;
+    }
   }
 
   .rpg-generation-row-progress small {

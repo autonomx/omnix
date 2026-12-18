@@ -10,28 +10,28 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .rpg-cyber-blink {
+    :root:not(.omnix-reduce-motion) .rpg-cyber-blink {
       animation: rpg-cyber-blink 1.6s steps(1, end) infinite;
     }
 
-    .rpg-cyber-flicker {
+    :root:not(.omnix-reduce-motion) .rpg-cyber-flicker {
       animation: rpg-cyber-flicker 5s linear infinite;
     }
 
-    .rpg-cyber-holo {
-      animation: rpg-cyber-holo 3.2s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-cyber-holo {
+      animation: rpg-cyber-holo 3.2s var(--motion-ease-drift) infinite;
     }
 
-    .rpg-cyber-reflection {
+    :root:not(.omnix-reduce-motion) .rpg-cyber-reflection {
       animation: rpg-cyber-flow 7s linear infinite;
     }
 
-    .rpg-cyber-steam {
-      animation: rpg-cyber-steam 3.4s ease-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-cyber-steam {
+      animation: rpg-cyber-steam 3.4s var(--motion-ease-settle) infinite;
     }
 
-    .rpg-cyber-drone {
-      animation: rpg-cyber-hover 3s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-cyber-drone {
+      animation: rpg-cyber-hover 3s var(--motion-ease-drift) infinite;
     }
   }
 

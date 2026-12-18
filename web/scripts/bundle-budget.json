@@ -1,0 +1,7 @@
+{
+  "_note": "Gzipped bytes (play-screen-look.md, section 7.1). Raising a budget is a deliberate change, with its reason in the commit. Baseline 2026-12-18 at main 39d2053286: shell 200372, RPG 625487.",
+  "shellBytes": 200372,
+  "rpgBytes": 625487,
+  "kitBytes": 153600,
+  "kitSvgBytes": 8192
+}

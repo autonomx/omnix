@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:e2e:trading": "playwright test tests/e2e/trading-terminal.spec.ts --project=chromium",
     "typecheck": "tsc -b",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
     "typecheck:trading": "tsc -p tsconfig.trading.json",
     "api:schema": "python ../scripts/export_gateway_openapi.py web/src/api/generated/openapi.json",
     "api:types": "node scripts/generate-api-types.mjs",

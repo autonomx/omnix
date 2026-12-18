@@ -2,8 +2,7 @@
 import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgPicturesProvider } from './figures/pictures';
 import './RpgWorkspaceBase.css';
-import { useMediaQuery } from '@mantine/hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { ApiError, ApiTimeoutError, omnixApiClient } from '../../api/client';
@@ -24,7 +23,12 @@ import { buildRpgLiveDataCards } from './rpgLiveDataCards';
 import { rpgLocalMap } from './rpgLocalMap';
 import { RpgPlayerRail } from './RpgPlayerRail';
 import { RpgPlayPanelContent } from './RpgPlayPanelContent';
-import { RpgPlayPanels } from './RpgPlayPanels';
+import { RpgPlayPanels, type RpgPlayPanelId } from './RpgPlayPanels';
+import { RpgColumnSeparator } from './RpgColumnSeparator';
+import { useRpgLayout } from './useRpgLayout';
+import { HERO_WIDTH, PANEL_WIDTH, useRpgColumnWidths } from './useRpgColumnWidths';
+import { useMotionScope } from '../../design/motion/useMotionScope';
+import '../../design/motion.css';
 import { RpgStoryScene } from './RpgStoryScene';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
@@ -80,11 +84,27 @@ function rollOffered(mutate: RpgTurnMutate, sessionId: string, offer: RpgRollOff
 export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const queryClient = useQueryClient();
   const [isPlayerRailCollapsed, setIsPlayerRailCollapsed] = useState(false);
-  const [isWorldRailCollapsed, setIsWorldRailCollapsed] = useState(false);
   const [isLiveDataExpanded, setIsLiveDataExpanded] = useState(false);
   const { characterTab, gameMasterTab, journalTab, openPanel, openPanelAt, setOpenPanel } = useRpgPlayPanel();
-  // Too narrow to keep the map beside the story: it waits in the World panel.
-  const isNarrow = useMediaQuery('(max-width: 1180px)', false, { getInitialValueInEffect: false });
+  // The play screen's own width chooses the layout (play-screen-look.md, 5.1): docked beside the story, or a sheet.
+  const workstationRef = useRef<HTMLElement | null>(null);
+  const layout = useRpgLayout(workstationRef);
+  const isNarrow = layout === 'sheet';
+  useMotionScope(workstationRef);
+  const widths = useRpgColumnWidths();
+  // Docked, the panel column starts on the World view, as the right column did; folding it gives the story the room.
+  const [panelFolded, setPanelFolded] = useState(false);
+  const [panelOpenedQuietly, setPanelOpenedQuietly] = useState(false);
+  useEffect(() => {
+    if (layout !== 'docked' || openPanel || panelFolded) return;
+    setPanelOpenedQuietly(true);
+    openPanelAt('world');
+  }, [layout, openPanel, panelFolded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choosePanel = (panel: RpgPlayPanelId | null, tabs?: Parameters<typeof openPanelAt>[1]) => {
+    setPanelOpenedQuietly(false);
+    setPanelFolded(panel === null);
+    openPanelAt(panel, tabs);
+  };
   const [campaignMenuHost, setCampaignMenuHost] = useState<HTMLElement | null>(null);
   // Hermes sequence tools and job ids are for developers; players see the story (RQ-7.1).
   const [developerTools, setDeveloperTools] = useState(readStoredDeveloperTools);
@@ -245,13 +265,6 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     assets: assetsQuery, assetCount: rpgAssets.length,
     reports: reportsQuery, reportCount: rpgReports.length,
   });
-  const dashboardClassName = [
-    'rpg-dashboard-grid',
-    isPlayerRailCollapsed ? 'rpg-dashboard-grid-left-collapsed' : '',
-    isWorldRailCollapsed ? 'rpg-dashboard-grid-right-collapsed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
   const invalidateRpgWorkspaceQueries = async () => {
     await Promise.all(RPG_WORKSPACE_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
@@ -417,7 +430,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   // A command chosen from a panel or the rail waits in the composer for the player to send.
   const selectCommand = (command: string) => {
     setValue('command', command, { shouldDirty: true, shouldValidate: true });
-    setOpenPanel(null);
+    if (isNarrow) setOpenPanel(null);  // a sheet over the story steps aside; a docked panel stays beside it
     if (!isNarrow) requestAnimationFrame(() => setFocus('command'));
   };
   const applyLoadoutAction = (request: RpgLoadoutActionRequest) => {
@@ -476,7 +489,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     partyMembers,
     // A typed turn from the pack (selling): the story is where its outcome shows.
     onSubmitCommand: (command: string) => {
-      setOpenPanel(null);
+      if (isNarrow) setOpenPanel(null);
       createJobMutation.mutate({ sessionId: selectedSessionId, command });
     },
     selectedSessionId: selectedLiveSessionId,
@@ -484,23 +497,21 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
 
   return (
     <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
-    <WorkspacePanel labelledBy="module-title" className="rpg-workstation">
+    <WorkspacePanel labelledBy="module-title" className="rpg-workstation" panelRef={workstationRef} data={{ 'data-layout': layout }}>
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
       <header className="rpg-unified-header" aria-label="Campaign menu header">
         <div className="rpg-campaign-menu-host" ref={setCampaignMenuHost} />
         <RpgWorkspaceHeader
           isLiveDataExpanded={isLiveDataExpanded}
           isPlayerRailCollapsed={isPlayerRailCollapsed}
-          isWorldRailCollapsed={isWorldRailCollapsed}
           module={module}
           developerTools={developerTools}
-          onOpenGameMaster={selectedLiveSessionId ? () => openPanelAt('game-master') : undefined}
-          onOpenSettings={selectedLiveSessionId ? () => setOpenPanel('settings') : undefined}
-          onOpenVoices={() => setOpenPanel('voices')}
+          onOpenGameMaster={selectedLiveSessionId ? () => choosePanel('game-master') : undefined}
+          onOpenSettings={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
+          onOpenVoices={() => choosePanel('voices')}
           onToggleDeveloperTools={toggleDeveloperTools}
           onToggleLiveData={() => setIsLiveDataExpanded((value) => !value)}
           onTogglePlayerRail={() => setIsPlayerRailCollapsed((value) => !value)}
-          onToggleWorldRail={() => setIsWorldRailCollapsed((value) => !value)}
           selectedSessionSummary={selectedSessionSummary}
           submitStatus={submitStatus}
         />
@@ -514,15 +525,19 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         showToggle={false}
       />
 
-      <div className={dashboardClassName}>
+      <div className="rpg-dashboard-grid" data-hero={isPlayerRailCollapsed ? 'hidden' : 'shown'} data-panel={openPanel ? 'open' : 'folded'}
+        style={{
+          ...(widths.hero ? { '--rpg-hero-w': `${widths.hero}rem` } : {}),
+          ...(widths.panel ? { '--rpg-panel-w': `${widths.panel}rem` } : {}),
+        } as CSSProperties}>
         {isPlayerRailCollapsed ? null : (
           <RpgPlayerRail
             activeQuests={activeQuests}
             className="rpg-rail-expanded"
             heroStats={heroStats}
             heroSummary={heroSummary}
-            onOpenLevelChoice={() => openPanelAt('character', { character: 'abilities' })}
-            onOpenQuests={() => openPanelAt('journal', { journal: 'quests' })}
+            onOpenLevelChoice={() => choosePanel('character', { character: 'abilities' })}
+            onOpenQuests={() => choosePanel('journal', { journal: 'quests' })}
             onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
@@ -532,9 +547,16 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             survival={survival}
           />
         )}
+        {!isNarrow && !isPlayerRailCollapsed ? (
+          <RpgColumnSeparator
+            className="rpg-separator-hero" controls="rpg-hero-column" grows="right" label="Resize the hero column"
+            max={HERO_WIDTH.max} min={HERO_WIDTH.min} value={widths.hero}
+            onChange={widths.setHero} onReset={() => widths.setHero(null)}
+          />
+        ) : null}
 
         {/* A section, not <main>: the app shell's canvas is the page's main region (RQ-7.6, axe). */}
-        <section className="rpg-center-stage" aria-label="Story scene and actions">
+        <section className="rpg-center-stage" aria-label="Story scene and actions" id="rpg-story-column">
           <RpgStoryScene
             developerTools={developerTools}
             heroSummary={heroSummary}
@@ -572,7 +594,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               hasCommandError={Boolean(errors.command)}
               isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
               liveSessionId={selectedLiveSessionId ?? ''}
-              onAskGameMaster={() => openPanelAt('game-master', { gameMaster: 'ask' })}
+              onAskGameMaster={() => choosePanel('game-master', { gameMaster: 'ask' })}
               onQuickAction={(action) => (action.card && selectedLiveSessionId
                 ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
                 : selectCommand(action.command))}
@@ -615,12 +637,19 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           ) : null}
         </section>
 
-        {isWorldRailCollapsed || isNarrow ? null : worldRail}
-      </div>
+        {!isNarrow && openPanel ? (
+          <RpgColumnSeparator
+            className="rpg-separator-panel" controls="rpg-play-panel" grows="left" label="Resize the panel"
+            max={PANEL_WIDTH.max} min={PANEL_WIDTH.min} value={widths.panel}
+            onChange={widths.setPanel} onReset={() => widths.setPanel(null)}
+          />
+        ) : null}
 
       <RpgPlayPanels
+        focusOnOpen={!panelOpenedQuietly}
+        layout={layout}
         open={openPanel}
-        onChange={(panel) => openPanelAt(panel)}
+        onChange={(panel) => choosePanel(panel)}
       >
         <RpgPlayPanelContent
           characterTab={characterTab} gameMasterTab={gameMasterTab}
@@ -643,9 +672,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           panel={openPanel}
           survival={survival}
           world={{ family, npcRelationships, partyMembers, politics, worldStateRows }}
-          worldHere={isNarrow ? worldRail : undefined}
+          worldHere={worldRail}
         />
       </RpgPlayPanels>
+      </div>
     </WorkspacePanel>
     </RpgPicturesProvider></RpgLoreLinksProvider>
   );
