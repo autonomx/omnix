@@ -1231,7 +1231,7 @@ question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner'
 - The scene no longer offers a pilgrimage at its own destination.
 - A second profanation of the same subject on the same day made no word. The word is now keyed by the minute.
 
-**Agent review, round 3 (fixed; the last round allowed, so these fixes had no further review):**
+**Agent review, round 3 (fixed; a closing check of these fixes found nothing left: SATISFIED, 2026-12-18):**
 
 - The wizard still built its places without their people, and without the roads joined from the start. A place
   with no map level then grounded differently, for example the starter town's inn read as a site rather than a
