@@ -75,6 +75,7 @@ DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "escape": (("freedom", "daring"), ("law", "caution")),
     "delivered": (("law", "mercy"), ()),  # a wanted person taken in alive
 }
+PROFANED = "profaned"  # a taboo broken in sight, judged by belief's table, not by leanings (belief-and-culture.md, 7.2)
 FAVOURED, OPPOSED = 3, -4  # losses weigh more than gains
 CAP_UP, CAP_DOWN = 6, -10  # a member's moves in one turn, in sum
 BREAKING = -30
@@ -229,6 +230,38 @@ def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
     return home(simulation, npc_id)
 
 
+def _believing(simulation: Mapping[str, Any]) -> bool:
+    """Whether belief judges in this campaign (belief-and-culture.md, 7.1 and 16): a world with a creed or a culture,
+    in Usual or Strict; Light leaves members to their own leanings."""
+    from app.apps.rpg.rules.belief.world import any_belief, judging_on
+
+    return any_belief(simulation) and judging_on(simulation)
+
+
+def _leanings(simulation: Mapping[str, Any], npc_id: str, own: Sequence[tuple[str, str]],
+              believing: bool) -> Sequence[tuple[str, str]]:
+    """A member's judging leanings: their own merged with their creed's tenets by devotion (belief, 7.1)."""
+    if not believing:
+        return own
+    from app.apps.rpg.rules.belief.creeds import judging_leanings
+
+    return judging_leanings(simulation, npc_id)
+
+
+def _profaned(simulation: Mapping[str, Any], changes: Sequence[StateChange], npc_id: str) -> int:
+    """A member's ``profaned`` deed (belief, 7.2): what they saw broken, by belief's table, the strongest."""
+    from app.apps.rpg.rules.belief.judging import seen_moves
+    from app.apps.rpg.rules.belief.world import mode
+    from app.apps.rpg.rules.people_memory import SAW_PROFANED
+
+    mine = [change for change in changes if isinstance(change, MemoryNoted) and change.npc_id == npc_id
+            and change.event == SAW_PROFANED]
+    if not mine:
+        return 0
+    others = [change for change in changes if not isinstance(change, MemoryNoted)]
+    return seen_moves(simulation, [*others, *mine], strict=mode(simulation) == "strict").get(npc_id, 0)
+
+
 def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                 revision: int) -> tuple[list[StateChange], list[str]]:
     """What the turn's deeds did to each member's bond (``simulation`` as the turn leaves it, after witnessing), and
@@ -238,6 +271,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
 
     deeds = deeds_in(simulation, changes)
     seen = witnesses(changes)
+    believing = _believing(simulation)
     turn = max(1, int(revision))
     made: list[StateChange] = []
     lines: list[str] = []
@@ -267,7 +301,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             for deed in deeds:
                 if (npc_id, deed.kind) not in seen:
                     continue
-                move, leaning = judged(profile.leanings, deed.kind)
+                move, leaning = judged(_leanings(simulation, npc_id, profile.leanings, believing), deed.kind)
                 if move:
                     judgements[(npc_id, deed.kind)] = move
                 move = max(CAP_DOWN - counted, min(CAP_UP - counted, move))
@@ -277,6 +311,15 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
                     counted += move
                     if abs(move) > abs(reaction[0]):
                         reaction = (move, name, npc_id, deed.kind)
+            move = _profaned(simulation, changes, npc_id) if believing else 0
+            if move:
+                judgements[(npc_id, PROFANED)] = move
+            move = max(CAP_DOWN - counted, min(CAP_UP - counted, move))
+            if move:
+                moves.append(RegardChanged(npc_id=npc_id, name=name, delta=move, reason=DEED, deed=PROFANED))
+                counted += move
+                if abs(move) > abs(reaction[0]):
+                    reaction = (move, name, npc_id, PROFANED)
         made += moves
         after = max(-100, min(100, now + sum(change.delta for change in moves)))
         bonds[npc_id] = after
@@ -461,6 +504,6 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
     }.get(deed.kind, "I saw what the hero did.")
 
 
-__all__ = ["BREAKING", "CAP_DOWN", "CAP_UP", "DEED", "DEEDS", "FAVOURED", "JOINED", "JOINED_BOND", "MEMBER_GIFT", "OPPOSED", "STANDALONE",
+__all__ = ["BREAKING", "CAP_DOWN", "CAP_UP", "DEED", "DEEDS", "FAVOURED", "JOINED", "JOINED_BOND", "MEMBER_GIFT", "OPPOSED", "PROFANED", "STANDALONE",
            "TURN_CAP", "Deed", "deed_memory_text", "deed_of", "deed_subject", "deeds_in", "judged", "joined_bond", "member_gift",
            "party_deeds", "shielded", "witnesses"]

@@ -117,7 +117,8 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "a
           "defeated": "beat", "robbed": "robbed", "offence": "broke the law against", "gave": "gave a gift to",
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
-          "lost_office": "lost office in"}
+          "lost_office": "lost office in", "profaned": "broke what is held sacred",
+          "renounced": "renounced their faith"}
 
 
 def _name(simulation: Mapping[str, Any], who: str) -> str:

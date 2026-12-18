@@ -15,12 +15,25 @@ from . import cultures as U
 from . import world as W
 
 DEVOTION_WORDS = {"lax": "keeps it loosely", "observant": "observant", "devout": "devout", "zealous": "zealous"}
+# the hero's standing with the person's creed where they are (section 7.4), as the card and the model are told it
+STANDING_WORDS = {"revered": "their faith reveres the hero", "welcome": "their faith welcomes the hero",
+                  "doubted": "their faith doubts the hero", "shunned": "their faith shuns the hero",
+                  "anathema": "their faith has declared the hero anathema"}
 HOSPITALITY_WORDS = {"guest_right": "keeps guest-right: a guest under its roofs is sacred",
                      "wary": "is wary of guests", "ordinary": ""}
 
 
+def _standing(simulation: Mapping[str, Any], npc_id: str, creed_id: str) -> str:
+    from app.apps.rpg.foundation.state.kinship import today
+    from app.apps.rpg.rules.word.reputation import person_settlement
+
+    from .standing import standing
+
+    return standing(simulation, creed_id, person_settlement(simulation, npc_id), today(simulation))
+
+
 def person_belief(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
-    """``{"creed", "creed_about", "devotion", "culture"}`` in the world's words for a person who holds a creed or
+    """``{"creed", "creed_about", "devotion", "culture", "standing"}`` in the world's words for a person who holds a creed or
     belongs to a culture; {} otherwise (and always in a world with neither)."""
     if not W.any_belief(simulation):
         return {}
@@ -29,7 +42,8 @@ def person_belief(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     culture = W.culture(simulation, U.culture_of(simulation, npc_id))
     told = {"creed": _s(row.get("name")), "creed_about": _s(row.get("description")),
             "devotion": DEVOTION_WORDS.get(devotion, "") if creed_id else "",
-            "culture": _s(culture.get("name"))}
+            "culture": _s(culture.get("name")),
+            "standing": STANDING_WORDS.get(_standing(simulation, npc_id, creed_id), "") if creed_id else ""}
     return {key: value for key, value in told.items() if value}
 
 
@@ -43,4 +57,4 @@ def place_customs(simulation: Mapping[str, Any], place: str) -> dict[str, str]:
     return {key: value for key, value in told.items() if value}
 
 
-__all__ = ["DEVOTION_WORDS", "HOSPITALITY_WORDS", "person_belief", "place_customs"]
+__all__ = ["DEVOTION_WORDS", "HOSPITALITY_WORDS", "STANDING_WORDS", "person_belief", "place_customs"]

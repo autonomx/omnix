@@ -153,6 +153,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     before the world's tick moved anyone (none where the hero did nothing, or was away); the talk follows it, so a
     deed's word is about before anyone talks."""
     from app.apps.rpg.rules.arc.turn import arc_turn
+    from app.apps.rpg.rules.belief.judging import judging as belief_judging
+    from app.apps.rpg.rules.belief.taboos import taboos_broken
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.crime.consequences import crime_consequences
@@ -236,7 +238,11 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
+                 # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
+                 lambda simulation: taboos_broken(simulation, [*applied, *changes]),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
+                 # what the witnesses not of the party make of it, by their creed and culture (belief, 7.2)
+                 lambda simulation: belief_judging(simulation, [*applied, *changes]),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond

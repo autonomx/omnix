@@ -66,8 +66,11 @@ SAW_DEATH = "saw_death"  # a companion who died of a fight's wounds (Q-183): its
 # Another romance of the hero's, seen by a partner who'd want to be the only one (party.md, 10); noted by
 # ``rules/party/romance``: its subject is the thing seen.
 SAW_ROMANCE = "saw_romance"
+# belief-and-culture.md, sections 5.1 and 7.2: a taboo broken in sight (its subject is the act's key), and a deed seen
+# by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
+SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
 IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
-              SAW_THREAT: 2, DEED: 2}
+              SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
 
@@ -316,7 +319,60 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
                     status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
+    _profaned_seen(simulation, changes, note)
+    _strangers_saw(simulation, changes, note, revision=revision)
     return noted
+
+
+def _sight(simulation: Mapping[str, Any], changes: Sequence[StateChange], act: str) -> list[str]:
+    """Who saw a taboo's act (belief-and-culture.md, 5.1): crime's noticers for a crime act; else those there and the
+    members with the hero."""
+    from app.apps.rpg.foundation.state.changes import ActCommitted
+
+    kind, _, key = act.partition(":")
+    for change in changes:
+        if isinstance(change, ActCommitted) and ((kind == "theft" and change.act_id == key) or (
+                kind == "person" and change.victim_id == key and change.kind in ("killing", "assault")
+                and not any(isinstance(other, PersonFinished) and other.npc_id == key for other in changes))):
+            return list(dict.fromkeys(_s(_d(row).get("npc_id")) for row in change.decisions if _s(_d(row).get("npc_id"))))
+    return list(dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]))
+
+
+def _profaned_seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any) -> None:
+    """A ``profaned`` memory, from the turn's ``TabooBroken``, for each person who saw the act: belief and party read
+    these, and neither keeps its own list of witnesses."""
+    from app.apps.rpg.foundation.state.changes import TabooBroken
+
+    for change in changes:
+        if isinstance(change, TabooBroken):
+            victim = change.act.removeprefix("person:")
+            for npc_id in _sight(simulation, changes, change.act):
+                if npc_id != victim:
+                    note(npc_id, SAW_PROFANED, change.act, "I saw the hero break what is held sacred.",
+                         tag=f"{SAW_PROFANED}:{change.act}")
+
+
+def _strangers_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], note: Any, *, revision: int) -> None:
+    """A ``saw_deed`` memory for each present non-member who saw a deed party's judging reads (the sight test above,
+    the party left out), only where their creed's tenets alone give the deed a sign (belief-and-culture.md, 7.2)."""
+    from app.apps.rpg.rules.belief import creeds as C
+    from app.apps.rpg.rules.belief import world as W
+    from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in, judged
+
+    if not W.creeds(simulation) or not W.judging_on(simulation):  # Light: nobody is moved, so nothing to note
+        return
+    party = set(routines.companions(simulation)) | set(routines.with_hero(simulation))
+    strangers = [npc_id for npc_id in routines.present_now(simulation)[1] if npc_id not in party]
+    if not strangers:
+        return
+    for deed in deeds_in(simulation, changes):
+        if deed.kind in {"attack", "finished"}:  # remembered as their victim's already
+            continue
+        for npc_id in strangers:
+            creed_id = C.creed_of(simulation, npc_id)
+            if npc_id != deed.target and creed_id and judged(W.tenets(simulation, creed_id), deed.kind)[0]:
+                note(npc_id, SAW_DEED, deed_subject(revision, deed.kind), deed_memory_text(simulation, deed, npc_id),
+                     tag=f"{SAW_DEED}:{deed.kind}")
 
 
 def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], attacked: Sequence[str], note: Any, *,
@@ -342,5 +398,5 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEED", "SAW_PROFANED", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

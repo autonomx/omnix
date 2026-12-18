@@ -350,7 +350,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         fed = survival.nourishment(simulation, {"category": kind, "quality": quality, "kcal": offer.get("kcal"),
                                                 "ml": offer.get("ml")})
         now = routines.clock(simulation)
-        eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}")
+        eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}",
+                                     by="counter")  # a meal eaten at the counter is chosen (belief-and-culture.md, 6)
         changes += eased
         lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
     if told[1]:

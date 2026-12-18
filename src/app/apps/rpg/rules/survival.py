@@ -715,16 +715,22 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
         ml = _whole(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
         points = max(1, (ml + ML_PER_POINT // 2) // ML_PER_POINT)
         need, amount = "thirst", {"ml": ml}
-    return {"need": need, "points": max(1, points * QUALITY_RELIEF[quality] // 100), "quality": quality, **amount}
+    # its goods group, for a creed's or a culture's ``eat:`` and ``drink:`` taboos (belief-and-culture.md, 5.1)
+    goods = str(item.get("goods_group") or world.get("goods_group") or "")
+    return {"need": need, "points": max(1, points * QUALITY_RELIEF[quality] // 100), "quality": quality, **amount,
+            **({"goods": goods} if goods else {})}
 
 
-def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str) -> tuple[list[Any], str]:
+def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str,
+          by: str = "") -> tuple[list[Any], str]:
     """Eating or drinking what ``nourishment`` said, as changes, and how it went: the need eased, a good or fine meal's
-    well-fed effect, a seeded chance of sickness from spoiled food or foul water."""
+    well-fed effect, a seeded chance of sickness from spoiled food or foul water. ``by``: how the hero ate (``act``,
+    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6)."""
     from app.apps.rpg.foundation.state.changes import NeedsChanged
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
-    changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"])})]
+    marks = {"by": by if fed["need"] == "hunger" else "", "goods": str(fed.get("goods") or "")}
+    changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"]), **marks})]
     said = ""
     if fed["need"] == "hunger" and fed["quality"] in ("good", "fine"):
         gained = effect_gained(simulation, "well_fed" if fed["quality"] == "good" else "well_fed_fine", now=now)
@@ -812,7 +818,11 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
     owned = False
     changes: list[Any] = []
     used: dict[str, int] = {}
+    from app.apps.rpg.rules.belief.course import fasting
+
     for need in WITHOUT if hero else ():
+        if need == "hunger" and fasting(simulation, now):
+            continue  # a fasting hero eats nothing inside the fast's day, and still drinks (belief-and-culture.md, 6.2)
         for _ in range(20):  # a stretch is at most a few hours: a handful of meals at most
             sim = {**simulation, **simulation_state_of(document)}
             if body_of(sim)[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
@@ -829,7 +839,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
                 item, fed = choice[0]
                 key = str(item.get("item_id") or item.get("id") or "")
                 taken, name = [ItemRemoved(item_id=key, quantity=1)], str(item.get("name") or key)
-            eased, _said = eaten(sim, fed, now=now, roll_key=f"{roll_key}:{need}:{len(changes)}")
+            eased, _said = eaten(sim, fed, now=now, roll_key=f"{roll_key}:{need}:{len(changes)}", by="pack")
             document, _ = reduce(document, [*taken, *eased], owned=owned)
             owned = True  # the first reduce made the copy this one owns
             changes += [*taken, *eased]

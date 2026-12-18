@@ -265,6 +265,9 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     from app.apps.rpg.rules.word.reputation import willingness_term
 
     score += willingness_term(simulation, npc_id)  # what they've heard of the hero, by their leanings (news, Q-416)
+    from app.apps.rpg.rules.belief.standing import willingness_terms
+
+    score += willingness_terms(simulation, npc_id)  # their creed's and culture's standing, and outsiders (belief, 7.4-7.5)
     if subject.kind == "recruit":  # the party's own points: ties and help (party.md, 1)
         from app.apps.rpg.rules.party.join import recruit_points
 

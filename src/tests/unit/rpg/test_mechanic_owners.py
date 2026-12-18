@@ -93,6 +93,9 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.economy.property",  # rent and upkeep (world-economy.md, 19)
                       "app.apps.rpg.rules.economy.crime",  # the watch collects what is owed (world-economy.md, 15)
                       "app.apps.rpg.rules.crime.consequences",  # memories and regard of crimes (crime-and-law.md, 7)
+                      # a taboo broken, after crime and before witnessing; the witnesses' creed and culture after it
+                      # (belief-and-culture.md, 5.1 and 7.2)
+                      "app.apps.rpg.rules.belief.taboos", "app.apps.rpg.rules.belief.judging",
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
                       # its answers to the quests ended (guilds-and-fixers.md, 9)
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",

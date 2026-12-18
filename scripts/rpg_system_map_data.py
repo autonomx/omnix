@@ -549,19 +549,29 @@ NODES = [
          "hero's at the child's coming of age; else a seeded roll over their first home's shares; then the schism "
          "records; lineage bounded at four generations); a person's own culture is their first home's, a place's "
          "local culture governs what happens there (cultures.py); what a card and dialogue are told (telling.py). "
-         "It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
+         "Judging: a committed act breaks a taboo in taboos.py (a consequence step between crime's and witnessing; "
+         "one TabooBroken an act, every violation by holder, the everyday ones once a day); judging.py moves each "
+         "witness not of the party once a turn by the strongest of what people's memory says they saw (profaned, "
+         "saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned "
+         "deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a "
+         "culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's "
+         "observance days. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
          "day's taboos broken (the belief section, foundation/state/belief_book.py).",
          [A + "rules/belief/"],
          key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
-                    A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "foundation/state/belief_book.py",
+                    A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
+                    A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "foundation/state/belief_book.py",
                     A + "session/upgrades/belief.py"],
          invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
                      "seed, the person, kinship (ended ties included), the hero's creed history, schism records and "
                      "the world's shares.",
                      "No god acts by any rule; the model never decides whether a deed offends or a rite was kept.",
                      "No minor is the actor of a rite, penance, pilgrimage or sanctuary (refused by the reducer).",
+                     "One witness list: belief and party read people's memory's profaned and saw_deed notes; each "
+                     "person is moved once a turn for what they saw, never for what they only heard; Light moves "
+                     "nobody.",
                      "Every collection the belief section keeps is bounded; no bound forgets something in force."],
-         tests=["src/tests/unit/rpg/test_belief_who.py"],
+         tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py"],
          docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "
