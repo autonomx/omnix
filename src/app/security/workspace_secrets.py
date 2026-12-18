@@ -213,6 +213,35 @@ class WorkspaceSecretStore:
             )
 
 
+    def reseal(self) -> dict[str, int]:
+        """Seal again with the current key every row a retired key sealed, so that key can be dropped from
+        ``OMNIX_SECRET_KEYS_PREVIOUS`` (the operator's CLI; it reads every workspace, under ``operator.cli``).
+        A row no listed key opens is left as it is, and counted."""
+        current = key_id(self.keyring.current)
+        resealed = unreadable = 0
+        with self.database.transaction() as connection:
+            rows = connection.execute(
+                """SELECT workspace_id, name, key_id, nonce, ciphertext FROM omnix_workspace_secrets
+                    WHERE key_id <> %s FOR UPDATE""",
+                (current,),
+            ).fetchall()
+            for workspace_id, name, sealed_key_id, nonce, ciphertext in rows:
+                try:
+                    value = self.keyring.open(SealedSecret(str(sealed_key_id), bytes(nonce), bytes(ciphertext)),
+                                              workspace_id=str(workspace_id), name=str(name))
+                except InvalidTag:
+                    unreadable += 1
+                    continue
+                sealed = self.keyring.seal(value, workspace_id=str(workspace_id), name=str(name))
+                connection.execute(
+                    """UPDATE omnix_workspace_secrets SET key_id = %s, nonce = %s, ciphertext = %s
+                        WHERE workspace_id = %s AND name = %s""",
+                    (sealed.key_id, sealed.nonce, sealed.ciphertext, workspace_id, name),
+                )
+                resealed += 1
+        return {"resealed": resealed, "unreadable": unreadable}
+
+
 _LOCK = threading.Lock()
 _STORE: WorkspaceSecretStore | None = None
 

@@ -190,8 +190,10 @@ class SelectionRequest(BaseModel):
 
 def _require_desktop() -> None:
     from app.models.packs import desktop_mode
+    from app.runtime.config import is_cloud_profile
 
-    if not desktop_mode():
+    # A shared server loads no local model, for any account or its operator (cloud plan 5.4).
+    if not desktop_mode() or is_cloud_profile():
         raise HTTPException(status_code=404, detail="model_packs_not_available")
 
 

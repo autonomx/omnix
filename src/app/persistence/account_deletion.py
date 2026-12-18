@@ -43,6 +43,8 @@ class AccountDeletion:
     left_workspaces: tuple[str, ...]
     rows: int
     blob_keys: tuple[str, ...]
+    # The blobs' checksums: a remote blob store's local copies are cached by checksum.
+    blob_checksums: tuple[str, ...] = ()
 
 
 def delete_account(connection: Any, *, user_id: str) -> AccountDeletion:
@@ -70,9 +72,12 @@ def delete_account(connection: Any, *, user_id: str) -> AccountDeletion:
     connection.execute("SELECT set_config('omnix.audit_maintenance', 'on', true)")
     tables = _workspace_tables(connection)
     blob_keys: list[str] = []
+    checksums: list[str] = []
     rows = 0
     for workspace_id in owned:
-        blob_keys.extend(_blob_keys(connection, tables, workspace_id))
+        keys, sums = _blob_keys(connection, tables, workspace_id)
+        blob_keys.extend(keys)
+        checksums.extend(sums)
         rows += _delete_workspace_rows(connection, tables, workspace_id)
         rows += connection.execute("DELETE FROM omnix_workspaces WHERE id = %s", (workspace_id,)).rowcount
     connection.execute(
@@ -89,6 +94,7 @@ def delete_account(connection: Any, *, user_id: str) -> AccountDeletion:
         left_workspaces=tuple(shared),
         rows=rows,
         blob_keys=tuple(sorted(set(blob_keys))),
+        blob_checksums=tuple(sorted(set(checksums))),
     )
 
 
@@ -110,8 +116,9 @@ def _workspace_tables(connection: Any) -> dict[str, frozenset[str]]:
     return {table: frozenset(columns) for table, columns in sorted(found.items())}
 
 
-def _blob_keys(connection: Any, tables: dict[str, frozenset[str]], workspace_id: str) -> list[str]:
+def _blob_keys(connection: Any, tables: dict[str, frozenset[str]], workspace_id: str) -> tuple[list[str], list[str]]:
     keys: list[str] = []
+    checksums: list[str] = []
     for table, columns in tables.items():
         if table in _NOT_OWN_BLOBS:
             continue
@@ -121,7 +128,11 @@ def _blob_keys(connection: Any, tables: dict[str, frozenset[str]], workspace_id:
                     sql.Identifier(column), sql.Identifier(table), sql.Identifier(column)
                 )
                 keys.extend(str(row[0]) for row in connection.execute(query, (workspace_id,)).fetchall() if row[0])
-    return keys
+        if "storage_key" in columns and "checksum_sha256" in columns:
+            query = sql.SQL("SELECT checksum_sha256 FROM {} WHERE workspace_id = %s AND checksum_sha256 IS NOT NULL"
+                            ).format(sql.Identifier(table))
+            checksums.extend(str(row[0]) for row in connection.execute(query, (workspace_id,)).fetchall() if row[0])
+    return keys, checksums
 
 
 def _delete_workspace_rows(connection: Any, tables: dict[str, frozenset[str]], workspace_id: str) -> int:

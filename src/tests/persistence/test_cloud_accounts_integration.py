@@ -130,6 +130,10 @@ class _Blobs:
         return True
 
 
+def _checksum(label: str) -> str:
+    return ("1" if label == "gone" else "2") * 64
+
+
 def _seed_workspace(database, workspace_id: str, label: str) -> None:
     with database.transaction() as connection:
         connection.execute("SELECT set_config('omnix.system', 'on', true)")
@@ -141,7 +145,7 @@ def _seed_workspace(database, workspace_id: str, label: str) -> None:
             """INSERT INTO omnix_assets (id, workspace_id, module, asset_type, mime_type, byte_size, checksum_sha256,
                                         storage_provider, storage_key)
                VALUES (%s, %s, 'voice-cloning', 'voice_profile', 'audio/wav', 4, %s, 'local', %s)""",
-            (f"voice-cloning:{label}-{uuid.uuid4().hex[:6]}", workspace_id, "0" * 64, f"assets/{label}/sample.wav"),
+            (f"voice-cloning:{label}-{uuid.uuid4().hex[:6]}", workspace_id, _checksum(label), f"assets/{label}/sample.wav"),
         )
         connection.execute(
             """INSERT INTO omnix_workspace_secrets (workspace_id, name, key_id, nonce, ciphertext)
@@ -154,7 +158,15 @@ def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(databas
     from app.composition.operator_cli import OperatorError, remove_account
     from app.platform.voice import jobs
 
+    from app.runtime import paths
+
     monkeypatch.setattr(jobs, "resources_data_root", lambda: tmp_path)
+    monkeypatch.setattr(paths, "resources_data_root", lambda: tmp_path)
+    cached = {}
+    for label in ("gone", "kept"):
+        cached[label] = tmp_path / "cache" / "blobs" / _checksum(label)[:2] / f"{_checksum(label)}.wav"
+        cached[label].parent.mkdir(parents=True, exist_ok=True)
+        cached[label].write_bytes(b"RIFF")
     service = _service(database)
     gone_email, kept_email = _email(), _email()
     gone = _register(service, gone_email).principal
@@ -178,6 +190,7 @@ def test_deleting_an_account_removes_its_workspace_rows_blobs_and_voices(databas
     assert blobs.deleted == ["assets/gone/sample.wav"]
     assert report["voice_folders"] == 2 and not any(folder.exists() for folder in voices)
     assert kept_voices.is_dir()
+    assert report["cached_copies"] == 1 and not cached["gone"].exists() and cached["kept"].exists()
     for table in ("omnix_settings", "omnix_assets", "omnix_workspace_secrets", "omnix_workspace_memberships",
                   "omnix_audit_events"):
         assert _count(database, f"SELECT count(*) FROM {table} WHERE workspace_id = %s", gone_ws) == 0, table
@@ -266,3 +279,24 @@ def test_the_operator_invites_the_first_account_with_nobody_signed_in(database) 
     with pytest.raises(AccountError):
         service.register(email=_email(), password=PASSWORD, display_name=None, invite=invite, remember=False,
                          user_agent=None)
+
+
+def test_resealing_moves_every_key_to_the_new_server_key(database) -> None:
+    """After a rotation the operator reseals; the retired key can then be dropped (review r1)."""
+    from app.composition.operator_cli import reseal_keys
+    from app.security.workspace_secrets import SecretKeyring, WorkspaceSecretStore
+
+    old, new = os.urandom(32), os.urandom(32)
+    service = _service(database)
+    contexts = [_register(service, _email()).principal.context for _ in range(2)]
+    for index, context in enumerate(contexts):
+        WorkspaceSecretStore(database, SecretKeyring(old)).write(context, {"provider:openrouter": f"sk-or-{index}"})
+
+    first = reseal_keys(database=database, keyring=SecretKeyring(new, (old,)))
+    # Rows other tests sealed with keys gone since are counted, not touched (ok is then False).
+    assert first["resealed"] >= 2 and first["ok"] is (first["unreadable"] == 0)
+    only_new = WorkspaceSecretStore(database, SecretKeyring(new))
+    for index, context in enumerate(contexts):
+        assert only_new.read(context, ["provider:openrouter"]) == {"provider:openrouter": f"sk-or-{index}"}
+    again = reseal_keys(database=database, keyring=SecretKeyring(new, (old,)))
+    assert again["resealed"] == 0 and again["unreadable"] == first["unreadable"]

@@ -38,10 +38,13 @@ PROVIDER = "openrouter-stt"
 SEGMENTED_PROTOCOL = "segmented-v1"
 SAMPLE_RATE = 16_000
 FRAME_SAMPLES = 320
+# Segments the socket holds at once, open or waiting for their words; a segment is let go when its words are sent
+# or it fails, since the page drops a segment it was told failed and never finalizes it again.
 MAX_OPEN_SEGMENTS = 8
 # The page cuts a segment at 10 s (DEFAULT_HARD_SEGMENT_MS); this leaves room for its overlap and a slow finalize.
 MAX_SEGMENT_AUDIO_MS = 15_000
 MAX_SEGMENT_BYTES = SAMPLE_RATE * 2 * MAX_SEGMENT_AUDIO_MS // 1_000
+# Transcriptions at once per socket; later finalized segments wait their turn (a free key's 429 retries are slow).
 MAX_INFLIGHT = 3
 NEGOTIATION = LiveSttNegotiation(
     provider=PROVIDER,
@@ -119,6 +122,7 @@ async def serve(socket: WebSocket, *, transcribe: Transcribe = openrouter_transc
     session_id = f"connection-{uuid.uuid4().hex}"
     segments: dict[str, _Segment] = {}
     tasks: set[asyncio.Task] = set()
+    slots = asyncio.Semaphore(MAX_INFLIGHT)
 
     async def send(payload: dict[str, Any]) -> None:
         async with send_lock:
@@ -129,9 +133,10 @@ async def serve(socket: WebSocket, *, transcribe: Transcribe = openrouter_transc
                     "errorCode": code, "error": code})
 
     async def finish(segment: _Segment, finalize_request_id: str, end_sample: int) -> None:
-        started = time.perf_counter()
         try:
-            text = repair(await transcribe(bytes(segment.audio), language)) if segment.audio else ""
+            async with slots:
+                started = time.perf_counter()
+                text = repair(await transcribe(bytes(segment.audio), language)) if segment.audio else ""
         except Exception as exc:  # the page drops the segment and goes on; the words never reach the logs
             _LOG.warning("cloud_live_stt: segment failed (%s)", type(exc).__name__)
             await segment_error(segment.segment_id, segment.sequence, str(exc)[:80] or "transcription_failed",
@@ -156,6 +161,31 @@ async def serve(socket: WebSocket, *, transcribe: Transcribe = openrouter_transc
                                 "audio_ms": round(len(segment.audio) / 2 / SAMPLE_RATE * 1000.0, 1)},
         })
 
+    async def finalize(data: dict[str, Any]) -> None:
+        segment_id = str(_field(data, "segmentId", "segment_id", ""))[:120]
+        sequence = int(data.get("sequence", 0))
+        segment = segments.get(segment_id)
+        if segment is None:
+            if len(segments) >= MAX_OPEN_SEGMENTS:
+                await segment_error(segment_id, sequence, "too_many_open_segments", retryable=True)
+                return
+            # A segment with no audio yet: an empty result keeps the page's order moving.
+            segment = _Segment(segment_id, sequence, str(_field(data, "captureEpoch", "capture_epoch", "")),
+                               int(_field(data, "captureStartSample", "capture_start_sample", 0)),
+                               int(_field(data, "primaryStartSample", "primary_start_sample", 0)))
+            segments[segment_id] = segment
+        if segment.finalizing:
+            await send({"type": "finalize_queued", "segmentId": segment_id, "sequence": sequence})
+            return
+        end_sample = int(_field(data, "endSample", "end_sample", segment.accepted_through))
+        segment.finalizing = True
+        await send({"type": "finalize_queued", "segmentId": segment_id, "sequence": sequence,
+                    "queuedSegments": len(tasks) + 1})
+        task = asyncio.create_task(finish(segment, str(_field(data, "finalizeRequestId",
+                                                                  "finalize_request_id", "")), end_sample))
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
     await send(NEGOTIATION.ready_payload(connection_id=uuid.uuid4().hex, maxSegmentAudioMs=MAX_SEGMENT_AUDIO_MS))
     try:
         while True:
@@ -165,38 +195,21 @@ async def serve(socket: WebSocket, *, transcribe: Transcribe = openrouter_transc
                 await send({"type": "error", "errorCode": "malformed_message", "retryable": False})
                 continue
             kind = str(data.get("type") or "")
-            if kind in ("hello", "context_phrases"):
-                await on_control(data)
-            if kind == "hello":
-                session_id = str(_field(data, "sessionId", "session_id", session_id))[:120]
-                await send({"type": "session_ready", "sessionId": session_id, "provider": PROVIDER, "results": []})
-            elif kind == "audio":
-                await _audio(data, segments, send, segment_error)
-            elif kind == "finalize":
-                segment_id = str(_field(data, "segmentId", "segment_id", ""))[:120]
-                sequence = int(data.get("sequence", 0))
-                segment = segments.get(segment_id)
-                if segment is None:
-                    # A segment with no audio yet: an empty result keeps the page's order moving.
-                    segment = _Segment(segment_id, sequence, str(_field(data, "captureEpoch", "capture_epoch", "")),
-                                       int(_field(data, "captureStartSample", "capture_start_sample", 0)),
-                                       int(_field(data, "primaryStartSample", "primary_start_sample", 0)))
-                    segments[segment_id] = segment
-                if segment.finalizing:
-                    await send({"type": "finalize_queued", "segmentId": segment_id, "sequence": sequence})
-                    continue
-                if len(tasks) >= MAX_INFLIGHT:
-                    await segment_error(segment_id, sequence, "segment_queue_full", retryable=True)
-                    continue
-                segment.finalizing = True
-                await send({"type": "finalize_queued", "segmentId": segment_id, "sequence": sequence,
-                            "queuedSegments": len(tasks) + 1})
-                end_sample = int(_field(data, "endSample", "end_sample", segment.accepted_through))
-                task = asyncio.create_task(finish(segment, str(_field(data, "finalizeRequestId",
-                                                                          "finalize_request_id", "")), end_sample))
-                tasks.add(task)
-                task.add_done_callback(tasks.discard)
-            # context_phrases, speaker_profile, preview and cancel_flush ask for what this socket does not offer.
+            try:
+                if kind in ("hello", "context_phrases"):
+                    await on_control(data)
+                if kind == "hello":
+                    session_id = str(_field(data, "sessionId", "session_id", session_id))[:120]
+                    await send({"type": "session_ready", "sessionId": session_id, "provider": PROVIDER, "results": []})
+                elif kind == "audio":
+                    await _audio(data, segments, send, segment_error)
+                elif kind == "finalize":
+                    await finalize(data)
+                # context_phrases, speaker_profile, preview and cancel_flush ask for what this socket does not offer.
+            except (TypeError, ValueError):
+                # A field of the wrong kind (a sample count that is not a number): the message is refused, the call
+                # goes on.
+                await send({"type": "error", "errorCode": "malformed_message", "retryable": False})
     except WebSocketDisconnect:
         pass
     finally:
@@ -234,6 +247,8 @@ async def _audio(data: dict[str, Any], segments: dict[str, _Segment], send: Call
         accepted = segment.append(int(_field(data, "sampleStart", "sample_start", segment.capture_start)),
                                   audio_message_pcm(data))
     except ValueError as exc:
+        # The page drops a segment it is told failed and never sends it again: let it go here too.
+        segments.pop(segment_id, None)
         await segment_error(segment_id, sequence, str(exc), retryable=str(exc) == "audio_frame_gap")
         return
     await send({"type": "audio_buffered", "segmentId": segment_id, "sequence": sequence,

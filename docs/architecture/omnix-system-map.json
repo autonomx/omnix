@@ -329,7 +329,7 @@
       "id": "security",
       "label": "Security & auth",
       "layer": "edge",
-      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys, operator-only installation rights, and the operator's account commands (composition/operator_cli.py: invites, the operator role, one-time password-reset links, deleting an account with persistence/account_deletion.py).",
+      "summary": "Sign-in (accounts, guests, invites, Google) on by default; request guard, rate limits, run tokens, URL policy, keychain/secret stores, service credentials; on the cloud profile, each workspace's own sealed keys, operator-only installation rights, and the operator's account commands (composition/operator_cli.py: invites, the operator role, one-time password-reset links, resealing keys after a rotation, deleting an account with persistence/account_deletion.py); no program an account names runs, and OIDC is refused.",
       "paths": [
         "src/app/security/",
         "src/app/composition/operator_cli.py"

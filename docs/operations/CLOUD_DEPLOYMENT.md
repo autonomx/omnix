@@ -23,7 +23,8 @@ you know.
      (`python -c "import base64,os; print(base64.b64encode(os.urandom(32)).decode())"`). It seals every account's
      OpenRouter key. **Keep a copy off the server**, apart from the backups: without it no stored key opens, and with it
      and a backup anyone can open them. To rotate it, put the old value in `OMNIX_SECRET_KEYS_PREVIOUS` (comma
-     separated) and the new one in `OMNIX_SECRET_KEY`.
+     separated) and the new one in `OMNIX_SECRET_KEY`, restart, run `reseal-keys` (below), and once it reports
+     `"unreadable": 0` remove the old value.
    - `OMNIX_ALLOWED_HOSTS` and `OMNIX_ALLOWED_ORIGINS`: the server's name and address
      (`omnix.example.com`, `https://omnix.example.com`).
 2. Copy the shared voices, and only those, into the server's `resources/voice_clones`:
@@ -37,9 +38,13 @@ you know.
 
        docker compose -f docker-compose.yml -f docker-compose.cloud.yml up -d --build
 
-   It refuses to start, and says why, when the profile is contradicted: sign-in off, a closed feature switched on, no
-   `OMNIX_SECRET_KEY`, or a database role that bypasses row-level security (it must be `omnix_app`, which
-   `deploy/postgres/initdb` creates).
+   It refuses to start, and says why, when the profile is contradicted: sign-in off or OIDC (each account needs its
+   own workspace), a closed feature switched on, no `OMNIX_SECRET_KEY`, or a database role that bypasses row-level
+   security (it must be `omnix_app`, which `deploy/postgres/initdb` creates).
+
+   The job worker runs the `cpu`, `llm`, `tts`, `stt` and `research` pools (`OMNIX_JOB_WORKER_POOLS`): on this server
+   each is OpenRouter calls, not a GPU. Jobs that need a local model (Voice Studio's audio tools, images) are refused
+   when submitted.
 
 ## Accounts
 
@@ -53,6 +58,7 @@ Sign-up is by invite only and there are no guests. The operator's commands run i
 | `invite --note "Sam" --site https://omnix.example.com` | Prints a sign-up link, good for a week and for one account. The first account, yours, joins this way too. Signed-in owners can also invite from their account page. |
 | `grant-operator EMAIL`, `revoke-operator EMAIL` | The operator role holds the server's own settings (providers, features). Nobody has it until granted; grant it to your own account only. |
 | `reset-password EMAIL --site …` | Prints a one-time link (a day) that sets a new password and signs the account out everywhere. The server sends no email: pass the link on yourself. |
+| `reseal-keys` | Seals every stored key with the current `OMNIX_SECRET_KEY`, after a rotation. |
 | `delete-account EMAIL --confirm EMAIL` | Deletes the account: every row of its workspace in every app, its files and voices, its sealed key, then the user. It cannot be undone. A workspace the account shares with someone else keeps its rows; the account only leaves it. |
 
 Each account adds its own OpenRouter key under Settings, and checks it there. Without a key an account cannot call

@@ -269,3 +269,63 @@ def test_the_installations_blob_keys_are_unchanged() -> None:
     from app.persistence.shared_asset_store import PostgresSharedAssetStoreAdapter
 
     assert PostgresSharedAssetStoreAdapter._workspace_segment() == ""
+
+
+def test_no_program_an_account_names_runs_on_the_cloud(cloud_profile) -> None:
+    """A Codex or Claude path is the account's setting: on a shared server it names nothing that runs (review r1)."""
+    import sys
+
+    from fastapi import HTTPException
+
+    from app.composition.gateway.kernel_routes import _codex_path_off_cloud
+    from app.providers.chatgpt_codex_provider import ChatGPTCodexProvider
+    from app.providers.claude_cli_provider import resolve_claude_executable
+
+    assert ChatGPTCodexProvider._resolve_executable(sys.executable) is None
+    assert resolve_claude_executable(sys.executable) is None
+    assert ChatGPTCodexProvider.auth_status(sys.executable)["installed"] is False
+    with pytest.raises(HTTPException) as refused:
+        _codex_path_off_cloud()
+    assert refused.value.status_code == 404
+
+
+def test_a_local_installation_still_finds_its_programs(local_profile) -> None:
+    import sys
+
+    from app.providers.chatgpt_codex_provider import ChatGPTCodexProvider
+    from app.providers.claude_cli_provider import resolve_claude_executable
+
+    assert ChatGPTCodexProvider._resolve_executable(sys.executable)
+    assert resolve_claude_executable(sys.executable)
+
+
+def test_a_job_no_cloud_worker_takes_is_refused_when_submitted(cloud_profile) -> None:
+    """Local-model work (audio tools, images) would wait for ever on a shared server (review r1)."""
+    from app.errors import DependencyUnavailable
+    from app.jobs.models import CreateJobRequest
+    from app.persistence.job_store import _refuse_closed_resources_on_cloud
+
+    with pytest.raises(DependencyUnavailable) as refused:
+        _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type="voice.separate", resource_class="gpu:audio"))
+    assert refused.value.code == "not_offered_on_this_server"
+    for resource in ("gpu:tts", "gpu:stt", "gpu:llm", "network", "cpu"):
+        _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type="tts.synthesize", resource_class=resource))
+
+
+def test_a_local_installation_queues_every_kind_of_job(local_profile) -> None:
+    from app.jobs.models import CreateJobRequest
+    from app.persistence.job_store import _refuse_closed_resources_on_cloud
+
+    _refuse_closed_resources_on_cloud(CreateJobRequest(module="voice", type="voice.separate", resource_class="gpu:audio"))
+
+
+def test_model_packs_are_never_installed_on_the_cloud(cloud_profile, monkeypatch) -> None:
+    from fastapi import HTTPException
+
+    from app.models import packs
+    from app.platform.voice.model_pack_routes import _require_desktop
+
+    monkeypatch.setattr(packs, "desktop_mode", lambda: True)
+    with pytest.raises(HTTPException) as refused:
+        _require_desktop()
+    assert refused.value.status_code == 404

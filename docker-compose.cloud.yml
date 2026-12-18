@@ -34,4 +34,8 @@ services:
       # One server first (plan section 9): a single API replica beside the worker.
       replicas: ${OMNIX_API_REPLICAS:-1}
   job-worker:
-    environment: *omnix-cloud-env
+    environment:
+      <<: *omnix-cloud-env
+      # Every pool whose work is an OpenRouter call on this server: chat-model work (the RPG's, memory's), speech,
+      # transcription (voice uploads too), research. Not audio or image: those are local models, refused on the cloud.
+      OMNIX_JOB_WORKER_POOLS: ${OMNIX_JOB_WORKER_POOLS:-cpu=2,llm=2,tts=2,stt=2,research=2}

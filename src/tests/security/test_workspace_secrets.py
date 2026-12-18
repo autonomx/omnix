@@ -257,6 +257,15 @@ def test_a_shared_server_never_starts_without_sign_in(env) -> None:
     assert_auth_startup_allowed(resolve_auth_settings(signed_in), bind_host="0.0.0.0", env=signed_in)
 
 
+def test_a_shared_server_never_signs_everyone_into_one_workspace() -> None:
+    """OIDC puts every account in OMNIX_OIDC_WORKSPACE_ID; the cloud gives each account its own (review r1)."""
+    source = {"OMNIX_AUTH_MODE": "oidc", "OMNIX_PROFILE": "cloud", "OMNIX_ENV": "production",
+              "OMNIX_OIDC_ISSUER": "https://issuer.example", "OMNIX_OIDC_CLIENT_ID": "omnix",
+              "OMNIX_OIDC_REDIRECT_URI": "https://omnix.example/api/auth/oidc/callback"}
+    with pytest.raises(AuthConfigurationError, match="OMNIX_AUTH_MODE=local"):
+        assert_auth_startup_allowed(resolve_auth_settings(source), bind_host="0.0.0.0", env=source)
+
+
 def test_the_model_provider_takes_the_calling_workspaces_key(cloud) -> None:
     from app.providers.service import _cache_key, _provider_config
     from app.settings.access import load_secrets

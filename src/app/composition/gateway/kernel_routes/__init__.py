@@ -195,7 +195,7 @@ def create_kernel_router(
         tags=["providers"],
     )
     def chatgpt_codex_auth_status() -> CodexAuthStatus:
-        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.auth_status(_configured_codex_path()))
+        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.auth_status(_codex_path_off_cloud()))
 
     @router.post(
         "/api/providers/chatgpt-codex/login",
@@ -203,7 +203,7 @@ def create_kernel_router(
         tags=["providers"],
     )
     def chatgpt_codex_login() -> CodexAuthStatus:
-        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.start_login(_configured_codex_path()))
+        return CodexAuthStatus.model_validate(ChatGPTCodexProvider.start_login(_codex_path_off_cloud()))
 
     @router.post(
         "/api/providers/refresh", response_model=JobRecord, tags=["providers"]
@@ -462,6 +462,15 @@ def create_kernel_router(
     )
 
     return router
+
+
+def _codex_path_off_cloud() -> str:
+    """The workspace's Codex path; on a shared server the Codex routes do not exist (no program runs there)."""
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        raise HTTPException(status_code=404, detail="not_offered_on_this_server")
+    return _configured_codex_path()
 
 
 def _configured_codex_path() -> str:

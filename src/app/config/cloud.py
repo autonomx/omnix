@@ -18,3 +18,7 @@ CLOSED_FEATURES = frozenset({"trading", "desktop-companion", "agent-runtime", "h
 # CLI's sign-in, devices on its network, one Google OAuth client. None is offered on a shared server; tools an
 # enabled feature declares for its own data stay.
 CLOSED_ASSISTANT_TOOLS = frozenset({"browser", "calendar", "contacts", "github", "gmail", "home", "kasa", "mcp"})
+# Job resource classes a shared server has no worker for: their engines are local models (Voice Studio's
+# separation, enhancement and watermark tools; image generation). A job of one is refused when it is submitted,
+# rather than waiting for ever (docker-compose.cloud.yml runs the cpu, llm, tts, stt and research pools).
+CLOSED_JOB_RESOURCES = frozenset({"gpu:audio", "gpu:image"})

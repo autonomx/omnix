@@ -1,3 +1,4 @@
+-- omnix-migration: phase=expand transactional=true
 -- One-time password resets the operator issues (cloud hosting plan 5.7, CH-9).
 -- Like an invite, the token is redeemed before its user is signed in, so the row
 -- holds only the token's SHA-256 digest; using it sets a new password and signs

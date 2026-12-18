@@ -206,7 +206,10 @@ browser ── Cloudflare (DNS, TLS, optional Access) ── nginx (deploy/nginx
 | Assistant tools that reach the server's or the owner's world: browser, calendar, contacts, GitHub, Gmail, home, Kasa, MCP | Not listed and refused when called (`tool_not_offered`) |
 | Local speech engines and engine selection | Refused (`tts_engine_not_offered`, `stt_engine_not_offered`); speech is OpenRouter's |
 | Installation settings (providers, features, the server's own) | Only the `operator` role, granted by the operator's CLI, holds them; a workspace owner does not |
-| Model-pack installs, engine swaps | Refused for every workspace |
+| Model-pack installs, engine swaps | Refused for every account, the operator's too |
+| Programs an account's settings name (the Codex and Claude CLI paths) | Never resolved, so never run; the Codex sign-in routes answer 404 |
+| Jobs whose engine is a local model (`gpu:audio`, `gpu:image`) | Refused when submitted (`not_offered_on_this_server`); the job worker runs the cpu, llm, tts, stt and research pools |
+| OIDC sign-in (every account in one workspace) | The server refuses to start: local accounts only, Google sign-in included |
 | The generic secret store (`security/secrets.py`): assistant-tool OAuth tokens and world-sharing tokens, named per workspace but kept in one server store | On Linux it is the read-only environment store, so those features fail closed today; they move to `omnix_workspace_secrets` before they are offered |
 | Files the server writes | Under the server's data folder, never served; logs hold ids, not user text, where they can |
 
@@ -332,9 +335,21 @@ finds no key and fails closed: it never uses another account's.
 read; reset links; the operator role; invites; deleting an account removes its rows, blobs and voices and nothing of
 another's); `tests/chat/test_chat_execution_capacity.py` (a queued turn runs as its own tenant).
 
+**Process caches** (5.6), checked so far: the provider cache keys on a hash of the key; the RPG's turn stream and
+narration drafts key on user and workspace; job events are read through a scoped unit of work; character snapshots key
+on globally unique ids; the memory settings and the live prompt's identity cache now key on the workspace; the live
+speculation's primed sessions and the camera glances key on unguessable chat-session ids. The research search cache
+is shared by every workspace (public web results). The rest of `PROCESS_LOCAL_STATE.md` is not yet reviewed entry by
+entry: it is left, with its review column.
+
+**Keys after a rotation**: `operator_cli reseal-keys` seals every stored key with the current `OMNIX_SECRET_KEY`;
+once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOUS`.
+
 **Left for the owner** (needs the server, the owner's key or a model run):
 
-- Rent the server and run it (CH-12), behind Cloudflare Access until the rest passes.
+- Rent the server and run it (CH-12), behind Cloudflare Access until the rest passes. The image's arm64 build if the
+  server is ARM (Oracle's free tier, Hetzner's CAX).
+- The rest of the process-cache review above.
 - The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets.
 - A restore from a real backup into a disposable database.
 - The RPG's model gates on the default chat model (CH-4) before the RPG is offered there.

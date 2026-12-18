@@ -221,3 +221,63 @@ def test_the_cloud_routes_serve_speech_here_not_through_a_service(monkeypatch) -
     response = client.post("/api/stt/transcribe?language=en", files={"file": ("a.wav", buffer.getvalue(), "audio/wav")})
     assert response.status_code == 200 and response.json()["text"] == "hello"
     assert transcribed == [(16000, "en")]
+
+
+def test_a_slow_transcription_queues_finalizes_and_the_call_keeps_hearing() -> None:
+    """More finalized turns than transcriptions at once wait their turn; none is refused, and later turns are still
+    taken (review r1: queue-full segments were kept and the socket stopped hearing)."""
+    import asyncio
+
+    gate = asyncio.Event()
+    running = 0
+    most = 0
+
+    async def transcribe(pcm: bytes, language: str) -> str:
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await gate.wait()
+        running -= 1
+        return f"{len(pcm)}"
+
+    async def release_after_queueing(data: dict) -> None:
+        if data.get("type") == "context_phrases":
+            gate.set()
+
+    client = _app(transcribe, on_control=release_after_queueing)
+    turns = cloud_live_stt.MAX_OPEN_SEGMENTS
+    with client.websocket_connect("/ws") as ws:
+        _until(ws, "ready")
+        for index in range(turns):
+            ws.send_text(_audio(f"seg-{index}", index, 0, _pcm(320)))
+            _until(ws, "audio_buffered")
+            ws.send_text(_finalize(f"seg-{index}", index, 320, f"fin-{index}"))
+            assert "queuedSegments" in _until(ws, "finalize_queued")
+        ws.send_text(json.dumps({"type": "context_phrases", "phrases": []}))
+        results = [_until(ws, "result_available") for _ in range(turns)]
+        # Every segment was let go: a new turn is heard.
+        ws.send_text(_audio("seg-next", turns, 0, _pcm(160)))
+        assert _until(ws, "audio_buffered")["segmentId"] == "seg-next"
+        ws.send_text(_finalize("seg-next", turns, 160, "fin-next"))
+        assert _until(ws, "result_available")["text"] == "320"
+
+    assert sorted(result["segmentId"] for result in results) == sorted(f"seg-{index}" for index in range(turns))
+    assert most <= cloud_live_stt.MAX_INFLIGHT
+
+
+def test_a_failed_frame_lets_its_segment_go_and_a_bad_field_is_refused() -> None:
+    async def transcribe(pcm: bytes, language: str) -> str:
+        return "ok"
+
+    client = _app(transcribe)
+    with client.websocket_connect("/ws") as ws:
+        _until(ws, "ready")
+        for index in range(cloud_live_stt.MAX_OPEN_SEGMENTS + 2):
+            ws.send_text(_audio(f"gap-{index}", index, 0, _pcm(320)))
+            _until(ws, "audio_buffered")
+            ws.send_text(_audio(f"gap-{index}", index, 9_999, _pcm(320)))  # a gap: the segment fails
+            assert _until(ws, "segment_error")["errorCode"] == "audio_frame_gap"
+        ws.send_text(json.dumps({"type": "finalize", "segmentId": "x", "sequence": "not a number"}))
+        assert _until(ws, "error")["errorCode"] == "malformed_message"
+        ws.send_text(_audio("after", 99, 0, _pcm(320)))
+        assert _until(ws, "audio_buffered")["segmentId"] == "after"
