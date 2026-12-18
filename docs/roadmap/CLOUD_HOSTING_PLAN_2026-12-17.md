@@ -318,8 +318,30 @@ Branch `cloud-hosting`, worktree `F:/LLM/omnix-cloud`; how to run it: `docs/oper
 
 **Measured from the owner's machine** with the owner's key (2026-12-17): TTS first audio 0.85 s through Omnix with a
 cloned designed voice (Brother Static), 0.70 s to render 3.95 s of speech; OpenRouter's PCM is 44.1 kHz 16-bit mono,
-first bytes in 0.24 to 0.78 s. STT 0.47 s for a short clip, word for word. The chat model's figures are the probe's
-(section 2).
+first bytes in 0.24 to 0.78 s. STT 0.47 s for a short clip, word for word. A typed chat turn through Omnix's own
+gateway (the production app on the cloud profile, served over HTTP on this machine, a runtime database role, the
+account's own sealed key and data collection allowed): first words 1.61 s median over five turns (0.95 to 2.47 s),
+the whole reply 6.4 s median (1.6 to 12.4 s, replies of 200 to 1,800 characters) on
+`nvidia/nemotron-3-ultra-550b-a55b:free`.
+
+**Found by running it as a server.** The tests above ran each part alone; booting the production app on the cloud
+profile and chatting as a new account found three faults, now fixed with regression tests:
+
+- *No account but the installation's could chat.* The fence that lets a gateway start a foreground chat turn
+  required the gateway's runtime node to belong to the job's workspace, and the node is registered as the
+  installation's. Every other account's turn was refused ("record-only job cannot enter running state"), and the
+  per-workspace recovery would have taken a live turn of theirs for abandoned. A node is a process identity (its
+  table holds no workspace data): it is now matched by id and lease alone, in the fence and in recovery; the job row
+  stays the caller's by row-level security (`execution_repositories.py`, `job_repository.py`;
+  `test_chat_execution_ownership_integration.py`).
+- *A streamed reply ran without its account.* The thread that produces a streamed reply
+  (`live_chat_async_sse_bridge.py`) did not carry the request's context, so on a server it ran as the installation's
+  workspace. It now runs as the request (`test_cloud_separation.py`).
+- *World Forge would not have run for anyone.* The in-process world-generation and map-materialization pools claim
+  jobs through their tenant; started from a request without its context they ran as the installation's workspace and
+  never saw an account's jobs, and one shared pool would have served only the first account to start it. There is
+  now one pool per workspace, run as that workspace, and World Forge's topic and batch calls carry the caller's
+  context too, as do the camera glances (`test_cloud_separation.py`).
 
 **Background work keeps its workspace.** Work handed to another thread copies the caller's context, so it reads its
 own workspace's rows and spends its own key: the chat dispatcher's turns (its worker threads ran each queued turn
@@ -333,7 +355,16 @@ finds no key and fails closed: it never uses another account's.
 `test_openrouter_speech.py`; `tests/voice/test_cloud_live_stt.py`; `tests/persistence/test_cloud_accounts_integration.py`
 (two accounts through the gateway on the cloud profile, each with only its own key and the server's key never
 read; reset links; the operator role; invites; deleting an account removes its rows, blobs and voices and nothing of
-another's); `tests/chat/test_chat_execution_capacity.py` (a queued turn runs as its own tenant).
+another's; and a second two-account test over the apps: Alice makes a chat, a character with a memory, a story and a
+job, and Bob's lists hold none of them, each of her ids answers him 404, and he can neither add to nor forget her
+character's memory); `tests/chat/test_chat_execution_capacity.py` (a queued turn runs as its own tenant). Character
+ids are unique across the server and were taken from the name, so a second "Maya" or a chosen id told one account
+another's character names (a 409 "character already exists: maya"); on the cloud every such id is now made unique.
+
+**A restore, rehearsed** on scratch databases with the documented procedure (`pg_dump --format=custom` in the
+PostgreSQL container, `pg_restore` into a disposable database): 6 s for this volume; `python -m app.persistence
+verify` healthy with no pending migration or drift; the main tables' row counts equal; all 37 accounts in it signed
+in on the restored copy (6 with the password their reset tests set).
 
 **Process caches** (5.6), reviewed entry by entry for every app the cloud offers (the closed features excluded):
 none answers one workspace with another's data. They fall into five kinds.
@@ -362,8 +393,9 @@ once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOU
 
 - Rent the server and run it (CH-12), behind Cloudflare Access until the rest passes. The image's arm64 build if the
   server is ARM (Oracle's free tier, Hetzner's CAX).
-- The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets.
-- A restore from a real backup into a disposable database.
+- The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets (run
+  here through the gateway, as above; the RPG's own is `test_rpg_tenant_isolation_integration.py`).
+- A restore from a real backup into a disposable database (rehearsed here on scratch databases, as above).
 - The RPG's model gates on the default chat model (CH-4) before the RPG is offered there.
 - A live call end to end on the server and its latency (CH-5).
 - Not offered on the cloud until built: voice design (a local engine), image and portrait, audiobook and dubbing

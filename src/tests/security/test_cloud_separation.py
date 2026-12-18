@@ -332,3 +332,71 @@ def test_model_packs_are_never_installed_on_the_cloud(cloud_profile, monkeypatch
     with pytest.raises(HTTPException) as refused:
         _require_desktop()
     assert refused.value.status_code == 404
+
+
+# --- Work handed to other threads runs as the account that started it ---------------------------------------------
+
+def _tenant(name: str) -> TenantContext:
+    return TenantContext(user_id=f"user:{name}", workspace_id=f"workspace:{name}", membership_id=f"m:{name}",
+                         roles=frozenset({"owner"}))
+
+
+def test_a_streamed_chat_reply_runs_as_the_account_that_opened_it(workspace) -> None:
+    """The streamed turn's producer thread ran with no tenant: on a server it fell to the installation's (5.6)."""
+    import asyncio
+
+    from app.platform.chat.live_chat_async_sse_bridge import eager_async_sse_stream
+    from app.runtime.tenant_context import pushed_tenant
+
+    async def collect() -> list:
+        tenant = pushed_tenant()
+        stream = eager_async_sse_stream(lambda: iter([tenant and tenant.workspace_id, _seen()]))
+        return [item async for item in stream]
+
+    def _seen():
+        seen = pushed_tenant()
+        return seen.workspace_id if seen is not None else None
+
+    assert asyncio.run(collect()) == ["workspace:a", "workspace:a"]
+
+
+@pytest.mark.parametrize("module_name, kick, loop", [
+    ("app.apps.rpg.genesis.worlds.generation_worker", "kick_world_generation_worker", "_worker_pool_loop"),
+    ("app.apps.rpg.genesis.worlds.progressive_materialization_worker", "kick_materialization_worker", "_worker_loop"),
+])
+def test_world_workers_run_one_pool_per_account_as_that_account(monkeypatch, module_name, kick, loop) -> None:
+    """A pool claims through its tenant's row-level security: one started as the installation never ran an
+    account's world, and one shared pool would have run only the first account's."""
+    import importlib
+    import threading
+
+    from app.runtime.tenant_context import pushed_tenant
+
+    module = importlib.import_module(module_name)
+    release, ran = threading.Event(), []
+
+    def fake_loop(*args) -> None:
+        seen = pushed_tenant()
+        ran.append((seen.workspace_id if seen else None, args[-1]))
+        release.wait(5)
+        with module._worker_lock:
+            module._active_workspaces.discard(args[-1])
+
+    monkeypatch.setattr(module, loop, fake_loop)
+    monkeypatch.setattr(module, "_active_workspaces", set())
+    started = []
+    for name in ("a", "a", "b"):
+        token = push_tenant(_tenant(name))
+        try:
+            started.append(getattr(module, kick)())
+        finally:
+            pop_tenant(token)
+    try:
+        assert started == [True, False, True]
+        for _ in range(100):
+            if len(ran) == 2:
+                break
+            threading.Event().wait(0.02)
+        assert sorted(ran) == [("workspace:a", "workspace:a"), ("workspace:b", "workspace:b")]
+    finally:
+        release.set()

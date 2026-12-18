@@ -724,7 +724,7 @@
       "id": "world_generation",
       "label": "World Forge generation",
       "layer": "genesis",
-      "summary": "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool, structured model calls, candidate spools, audits and review, then compiled into a revision and release.",
+      "summary": "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool per workspace (run as that workspace, so its rows and key), structured model calls, candidate spools, audits and review, then compiled into a revision and release.",
       "paths": [
         "src/app/apps/rpg/genesis/worlds/generation_*",
         "src/app/apps/rpg/genesis/forge/world_forge_*",

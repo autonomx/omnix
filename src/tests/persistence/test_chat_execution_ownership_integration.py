@@ -145,6 +145,25 @@ def test_second_gateway_preserves_live_owner_and_cannot_complete_its_job(runtime
     )
 
 
+def test_one_gateway_runs_and_keeps_the_chat_turns_of_every_workspace_it_serves(runtime):
+    """The gateway's node is registered as the installation's workspace; on a shared server it runs every account's
+    turns. Matching the node's workspace to the job's refused them all, and recovery took them for abandoned."""
+    database, installation, new_store = runtime
+    owner = owned_store(database, installation)
+    account = new_store()
+    account.chat_execution_owner = owner
+    token = push_tenant(account.context)
+    try:
+        job = chat_job(account)
+        assert job.compat["execution_owner"] == owner.node_id
+        assert account.mark_running(job.id).status == JobStatus.RUNNING
+        assert recover_abandoned_chat_generation_jobs(None, account) == 0
+        assert account.get_job(job.id).status == JobStatus.RUNNING
+        assert account.complete_job(job.id, CompleteJobRequest()).status == JobStatus.COMPLETED
+    finally:
+        pop_tenant(token)
+
+
 def test_expired_owner_is_not_revived_and_cannot_accept_or_complete(runtime):
     database, store, _ = runtime
     owner = owned_store(database, store)
