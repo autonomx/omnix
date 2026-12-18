@@ -311,21 +311,24 @@ def test_two_accounts_on_the_cloud_profile_see_none_of_each_others_things(databa
                     json={"category": "fact", "content": "planted"}).status_code == 404
     assert bob.delete(f"/api/memory-owners/{character['id']}/records/{memory['id']}",
                       params={"expected_revision": memory["revision"]}).status_code == 404
-    # Character ids never tell one account another's names: Bob's Maya, and Bob asking for Alice's very id, get
-    # ids of their own rather than a conflict.
-    bobs_maya = made(bob.post("/api/characters", json={
-        "display_name": "Maya", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
-    }))
-    chosen = made(bob.post("/api/characters", json={
-        "id": character["id"], "display_name": "Other", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
-    }))
-    assert len({character["id"], bobs_maya["id"], chosen["id"]}) == 3
-    assert character["id"] != "maya" and bobs_maya["id"] != "maya"
-    # Alice still has exactly her own.
+    # Character ids never tell one account another's: every id is made unique, whoever chose it, so an id another
+    # account holds and an id nobody holds come back alike (review r3: a suffix only when taken was itself the tell).
+    def create(client, **fields):
+        return client.post("/api/characters", json={"personality_prompt": "Be yourself.", "default_greeting": "Hi.",
+                                                    **fields})
+
+    bobs_maya = made(create(bob, display_name="Maya"))
+    taken = made(create(bob, id=character["id"], display_name="Other"))
+    free = made(create(bob, id=f"nobody-{uuid.uuid4().hex[:6]}", display_name="Free"))
+    assert len({character["id"], bobs_maya["id"], taken["id"]}) == 3
+    for made_id, asked in ((character["id"], "maya"), (bobs_maya["id"], "maya"), (taken["id"], character["id"]),
+                           (free["id"], None)):
+        stem, _, suffix = made_id.rpartition("-")
+        assert len(suffix) == 8 and stem and (asked is None or stem == asked), made_id
+    # Alice still has exactly her own, and asking again for her own id, in any case, is her own conflict.
     assert made(alice.get(f"/api/characters/{character['id']}"))["display_name"] == "Maya"
-    assert alice.post("/api/characters", json={
-        "id": character["id"], "display_name": "Again", "personality_prompt": "Be yourself.", "default_greeting": "Hi.",
-    }).status_code == 409
+    assert create(alice, id=character["id"], display_name="Again").status_code == 409
+    assert create(alice, id=character["id"].upper(), display_name="Again").status_code == 409
 
 
 def test_the_operator_invites_the_first_account_with_nobody_signed_in(database) -> None:

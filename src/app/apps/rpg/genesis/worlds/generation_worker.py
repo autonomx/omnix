@@ -638,11 +638,18 @@ def kick_world_generation_worker(
             )
             return False
         _active_workspaces.add(workspace)
+    from app.runtime.tenant_context import tenant_only_context
+
     thread = threading.Thread(
-        target=contextvars.copy_context().run,
+        target=tenant_only_context().run,
         args=(_worker_pool_loop, database, provider_route, workspace),
         daemon=True,
         name="omnix-rpg-world-generation-supervisor",
     )
-    thread.start()
+    try:
+        thread.start()
+    except BaseException:
+        with _worker_lock:
+            _active_workspaces.discard(workspace)
+        raise
     return True

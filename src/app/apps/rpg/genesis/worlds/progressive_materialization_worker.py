@@ -1,7 +1,6 @@
 """Lease-backed worker for progressive reusable-world map materialization."""
 from __future__ import annotations
 
-import contextvars
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -136,11 +135,18 @@ def kick_materialization_worker(*, database: Any | None = None) -> bool:
         if workspace in _active_workspaces:
             return False
         _active_workspaces.add(workspace)
+    from app.runtime.tenant_context import tenant_only_context
+
     thread = threading.Thread(
-        target=contextvars.copy_context().run,
+        target=tenant_only_context().run,
         args=(_worker_loop, database, workspace),
         daemon=True,
         name="omnix-rpg-map-materialization",
     )
-    thread.start()
+    try:
+        thread.start()
+    except BaseException:
+        with _worker_lock:
+            _active_workspaces.discard(workspace)
+        raise
     return True

@@ -1,7 +1,7 @@
 """Process and request tenant context primitives for the runtime kernel."""
 from __future__ import annotations
 
-from contextvars import ContextVar, Token
+from contextvars import Context, ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable
 
@@ -141,6 +141,21 @@ def pop_tenant(token: Token) -> None:
     _CURRENT_TENANT.reset(token)
 
 
+def tenant_only_context() -> Context:
+    """A fresh context carrying only the calling tenant, for long-lived work a request starts.
+
+    A copy of the request's context would also carry its principal, request id and job markers into work that outlives
+    it and serves the workspace's later jobs too; this carries the workspace alone.
+    """
+    context = Context()
+    try:
+        tenant = current_tenant()
+    except RuntimeError:
+        return context
+    context.run(push_tenant, tenant)
+    return context
+
+
 class RequestTenant:
     """``self.context`` that follows the current request's tenant (WP-4.2).
 
@@ -187,4 +202,5 @@ __all__ = [
     "pushed_tenant",
     "reset_process_tenant_for_tests",
     "tenant_context",
+    "tenant_only_context",
 ]

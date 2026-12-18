@@ -400,3 +400,15 @@ def test_world_workers_run_one_pool_per_account_as_that_account(monkeypatch, mod
         assert sorted(ran) == [("workspace:a", "workspace:a"), ("workspace:b", "workspace:b")]
     finally:
         release.set()
+
+
+def test_a_pool_a_request_starts_carries_its_workspace_and_nothing_else_of_the_request(workspace) -> None:
+    """Review r3: a copy of the request's context took its principal and request id into a pool that outlives it."""
+    import contextvars
+
+    from app.runtime.tenant_context import pushed_tenant, tenant_only_context
+
+    marker = contextvars.ContextVar("request_marker", default=None)
+    marker.set("request-1")
+    pool = tenant_only_context()
+    assert pool.run(lambda: (pushed_tenant().workspace_id, marker.get())) == ("workspace:a", None)
