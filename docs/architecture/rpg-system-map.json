@@ -474,7 +474,7 @@
       "id": "intent",
       "label": "Intent reading",
       "layer": "session",
-      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and returns ranked readings, a question, or two close readings. No code reads the player's words. With no model, only the cards run (storyteller unavailable).",
+      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the hero's own and a held passage gone on with, rejoined or given up. No code reads the player's words. With no model, only the cards run (storyteller unavailable).",
       "paths": [
         "src/app/apps/rpg/session/turn/intent.py",
         "src/app/apps/rpg/session/turn/scene.py"
@@ -495,7 +495,7 @@
       "id": "dialogue",
       "label": "Dialogue step",
       "layer": "session",
-      "summary": "Talk on the pipeline: the speaker's DialoguePlan decides what they may say, reveal and offer; one model call writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no wrong price, nothing offered it does not hold) before it becomes DialogueExchanged and the turn's answer.",
+      "summary": "Talk on the pipeline: the speaker's DialoguePlan decides what they may say, reveal and offer; one model call writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no wrong price, nothing offered it does not hold) before it becomes DialogueExchanged and the turn's answer. A joining speaker's ALSO line that only says they stay quiet (\"alone\") is no line.",
       "paths": [
         "src/app/apps/rpg/session/turn/dialogue.py",
         "src/app/apps/rpg/session/scene_telling.py"
@@ -633,7 +633,7 @@
       "id": "off_turn_jobs",
       "label": "Off-turn jobs",
       "layer": "session",
-      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in omnix_rpg_lives_names, proposed as lives_name), the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
+      "summary": "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in omnix_rpg_lives_names, proposed as lives_name; after a rewind or restore a name undone with its timeline is asked again, a spent budget stays spent), the last-ten-turn report. Their results are proposals or side tables, never a campaign write.",
       "paths": [
         "src/app/apps/rpg/session/jobs/",
         "src/app/apps/rpg/session/director_drafts.py",
@@ -853,7 +853,7 @@
       "id": "narrative_engine",
       "label": "Narrative engine",
       "layer": "narration",
-      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line), and stores an immutable response with a resumable delivery.",
+      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line; among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable response with a resumable delivery.",
       "paths": [
         "src/app/apps/rpg/narration/narrative_engine/",
         "src/app/apps/rpg/narration/narrative_*",
@@ -1205,7 +1205,7 @@
       "id": "family",
       "label": "Family & kin",
       "layer": "rules",
-      "summary": "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's people, population's households and play; the tie graph, partner states, ages, bands and shields read in foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). A match through politics' marriage move and the causes a marriage or a feud gives a relation (rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off the turn (lives_name folded as LivesNamed).",
+      "summary": "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's people, population's households and play; the tie graph, partner states, ages, bands and shields read in foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a fixed day with grief and a seeded feud (an avenger met on the road, rules/family/feuds.py), estates to heirs. The kin mechanic (rules/family/acts.py: a wedding, a marriage's end, a home, a child asked for, adopted or fostered) and the household's day (rules/family/home.py: births on the due day, care's state machine, milestones, household expenses, a spouse's request, a home lost), run last among the day rules. The hero's own kin from the new game's choices (rules/family/hero_kin.py), one HeroKinMade at launch. Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). A match through politics' marriage move and the causes a marriage or a feud gives a relation (rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off the turn (lives_name folded as LivesNamed). Who of them has died, wed or had a child is the narrator's life_facts (rules/family/claims.py: facts, and claimed, the check that refuses an uncommitted one; a figure of speech, a hedge or a question claims nothing).",
       "paths": [
         "src/app/apps/rpg/rules/family/"
       ],
@@ -1225,6 +1225,7 @@
         "src/app/apps/rpg/rules/family/matches.py",
         "src/app/apps/rpg/rules/family/card.py",
         "src/app/apps/rpg/rules/family/lives.py",
+        "src/app/apps/rpg/rules/family/claims.py",
         "src/app/apps/rpg/session/upgrades/family.py",
         "src/app/apps/rpg/session/upgrades/world_lives.py"
       ],
@@ -1250,7 +1251,7 @@
       "id": "chronicle",
       "label": "Chronicle",
       "layer": "rules",
-      "summary": "A record of what happened, kept outside the document (omnix_rpg_chronicle, migration 0229) and never read by a rule: a pure selector (rules/chronicle.py, its own owner) runs in run.py on a turn's whole applied list and the rows go to the repository's commit_turn, which inserts them after its conditional UPDATE with the revision's parent (record_revision into omnix_rpg_chronicle_lines; also on an out-of-turn save and on archiving). The rows that count are on the current revision's line of descent, one recursive query seeded with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose presence was taken, a word heard there), never inference. Read as the journal's Chronicle (session/chronicle_view.py: the rows the hero knows, by season; all once the campaign ended); export carries the current line only.",
+      "summary": "A record of what happened, kept outside the document (omnix_rpg_chronicle, migration 0229) and never read by a rule: a pure selector (rules/chronicle.py, its own owner) runs in run.py on a turn's whole applied list and the rows go to the repository's commit_turn, which inserts them after its conditional UPDATE with the revision's parent (record_revision into omnix_rpg_chronicle_lines; also on an out-of-turn save and on archiving). The rows that count are on the current revision's line of descent, one recursive query seeded with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose presence was taken, a word heard there), never inference. A rewind or a restore is no event: its turn makes no rows. Read as the journal's Chronicle (session/chronicle_view.py: the rows the hero knows, by season; all once the campaign ended); the line reads newest first by revision and ordinal both; export carries the current line only, in its exact reverse, and an import keeps the newest 2000.",
       "paths": [
         "src/app/apps/rpg/rules/chronicle.py",
         "src/app/apps/rpg/session/chronicle_view.py"
@@ -1265,7 +1266,8 @@
       "invariants": [
         "Every UPDATE omnix_rpg_campaigns that sets revision calls record_revision in the same function; every INSERT INTO omnix_rpg_campaigns is one of four named roots.",
         "A failed commit writes no rows; a submission already committed writes none again.",
-        "witnessed is set only from recorded evidence, never from where the hero ends the turn."
+        "witnessed is set only from recorded evidence, never from where the hero ends the turn.",
+        "A rewind or a restore (RevisionRestored) makes no chronicle rows."
       ],
       "tests": [
         "src/tests/unit/rpg/test_chronicle.py",

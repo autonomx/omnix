@@ -158,15 +158,19 @@ NODES = [
          docs=["docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md"]),
     node("intent", "Intent reading", "session",
          "Step 2: one structured model call reads every typed line against the scene (people present, known people, "
-         "exits, items, offers, abilities) and returns ranked readings, a question, or two close readings. No code "
-         "reads the player's words. With no model, only the cards run (storyteller unavailable).",
+         "exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: "
+         "a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, "
+         "a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the "
+         "hero's own and a held passage gone on with, rejoined or given up. No code reads the player's words. With no "
+         "model, only the cards run (storyteller unavailable).",
          [T + "intent.py", T + "scene.py"], key_files=[T + "intent.py", T + "scene.py", A + "rules/intent/reading.py"],
          invariants=["Model output is a proposal; the planner decides what a reading means."],
          tests=["src/tests/unit/rpg/test_turn_intent.py"]),
     node("dialogue", "Dialogue step", "session",
          "Talk on the pipeline: the speaker's DialoguePlan decides what they may say, reveal and offer; one model call "
          "writes the line beside the intent call (hold_reply); the line is checked against the plan (no secret, no "
-         "wrong price, nothing offered it does not hold) before it becomes DialogueExchanged and the turn's answer.",
+         "wrong price, nothing offered it does not hold) before it becomes DialogueExchanged and the turn's answer. "
+         "A joining speaker's ALSO line that only says they stay quiet (\"alone\") is no line.",
          [T + "dialogue.py", A + "session/scene_telling.py"], key_files=[T + "dialogue.py"],
          invariants=["A speaker's secrets never reach the model.", "World text is untrusted data in prompts."],
          tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_dialogue_line_stream.py"],
@@ -219,7 +223,8 @@ NODES = [
          "people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), "
          "rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked "
          "after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in "
-         "omnix_rpg_lives_names, proposed as lives_name), the last-ten-turn report. Their results are proposals or side tables, "
+         "omnix_rpg_lives_names, proposed as lives_name; after a rewind or restore a name undone with its timeline "
+         "is asked again, a spent budget stays spent), the last-ten-turn report. Their results are proposals or side tables, "
          "never a campaign write.",
          [A + "session/jobs/", A + "session/director_drafts.py", A + "session/lore_review.py"],
          key_files=[A + "session/jobs/game_master_job.py", A + "session/jobs/director_job.py", A + "session/jobs/world_voices_job.py",
@@ -302,8 +307,10 @@ NODES = [
     # ---- narration
     node("narrative_engine", "Narrative engine", "narration",
          "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes "
-         "them through the narrator's model, validates claims against the outcome (repair, else the fallback line), "
-         "and stores an immutable response with a resumable delivery.",
+         "them through the narrator's model, validates claims against the outcome (repair, else the fallback line; "
+         "among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, "
+         "from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable "
+         "response with a resumable delivery.",
          [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/"],
          key_files=[A + "narration/narrative_engine/service.py", A + "narration/narrative_engine/planner.py",
                     A + "narration/narrative_engine/writer.py", A + "narration/narrative_engine/validation.py",
@@ -460,7 +467,9 @@ NODES = [
          "lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts "
          "terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the "
          "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
-         "the turn (lives_name folded as LivesNamed).",
+         "the turn (lives_name folded as LivesNamed). Who of them has died, wed or had a child is the narrator's "
+         "life_facts (rules/family/claims.py: facts, and claimed, the check that refuses an uncommitted one; a "
+         "figure of speech, a hedge or a question claims nothing).",
          [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
                                            A + "rules/family/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
@@ -468,7 +477,8 @@ NODES = [
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
-                                           A + "rules/family/lives.py", A + "session/upgrades/family.py",
+                                           A + "rules/family/lives.py", A + "rules/family/claims.py",
+                                           A + "session/upgrades/family.py",
                                            A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -486,9 +496,10 @@ NODES = [
          "revision's parent (record_revision into omnix_rpg_chronicle_lines; also on an out-of-turn save and on "
          "archiving). The rows that count are on the current revision's line of descent, one recursive query seeded "
          "with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose "
-         "presence was taken, a word heard there), never inference. Read as the journal's Chronicle "
-         "(session/chronicle_view.py: the rows the hero knows, by season; all once the campaign ended); export "
-         "carries the current line only.",
+         "presence was taken, a word heard there), never inference. A rewind or a restore is no event: its turn "
+         "makes no rows. Read as the journal's Chronicle (session/chronicle_view.py: the rows the hero knows, by "
+         "season; all once the campaign ended); the line reads newest first by revision and ordinal both; export "
+         "carries the current line only, in its exact reverse, and an import keeps the newest 2000.",
          [A + "rules/chronicle.py", A + "session/chronicle_view.py"],
          key_files=[A + "rules/chronicle.py", A + "session/chronicle_view.py",
                     A + "foundation/persistence/rpg_chronicle_repository.py", A + "migrations/0229_rpg_chronicle.sql",
@@ -496,7 +507,8 @@ NODES = [
          invariants=["Every UPDATE omnix_rpg_campaigns that sets revision calls record_revision in the same function; "
                      "every INSERT INTO omnix_rpg_campaigns is one of four named roots.",
                      "A failed commit writes no rows; a submission already committed writes none again.",
-                     "witnessed is set only from recorded evidence, never from where the hero ends the turn."],
+                     "witnessed is set only from recorded evidence, never from where the hero ends the turn.",
+                     "A rewind or a restore (RevisionRestored) makes no chronicle rows."],
          tests=["src/tests/unit/rpg/test_chronicle.py", "src/tests/persistence/test_rpg_chronicle_integration.py",
                 "web/src/features/rpg/RpgChronicle.test.tsx"],
          docs=["docs/rpg/design/living-world.md"]),
