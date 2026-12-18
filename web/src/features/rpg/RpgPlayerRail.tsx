@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { RpgAroundYou } from './RpgAroundYou';
 import type { RpgTalkThread } from './api/rpgTalkClient';
@@ -78,7 +78,7 @@ export function RpgPlayerRail({
           {heroStats.map((stat) => (
             <div className="rpg-stat-row" key={stat.label}>
               <span>{stat.label}</span>
-              <strong>{stat.value}</strong>
+              <RpgCountedValue value={stat.value} />
               <span className={`rpg-meter rpg-meter-${stat.tone}`} role="img" aria-label={`${stat.label} ${stat.value}`}>
                 <span style={{ width: `${stat.percent}%` }} />
               </span>
@@ -86,13 +86,13 @@ export function RpgPlayerRail({
           ))}
           <div className="rpg-stat-row rpg-stat-row-xp">
             <span>XP</span>
-            <strong>{heroSummary.xpLabel}</strong>
+            <RpgCountedValue value={heroSummary.xpLabel} />
             <span className="rpg-meter rpg-meter-xp" role="img" aria-label={`XP ${heroSummary.xpLabel}`}>
               <span style={{ width: `${heroSummary.xpPercent}%` }} />
             </span>
           </div>
         </div>
-        <p className="rpg-hero-coin"><span>Purse</span> <strong>{heroSummary.gold}</strong></p>
+        <p className="rpg-hero-coin"><span>Purse</span> <RpgCountedValue value={heroSummary.gold} /></p>
         {heroSummary.load ? (
           <p className="rpg-hero-coin" title="Trade goods carried, in bulk: a pack animal or a cart carries more">
             <span>Load</span> <strong>{heroSummary.load}</strong>
@@ -233,4 +233,14 @@ function PathPicks({ member, npcId, onApply }: {
       ))}
     </span>
   );
+}
+
+/**
+ * A hero's number: when it changes after the rail first shows it, the new value pops once (play-screen-look.md, 2.7).
+ * Keyed by its value, so each change plays again; the first value shown is history and does not move.
+ */
+export function RpgCountedValue({ value }: { value: string | number }) {
+  const first = useRef(value);
+  const changed = value !== first.current;
+  return <strong key={String(value)} className={changed ? 'motion-count' : undefined}>{value}</strong>;
 }

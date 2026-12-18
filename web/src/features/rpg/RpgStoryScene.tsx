@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { RpgTurnUiStatus } from './rpgTurnEntries';
 import type { RpgHeroSummaryPreview, RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   markRpgTurnReactCommitted,
@@ -7,7 +8,8 @@ import {
   rpgDiagnosticsEnabled,
   useLatestRpgTurnDiagnostics,
 } from './rpgTurnDiagnostics';
-import { storyMessageIdentity, useRpgTurnUiMessages } from './rpgTurnUiStore';
+import { storyMessageIdentity, useRpgTurnUiEntries, useRpgTurnUiMessages } from './rpgTurnUiStore';
+import { RpgAnnouncer } from './RpgAnnouncer';
 import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
@@ -47,6 +49,16 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
   const allStoryMessages = useRpgTurnUiMessages(selectedSessionSummary.id, [...storyMessages]);
   // The story tells what the dice decided, so a turn's story waits until its dice land (dice.md).
   const visibleStoryMessages = withoutStoryAheadOfDice(allStoryMessages, dice.animation);
+  const turnEntries = useRpgTurnUiEntries(selectedSessionSummary.id);
+  // The entries on screen when a campaign opens are history: only those that arrive after them fade in (2.7).
+  const historyRef = useRef<{ session: string; ids: Set<string> } | null>(null);
+  if (historyRef.current?.session !== selectedSessionSummary.id) {
+    historyRef.current = {
+      session: selectedSessionSummary.id,
+      ids: new Set(visibleStoryMessages.map((message, index) => storyMessageIdentity(message, index))),
+    };
+  }
+  const history = historyRef.current.ids;
   const diagnostics = useLatestRpgTurnDiagnostics(selectedSessionSummary.id);
   const showDiagnostics = developerTools || rpgDiagnosticsEnabled();
   const dialogueRef = useRef<HTMLDivElement | null>(null);
@@ -102,7 +114,8 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
       {selectedSessionSummary.summary && !stage ? <p className="rpg-scene-copy" title={selectedSessionSummary.summary}>{selectedSessionSummary.summary}</p> : null}
       {stage ? <div className="rpg-story-stage">{stage}</div> : null}
       {/* Focusable, so the story can be scrolled from the keyboard (RQ-7.6). */}
-      <div role="log" ref={dialogueRef} className="rpg-dialogue-stack" aria-label="Conversation" aria-live="polite" tabIndex={0}>
+      {/* The log is read by navigation and announces nothing by itself; RpgAnnouncer says each outcome once (7.2). */}
+      <div role="log" ref={dialogueRef} className="rpg-dialogue-stack" aria-label="Conversation" aria-live="off" tabIndex={0}>
         {isPreview ? (
           <>
             <article>
@@ -123,7 +136,8 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
         ) : visibleStoryMessages.length ? (
           visibleStoryMessages.map((message, index) => (
             <article key={storyMessageIdentity(message, index)} data-interaction-id={message.interactionId}
-              className={speaking?.keys.includes(lineKey(message)) ? 'is-speaking' : undefined}>
+              data-status={entryStatus(message)}
+              className={entryClassName(message, !history.has(storyMessageIdentity(message, index)), Boolean(speaking?.keys.includes(lineKey(message))))}>
               <span className={`rpg-avatar rpg-avatar-small${message.tone === 'narrator' ? ' rpg-avatar-omnix' : ''}`}>
                 {message.avatar}
               </span>
@@ -135,6 +149,8 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                       title={`About ${message.speaker}`} type="button">{message.speaker}</button>
                   ) : message.speaker}
                 </strong>
+                {entryStatus(message) === 'pending' ? <span className="rpg-entry-state">Sending</span> : null}
+                {entryStatus(message) === 'failed' ? <span className="rpg-entry-state is-failed">{message.tone === 'player' ? 'Not taken' : 'Failed'}</span> : null}
                 {isSpeakable(message) ? (
                   <RpgSpeakButton lineKey={lineKey(message)} speaker={message.speaker}
                     onPlay={() => void speakResponse(selectedSessionSummary.id, spokenBlocks(message), [lineKey(message)])
@@ -148,8 +164,9 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                 ) : message.messageKind === 'outcome' && message.facts?.length ? (
                   <ul className="rpg-outcome-facts" aria-label="What changed">
                     {message.facts.map((fact, factIndex) => (
-                      <li key={`${fact.kind}:${factIndex}`} className={`rpg-outcome-fact rpg-outcome-fact-${fact.tone ?? 'neutral'}`}
-                        data-kind={fact.kind}>
+                      <li key={`${fact.kind}:${factIndex}`} data-kind={fact.kind}
+                        className={`rpg-outcome-fact rpg-outcome-fact-${fact.tone ?? 'neutral'}${history.has(storyMessageIdentity(message, index)) ? '' : ' motion-pop'}`}
+                        style={{ '--motion-stagger': Math.min(factIndex, 6) } as CSSProperties}>
                         {fact.text}
                       </li>
                     ))}
@@ -172,6 +189,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
           ))
         )}
       </div>
+      {isPreview ? null : <RpgAnnouncer key={selectedSessionSummary.id} entries={turnEntries} />}
       {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       <RpgLoreEntryPanel />
       {showDiagnostics && diagnostics ? (
@@ -282,4 +300,24 @@ function formatMs(value: number | undefined): string | undefined {
 
 function formatPercent(value: number | undefined): string | undefined {
   return value === undefined ? undefined : `${value.toFixed(1)}%`;
+}
+
+/** A line's place in its turn's journey, when the turn store holds it: sending, refused, or settled. */
+export function entryStatus(message: RpgStoryMessagePreview): 'pending' | 'failed' | undefined {
+  const status = (message as { status?: RpgTurnUiStatus }).status;
+  if (status === 'optimistic' || status === 'pending') return 'pending';
+  if (status === 'failed') return 'failed';
+  return undefined;
+}
+
+/** A line's classes: new lines fade in, a line on its way breathes, a refusal flashes once (play-screen-look.md, 2.7). */
+export function entryClassName(message: RpgStoryMessagePreview, isNew: boolean, isSpeaking: boolean): string | undefined {
+  const status = entryStatus(message);
+  const classes = [
+    isNew ? 'motion-live-in' : '',
+    status === 'pending' ? 'is-pending motion-breathe' : '',
+    status === 'failed' ? 'is-failed motion-flash' : '',
+    isSpeaking ? 'is-speaking' : '',
+  ].filter(Boolean);
+  return classes.length ? classes.join(' ') : undefined;
 }

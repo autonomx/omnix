@@ -109,6 +109,24 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 
+  /* Older lines are laid out only when scrolled to (play-screen-look.md, 6): a long story stays quick to grow. */
+  .rpg-dialogue-stack > article:nth-last-child(n + 11) {
+    contain-intrinsic-size: auto 8rem;
+    content-visibility: auto;
+  }
+
+  /* A line's state in words, not only in motion: sending, or not taken (7.2). */
+  .rpg-entry-state {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+    margin-inline-start: 0.5rem;
+  }
+
+  .rpg-entry-state.is-failed {
+    color: var(--fg-red-770);
+    font-weight: 600;
+  }
+
   /* A fight: the board has the larger share, and the story stays readable beneath it. */
   .rpg-story-card > .rpg-story-stage {
     align-content: start;

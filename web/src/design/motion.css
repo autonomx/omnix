@@ -89,6 +89,11 @@
   .motion-reveal-height > * {
     min-height: 0;
   }
+
+  /* A number that pops must be a box for its scale to apply; still, it reads as the text it was. */
+  .motion-count {
+    display: inline-block;
+  }
 }
 
 /* The travelling pill (2.4): only rows the script has measured are touched, so without it nothing changes. */

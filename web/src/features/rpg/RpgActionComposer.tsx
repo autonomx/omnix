@@ -105,7 +105,7 @@ export function RpgActionComposer({
         </div>
         <Button
           aria-label={isPending ? 'Sending your turn' : 'Submit RPG turn'}
-          className="rpg-submit-button"
+          className={`rpg-submit-button${isPending ? ' motion-breathe' : ''}`}
           type="submit"
           disabled={isPending || isUndoing}
           loading={isPending}
