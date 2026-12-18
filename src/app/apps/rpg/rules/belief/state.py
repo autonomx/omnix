@@ -37,7 +37,8 @@ def history(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [dict(row) for row in _l(_d(section(simulation).get("creed")).get("past")) if isinstance(row, Mapping)]
 
 
-def _covers(row: Mapping[str, Any], day: float) -> bool:
+def covers(row: Mapping[str, Any], day: float) -> bool:
+    """Whether a past creed entry covers ``day`` (from its start, None: before the campaign, to its end)."""
     start, end = row.get("from"), row.get("to")
     after_start = start is None or (isinstance(start, int) and day >= start)
     return after_start and isinstance(end, int) and day < end
@@ -49,7 +50,7 @@ def hero_creed_on(simulation: Mapping[str, Any], day: float) -> str:
     since = hero_since(simulation)
     if since is None or day >= since:
         return hero_creed(simulation)
-    return next((_s(row.get("creed")) for row in history(simulation) if _covers(row, day)), "")
+    return next((_s(row.get("creed")) for row in history(simulation) if covers(row, day)), "")
 
 
 def last_days(simulation: Mapping[str, Any], creed_id: str) -> dict[str, int]:
@@ -97,5 +98,5 @@ def everyday_key(holder_kind: str, holder_id: str, taboo: str) -> str:
     return f"{holder_kind}:{holder_id}|{taboo}"
 
 
-__all__ = ["KEYS", "broken_today", "cooldowns", "everyday_key", "forgiven_through", "hero_creed", "hero_creed_on",
+__all__ = ["KEYS", "broken_today", "cooldowns", "covers", "everyday_key", "forgiven_through", "hero_creed", "hero_creed_on",
            "hero_since", "history", "last_days", "penance", "pilgrimage", "pilgrimages_done", "sanctuary", "section"]

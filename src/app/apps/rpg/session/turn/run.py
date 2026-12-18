@@ -40,7 +40,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
-                "broker": "broker", "politics": "politics", "kin": "kin", "word": "word"}
+                "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -51,7 +51,8 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
-           "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social"}
+           "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
+           "rite": "faith"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -132,7 +133,7 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
 
 
 def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
-                      player: bool = True, seen: dict[str, Any] | None = None,
+                      player: bool = True, seen: dict[str, Any] | None = None, start: int | None = None,
                       ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
@@ -151,8 +152,10 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     (rules/party/join.py), so the quests see who joined. Next to last, the hero's deeds as word
     (rules/word/deeds.py, news-and-reputation.md, 3), with ``seen``: who was present after the resolution, captured
     before the world's tick moved anyone (none where the hero did nothing, or was away); the talk follows it, so a
-    deed's word is about before anyone talks."""
+    deed's word is about before anyone talks. ``start``: the turn-start clock minute, where the hero's chosen eating
+    falls against a fast's day (belief-and-culture.md, 6.2)."""
     from app.apps.rpg.rules.arc.turn import arc_turn
+    from app.apps.rpg.rules.belief.course import course as belief_course
     from app.apps.rpg.rules.belief.judging import judging as belief_judging
     from app.apps.rpg.rules.belief.taboos import taboos_broken
     from app.apps.rpg.rules.combat.yielded import let_go
@@ -243,6 +246,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
                  # what the witnesses not of the party make of it, by their creed and culture (belief, 7.2)
                  lambda simulation: belief_judging(simulation, [*applied, *changes]),
+                 # a pilgrimage's arrival, a fast kept or broken, sanctuary left or forfeit (belief, 6)
+                 lambda simulation: belief_course(simulation, [*applied, *changes], start=start),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
@@ -330,7 +335,8 @@ def run_planned_turn(
     quest_lines: list[str] = []
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
     if seen_taken:  # step 5: what it led to
-        document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by)
+        document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by,
+                                                           start=clock_minute(session))
     elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere;
         # no one's talk is overheard on such a turn (ambient-talk.md, 3: the player's turn in the world only)
         document, quested, quest_lines = turn_consequences(document, list(folded.changes), player=False)

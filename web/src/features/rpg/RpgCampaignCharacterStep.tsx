@@ -4,7 +4,7 @@ import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STARTING_ITEM_PICKS, STAT_POOL, 
 import './RpgCreateCampaignWizard.css';
 import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, StatPointBuy, SummaryRow, SystemToggles, type SystemKey, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
 import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
-import { RpgBackstoryField, RpgMainStoryPremiseField, RpgStartingItemsPicker, type StartingItemChoice } from './RpgStartingChoices';
+import { RpgBackstoryField, RpgHeroCreedField, RpgMainStoryPremiseField, RpgStartingItemsPicker, type CreedChoice, type StartingItemChoice } from './RpgStartingChoices';
 import { RpgHeroFamilyField } from './RpgHeroFamilyField';
 import type { HeroFamily } from './rpgHeroFamily';
 
@@ -22,6 +22,8 @@ interface RpgCampaignCharacterStepProps {
     places?: string[];
     /** The world's things a new hero may pick for their pack (the launched revision's, Q-59). */
     startingItems?: StartingItemChoice[];
+    /** The world's creeds a new hero may hold (belief-and-culture.md, section 4); none in a world without them. */
+    creeds?: CreedChoice[];
     scenarioDescription?: string;
     scenarioTitle: string;
     tone: string;
@@ -63,6 +65,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const [backstory, setBackstory] = useState('');
   const [mainStoryPremise, setMainStoryPremise] = useState('');
   const [heroFamily, setHeroFamily] = useState<HeroFamily>({ band: 'adult', relatives: [] });
+  const [heroCreed, setHeroCreed] = useState('');
   const [startingItems, setStartingItems] = useState<string[]>([]);
   const [motivationPrimary, setMotivationPrimary] = useState('survival');
   const [motivationTarget, setMotivationTarget] = useState('');
@@ -131,6 +134,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
         backstory,
         mainStoryPremise,
         heroFamily,
+        heroCreed,
         buildKey,
         capabilities,
         characterName,
@@ -181,6 +185,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
       values,
       worldActivity,
       heroFamily,
+      heroCreed,
     ],
   );
   const itemChoices = publishedWorld.startingItems ?? [];
@@ -353,6 +358,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
                 worldId: publishedWorld.worldId,
                 words: backstory.trim() ? `${selectedBackground.label}. ${backstory.trim()}` : '',
               } : undefined} />
+            <RpgHeroCreedField creeds={publishedWorld.creeds} value={heroCreed} onChange={setHeroCreed} />
           </div>
         </div>
 

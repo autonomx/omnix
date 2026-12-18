@@ -37,6 +37,8 @@ export interface CampaignCreationSelections {
   mainStoryPremise?: string;
   /** The hero's own kin and age (family.md, section 9), optional. */
   heroFamily?: HeroFamily;
+  /** The creed the hero holds from before the campaign (belief-and-culture.md, section 4), optional: none by default. */
+  heroCreed?: string;
   buildKey: BuildKey;
   capabilities: Record<Capability, boolean>;
   characterName: string;
@@ -275,6 +277,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
       ? { main_story_premise: (selections.mainStoryPremise ?? '').trim().slice(0, MAIN_STORY_PREMISE_MAX_CHARS) }
       : {}),
     ...heroFamilyRequest(selections.heroFamily),
+    ...(selections.heroCreed ? { hero_creed: selections.heroCreed.slice(0, 80) } : {}),
     features: {
       autosave: selections.systems.autosave,
       validator: selections.systems.grounding,

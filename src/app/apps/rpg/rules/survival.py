@@ -209,9 +209,19 @@ def is_boost(kind: Any) -> bool:
     return isinstance(kind, str) and kind.startswith(BOOST) and len(kind) > len(BOOST)
 
 
+# A rite kept (belief-and-culture.md, section 6, Q-473): +1 to the creed's check kind for a day, its own family beside
+# the boosts, so neither replaces the other; a check reads the larger of the two, never their sum.
+KEPT_RITE = "kept_rite:"
+KEPT_RITE_MINUTES = 24 * HOUR
+
+
+def is_kept_rite(kind: Any) -> bool:
+    return isinstance(kind, str) and kind.startswith(KEPT_RITE) and len(kind) > len(KEPT_RITE)
+
+
 def _timed(kind: Any) -> bool:
-    """An effect the body keeps and ends by its time: needs.md's, and boosts."""
-    return kind in EFFECTS or is_boost(kind)
+    """An effect the body keeps and ends by its time: needs.md's, boosts and a rite kept."""
+    return kind in EFFECTS or is_boost(kind) or is_kept_rite(kind)
 
 
 def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
@@ -223,6 +233,33 @@ def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) ->
         now = clock(simulation)
     return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
                 if row["kind"] == f"{BOOST}{target}" and row["expires_at"] > now] or [0])
+
+
+def kept_rite(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """The running rite's +1 to ``target`` (a check kind) at ``now``; 0 with none."""
+    if now is None:
+        from app.apps.rpg.rules.routines import clock
+
+        now = clock(simulation)
+    return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
+                if row["kind"] == f"{KEPT_RITE}{target}" and row["expires_at"] > now] or [0])
+
+
+def check_help(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """What a running effect adds to a check of ``target``: the larger of a boost and a rite kept."""
+    return max(boost(simulation, target, now), kept_rite(simulation, target, now))
+
+
+def kept_rite_gained(simulation: Mapping[str, Any], target: str, *, now: int) -> list[Any]:
+    """A rite's effect begun at ``now`` for a day; one at a time (another kind running, nothing)."""
+    from app.apps.rpg.foundation.state.changes import EffectGained
+
+    running = {row["kind"] for row in body_of(simulation)["effects"]
+               if is_kept_rite(row["kind"]) and row["expires_at"] > now}
+    kind = f"{KEPT_RITE}{target}"
+    if not target or target == "none" or running - {kind}:
+        return []
+    return [EffectGained(kind=kind, expires_at=now + KEPT_RITE_MINUTES, amount=1)]
 
 
 def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now: int) -> list[Any]:
@@ -239,6 +276,8 @@ def effect_label(row: Mapping[str, Any]) -> str:
     kind = str(row.get("kind") or "")
     if is_boost(kind):
         return f"{kind.removeprefix(BOOST).replace('_', ' ').capitalize()} +{int(row.get('amount') or 0)}"
+    if is_kept_rite(kind):
+        return f"A rite kept: {kind.removeprefix(KEPT_RITE).replace('_', ' ')} +{int(row.get('amount') or 0)}"
     return str(EFFECTS.get(kind, {}).get("label") or kind)
 
 

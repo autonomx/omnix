@@ -223,6 +223,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)
         add(act_id, "word", (name,), True)
+    from app.apps.rpg.rules.belief.acts import choices as rite_choices
+
+    for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
+        add(act_id, "rite", (name,), True)
     from app.apps.rpg.rules.crime import places as crime_places
 
     if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)

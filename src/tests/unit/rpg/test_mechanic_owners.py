@@ -62,6 +62,7 @@ MECHANIC_OWNERS = {
     "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
+    "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -73,7 +74,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.passage",  # an open trip gone stale closes (travel-modes.md, section 10)
                "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
-               "app.apps.rpg.rules.word.day")  # held word, releases due, lies exposed (news-and-reputation.md, 13)
+               "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
+               "app.apps.rpg.rules.belief.day")  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -96,6 +98,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       # a taboo broken, after crime and before witnessing; the witnesses' creed and culture after it
                       # (belief-and-culture.md, 5.1 and 7.2)
                       "app.apps.rpg.rules.belief.taboos", "app.apps.rpg.rules.belief.judging",
+                      "app.apps.rpg.rules.belief.course",  # a pilgrimage's arrival, a fast, sanctuary (belief, 6)
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
                       # its answers to the quests ended (guilds-and-fixers.md, 9)
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",

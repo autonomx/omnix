@@ -226,6 +226,9 @@ def world_tick(
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
                             turn=_sections.turn_count_of(document), pending=people))
+        from app.apps.rpg.rules.belief.day import segment as belief_segment
+
+        work.fold(*belief_segment(work.simulation, before=segment_start, after=segment_end))  # sanctuary, lapses (belief)
         from app.apps.rpg.rules.crime.curfew import out_after_curfew
 
         work.fold(out_after_curfew(work.simulation, minute=segment_end))  # out under a curfew (politics.md, 8)
@@ -242,6 +245,9 @@ def world_tick(
             from app.apps.rpg.rules.politics.day import close
 
             work.fold(*close(work.simulation, day=turned - 1))
+            from app.apps.rpg.rules.belief.day import prune as belief_prune
+
+            work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
             _turn_over(work, turned)
     seen: list[str] = []

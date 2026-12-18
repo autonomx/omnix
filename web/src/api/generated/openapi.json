@@ -2383,6 +2383,96 @@
         "title": "AnalysisSessionPrices",
         "type": "object"
       },
+      "AnathemaDeclared": {
+        "additionalProperties": false,
+        "description": "A polity's sitting declares a ruler of another polity, or the hero, anathema (section 10.2): one a (polity,\nsubject), kept in politics' ``anathemas`` while in force.",
+        "properties": {
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "subject": {
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "anathema_declared",
+            "default": "anathema_declared",
+            "title": "Type",
+            "type": "string"
+          },
+          "word_id": {
+            "default": "",
+            "title": "Word Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "subject",
+          "creed",
+          "day",
+          "type",
+          "word_id"
+        ],
+        "title": "AnathemaDeclared",
+        "type": "object"
+      },
+      "AnathemaLifted": {
+        "additionalProperties": false,
+        "description": "An anathema ended everywhere at once (section 10.2): by a sitting (told as a pardon), or removed when its\nsubject died or a ruler subject left office (no word).",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "subject": {
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "anathema_lifted",
+            "default": "anathema_lifted",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "sitting",
+              "death",
+              "office"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "polity_id",
+          "subject",
+          "why",
+          "day",
+          "type"
+        ],
+        "title": "AnathemaLifted",
+        "type": "object"
+      },
       "ApplyGeometryPatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -6853,6 +6943,52 @@
           "activity"
         ],
         "title": "BeatMove",
+        "type": "object"
+      },
+      "BeliefPruned": {
+        "additionalProperties": false,
+        "description": "Belief's daily pruning (section 15): the hero's past creeds kept (those a grown child's coming of age needs),\nthe sanctuary cooldowns run out, the days of ``broken_today`` dropped.",
+        "properties": {
+          "cooldowns_ended": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cooldowns Ended",
+            "type": "array"
+          },
+          "days_dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Days Dropped",
+            "type": "array"
+          },
+          "past_kept": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Kept"
+          },
+          "type": {
+            "const": "belief_pruned",
+            "default": "belief_pruned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "BeliefPruned",
         "type": "object"
       },
       "BinaryForecastMetrics": {
@@ -17609,6 +17745,98 @@
         "title": "CreatureStats",
         "type": "object"
       },
+      "CreedFounded": {
+        "additionalProperties": false,
+        "description": "A runtime creed a schism founded (section 10.3), built by code from its parent: politics' state.",
+        "properties": {
+          "creed": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Creed",
+            "type": "object"
+          },
+          "type": {
+            "const": "creed_founded",
+            "default": "creed_founded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "type"
+        ],
+        "title": "CreedFounded",
+        "type": "object"
+      },
+      "CreedLeft": {
+        "additionalProperties": false,
+        "description": "The hero renounces their creed (section 6.1): its last service and pilgrimage days are cleared, and a\npilgrimage under way ends with it.",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "creed_left",
+            "default": "creed_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "day",
+          "type",
+          "actor"
+        ],
+        "title": "CreedLeft",
+        "type": "object"
+      },
+      "CreedTaken": {
+        "additionalProperties": false,
+        "description": "The hero takes a creed (section 6.1): by ``initiation`` before an officiant, or chosen in the wizard.",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "creed_taken",
+            "default": "creed_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "day",
+          "type",
+          "actor"
+        ],
+        "title": "CreedTaken",
+        "type": "object"
+      },
       "CurrencyRateResponse": {
         "additionalProperties": false,
         "properties": {
@@ -24823,6 +25051,35 @@
         "title": "ForgetMemoryResponse",
         "type": "object"
       },
+      "Forgiven": {
+        "additionalProperties": false,
+        "description": "The creed's forgiveness point moved to ``through`` (a confession's tick): every ``profaned`` record of the\nhero's against it made at or before it is forgiven by that creed's standing (section 6.2).",
+        "properties": {
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "through": {
+            "minimum": 0,
+            "title": "Through",
+            "type": "integer"
+          },
+          "type": {
+            "const": "forgiven",
+            "default": "forgiven",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "through",
+          "type"
+        ],
+        "title": "Forgiven",
+        "type": "object"
+      },
       "FormalOutcomeBundle": {
         "additionalProperties": false,
         "properties": {
@@ -25816,6 +26073,76 @@
           "factors"
         ],
         "title": "FrozenPortfolioPosition",
+        "type": "object"
+      },
+      "FuneralAttended": {
+        "additionalProperties": false,
+        "description": "The hero attended a death's funeral (section 11, family's act), there on its day: each recipient of the death's\nkin news remembers it once their news has reached them.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "death": {
+            "minLength": 1,
+            "title": "Death",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "recipients": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recipients",
+            "type": "array"
+          },
+          "type": {
+            "const": "funeral_attended",
+            "default": "funeral_attended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "death",
+          "day",
+          "type",
+          "place"
+        ],
+        "title": "FuneralAttended",
+        "type": "object"
+      },
+      "FuneralRemembered": {
+        "additionalProperties": false,
+        "description": "A recipient of a death's kin news remembered the hero at its funeral (section 11), once.",
+        "properties": {
+          "death": {
+            "minLength": 1,
+            "title": "Death",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "funeral_remembered",
+            "default": "funeral_remembered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "death",
+          "npc_id",
+          "type"
+        ],
+        "title": "FuneralRemembered",
         "type": "object"
       },
       "GapPullbackBacktestCandidateDecision": {
@@ -42098,10 +42425,26 @@
         "additionalProperties": false,
         "description": "Hunger, thirst and fatigue, each kept at zero or above.",
         "properties": {
+          "by": {
+            "default": "",
+            "enum": [
+              "",
+              "act",
+              "counter",
+              "pack"
+            ],
+            "title": "By",
+            "type": "string"
+          },
           "fatigue": {
             "default": 0,
             "title": "Fatigue",
             "type": "integer"
+          },
+          "goods": {
+            "default": "",
+            "title": "Goods",
+            "type": "string"
           },
           "hunger": {
             "default": 0,
@@ -42124,7 +42467,9 @@
           "type",
           "hunger",
           "thirst",
-          "fatigue"
+          "fatigue",
+          "by",
+          "goods"
         ],
         "title": "NeedsChanged",
         "type": "object"
@@ -50107,6 +50452,100 @@
         "title": "PasswordResetRequest",
         "type": "object"
       },
+      "PenanceDone": {
+        "additionalProperties": false,
+        "properties": {
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "penance_done",
+            "default": "penance_done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "day",
+          "type"
+        ],
+        "title": "PenanceDone",
+        "type": "object"
+      },
+      "PenanceLapsed": {
+        "additionalProperties": false,
+        "description": "A penance broken (a fast eaten through) or expired (30 days passed).",
+        "properties": {
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "penance_lapsed",
+            "default": "penance_lapsed",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "broken",
+              "expired"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "why",
+          "day",
+          "type"
+        ],
+        "title": "PenanceLapsed",
+        "type": "object"
+      },
+      "PenanceSet": {
+        "additionalProperties": false,
+        "description": "A penance the hero accepted at confession (section 6.2): ``{\"creed\", \"kind\", \"through\", \"set\", \"deadline\",\n...}`` with its requirements (the gift's sum and place, the fast's day, the pilgrimage's destination).",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "penance": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Penance",
+            "type": "object"
+          },
+          "type": {
+            "const": "penance_set",
+            "default": "penance_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "penance",
+          "type",
+          "actor"
+        ],
+        "title": "PenanceSet",
+        "type": "object"
+      },
       "PersistenceInventory": {
         "properties": {
           "diagnostics": {
@@ -50415,6 +50854,95 @@
           "told"
         ],
         "title": "PhaseEntered",
+        "type": "object"
+      },
+      "PilgrimageBegun": {
+        "additionalProperties": false,
+        "description": "A pilgrimage under way (section 6.1), one at a time, with its deadline (90 days; a penance's own, 30 from its\nsetting).",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "deadline": {
+            "title": "Deadline",
+            "type": "integer"
+          },
+          "destination": {
+            "minLength": 1,
+            "title": "Destination",
+            "type": "string"
+          },
+          "penance": {
+            "default": false,
+            "title": "Penance",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "pilgrimage_begun",
+            "default": "pilgrimage_begun",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "destination",
+          "day",
+          "deadline",
+          "type",
+          "penance",
+          "actor"
+        ],
+        "title": "PilgrimageBegun",
+        "type": "object"
+      },
+      "PilgrimageEnded": {
+        "additionalProperties": false,
+        "description": "A pilgrimage ended: arrived (``course.py``), renounced, or lapsed at its deadline.",
+        "properties": {
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "enum": [
+              "arrived",
+              "renounced",
+              "lapsed"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "type": {
+            "const": "pilgrimage_ended",
+            "default": "pilgrimage_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "how",
+          "day",
+          "type"
+        ],
+        "title": "PilgrimageEnded",
         "type": "object"
       },
       "PlaceEffect": {
@@ -59744,6 +60272,62 @@
         "title": "RideNightsNoted",
         "type": "object"
       },
+      "RiteObserved": {
+        "additionalProperties": false,
+        "description": "A rite kept (section 6.1): an ``offering`` (its coin moves by the economy's own change), a ``service``, or a\ncompleted ``pilgrimage``; ``held``: whether the creed was the hero's own then (a service and a pilgrimage count\ntoward its standing only so).",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "creed": {
+            "minLength": 1,
+            "title": "Creed",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "rite": {
+            "enum": [
+              "offering",
+              "service",
+              "pilgrimage"
+            ],
+            "title": "Rite",
+            "type": "string"
+          },
+          "type": {
+            "const": "rite_observed",
+            "default": "rite_observed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creed",
+          "rite",
+          "day",
+          "type",
+          "place",
+          "held",
+          "actor"
+        ],
+        "title": "RiteObserved",
+        "type": "object"
+      },
       "RomanceEnded": {
         "additionalProperties": false,
         "description": "A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes\nback to none, and it cannot start again until ``until`` (a day).",
@@ -62125,6 +62709,30 @@
           "title"
         ],
         "title": "RpgCreateWorldRequestBody",
+        "type": "object"
+      },
+      "RpgCreedChoice": {
+        "description": "A creed a new hero may hold (belief-and-culture.md, section 4): never its secret.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "RpgCreedChoice",
         "type": "object"
       },
       "RpgDebugClientEventRequestBody": {
@@ -67962,6 +68570,13 @@
             "title": "Created At",
             "type": "string"
           },
+          "creeds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgCreedChoice"
+            },
+            "title": "Creeds",
+            "type": "array"
+          },
           "document": {
             "additionalProperties": true,
             "title": "Document",
@@ -72790,6 +73405,13 @@
             "title": "Created At",
             "type": "string"
           },
+          "creeds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgCreedChoice"
+            },
+            "title": "Creeds",
+            "type": "array"
+          },
           "document": {
             "additionalProperties": true,
             "title": "Document",
@@ -74107,6 +74729,86 @@
         "title": "STTProxyResponse",
         "type": "object"
       },
+      "SanctuaryLeft": {
+        "additionalProperties": false,
+        "description": "Sanctuary ended where the hero stands (section 10.1): ``left`` the place, ``expired`` at its term, ``forfeit``\nby violence there; every ending starts the place's 30-day cooldown from ``minute``.",
+        "properties": {
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "place": {
+            "minLength": 1,
+            "title": "Place",
+            "type": "string"
+          },
+          "type": {
+            "const": "sanctuary_left",
+            "default": "sanctuary_left",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "left",
+              "expired",
+              "forfeit"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "why",
+          "minute",
+          "type"
+        ],
+        "title": "SanctuaryLeft",
+        "type": "object"
+      },
+      "SanctuaryTaken": {
+        "additionalProperties": false,
+        "description": "Sanctuary taken at an observance place (section 10.1): minutes, ``until`` seven days on.",
+        "properties": {
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "place": {
+            "minLength": 1,
+            "title": "Place",
+            "type": "string"
+          },
+          "type": {
+            "const": "sanctuary_taken",
+            "default": "sanctuary_taken",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "minute",
+          "until",
+          "type",
+          "actor"
+        ],
+        "title": "SanctuaryTaken",
+        "type": "object"
+      },
       "ScannerDefinitionListResponse": {
         "properties": {
           "scanners": {
@@ -74283,6 +74985,30 @@
           "members"
         ],
         "title": "SceneView",
+        "type": "object"
+      },
+      "SchismRecorded": {
+        "additionalProperties": false,
+        "description": "A schism's record (section 10.3): ``{\"id\", \"parent_creed\", \"new_creed\", \"seceding_settlements\", \"share\",\n\"seed\", \"day\"}``, read by the resolver's schism stage.",
+        "properties": {
+          "record": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Record",
+            "type": "object"
+          },
+          "type": {
+            "const": "schism_recorded",
+            "default": "schism_recorded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record",
+          "type"
+        ],
+        "title": "SchismRecorded",
         "type": "object"
       },
       "ScreenFrames": {
@@ -83537,6 +84263,70 @@
         "title": "SupplyMetrics",
         "type": "object"
       },
+      "TabooBroken": {
+        "additionalProperties": false,
+        "description": "One act's taboos broken (section 5.1): one change an act, keyed by what it was done to (``act``), with its\n``holders``, each ``{\"kind\": \"creed\" or \"culture\", \"id\", \"taboos\": [...]}``; ``everyday``: the entries the day's\n``broken_today`` keeps (``\"<kind>:<id>|<taboo>\"``).",
+        "properties": {
+          "act": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Act",
+            "type": "string"
+          },
+          "actor": {
+            "default": "hero",
+            "title": "Actor",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "everyday": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Everyday",
+            "type": "array"
+          },
+          "holders": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Holders",
+            "type": "array"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "sacred": {
+            "default": false,
+            "title": "Sacred",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "taboo_broken",
+            "default": "taboo_broken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act",
+          "day",
+          "holders",
+          "type",
+          "actor",
+          "place",
+          "sacred"
+        ],
+        "title": "TabooBroken",
+        "type": "object"
+      },
       "TaskConstraint": {
         "additionalProperties": false,
         "properties": {
@@ -88814,6 +89604,8 @@
                   "affection_changed": "#/components/schemas/AffectionChanged",
                   "alert_closed": "#/components/schemas/AlertClosed",
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
+                  "anathema_declared": "#/components/schemas/AnathemaDeclared",
+                  "anathema_lifted": "#/components/schemas/AnathemaLifted",
                   "apprenticed": "#/components/schemas/Apprenticed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
@@ -88848,6 +89640,7 @@
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "authority_changed": "#/components/schemas/AuthorityChanged",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
+                  "belief_pruned": "#/components/schemas/BeliefPruned",
                   "board_lapsed": "#/components/schemas/BoardLapsed",
                   "board_moved": "#/components/schemas/BoardMoved",
                   "board_posted": "#/components/schemas/BoardPosted",
@@ -88906,6 +89699,9 @@
                   "conversation_ended": "#/components/schemas/ConversationEnded",
                   "conversation_heard": "#/components/schemas/ConversationHeard",
                   "conversation_joined": "#/components/schemas/ConversationJoined",
+                  "creed_founded": "#/components/schemas/CreedFounded",
+                  "creed_left": "#/components/schemas/CreedLeft",
+                  "creed_taken": "#/components/schemas/CreedTaken",
                   "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
@@ -88941,6 +89737,9 @@
                   "fine_paid": "#/components/schemas/FinePaid",
                   "fine_remitted": "#/components/schemas/FineRemitted",
                   "foraged": "#/components/schemas/Foraged",
+                  "forgiven": "#/components/schemas/Forgiven",
+                  "funeral_attended": "#/components/schemas/FuneralAttended",
+                  "funeral_remembered": "#/components/schemas/FuneralRemembered",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "grade_changed": "#/components/schemas/GradeChanged",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
@@ -89027,6 +89826,9 @@
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
+                  "penance_done": "#/components/schemas/PenanceDone",
+                  "penance_lapsed": "#/components/schemas/PenanceLapsed",
+                  "penance_set": "#/components/schemas/PenanceSet",
                   "person_born": "#/components/schemas/PersonBorn",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "person_delivered": "#/components/schemas/PersonDelivered",
@@ -89034,6 +89836,8 @@
                   "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
+                  "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
                   "pocket_tried": "#/components/schemas/PocketTried",
                   "points_refunded": "#/components/schemas/PointsRefunded",
                   "points_spent": "#/components/schemas/PointsSpent",
@@ -89075,12 +89879,16 @@
                   "ride_marked": "#/components/schemas/RideMarked",
                   "ride_moved": "#/components/schemas/RideMoved",
                   "ride_nights_noted": "#/components/schemas/RideNightsNoted",
+                  "rite_observed": "#/components/schemas/RiteObserved",
                   "romance_ended": "#/components/schemas/RomanceEnded",
                   "romance_scene": "#/components/schemas/RomanceScene",
                   "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
                   "room_cleared": "#/components/schemas/RoomCleared",
                   "rumour_heard": "#/components/schemas/RumourHeard",
                   "rumour_spread": "#/components/schemas/RumourSpread",
+                  "sanctuary_left": "#/components/schemas/SanctuaryLeft",
+                  "sanctuary_taken": "#/components/schemas/SanctuaryTaken",
+                  "schism_recorded": "#/components/schemas/SchismRecorded",
                   "secret_added": "#/components/schemas/SecretAdded",
                   "secret_revealed": "#/components/schemas/SecretRevealed",
                   "service_reserved": "#/components/schemas/ServiceReserved",
@@ -89100,6 +89908,7 @@
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "subject_closed": "#/components/schemas/SubjectClosed",
+                  "taboo_broken": "#/components/schemas/TabooBroken",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
@@ -90111,6 +90920,63 @@
                 },
                 {
                   "$ref": "#/components/schemas/ConversationClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/CreedTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/CreedLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/RiteObserved"
+                },
+                {
+                  "$ref": "#/components/schemas/PenanceSet"
+                },
+                {
+                  "$ref": "#/components/schemas/PilgrimageBegun"
+                },
+                {
+                  "$ref": "#/components/schemas/PilgrimageEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/PenanceDone"
+                },
+                {
+                  "$ref": "#/components/schemas/PenanceLapsed"
+                },
+                {
+                  "$ref": "#/components/schemas/Forgiven"
+                },
+                {
+                  "$ref": "#/components/schemas/SanctuaryTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/SanctuaryLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/TabooBroken"
+                },
+                {
+                  "$ref": "#/components/schemas/BeliefPruned"
+                },
+                {
+                  "$ref": "#/components/schemas/AnathemaDeclared"
+                },
+                {
+                  "$ref": "#/components/schemas/AnathemaLifted"
+                },
+                {
+                  "$ref": "#/components/schemas/CreedFounded"
+                },
+                {
+                  "$ref": "#/components/schemas/SchismRecorded"
+                },
+                {
+                  "$ref": "#/components/schemas/FuneralAttended"
+                },
+                {
+                  "$ref": "#/components/schemas/FuneralRemembered"
                 }
               ]
             },

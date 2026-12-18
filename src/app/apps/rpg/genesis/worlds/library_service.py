@@ -136,6 +136,8 @@ def read_world_detail(
         manifest_run = profile_manifest_run(world)
         if manifest_run is not None:
             runs = [manifest_run]
+    from app.apps.rpg.rules.belief.world import creed_choices
+
     return {
         "ok": True,
         "world": world,
@@ -145,7 +147,9 @@ def read_world_detail(
         "revisions": [
             {**row, "play_sections": authorship(parse_play_sections(dict(row["document"]).get("canon") or {})[0]),
              # The world's things a new hero may pick for their pack (Q-59).
-             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {}))}
+             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {})),
+             # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
+             "creeds": creed_choices(dict(dict(row["document"]).get("canon") or {}).get("belief"))}
             for row in revisions
         ],
         "releases": releases,

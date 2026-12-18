@@ -821,6 +821,14 @@ class RpgStartingItemChoice(TypedDict):
     description: str
 
 
+class RpgCreedChoice(TypedDict):
+    """A creed a new hero may hold (belief-and-culture.md, section 4): never its secret."""
+
+    id: str
+    name: str
+    description: str
+
+
 class RpgWorldRevision(TypedDict, total=False):
     revision: Required[float]
     document: Required[dict[str, Any]]
@@ -828,6 +836,7 @@ class RpgWorldRevision(TypedDict, total=False):
     created_at: Required[str]
     play_sections: NotRequired[RpgPlaySectionsReadiness]  # in the world's detail
     starting_items: NotRequired[list[RpgStartingItemChoice]]  # in the world's detail (Q-59)
+    creeds: NotRequired[list[RpgCreedChoice]]  # in the world's detail (belief-and-culture.md, Q-471)
 
 
 class RpgWorldSystemReadiness(TypedDict):

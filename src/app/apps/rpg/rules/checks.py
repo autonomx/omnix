@@ -116,7 +116,7 @@ def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]
 
     worn, pieces = check_bonus(simulation, kind)
     tool, tool_name = tool_help(simulation, kind)
-    total = worn + tool + survival.boost(simulation, kind)
+    total = worn + tool + survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
     if kind == "sneak":
         total -= int(project_equipment_stats(simulation)["stats"].get("stealth_penalty") or 0)
     return total, [*([tool_name] if tool_name else []), *pieces]

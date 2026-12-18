@@ -555,12 +555,18 @@ NODES = [
          "saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned "
          "deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a "
          "culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's "
-         "observance days. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
+         "observance days. The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, "
+         "initiation, renouncing, confession and the penance it asks, pilgrimage; refused with a reason and no time "
+         "spent); course.py (a consequence step after judging) ends a pilgrimage on arrival, settles a fast from "
+         "survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment "
+         "loop after the law's step, and at each midnight) lapses penances and pilgrimages, ends sanctuary at its "
+         "term and keeps the section bounded. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the "
          "day's taboos broken (the belief section, foundation/state/belief_book.py).",
          [A + "rules/belief/"],
          key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
                     A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
-                    A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "foundation/state/belief_book.py",
+                    A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
+                    A + "rules/belief/course.py", A + "rules/belief/day.py", A + "foundation/state/belief_book.py",
                     A + "session/upgrades/belief.py"],
          invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
                      "seed, the person, kinship (ended ties included), the hero's creed history, schism records and "
@@ -571,7 +577,8 @@ NODES = [
                      "person is moved once a turn for what they saw, never for what they only heard; Light moves "
                      "nobody.",
                      "Every collection the belief section keeps is bounded; no bound forgets something in force."],
-         tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py"],
+         tests=["src/tests/unit/rpg/test_belief_who.py", "src/tests/unit/rpg/test_belief_judging.py",
+                "src/tests/unit/rpg/test_belief_rites.py"],
          docs=["docs/rpg/design/belief-and-culture.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

@@ -85,10 +85,10 @@ def _anathema(simulation: Mapping[str, Any], creed_id: str, settlement: str, day
     rows = _d(_d(_sections.politics_of(simulation)).get("anathemas"))
     words = {_s(row.get("word")) for row in map(_d, rows.values())
              if _s(row.get("subject")) == K.HERO and _s(row.get("creed")) == creed_id}
-    if not words - {""}:
-        return False
-    _read, arrived = _heard(simulation, settlement, day)
-    return bool(words & {_s(row.get("id")) for row in arrived})
+    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.rules.word.telling import arrived
+
+    return any(word and arrived(WS.word(simulation, word), settlement, day) for word in sorted(words))
 
 
 def standing(simulation: Mapping[str, Any], creed_id: str, settlement: str, day: int) -> str:

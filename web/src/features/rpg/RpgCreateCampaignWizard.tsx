@@ -11,7 +11,7 @@ import {
 } from './api/rpgWorldLibraryClient';
 import { loadSettingsProfile } from '../settings';
 import { RpgCampaignCharacterStep } from './RpgCampaignCharacterStep';
-import { startingItemChoicesFor } from './RpgStartingChoices';
+import { creedChoicesFor, startingItemChoicesFor } from './RpgStartingChoices';
 import { RpgWorldCampaignCatalog } from './RpgWorldCampaignCatalog';
 import { authoredOpeningCount, needsAdoption, RpgWorldOpeningPreparation, useWorldAdoption } from './RpgWorldOpeningReadiness';
 import { applyRpgWizardDefaults, rpgWizardDefaultsFromSettings } from './rpgWizardDefaults';
@@ -263,6 +263,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           ...(typeof request.main_story_premise === 'string' ? { main_story_premise: request.main_story_premise } : {}),
           ...(Array.isArray(request.hero_family) ? { hero_family: request.hero_family } : {}),
           ...(request.hero_band === 'adult' || request.hero_band === 'elder' ? { hero_band: request.hero_band } : {}),
+          ...(typeof request.hero_creed === 'string' && request.hero_creed ? { hero_creed: request.hero_creed } : {}),
           genesis: request.genesis,
         },
         features: request.features ?? {},
@@ -375,6 +376,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             location: selectedLocationLabel,
             places: worldPlaceNames(detailQuery.data?.topics),
             startingItems: startingItemChoices,
+            creeds: creedChoicesFor(detailQuery.data?.revisions, selectedScenarioRevision?.world_revision),
             scenarioDescription: selectedScenario.description,
             scenarioTitle: selectedScenario.title,
             tone: selectedWorld.tone,

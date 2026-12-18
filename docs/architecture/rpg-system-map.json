@@ -1318,7 +1318,7 @@
       "id": "belief",
       "label": "Belief & culture",
       "layer": "rules",
-      "summary": "Belief and culture: a resolver over a world's creeds and cultures (world data, checked at import: world.py), not a new owner. Who believes and how firmly is derived, never stored (creeds.py: a minor follows their guardian, else a parent, the hero first; an adult authored, else their parent's creed, the hero's at the child's coming of age; else a seeded roll over their first home's shares; then the schism records; lineage bounded at four generations); a person's own culture is their first home's, a place's local culture governs what happens there (cultures.py); what a card and dialogue are told (telling.py). Judging: a committed act breaks a taboo in taboos.py (a consequence step between crime's and witnessing; one TabooBroken an act, every violation by holder, the everyday ones once a day); judging.py moves each witness not of the party once a turn by the strongest of what people's memory says they saw (profaned, saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's observance days. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the day's taboos broken (the belief section, foundation/state/belief_book.py).",
+      "summary": "Belief and culture: a resolver over a world's creeds and cultures (world data, checked at import: world.py), not a new owner. Who believes and how firmly is derived, never stored (creeds.py: a minor follows their guardian, else a parent, the hero first; an adult authored, else their parent's creed, the hero's at the child's coming of age; else a seeded roll over their first home's shares; then the schism records; lineage bounded at four generations); a person's own culture is their first home's, a place's local culture governs what happens there (cultures.py); what a card and dialogue are told (telling.py). Judging: a committed act breaks a taboo in taboos.py (a consequence step between crime's and witnessing; one TabooBroken an act, every violation by holder, the everyday ones once a day); judging.py moves each witness not of the party once a turn by the strongest of what people's memory says they saw (profaned, saw_deed), by devotion's column; party judges members (a creed's tenets in their leanings, a profaned deed); word carries profaned and renounced; standing.py reads the hero's standing with a creed and a culture where asked and gives willingness its terms, nothing stored; days.py reads the calendar's observance days. The hero's acts of faith are the rite mechanic (acts.py: prayer, offering, service, initiation, renouncing, confession and the penance it asks, pilgrimage; refused with a reason and no time spent); course.py (a consequence step after judging) ends a pilgrimage on arrival, settles a fast from survival's by mark and the midnight's DayBegan, and ends sanctuary; day.py (inside the world tick's segment loop after the law's step, and at each midnight) lapses penances and pilgrimages, ends sanctuary at its term and keeps the section bounded. It owns only the hero's creed and its history, rites, pilgrimage, penance, forgiveness, sanctuary and the day's taboos broken (the belief section, foundation/state/belief_book.py).",
       "paths": [
         "src/app/apps/rpg/rules/belief/"
       ],
@@ -1331,6 +1331,9 @@
         "src/app/apps/rpg/rules/belief/taboos.py",
         "src/app/apps/rpg/rules/belief/judging.py",
         "src/app/apps/rpg/rules/belief/standing.py",
+        "src/app/apps/rpg/rules/belief/acts.py",
+        "src/app/apps/rpg/rules/belief/course.py",
+        "src/app/apps/rpg/rules/belief/day.py",
         "src/app/apps/rpg/foundation/state/belief_book.py",
         "src/app/apps/rpg/session/upgrades/belief.py"
       ],
@@ -1343,7 +1346,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_belief_who.py",
-        "src/tests/unit/rpg/test_belief_judging.py"
+        "src/tests/unit/rpg/test_belief_judging.py",
+        "src/tests/unit/rpg/test_belief_rites.py"
       ],
       "docs": [
         "docs/rpg/design/belief-and-culture.md"

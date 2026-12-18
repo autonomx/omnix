@@ -16,7 +16,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word"]
+                           "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -146,6 +146,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="word", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("word:").partition(":")[0])
+    if reading.family == "rite" and reading.target_id.startswith("rite:"):
+        # An act of faith (belief-and-culture.md, 6): prayer, offering, service, initiation, renouncing, confession,
+        # a penance accepted, a pilgrimage begun; never mid-fight.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="rite", target_id=reading.target_id, ticks=0,
+                             reason=reading.target_id.removeprefix("rite:").partition(":")[0])
     if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
         # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
         if not reading.target_id:

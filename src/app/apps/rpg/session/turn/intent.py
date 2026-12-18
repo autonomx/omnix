@@ -109,6 +109,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "word": ("tell the people here something about a deed, aimed at one of its choices listed in SCENE: say a deed "
              "they talk of was yours, tell one of yours grander, deny one, tell them of a deed you claim (a tale), "
              "pass on word they haven't heard, or pay the crier to cry it", frozenset({"word"})),
+    "rite": ("an act of faith, aimed at one of its choices listed in SCENE: pray, make an offering (the coin it names "
+             "in the money slot), attend a service, be initiated into a faith, renounce one's faith, confess, accept "
+             "the penance asked, or set out on a pilgrimage", frozenset({"rite"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
@@ -158,7 +161,7 @@ _PROMPT = prompt_template(
     "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
-    "and coin), and manner "
+    "and coin; also an offering's, for rite), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "

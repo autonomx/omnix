@@ -452,13 +452,21 @@ def checked(raw: Any, *, calendar: Mapping[str, Any] | None = None, locations: M
     return ({key: value for key, value in cleaned.items() if value}, findings)
 
 
+def creed_choices(raw: Any) -> list[dict[str, str]]:
+    """The creeds a new hero may hold, for the wizard (section 4, Q-471): id, name and description, in id order; a
+    creed's ``secret`` is never among them. The launch refuses one not held where the campaign opens."""
+    cleaned, _findings = checked(raw)
+    return [{"id": creed_id, "name": _s(row.get("name")) or creed_id, "description": _s(row.get("description"))}
+            for creed_id, row in sorted(cleaned["creeds"].items())]
+
+
 def release_findings(cleaned: Mapping[str, Any]) -> list[str]:
     """What a release reports without refusing (section 13): a creed with no observance place in the world."""
     return [f"belief_release:creeds.{creed_id}:no_observance_place"
             for creed_id, row in sorted(_d(cleaned.get("creeds")).items()) if not _l(_d(row).get("observance_places"))]
 
 
-__all__ = ["CREED_TABOOS", "CULTURE_TABOOS", "DEVOTIONS", "EVERYDAY_TABOOS", "FUNERALS", "GOODS_TABOOS", "HARM_HOST",
+__all__ = ["creed_choices", "CREED_TABOOS", "CULTURE_TABOOS", "DEVOTIONS", "EVERYDAY_TABOOS", "FUNERALS", "GOODS_TABOOS", "HARM_HOST",
            "HOSPITALITY", "KINDS", "MOST_CREEDS_A_PLACE", "MOST_TABOOS", "NAMINGS", "OUTSIDERS", "PENANCES", "RITES",
            "SACRED_PLACE_TABOOS", "SHARE_WHOLE", "annual_day", "any_belief", "block", "calendar_of", "checked",
            "creed", "creed_at", "creeds", "culture", "cultures", "day_of_year", "local_culture", "observance_places",
