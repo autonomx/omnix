@@ -1,0 +1,271 @@
+"""A shared server closes what acts as the server and keeps each account's voices apart (cloud hosting plan 5.4-5.6)."""
+from __future__ import annotations
+
+import ipaddress
+import json
+from pathlib import Path
+
+import pytest
+
+from app.config.cloud import CLOSED_ASSISTANT_TOOLS, CLOSED_FEATURES
+from app.config.runtime import RuntimeConfig
+from app.runtime import config as runtime_config
+from app.runtime.tenant_context import TenantContext, pop_tenant, push_tenant
+
+
+@pytest.fixture
+def cloud_profile(monkeypatch):
+    monkeypatch.setattr(runtime_config, "_process_config", None)
+    monkeypatch.setenv("OMNIX_PROFILE", "cloud")
+
+
+@pytest.fixture
+def local_profile(monkeypatch):
+    monkeypatch.setattr(runtime_config, "_process_config", None)
+    monkeypatch.delenv("OMNIX_PROFILE", raising=False)
+
+
+@pytest.fixture
+def workspace():
+    token = push_tenant(TenantContext(user_id="user:a", workspace_id="workspace:a", membership_id="m:a",
+                                      roles=frozenset({"owner"})))
+    yield
+    pop_tenant(token)
+
+
+# --- What does not start -------------------------------------------------------------------------------------------
+
+def _config(**env: str) -> RuntimeConfig:
+    return RuntimeConfig.from_environment({"OMNIX_FEATURES": "all", **env})
+
+
+def test_the_cloud_refuses_to_start_closed_features() -> None:
+    from app.runtime.feature_catalog import enabled_feature_ids
+
+    with pytest.raises(ValueError, match="OMNIX_FEATURES_DISABLED"):
+        enabled_feature_ids(_config(OMNIX_PROFILE="cloud"))
+
+
+def test_the_cloud_starts_with_the_closed_features_disabled() -> None:
+    from app.runtime.feature_catalog import enabled_feature_ids
+
+    started = enabled_feature_ids(_config(OMNIX_PROFILE="cloud", OMNIX_FEATURES_DISABLED=",".join(sorted(CLOSED_FEATURES))))
+    assert not set(started) & CLOSED_FEATURES
+    assert {"chat", "characters", "rpg", "story", "live-voice"} <= set(started)
+
+
+def test_a_local_installation_starts_every_feature() -> None:
+    from app.runtime.feature_catalog import enabled_feature_ids
+
+    assert CLOSED_FEATURES <= set(enabled_feature_ids(_config()))
+
+
+def test_the_assistant_offers_no_server_connectors_on_the_cloud(cloud_profile) -> None:
+    from app.platform.assistant_tools.registry import default_assistant_tools
+
+    assert not {tool.id for tool in default_assistant_tools()} & CLOSED_ASSISTANT_TOOLS
+
+
+def test_a_closed_connector_is_blocked_even_when_asked_for_by_name(cloud_profile) -> None:
+    from app.platform.assistant_tools.executor import _dispatch
+    from app.platform.assistant_tools.models import AssistantToolRequest
+
+    result = _dispatch(AssistantToolRequest(tool_id="browser", action_id="open"), "low")
+    assert result.error == "tool_not_offered"
+    assert result.state_changed is False
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "10.0.0.5", "192.168.1.2", "172.17.0.1", "100.64.0.1", "::1"])
+def test_every_outbound_address_is_strict_on_the_cloud(cloud_profile, monkeypatch, address) -> None:
+    from app.security import url_policy
+
+    monkeypatch.setattr(url_policy, "allowed_private_networks", lambda: [])
+    with pytest.raises(url_policy.UrlPolicyError):
+        url_policy.check_address(ipaddress.ip_address(address))
+
+
+def test_a_public_address_is_allowed_on_the_cloud(cloud_profile) -> None:
+    from app.security import url_policy
+
+    url_policy.check_address(ipaddress.ip_address("104.18.2.1"))
+
+
+def test_image_generation_is_not_built_on_the_cloud(cloud_profile) -> None:
+    from app.platform.image.lifecycle import _build_provider
+
+    with pytest.raises(RuntimeError, match="image_generation_not_offered"):
+        _build_provider("flux_klein")
+
+
+def test_scene_pictures_are_off_on_the_cloud(cloud_profile) -> None:
+    from app.apps.rpg.narration.visual.providers.registry import build_visual_provider
+
+    key, _provider = build_visual_provider({"visual_provider": "comfyui"})
+    assert key == "disabled"
+
+
+# --- The database role ---------------------------------------------------------------------------------------------
+
+class _Role:
+    def __init__(self, row):
+        self.row = row
+
+    def connection(self):
+        role = self
+
+        class _Connection:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def execute(self, _sql):
+                class _Cursor:
+                    def fetchone(self):
+                        return role.row
+                return _Cursor()
+
+        return _Connection()
+
+
+@pytest.mark.parametrize("row", [("postgres", True, False), ("owner", False, True), None])
+def test_the_cloud_refuses_a_role_that_skips_row_level_security(row) -> None:
+    from app.composition.production import assert_cloud_database_role
+
+    with pytest.raises(RuntimeError, match="omnix_app"):
+        assert_cloud_database_role(_Role(row))
+
+
+def test_the_cloud_accepts_the_runtime_role() -> None:
+    from app.composition.production import assert_cloud_database_role
+
+    assert_cloud_database_role(_Role(("omnix_app", False, False)))
+
+
+# --- Voices --------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def library(tmp_path, monkeypatch):
+    """A voice folder with the owner's own clone, a real person's, a hand-listed voice and a shared designed one."""
+    root = tmp_path / "voice_clones"
+    root.mkdir()
+    for stem in ("Owner", "Famous-Person", "Listed-By-Hand", "Brother-Static"):
+        (root / f"{stem}.wav").write_bytes(b"RIFF0000WAVE")
+        (root / f"{stem}.json").write_text(json.dumps({"ref_text": f"{stem} speaking"}), encoding="utf-8")
+    (root / "casting.json").write_text(json.dumps({"voices": {
+        "default": {"castable": True},
+        "Listed-By-Hand": {"castable": True, "description": "a man"},
+        "Famous-Person": {"castable": False, "source": "designed"},
+        "Brother-Static": {"castable": True, "description": "a sing-song man", "source": "designed"},
+    }}), encoding="utf-8")
+    from app.assets import canonical_voice_clones
+    from app.providers import voice_references
+
+    monkeypatch.setattr(canonical_voice_clones, "canonical_voice_clone_root", lambda: root)
+    monkeypatch.setattr(voice_references, "VOICE_CLONES_DIR", str(root))
+    return root
+
+
+def test_only_shared_designed_voices_are_offered_on_the_cloud(cloud_profile, library) -> None:
+    from app.assets.canonical_voice_clones import cloud_shared_voice_ids, discover_canonical_voice_clone_assets
+
+    assert cloud_shared_voice_ids() == {"brother-static"}
+    assert [asset.id for asset in discover_canonical_voice_clone_assets()] == ["voice-cloning:Brother-Static"]
+
+
+def test_a_local_installation_lists_its_whole_library(local_profile, library) -> None:
+    from app.assets.canonical_voice_clones import cloud_shared_voice_ids, discover_canonical_voice_clone_assets
+
+    assert cloud_shared_voice_ids() is None
+    assert len(discover_canonical_voice_clone_assets()) == 4
+
+
+def test_the_casting_catalog_offers_only_shared_voices_on_the_cloud(cloud_profile, library) -> None:
+    from app.platform.voice import voice_casting
+
+    voices = voice_casting.offered_voices(("owner",), root=library)
+    assert {voice["voice_id"] for voice in voices} == {"default", "Brother-Static"}
+
+
+def test_the_shared_folder_is_read_only_on_the_cloud(cloud_profile, library) -> None:
+    from app.platform.voice import voice_casting
+
+    with pytest.raises(PermissionError):
+        voice_casting.list_castable("Owner", name="Owner", description="mine", root=library)
+    with pytest.raises(PermissionError):
+        voice_casting.unlist_castable("Brother-Static", root=library)
+
+
+def test_speech_never_falls_back_to_another_file_on_the_cloud(cloud_profile, library, monkeypatch) -> None:
+    from app import assets
+    from app.providers import voice_references
+
+    class _NoAssets:
+        def get_asset(self, _asset_id):
+            return None
+
+    monkeypatch.setattr(assets, "default_asset_store", lambda: _NoAssets())
+    assert voice_references.clone_reference("Owner") == (None, "")
+    assert voice_references.clone_reference("Famous-Person") == (None, "")
+    assert voice_references.clone_reference(None) == (None, "")
+    path, _transcript = voice_references.clone_reference("Brother-Static")
+    assert Path(path).name == "Brother-Static.wav"
+    assert {speaker["id"] for speaker in voice_references.clone_speakers()} == {"default", "Brother-Static"}
+
+
+def test_speech_reads_the_workspaces_own_voice_on_the_cloud(cloud_profile, library, monkeypatch, tmp_path) -> None:
+    from app import assets
+    from app.assets.models import AssetRecord, AssetType
+    from app.providers import voice_references
+
+    clip = tmp_path / "mine.wav"
+    clip.write_bytes(b"RIFF0000WAVE")
+    asked: list[str] = []
+
+    class _Store:
+        def get_asset(self, asset_id):
+            asked.append(asset_id)
+            return AssetRecord(id=asset_id, module="voice-cloning", type=AssetType.VOICE_PROFILE,
+                               mime_type="audio/wav", storage_path=str(clip),
+                               metadata={"reference_text": "my own words"}, created_at="2026-12-17T00:00:00Z")
+
+    monkeypatch.setattr(assets, "default_asset_store", lambda: _Store())
+    assert voice_references.clone_reference("Mine-1a2b") == (str(clip), "my own words")
+    assert asked == ["voice-cloning:Mine-1a2b"]
+
+
+def test_a_cloud_clone_is_written_to_the_workspaces_folder(cloud_profile, workspace, tmp_path, monkeypatch) -> None:
+    from app.platform.voice import jobs
+
+    monkeypatch.setattr(jobs, "resources_data_root", lambda: tmp_path)
+    assert jobs._voice_clone_dir() == tmp_path / "workspace_voices" / "workspace-a"
+    marked = jobs._workspace_voice_id("Narrator")
+    assert marked.startswith("Narrator-") and marked != "Narrator"
+
+
+def test_a_cloud_clone_without_a_workspace_is_refused(cloud_profile) -> None:
+    from app.platform.voice import jobs
+
+    with pytest.raises(PermissionError):
+        jobs._voice_clone_dir()
+
+
+def test_a_local_clone_keeps_the_library(local_profile) -> None:
+    from app.platform.voice import jobs
+    from app.runtime.paths import VOICE_CLONES_DIR
+
+    assert jobs._voice_clone_dir() == Path(VOICE_CLONES_DIR)
+    assert jobs._workspace_voice_id("Narrator") == "Narrator"
+
+
+def test_a_workspaces_new_blob_lives_in_its_own_folder(workspace) -> None:
+    from app.persistence.shared_asset_store import PostgresSharedAssetStoreAdapter
+
+    assert PostgresSharedAssetStoreAdapter._workspace_segment() == "workspace-a/"
+
+
+def test_the_installations_blob_keys_are_unchanged() -> None:
+    from app.persistence.shared_asset_store import PostgresSharedAssetStoreAdapter
+
+    assert PostgresSharedAssetStoreAdapter._workspace_segment() == ""

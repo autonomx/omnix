@@ -53,7 +53,8 @@ class OpenRouterProviderConfig(BaseModel):
     context_size: int = Field(128000, alias="contextSize")
     thinking_budget: int = Field(0, alias="thinkingBudget")
     # "deny" or "allow" is sent as provider.data_collection; "" leaves OpenRouter's account setting (CH-3).
-    data_collection: Literal["", "deny", "allow"] = Field("", alias="dataCollection")
+    # Left out of the stored document until chosen, so documents stored before it stay byte-identical.
+    data_collection: Literal["", "deny", "allow"] = Field("", alias="dataCollection", exclude_if=lambda value: not value)
 
 
 class CerebrasProviderConfig(BaseModel):

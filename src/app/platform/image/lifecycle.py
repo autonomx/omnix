@@ -252,6 +252,11 @@ def get_or_create_image_provider(provider_name: str | None = None):
 
 
 def _build_provider(provider_name: str):
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():
+        # Image models run on the server's GPU; a shared server has none to lend (CH-6).
+        raise RuntimeError("image_generation_not_offered")
     provider_name = _safe_str(provider_name).strip().lower() or "flux_klein"
     if not is_supported_image_provider(provider_name):
         raise RuntimeError(f"unsupported_image_provider:{provider_name}")

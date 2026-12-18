@@ -402,7 +402,11 @@ def create_kernel_router(
     def delete_voice_clone_asset(asset_id: str) -> dict[str, Any]:
         store = get_asset_store()
         asset = _asset_by_id(store, asset_id)
-        if asset is None and asset_id.startswith("voice-cloning:"):
+        from app.runtime.config import is_cloud_profile
+
+        # On the cloud the voice folder is the server's, shared and read-only: only the workspace's own asset goes.
+        cloud = is_cloud_profile()
+        if asset is None and asset_id.startswith("voice-cloning:") and not cloud:
             from app.assets.canonical_voice_clones import (
                 discover_canonical_voice_clone_assets,
             )
@@ -420,7 +424,7 @@ def create_kernel_router(
         if asset.type != AssetType.VOICE_PROFILE or asset.module != "voice-cloning":
             raise HTTPException(status_code=409, detail="asset_not_voice_clone")
         shared_result = store.delete_asset(asset_id)
-        legacy_result = delete_legacy_voice_clone_files(asset)
+        legacy_result = {} if cloud else delete_legacy_voice_clone_files(asset)
         deleted = (
             bool(shared_result.get("deleted"))
             or bool(legacy_result.get("manifest_deleted"))

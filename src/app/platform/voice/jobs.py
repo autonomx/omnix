@@ -238,7 +238,7 @@ def execute_clone_profile(job: JobRecord, payload: dict[str, Any], audio_bytes: 
     audio_bytes, cleaned_suffix, sample_report = clean_sample(audio_bytes, quality=_text(payload.get("quality")))
     suffix = cleaned_suffix or suffix
 
-    voice_id = _safe_segment(profile_name)
+    voice_id = _workspace_voice_id(_safe_segment(profile_name))
     section = _best_section(payload, audio_bytes, cleaned_suffix, sample_report)
     if section is not None and section.audio is not None:
         # The whole cleaned sample stays, outside the voice folder (the library lists every audio file in it).
@@ -275,8 +275,9 @@ def execute_clone_profile(job: JobRecord, payload: dict[str, Any], audio_bytes: 
         "transcript_path": str(transcript_path) if transcript_path else "",
         "stt_provider_id": stt_provider,
     }
-    require_execution_authority(job_store, job.id)
-    _upsert_legacy_voice_manifest(voice_id, profile_name, enriched_payload, clone_path)
+    if not _cloud_voices():
+        require_execution_authority(job_store, job.id)
+        _upsert_legacy_voice_manifest(voice_id, profile_name, enriched_payload, clone_path)
 
     require_execution_authority(job_store, job.id)
     asset = _upsert_asset(
@@ -351,6 +352,8 @@ def _best_section(payload: dict[str, Any], audio: bytes, cleaned_suffix: str | N
 
 def _keep_whole_sample(voice_id: str, audio: bytes) -> None:
     folder = resources_data_root() / "voice_clone_sources"
+    if _cloud_voices():
+        folder = folder / _workspace_folder()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{voice_id}.wav").write_bytes(audio)
 
@@ -1097,9 +1100,39 @@ def _upsert_legacy_voice_manifest(voice_id: str, profile_name: str, payload: dic
 
 
 def _voice_clone_dir() -> Path:
+    """The folder a cloned voice's file is written to: the voice library on a local installation; on the cloud
+    profile a folder of the workspace's own outside it (the library is the server's, read by every account), the
+    workspace's asset being the voice."""
+    if _cloud_voices():
+        return resources_data_root() / "workspace_voices" / _workspace_folder()
     from app.runtime.paths import VOICE_CLONES_DIR
 
     return Path(VOICE_CLONES_DIR)
+
+
+def _cloud_voices() -> bool:
+    from app.runtime.config import is_cloud_profile
+
+    return is_cloud_profile()
+
+
+def _workspace_folder() -> str:
+    """The pushed workspace's folder name; refused without one, so a job never writes as the installation."""
+    from app.runtime.tenant_context import LOCAL_WORKSPACE_ID, pushed_tenant
+
+    tenant = pushed_tenant()
+    if tenant is None or tenant.workspace_id == LOCAL_WORKSPACE_ID:
+        raise PermissionError("voice_clone_requires_workspace")
+    return _safe_segment(tenant.workspace_id)
+
+
+def _workspace_voice_id(voice_id: str) -> str:
+    """On the cloud profile a voice's id carries a mark of its workspace: asset ids are unique across the server, so
+    two accounts naming a voice alike must not meet on one id."""
+    if not _cloud_voices():
+        return voice_id
+    mark = hashlib.sha256(_workspace_folder().encode("utf-8")).hexdigest()[:8]
+    return f"{voice_id}-{mark}"
 
 
 def _upsert_asset(asset: AssetRecord) -> AssetRecord:

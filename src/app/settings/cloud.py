@@ -17,10 +17,12 @@ def provider_id_of(name: Any) -> str:
     """A provider id from ``<id>`` or ``llm:<id>`` (as ``providers.catalog.provider_id_of`` reads a string)."""
     return str(name or "").strip().casefold().removeprefix("llm:")
 
-# The chat providers a stranger may use: hosted APIs, each called with the workspace's own key.
-CLOUD_CHAT_PROVIDERS = frozenset({"openrouter", "cerebras"})
-# Providers that run programs on the server or call addresses on its network.
-CLOSED_CHAT_PROVIDERS = frozenset({"claude_cli", "chatgpt_codex", "lmstudio", "llamacpp", "openai_compatible"})
+from app.config.cloud import (  # noqa: F401 - the profile's lists, kept below settings so the runtime can read them
+    CLOSED_ASSISTANT_TOOLS,
+    CLOSED_CHAT_PROVIDERS,
+    CLOSED_FEATURES,
+    CLOUD_CHAT_PROVIDERS,
+)
 CLOUD_TTS_PROVIDER = "openrouter-tts"
 CLOUD_STT_PROVIDER = "openrouter-stt"
 CLOUD_SPEECH_PROVIDERS = frozenset({CLOUD_TTS_PROVIDER, CLOUD_STT_PROVIDER})
@@ -114,7 +116,9 @@ def cloud_view(settings: dict[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "CLOSED_ASSISTANT_TOOLS",
     "CLOSED_CHAT_PROVIDERS",
+    "CLOSED_FEATURES",
     "CLOUD_CHAT_PROVIDERS",
     "CLOUD_SPEECH_PROVIDERS",
     "CLOUD_STT_PROVIDER",
