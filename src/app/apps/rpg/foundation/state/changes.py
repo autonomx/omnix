@@ -1287,6 +1287,7 @@ class TreasuryRequested(_Change):
 
 
 RUNTIME_POLITIES_MOST = 12  # runtime polities a campaign keeps at most (politics.md, section 5; Q-365)
+RUNTIME_CREEDS_MOST = 12  # schisms' creeds a campaign ever founds: kept when their polity ends (belief-and-culture.md, 10.3)
 
 
 class PolityFounded(_Change):

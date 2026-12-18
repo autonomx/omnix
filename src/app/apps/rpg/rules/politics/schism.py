@@ -16,8 +16,9 @@ settlement breaks away under a runtime polity that keeps a runtime creed, both b
   the new one; it takes the settlement as a secession does. The backing bloc's influence is halved in the old polity.
 
 Politics writes all of it (``CreedFounded``, ``SchismRecorded``, ``PolityFounded``) in the turn of the challenge, so the
-polity, its creed and its record are saved in the turn's one commit or not at all. Runtime creeds are capped as
-runtime polities are: each comes with one.
+polity, its creed and its record are saved in the turn's one commit or not at all. A runtime creed outlives its
+polity (its believers resolve through the record), so the creeds a campaign ever founds are capped
+(``RUNTIME_CREEDS_MOST``) besides the runtime polities it keeps.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ChallengeResolved,
     CreedFounded,
+    RUNTIME_CREEDS_MOST,
     PolityFounded,
     SchismRecorded,
     StateChange,
@@ -91,8 +93,10 @@ def backer(simulation: Mapping[str, Any], polity_id: str, ruler_bloc: str) -> st
 
 def may_come(simulation: Mapping[str, Any], polity_id: str, ruler_bloc: str, founded: int = 0) -> str:
     """The bloc behind a schism that may come to the polity this week ("" for none): it keeps a creed, a backer
-    stands, and a runtime polity may still be made (``founded``: those already made at this week's end)."""
-    if not parent_creed(simulation, polity_id) or P.runtime_count(simulation) + founded >= P.RUNTIME_MOST:
+    stands, and a runtime polity and creed may still be made (``founded``: polities already made at this week's end)."""
+    creeds = len(_d(_d(_sections.politics_of(simulation)).get("runtime_creeds")))
+    if (not parent_creed(simulation, polity_id) or P.runtime_count(simulation) + founded >= P.RUNTIME_MOST
+            or creeds + founded >= RUNTIME_CREEDS_MOST):
         return ""
     return backer(simulation, polity_id, ruler_bloc)
 

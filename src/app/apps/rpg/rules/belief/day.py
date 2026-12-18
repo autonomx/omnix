@@ -63,15 +63,16 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[
 
 def _coming_of_age_days(simulation: Mapping[str, Any]) -> list[float]:
     """The coming-of-age days the hero's creed history must still answer for: each child of the hero, living or
-    dead, who comes of age in play (a child who never does, or came of age before the campaign, needs no entry)."""
-    from .creeds import NEVER, coming_of_age
+    dead, who comes of age (``NEVER`` for a grown child made at creation: the wizard-dated first entry answers for it,
+    section 15). A child who never comes of age needs no entry."""
+    from .creeds import coming_of_age
 
     days: list[float] = []
     for tie in K.ties_of(simulation, K.HERO, include_ended=True):
         tie = _d(tie)
         if _s(tie.get("kind")) == "parent" and _s(tie.get("a")) == K.HERO and _s(tie.get("b")):
             day = coming_of_age(simulation, _s(tie.get("b")))
-            if day is not None and day != NEVER:
+            if day is not None:
                 days.append(day)
     return days
 

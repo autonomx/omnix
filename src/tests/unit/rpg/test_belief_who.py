@@ -175,6 +175,10 @@ def test_a_grown_creation_child_with_no_birth_date_holds_the_heros_first_creed()
     simulation = _simulation(people, _tie("kin:a", "parent", "hero", "grown"))
     simulation["belief"] = {"creed": {"held": "sun", "since": 10, "past": [{"creed": "hill", "from": None, "to": 10}]}}
     assert C.creed_of(simulation, "grown") == "hill"
+    # the midnight's pruning keeps the wizard-dated entry the grown child's creed reads
+    from app.apps.rpg.rules.belief import day as D
+
+    assert all(change.past_kept is None for change in D.prune(simulation, day=11))
 
 
 def test_a_lineage_past_four_generations_and_a_cycle_end_at_the_home_roll() -> None:

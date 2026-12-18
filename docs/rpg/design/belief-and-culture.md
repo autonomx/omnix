@@ -1203,6 +1203,22 @@ question (Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-551), which stay the owner'
     their day until it has a place.
   - Its name is built by code from the parent's and the place's; no model proposal is wired.
   - The backing bloc's influence is halved in the old polity.
+  - A runtime creed outlives its polity, since its believers resolve through the record. A campaign therefore founds
+    at most 12 creeds (`RUNTIME_CREEDS_MOST`) as well as keeping 12 runtime polities.
+
+**Agent review, round 1 (fixed):**
+
+- A coming of age dated by the wizard was pruned at the first midnight.
+- A pardon came only when every heard word had been forgiven. It now comes when none is left unforgiven, and an
+  anathema's sitting re-checks the hero before declaring.
+- Light now gates the sacred law and the anathema too, not only judging.
+- A world with no belief holds no funerals.
+- The wizard offered creeds the opening's start doesn't hold. Each choice now carries `held_at`, and the wizard
+  filters by the start.
+- A pilgrimage can no longer be set from its own destination, and a gift no longer from a creed with no place to
+  give at.
+- Renouncing a creed lapses its penance.
+- Runtime creeds are capped (see Schism above).
 
 **Owed gates:** intent on prompt v31 (the rite family: rites, funerals, sanctuary); `rpg.lives_name` v2 (naming); the
 Forge's two nodes on a real model (section 17); the full RPG suites and the playthroughs (the owner runs them). Two

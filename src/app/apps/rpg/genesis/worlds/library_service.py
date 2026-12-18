@@ -25,6 +25,17 @@ from .published_world_setup import starting_item_choices
 from .world_play_sections import authorship, parse_play_sections
 
 
+
+def _creed_choices(document: dict[str, Any]) -> list[dict[str, Any]]:
+    """A revision's creeds a new hero may hold, each with the world's places that hold it (belief-and-culture.md, 4)."""
+    from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows
+    from app.apps.rpg.rules.belief.world import creed_choices
+
+    canon = dict(document.get("canon") or {})
+    locations = {str(row.get("id")): row for row in lore_location_rows(canon, dict(document.get("topology") or {}))
+                 if row.get("id")}
+    return creed_choices(canon.get("belief"), locations)
+
 def _world_generation_context(
     world: Mapping[str, Any],
     *,
@@ -136,8 +147,6 @@ def read_world_detail(
         manifest_run = profile_manifest_run(world)
         if manifest_run is not None:
             runs = [manifest_run]
-    from app.apps.rpg.rules.belief.world import creed_choices
-
     return {
         "ok": True,
         "world": world,
@@ -149,7 +158,7 @@ def read_world_detail(
              # The world's things a new hero may pick for their pack (Q-59).
              "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {})),
              # the creeds a new hero may hold (belief-and-culture.md, 4, Q-471): none in a world without them
-             "creeds": creed_choices(dict(dict(row["document"]).get("canon") or {}).get("belief"))}
+             "creeds": _creed_choices(dict(row["document"]))}
             for row in revisions
         ],
         "releases": releases,

@@ -71,24 +71,35 @@ def _seat_settlement(simulation: Mapping[str, Any], polity_id: str) -> str:
     return W.settlement_of(simulation, seat) or seat
 
 
-def _profaned_heard(simulation: Mapping[str, Any], polity_id: str, creed_id: str, day: int) -> bool:
-    """A profaned word of the hero's against ``creed_id``, unforgiven, that has reached the polity's seat."""
+def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapping[str, Any]]:
+    """The hero's profaned words against ``creed_id`` that the creed's forgiveness has not reached."""
     from app.apps.rpg.rules.belief import state as B
     from app.apps.rpg.rules.word import state as WS
-    from app.apps.rpg.rules.word import telling as T
 
-    seat = _seat_settlement(simulation, polity_id)
     through = B.forgiven_through(simulation, creed_id)
+    out = []
     for row in WS.words(simulation).values():
         belief = row.get("belief")
         if (_s(row.get("act")) != "profaned" or _s(row.get("actor")) != WS.HERO or not isinstance(belief, Mapping)
                 or not any(_s(_d(item).get("id")) == creed_id for item in belief.get("violations") or ())):
             continue
-        if through is not None and int(row.get("minute") or 0) <= through:
-            continue
-        if seat and T.arrived(row, seat, day):
-            return True
-    return False
+        if through is None or int(row.get("minute") or 0) > through:
+            out.append(row)
+    return out
+
+
+def _profaned_heard(simulation: Mapping[str, Any], polity_id: str, creed_id: str, day: int) -> bool:
+    """A profaned word of the hero's against ``creed_id``, unforgiven, that has reached the polity's seat."""
+    from app.apps.rpg.rules.word import telling as T
+
+    seat = _seat_settlement(simulation, polity_id)
+    return bool(seat) and any(T.arrived(row, seat, day) for row in _unforgiven_words(simulation, creed_id))
+
+
+def _judging(simulation: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.belief import world as W
+
+    return W.judging_on(simulation)
 
 
 def signal(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[int, str, str]:
@@ -100,9 +111,11 @@ def signal(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[int
     if held:
         from app.apps.rpg.rules.belief import state as B
 
-        through = B.forgiven_through(simulation, creed_id)
-        since = int(held.get("since") or 0)
-        return (PRESSURE, PARDON, HERO) if through is not None and through >= since * MINUTES_PER_DAY else (0, "", "")
+        # forgiven for every profanation of the creed, before the declaration or after it: the way back stays open
+        forgiven = B.forgiven_through(simulation, creed_id) is not None and not _unforgiven_words(simulation, creed_id)
+        return (PRESSURE, PARDON, HERO) if forgiven else (0, "", "")
+    if not _judging(simulation):  # no anathema proposal against the hero under Light (section 16)
+        return 0, "", ""
     return (PRESSURE, DECLARE, HERO) if _profaned_heard(simulation, polity_id, creed_id, day) else (0, "", "")
 
 
@@ -113,7 +126,10 @@ def carried(simulation: Mapping[str, Any], polity_id: str, proposal: str, subjec
     if not creed_id or not subject:
         return []
     held = row_of(simulation, polity_id, subject)
-    if proposal == DECLARE and not held:
+    # a sitting decides on the matter as it stands that day: a hero forgiven since the sitting was called is not
+    # declared (the proposal was the signal's of days before)
+    if proposal == DECLARE and not held and (subject != HERO or (
+            _judging(simulation) and _profaned_heard(simulation, polity_id, creed_id, day))):
         return [AnathemaDeclared(polity_id=polity_id, subject=subject, creed=creed_id, day=day,
                                  word_id=f"anathema:{polity_id}:{subject}:{day}")]
     if proposal == PARDON and held:

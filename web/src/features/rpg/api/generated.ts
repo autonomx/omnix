@@ -13948,6 +13948,8 @@ export interface components {
         RpgCreedChoice: {
             /** Description */
             description: string;
+            /** Held At */
+            held_at: string[];
             /** Id */
             id: string;
             /** Name */

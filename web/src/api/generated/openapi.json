@@ -62736,6 +62736,13 @@
             "title": "Description",
             "type": "string"
           },
+          "held_at": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Held At",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -62748,7 +62755,8 @@
         "required": [
           "id",
           "name",
-          "description"
+          "description",
+          "held_at"
         ],
         "title": "RpgCreedChoice",
         "type": "object"

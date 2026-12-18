@@ -142,6 +142,7 @@ from .changes import (
     WarMoved,
     HeroPoliticsMoved,
     RUNTIME_POLITIES_MOST,
+    RUNTIME_CREEDS_MOST,
     DuesOpened,
     DuesClosed,
     HolderOpened,
@@ -1243,6 +1244,8 @@ def _belief_politics(writer: _Writer, change: StateChange) -> None:
         founded = dict(held.get("runtime_creeds") or {})
         if not creed_id or creed_id in founded:
             raise ChangeRejected(f"{creed_id or '?'} is no new creed")
+        if len(founded) >= RUNTIME_CREEDS_MOST:
+            raise ChangeRejected(f"a campaign founds {RUNTIME_CREEDS_MOST} creeds at most")
         founded[creed_id] = copy_state(dict(change.creed))
         held["runtime_creeds"] = founded
     else:

@@ -42,11 +42,15 @@ def _records(simulation: Mapping[str, Any], death: str) -> list[tuple[str, dict[
 
 
 def funeral(simulation: Mapping[str, Any], death: str) -> dict[str, Any]:
-    """The funeral of ``death``: ``{"death", "settlement", "place", "day", "kind", "words"}``; {} with no kin news."""
+    """The funeral of ``death``: ``{"death", "settlement", "place", "day", "kind", "words"}``; {} with no kin news,
+    and in a world with no creeds and no cultures, whose play this plan never changes (section 3)."""
     from app.apps.rpg.rules.belief import creeds as C
     from app.apps.rpg.rules.belief import cultures as U
     from app.apps.rpg.rules.belief import world as W
     from app.apps.rpg.rules.family.news import due_day
+
+    if not W.any_belief(simulation):
+        return {}
 
     records = _records(simulation, death)
     if not records:

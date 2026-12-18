@@ -39,11 +39,13 @@ def _temple(kit: str = "theocratic", **more) -> dict:
     return P.authored({"id": "temple", "name": "The Temple", "leader": "priest", "polity": block})
 
 
-def _document(*, kit: str = "theocratic", at: str = "shrine", politics: bool = True, **more) -> dict:
+def _document(*, kit: str = "theocratic", at: str = "shrine", politics: bool = True, customs: str = "usual",
+              **more) -> dict:
     belief, findings = W.checked(_block(), calendar={}, locations=_locations(), regions=["r"])
     assert findings == []
     simulation = {
         "rng_seed": 7, "environment": {"absolute_minutes": MINUTE},
+        "campaign_rules": {"settings": {"customs_faith": customs}},
         "world_model": {"locations": _locations(), "belief": belief,
                         "economy": {"settlements": {"town": {"anchor": "market", "households": 40}}},
                         "npcs": {"priest": {"id": "priest", "name": "Mother Ide", "role": "priest",
@@ -85,6 +87,9 @@ def test_a_sacred_theft_or_killing_is_its_own_offence_aggravated() -> None:
     assert (offence.severity, offence.sacred) == (3, True)
     killing = Rc.identify(sim, law_id="law:x", incident_id="inc:b", kind="killing", how="witness", sacred=True)[0]
     assert killing.severity == 5
+    # Light: no sacrilege offence, though sacred law still holds (its sanctuary stays)
+    light = _sim(_document(customs="light"))
+    assert Lw.sacred_law(light, "shrine") and not Lw.sacred_act(light, "theft", "shrine")
 
 
 # --- sanctuary (section 10.1) --------------------------------------------------------------------------------------
@@ -150,6 +155,7 @@ def test_the_archetype_clergy_are_devout_and_lean_toward_acting_on_the_faith() -
 def test_a_profaned_word_at_the_seat_brings_an_anathema_and_forgiveness_a_pardon() -> None:
     sim = _sim(_document())
     assert An.signal(sim, "temple", NOW) == (0, "", "")
+    assert An.signal(_sim(_profane(_document(customs="light"))), "temple", NOW) == (0, "", "")  # Light: no proposal
     document = _profane(_document())
     sim = _sim(document)
     assert An.signal(sim, "temple", NOW) == (An.PRESSURE, An.DECLARE, An.HERO)
@@ -167,6 +173,17 @@ def test_a_profaned_word_at_the_seat_brings_an_anathema_and_forgiveness_a_pardon
     lifted = An.carried(_sim(forgiven), "temple", "pardon", "hero", NOW + 2)
     assert lifted == [c.AnathemaLifted(polity_id="temple", subject="hero", why="sitting", day=NOW + 2)]
     assert An.rows(_sim(reduce(forgiven, lifted)[0])) == {}
+
+
+def test_a_hero_forgiven_before_the_sitting_is_not_declared_and_a_declaration_never_shuts_the_way_back() -> None:
+    document = _profane(_document())
+    forgiven = reduce(document, [c.Forgiven(creed="hill", through=MINUTE - DAY + 30)])[0]
+    # the sitting was called on the profanation; by its day the hero is forgiven: nothing is declared
+    assert An.carried(_sim(forgiven), "temple", "excommunicate", "hero", NOW) == []
+    # a declaration that passed anyway (forgiven earlier than its day) is lifted by the next pardon
+    declared = reduce(forgiven, [c.AnathemaDeclared(polity_id="temple", subject="hero", creed="hill", day=NOW,
+                                                    word_id=f"anathema:temple:hero:{NOW}")])[0]
+    assert An.signal(_sim(declared), "temple", NOW + 1) == (An.PRESSURE, An.PARDON, An.HERO)
 
 
 def test_an_anathemas_word_is_told_and_kept_while_in_force() -> None:

@@ -452,12 +452,29 @@ def checked(raw: Any, *, calendar: Mapping[str, Any] | None = None, locations: M
     return ({key: value for key, value in cleaned.items() if value}, findings)
 
 
-def creed_choices(raw: Any) -> list[dict[str, str]]:
-    """The creeds a new hero may hold, for the wizard (section 4, Q-471): id, name and description, in id order; a
-    creed's ``secret`` is never among them. The launch refuses one not held where the campaign opens."""
-    cleaned, _findings = checked(raw)
-    return [{"id": creed_id, "name": _s(row.get("name")) or creed_id, "description": _s(row.get("description"))}
-            for creed_id, row in sorted(cleaned["creeds"].items())]
+def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The creeds a new hero may hold, for the wizard (section 4, Q-471): id, name, description and ``held_at``, the
+    world's places (``locations``, by id) where it is held, read as the launch reads them (the place's settlement's
+    entry, else its region's), in id order; a creed's ``secret`` is never among them. The wizard offers a creed only
+    where the opening's start holds it, as the launch refuses any other."""
+    from app.apps.rpg.rules.politics.authority import region_of, settlement_of
+
+    locations = _d(locations)
+    world = {"locations": locations}
+    regions = {_s(_d(row).get("region_id")) for row in locations.values()} - {""}
+    cleaned, _findings = checked(raw, locations=locations, regions=regions)
+    places = _d(cleaned.get("places"))
+    held: dict[str, list[str]] = {}
+    for place in sorted(locations):
+        for scope in (settlement_of(world, place) or place, region_of(world, place)):
+            if scope and _d(places.get(scope)):
+                for creed_id, share in _d(_d(places[scope]).get("creeds")).items():
+                    if isinstance(share, int) and share > 0:
+                        held.setdefault(creed_id, []).append(place)
+                break
+    return [{"id": creed_id, "name": _s(row.get("name")) or creed_id, "description": _s(row.get("description")),
+             "held_at": held.get(creed_id, [])}
+            for creed_id, row in sorted(_d(cleaned.get("creeds")).items())]
 
 
 def release_findings(cleaned: Mapping[str, Any]) -> list[str]:

@@ -376,7 +376,9 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             location: selectedLocationLabel,
             places: worldPlaceNames(detailQuery.data?.topics),
             startingItems: startingItemChoices,
-            creeds: creedChoicesFor(detailQuery.data?.revisions, selectedScenarioRevision?.world_revision),
+            creeds: creedChoicesFor(detailQuery.data?.revisions, selectedScenarioRevision?.world_revision,
+              text(record(selectedScenarioRevision?.document).starting_location_id)
+                || text(record(selectedScenario.metadata).starting_location)),
             scenarioDescription: selectedScenario.description,
             scenarioTitle: selectedScenario.title,
             tone: selectedWorld.tone,

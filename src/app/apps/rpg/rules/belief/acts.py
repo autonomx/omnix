@@ -33,8 +33,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    CreedLeft, CreedTaken, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved, SanctuaryTaken,
-    StateChange,
+    CreedLeft, CreedTaken, PenanceLapsed, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved,
+    SanctuaryTaken, StateChange,
 )
 
 from . import course as Co
@@ -120,9 +120,16 @@ def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, A
 
 
 def _penances(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
+    """The penances the creed can set now: a pilgrimage only to a place of pilgrimage the hero is not at and with
+    none under way, a gift only where the creed has a place to give at (a schism's creed may have none)."""
+    from app.apps.rpg.rules.routines import hero_location
+
     allowed = [_s(kind) for kind in _l(W.creed(simulation, creed_id).get("penances")) if _s(kind) in W.PENANCES]
-    if S.pilgrimage(simulation) or not W.pilgrimage_place(simulation, creed_id):
+    destination = W.pilgrimage_place(simulation, creed_id)
+    if S.pilgrimage(simulation) or not destination or hero_location(simulation) == destination:
         allowed = [kind for kind in allowed if kind != "pilgrimage"]
+    if not W.observance_places(simulation, creed_id):
+        allowed = [kind for kind in allowed if kind != "gift"]
     return allowed
 
 
@@ -314,6 +321,8 @@ def _renounce(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") 
     made: list[StateChange] = []
     if _s(S.pilgrimage(simulation).get("creed")) == creed_id:
         made.append(PilgrimageEnded(creed=creed_id, how="renounced", day=day))
+    if _s(S.penance(simulation).get("creed")) == creed_id:  # a creed left asks no penance of the one who left it
+        made.append(PenanceLapsed(creed=creed_id, why="broken", day=day))
     made.append(CreedLeft(creed=creed_id, day=day))
     return Done(made, [f"You renounce {_name(simulation, creed_id)}."], MINUTES["renounce"])
 
@@ -367,6 +376,10 @@ def _pilgrimage(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
     destination = W.pilgrimage_place(simulation, creed_id)
     if not destination:
         return _refused(f"{_name(simulation, creed_id)} has no place of pilgrimage.")
+    from app.apps.rpg.rules.routines import hero_location
+
+    if hero_location(simulation) == destination:
+        return _refused("You are at the place of pilgrimage already: a pilgrimage is the road to it.")
     day = K.today(simulation)
     return Done([PilgrimageBegun(creed=creed_id, destination=destination, day=day, deadline=day + PILGRIMAGE_DAYS)],
                 [f"You set out on a pilgrimage of {_name(simulation, creed_id)}."], MINUTES["pilgrimage"])

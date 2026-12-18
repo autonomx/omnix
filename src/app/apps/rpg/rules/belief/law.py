@@ -52,7 +52,9 @@ def sacred_law(simulation: Mapping[str, Any], place: str) -> bool:
 
 def sacred_act(simulation: Mapping[str, Any], kind: str, place: str) -> bool:
     """Whether an act of ``kind`` at ``place`` is a sacred offence: theft, violence or killing at an observance place
-    whose creed holds that taboo, under sacred law (Q-475)."""
+    whose creed holds that taboo, under sacred law (Q-475). Never under the Light setting (section 16)."""
+    if not W.judging_on(simulation):
+        return False
     taboo = SACRED_KINDS.get(kind)
     creed_id = W.creed_at(simulation, place) if taboo and place else ""
     if not creed_id or taboo not in [_s(item) for item in W.creed(simulation, creed_id).get("taboos") or ()]:

@@ -213,3 +213,32 @@ def test_the_rite_is_planned_out_of_a_fight_only() -> None:
     reading = IntentCandidate(family="rite", target_id="rite:prayer", target_kind="rite", confidence=1.0)
     assert plan_action(reading).mechanic == "rite"
     assert plan_action(reading, fighting=True).mechanic == "fight"
+
+
+# --- review round 1 ---------------------------------------------------------------------------------------------
+
+
+def test_no_pilgrimage_from_its_own_destination_and_no_gift_without_a_place_to_give() -> None:
+    there = _sim(_document(at="peak", penances=["fast", "pilgrimage"]))
+    assert A._penances(there, "hill") == ["fast"]
+    assert A.act(there, "rite:pilgrimage:hill").refused
+    assert A._penances(_sim(_document(penances=["fast", "pilgrimage"])), "hill") == ["fast", "pilgrimage"]
+    placeless = _sim(_document(penances=["fast", "gift"], observance_places=[]))
+    assert A._penances(placeless, "hill") == ["fast"]
+
+
+def test_renouncing_lapses_the_creeds_penance() -> None:
+    penance = {"creed": "hill", "kind": "fast", "set": NOW, "deadline": NOW + 30, "fast_day": NOW + 1, "through": 7}
+    document = reduce(_document(), [c.PenanceSet(penance=penance)])[0]
+    done = A.act(_sim(document), "rite:renounce:hill")
+    assert [change.type for change in done.changes] == ["penance_lapsed", "creed_left"]
+    after = reduce(document, done.changes)[0]
+    assert (S.hero_creed(_sim(after)), S.penance(_sim(after))) == ("", {})
+
+
+def test_the_wizards_creeds_say_where_each_is_held() -> None:
+    locations = {**_locations(), "far": {"location_id": "far", "name": "Far", "region_id": "q"}}
+    block = {"creeds": [{"id": "hill", "name": "The Hill"}, {"id": "vale", "name": "The Vale"}],
+             "places": {"town": {"creeds": {"hill": 1000}}, "q": {"creeds": {"vale": 1000}}}}
+    choices = {row["id"]: row["held_at"] for row in W.creed_choices(block, locations)}
+    assert choices == {"hill": ["peak", "shrine", "town"], "vale": ["far"]}

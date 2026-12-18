@@ -22,14 +22,20 @@ export interface CreedChoice {
   id: string;
   name: string;
   description: string;
+  held_at?: string[];
 }
 
-/** The creeds of the launched revision; none in a world without them. */
+/**
+ * The creeds of the launched revision held where the opening starts (``startLocationId``), as the launch refuses
+ * any other; none in a world without them. With no known start, every creed of the revision.
+ */
 export function creedChoicesFor(
   revisions: ReadonlyArray<{ revision: number; creeds?: CreedChoice[] }> | undefined,
   worldRevision: number | undefined,
+  startLocationId = '',
 ): CreedChoice[] {
-  return revisions?.find((row) => row.revision === worldRevision)?.creeds ?? [];
+  const creeds = revisions?.find((row) => row.revision === worldRevision)?.creeds ?? [];
+  return startLocationId ? creeds.filter((creed) => !creed.held_at || creed.held_at.includes(startLocationId)) : creeds;
 }
 
 /** The hero's faith, from the world's creeds (none by default); nothing shown in a world without creeds. */

@@ -192,6 +192,9 @@ def test_a_funeral_is_at_the_creeds_place_the_day_after_the_earliest_home_news()
     assert F.choices(sim) == []  # the hero is in the town, not at the shrine
     at = _sim(_died(_document(at="shrine")))
     assert F.choices(at) == [("funeral:elder", "attend Old Edda's funeral")]
+    # a world with no creeds and no cultures has no funerals: its play is as before the plan
+    bare = _sim(_died(_document(at="shrine", belief=False)))
+    assert F.funeral(bare, "elder") == {} and F.choices(bare) == [] and F.attend(bare, "elder").refused
 
 
 def test_attending_is_remembered_at_once_by_those_who_heard_and_later_by_the_rest() -> None:

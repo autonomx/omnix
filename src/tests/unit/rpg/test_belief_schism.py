@@ -42,7 +42,7 @@ def _document(*, kit: str = "theocratic", tenets: dict | None = None, creed: str
         "world_model": {"locations": locations, "belief": belief, "npcs": people,
                         "economy": {"settlements": {"town": {"anchor": "market", "households": 40}}}},
         "politics": {"polities": {"temple": temple}, "authority": {"town": {"law": "temple", "sovereign": "temple"}}},
-        "settings": {"politics": "lively"}}
+        "campaign_rules": {"settings": {"customs_faith": "usual"}}}
     return {"manifest": {"id": "c", "schema_version": 56}, "state": {"player": {"name": "Asha"}},
             "simulation_state": simulation}
 
@@ -110,3 +110,15 @@ def test_no_schism_without_a_creed_or_a_backer_or_room() -> None:
     lonely = _document()["simulation_state"]
     lonely["politics"]["polities"]["temple"]["blocs"]["bloc:reformers"]["members"] = []
     assert Sch.may_come(lonely, "temple", "bloc:clergy") == ""
+
+
+def test_the_creeds_a_campaign_ever_founds_are_capped() -> None:
+    """A runtime creed outlives its polity, so founded creeds count against their own cap, not only living polities."""
+    worn = _document()
+    worn["simulation_state"]["politics"]["runtime_creeds"] = {
+        f"creed:old{n}": {"id": f"creed:old{n}", "name": f"old {n}"} for n in range(c.RUNTIME_CREEDS_MOST)}
+    assert Sch.may_come(worn["simulation_state"], "temple", "bloc:clergy") == ""  # no runtime polity left, no room
+    _day, out = _challenge(_document()["simulation_state"])
+    founded = next(change for change in out if isinstance(change, c.CreedFounded))
+    with pytest.raises(ChangeRejected, match="creeds at most"):
+        reduce(worn, [founded])

@@ -827,6 +827,7 @@ class RpgCreedChoice(TypedDict):
     id: str
     name: str
     description: str
+    held_at: list[str]  # the world's places that hold it: the wizard offers it only where the opening starts
 
 
 class RpgWorldRevision(TypedDict, total=False):
