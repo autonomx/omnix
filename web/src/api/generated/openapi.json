@@ -43197,6 +43197,11 @@
             "title": "Paid",
             "type": "integer"
           },
+          "sacred": {
+            "default": false,
+            "title": "Sacred",
+            "type": "boolean"
+          },
           "severity": {
             "default": 1,
             "maximum": 5,
@@ -43220,7 +43225,8 @@
           "base",
           "paid",
           "severity",
-          "day"
+          "day",
+          "sacred"
         ],
         "title": "OffenceIdentified",
         "type": "object"
@@ -51227,6 +51233,18 @@
         "additionalProperties": false,
         "description": "What a world's author wrote of how it plays, as the world editor keeps it. Once saved it is the whole of\nit: a section left empty is played from the world's lore.",
         "properties": {
+          "belief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Belief"
+          },
           "bestiary": {
             "default": [],
             "items": {

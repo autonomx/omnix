@@ -2671,5 +2671,213 @@
       "liar": "a spinner of echoes"
     },
     "crier": "the herald"
+  },
+  "belief": {
+    "creeds": [
+      {
+        "id": "glass-light",
+        "name": "the Choir of the Glass",
+        "kind": "faith",
+        "followers_called": "the choir",
+        "description": "The Glass Synod's faith: memory is light, and the gate is a lens that will one day show every life that was ever lived. Its choir sings in Hollow Meridian, where the glass grows out of the deep stone, and it holds that those who come through the gate carry light from beyond it.",
+        "tenets": {
+          "daring": "for",
+          "loyalty": "for",
+          "caution": "against"
+        },
+        "taboos": [
+          "violence_in_sacred_place",
+          "theft_from_sacred_place"
+        ],
+        "rites": [
+          "offering",
+          "service",
+          "initiation",
+          "confession"
+        ],
+        "penances": [
+          "fast",
+          "gift"
+        ],
+        "observance_days": [
+          {
+            "name": "the Opening of the Glass",
+            "day_of_year": 45
+          }
+        ],
+        "rest_day": {
+          "weekday": 5,
+          "name": "Glassday",
+          "no_work": false
+        },
+        "service_hours": {
+          "from_hour": 18,
+          "to_hour": 20
+        },
+        "observance_places": [
+          {
+            "location": "location:aurelia:hollow-meridian",
+            "primary": true
+          }
+        ],
+        "sanctuary": true,
+        "rite_effect": "recall_lore"
+      },
+      {
+        "id": "rootbound",
+        "name": "the Rootbound Remembrance",
+        "kind": "ancestors",
+        "followers_called": "the rootbound",
+        "description": "The Covenant's keeping of the ancestors: the roots of Moonroot hold the memories of everyone buried among them, and the living owe them quiet, care and a visit. Its keepers walk to the Moonroot Ruins to listen, and fear what the roots would become if the memories were taken.",
+        "tenets": {
+          "caution": "for",
+          "loyalty": "for",
+          "gain": "against"
+        },
+        "taboos": [
+          "burial_disturbed",
+          "kill_in_sacred_place",
+          "violence_in_sacred_place"
+        ],
+        "rites": [
+          "offering",
+          "service",
+          "pilgrimage"
+        ],
+        "penances": [
+          "pilgrimage",
+          "gift"
+        ],
+        "observance_days": [
+          {
+            "name": "Root Waking",
+            "day_of_year": 100
+          }
+        ],
+        "rest_day": {
+          "weekday": 3,
+          "name": "Rootday",
+          "no_work": false
+        },
+        "service_hours": {
+          "from_hour": 6,
+          "to_hour": 7
+        },
+        "observance_places": [
+          {
+            "location": "location:aurelia:moonroot-ruins",
+            "primary": true,
+            "pilgrimage": true
+          }
+        ],
+        "sanctuary": true,
+        "rite_effect": "notice"
+      },
+      {
+        "id": "ashen-oath",
+        "name": "the Ashen Oath",
+        "kind": "ideology",
+        "followers_called": "the sworn",
+        "description": "What the old legion still swears: the fallen are owed a homeland, a comrade is never left in the ash, and no purge is forgiven. Its veterans keep the oath at Cinderhold, and their refugee families keep the Day of Ashes with them.",
+        "tenets": {
+          "loyalty": "for",
+          "daring": "for",
+          "law": "against"
+        },
+        "taboos": [
+          "burial_disturbed"
+        ],
+        "rites": [
+          "offering",
+          "initiation"
+        ],
+        "observance_days": [
+          {
+            "name": "the Day of Ashes",
+            "day_of_year": 260
+          }
+        ],
+        "observance_places": [
+          {
+            "location": "location:aurelia:cinderhold",
+            "primary": true
+          }
+        ],
+        "rite_effect": "intimidate"
+      }
+    ],
+    "cultures": [
+      {
+        "id": "free-marches",
+        "name": "the Free Marches",
+        "description": "Frontier villages that govern themselves under the Crown's banner: a traveller at the door is fed, a neighbour's word is enough, and the night the stars fell is remembered with fires on every hill.",
+        "hospitality": "guest_right",
+        "outsiders": "warm",
+        "naming": "given",
+        "taboos": [
+          "burial_disturbed"
+        ],
+        "funeral": {
+          "kind": "burial",
+          "words": "Under the march, beneath the falling stars, rest."
+        },
+        "festivals": [
+          {
+            "name": "Starfall Night",
+            "day_of_year": 150
+          }
+        ]
+      },
+      {
+        "id": "crownlands",
+        "name": "the Crown's lands",
+        "description": "The heartland and the high passes under the Meridian Crown: families are houses, rank is spoken before a name, and the dead of a good house lie in stone.",
+        "hospitality": "ordinary",
+        "outsiders": "ordinary",
+        "naming": "house",
+        "funeral": {
+          "kind": "tomb",
+          "words": "Kept in stone, under the Crown's peace."
+        },
+        "festivals": [
+          {
+            "name": "Crown Day",
+            "day_of_year": 210
+          }
+        ]
+      }
+    ],
+    "places": {
+      "region:starfall-march": {
+        "creeds": {
+          "glass-light": 150,
+          "rootbound": 100
+        },
+        "culture": "free-marches"
+      },
+      "region:meridian-heartland": {
+        "creeds": {
+          "glass-light": 400
+        },
+        "culture": "crownlands"
+      },
+      "region:cloudspine": {
+        "creeds": {
+          "glass-light": 250
+        },
+        "culture": "crownlands"
+      },
+      "region:moonroot-deep": {
+        "creeds": {
+          "rootbound": 500,
+          "glass-light": 300
+        }
+      },
+      "region:ashen-east": {
+        "creeds": {
+          "ashen-oath": 650
+        }
+      }
+    }
   }
 }

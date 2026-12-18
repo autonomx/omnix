@@ -35,6 +35,7 @@ world (``play_section_authoring``) that each publication writes into the new rev
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal, Mapping, get_args
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
@@ -46,7 +47,7 @@ from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
 
-from .lore_sections import lore_rows
+from .lore_sections import lore_location_rows, lore_rows
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "group_members",
             "budgets")
@@ -796,6 +797,7 @@ class WorldPlaySections(_Section):
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
+    belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
     authored: tuple[str, ...] = ()
 
 
@@ -917,23 +919,28 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             findings.append(f"play_section_invalid:word:{_error_code(error)}")
     belief = canon.get("belief")
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
-        findings.extend(f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
-                        for finding in belief_findings(canon))
+        parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
+        authored.append("belief")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
-def belief_findings(canon: Mapping[str, Any]) -> list[str]:
-    """What is wrong with a world's ``belief`` block, read against its own calendar, places and regions."""
-    from app.apps.rpg.rules.belief.world import checked
+def belief_findings(canon: Mapping[str, Any], *, location_ids: Iterable[str] = (),
+                    region_ids: Iterable[str] = (), notes: bool = False) -> list[str]:
+    """What is wrong with a world's ``belief`` block, read against its own calendar, its places (its lore's, and
+    ``location_ids``: a world's topology's) and its regions. ``notes``: what a release reports without refusing
+    instead (a creed with no observance place, section 13)."""
+    from app.apps.rpg.rules.belief.world import checked, release_findings
     from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
 
     try:
         calendar = world_calendar(_mapping(canon).get("calendar"))
     except CalendarError:
         calendar = {}
-    locations = {str(row.get("id") or ""): row for row in lore_rows(canon, "locations") if row.get("id")}
-    regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
-    return checked(_mapping(canon).get("belief"), calendar=calendar, locations=locations, regions=regions)[1]
+    locations = {str(row.get("id") or ""): row for row in lore_location_rows(canon, {}) if row.get("id")}
+    locations.update({str(place): {} for place in location_ids if str(place) and str(place) not in locations})
+    regions = ({str(row.get("id") or "") for row in lore_rows(canon, "regions")} | {str(item) for item in region_ids}) - {""}
+    cleaned, refused = checked(_mapping(canon).get("belief"), calendar=calendar, locations=locations, regions=regions)
+    return release_findings(cleaned) if notes else refused
 
 
 def _ids(canon: Mapping[str, Any], section: str) -> set[str]:
@@ -1055,6 +1062,9 @@ def play_section_findings(
                     unknown.append(f"play_section_unknown_person:quests:{condition.target}")
                 if condition.kind == "fact" and not re.match(_FACT_ID, condition.subject):
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
+    # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
+    unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
+                for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]
     return tuple(sorted(set((*findings, *unknown))))
 
 
@@ -1129,6 +1139,8 @@ class PlaySectionsDraft(_Section):
     travel: dict[str, Any] | None = None
     # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
     word: WordWords | None = None
+    # Its creeds, cultures and places' shares (belief-and-culture.md, 13); None leaves the canon's, empty removes them.
+    belief: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1174,6 +1186,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "brokers": [_dump(row) for row in sections.brokers],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
         **({"word": _word_dump(sections.word)} if sections.word else {}),
+        **({"belief": dict(sections.belief)} if sections.belief else {}),
     }
 
 
@@ -1218,6 +1231,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["word"] = _word_dump(draft.word)
         else:
             canon.pop("word", None)
+    if draft.belief is not None:  # the world's creeds and cultures (belief-and-culture.md, section 13)
+        if draft.belief:
+            canon["belief"] = dict(draft.belief)
+        else:
+            canon.pop("belief", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

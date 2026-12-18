@@ -261,11 +261,13 @@ def build_campaign_topic_graph(
             visibility="public", required_fields=("name", "homelands", "cultures", "traits", "languages"),
         ),
         _node(
-            "factions", "Factions and Powers", "factions", ("regions", "history", "cultures"),
+            # a theocratic polity names a creed that exists (belief-and-culture.md, section 13)
+            "factions", "Factions and Powers", "factions", ("regions", "history", "cultures", "pantheon"),
             role="faction_architect", target_count=_target(profile, "factions"), visibility="partially_known",
         ),
         _node("institutions", "Institutions", "lore", ("factions", "cultures"), role="institution_architect", visibility="public"),
-        _node("pantheon", "Religions and Pantheon", "lore", ("cosmology", "cultures"), role="religion_architect", required=optional_required, visibility="partially_known"),
+        # what its people believe, and the closed ``creed`` blocks of its faiths (belief-and-culture.md, section 13)
+        _node("pantheon", "Creeds and Beliefs", "lore", ("cosmology", "cultures", "calendar"), role="religion_architect", required=optional_required, visibility="partially_known"),
         _node("hero_system", "Heroes, Summoning, and Exceptional Powers", "lore", ("cosmology", "magic_technology", "institutions"), role="hero_system_architect", visibility="public"),
         _domain_node(
             "classes", "Classes and Disciplines", ("hero_system", "cultures", "institutions", "magic_technology"),

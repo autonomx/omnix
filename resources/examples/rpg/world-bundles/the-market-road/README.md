@@ -23,6 +23,8 @@ beside the older world and existing campaigns keep theirs.
 
 The Town Council is the town's polity (politics.md, section 23; its `polity` block in `world.source.json`): a civic council over the town, the road, the quarry and the north with Frostpine Hollow (where the Northern Watch keeps the law under it), its speaker Bran, Elara the market's councillor, and a seat for the old families. The Northern Watch keeps the watchtower's law and is no polity. The council's offices, blocs and stances are Claude's, and wait for the owner's review.
 
+What its people believe (belief-and-culture.md, section 13; its `belief` block in `world.source.json`): the Keeping of the Hill, the road's small faith, kept on Hillday at the stones in the market square and on Lantern Night, with its first cairn at Frostpine Hollow the place of pilgrimage; the road towns' culture (guest right, burial, the Founding Day fair) and the northfolk's in the pass and the north (cold to strangers, the pyre, First Thaw). The creed, the cultures and the places' shares are Claude's, and wait for the owner's review.
+
 ## Included content
 
 - 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to

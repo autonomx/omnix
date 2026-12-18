@@ -10950,6 +10950,11 @@ export interface components {
              */
             paid: number;
             /**
+             * Sacred
+             * @default false
+             */
+            sacred: boolean;
+            /**
              * Severity
              * @default 1
              */
@@ -11516,6 +11521,10 @@ export interface components {
          *     it: a section left empty is played from the world's lore.
          */
         PlaySectionsDraft: {
+            /** Belief */
+            belief?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Bestiary
              * @default []

@@ -2292,6 +2292,139 @@
       ]
      }
     ]
+   },
+   "belief": {
+    "creeds": [
+     {
+      "id": "hill",
+      "name": "the Keeping of the Hill",
+      "kind": "faith",
+      "followers_called": "hill-keepers",
+      "description": "The old small faith of the Market Road: the dead are kept under the hill, the living keep faith with the road, and a lamp is left lit for anyone still walking it. Its stones stand in the market square, where the town was first marked out, and its first cairn stands among the pines of Frostpine Hollow.",
+      "tenets": {
+       "mercy": "for",
+       "honesty": "for"
+      },
+      "taboos": [
+       "burial_disturbed",
+       "kill_in_sacred_place"
+      ],
+      "rites": [
+       "offering",
+       "service",
+       "confession",
+       "pilgrimage"
+      ],
+      "penances": [
+       "fast",
+       "pilgrimage"
+      ],
+      "observance_days": [
+       {
+        "name": "Lantern Night",
+        "day_of_year": 300
+       }
+      ],
+      "rest_day": {
+       "weekday": 1,
+       "name": "Hillday",
+       "no_work": false
+      },
+      "service_hours": {
+       "from_hour": 7,
+       "to_hour": 8
+      },
+      "observance_places": [
+       {
+        "location": "location:market-road:market-square",
+        "primary": true
+       },
+       {
+        "location": "location:market-road:frostpine-hollow",
+        "primary": true,
+        "pilgrimage": true
+       }
+      ],
+      "sanctuary": false,
+      "rite_effect": "notice"
+     }
+    ],
+    "cultures": [
+     {
+      "id": "road-town",
+      "name": "the road towns",
+      "description": "Market folk who live off the road: a traveller under a roof is a guest, a bargain is kept, and the town's founding is a fair.",
+      "hospitality": "guest_right",
+      "outsiders": "ordinary",
+      "naming": "given_family",
+      "taboos": [
+       "burial_disturbed"
+      ],
+      "funeral": {
+       "kind": "burial",
+       "words": "The road goes on; rest by it."
+      },
+      "festivals": [
+       {
+        "name": "Founding Day",
+        "day_of_year": 120
+       }
+      ]
+     },
+     {
+      "id": "northfolk",
+      "name": "the northfolk",
+      "description": "Snowbound people of the north: slow to trust a stranger, quick to share a fire with one, and they burn their dead so the cold cannot keep them.",
+      "hospitality": "guest_right",
+      "outsiders": "cold",
+      "naming": "patronymic",
+      "taboos": [
+       "burial_disturbed"
+      ],
+      "funeral": {
+       "kind": "pyre",
+       "words": "Let the fire carry you past the pass."
+      },
+      "festivals": [
+       {
+        "name": "First Thaw",
+        "day_of_year": 75
+       }
+      ]
+     }
+    ],
+    "places": {
+     "region:market-road:town": {
+      "creeds": {
+       "hill": 700
+      },
+      "culture": "road-town"
+     },
+     "region:market-road:trade-road": {
+      "creeds": {
+       "hill": 500
+      },
+      "culture": "road-town"
+     },
+     "region:market-road:quarry": {
+      "creeds": {
+       "hill": 400
+      },
+      "culture": "road-town"
+     },
+     "region:market-road:pass": {
+      "creeds": {
+       "hill": 400
+      },
+      "culture": "northfolk"
+     },
+     "region:market-road:north": {
+      "creeds": {
+       "hill": 550
+      },
+      "culture": "northfolk"
+     }
+    }
    }
   },
   "topology": {

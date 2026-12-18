@@ -153,6 +153,18 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
                                 regions) + _kin_findings(canon)
 
 
+def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
+    """What a release reports about its creeds without refusing (belief-and-culture.md, section 13): a creed with no
+    observance place among the world's places."""
+    from .published_world_setup import published_locations
+    from .world_play_sections import belief_findings
+
+    canon = dict(world_revision.canon or {})
+    manifest = dict(world_revision.entity_manifest or {})
+    locations = published_locations(canon, dict(world_revision.topology or {}), manifest.get("locations") or ())
+    return tuple(belief_findings(canon, location_ids={str(row["id"]) for row in locations}, notes=True))
+
+
 def _kin_findings(canon: Mapping[str, Any]) -> tuple[str, ...]:
     """Its people's kin (family.md, section 3): tie records with ids, to people it has, one partner each, parents
     older than their children, no one their own ancestor."""

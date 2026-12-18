@@ -42,6 +42,9 @@ def polity_contract() -> dict[str, Any]:
             "blocs": {"<bloc id>": {"name": "in the world's words", "influence": "0-100, all blocs summing to 100",
                                     "stances": "issue -> -2..2 (scarcity, crime, beasts, treasury, trade, order)"}},
             "shares": "corporate only: holder id -> percent, summing to 100",
+            "creed": "a theocracy's or sect's creed: the creed entity id from the dependencies whose faith it serves",
+            "honours_sanctuary": "true when it lets the hunted shelter in its creeds' sanctuaries",
+            "blocs.<bloc id>.devout": "true on a bloc of the faithful",
             "naming": "kit -> a name for a polity made in play, with {place} and {founder}, in the world's words",
         },
     }
@@ -75,8 +78,9 @@ def _int(value: Any) -> int:
 
 
 def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set[str], polities: set[str],
-            self_id: str) -> dict[str, Any]:
-    """One faction's ``polity`` block as the world can hold it."""
+            self_id: str, creeds: set[str] = frozenset()) -> dict[str, Any]:
+    """One faction's ``polity`` block as the world can hold it: its ``creed`` only one of the world's ``creeds``
+    (belief-and-culture.md, section 13)."""
     from app.apps.rpg.rules.politics import kits as K
 
     kit = K.kit_of(block, era)
@@ -91,6 +95,10 @@ def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set
         value = _s(block.get(key))
         if value and (key != "liege" or (value in polities and value != self_id)):
             out[key] = value
+    if _s(block.get("creed")).casefold() in creeds:
+        out["creed"] = _s(block["creed"]).casefold()
+    if block.get("honours_sanctuary") is True:
+        out["honours_sanctuary"] = True
     if out.get("liege") and _d(block.get("owes")):
         out["owes"] = {_s(key): max(0, _int(value)) for key, value in sorted(_d(block.get("owes")).items()) if _s(key)}
     offices = {}
@@ -103,6 +111,7 @@ def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set
     if blocs:
         influence = _shared({bid: _int(row.get("influence")) for bid, row in blocs.items()})
         out["blocs"] = {bid: {**{key: row[key] for key in ("name", "stances", "public", "leanings") if key in row},
+                              **({"devout": True} if row.get("devout") is True else {}),
                               "influence": influence[bid]} for bid, row in blocs.items()}
     if offices:
         known = set(out.get("blocs", {}))
@@ -177,8 +186,9 @@ def forged_polities(canon: Mapping[str, Any], topology: Mapping[str, Any] | None
     places = set(regions) | {_s(row.get("id")) for row in lore_rows(canon, "regions")} | set(regions.values())
     places.discard("")
     people = {_s(row.get("id")) for row in lore_rows(canon, "characters")} - {""}
+    creeds = {_s(_d(row).get("id")) for row in _l(_d(canon.get("belief")).get("creeds"))} - {""}
     blocks = {pid: cleaned(_d(row["polity"]), era=era, places=places, people=people, polities=set(governing),
-                           self_id=pid) for pid, row in sorted(governing.items())}
+                           self_id=pid, creeds=creeds) for pid, row in sorted(governing.items())}
     blocks = _settled(blocks, regions)
     out = dict(canon)
     if isinstance(entities, Mapping):
