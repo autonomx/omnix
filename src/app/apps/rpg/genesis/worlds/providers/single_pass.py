@@ -17,6 +17,7 @@ from pydantic import (
     create_model,
 )
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.providers.base import ChatMessage
 from app.providers.structured import (
     StructuredContract,
@@ -261,6 +262,7 @@ class SinglePassProviderWorldForgeTopicGenerator(ProviderWorldForgeTopicGenerato
         provider = provider_id_of(self.config.provider)
         return llm_admission(provider)
 
+    @model_call("forge_topic")
     def _generate_response(
         self,
         node: CampaignTopicNode,
@@ -360,6 +362,7 @@ class SinglePassProviderWorldForgeTopicGenerator(ProviderWorldForgeTopicGenerato
             _token_estimate(rendered),
         )
 
+    @model_call("forge_registry")
     def _generate_entity_registry(
         self,
         node: CampaignTopicNode,

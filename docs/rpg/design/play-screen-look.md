@@ -1,6 +1,6 @@
 # The play screen's look: motion, layout, themes and speed
 
-Status: **built 2026-12-18 on branch `rpg-play-screen-look`, steps 1 to 8 and step 9's automatic gates, on every
+Status: **built and merged to `main` 2026-12-18, steps 1 to 8 and step 9's automatic gates, on every
 question's recommended answer; what was built differently is in section 12.** Forwarded reviews 1, 2 and 3 taken
 (section 11); Q-610 decided by the owner. Left for the owner: playing on the layout on the desktop app and a phone,
 approving the six kits by eye, and the screen-reader check of section 7.2. The owner asked for it on 2026-12-18 after looking at Open Game Master (github.com/Lebbitheplow/open-game-master, MIT,
@@ -1048,7 +1048,8 @@ Built on one branch rather than one per step. Where the build differs from the t
 - In Settings the choice is its own tab, "RPG table theme", since the section's groups are tabs.
 
 **Budgets (section 7.1)**: the shell's ceiling rose from 200,372 to 201,500 gzipped bytes (200,477 measured: the
-own-theme guard). The RPG's rose from 625,487 to 645,000 (about 644,600 measured). Kits measure 0.2 to 58.4 KB.
+own-theme guard). The RPG's rose from 625,487 to 645,000 (about 644,600 measured), and
+to 651,000 (647,777 measured) when `main` was merged with another take, the prompt inspector and the settings presets. Kits measure 0.2 to 58.4 KB.
 
 **Gates run**: the browser specs `rpg-play-screen` and `rpg-table-themes` (56 tests: every row of 5.1's table, the
 seven panels, the separators, both reduced-motion signals, the crossfade, other modules' screens and animations
@@ -1059,6 +1060,11 @@ Python tests. Against `main`: the Omnix theme's computed styles differ in nothin
 the pill now draws, in eight app theme and mode pairs; the 38 visual-baseline screens of the other modules match.
 On the production build no task of the play screen's runs over 50 ms, a press paints within 40 ms, and nothing
 shifts when a turn arrives or a panel opens.
+
+**Merged with `main` (2026-12-18, document version 57)**: the prompt inspector is an eighth panel that only the
+operator's More menu opens; the rail and the bar keep their seven, and a theme's icon set still draws seven. The
+browser specs (58 tests) now also cover choosing another telling on a phone, the Prompts panel docked and as a sheet,
+and the text contrast of both in every theme.
 
 **Already failing on `main`, left alone**: six browser specs (voice TTS, storyteller, podcast, voice cloning, an RPG
 replay job, Trading's accessibility), and the repository's committed visual baselines, which no longer match `main`.

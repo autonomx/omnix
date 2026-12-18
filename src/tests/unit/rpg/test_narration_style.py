@@ -8,7 +8,7 @@ import pytest
 
 from app.apps.rpg.narration.narration_style import current_narration_style, narration_style_scope, styled_profile
 from app.apps.rpg.narration.narrative_engine.authority import PresentationProfile
-from app.apps.rpg.session.narrative_engine_bridge import _profile
+from app.apps.rpg.session.narrative_engine_bridge import _profiles
 
 FAST, IMMERSIVE, CINEMATIC = PresentationProfile.FAST, PresentationProfile.IMMERSIVE, PresentationProfile.CINEMATIC
 
@@ -23,8 +23,8 @@ FAST, IMMERSIVE, CINEMATIC = PresentationProfile.FAST, PresentationProfile.IMMER
 def test_the_style_picks_the_narrators_profile(style, dialogue, scene) -> None:
     with narration_style_scope(style):
         assert styled_profile(FAST) is dialogue and styled_profile(IMMERSIVE) is scene
-        assert _profile({}, IMMERSIVE) is scene
-        assert _profile({"presentation_profile": "fast"}, IMMERSIVE) is FAST  # a profile the turn names stands
+        assert _profiles({}, IMMERSIVE) == (scene, IMMERSIVE)  # styled, and what another take is styled from
+        assert _profiles({"presentation_profile": "fast"}, IMMERSIVE) == (FAST, FAST)  # a profile the turn names stands
 
 
 def test_the_narration_after_the_commit_keeps_the_turns_style() -> None:

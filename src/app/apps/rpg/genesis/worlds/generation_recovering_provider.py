@@ -7,6 +7,7 @@ from typing import Any, Mapping, Sequence
 
 from pydantic import BaseModel, ValidationError
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.providers.base import ChatMessage
 from app.providers.structured import StructuredContract, StructuredOutputGateway
 from app.providers.structured.errors import StructuredOutputError
@@ -67,6 +68,7 @@ class RecoveringFirstPassWorldForgeTopicGenerator(
 
     _recovered_value_type = _RecoveredValue
 
+    @model_call("forge_topic")
     def _provider_call(
         self,
         messages: list[ChatMessage],

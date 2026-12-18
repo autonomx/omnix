@@ -25,6 +25,8 @@ interface RpgWorkspaceHeaderProps {
   module: OmnixModuleDefinition;
   /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
   onOpenGameMaster?: () => void;
+  /** Opens the prompt inspector: only for the operator of a workspace that has it switched on. */
+  onOpenPrompts?: () => void;
   onOpenSettings?: () => void;
   /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
   onOpenTableTheme?: () => void;
@@ -63,6 +65,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     isLiveDataExpanded,
     isPlayerRailCollapsed,
     onOpenGameMaster,
+    onOpenPrompts,
     onOpenSettings,
     onOpenTableTheme,
     onOpenVoices,
@@ -187,6 +190,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Table theme" onOpen={onOpenTableTheme} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Prompts" onOpen={onOpenPrompts} />
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
           </button>

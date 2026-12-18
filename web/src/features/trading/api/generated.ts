@@ -11251,6 +11251,10 @@ export interface components {
         RevokeSessionsRequest: core["schemas"]["RevokeSessionsRequest"];
         /** RevokeSessionsResponse */
         RevokeSessionsResponse: core["schemas"]["RevokeSessionsResponse"];
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: core["schemas"]["RpgPromptInspectorBody"];
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: core["schemas"]["RpgPromptInspectorResponse"];
         /**
          * RunnerParityReport
          * @description Proposals compared by trade attempt during a runner shadow period (strategy runner WP).

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { withRpgTransition } from '../../design/motion/crossfade';
-import type { RpgPlayPanelId } from './rpgPlayPanelList';
+import type { RpgRailPanelId } from './rpgPlayPanelList';
 
 /**
  * The table themes (play-screen-look.md, 6): the one list of ids, what each looks like, which worlds it dresses, its
@@ -64,7 +64,7 @@ export interface RpgThemeKit {
   frame?: { src: string; slice: number; width: string };
   emblem?: string;
   /** The seven panels' icons by their stable ids, or null for the shared default icons. */
-  icons: Record<RpgPlayPanelId, string> | null;
+  icons: Record<RpgRailPanelId, string> | null;
   /** The texture's lightest and darkest colours, measured from the file (6.6). */
   texture?: { src: string; lightest: string; darkest: string };
   backdrop?: string;
@@ -104,7 +104,7 @@ function kit(theme: RpgTableThemeId, parts: {
 }): RpgThemeKit {
   const icons = parts.icons
     ? Object.fromEntries((['pack', 'character', 'journal', 'world', 'game-master', 'voices', 'settings'] as const)
-      .map((id) => [id, kitFile(theme, `icon-${id}.svg`)])) as Record<RpgPlayPanelId, string>
+      .map((id) => [id, kitFile(theme, `icon-${id}.svg`)])) as Record<RpgRailPanelId, string>
     : null;
   return {
     frame: parts.frame ? { src: kitFile(theme, 'frame.svg'), ...parts.frame } : undefined,

@@ -185,7 +185,7 @@ def test_the_version_21_upgrade_gives_a_campaign_the_settings_its_wizard_choices
     story = upcast_campaign_document(older({
         "difficulty": {"label": "Story"}, "economy": {"pressure": "strict"},
         "combat_lethality": {"lethality": "deadly"}, "world_activity": {"mode": "living_world"}}))
-    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 56
+    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 57
     assert story["simulation_state"]["campaign_rules"] == {"hardcore": False, "settings": settings.preset(
         difficulty="story", economy="strict", lethality="deadly", world_activity="living_world")}
     assert upcast_campaign_document(older(None))["simulation_state"]["campaign_rules"]["settings"] == settings.DEFAULTS
@@ -202,3 +202,85 @@ def test_the_panel_lists_every_setting_once_by_group() -> None:
     thirst = next(row for group in shown["groups"] for row in group["settings"] if row["key"] == "thirst")
     assert thirst["value"] == "slow" and [option["value"] for option in thirst["options"]] == [
         "off", "slow", "normal", "fast"]
+
+
+def test_every_setting_says_what_it_is_in_a_group_the_panel_shows() -> None:
+    groups = {group for group, _ in settings.GROUPS}
+    assert all(setting.label and setting.description and setting.group in groups for setting in settings.SETTINGS)
+    assert {setting.key for setting in settings.SETTINGS if setting.group == "road"} == {
+        "road_encounters", "camp_encounters", "others_fights", "traveller_encounters", "situation_encounters",
+        "special_encounters"}
+    assert [setting.key for setting in settings.SETTINGS if setting.group == "danger"] == ["damage_taken"]
+    assert all(setting.hint for setting in settings.SETTINGS if setting.advanced)
+    assert all(settings.BY_KEY[setting.while_on].option("off") for setting in settings.SETTINGS if setting.while_on)
+
+
+def _presets(simulation: dict) -> dict[str, dict]:
+    return {preset["key"]: preset for group in settings.catalog(simulation)["groups"] for preset in group["presets"]}
+
+
+def _holding(hardcore: bool = False, **kept: str) -> dict:
+    return {"campaign_rules": {"hardcore": hardcore, "settings": kept}}
+
+
+def test_a_presets_choices_are_its_own_rows_values() -> None:
+    for preset in settings.PRESETS:
+        for choice in preset.choices:
+            assert tuple(choice.rows) == preset.rows and choice.value != settings.CUSTOM
+            assert all(settings.BY_KEY[key].group == preset.group and settings.BY_KEY[key].option(value)
+                       for key, value in choice.rows.items())
+    rows = [key for preset in settings.PRESETS for key in preset.rows]
+    assert len(rows) == len(set(rows)) and not any(settings.BY_KEY[key].advanced for key in rows)
+
+
+def test_a_preset_is_shown_only_when_every_one_of_its_rows_matches() -> None:
+    shown = _presets(_holding())
+    assert {key: preset["value"] for key, preset in shown.items()} == {
+        "needs": "normal", "road_danger": "normal", "road_meetings": "normal"}
+    assert _presets(_holding(thirst="fast"))["needs"]["value"] == "custom"
+    off = {"hunger": "off", "thirst": "off", "fatigue": "off", "going_without": "off", "food_days": "never",
+           "water_days": "never"}
+    assert _presets(_holding(**off))["needs"]["value"] == "off"
+    story, harsh = (settings.preset(difficulty=name, new_game=True) for name in ("story", "harsh"))
+    assert [_presets(_holding(**story))[key]["value"] for key in ("needs", "road_danger", "road_meetings")] == [
+        "gentle", "fewer", "normal"]
+    assert [_presets(_holding(**harsh))[key]["value"] for key in ("needs", "road_danger", "road_meetings")] == [
+        "harsh", "more", "normal"]
+
+
+def test_a_preset_is_one_change_of_the_rows_that_differ() -> None:
+    needs = _presets(_holding(thirst="fast"))["needs"]
+    harsh = next(option for option in needs["options"] if option["value"] == "harsh")
+    changed = settings.change(_holding(thirst="fast"), harsh["settings"])
+    [change] = [change for change in changed.changes if isinstance(change, c.SettingsChanged)]
+    assert change.settings == {"hunger": "fast", "fatigue": "fast", "going_without": "harsh"}
+    after, _ = reduce({"simulation_state": _holding(thirst="fast")}, changed.changes)
+    assert _presets(after["simulation_state"])["needs"]["value"] == "harsh"
+
+
+def test_a_hardcore_campaign_refuses_an_easier_preset_whole_and_the_panel_says_why() -> None:
+    hardcore = _holding(hardcore=True)
+    for preset in _presets(hardcore).values():
+        for option in preset["options"]:
+            if option["value"] == preset["value"]:
+                assert option["refused"] == ""
+                continue
+            answer = settings.change(hardcore, option["settings"])
+            assert option["refused"] == (" ".join(answer.lines) if answer.refused else "")
+            assert answer.refused == (not answer.changes)
+    refused = {key: {option["value"] for option in preset["options"] if option["refused"]}
+               for key, preset in _presets(hardcore).items()}
+    assert refused == {"needs": {"off", "gentle"}, "road_danger": {"off", "fewer"}, "road_meetings": set()}
+
+
+def test_one_vocabulary_for_one_kind_of_scale_changes_labels_only() -> None:
+    said = {key: {option.value: option.label for option in settings.BY_KEY[key].options}
+            for key in ("going_without", "weather", "world_activity", "economy_activity", "politics", "law",
+                        "customs_faith")}
+    intensity = {"off": "Off", "mild": "Gentle", "normal": "Normal", "harsh": "Harsh"}
+    activity = {"quiet": "Quiet", "standard": "Normal", "busy": "Busy"}
+    assert said == {"going_without": intensity, "weather": intensity, "world_activity": activity,
+                    "economy_activity": activity,
+                    "politics": {"calm": "Calm", "usual": "Normal", "turbulent": "Turbulent"},
+                    "law": {"lax": "Relaxed", "normal": "Normal", "strict": "Strict"},
+                    "customs_faith": {"light": "Relaxed", "usual": "Normal", "strict": "Strict"}}

@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "policy_digest": "1809fe07b4e3ed79a6fddaee0ec5b0319863f3efadd358bbebe9e4bafeeda4ca",
+  "policy_digest": "8b1d6a845ea10d1c27780076be320eeff1341fb9639c98f21416ccb15b89e681",
   "rules": [
     "AL001",
     "AL002",
@@ -23,7 +23,8 @@
     "AL019",
     "AL020",
     "AL021",
-    "AL022"
+    "AL022",
+    "AL023"
   ],
   "schema_version": 1,
   "scope": "tracked_nonvendor_production_python_and_migrations",

@@ -127,6 +127,32 @@ def test_a_refusal_in_a_later_chapter_is_repaired_once_by_writing_that_chapter_a
     assert failed["report"]["reason"].startswith("chapter 2 writes road")
 
 
+def test_a_storys_calls_are_recorded_with_what_came_of_them() -> None:
+    from app.apps.rpg.foundation import model_records
+
+    def recorded(*answers: str) -> list[dict]:
+        model = _Model(*answers)
+
+        def generate(prompt: str, tokens: int) -> str:
+            call = model_records.begin("generate", (prompt,), {}, provider=None)
+            answer = model(prompt, tokens)
+            model_records.finish(call, result=answer)
+            return answer
+
+        with model_records.recording_required() as recording:
+            director_call.write_draft(_document(), walk_draft(), generate=generate)
+        assert {record.kind for record in recording.records} == {"gm_director"}
+        return [record.outcome for record in recording.records]
+
+    wrong = copy.deepcopy(WALK)
+    wrong["chapters"][1]["stages"][0]["ways"][0]["sets"] = [{"fact": "road", "value": "told"}]
+    (first, broken), mended = walk_answers(wrong), walk_answers()[1]
+    unread, *refused, accepted = recorded(first, "not json", broken, mended)
+    assert unread == {"outcome": "malformed"} and accepted == {"outcome": "accepted"}
+    assert [row["outcome"] for row in refused] == ["refused", "refused"]  # both chapters: the story was refused whole
+    assert all(row["reason"].startswith("chapter 2 writes road") for row in refused)
+
+
 def test_a_fact_nothing_reads_is_mended_in_the_chapter_after_the_one_that_sets_it() -> None:
     dangling = copy.deepcopy(WALK)
     dangling["chapters"][0]["stages"][2]["ways"][0]["sets"].append({"fact": "lantern", "value": "lit"})

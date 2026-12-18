@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.prompts import prompt_template
 
 PROMPT_VERSION = "3"
@@ -280,7 +280,7 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
     # The refusal's reason quotes the refused lines' words: it goes before the fenced data, as the dialogue writer's
     # does, never after it.
     retry = f"YOUR LAST LINES WERE REFUSED: {reason}. Write them again, keeping to the rules.\n" if reason else ""
-    return _PROMPT.text.removesuffix("CONVERSATION: ") + retry + "CONVERSATION: " + world_data(conversation)
+    return labelled_prompt(_PROMPT, conversation, mark="CONVERSATION: ", retry=retry)
 
 
 __all__ = ["MAX_LINES", "MIN_LINES", "PROMPT_VERSION", "TIMEOUT_SECONDS", "WorldWords", "check", "check_also", "prompt",

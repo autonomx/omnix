@@ -3,9 +3,23 @@ from __future__ import annotations
 
 import pytest
 
+from tests.rehearsal.rpg.recording import plant_campaign
 from tests.rpg.playthrough.campaigns import (Playthrough, launch_aurelia, launch_forged, launch_vesper, new_genesis_game,
                                              new_starter_game)
 from tests.rpg.playthrough.scripted_model import ScriptedRoleModel, scripted_model_installed
+
+
+@pytest.fixture(autouse=True)
+def recorded_model_calls(request):
+    """Every model call a playthrough makes is recorded, and must be (takes-inspector-pacing-settings.md, part 2);
+    ``--prompts DIR`` writes each test's records under DIR, and ``--canaries`` marks each campaign's secrets and fails
+    a test whose prompts hold one."""
+    from tests.rehearsal.rpg.recording import recorded
+
+    option = request.config.getoption
+    with recorded(prompts=option("--prompts", default=""), case=request.node.nodeid,
+                  canaries=option("--canaries", default=False)) as recording:
+        yield recording
 
 
 @pytest.fixture
@@ -35,6 +49,7 @@ def launch(model, tmp_path, monkeypatch):
             session_id = new_genesis_game()
         else:
             raise ValueError(world)
+        plant_campaign(session_id)
         play = Playthrough(session_id)
         play.model = model  # every typed line goes to the model, which reads it against this campaign
         play.world = world

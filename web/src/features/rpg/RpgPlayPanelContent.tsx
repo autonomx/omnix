@@ -5,6 +5,7 @@ import { RpgGameMasterPanel, type GameMasterTab } from './RpgGameMasterPanel';
 import { RpgLoadoutTabs, type RpgCharacterTab } from './RpgLoadoutTabs';
 import { RpgNarrativeTabs, type RpgNarrativeTab } from './RpgNarrativeTabs';
 import type { RpgPlayPanelId } from './RpgPlayPanels';
+import { RpgPromptsPanel } from './RpgPromptsPanel';
 import { RpgSettingsPanel } from './RpgSettingsPanel';
 import { RpgSurvivalCard } from './RpgSurvivalCard';
 import { RpgTableThemePicker } from './RpgTableThemePicker';
@@ -78,6 +79,7 @@ export function RpgPlayPanelContent({
           <RpgSettingsPanel onApplied={onTurnApplied} />
         </>
       ) : null}
+      {panel === 'prompts' ? <RpgPromptsPanel /> : null}
     </>
   );
 }

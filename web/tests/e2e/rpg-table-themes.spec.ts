@@ -54,8 +54,9 @@ for (const genre of GENRES) {
     const kits = kitsFetched(page);
     await page.setViewportSize({ width: 1600, height: 950 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openRpg(page, { table: look(genre), storage: SEEN });
+    await openRpg(page, { table: look(genre), storage: SEEN, tellings: true });
     await expect(workspace(page)).toHaveAttribute('data-rpg-theme', genre);
+    await expect(page.getByRole('group', { name: 'Tellings of this turn' })).toBeVisible();
     await flatten(page);
     const found: Record<string, string[]> = {};
     for (const name of ['World', 'Inventory', 'Character', 'Journal', 'Game master', 'Voices', 'Settings']) {
@@ -67,6 +68,14 @@ for (const genre of GENRES) {
         if (findings.length) found[`${name} ${tab}`] = findings;
       }
     }
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
+    const prompts = page.getByRole('region', { name: 'Prompts' }).first();
+    await prompts.getByText('Turn at revision 2').click();
+    await prompts.getByText('narration accepted').click();
+    await expect(prompts.getByText('The wind drops.')).toBeVisible();
+    const inPrompts = await seriousFindings(page);
+    if (inPrompts.length) found.Prompts = inPrompts;
     expect(found).toEqual({});
     expect([...kits]).toEqual([genre]);
   });

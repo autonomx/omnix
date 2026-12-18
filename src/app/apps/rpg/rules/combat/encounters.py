@@ -35,7 +35,7 @@ def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> F
     if creature.get("boss") or not encounter_fits(simulation, [creature], level):
         return refused("it is beyond the hero's level's danger budget")
     answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
-    limit = allows(simulation, "encounter", answering=answering)
+    limit = allows(simulation, "encounter", answering=answering, turn=_sections.turn_count_of(document) + 1)
     if limit:
         return refused(limit)
     turns = _sections.turn_count_of(document)

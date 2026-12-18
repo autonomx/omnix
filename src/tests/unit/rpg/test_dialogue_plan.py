@@ -322,6 +322,31 @@ def test_their_goals_lead_what_they_say_and_which_quest_they_offer() -> None:
     assert owed.goals[0] == "Pay off the brewer" and owed.quest_offer == {}  # touched, but no quest answers it
 
 
+def test_a_held_replys_call_is_recorded_with_what_came_of_the_reply(monkeypatch) -> None:
+    from app.apps.rpg.foundation import model_records
+
+    def write(plan, exchanges, text, held=False, **_):
+        call = model_records.begin("chat", ([{"role": "user", "content": text}],), {}, provider=None)
+        model_records.finish(call, result="Held." if held else "Fresh.")
+        return "Held." if held else "Fresh."
+
+    monkeypatch.setattr(turn_dialogue, "_write_line", write)
+    session = {**_session(), "runtime_state": {"dialogue_focus": {"target_id": ORIK}}}
+    with model_records.recording_required(settle_s=5) as used:
+        turn_dialogue.hold_reply(session, "Nice weather.")
+        turn_dialogue.resolve_dialogue(session, ORIK, "Nice weather.")
+        turn_dialogue.settle_held_reply()
+    assert [(row.kind, row.outcome) for row in used.records] == [("dialogue_held", {"outcome": "accepted"})]
+    with model_records.recording_required(settle_s=5) as discarded:
+        held = turn_dialogue.hold_reply(session, "Tell me about the road")
+        turn_dialogue.resolve_dialogue(session, ORIK, "Tell me about the road", topics=("fact:road",))
+        turn_dialogue.settle_held_reply()
+        held.future.result(timeout=5)
+    assert {row.kind: row.outcome for row in discarded.records} == {
+        "dialogue": {"outcome": "accepted"},
+        "dialogue_held": {"outcome": "unknown", "reason": "the turn did not use it"}}
+
+
 def test_a_reply_written_beside_the_intent_call_is_used_only_for_the_plan_it_was_written_for(monkeypatch) -> None:
     """EV-9: in a conversation under way, the reply is written from the topic-free plan beside the intent call. It is
     used when the reading's topics add nothing to the plan; a line that asks of something they share is answered

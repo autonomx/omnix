@@ -13,6 +13,8 @@ from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository impo
 from app.apps.rpg.foundation.persistence.rpg_creature_portrait_repository import PostgresRpgCreaturePortraitRepository
 from app.apps.rpg.foundation.persistence.rpg_item_description_repository import PostgresRpgItemDescriptionRepository
 from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import PostgresRpgChronicleRepository
+from app.apps.rpg.foundation.persistence.rpg_model_call_repository import PostgresRpgModelCallRepository
+from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
 from app.apps.rpg.foundation.persistence.rpg_lives_names_repository import PostgresRpgLivesNamesRepository
 from app.apps.rpg.foundation.persistence.rpg_talk_lines_repository import PostgresRpgTalkLinesRepository
 from app.apps.rpg.foundation.persistence.rpg_person_profile_repository import (
@@ -56,6 +58,8 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgMapInstanceRepository, PostgresRpgMapInstanceRepository, "map_instances"),
     RepositorySpec(PostgresRpgProposalRepository, PostgresRpgProposalRepository, "rpg_proposals"),
     RepositorySpec(PostgresRpgGameMasterPanelRepository, PostgresRpgGameMasterPanelRepository, "rpg_game_master_panel"),
+    RepositorySpec(PostgresRpgModelCallRepository, PostgresRpgModelCallRepository, "rpg_model_calls"),
+    RepositorySpec(PostgresRpgNarrationTakeRepository, PostgresRpgNarrationTakeRepository, "rpg_narration_takes"),
     RepositorySpec(PostgresRpgLoreReviewRepository, PostgresRpgLoreReviewRepository, "rpg_lore_review"),
     RepositorySpec(PostgresRpgVoiceCastRepository, PostgresRpgVoiceCastRepository, "rpg_voice_cast"),
     RepositorySpec(PostgresRpgWorldVoiceRepository, PostgresRpgWorldVoiceRepository, "rpg_world_voices"),

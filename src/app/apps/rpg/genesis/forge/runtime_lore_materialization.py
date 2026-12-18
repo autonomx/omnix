@@ -9,6 +9,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 from app.apps.rpg.rules.contracts import for_the_model, secrets_held
 
@@ -483,6 +484,7 @@ def _parse_json(value: str) -> dict[str, Any]:
     return dict(parsed) if isinstance(parsed, Mapping) else {}
 
 
+@model_call("lore_bundle")
 def _generate_bundle(
     bible: Mapping[str, Any],
     campaign_id: str,

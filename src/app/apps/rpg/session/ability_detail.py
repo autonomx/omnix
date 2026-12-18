@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, cast
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 from app.apps.rpg.session.item_detail import _session_genre, _setting_context
 from app.prompts import prompt_template
@@ -74,6 +75,7 @@ def _detail(
     }
 
 
+@model_call("ability_detail")
 def generate_ability_detail(
     state: dict[str, Any],
     ability_name: str,

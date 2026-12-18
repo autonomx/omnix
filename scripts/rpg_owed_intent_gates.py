@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
 import rpg_intent_eval as E  # noqa: E402
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
@@ -287,6 +288,7 @@ def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> 
     return {"family": family, "target": target, "slots": slot_ok, "all": family and target and all(slot_ok.values())}
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--set", choices=(*FILES, "all"), default="all")
@@ -295,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--probe", action="store_true", help="prepare the scenes with the scripted model; no calls")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ["OMNIX_RPG_NARRATIVE_WRITER_MODE"] = "deterministic"  # the intent call is measured, not the prose
     from tests.rehearsal.rpg import worlds as harness

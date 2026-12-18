@@ -27,6 +27,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from rpg_story_eval import Recorder, _d, _secret_texts, judge, wilson  # noqa: E402
@@ -156,6 +157,7 @@ def run(model: str, effort: str, sizes: tuple[str, ...], briefs: tuple[tuple[str
             "judged": judged, "model_calls": len(counting.calls) + len(recorder.calls)}
 
 
+@gate_recorded
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -164,6 +166,7 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true", help="the wiring: one brief at Short")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
+    add_recording_options(parser)
     args = parser.parse_args()
     sizes = ("short",) if args.smoke else tuple(size for size in args.sizes.split(",") if size in SIZES)
     briefs = BRIEFS[3:4] if args.smoke else BRIEFS

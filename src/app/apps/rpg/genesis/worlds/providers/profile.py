@@ -7,8 +7,8 @@ from typing import Any, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.providers.base import BaseProvider, ChatMessage
-from app.providers.registry import get_provider
 from app.providers.structured import (
     StructuredContract,
     StructuredOutputGateway,
@@ -275,6 +275,7 @@ class ProviderGenreProfileGenerator:
         self.provider = provider
         self.config = config
 
+    @model_call("forge_world_profile")
     def generate_profile(
         self,
         *,
@@ -398,17 +399,18 @@ def build_genre_profile_generator_from_settings(
         provider=provider_id,
         model=model_id,
     )
+    from app.apps.rpg.foundation.provider_access import provider_for
+
     provider = None
     try:
-        from app.providers import service as provider_service
-
-        provider = provider_service.get_provider(provider_id)
+        provider = provider_for(provider_id, counted=False)
     except Exception:
         provider = None
     if provider is None:
-        provider = get_provider(
+        provider = provider_for(
             provider_id,
-            {
+            counted=False,
+            config={
                 "api_key": config.api_key,
                 "base_url": config.base_url,
                 "model": config.model or None,

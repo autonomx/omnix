@@ -852,12 +852,17 @@ class CombatantHpChanged(_Change):
 
 class DirectionTracked(_Change):
     """The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,
-    the day it is counted against (``day``) and the scene a complication was had in."""
+    the day it is counted against (``day``) and the scene a complication was had in. And the story's pace
+    (``direction.pace_tracked``): the run of turns in which play stood still, and the last peak's turn and kind; each
+    of the three set replaces what is kept, and each left ``None`` keeps it."""
 
     type: Literal["direction_tracked"] = "direction_tracked"
     last_event_turn: int = Field(ge=0)
     day: int | None = Field(default=None, ge=0)
     complication_scene: str = ""
+    idle_run: int | None = Field(default=None, ge=0)
+    last_peak_turn: int | None = Field(default=None, ge=0)
+    last_peak_kind: Literal["fight", "quest", "story"] | None = None
 
 
 class PreferenceNoted(_Change):

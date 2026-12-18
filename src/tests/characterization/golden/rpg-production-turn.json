@@ -32,6 +32,7 @@
           "world",
           "brokers",
           "ambient_talk",
+          "direction",
           "narrative"
         ],
         "llm_purpose": "canonical_dialogue_generation",
@@ -55,6 +56,7 @@
           "world",
           "brokers",
           "ambient_talk",
+          "direction",
           "narrative"
         ],
         "revision": 1
@@ -107,6 +109,7 @@
           "survival",
           "world",
           "family",
+          "direction",
           "narrative"
         ],
         "llm_purpose": "compact_dialogue_generation",
@@ -130,6 +133,7 @@
           "survival",
           "world",
           "family",
+          "direction",
           "narrative"
         ],
         "revision": 2
@@ -361,6 +365,7 @@
           "time",
           "survival",
           "world",
+          "direction",
           "location",
           "narrative"
         ],
@@ -382,6 +387,7 @@
           "time",
           "survival",
           "world",
+          "direction",
           "location",
           "narrative"
         ],

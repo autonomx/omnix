@@ -1,23 +1,25 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
 from .conversation_prompt_builder import build_npc_conversation_line_prompt
 from .conversation_response_parser import (
     is_valid_conversation_line,
     parse_conversation_line_response,
 )
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_str as _safe_str
 
 
+@model_call("conversation_line")
 def generate_recorded_conversation_line(
     llm_gateway: Any,
-    conversation: Dict[str, Any],
+    conversation: dict[str, Any],
     speaker_id: str,
-    simulation_state: Dict[str, Any],
-    runtime_state: Dict[str, Any],
-    recent_lines: List[Dict[str, Any]],
-) -> Dict[str, Any]:
+    simulation_state: dict[str, Any],
+    runtime_state: dict[str, Any],
+    recent_lines: list[dict[str, Any]],
+) -> dict[str, Any]:
     prompt = build_npc_conversation_line_prompt(
         conversation,
         speaker_id,

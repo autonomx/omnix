@@ -25,6 +25,38 @@ export interface RpgMockOptions {
   undoLost?: boolean;
   /** More committed turns in the log, oldest first. */
   history?: Array<{ player: string; narration: string }>;
+  /** The latest turn has two tellings and another may be asked for; the caller may read the prompt inspector. */
+  tellings?: boolean;
+}
+
+const TELLINGS = [1, 2].map((take) => ({
+  take, status: 'ready', style: take === 1 ? '' : 'standard',
+  visible_response: { narration: `Telling ${take} of the pass.`, plain_text: `Telling ${take} of the pass.`, messages: [] },
+}));
+const MODEL_CALL = { id: 1, kind: 'narration', latency_ms: 900 };
+
+/** The routes of another take and of the prompt inspector (takes-inspector-pacing-settings.md), or undefined. */
+function tellingsAnswer(method: string, path: string, choice: unknown): object | undefined {
+  const [, turnId, rest] = /\/turns\/([^/]+)\/(.+)$/.exec(path) ?? [];
+  if (rest === 'takes' || (rest === 'takes/choice' && method === 'PUT')) {
+    return {
+      ok: true, session_id: SESSION_ID, turn_id: decodeURIComponent(turnId), can_ask: true, reason: '', message: '',
+      chosen: rest === 'takes' ? 1 : (choice as { take: number }).take, left: 2, takes: TELLINGS,
+    };
+  }
+  if (path === '/api/rpg/prompt-inspector') return { ok: true, enabled: true, operator: true };
+  if (path.endsWith(`${SESSION_ID}/model-calls`)) {
+    return { ok: true, session_id: SESSION_ID, turns: [{ turn_id: 'interaction:2', revision: 2, calls: [{ ...MODEL_CALL, outcome: 'accepted' }] }] };
+  }
+  if (rest !== 'model-calls') return undefined;
+  return {
+    ok: true, session_id: SESSION_ID, turn_id: 'interaction:2',
+    calls: [{
+      ...MODEL_CALL, prompt_id: 'rpg.narration', prompt_version: '1', request: { messages: [{ role: 'system', content: 'Tell it.' }] },
+      parts: [{ label: 'scene', text: 'The pass.' }], result: { content: 'The wind drops.' }, outcome: { outcome: 'accepted' },
+      route: 'local', tokens_in: 10, tokens_out: 5, created_at: '2026-12-18T00:00:00Z',
+    }],
+  };
 }
 
 type Session = typeof demo.session;
@@ -124,6 +156,14 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
         },
       });
     }
+    const telling = options.tellings ? tellingsAnswer(method, path, method === 'PUT' ? request.postDataJSON() : null) : undefined;
+    if (telling && method === 'PUT') {
+      const latest = timeline[timeline.length - 1];
+      const words = TELLINGS[(request.postDataJSON() as { take: number }).take - 1].visible_response.narration;
+      const { interaction_id, turn_id } = latest;
+      timeline[timeline.length - 1] = { ...interaction(timeline.length, String(latest.player_input), words), interaction_id, turn_id };
+    }
+    if (telling) return route.fulfill({ json: telling });
     if (path === '/api/rpg/sessions') return route.fulfill({ json: demo.sessions });
     if (path === `/api/rpg/sessions/${SESSION_ID}`) return route.fulfill({ json: session });
     if (path === '/api/jobs') return route.fulfill({ json: { jobs: [] } });

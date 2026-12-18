@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -176,17 +177,18 @@ def _character(row: Mapping[str, Any], document: Mapping[str, Any] | None) -> di
     return {"key": speaker, "kind": "person", **person, **_d(extra)}
 
 
+@model_call("voice_descriptions")
 def model_writer(characters: list[dict[str, Any]], setting: Mapping[str, Any], refused_because: str) -> Mapping[str, Any]:
     """The World Forge route's model describes the voices (as it writes people's profiles, Q-28)."""
     from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
     from app.platform.voice.contracts import DesignedVoicesUnavailable, describe_voices_with_model
-    from app.providers.service import get_provider
+    from app.apps.rpg.foundation.provider_access import provider_for
 
     try:
         route = resolve_world_forge_route()
     except WorldForgeRouteUnavailableError as exc:
         raise DesignedVoicesUnavailable(f"no model to describe voices: {exc}") from exc
-    provider = get_provider(route.provider) if not route.is_deterministic else None
+    provider = provider_for(route.provider, counted=False) if not route.is_deterministic else None
     if provider is None:
         raise DesignedVoicesUnavailable(f"no model to describe voices: {route.provider}")
     return describe_voices_with_model(provider, route.provider, route.model, characters, setting, refused_because)

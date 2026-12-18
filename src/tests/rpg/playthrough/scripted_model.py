@@ -303,6 +303,7 @@ def scripted_model_installed(monkeypatch, model: ScriptedRoleModel | None = None
     from app.providers import service as provider_service
     from app.apps.rpg.narration.narrative_engine import service as narrative_service
     from app.apps.rpg.narration.narrative_engine.writer import StructuredNarrativeWriter
+    from tests.rehearsal.rpg.recording import recorded_writer
 
     model = model or ScriptedRoleModel()
     monkeypatch.setenv("OMNIX_RPG_TURNS_PER_HOUR", "0")  # a playthrough plays many turns quickly (no RPG turn budget)
@@ -314,7 +315,7 @@ def scripted_model_installed(monkeypatch, model: ScriptedRoleModel | None = None
     monkeypatch.setattr(
         narrative_service,
         "_production_writer",
-        lambda: StructuredNarrativeWriter(model.write_narrative, provider="scripted", model="scripted"),
+        lambda: StructuredNarrativeWriter(recorded_writer(model.write_narrative), provider="scripted", model="scripted"),
     )
     try:
         yield model

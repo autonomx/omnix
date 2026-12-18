@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.prompts import prompt_template
 
 PROMPT_VERSION = "2"
@@ -28,7 +28,7 @@ _PROMPT = prompt_template(
 def prompt(digest: Mapping[str, Any], *, reason: str = "") -> str:
     """The writer's prompt: the digest fenced as world data; a refused answer's reason before it."""
     retry = f"YOUR LAST NAME WAS REFUSED: {reason}. Give another.\n" if reason else ""
-    return _PROMPT.text.removesuffix("NEWBORN: ") + retry + "NEWBORN: " + world_data(dict(digest))
+    return labelled_prompt(_PROMPT, digest, mark="NEWBORN: ", retry=retry)
 
 
 def read_reply(text: str) -> str:

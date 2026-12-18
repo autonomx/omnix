@@ -4236,6 +4236,20 @@ export interface components {
             /** Revoked */
             revoked: number;
         };
+        /** RpgPromptInspectorBody */
+        RpgPromptInspectorBody: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** RpgPromptInspectorResponse */
+        RpgPromptInspectorResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Operator */
+            operator: boolean;
+        };
         /**
          * RuntimeDiagnostics
          * @description One process's runtime view (WP-10.9); sections are documented in docs/operations/DIAGNOSTICS.md.

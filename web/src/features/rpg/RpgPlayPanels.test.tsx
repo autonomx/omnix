@@ -117,6 +117,17 @@ describe('RpgPlayPanels', () => {
     expect(screen.getByRole('region', { name: 'Settings' })).toBeInTheDocument();
   });
 
+  it("shows the operator's prompt inspector as a panel with no button on the rail or the bar", () => {
+    for (const layout of ['docked', 'sheet'] as const) {
+      const { unmount } = render(<Harness layout={layout} initial="prompts" />);
+      expect(screen.getByRole('region', { name: 'Prompts' })).toHaveTextContent('Inside prompts');
+      expect(nav().queryByRole('button', { name: 'Prompts' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+      expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("keeps a panel's name when a theme redraws its icon", () => {
     render(<Harness icons={{ journal: '/kit/journal.svg' }} />);
     const icon = bar('Journal').querySelector<HTMLElement>('.rpg-panel-icon');

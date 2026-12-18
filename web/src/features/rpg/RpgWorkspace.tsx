@@ -30,6 +30,7 @@ import { RpgActionComposer } from './RpgActionComposer';
 import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { useRpgHermesAssist } from './useRpgHermesAssist';
 import { useRpgResumeAfterAway } from './useRpgResumeAfterAway';
+import { useRpgPromptInspector } from './useRpgPromptInspector';
 import { RpgCombatSurface } from './RpgCombatSurface';
 import { RpgCreateCampaignWizard } from './RpgCreateCampaignWizard';
 import { RpgDeveloperTools } from './RpgDeveloperTools';
@@ -219,6 +220,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const fight = buildRpgFight(selectedSessionQuery.data?.session, heroSummary.name);
   const selectedLiveSessionId = selectedSessionSummary.source === 'live' ? selectedSessionSummary.id : null;
   const tableTheme = useRpgTableTheme(Boolean(selectedLiveSessionId), selectedSessionQuery.data?.table);
+  const showsPrompts = useRpgPromptInspector(Boolean(selectedLiveSessionId));
   const talk = useRpgAddressee(here, selectedLiveSessionId ?? '', () => setFocus('command'));
   const selectedLiveSessionIsIndexed = Boolean(
     selectedLiveSessionId && sessionSummaries.some((session) => session.source === 'live' && session.id === selectedLiveSessionId),
@@ -473,6 +475,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           module={module}
           developerTools={developerTools}
           onOpenGameMaster={selectedLiveSessionId ? () => choosePanel('game-master') : undefined}
+          onOpenPrompts={showsPrompts ? () => choosePanel('prompts') : undefined}
           onOpenSettings={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
           onOpenTableTheme={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
           onOpenVoices={() => choosePanel('voices')}

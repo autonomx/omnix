@@ -49,6 +49,19 @@ describe('RpgWorkspaceHeader', () => {
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
+  it('offers Prompts under More only where the prompt inspector is on for this person', () => {
+    const onOpenPrompts = vi.fn();
+    const { unmount } = renderWithProviders(<RpgWorkspaceHeader {...headerProps} onOpenPrompts={onOpenPrompts} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prompts' }));
+    expect(onOpenPrompts).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderWithProviders(<RpgWorkspaceHeader {...headerProps} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.queryByRole('button', { name: 'Prompts' })).not.toBeInTheDocument();
+  });
+
   it('replaces runtime status options with a full world lore view', () => {
     renderWithProviders(<RpgWorkspaceHeader {...headerProps} />);
 

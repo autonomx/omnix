@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
 import rpg_intent_eval as E  # noqa: E402
+from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  # noqa: E402
 
 SET = ROOT / "resources" / "benchmarks" / "rpg" / "word_set" / "word.jsonl"
 HEARSAY_ASKS = ("Bran, what have you heard about me?", "Mira, what do people say about me?")
@@ -64,6 +65,7 @@ def _with_word(snapshot: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+@gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--model", default="haiku")
@@ -71,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--hearsay-only", action="store_true", help="re-run only the hearsay asks into --output")
+    add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ["OMNIX_RPG_NARRATIVE_WRITER_MODE"] = "deterministic"  # the intent call is measured, not the prose
     from tests.rehearsal.rpg import worlds as harness

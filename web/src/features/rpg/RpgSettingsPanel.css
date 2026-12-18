@@ -1,4 +1,5 @@
-/* The Settings panel (RpgSettingsPanel.tsx): a group per kind of setting, each a row of choices, and Apply. */
+/* The Settings panel (RpgSettingsPanel.tsx): a group per kind of setting, its presets (Custom
+   opens their rows), its rows of choices, its Advanced part, and Apply. */
 @layer features {
   .rpg-settings {
     display: grid;
@@ -113,6 +114,34 @@
   .rpg-settings-option input:disabled + span {
     cursor: not-allowed;
     opacity: 0.45;
+  }
+
+  .rpg-settings-preset,
+  .rpg-settings-custom {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .rpg-settings-custom {
+    border-left: 2px solid color-mix(in srgb, var(--fg-slate-730) 24%, transparent);
+    padding-left: 0.7rem;
+  }
+
+  .rpg-settings-advanced summary {
+    color: var(--fg-slate-730);
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+
+  .rpg-settings-advanced[open] summary {
+    margin-bottom: 0.5rem;
+  }
+
+  .rpg-settings-hint {
+    align-self: center;
+    color: var(--fg-slate-730);
+    font-size: 0.74rem;
+    padding: 0 0.5rem;
   }
 
   .rpg-settings-actions {

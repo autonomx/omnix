@@ -112,9 +112,9 @@ class LLMGatewayAdapter:
 def adapt_base_provider(provider: Any) -> Any:
     """Wrap any BaseProvider with the RPG generation interface it lacks."""
 
-    from app.apps.rpg.foundation.model_calls import CountedProvider
+    from app.apps.rpg.foundation.model_calls import ModelBoundary
 
-    inner = provider._provider if isinstance(provider, CountedProvider) else provider
+    inner = provider._provider if isinstance(provider, ModelBoundary) else provider
     if isinstance(provider, LLMGatewayAdapter) or not isinstance(inner, BaseProvider):
         return provider
     return LLMGatewayAdapter(provider)

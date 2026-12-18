@@ -16,12 +16,34 @@ class RpgSetting(TypedDict):
     value: str
     default: str
     harder: int  # 1: a larger choice is harder; -1: a smaller one is; 0: neither
+    advanced: bool  # a tuning row, shown in its group's Advanced part
+    hint: str  # what an advanced row's choices count
+    while_on: str  # the setting this one only matters beside: hidden while that one is off
     options: list[RpgSettingOption]
+
+
+class RpgSettingsPresetOption(TypedDict):
+    value: str
+    label: str
+    settings: dict[str, str]  # every one of the preset's rows, at this choice's value
+    refused: str  # why the campaign would refuse it (a hardcore one's settings only get harder); empty: it would not
+
+
+class RpgSettingsPreset(TypedDict):
+    """One control over several of its group's settings; ``value`` is ``custom`` when they hold no choice's values."""
+
+    key: str
+    label: str
+    description: str
+    value: str
+    rows: list[str]
+    options: list[RpgSettingsPresetOption]
 
 
 class RpgSettingsGroup(TypedDict):
     id: str
     label: str
+    presets: list[RpgSettingsPreset]
     settings: list[RpgSetting]
 
 

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.apps.rpg.foundation.model_records import model_call
 from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
@@ -499,6 +500,7 @@ def apply_runtime_materialization(
     return candidate, document_id, definition
 
 
+@model_call("lore_entry")
 def materialize_runtime_lore(
     session_id: str,
     session: Mapping[str, Any],

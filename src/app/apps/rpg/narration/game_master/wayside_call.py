@@ -16,10 +16,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -65,13 +66,14 @@ def regions_wanting(document: Mapping[str, Any]) -> dict[str, dict[str, int]]:
     return {region: lacks for region in dict.fromkeys(regions) if region and (lacks := wanted(simulation, region))}
 
 
-def _parse(raw: str) -> list[dict[str, Any]]:
+def _parse(raw: str) -> list[dict[str, Any]] | None:
+    """The answer's rows; None when it is not the JSON asked for."""
     match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
     try:
-        payload = json.loads(match.group(0)) if match else {}
+        rows = _d(json.loads(match.group(0)) if match else {}).get("cards")
     except json.JSONDecodeError:
-        return []
-    return [_d(row) for row in _l(_d(payload).get("cards"))]
+        return None
+    return [_d(row) for row in rows] if isinstance(rows, list) else None
 
 
 def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, Any]]
@@ -102,6 +104,7 @@ def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, An
     return kept, dropped
 
 
+@model_call("gm_wayside")
 def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master for ``region_id``'s encounters, check what it casts, and store what passes as proposals."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -136,14 +139,16 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     context = {"WANTED": lacks, "CHECKS": list(CHECK_KINDS), "WORLD": for_the_model(palette, secrets),
                "REGION": for_the_model({"id": region_id, "places": places}, secrets),
                "PALETTE": for_the_model(_d(_d(_d(world.get("gm_guide")).get("areas")).get(region_id)), secrets)}
-    prompt = _PROMPT.format(v0=region_id) + world_data(context)
+    prompt = world_prompt(_PROMPT, context, v0=region_id)
     try:
         raw = gateway.generate(prompt, timeout_s=WAYSIDE_TIMEOUT_SECONDS,
                                provider_options={"temperature": 0.8, "max_tokens": 2500})
     except Exception:
         logger.warning("rpg_game_master_wayside_failed session=%s region=%s", session_id, region_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    kept, dropped = checked(document, region_id, _parse(_s(raw)))
+    rows = _parse(_s(raw))
+    kept, dropped = checked(document, region_id, rows or [])
+    attach_kept(kept, dropped, read=rows is not None)
     dealt = drawn(simulation, region_id)
     proposals = [Proposal(proposal_id=f"wayside:{session_id}:{region_id}:{dealt}:{revision}:{index}", kind="gm_wayside",
                           source="wayside", after_revision=revision, reason=f"encounters for {region_id}",

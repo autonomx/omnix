@@ -77,6 +77,11 @@ contexts = ["rules", "world", "session", "narration", "edge"]
 words = ["gold", "silver", "copper"]
 allow = ["rules.economy.currency"]
 
+# AL023 counts the model-provider acquisitions RPG makes outside these modules (takes-inspector-pacing-settings.md,
+# part 2): every provider comes from provider_access.provider_for, wrapped so each call is recorded.
+[rpg_provider_acquisition]
+owners = ["foundation.provider_access"]
+
 [production]
 entrypoints = ["src/__init__.py", "src/launch.py", "src/main.py", "src/services/stt/nemotron_eou_stt_server.py", "src/services/stt/parakeet_stt_runtime.py", "src/services/stt/parakeet_stt_server.py", "src/services/tts/tts_server.py", "src/sitecustomize.py", "src/usercustomize.py"]
 

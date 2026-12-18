@@ -32,7 +32,7 @@ RECENT = 12  # the interactions the play screen shows of the story so far
 
 
 def with_narrations(session: Mapping[str, Any]) -> Mapping[str, Any]:
-    """``session`` with each recent turn narrated after its commit given its narration, from the response table:
+    """``session`` with each recent turn narrated after its commit given its narration, the telling the turn shows:
     the campaign document keeps none (roadmap §4.1, "Narration is outside the campaign document")."""
     runtime = _sections.runtime_state_of(session) if isinstance(_sections.runtime_state_of(session), Mapping) else {}
     rows = raw_recent_interactions if isinstance(raw_recent_interactions := runtime.get("recent_interactions"), list) else []
@@ -42,12 +42,12 @@ def with_narrations(session: Mapping[str, Any]) -> Mapping[str, Any]:
     if not campaign_id or not missing:
         return session
     from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
-    from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
+    from app.apps.rpg.narration.chosen_response import chosen_responses
 
-    repository = build_production_narrative_repository()
+    words = chosen_responses(campaign_id, [str(rows[index]["interaction_id"]) for index in missing])
     filled = list(rows)
     for index in missing:
-        response = repository.get_for_turn(campaign_id, str(rows[index]["interaction_id"]))
+        response = words.get(str(rows[index]["interaction_id"]))
         if response is not None:
             bundle = canonical_consumer_bundle(response)
             filled[index] = {**rows[index], "narrative_response_id": response.response_id,

@@ -489,6 +489,37 @@ test.describe('the turn on screen (7.2)', () => {
     await expect(mine).not.toHaveClass(/motion-live-in/);
   });
 
+  test('another telling of the turn takes the place of its words, in one entry', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRpg(page, { storage: OMNIX, turn, tellings: true });
+    await send(page, 'I wait by the arch.');
+    await expect(log(page).getByText('The snow thickens over the arch.')).toBeVisible();
+    const tellings = page.getByRole('group', { name: 'Tellings of this turn' });
+    const entries = await log(page).locator('article').count();
+    await tellings.getByRole('button', { name: 'Telling 2' }).click();
+    await expect(log(page).getByText('Telling 2 of the pass.')).toHaveCount(1);
+    await expect(log(page).getByText('The snow thickens over the arch.')).toHaveCount(0);
+    await expect(tellings.getByRole('button', { name: 'Telling 2' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(log(page).locator('article')).toHaveCount(entries);
+    await expect(tellings).toBeInViewport();
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("the operator's prompts open from the More menu, docked and as a sheet", async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await openRpg(page, { storage: OMNIX, tellings: true });
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page.getByRole('button', { name: 'Prompts', exact: true }).click();
+      const panel = page.locator('#rpg-play-panel');
+      await expect(panel).toHaveAttribute('data-panel', 'prompts');
+      await expect(panel.getByText('Turn at revision 2')).toBeVisible();
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+      await panel.getByRole('button', { name: 'Close panel' }).click();
+      await expect(panel).toHaveCount(0);
+    }
+  });
+
   test("an undo after a refusal leaves no alert about the refused turn", async ({ page }) => {
     await openRpg(page, { storage: OMNIX, turn });
     await send(page, 'I buy the moon.');

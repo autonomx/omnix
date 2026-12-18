@@ -444,7 +444,8 @@ def _examples(doc: dict) -> list:
                                                                           known=False)])[0]),
         (c.StandingChanged(group_id="faction:glass-synod", delta=-10), doc),
         (c.PhaseEntered(actor_id="enemy:a", phase=1, told="It splits."), fighting),
-        (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x"), doc),
+        (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x", idle_run=2, last_peak_turn=4,
+                            last_peak_kind="fight"), doc),
         (c.PreferenceNoted(kind="danger", value="more"), doc),
         (c.DirectionGiven(direction_id="direction:5", text="A chase.", turn=5), doc),
         (c.DirectionWithdrawn(direction_id="direction:5"),
@@ -825,6 +826,13 @@ def test_every_pipeline_mechanic_is_named_in_the_turns_outcome() -> None:
     mechanics = set(get_args(PipelineMechanic))
     assert set(run._ACTION_TYPE) == mechanics, mechanics ^ set(run._ACTION_TYPE)
     assert set(run._FAMILY) == mechanics, mechanics ^ set(run._FAMILY)
+
+
+def test_every_pipeline_mechanic_says_what_it_is_to_the_storys_pace() -> None:
+    from app.apps.rpg.rules.direction import ACTIVITY
+
+    assert set(ACTIVITY) == set(get_args(PipelineMechanic))
+    assert set(ACTIVITY.values()) == {"idle", "neither", "busy"}
 
 
 def test_every_change_has_an_example_here() -> None:
