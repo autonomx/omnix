@@ -15,7 +15,7 @@ checked like any other) and phrases what code committed. It never diagnoses.
 
 Question numbers: this plan holds Q-485 to Q-513, Q-527 to Q-539, Q-542 to Q-543 and Q-552; belief-and-culture.md
 holds Q-464 to Q-484, Q-514 to Q-526, Q-540 to Q-541 and Q-544 to Q-551; takes-inspector-pacing-settings.md holds
-Q-553 to Q-568; play-screen-look.md holds Q-569 to Q-610. The next free number is Q-611.
+Q-553 to Q-568; play-screen-look.md holds Q-569 onward and is still being drafted; it gives the next free number.
 
 ## 0. Why: what the engine has today
 

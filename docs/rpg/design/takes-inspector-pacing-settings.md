@@ -1,18 +1,19 @@
 # Another take, the prompt inspector, pacing and a rule for settings
 
-Status: **fourth draft, 2026-12-18, for the owner; forwarded review 1 and agent reviews 1 and 2 taken (section 8);
-checked against the code; Q-553 to Q-568 open; not built.** The owner asked for it on 2026-12-18 ("write a plan for all of
-these") after comparing Omnix's RPG with Open Game Master (github.com/Lebbitheplow/open-game-master, an AI game master
-for 5e tabletop play), which has four things worth taking: a narration reroll, a context inspector, a stall nudge,
-and a written rule for adding settings. Each is small, and none changes how the rules decide what happens.
+Status: **fifth draft, 2026-12-18, for the owner; forwarded review 1 and agent reviews 1 to 4 taken, the fourth
+SATISFIED (section 8); checked against the code; Q-553 to Q-568 open; not built.** The owner asked for it on
+2026-12-18 ("write a plan for all of these") after comparing Omnix's RPG with Open Game Master
+(github.com/Lebbitheplow/open-game-master, an AI game master for 5e tabletop play), which has four things worth
+taking: a narration reroll, a context inspector, a stall nudge, and a written rule for adding settings. Each is small,
+and none changes how the rules decide what happens.
 
 **The rule every plan keeps holds here too: code decides what happens, and the model never does.** A second take
 rewrites the words of a turn that has already been decided, and changes nothing that a later turn reads as state.
 The inspector only shows what was sent. Pacing decides *when* the game master is asked, and what it may not propose.
 The settings rule governs the controls, not what they do.
 
-Question numbers: Q-553 to Q-568. play-screen-look.md holds Q-569 to Q-610 and is still being drafted, so read the
-next free number there (Q-611 on 2026-12-18).
+Question numbers: Q-553 to Q-568. play-screen-look.md holds Q-569 onward and is still being drafted, so read
+the next free number there.
 
 ## 0. What the engine has today
 
@@ -95,13 +96,13 @@ next free number there (Q-611 on 2026-12-18).
   (`DirectionTracked`; `meaningful`, `:68-85`), and `stall` is the hero's turns since (`:102-104`). The direction
   call fires at every eighth (`STALL_TURNS = 8`, `:49`; `narration/game_master/direction_call.py:75`) with a free-text
   `WHY_NOW`. `tracked` runs in `_knowledge`, which is skipped for refused turns and `_NOTHING_DONE_IN_THE_WORLD`
-  mechanics (`session/turn/run.py:60-61`, `:345-347`), so those turns emit nothing for the stall. The reducer keeps
-  the larger `last_event_turn` (`reducer.py:2094-2106`). `allows` (`direction.py:112`) reads the simulation, which
+  mechanics (`session/turn/run.py:61-62`, `:357-358`), so those turns emit nothing for the stall. The reducer keeps
+  the larger `last_event_turn` (`reducer.py:2160-2172`). `allows` (`direction.py:112`) reads the simulation, which
   does not hold the turn count, and is called for each proposal by its fold owner at the next turn's load. A
   direction's `given_turn` is the turn count + 1 when given (`:241-258`).
-- **Settings.** `rules/settings.py` holds 33 settings in six groups (survival 6, time 1, danger 4, economy 5, world
-  10, party 7). A change is refused whole when any setting in it is easier in a hardcore campaign, or turns off one of
-  `_NEVER_SPARED` there (going without, food days, water days, camp encounters, companion deaths; `:343-353`, `:396`).
+- **Settings.** `rules/settings.py` holds 34 settings in six groups (survival 6, time 1, danger 4, economy 5, world
+  11, party 7). A change is refused whole when any setting in it is easier in a hardcore campaign, or turns off one of
+  `_NEVER_SPARED` there (going without, food days, water days, camp encounters, companion deaths; `:351-361`, `:406`).
   Travellers, Situations and Game master specials are in the world group (`:144-152`), and the danger group is road,
   camp, others' fights and damage taken (`:84-95`).
 
@@ -112,7 +113,7 @@ What is missing for the player and for us:
 3. The stall counts every turn. Eight turns of a good conversation (`KnowledgeShared`, `DialogueExchanged`,
    `RelationshipChanged` are not meaningful events) trigger a call that may drop a complication into the middle of
    it. After a hard fight, nothing stops the next trouble arriving at once.
-4. Each plan adds settings by its own judgement. The panel has grown to 33 rows, using five vocabularies for the
+4. Each plan adds settings by its own judgement. The panel has grown to 34 rows, using five vocabularies for the
    same kind of scale.
 
 ## 1. Another take (narration reroll)
@@ -137,30 +138,56 @@ words were committed with it (a person's line, the game's own line) has no butto
   replaces one. `propose_heard_of` runs for the first telling alone, and on a replay of a resubmitted turn too, never
   for a take. A take may link only the lore entries the first telling linked. That set is known only while the first
   telling is written (`with_links` reads the writer's marks, `lore_links.py:265-268`), so `_linked`
-  (`edge/api/turn_pipeline.py:531`) stores the entry ids with the turn's stored request. Any other entry a take names
-  is shown as plain text and never proposed, so a take cannot teach the hero what the first telling did not. An entry
-  the first telling named and a take leaves out stays heard of. The next turn folds exactly the first telling's set
-  whatever is chosen, so replay stays deterministic.
+  (`edge/api/turn_pipeline.py:531`) stores the entry ids with the turn's stored request, and the next commit copies
+  them onto the choice row, which outlives the request. Any other entry a take names is shown as plain text and never
+  proposed, so a take cannot teach the hero what the first telling did not. An entry the first telling named and a
+  take leaves out stays heard of. The next turn folds exactly the first telling's set whatever is chosen, so replay
+  stays deterministic.
+  - **On a replay with a chosen take**, `_linked` would otherwise run on the swapped words, and `spans` links any
+    entry name it finds, marked or not (`lore_links.py:214-242`). It has two callers: `_respond`
+    (`edge/api/turn_pipeline.py:499`), for a result without `narration_after_commit`, which is how a stream turn
+    resubmitted without the stream replays (the flag is set only under the context variable,
+    `interaction_stages.py:55`), and `_narrate_after_commit` (`:579`). `_linked` receives only the visible response,
+    so both callers pass it the stored set (from the choice row, or the request row before the next commit) when the
+    result carries a chosen take. It then proposes that set and links the shown words only against it, never reading
+    entries from the take's text.
 - **Only the latest turn, once its narration is final.** A take can be asked for when the first telling's narration
   is final (`narration.final` sent, nothing deferred pending), the campaign's head revision is still the turn's, and
   no submission of the campaign is queued or running. Anything else is refused with a reason.
 - **What is stored with the first telling.** When the after-commit narration writes the first telling of a turn, it
   stores, in the takes request table:
-  - the turn's `TurnPresentationRequest`, through its `as_dict` (it round-trips to the same `stable_hash`), with the
-    profile **before** the play screen's style was applied (the bridge's default profile, `:170-182`), so a take can
-    be styled Brief, Vivid or Immersive from the mode's own default;
-  - the **evidence the first telling was given**: the records the broker returned, as the grant set
-    `_retrieve_grants` built (`service.py:142-225`), with their own hash;
+  - the turn's `TurnPresentationRequest` **exactly as it was sent**, styled profile included, through its `as_dict`
+    (it round-trips to the same `stable_hash`);
+  - beside it, the bridge's **unstyled default profile** (`default_profile`, before `styled_profile` was applied,
+    `narrative_engine_bridge.py:168-182`, `:863`), so a take can be styled Brief, Vivid or Immersive from the mode's
+    own default. Brief and Immersive change the profile (`narration_style.py:54-62`), so the default cannot be
+    recovered from the request;
+  - the **evidence the first telling was given**: the records of the grant set `_retrieve_grants` built
+    (`service.py:142-225`), as `grants.all_records()` (`evidence.py:60`), with their own hash;
   - the entry ids `_linked` linked (above).
 
-  A take is written from these alone. It is refused when the stored request's `_request_identity_hash` differs from
-  the one the first response stored (`idempotent_service.py:203`), or when the evidence's hash differs from the
-  stored one. A turn's stored row is deleted when the next turn commits, so at most one exists per campaign.
+  **How they reach the store.** Today `canonicalize_resolved_turn_result` returns only the result, and `_publish`
+  drops `generated.request` and `generated.grants` (`narrative_engine_bridge.py:257-309`, `:872-878`). Step 5 carries
+  the request, the default profile and the records out of the bridge to the after-commit narration, which stores
+  them. `serialization.py` has only `canonical_response_from_dict`, so step 5 also writes `from_dict` for
+  `TurnPresentationRequest` and `EvidenceRecord`.
+
+  A take is written from these alone. It is refused when `_request_identity_hash` of the stored request, as sent,
+  differs from the one the first response stored (`idempotent_service.py:36-45`, `:203`), or when the evidence's hash
+  differs from the stored one. Only then is `presentation_profile` replaced, with the default profile styled as the
+  player asked. The narration thread inserts the row with the campaign row locked `FOR SHARE`, and only while the
+  campaign's head revision is the turn's, so a narration finishing after the next commit stores nothing. The next
+  commit deletes every request row of the campaign, so at most one exists.
 - **A take's own path.** The generation is reused, and the canonical save, delivery and retirement are not.
-  1. A `NarrativeEngineService` is built with `EvidenceBroker([InMemoryEvidenceSource(stored evidence)])`, so the
-     planner and validator see exactly the first telling's evidence. `generate` runs with `defer_repository_save`
-     set, `response_id` set to `take:{campaign}:{turn}:{n}`, `llm_prose_required` set, and the profile styled as the
-     player asked.
+  1. The package's `NarrativeEngineService` (the idempotent subclass, `narrative_engine/__init__.py:43`, whose
+     `_assemble` adds `repair_canonical_dialogue_response` and the identity hash; not the base class in `service.py`)
+     is built with `EvidenceBroker([InMemoryEvidenceSource(stored records)])` (`evidence.py:86-92`). The evidence
+     limit travels inside the stored request (`request.metadata`, read at `service.py:137`). Retrieving again from
+     those records, with the same query and limit, gives back the same player, narrator and speaker grants, so the
+     planner and validator see exactly the first telling's evidence (a gate checks it). `generate` runs with
+     `defer_repository_save` set, so it never reaches the idempotent replay or its identity conflict
+     (`idempotent_service.py:207-213`), `response_id` set to `take:{campaign}:{turn}:{n}`, `llm_prose_required` set,
+     and the profile styled as the player asked.
   2. **The take path refuses fallback prose itself**, since `llm_prose_required` does not (section 0). The take
      fails when `writer_result.fallback_used` is true, when the writer's raw metadata holds
      `provider_required_fallback`, or when the generation's source is not `structured_provider`.
@@ -168,8 +195,8 @@ words were committed with it (a person's line, the game's own line) has no butto
      alone, and must pass.
   4. `publish_canonical_bundle` publishes it through the guard under the canonical publisher, with its own id and
      hash. The alternate-publisher count stays zero.
-  5. The take store saves it, and the stream sends the whole take in `take.final`. No delivery cursor is opened and
-     no retirement record is written, since both key on the canonical table.
+  5. The take store saves it, and the take's own stream sends the whole take in `take.final` (section 1.3). No
+     delivery cursor is opened and no retirement record is written, since both key on the canonical table.
 
   The canonical response, its delivery, its certification and its retirement record are never touched.
 - **One reader of the words.** `chosen_response(campaign, turn)` returns the chosen take's response, else the
@@ -186,11 +213,14 @@ words were committed with it (a person's line, the game's own line) has no butto
     check (`idempotent_service.py:106-117`) may refuse it. If it does, that is fixed before takes are built on it.
   - **The delivery routes** stay on the canonical response. They resume the first telling's stream, which is finished
     before any take exists.
-  - **Calls left on the canonical table.** Besides `chosen_response`, these may keep calling `get_for_turn` or `get`:
+  - **Calls left on the canonical table.** Besides `chosen_response`, these may keep calling `get_for_turn`, `get` or
+    `list_campaign`:
     - the idempotent `generate` (`idempotent_service.py:215`, `:222`);
-    - the response repository's own save (`rpg_narrative_response_repository.py:57`);
+    - the response repository's own save (`rpg_narrative_response_repository.py:57`) and its wrappers
+      (`narration/narrative_repository.py:63-84`);
     - `narrative_replay.py`;
-    - the delivery routes (`rpg_narrative_delivery_routes.py`).
+    - the delivery routes (`rpg_narrative_delivery_routes.py`);
+    - campaign transfer's `list_campaign` (`session/persistence/campaign_transfer.py:60`).
 
     A test checks that nothing else calls them.
   - **Export.** Campaign transfer reads every response through `list_campaign`
@@ -209,52 +239,69 @@ words were committed with it (a person's line, the game's own line) has no butto
     turn.
   - **Finishing.** When the model answers, one transaction checks again: head revision, no queued or running
     submission, choice not fixed. If all hold, the take becomes `ready`. If not, it becomes `late` and can never be
-    chosen. A failure makes it `failed`.
+    chosen. A failure makes it `failed`. A finish that finds its row gone (the next commit deleted it) stores nothing
+    and sends `take.refused`.
   - **Nothing else moves.** No outcome touches the chosen take or any proposal.
-- **The choice.** A `PUT` updates the choice `WHERE fixed_at IS NULL`. It is refused when the take is not `ready`, or
+- **The choice.** A `PUT` inserts the choice row, or updates it with `ON CONFLICT … DO UPDATE … WHERE fixed_at IS
+  NULL`, so a fixed row never changes. It is refused when the take is not `ready`, or
   while a submission of the campaign is queued or running, because a running turn reads the story so far before its
   commit.
-- **Fixing the choice at the next commit.** The next turn's commit **upserts** the previous turn's choice row as fixed
-  (take 1 where the player never chose), inside `commit_turn`'s unit of work under the campaign row lock
-  (`foundation/persistence/rpg_repository.py:460`). In the same unit it deletes the stored request row and the takes
-  that were not chosen. A late `PUT` then finds a fixed row and is refused, so no unfixed row is ever made for an
-  older turn. A separate table written in the commit's unit of work is not a campaign save, so AL018 holds.
+- **Fixing the choice at the next commit.** The next turn's commit **upserts** a fixed choice row for the turn that
+  holds the campaign's request row, which is always an after-commit turn. It keeps a take already chosen and only sets
+  `fixed_at`, or inserts take 1 where the player never chose, and copies the request row's `linked_entry_ids` onto
+  it. It does so inside `commit_turn`'s unit of work under the campaign row lock
+  (`foundation/persistence/rpg_repository.py:460`). In the same unit it deletes every request row of the campaign
+  and the takes that were not chosen. With no request row (a turn narrated with its commit, or one
+  whose narration had not finished), there is nothing to fix. A late `PUT` then finds a fixed row, or no takeable
+  turn, and is refused, so no unfixed row is ever made for an older turn. A separate table written in the commit's
+  unit of work is not a campaign save, so AL018 holds.
 - **Budget** (Q-556). A take counts against the player's hourly model budget. There are two counts, both by campaign
-  owner (`rpg_repository.py:699-713`), and takes join both:
+  owner over a time window (`rpg_repository.py:699-713`), and takes join both:
   - `require_turn_budget` counts turns, and becomes turns plus takes (`session/turn_budget.py:67-75`);
   - the game master routes count turns plus questions, and become turns plus questions plus takes
     (`rpg_game_master_routes.py:33-41`).
 
-  The take request checks the first.
+  Take rows are deleted at the next commit, so they cannot be what is counted. Each reserved take number also writes
+  a usage row (`omnix_rpg_narration_take_usage`: owner, campaign, `created_at`) that the commit never deletes. Both
+  counts read those rows, and rows older than the budget's window are pruned. The take request checks the first.
 - **Hardcore.** Allowed, since a take decides nothing (Q-555).
 - **Rewind.** A rewound turn keeps its chosen take, and its history shows those words (the interactions section
-  survives rewind, `reducer.py:2183-2200`). The choice is never a revision.
+  survives rewind, `reducer.py:2248-2260`). The choice is never a revision.
 - **Compaction, fixed first.** Before any take is built, compaction's delete of canonical responses is keyed by the
-  turn's `resulting_revision` (responses whose `turn_id` is a turn being deleted), not by the response's own
-  `revision`, which is always 1 (section 0). That fixes a bug that exists today. The three take tables carry the
-  turn's resulting revision in their `revision` column and are deleted the same way (`declarations.py:120-135` gains
-  three deletes).
+  turn's `resulting_revision`, not by the response's own `revision`, which is always 1 (section 0). A response's
+  `turn_id` is the interaction id (migration 0020), so the delete joins `omnix_rpg_turns.interaction_id =
+  responses.turn_id` for the turns being deleted, not the turn row's own id. That fixes a bug that exists today. The
+  three take tables' `turn_id`, like the API's `{turn_id}`, is that same interaction id. They carry the turn's
+  resulting revision in their `revision` column and are deleted the same way (`declarations.py:120-135` gains three
+  deletes). Usage rows are not compacted; they are pruned by age.
 
 ### 1.3 State and storage
 
-Nothing in the campaign document changes, and the document version stays the same. Three tables (one migration,
-row-level security like every workspace table):
+Nothing in the campaign document changes, and the document version stays the same. Four tables (one migration,
+row-level security like every workspace table); `turn_id` in each is the interaction id, as in the response table:
 
 - `omnix_rpg_narration_takes`: `workspace_id`, `campaign_id`, `turn_id`, `revision`, `owner_id`, `take` (2..5),
   `status` (`writing`, `ready`, `late`, `failed`), `lease_until`, `style`, `response_jsonb` (null until ready),
   `content_hash`, `created_at`, `finished_at`. Primary key `(workspace_id, campaign_id, turn_id, take)`, the
   reservation's final safeguard. A `ready` row never changes. The next commit keeps only the chosen row.
-- `omnix_rpg_narration_take_requests`: `(workspace_id, campaign_id, turn_id)`, `revision`, `request_jsonb` (with the
-  unstyled profile), `identity_hash`, `evidence_jsonb`, `evidence_hash`, `linked_entry_ids`. At most one row per
-  campaign, deleted at the next commit.
-- `omnix_rpg_narration_choice`: `(workspace_id, campaign_id, turn_id)` → `take`, `revision`, `fixed_at`. No row means
-  the first telling, and is possible only before the next commit.
+- `omnix_rpg_narration_take_requests`: `(workspace_id, campaign_id, turn_id)`, `revision`, `request_jsonb` (as
+  sent), `default_profile_jsonb` (unstyled), `identity_hash`, `evidence_jsonb`, `evidence_hash`,
+  `linked_entry_ids`. At most one row per campaign, deleted at the next commit.
+- `omnix_rpg_narration_choice`: `(workspace_id, campaign_id, turn_id)` → `take`, `revision`, `linked_entry_ids`,
+  `fixed_at`. No row means the first telling, and is possible only before the next commit.
+- `omnix_rpg_narration_take_usage`: `id` (identity), `workspace_id`, `owner_id`, `campaign_id`, `created_at`. One
+  row per reserved take number, for the budget; pruned by age.
 
-`revision` in all three is the turn's resulting revision.
+`revision` in the first three is the turn's resulting revision.
 
-The turn stream gains `take.started`, `take.final` (the whole take) and `take.refused`. API: `POST
-/api/rpg/sessions/{id}/turns/{turn_id}/takes` (body: `style` or nothing), `PUT .../takes/choice` (body: `take`),
-`GET .../takes`.
+**A take has its own stream.** The turn stream is keyed by submission, and `narration.final` is terminal: it closes
+the stream, and later events are dropped (`foundation/turn_stream.py:22`, `:61-62`). A take is asked for only after
+that, so it publishes under its own submission id, `take:{turn_id}:{n}` (`stream_key(session_id, that id)`):
+`take.started`, then `take.final` (the whole take) or `take.refused`, both added to `TERMINAL`. API: `POST
+/api/rpg/sessions/{id}/turns/{turn_id}/takes` (body: `style` or nothing) returns the reserved number and that
+submission id, which the client follows on the existing
+`/api/rpg/sessions/{id}/submissions/{submission_id}/stream` route (`rpg_session_routes.py:738-771`); `PUT
+.../takes/choice` (body: `take`); `GET .../takes`.
 
 ### 1.4 Gates
 
@@ -262,9 +309,12 @@ The turn stream gains `take.started`, `take.final` (the whole take) and `take.re
   - a take of the stored request keeping every claim, roll and number, its certification passing;
   - **a take's evidence ids equal to the first telling's**;
   - an identity hash mismatch and an evidence hash mismatch each refused;
-  - a take styled Vivid from a first telling written at Brief using the mode's own default profile;
+  - a take styled Vivid from a first telling written at Brief using the mode's own default profile, and a first
+    telling at Brief and at Immersive each passing the identity check;
   - a take naming an entry the first telling did not link, shown unlinked and not proposed; no `heard_of` from a
-    take, and a replay of a resubmitted turn proposing the first telling's;
+    take; a replay of a resubmitted turn with a chosen take proposing exactly the stored set, both on the stream and
+    resubmitted without it (`_respond`'s `_linked`);
+  - `take.final` delivered on the take's own stream after the turn's stream has closed;
   - refusals: a turn narrated with its commit, a moved revision, a queued or running submission, an unfinished first
     telling, a sixth number, a second writing take, an unreachable model;
   - **the take failed, never published, in each of the three fallback cases**: the writer raising, validation failing
@@ -273,14 +323,17 @@ The turn stream gains `take.started`, `take.final` (the whole take) and `take.re
   - `late` never choosable; an expired lease turned `failed`;
   - the play screen's style unchanged by a take's;
   - the replay swap after certification, with each named field taken from the chosen take;
-  - no caller of `get_for_turn` or `get` outside the listed ones (the test lists them);
+  - no caller of `get_for_turn`, `get` or `list_campaign` outside the listed ones (the test lists them);
   - an export and an import keeping the choice and the chosen take.
 - **Concurrency, PostgreSQL (scratch):**
   - a take requested while the first telling is still being written;
-  - a take finishing after the next turn committed, left `late`;
+  - a take finishing after the next turn committed, its row gone, storing nothing and sending `take.refused`;
+  - a take finishing after a submission was queued, left `late`;
   - two requests racing for the last number, one refused by the key;
   - a choice racing the next turn's commit, the loser refused;
   - a turn never chosen: the next commit writing its fixed row at take 1, and a late `PUT` refused;
+  - a first telling whose narration finishes after the next commit storing no request row;
+  - takes still counted in the hour's budget after the next commit deleted their rows;
   - a crashed `writing` row expiring;
   - a failed take leaving the chosen take and the proposal set untouched;
   - the next turn folding the first telling's set whatever was chosen, and its row recording it;
@@ -378,11 +431,13 @@ depend on the operator's switch.
 - **Gate files, first.** The model-gate scripts (intent, narration, latency, the game master's evals) and the
   playthrough suite gain `--prompts DIR`, writing each case's records as JSON beside its result, **whole, never cut**,
   so a failing case opens to what was sent. This needs no table and no switch.
-- **In play:** `omnix_rpg_model_call_records` (a new migration, row-level security): `workspace_id`, `campaign_id`,
-  `turn_id`, `revision`, `seq`, `kind`, `prompt_id`, `prompt_version`, `request_jsonb`, `parts_jsonb`, `result_jsonb`,
-  `outcome_jsonb`, `route`, `latency_ms`, `tokens_in`, `tokens_out`, `created_at`. Primary key
-  `(workspace_id, campaign_id, turn_id, seq)`. It is not campaign state and is not in the document, a revision, an
-  export or an import.
+- **In play:** `omnix_rpg_model_call_records` (a new migration, row-level security): `id` (a database identity
+  column, the primary key, since records are written from several processes, job workers included), `workspace_id`,
+  `campaign_id` and `turn_id` (both nullable: a World Forge call from a game master's job has a campaign and no turn,
+  and one outside play has neither), `revision`, `kind`, `prompt_id`, `prompt_version`, `request_jsonb`,
+  `parts_jsonb`, `result_jsonb`, `outcome_jsonb`, `route`, `latency_ms`, `tokens_in`, `tokens_out`, `created_at`,
+  indexed on `(workspace_id, campaign_id, turn_id, id)`. It is not campaign state and is not in the document, a
+  revision, an export or an import.
 - API (operator only, audited): `GET /api/rpg/sessions/{id}/turns/{turn_id}/model-calls`.
 
 ### 2.4 Leak checks the records make possible (Q-560)
@@ -398,7 +453,7 @@ gates check it from outside the builders, in two ways. Neither is a proof.
     `rules/secrets.py:28`) on a thing of the world, **string values only**: `secret` is also a boolean flag
     (`rules/quest/leads.py:65`, `genesis/worlds/item_description_authoring.py:138`), which the transform leaves alone;
   - the summary of a goal marked `hidden` (`direction_call.py:98` keeps them out of the palette);
-  - once belief is built, a creed's `secret`.
+  - a creed's `secret` (`rules/belief/world.py:278-279`).
 
   Not canaried: the author's notes the game master's guide reads. They are sent by design, with only the sentences
   that repeat a secret removed (`direction_call.py:136-141`), and their secrets are covered by `SECRET_FIELDS`.
@@ -424,6 +479,7 @@ gates check it from outside the builders, in two ways. Neither is a proof.
   - `assemble` byte-identical for every template;
   - the three stages, with `outcome unknown` without the third;
   - a gate failing on an unrecorded call, including a World Forge call outside a turn;
+  - a World Forge call from a game master's job recorded with its campaign and no turn;
   - the queue: a full queue dropping and counting, a failed write never failing a turn;
   - the bounds by insert, the cut marker, the workspace cap;
   - the switch, with nothing recorded while off; a view audited; records never in an export;
@@ -457,18 +513,20 @@ though word, rumours and offers still come.
   The classes are one closed table in `rules/direction.py`, `ACTIVITY`, keyed by mechanic. A registry test checks
   that every `PipelineMechanic` has an entry, so a new mechanic declares its class beside its owner row. The table is
   direction's reading of the turn, and no mechanic writes it.
-- **Where it is emitted.** A new pure step, `direction.paced(simulation, *, turn_count, mechanic, refused, applied)`,
-  runs in `session/turn/run.py` for every hero turn, outside the `_knowledge` guard (`:345-347`), so refused, clarify
-  and housekeeping turns reach it. It returns at most one `DirectionTracked`. That change gains three optional fields:
-  `idle_run`, `last_peak_turn` and `last_peak_kind`. Each one set replaces the stored value, and each one `None` keeps
-  it. `last_event_turn` is required (`foundation/state/changes.py:853`), so `paced` passes the stored value (or the
-  turn's own, on a meaningful turn), and the reducer's rule for it (the larger) is unchanged. `tracked` and `counted`
+- **Where it is emitted.** A new pure step,
+  `direction.pace_tracked(simulation, *, turn_count, mechanic, refused, applied)` (unrelated to `run.py`'s `_paced`,
+  the time pace, `:281`), runs in `session/turn/run.py` for every hero turn, outside the `_knowledge` guard
+  (`:357-358`), so refused, clarify and housekeeping turns reach it. It returns at most one `DirectionTracked`. That
+  change gains three optional fields: `idle_run`, `last_peak_turn` and `last_peak_kind`. Each one set replaces the
+  stored value, and each one `None` keeps it. `last_event_turn` is required (`foundation/state/changes.py:853`), so
+  `pace_tracked` passes the stored value (or the turn's own, on a meaningful turn), and the reducer's rule for it
+  (the larger) is unchanged. `tracked` and `counted`
   leave the new fields `None`. The direction section has other writers (`PreferenceNoted`, `DirectionGiven`,
   `DirectionWithdrawn`, `DirectionAnswered`); the three new fields have one, `DirectionTracked`.
 - **The stall is a run of idle turns** (Q-561, option A of the forwarded review).
   - An idle turn adds one to `idle_run`, a busy or meaningful turn sets it to 0, and a `neither` turn leaves it.
-  - The direction call fires on the idle turn whose `paced` change raised `idle_run` to the threshold or a further
-    multiple of it, read from that turn's changes (`turn_pipeline.changes`), never from the stored count alone.
+  - The direction call fires on the idle turn whose `pace_tracked` change raised `idle_run` to the threshold or a
+    further multiple of it, read from that turn's changes (`turn_pipeline.changes`), never from the stored count alone.
     Reading the stored count would fire again on every `neither` turn that follows, since they leave it at the
     multiple (`trigger`, `direction_call.py:72-76`). A productive stretch always resets the run, so an old run cannot
     fire just after one.
@@ -480,12 +538,14 @@ though word, rumours and offers still come.
   - **A peak** is a committed `CombatEnded` (however the fight ended), a `QuestStatusChanged` to `completed` or
     `failed` that is not `by_log`, or an `ArcEnded`. A quest step and a story thread's stage (`ArcProgressed`) are not
     peaks: they come often, and would keep the breath renewing.
-  - **The window.** A peak committed on turn P sets `last_peak_turn = P`. Proposals fold at a later turn's load, and
-    `allows` gains an optional `turn` argument: the folding turn, `turn_count_of(document) + 1`, as `fold_direction`
-    counts it (`direction.py:281`). `turn` is required for the three kinds the breath holds (complication, encounter,
-    arc move), whose fold owners already hold the document (`consequences.py:383`, `combat/encounters.py:38`,
-    `arc/clock.py:fold_move`). Other callers may leave it out, and the breath does not apply to them:
-    - the fold callers `consequences.py:364`, `rumours.py:101`, `routines.py:195`, `:401`, `inventions.py:267`,
+  - **The window.** A peak committed on turn P sets `last_peak_turn = P`. Proposals fold at a later turn's load. The
+    breath is its own check, `breathing(simulation, turn)`, where `turn` is the folding turn,
+    `turn_count_of(document) + 1`, as `fold_direction` counts it (`direction.py:281`). `allows` gains an optional
+    `turn` argument and calls `breathing` for complication and encounter, where `turn` is required; their fold owners
+    already hold the document (`consequences.py:383`, `combat/encounters.py:38`). Arc moves do not go through
+    `allows`, whose day's limit (`direction.py:117-118`) force moves are not under today: `arc/clock.py:fold_move`
+    calls `breathing` directly. Other `allows` callers may leave `turn` out, and the breath does not apply to them:
+    - the fold callers `consequences.py:364`, `rumours.py:101`, `routines.py:209`, `:415`, `inventions.py:267`,
       `quest/progress.py:362`, `quest/story.py:903`;
     - the turn-time callers `quest/leads.py:77` (`note_lead`) and `party/stories.py:164` (`_opening`), which hold only
       the simulation.
@@ -496,7 +556,8 @@ though word, rumours and offers still come.
   - **What it holds back.** While a fold is protected, `allows` refuses `complication` and `encounter`, with the
     reason "the hero has just come through something". A refused proposal is dropped, as every refused proposal is
     (`foundation/state/proposals.py`). The game master's story-thread force moves (`gm_arc_move`) are held in
-    `rules/arc/clock:fold_move`, which returns that refusal **before** its own `try`. So the move is not recorded as
+    `rules/arc/clock:fold_move`, which returns that refusal after its timeline refusal (`clock.py:235-237`) and
+    **before** its own `try`. So the move is not recorded as
     failed (`clock.py:279-282`), the thread's wanted move stays, and `_reasked` (`clock.py:112-127`) asks again after a
     campaign day. A held force move therefore comes a day later, not three turns later, and that delay is intended.
   - **What it lets through.** Facts, rumours, quest offers, people moving and beats stay allowed. So do economic events
@@ -520,32 +581,33 @@ though word, rumours and offers still come.
 
 `simulation_state.direction` gains `idle_run`, `last_peak_turn` and `last_peak_kind`, named once in
 `DirectionSection` (`foundation/state/sections.py`) and written only through `DirectionTracked` by the reducer. That is
-a new document version: the next one free when it merges (main is at 55, `session/campaign_state.py:24`, and the belief
-branch takes 56). Its upgrade in `session/upgrades/` sets `idle_run` to 0 and no peak. Rewind undoes it with the
-document.
+a new document version: the next one free when it merges (main is at 56 since belief merged,
+`session/campaign_state.py:24`, so 57 today). Its upgrade in `session/upgrades/` sets `idle_run` to 0 and no peak.
+Rewind undoes it with the document.
 
 ### 3.4 Gates
 
 - **Unit:**
   - the class of every mechanic, and the order (a refused trade idle, a meaningful look meaningful, `story_arc`
     neither, `growth_service` busy);
-  - `paced` reached by a refused turn and a clarify;
+  - `pace_tracked` reached by a refused turn and a clarify;
   - a ten-turn talk resetting the run; six looks at standard firing, and four at busy;
   - nine looks, a trade, then one look, not firing; `neither` turns leaving the run;
   - six looks firing once, then an equip, a drop and a status turn not firing again;
   - `None` fields keeping the stored values;
   - a complication and an encounter refused for folds on P+1 to P+3 and allowed on P+4, with a rumour from the same
     call folded, and an economic event allowed;
-  - an arc move held on P+1, not recorded as failed, and asked again after a campaign day;
-  - `allows` without `turn` refused for the three held kinds (a test), and accepted for the rest;
+  - an arc move held on P+1 by `breathing`, not recorded as failed, and asked again after a campaign day; an arc
+    move on a day whose game-master limit is reached still landing, as today;
+  - `allows` without `turn` refused for complication and encounter (a test), and accepted for the rest;
   - an equip inside the window using a turn of it, a setting not;
   - a direction given before the peak not exempt, and one given after it exempt;
   - a quest step not a peak; the window read the same after a rewind and a load;
   - `wants` and `on` for each quest status;
   - the upgrade.
 - **Registration:** the `ACTIVITY` table complete for `PipelineMechanic`; `MECHANIC_OWNERS` and `CHANGE_WRITES`
-  unchanged; the three held kinds' fold owners passing `turn`; the system map's `quests` and `turn_pipeline` nodes
-  updated.
+  unchanged; the complication and encounter fold owners passing `turn`, and `fold_move` calling `breathing`; the
+  system map's `quests` and `turn_pipeline` nodes updated.
 - **Prompts golden** regenerated for the new direction version. **The published-world golden**: the document hash
   moves with the new fields, and the commit explains the diff.
 - **Model gate:** the direction call with `PACING` over the existing game-master eval set, scored as today, read
@@ -582,13 +644,13 @@ the panel.
 - **How a preset works.** A group may hold presets, each over some of its rows, and plain rows. The panel shows a
   preset by name when all its rows hold its values, and **Custom** otherwise.
 - **Choosing one.** Choosing a preset is one `SettingsChanged` naming the rows that differ. `change` refuses it whole
-  or applies it whole (`rules/settings.py:343-353`), so a hardcore campaign never ends up half on a preset. In
+  or applies it whole (`rules/settings.py:351-361`), so a hardcore campaign never ends up half on a preset. In
   hardcore, the panel greys out a preset that `change` would refuse and names why, as it does for single choices now
   (`RpgSettingsPanel.tsx:17-20`, `:116-120`).
 - **After a change** the panel reads each preset again from the committed settings.
 
 **Survival** holds one preset, **Needs** (Q-566), over its six rows. Values are from `rules/settings.py` (the defaults
-and the Story and Harsh difficulties, `_DIFFICULTY`, `:212-217`):
+and the Story and Harsh difficulties, `_DIFFICULTY`, `:221-226`):
 
 | Needs | Hunger | Thirst | Fatigue | Going without | Food days | Water days |
 |---|---|---|---|---|---|---|
@@ -631,10 +693,10 @@ Labels only: every value stays the key it is, and nothing stored changes.
 | Intensity | Off, Gentle, Normal, Harsh | Going without (Mild → Gentle), Weather (Mild → Gentle), planned Sickness (Mild → Gentle) |
 | Activity | Quiet, Normal, Busy | World activity, Economy activity (Standard → Normal) |
 | Turbulence | Calm, Normal, Turbulent | Politics (Usual → Normal) |
-| Strictness | Relaxed, Normal, Strict | Law (Lax → Relaxed), planned Customs and faith (Light, Usual → Relaxed, Normal) |
+| Strictness | Relaxed, Normal, Strict | Law (Lax → Relaxed), Customs and faith (Light, Usual → Relaxed, Normal) |
 
 Rates (Slow, Normal, Fast), frequencies (Off, Fewer, Normal, More) and Damage taken (Gentle, Normal, Deadly, the
-wizard's lethality words) keep their words. The panel goes from 33 rows to about 23, with Custom and Advanced keeping
+wizard's lethality words) keep their words. The panel goes from 34 rows to about 24, with Custom and Advanced keeping
 every row one click away.
 
 ### 4.4 Gates
@@ -682,7 +744,7 @@ changes need it, and the words reader must be whole before the button is shown.
    - the allowlist, `assemble` and its byte test, the three stages;
    - `--prompts DIR`, and recording required in a gate;
    - the canary transform and its list test, and both scans in their own run of the playthrough suite and model gates.
-2. **Pacing** (part 3): the `ACTIVITY` table, `paced`, the optional fields of `DirectionTracked`, `idle_run`, the
+2. **Pacing** (part 3): the `ACTIVITY` table, `pace_tracked`, the optional fields of `DirectionTracked`, `idle_run`, the
    threshold, the breath and `allows`' `turn`, `PACING`, the document version and its upgrade, the direction prompt's
    new version, the model gate read through step 1's records.
 3. **The settings rule** (part 4): the rule in settings.md, the On the road group, presets as a view, the tables,
@@ -690,17 +752,23 @@ changes need it, and the words reader must be whole before the button is shown.
 4. **The inspector in play** (part 2's table, its queue and bounds, the API, the panel, the operator switch, the
    audit).
 5. **Another take** (part 1), in this order:
-   1. `chosen_response`, with `with_narrations` and `_visible` moved onto it and the caller test;
-   2. the stored request and its serialization;
-   3. the three tables, the reservation and lease, the finishing check;
-   4. the take's own path and the replay swap;
-   5. the choice and its fixing in `commit_turn`, the budget, compaction's deletes;
-   6. the routes and stream events;
-   7. last, the play screen's button.
+   1. first, compaction's response delete keyed by the turn's resulting revision (the bug in section 0), and the check
+      that an after-commit turn's replay passes its identity check today;
+   2. `chosen_response`, with `with_narrations` and `_visible` moved onto it and the caller test;
+   3. the stored request, default profile and evidence records carried out of the bridge, and `from_dict` for
+      `TurnPresentationRequest` and `EvidenceRecord`;
+   4. the four tables, the reservation and lease, the usage rows, the finishing check;
+   5. the take's own path, the replay swap and `_linked` on the stored set;
+   6. the choice and its fixing in `commit_turn`, the budget, compaction's take deletes;
+   7. the routes and the take's own stream;
+   8. last, the play screen's button.
 
 Each step updates the RPG system map (`scripts/rpg_system_map_data.py`: the `committed_narration`,
 `narrative_engine`, `model_access`, `game_master`, `quests`, `rules_core` (settings), `turn_route` (`_linked`, the
-stream, the routes), `turn_pipeline` (`run.py`, `narration_timing.py`) and `dialogue` (`scene_telling.py`) nodes;
+stream, the routes), `turn_pipeline` (`run.py`, `narration_timing.py`), `dialogue` (`scene_telling.py`), `tracing`
+(`turn_stream.py`'s `TERMINAL`), `repositories` (`commit_turn`, `recent_turns_by_owner`), `commit` (the choice fixed
+in the commit, `turn_budget.py`), `feature` (`declarations.py`'s compaction) and `web_turn` and `web_play` (the take
+stream and the chooser) nodes;
 `python scripts/system_map.py --map rpg owner` on what it touched), `docs/rpg/current-state.md` and the roadmap's
 section 11 as it lands. Migrations go under `src/app/apps/rpg/migrations` with persistence tests on the scratch
 database.
@@ -754,7 +822,7 @@ every one taken after checking it in the code:
 | B4 Many more provider acquisitions than four; an import lint would break about 40 type imports; the turn's count cannot see World Forge or job calls | Every site listed and moved onto `provider_for`; AL023 on acquisition calls only; a wrapper-side counter for gates; Hermes recorded as what RPG sends, its own prompts out of scope |
 | B5 Meetings' rows are in World, which was given no preset | A new group, On the road, with both presets; Danger keeps Damage taken; `GROUPS` and `catalog()` change |
 | m1 `allows` cannot see the turn count | `allows` gains `turn`, the folding turn, from every fold owner |
-| m2 Idle and housekeeping turns emit nothing; `counted` builds `DirectionTracked` | `paced` outside the `_knowledge` guard; optional fields, `None` keeping |
+| m2 Idle and housekeeping turns emit nothing; `counted` builds `DirectionTracked` | `pace_tracked` outside the `_knowledge` guard; optional fields, `None` keeping |
 | m3 `story_arc`, `growth_service`; housekeeping turns and the turn count | `story_arc` neither, `growth_service` busy; the window's use by housekeeping stated |
 | m4 Other game-master trouble still folds | Story-thread force moves held too; economic events and wayside cards stated as let through |
 | m5 "Active" ambiguous | Status exactly `active`; the others named |
@@ -782,10 +850,10 @@ every one taken after checking it in the code:
 | m4 No row to fix when the player never chose | The next commit upserts a fixed row at take 1; a late `PUT` refused |
 | m5 The linked set cannot be recomputed | `linked_entry_ids` stored from `_linked` |
 | m6 The stored profile is already styled | The unstyled default profile stored |
-| m7 Every `neither` turn after a firing fires again | Fires only on the idle turn whose `paced` change raised `idle_run` to a multiple; a gate |
+| m7 Every `neither` turn after a firing fires again | Fires only on the idle turn whose `pace_tracked` change raised `idle_run` to a multiple; a gate |
 | m8 Turn-time `allows` callers; `fold_story` missing | `turn` optional, required for the three held kinds; the callers named |
 | m9 No fold outcome means "wait"; `fold_move` records a failure | The breath refuses before `fold_move`'s `try`; `_reasked` asks again after a campaign day; a gate |
-| m10 `last_event_turn` required; the section's other writers | `paced` passes the held value; the new fields have one writer, the others named |
+| m10 `last_event_turn` required; the section's other writers | `pace_tracked` passes the held value; the new fields have one writer, the others named |
 | m11 `_guide` notes, the director's secret, boolean `secret` | `_guide` dropped from the canaries; a declared exemption for `director_call.py:150-152`; string values only |
 | m12 `provider_factory`, a regex AL023, the Hermes constructor, streaming, image providers, coverage | AL023 on AST calls, aliases included; `hermes_client` in provider_access; stage 2 at the iterator's end; image providers out of scope; coverage rests on AL023 |
 | m13 When a record is enqueued | Once, at stage 3 or when its context closes |
@@ -795,3 +863,35 @@ every one taken after checking it in the code:
 | m17 Unchosen takes kept until compaction | Deleted when the choice is fixed |
 | m18 More system map nodes | `rules_core`, `turn_route`, `turn_pipeline` and `dialogue` added |
 | m19 The live story is the turn UI store | A choice replaces the entry there and in `recent_interactions` |
+
+**Agent review 3 (2026-12-18)**, on the fourth draft: "NOT SATISFIED", four blocking findings and eight minor, every
+one taken after checking it in the code. It confirmed round 2's fixes, B1 and B2 included:
+
+| Finding | Fifth draft |
+|---|---|
+| B1 The identity hash covers the styled profile, so a request stored unstyled fails the check at Brief and Immersive | The request stored as sent, its hash checked as sent; the unstyled default profile in its own column, replacing `presentation_profile` only after the check |
+| B2 The turn stream closes at `narration.final`, so take events would be dropped | Each take on its own stream key, `take:{turn_id}:{n}`, with `take.final` and `take.refused` terminal; the POST returns the key |
+| B3 On a replay with a chosen take, `_linked` would propose entries from the take's words | With a chosen take, `_linked` proposes the stored set and links the words only against it |
+| B4 The budget counts by time window, and take rows are deleted at the next commit | A usage row per reserved number, never deleted by the commit, pruned by age; both counts read it |
+| m1 Belief merged: version 56, 34 settings, customs and creeds built, lines moved, `_paced` exists | 57 next; counts, built items and lines corrected; the step renamed `pace_tracked` |
+| m2 `allows` would put arc moves under the day's limit | A separate `breathing` check, called by `allows` for complication and encounter and by `fold_move` directly, after its timeline refusal |
+| m3 The request row and the choice racing the next commit | The insert only while the head revision is the turn's, under `FOR SHARE`; the commit deletes every request row and fixes the turn that holds one |
+| m4 How the request and evidence reach the store; `from_dict`; records, not a grant set; the idempotent subclass | Carried out of the bridge in step 5; `from_dict` for both; `grants.all_records()` and the stored limit; the package's `NarrativeEngineService` |
+| m5 A response's `turn_id` is the interaction id | Compaction joins on `interaction_id`; the take tables and the API use the same id |
+| m6 The caller allowlist | The repository wrappers and `list_campaign` added |
+| m7 `linked_entry_ids` deleted with the request row | Copied onto the choice row |
+| m8 Inspector rows with no turn; `seq` from several processes | Nullable campaign and turn; an identity primary key |
+
+**Agent review 4 (2026-12-18)**, on the fifth draft: **"SATISFIED"**, no blocking findings. It confirmed every
+round-3 fix in the code, among them that a take's `defer_repository_save` skips the idempotent replay, so a new
+profile and response id meet no identity conflict. Its seven minor findings were taken:
+
+| Finding | Taken |
+|---|---|
+| m1 play-screen-look.md now runs past Q-610 | The notes here and in belief-and-culture.md and disease-and-medicine.md point to it for the next free number |
+| m2 `_linked`'s second caller, `_respond`, on a resubmission without the stream | Both callers named and given the stored set; a gate |
+| m3 The commit deletes a `writing` take, so it cannot end `late` | A finish with its row gone stores nothing and sends `take.refused`; the gate restated |
+| m4 The `PUT` has no row to update before the first choice | Insert or update `ON CONFLICT … WHERE fixed_at IS NULL`; the commit keeps a chosen take and sets `fixed_at` |
+| m5 The evidence limit travels in the request; `list_campaign` missing from the caller test | The separate column dropped; `list_campaign` added |
+| m6 More system map nodes | `tracing`, `repositories`, `commit`, `feature`, `web_turn`, `web_play` added |
+| m7 The POST returns a submission id, not a stream key | Stated, with the existing stream route |
