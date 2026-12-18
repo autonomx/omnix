@@ -65,6 +65,11 @@ Each account adds its own OpenRouter key under Settings, and checks it there. Wi
 any model; the server has no key to lend (CH-1). The free chat model needs data collection allowed, which each account
 decides for itself (CH-3).
 
+The RPG is off on the cloud (`rpg` in `OMNIX_FEATURES_DISABLED`): on the free chat model it read 46 of 100 typed actions
+right against Haiku's 82 in 100, so it waits for a chat model that passes its gates (plan CH-4). To try another model,
+run the intent eval with `OMNIX_RPG_GATE_PROVIDER=openrouter --provider route --model <model>` on a disposable
+database; once one passes, take `rpg` out of the list and tell accounts which model to choose.
+
 ## Backups
 
 [Backup, restore and disaster recovery](BACKUP_RESTORE.md) sets the hosted targets (an hour of data at most). The

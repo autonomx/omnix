@@ -364,6 +364,15 @@ character's memory); `tests/chat/test_chat_execution_capacity.py` (a queued turn
 ids are unique across the server and were taken from the name, so a second "Maya" or a chosen id told one account
 another's character names (a 409 "character already exists: maya"); on the cloud every such id is now made unique.
 
+**The RPG on the default chat model (CH-4): not passed.** The intent eval (`scripts/rpg_intent_eval.py --provider route`
+with `OMNIX_RPG_GATE_PROVIDER=openrouter`, the first 100 held-out items, all scenes reached, no rate limit or failed
+call; 110 requests) on `nvidia/nemotron-3-ultra-550b-a55b:free`: the action family right 46 of 100 (Wilson 0.37 to
+0.56) against Haiku low's 82% on the full set (0.80 to 0.84); the target 36 of 77; no false state change (0 of 68),
+but 14 of 32 changes missed; 7.5 s a turn at the median against Haiku's 3.1 s. Most misses read as a free action. The
+RPG therefore ships **off** on the cloud (`rpg` in the compose file's `OMNIX_FEATURES_DISABLED`); it comes back when a
+chat model passes, which an account would then be told to choose. Chat, memory, research and the other apps are not
+held by this gate.
+
 **A restore, rehearsed** on scratch databases with the documented procedure (`pg_dump --format=custom` in the
 PostgreSQL container, `pg_restore` into a disposable database): 6 s for this volume; `python -m app.persistence
 verify` healthy with no pending migration or drift; the main tables' row counts equal; all 37 accounts in it signed
@@ -399,7 +408,9 @@ once it reports no unreadable row, the old key leaves `OMNIX_SECRET_KEYS_PREVIOU
 - The two-account test on the real server, over every app (section 6), including SSE and the live-call sockets (run
   here through the gateway, as above; the RPG's own is `test_rpg_tenant_isolation_integration.py`).
 - A restore from a real backup into a disposable database (rehearsed here on scratch databases, as above).
-- The RPG's model gates on the default chat model (CH-4) before the RPG is offered there.
+- A chat model for the RPG (CH-4): Nemotron free did not pass (above), so the RPG is off on the cloud. Try other
+  OpenRouter models with the intent eval (the full gate is about 1,600 requests, over a free key's 1,000 a day), and
+  decide whether the RPG is offered with a paid model the account chooses.
 - A live call end to end on the server and its latency (CH-5).
 - Not offered on the cloud until built: voice design (a local engine), image and portrait, audiobook and dubbing
   (CH-6), and the generic secret store's features (assistant-tool sign-ins, world sharing), which fail closed until
