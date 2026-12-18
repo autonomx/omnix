@@ -58,6 +58,21 @@ class _WorkerPoolState:
     calls_in_progress: int = 0
     completion_generation: int = 0
     stop: bool = False
+    # The server's slots for this route, shared by every workspace's pool (see _server_slots).
+    server_slots: threading.BoundedSemaphore | None = None
+
+
+# Pools are one per workspace, so a pool's own limit no longer bounds the server: every pool's slots also take one of
+# these, one set per worker limit, so the whole process runs at most that many generations at once (cloud plan 5.6).
+_SERVER_SLOTS: dict[int, threading.BoundedSemaphore] = {}
+
+
+def _server_slots(worker_limit: int) -> threading.BoundedSemaphore:
+    with _worker_lock:
+        slots = _SERVER_SLOTS.get(worker_limit)
+        if slots is None:
+            slots = _SERVER_SLOTS[worker_limit] = threading.BoundedSemaphore(worker_limit)
+        return slots
 
 
 def _database(value: Any | None) -> Any:
@@ -506,7 +521,12 @@ def _worker_loop(slot: int, database: Any | None, state: _WorkerPoolState) -> No
                     world_id="",
                     fields={"slot": slot, "worker_id": worker_id, "requeued": requeued},
                 )
-            result = run_world_generation_worker_once(worker_id=worker_id, database=database)
+            slots = state.server_slots
+            if slots is None:
+                result = run_world_generation_worker_once(worker_id=worker_id, database=database)
+            else:
+                with slots:
+                    result = run_world_generation_worker_once(worker_id=worker_id, database=database)
         except DatabaseUnavailableError as exc:
             if not database_recovery_pending:
                 log_world_generation_event(
@@ -565,7 +585,7 @@ def _worker_pool_loop(database: Any | None, provider_route: str, workspace: str 
     worker_limit = world_generation_worker_limit(provider_route=provider_route)
     try:
         recovered = _recover_interrupted_jobs(database=database)
-        state = _WorkerPoolState()
+        state = _WorkerPoolState(server_slots=_server_slots(worker_limit))
         _LOGGER.info(
             "Starting RPG world-generation worker pool with %s slot(s) for %s",
             worker_limit,

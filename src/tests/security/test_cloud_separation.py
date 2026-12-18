@@ -412,3 +412,46 @@ def test_a_pool_a_request_starts_carries_its_workspace_and_nothing_else_of_the_r
     marker.set("request-1")
     pool = tenant_only_context()
     assert pool.run(lambda: (pushed_tenant().workspace_id, marker.get())) == ("workspace:a", None)
+
+
+def test_every_workspaces_world_pools_together_stay_within_the_servers_limit(monkeypatch) -> None:
+    """Review r3: with one pool per workspace, a pool's own limit no longer bounded the server."""
+    import threading
+    import time
+
+    from app.apps.rpg.genesis.worlds import generation_worker as worker
+    from app.runtime.tenant_context import pushed_tenant
+
+    lock, running, peak, left = threading.Lock(), [0], [0], {"workspace:a": 3, "workspace:b": 3}
+
+    def one_job(**_kwargs):
+        workspace = pushed_tenant().workspace_id
+        with lock:
+            if left[workspace] == 0:
+                return None
+            left[workspace] -= 1
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        time.sleep(0.05)
+        with lock:
+            running[0] -= 1
+        return {"status": "completed"}
+
+    monkeypatch.setenv("OMNIX_RPG_WORLD_GENERATION_WORKERS", "1")
+    monkeypatch.setattr(worker, "run_world_generation_worker_once", one_job)
+    monkeypatch.setattr(worker, "_recover_interrupted_jobs", lambda **_: {"discarded": 0, "requeued": 0})
+    monkeypatch.setattr(worker, "_DAG_IDLE_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(worker, "_active_workspaces", set())
+    monkeypatch.setattr(worker, "_SERVER_SLOTS", {})
+    for name in ("a", "b"):
+        token = push_tenant(_tenant(name))
+        try:
+            assert worker.kick_world_generation_worker() is True
+        finally:
+            pop_tenant(token)
+    deadline = time.monotonic() + 10
+    while worker._active_workspaces and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not worker._active_workspaces
+    assert left == {"workspace:a": 0, "workspace:b": 0}
+    assert peak[0] == 1
