@@ -4071,6 +4071,11 @@ export interface components {
              */
             cause: "let_go" | "replaced" | "stunned" | "downed" | "heavy_blow" | "fight_over" | "rested" | "ran_out" | "spent";
             /**
+             * Counted
+             * @default false
+             */
+            counted: boolean;
+            /**
              * Helped
              * @default
              */

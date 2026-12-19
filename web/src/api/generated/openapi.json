@@ -25,6 +25,11 @@
             "title": "Cause",
             "type": "string"
           },
+          "counted": {
+            "default": false,
+            "title": "Counted",
+            "type": "boolean"
+          },
           "helped": {
             "default": "",
             "title": "Helped",
@@ -60,7 +65,8 @@
           "name",
           "on",
           "helped",
-          "minutes"
+          "minutes",
+          "counted"
         ],
         "title": "AbilityEnded",
         "type": "object"
