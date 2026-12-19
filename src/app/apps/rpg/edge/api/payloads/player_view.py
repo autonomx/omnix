@@ -397,6 +397,8 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
     without, in words."""
     from app.apps.rpg.rules import routines, survival
 
+    from app.apps.rpg.rules import held_abilities
+
     body = survival.body_of(simulation)
     now = routines.clock(simulation)
     skins = survival.waterskins(simulation)
@@ -407,6 +409,7 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
         "effects": [{"kind": row["kind"], "label": survival.effect_label(row),
                      "minutes_left": max(0, int(row["expires_at"]) - now)}
                     for row in survival.effects_now(simulation, now)],
+        "held_abilities": held_abilities.view(simulation),  # what the hero holds, and has ready for a check
         "worn": survival.worn_points(body),
         "fatigue_penalty": survival.fatigue_penalty(simulation),
         "going_without": {need: stage_words.get(stage, "") for need, stage in survival.stages(simulation).items()},

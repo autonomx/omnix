@@ -3,6 +3,7 @@ import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import { RpgGrowthServices } from './RpgGrowthServices';
 import {
   abilityCostLine,
+  abilityLastingLines,
   freeHotbarSlot,
   layoutPath,
   needsLine,
@@ -302,6 +303,7 @@ function GrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path, selectio
     state = ability.state;
     if (ability.description) lines.push(ability.description);
     lines.push(ability.kind === 'active' ? abilityCostLine(ability) : 'Always on.');
+    lines.push(...abilityLastingLines(ability));
     if (ability.augmentName) lines.push(`Works only with ${ability.augmentName} installed.`);
     needs = ability.needs.map((row) => row.words);
     if (ability.state === 'buy') {
@@ -309,9 +311,12 @@ function GrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path, selectio
     }
     if (ability.state === 'owned' && ability.kind === 'active') {
       actions.push({
-        label: 'Use',
+        label: ability.held ? 'Let go' : ability.ends ? `Use · ends ${ability.ends}` : 'Use',
         primary: true,
-        run: () => onAct({ action: 'use_ability', ability_id: ability.id, ability_name: ability.name }, `use ${ability.name}`),
+        run: () => onAct(
+          { action: ability.held ? 'let_go' : 'use_ability', ability_id: ability.id, ability_name: ability.name },
+          `${ability.held ? 'let go of' : 'use'} ${ability.name}`,
+        ),
       });
       const slot = freeHotbarSlot(tree);
       if (!ability.hotbarSlot && slot) {

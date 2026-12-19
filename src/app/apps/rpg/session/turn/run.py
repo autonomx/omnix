@@ -17,9 +17,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import known as known_abilities
 from app.apps.rpg.session.turn.scene import reading_record
-from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
+from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
@@ -34,7 +35,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "rest": "rest",
                 "quest": "quest_accept", "practice": "skill_practice", "status": "status_report", "party": "party",
                 "order": "companion_order", "talk": "npc_interpretive_dialogue", "fight": "attack",
-                "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "hotbar": "hotbar_slot",
+                "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "let_go": "let_go_of_ability", "hotbar": "hotbar_slot",
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
@@ -45,7 +46,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
            "quest": "quest", "practice": "progression", "status": "status", "party": "party", "order": "party",
-           "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat",
+           "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat", "let_go": "combat",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
@@ -58,7 +59,7 @@ logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
 # setting changed. What
 # a turn leads to (quests, pressures) and the foes on the grid do not follow them.
-_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "note_preference", "settings",
+_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "let_go", "grow", "note_preference", "settings",
                                         "story_arc"})
 
 
@@ -342,8 +343,13 @@ def run_planned_turn(
     if minutes:  # the world moves on only when time passed
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id)
         document, _ = reduce(document, tick_changes)
-    seen = [*lived.lines, *body_said(session, document), *members_said(session, document), *seen]
-    applied = [*folded.changes, *resolution.changes, *lived.changes, *tick_changes]
+    # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
+    slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],
+                                   resting=planned.mechanic == "rest" and not resolution.refused)
+    if slipped:
+        document, _ = reduce(document, slipped)
+    seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *members_said(session, document), *seen]
+    applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
@@ -387,7 +393,7 @@ def run_planned_turn(
         applied.append(projected)
     lines = [*resolution.lines, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
-    if planned.mechanic not in {"clarify", "hotbar"} and not resolution.refused:
+    if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused:
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
                            story=" ".join(_story(lines)))
         document, _ = reduce(document, [journal])
@@ -518,6 +524,11 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         document, _ = reduce(document, tick_changes)
         changes.extend(tick_changes)
         tick_changes = [*lived.changes, *tick_changes]
+        slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [], resting=False)
+        if slipped:  # what the hero held ran out while the player was away
+            document, _ = reduce(document, slipped)
+            changes.extend(slipped)
+            seen = [*held_abilities.told(slipped), *seen]
     if ticks or folded.changes:  # a deadline may run out away; what the load folded in leads where it leads
         document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False)
         changes.extend(quested)
@@ -743,6 +754,20 @@ def _ability_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
 
+def _let_go_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """What the hero holds, let go of from the play screen: no turn and no time; with nothing held, the request is
+    refused."""
+    from app.apps.rpg.session.turn.resolution import let_go
+
+    resolution = let_go(session, _s(action.get("ability")))
+    if resolution.refused:
+        return {"ok": False, "error": "let_go_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
+    planned = PlannedAction(mechanic="let_go", target_id=_s(action.get("ability")), ticks=0, reason="button")
+    reading = IntentCandidate(family="status", confidence=1.0, reason="let_go")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
 def _hotbar_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A hotbar slot given an ability, or cleared, from the play screen: no time passes; what cannot go on the hotbar
     refuses the request, with no turn taken."""
@@ -873,6 +898,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _map_travel_turn(ctx, session, action)
     if action.get("type") == "ability":
         return _ability_turn(ctx, session, action)
+    if action.get("type") == "let_go":
+        return _let_go_turn(ctx, session, action)
     if action.get("type") == "hotbar":
         return _hotbar_turn(ctx, session, action)
     if action.get("type") in {"grow", "learn"}:
@@ -1011,6 +1038,10 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     from app.apps.rpg.session.turn.scene import scene_view
 
     simulation = _d(_sections.simulation_state_of(session))
+    holding = held_abilities.sustained(simulation)
+    dropped = lets_go(text, _s(holding.get("ability_id")), _s(holding.get("name")))
+    if dropped is not None:
+        return dropped, IntentCandidate(family="status", confidence=1.0, reason="let_go")
     runtime = _d(_sections.runtime_state_of(session))
     abilities = tuple((_s(row.get("ability_id")), _s(row.get("name"))) for row in known_abilities(session))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True

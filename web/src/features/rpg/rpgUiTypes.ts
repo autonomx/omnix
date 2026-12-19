@@ -53,7 +53,18 @@ export interface RpgSurvivalEffectPreview {
   timeLeft: string;
 }
 
+/** An ability the hero holds (it lasts while held) or has ready for their next try, as the rules word its help. */
+export interface RpgHeldAbility {
+  id: string;
+  name: string;
+  helps: string;
+  timeLeft: string;
+  held: boolean;
+}
+
 export interface RpgSurvivalPreview {
+  /** What the hero holds and has ready (edge-reactions-and-sustain.md, 4.6). */
+  held?: RpgHeldAbility[];
   actions: RpgQuickActionPreview[];
   detail: string;
   needs: RpgSurvivalNeedPreview[];

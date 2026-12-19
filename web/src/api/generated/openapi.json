@@ -1,6 +1,133 @@
 {
   "components": {
     "schemas": {
+      "AbilityEnded": {
+        "additionalProperties": false,
+        "description": "A held or readied ability over, and why; a sustained one's cooldown begins.",
+        "properties": {
+          "ability_id": {
+            "minLength": 1,
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "let_go",
+              "replaced",
+              "stunned",
+              "downed",
+              "heavy_blow",
+              "fight_over",
+              "rested",
+              "ran_out",
+              "spent"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "helped": {
+            "default": "",
+            "title": "Helped",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "on": {
+            "default": "",
+            "title": "On",
+            "type": "string"
+          },
+          "type": {
+            "const": "ability_ended",
+            "default": "ability_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ability_id",
+          "cause",
+          "type",
+          "name",
+          "on",
+          "helped",
+          "minutes"
+        ],
+        "title": "AbilityEnded",
+        "type": "object"
+      },
+      "AbilityHeld": {
+        "additionalProperties": false,
+        "description": "An ability of the hero's begun to be held (sustained), or readied for the next check ``on`` names: what it\n``helps`` (each check kind or kind of blow), from and until which minute of the campaign's clock, and for a\nsustained one the cooldown that begins when it ends.",
+        "properties": {
+          "ability_id": {
+            "minLength": 1,
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "cooldown": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Cooldown",
+            "type": "integer"
+          },
+          "ends_at": {
+            "minimum": 0,
+            "title": "Ends At",
+            "type": "integer"
+          },
+          "helps": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "minProperties": 1,
+            "title": "Helps",
+            "type": "object"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "on": {
+            "default": "",
+            "title": "On",
+            "type": "string"
+          },
+          "started_at": {
+            "minimum": 0,
+            "title": "Started At",
+            "type": "integer"
+          },
+          "type": {
+            "const": "ability_held",
+            "default": "ability_held",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ability_id",
+          "helps",
+          "started_at",
+          "ends_at",
+          "type",
+          "name",
+          "on",
+          "cooldown"
+        ],
+        "title": "AbilityHeld",
+        "type": "object"
+      },
       "AbilityUsed": {
         "additionalProperties": false,
         "description": "An ability of the hero's used: ready again from ``ready_at_turn`` (its cooldown, in the hero's turns).",
@@ -64031,6 +64158,7 @@
               "unequip",
               "drop",
               "use_ability",
+              "let_go",
               "hotbar",
               "unlock_ability",
               "grow",
@@ -90283,6 +90411,8 @@
             "items": {
               "discriminator": {
                 "mapping": {
+                  "ability_ended": "#/components/schemas/AbilityEnded",
+                  "ability_held": "#/components/schemas/AbilityHeld",
                   "ability_used": "#/components/schemas/AbilityUsed",
                   "act_committed": "#/components/schemas/ActCommitted",
                   "act_noticed": "#/components/schemas/ActNoticed",
@@ -90859,6 +90989,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/AbilityUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/AbilityHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/AbilityEnded"
                 },
                 {
                   "$ref": "#/components/schemas/HotbarChanged"

@@ -5,6 +5,7 @@ pipeline are planned here; for anything else ``plan_action`` returns ``None`` an
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -14,7 +15,7 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 # clarify: the command is unclear whatever is going on, so the turn ends with the game's question (step 3).
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
-                           "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
+                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite"]
 
@@ -89,6 +90,23 @@ def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedA
     if planned is None or reading.slots == NO_SLOTS:
         return planned
     return planned.model_copy(update={"slots": reading.slots})
+
+
+_LET_GO = re.compile(r"^\s*(?:i\s+)?(?:let\s+go(?:\s+of)?|release|stop\s+(?:holding|using|keeping\s+up)|end|drop)\b\s*(?P<what>.*?)[\s.!]*$",
+                     re.IGNORECASE)
+
+
+def lets_go(text: str, ability_id: str, name: str) -> PlannedAction | None:
+    """A line that lets go of the ability the hero holds ("I let go of Blink", "let go"), matched by code to what is
+    held: no model reads it (edge-reactions-and-sustain.md, 4.4). ``None`` for any other line."""
+    said = _LET_GO.match(text) if ability_id else None
+    if said is None:
+        return None
+    what = said.group("what").casefold().strip(" \"'")
+    bare = "let" in text.casefold() and what in {"", "it", "of it"}
+    if not bare and what.removeprefix("the ").removeprefix("my ") != name.casefold():
+        return None
+    return PlannedAction(mechanic="let_go", target_id=ability_id, ticks=0, reason="said")
 
 
 def _broker(target_id: str, fighting: bool) -> PlannedAction:
@@ -292,4 +310,4 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     return None
 
 
-__all__ = ["PipelineMechanic", "PlannedAction", "plan_action"]
+__all__ = ["PipelineMechanic", "PlannedAction", "lets_go", "plan_action"]

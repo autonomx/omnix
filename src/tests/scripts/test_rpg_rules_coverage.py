@@ -16,8 +16,7 @@ TABLE = ROOT / "docs" / "rpg" / "rules-coverage.md"
 BUNDLES = ROOT / "resources" / "examples" / "rpg" / "world-bundles"
 STATES = {"enforced", "partly", "narrated", "not built"}
 NO_TEST_YET = 11  # rows that claim a rule and name no test; it may only fall
-# Abilities of the bundled worlds that sell an effect no rule keeps, until step 4a marks such an effect Story only.
-SOLD_AND_NOT_KEPT = 29
+STORYS_ALONE = 10  # abilities of the bundled worlds none of whose effects a rule keeps: Story only, and free (Q-631)
 
 
 def _rows() -> dict[str, tuple[str, str, str, str]]:
@@ -82,11 +81,19 @@ def test_a_row_that_claims_a_rule_names_its_file_and_its_test() -> None:
     assert missing == NO_TEST_YET, "fewer rows without a test: lower NO_TEST_YET"
 
 
-def test_no_bundled_world_sells_an_effect_no_rule_keeps() -> None:
-    rows = _rows()
-    sold = [row["name"] for row in _bundled() if row.get("effect_ops")
-            and all(rows[_operation(op)][0] not in {"enforced", "partly"} for op in row["effect_ops"])]
-    assert len(sold) == SOLD_AND_NOT_KEPT, sold
+def test_an_effect_no_rule_keeps_is_the_storys_and_an_ability_of_none_other_costs_nothing() -> None:
+    from app.apps.rpg.rules import ability_use, held_abilities
+
+    rows, free = _rows(), []
+    for row in _bundled():
+        told = held_abilities.uses(row).story
+        for index, op in enumerate(row.get("effect_ops") or ()):
+            kept = rows[_operation(op)][0] in {"enforced", "partly"}
+            assert kept != (index in told), (row["name"], op)
+        if held_abilities.story_only(row):
+            free.append(row["name"])
+            assert ability_use.costs(row) == {} and ability_use.cooldown(row, {}) == 0
+    assert len(free) == STORYS_ALONE, free
 
 
 def test_a_tree_may_sell_only_effects_a_rule_reads() -> None:

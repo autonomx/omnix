@@ -283,6 +283,10 @@ def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
             session_id, command=f"I use {name or ability}.", prefix="ability",
             action={"type": "ability", "ability": ability, "target": str(request.target or "")},
             title=f"Use {name or ability}", kind="ability")
+    if action == "let_go":  # of the ability the hero holds (edge-reactions-and-sustain.md, 4.4): no turn, no time
+        name = str(request.ability_name or ability)
+        return _loadout_as_turn(session_id, command=f"I let go of {name}.", prefix="let-go",
+                                action={"type": "let_go", "ability": ability}, title=f"Let go of {name}", kind="ability")
     name = str(request.ability_name or ability)
     if action in {"unlock_ability", "grow"}:  # the growth tree (ability-trees.md): points spent, or a service
         choice = str(request.choice or "") if action == "grow" else f"ability:{ability}"

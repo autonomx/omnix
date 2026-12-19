@@ -48,6 +48,14 @@ export interface GrowthAbility {
   augmentName?: string;
   cost: Record<string, number>;
   cooldown: number;
+  /** How its help lasts: held for a while, ready for the next try, the story's alone, or '' for at once. */
+  lasting: '' | 'sustained' | 'readied' | 'story';
+  lastingHelp: string;
+  /** Whether some of its effects are the story's to tell: no rule keeps them. */
+  partlyStory: boolean;
+  held: boolean;
+  /** The ability held now, which using this one ends. */
+  ends: string;
   state: GrowthNodeState;
   needs: GrowthNeed[];
   hotbarSlot?: string;
@@ -175,6 +183,11 @@ function parseAbility(raw: unknown): GrowthAbility {
     augmentName: firstString(ability.augment_name),
     cost: numbers(ability.cost),
     cooldown: firstNumber(ability.cooldown) ?? 0,
+    lasting: (['sustained', 'readied', 'story'] as const).find((kind) => kind === ability.lasting) ?? '',
+    lastingHelp: firstString(ability.lasting_help) ?? '',
+    partlyStory: list(ability.story_effects).length > 0,
+    held: ability.held === true,
+    ends: firstString(ability.ends) ?? '',
     state: nodeState(ability.state),
     needs: needs(ability.needs),
     hotbarSlot: firstString(ability.hotbar_slot),
@@ -274,6 +287,16 @@ export function abilityCostLine(ability: GrowthAbility): string {
   const paid = Object.entries(ability.cost).map(([pool, amount]) => `${amount} ${pool}`);
   if (ability.cooldown > 0) paid.push(`${ability.cooldown} turn${ability.cooldown === 1 ? '' : 's'} cooldown`);
   return paid.join(' · ') || 'No cost';
+}
+
+/** How the ability helps and for how long, and which of it is the story's alone. */
+export function abilityLastingLines(ability: GrowthAbility): string[] {
+  if (ability.lasting === 'story') return ['Story only: it costs nothing, and no rule counts on it.'];
+  const lines: string[] = [];
+  if (ability.lasting === 'sustained') lines.push(`Sustained: ${ability.lastingHelp} while you hold it, one ability at a time.`);
+  if (ability.lasting === 'readied') lines.push(`Readied: ${ability.lastingHelp}, spent by your next try.`);
+  if (ability.partlyStory) lines.push('The rest of what it does is story only.');
+  return lines;
 }
 
 /** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */

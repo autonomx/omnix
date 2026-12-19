@@ -3,6 +3,7 @@ import { PersonBadge } from './figures/PersonBadge';
 import { RpgAroundYou } from './RpgAroundYou';
 import type { RpgTalkThread } from './api/rpgTalkClient';
 import { QuestProgress } from './RpgQuestLog';
+import { RpgHeldAbilities } from './RpgHeldAbilities';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
@@ -98,6 +99,7 @@ export function RpgPlayerRail({
             <span>Load</span> <strong>{heroSummary.load}</strong>
           </p>
         ) : null}
+        <RpgHeldAbilities abilities={survival.held ?? []} onApplyLoadoutAction={onApplyLoadoutAction} />
         {heroSummary.pointsWaiting > 0 ? (
           <button className="rpg-level-choice-button" disabled={!onOpenLevelChoice} onClick={onOpenLevelChoice} type="button">
             {heroSummary.pointsWaiting === 1 ? '1 point to spend' : `${heroSummary.pointsWaiting} points to spend`}

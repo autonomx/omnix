@@ -265,6 +265,8 @@ from .changes import (
     MemoryNoted,
     TurnCounted,
     TurnPlayed,
+    AbilityEnded,
+    AbilityHeld,
     AbilityUsed,
     CheckResolved,
     HotbarChanged,
@@ -1414,6 +1416,37 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         ready[change.ability_id] = change.ready_at_turn
         writer.set(("state", "ability_state", "ready_at"), ready)
         _show_cooldowns(writer)
+    elif isinstance(change, AbilityHeld):
+        kept = writer.get(_PLAYER + ("held_abilities",))
+        kept = dict(kept) if isinstance(kept, dict) else {}
+        row = {"ability_id": change.ability_id, "name": change.name, "helps": dict(change.helps),
+               "started_at": change.started_at, "ends_at": change.ends_at}
+        if change.on:
+            readied = dict(kept.get("readied") or {})
+            if change.on in readied:
+                raise ChangeRejected(f"an ability already waits for {change.on}: it ends before another is readied")
+            kept["readied"] = {**readied, change.on: row}
+        else:
+            if kept.get("sustained"):
+                raise ChangeRejected("the hero holds one ability at a time: the one held ends first")
+            kept["sustained"] = {**row, "cooldown": change.cooldown}
+        writer.set(_PLAYER + ("held_abilities",), kept)
+    elif isinstance(change, AbilityEnded):
+        kept = writer.get(_PLAYER + ("held_abilities",))
+        kept = dict(kept) if isinstance(kept, dict) else {}
+        readied = dict(kept.get("readied") or {})
+        row = dict((readied.pop(change.on, None) if change.on else kept.get("sustained")) or {})
+        if row.get("ability_id") != change.ability_id:
+            raise ChangeRejected(f"{change.ability_id} is not held: it cannot end")
+        writer.set(_PLAYER + ("held_abilities",), {**kept, "readied": readied} if change.on else {**kept, "sustained": {}})
+        if not change.on:  # its cooldown begins as it ends, from the turn being played
+            played = writer.get(("state", "played_turns"))
+            # let go between turns, the turn being played is the next one's: it already waits one fewer
+            turn = int((writer.get(("state", "turn_count")) if played is None else played) or 0) + (change.cause != "let_go")
+            ready = dict(writer.get(("state", "ability_state", "ready_at")) or {})
+            ready[change.ability_id] = turn + int(row.get("cooldown") or 0) + 1
+            writer.set(("state", "ability_state", "ready_at"), ready)
+            _show_cooldowns(writer)
     elif isinstance(change, CheckResolved):
         checks = writer.get(("simulation_state", "checks"))
         checks = dict(checks) if isinstance(checks, dict) else {}

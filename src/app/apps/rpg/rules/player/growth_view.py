@@ -58,8 +58,12 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
     needs = [] if owned else progression.ability_needs(document, ability_id)
     wanted = _d(ability.get("requires_skill"))
     augment = _s(ability.get("requires_augment"))
-    from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.rules import ability_use, held_abilities
 
+    what = held_abilities.uses(ability)
+    simulation = _d(_sections.simulation_state_of(document))
+    holding = held_abilities.sustained(simulation)
+    held = _s(holding.get("ability_id")) == ability_id
     # What play charges: the hero's ranks in its skill take off cost and cooldown (``ability_use``).
     cost = {_tree.pool_label(tree, pool): amount for pool, amount in ability_use.costs(ability, document).items()}
     return {
@@ -73,6 +77,13 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
         "augment_name": _s(_d(_tree.augments(tree).get(augment)).get("name")) or augment or None,
         "cost": cost, "cooldown": ability_use.cooldown(ability, document),
         "state": _state_of(needs, owned), "needs": _needs(needs),
+        # How it helps (edge-reactions-and-sustain.md, 4.6): held for a while, ready for the next check, at once, or for
+        # the story alone; an effect no rule keeps is the story's; and what using it ends.
+        "lasting": ("story" if held_abilities.story_only(ability) else "sustained" if what.sustained
+                    else "readied" if what.readied else ""),
+        "lasting_help": held_abilities.helps_words(what.sustained or what.readied),
+        "story_effects": [_s(_d(op).get("op")) for index, op in enumerate(_l(ability.get("effect_ops"))) if index in what.story],
+        "held": held, "ends": _s(holding.get("name")) if what.sustained and holding and not held else "",
         "hotbar_slot": next((slot for slot, held in sorted(hotbar.items()) if _s(held) == ability_id), None),
     }
 

@@ -35,7 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import rolls, routines
+from app.apps.rpg.rules import held_abilities, rolls, routines
 from app.apps.rpg.rules.ranks import AFFIXES, flee_share, rank_of
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
@@ -190,15 +190,18 @@ def _worn_armor(companion: Mapping[str, Any]) -> int:
                for item_id in _d(inventory.get("equipment")).values() if _s(item_id) in held)
 
 
-def _hero_accuracy_terms(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _hero_accuracy_terms(simulation: Mapping[str, Any], held: tuple[int, str] = (0, "")) -> list[dict[str, Any]]:
     """The hero's accuracy, term by term (``rules/rolls.py``), as their sheet adds it up (``hero_parts``: what they
-    wear, their level, the better of strength and dexterity, their weapon skill), and a running boost."""
+    wear, their level, the better of strength and dexterity, their weapon skill), and a running boost or
+    what the ``held`` ability gives, whichever is more (never both, edge-reactions-and-sustain.md 4.4)."""
     labels = {"your level": "Level", "strength": "Strength", "dexterity": "Dexterity"}
     skill = _weapon_skill(simulation)
     terms = [rolls.term(labels.get(source) or (skill.replace("_", " ").capitalize() if source == "weapon skill"
                                                  and skill else source), amount)
              for source, amount in hero_parts(simulation)["accuracy"]]
     boosted = boost(simulation, "accuracy")
+    if held[0] > boosted:
+        return [*terms, rolls.term(held[1], held[0])]
     return [*terms, *([rolls.term("Boost", boosted)] if boosted else [])]
 
 
@@ -422,7 +425,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     roll = rolled_d20.natural
     body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
-    terms = [*(_hero_accuracy_terms(simulation) if actor_id == "player"
+    terms = [*(_hero_accuracy_terms(simulation, held_abilities.blow_help(simulation, combat, ranged=ranged))
+               if actor_id == "player"
                else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - pressed)]),
              rolls.term("Ability", sharper), rolls.term("Engaged", pressed),
              *rolls.encumbrance_terms(numbers), *body]
@@ -461,8 +465,10 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
             **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True} if hit and actor_id == "player" and weapon_material(simulation)
                in _l(target.get("resists")) else {}), **rolls.edge_record(rolled_d20)}
-    if (hit and after > 0 and _s(target.get("side")) == "party"
-            and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE):
+    heavy = hit and after > 0 and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE
+    if target_id == "player" and (heavy or after <= 0):  # what the hero holds, they hold no more (Q-630)
+        held_abilities.lose_hold(combat, "heavy_blow" if heavy else "downed")
+    if heavy and _s(target.get("side")) == "party":
         rows = conditions.setdefault(target_id, [])
         if not any(row.get("kind") == WOUNDED for row in rows):
             rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
@@ -564,6 +570,7 @@ def _advance(combat: dict[str, Any], *, lost: bool = False) -> None:
         lost_turns.taken(combat, actor_id)
     if actor_id == "player":
         lost_turns.hero_turn_resolved(combat)
+        held_abilities.hero_turn_over(combat)
     combat.update(next_turn(combat))  # the turn order, the round, and start-of-turn conditions, on the section alone
 
 
@@ -646,6 +653,7 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
         if actor_id == "player":
             if missed is None:
                 return blows, ""
+            held_abilities.lose_hold(combat, "stunned")
             blows.append(missed)
             _advance(combat, lost=True)
             continue
@@ -1262,6 +1270,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         _stances(simulation, _d(combat.get("participants")))
     # The hero's rolls this turn, as their dice show them (dice.md): initiative when the fight begins, then the action's.
     rolls: list[dict[str, Any]] = [] if fighting else _initiative_dice(simulation, combat)
+    held_abilities.enter(simulation, combat, used=ability_name if action == "ability" else "")
     earlier, ended = _until_hero(simulation, combat, conditions)
     report["earlier_turns"] = earlier
     participant(combat, "player").pop("guarding", None)  # a raised guard lasts until the hero's next turn
@@ -1564,7 +1573,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         minutes = minutes or MINUTES_PER_TURN
     recorded.extend(learned(simulation, combat, log_start, report))
     came_round, mortal = _come_round(simulation, combat, conditions, ended, rolls) if ended else ([], [])
+    let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
     changes.append(CombatAdvanced(combat_state=combat))
+    changes.extend(let_slip)  # the ability the hero held, when this turn of the fight ended it
     changes.extend(guards)
     changes.extend(recorded)
     changes.extend(PhaseEntered(actor_id=_s(row.get("actor_id")), phase=int(row.get("phase") or 1),
@@ -1602,7 +1613,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report, _sections.world_model_of(simulation)), *came_round, *won, *practice_lines, *taken_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip), *came_round, *won, *practice_lines, *taken_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

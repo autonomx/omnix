@@ -803,6 +803,19 @@ The system map changes with them: `rules_core` (the one d20 and its edge), `comb
 marked squares), in `scripts/rpg_system_map_data.py`. `docs/rpg/current-state.md` and the roadmap's section 11 get a
 line as each step lands.
 
+### Steps 1 to 4b as built (branch `rpg-edge-coverage`, 2026-12-18)
+
+- **The turns played** (D9) are document version 58, the fighters' own lost turns version 59.
+- **Readied and sustained abilities** are one module, `rules/held_abilities.py`, built together because they share
+  everything but how they end. They are stored on the hero (`player_state.held_abilities`), where a check and a fight
+  can read them, and not in `state.ability_state`, which no rule is given. A campaign without the key holds nothing, so
+  there is no upgrade. A fight counts its own ten turns, in its section (`held`).
+- `target_gone` (4.4) is not among the causes: a held ability helps only the hero's checks and blows, so none has a
+  target. It comes back with the first that does.
+- **An ability that is the story's alone gives no practice either**, or it could be used for nothing, over and over.
+- **"Let go" is matched by code** to the name of what is held, so no model reads it and no prompt changed.
+- Make Camp is refused in a fight until step 4d.
+
 ### Step 0 as built
 
 - `checks._gear_help` no longer takes the stealth penalty; the term "Armour" in `rolls.stealth_terms` is the one

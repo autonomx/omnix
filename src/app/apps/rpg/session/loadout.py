@@ -16,6 +16,7 @@ LoadoutActionKind = Literal[
     "unequip",
     "drop",
     "use_ability",
+    "let_go",
     "hotbar",
     "unlock_ability",
     "grow",

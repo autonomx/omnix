@@ -40,6 +40,7 @@ MECHANIC_OWNERS = {
     "romance": "app.apps.rpg.rules.party.romance",  # asking for more, or ending it (party.md, 10)
     "talk": "app.apps.rpg.rules.dialogue.plan", "fight": "app.apps.rpg.rules.combat.fight",
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
+    "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
@@ -162,7 +163,7 @@ CHANGE_WRITES = {
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
     "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
-    "ability_used": {"player"},
+    "ability_used": {"player"}, "ability_held": {"player"}, "ability_ended": {"player"},
     # crime and law (crime-and-law.md, 16): the evidence chest moves things out of and back into the pack; a return
     # goes to its source (a holder's count, a floor, a strongbox); a bounty's or a strongbox's coin is the book's
     "items_held": {"law", "inventory"}, "held_returned": {"law", "inventory"},
@@ -423,7 +424,10 @@ def _examples(doc: dict) -> list:
         (c.RomanceStageChanged(npc_id=npc, stage="interested", day=1), doc),
         (c.RomanceEnded(npc_id=npc, by="them", reason="affection", day=1, until=31), doc),
         (c.RomanceScene(npc_id=npc, stage="courting", day=1), doc),
-        (c.AbilityUsed(ability_id="a:x", ready_at_turn=3), doc), (c.HotbarChanged(slot="2", ability_id="a:x"), doc),
+        (c.AbilityUsed(ability_id="a:x", ready_at_turn=3), doc),
+        (c.AbilityHeld(ability_id="a:x", on="sneak", helps={"sneak": 3}, started_at=0, ends_at=60), doc),
+        (c.AbilityEnded(ability_id="a:y", cause="ran_out"), {**doc, "simulation_state": {**doc["simulation_state"], "player_state": {
+            **doc["simulation_state"]["player_state"], "held_abilities": {"sustained": {"ability_id": "a:y", "cooldown": 2}}}}}), (c.HotbarChanged(slot="2", ability_id="a:x"), doc),
         (c.InteractionRecorded(event={"interaction_id": "interaction:900", "sequence": 900, "state_revision": 900}), doc),
         (c.LifecycleRecorded(interaction_id="interaction:900", turn_id="turn:900", lifecycle={"status": "runtime_resolved"}),
          doc),

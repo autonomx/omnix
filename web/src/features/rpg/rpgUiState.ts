@@ -7,7 +7,7 @@ import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChange
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import { coins } from './rpgCoins';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
@@ -350,6 +350,20 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
     const label = firstString(effect?.label);
     return label ? [{ kind: firstString(effect?.kind) ?? '', label, timeLeft: timeLeft(firstNumber(effect?.minutes_left) ?? 0) }] : [];
   });
+  const heldRow = (row: unknown, held: boolean): RpgHeldAbility[] => {
+    const ability = recordValue(row);
+    const name = firstString(ability?.name);
+    const turns = firstNumber(ability?.turns_left);
+    return name ? [{
+      id: firstString(ability?.ability_id) ?? name,
+      name,
+      helps: firstString(ability?.helps) ?? '',
+      timeLeft: turns === undefined ? timeLeft(firstNumber(ability?.minutes_left) ?? 0) : `${turns} turn${turns === 1 ? '' : 's'}`,
+      held,
+    }] : [];
+  };
+  const abilities = recordValue(needs?.held_abilities);
+  const held = [...heldRow(abilities?.sustained, true), ...firstArray(abilities?.readied).flatMap((row) => heldRow(row, false))];
   const worn = Object.fromEntries(Object.entries(recordValue(needs?.worn) ?? {})
     .flatMap(([attribute, points]) => (typeof points === 'number' && points > 0 ? [[attribute, points]] : [])));
   const goingWithout = recordValue(needs?.going_without);
@@ -372,6 +386,7 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
       { label: 'Rest', icon: 'R', command: 'I rest' },
     ],
     effects,
+    held,
     fatiguePenalty,
     waterskin,
     worn,

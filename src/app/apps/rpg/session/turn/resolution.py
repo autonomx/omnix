@@ -14,7 +14,7 @@ from typing import Any, Callable, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.fight import fight
@@ -95,7 +95,7 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
         return Resolution(timed_changes(session, used.changes, ABILITY_MINUTES), used.lines, minutes=ABILITY_MINUTES,
                           paced=True,
                           needs="standard_turn")
-    refusal = ability_use.not_ready(session, ability)
+    refusal = ability_use.not_ready(session, ability) or (ability_use.refused_in_a_fight(ability) if fighting else "")
     if refusal:
         return Resolution([next_turn(session)], [refusal], refused=True, told=False)
     spent = ability_use.spend(session, ability)
@@ -107,8 +107,16 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
                           refused=True, told=False)
     if turn.refused:
         return Resolution([next_turn(session)], turn.lines, refused=True, told=False)
-    return Resolution(timed_changes(session, [*spent, *turn.changes], turn.minutes), turn.lines, minutes=turn.minutes,
-                      needs="standard_turn", rolls=tuple(turn.report.get("rolls") or ()))
+    begun = [*([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
+    return Resolution(timed_changes(session, [*spent, *turn.changes], turn.minutes), [*begun, *turn.lines],
+                      minutes=turn.minutes, needs="standard_turn", rolls=tuple(turn.report.get("rolls") or ()))
+
+
+def let_go(session: Mapping[str, Any], ref: str = "") -> Resolution:
+    """What the hero holds, let go of (edge-reactions-and-sustain.md, 4.4): no turn and no time, in a fight or not."""
+    changes, lines = held_abilities.let_go(_d(_sections.simulation_state_of(session)), ref)
+    return Resolution(changes, lines, refused=not changes, told=False,
+                      action_result={"kind": "let_go", "detail": " ".join(lines)})
 
 
 def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
@@ -308,9 +316,10 @@ def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id:
 
 # What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
 _IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
-                           "grow", "talk", "act"})
+                           "let_go", "grow", "talk", "act"})
 # What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
-_THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "grow"})
+_THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "let_go",
+                             "grow"})
 
 
 def _law_cards(simulation: Mapping[str, Any]) -> tuple[Any, ...]:
@@ -560,6 +569,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, turn.changes, turn.minutes), turn.lines, minutes=turn.minutes,
                           refused=turn.refused, needs=None if turn.refused else "standard_turn",
                           told=not turn.refused, rolls=tuple(turn.report.get("rolls") or ()))
+    if mechanic == "let_go":
+        return let_go(session, planned.target_id)
     if mechanic == "ability":
         return _ability(planned, session, simulation)
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)

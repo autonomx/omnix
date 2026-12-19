@@ -63,7 +63,7 @@ Activity = Literal["idle", "neither", "busy"]
 # pipeline has its entry (``test_mechanic_owners.py``).
 ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("look", "wait", "clarify"), "idle"),
-    **dict.fromkeys(("status", "hotbar", "equip", "unequip", "drop", "settings", "note_preference", "rewind", "grow",
+    **dict.fromkeys(("status", "hotbar", "let_go", "equip", "unequip", "drop", "settings", "note_preference", "rewind", "grow",
                      "story_arc"), "neither"),
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "act", "explore", "provision", "wayside",

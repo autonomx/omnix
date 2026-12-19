@@ -41,6 +41,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.talk` | Someone here answers; someone away does not | enforced | `rules/dialogue/plan.py` | `playthrough/test_fixed_bugs.py::test_a_question_to_someone_present_is_answered_by_them` |  |
 | `mechanic.fight` | A fight is fought blow by blow, won or lost | enforced | `rules/combat/fight.py` | `playthrough/test_combat.py::test_fight_to_victory` |  |
 | `mechanic.ability` | An ability used is paid for, cools down and acts | enforced | `rules/ability_use.py` | `playthrough/test_combat.py::test_abilities_in_a_fight_cost_cool_down_and_act` |  |
+| `mechanic.let_go` | The hero lets go of the ability they hold, with no turn and no time | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_abilitys_cooldown_begins_as_it_ends` |  |
 | `mechanic.hotbar` | The hotbar holds the hero's own active abilities | enforced | `rules/ability_use.py` | `playthrough/test_abilities.py::test_the_hotbar_holds_the_heros_active_abilities` |  |
 | `mechanic.check` | A check is a visible roll whose band decides what follows | enforced | `rules/checks.py` | `playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
 | `mechanic.grow` | Points buy abilities and ranks | enforced | `rules/player/progression.py` | `playthrough/test_abilities.py::test_points_buy_an_ability_and_a_skills_rank_once_its_practice_is_full` |  |
@@ -105,18 +106,18 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.resource_delta:self.stamina` | An ability gives stamina back | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: outside a fight. Does not: in one (D8, Q-639) |
 | `op.resource_delta` | Any other change of health, stamina or power | partly | `rules/ability_use.py` | none yet | Works: the hero's own pools outside a fight. Does not: a foe's stamina or power, which foes don't have |
 | `op.modify_next_check:enemy_attack` | An ability hinders a foe's blows for its turns | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
-| `op.modify_next_check:melee_attack` | An ability sharpens the hero's melee blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
-| `op.modify_next_check:ranged_attack` | An ability sharpens the hero's ranged blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
-| `op.modify_next_check:attack` | An ability sharpens the hero's own blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
-| `op.modify_next_check:check` | An ability helps the hero's next check of any kind | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:persuade` | An ability helps the hero's next persuasion | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:intimidate` | An ability helps the hero's next threat | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:haggle` | An ability helps the hero's next haggle | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:sneak` | An ability helps the hero's next sneaking or stealing | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:stealth` | An ability helps the hero's next sneaking or stealing | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:pick_lock` | An ability helps the hero's next lock | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check:search` | An ability helps the hero's next search | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
-| `op.modify_next_check` | Any other check an ability names | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:melee_attack` | An ability sharpens the hero's melee blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
+| `op.modify_next_check:ranged_attack` | An ability sharpens the hero's ranged blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
+| `op.modify_next_check:attack` | An ability sharpens the hero's own blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
+| `op.modify_next_check:check` | An ability helps the hero's next check of any kind | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_check_takes_the_largest_help_alone_and_spends_only_that` | Readied for one check, or held |
+| `op.modify_next_check:persuade` | An ability helps the hero's next persuasion | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:intimidate` | An ability helps the hero's next threat | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:haggle` | An ability helps the hero's next haggle | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:sneak` | An ability helps the hero's next sneaking or stealing | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_sneaking_help_covers_stealing_and_stealing_help_not_sneaking` | Readied for one check, or held |
+| `op.modify_next_check:stealth` | An ability helps the hero's next sneaking or stealing | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_sneaking_help_covers_stealing_and_stealing_help_not_sneaking` | Readied for one check, or held |
+| `op.modify_next_check:pick_lock` | An ability helps the hero's next lock | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:search` | An ability helps the hero's next search | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check` | Any other check an ability names | partly | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_an_ability_is_readied_held_or_the_storys_by_its_effects` | Works: deceive, climb, recall_lore, notice, steal. Does not: a name outside the list, in a world installed with one, which is Story only |
 | `op.reveal_clue:weakness` | An ability reveals a foe's weakness | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | In a fight |
 | `op.reveal_clue:hidden_context` | An ability reveals what lies behind something | not built |  |  | Story only (Q-631) |
 | `op.reveal_clue:hidden_route` | An ability reveals a hidden way | not built |  |  | Story only (Q-631) |
@@ -143,6 +144,9 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.complete_objective` | An ability completes an objective | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.grant_temp_affordance` | An ability opens an action for a while | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `ability.passive` | A passive ability's effects | not built |  |  | A new tree may not hold one; in a world installed with one they are Story only |
+| `ability.one_held` | The hero holds one lasting ability at a time, and a second ends the first | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_holding_a_second_ability_ends_the_first_and_a_refused_one_changes_nothing` |  |
+| `ability.held_ends` | A heavy blow, a stun, a fall, a rest, the hour or ten turns of a fight end what is held | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_heavy_blow_ends_what_is_held` |  |
+| `ability.story_only` | An ability no effect of which a rule keeps costs nothing, and says so | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_the_storys_alone_costs_nothing_and_says_so` | Q-631 |
 
 ## Conditions in a fight
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgGrowthTree } from './RpgGrowthTree';
-import { layoutPath, parseGrowthTree } from './rpgGrowthModel';
+import { abilityLastingLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
 
 const owned = { state: 'owned', needs: [] };
 
@@ -126,6 +126,17 @@ describe('the growth tree', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ricochet: Can buy' }));
     fireEvent.click(within(detail).getByRole('button', { name: 'Learn · 2 points' }));
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'ability:ricochet' });
+  });
+
+  it('says how an ability lasts, what using it ends, and lets go of the one held', () => {
+    const ability = (lasting: string, held = false, ends = '', story: string[] = []) =>
+      parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', lasting, held, ends, lasting_help: '+3 to persuading', story_effects: story }] }] } })!.paths[0].abilities[0];
+    expect(abilityLastingLines(ability('readied'))).toEqual(['Readied: +3 to persuading, spent by your next try.']);
+    expect(abilityLastingLines(ability('sustained', false, 'Blink', ['modify_relationship']))).toEqual([
+      'Sustained: +3 to persuading while you hold it, one ability at a time.', 'The rest of what it does is story only.']);
+    expect(abilityLastingLines(ability('story'))).toEqual(['Story only: it costs nothing, and no rule counts on it.']);
+    expect(abilityLastingLines(ability(''))).toEqual([]);
+    expect(ability('sustained', true)).toMatchObject({ held: true, lasting: 'sustained' });
   });
 
   it('says what a locked node needs, and puts an owned ability on the hotbar', () => {

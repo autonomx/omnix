@@ -550,6 +550,37 @@ class AbilityUsed(_Change):
     ready_at_turn: int = Field(ge=0)
 
 
+# Why a held or readied ability ended (edge-reactions-and-sustain.md, 4.4): each start has exactly one end.
+EndedBy = Literal["let_go", "replaced", "stunned", "downed", "heavy_blow", "fight_over", "rested", "ran_out", "spent"]
+
+
+class AbilityHeld(_Change):
+    """An ability of the hero's begun to be held (sustained), or readied for the next check ``on`` names: what it
+    ``helps`` (each check kind or kind of blow), from and until which minute of the campaign's clock, and for a
+    sustained one the cooldown that begins when it ends."""
+
+    type: Literal["ability_held"] = "ability_held"
+    ability_id: str = Field(min_length=1)
+    name: str = ""
+    on: str = ""  # a readied one's check; empty for the one sustained
+    helps: dict[str, int] = Field(min_length=1)
+    started_at: int = Field(ge=0)
+    ends_at: int = Field(ge=0)
+    cooldown: int = Field(default=0, ge=0)
+
+
+class AbilityEnded(_Change):
+    """A held or readied ability over, and why; a sustained one's cooldown begins."""
+
+    type: Literal["ability_ended"] = "ability_ended"
+    ability_id: str = Field(min_length=1)
+    name: str = ""
+    on: str = ""
+    cause: EndedBy
+    helped: str = ""  # the check a readied one was spent on
+    minutes: int = Field(default=0, ge=0)  # how long it ran
+
+
 class HotbarChanged(_Change):
     """A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's."""
 
@@ -3550,7 +3581,7 @@ StateChange = Annotated[
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
-    | RomanceScene | RomanceEnded | ResourcesChanged | AbilityUsed | HotbarChanged
+    | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked

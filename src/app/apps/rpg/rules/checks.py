@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import rolls, routines, survival
+from app.apps.rpg.rules import held_abilities, rolls, routines, survival
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -110,14 +110,13 @@ def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
 
 def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]]:
     """What gear adds to the check (gear-and-items.md sections 5 and 6), and what helps, named on the roll's line:
-    the best carried tool, the sum of the worn slots' properties and the best running boost. What heavier armour
+    the best carried tool and the sum of the worn slots' properties. What heavier armour
     costs a sneak is the roll's own term (``rolls.stealth_terms``), not counted here too."""
     from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help
 
     worn, pieces = check_bonus(simulation, kind)
     tool, tool_name = tool_help(simulation, kind)
-    total = worn + tool + survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
-    return total, [*([tool_name] if tool_name else []), *pieces]
+    return worn + tool, [*([tool_name] if tool_name else []), *pieces]
 
 
 def _retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str) -> bool:
@@ -221,8 +220,11 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     causes = ("tried_again",) if _retried(simulation, kind, target_id, here) else ()
     terms, skill = _terms(simulation, kind, target_kind, target_id)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
-    if helped:
-        terms = [*terms, rolls.term("Gear", helped)]
+    running = survival.check_help(simulation, kind)  # a boost or a rite kept, the larger
+    held = held_abilities.check_help(simulation, kind, running=running)  # or an ability readied or held, if larger still
+    geared = helped + (0 if held.amount else running)
+    terms = [*terms, *([rolls.term("Gear", geared)] if geared else []),
+             *([rolls.term(held.name, held.amount)] if held.amount else [])]
     bonus = rolls.total(terms)
     rolled = rolls.d20(f"check.{kind}.{target_id or here}.{turn_key}", causes=causes)
     natural = rolled.natural
@@ -230,10 +232,12 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     margin = total - difficulty
     band = _band(margin, natural)
     changes, lines, extra = _consequence(simulation, kind, band, target_kind, target_id, record)
+    changes = [*held.spent, *changes]  # pass or fail, the readied ability that helped is spent (Q-632)
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     roll_line = (f"You try to {kind.replace('_', ' ')}"
                  + (f" ({_name(record, target_id)})" if target_id else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")
+                 + (f", {'spending' if held.spent else 'holding'} {held.name}" if held.amount else "")
                  + f": d20 {natural}{rolls.edge_words(rolled, causes)} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
     if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)
