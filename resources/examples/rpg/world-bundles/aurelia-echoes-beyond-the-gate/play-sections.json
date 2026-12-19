@@ -1247,7 +1247,16 @@
           "chance": 0.5
         }
       ],
-      "weakness_effect": "morale"
+      "weakness_effect": "morale",
+      "points": 10,
+      "attacks": [
+        {
+          "name": "Wing lash",
+          "points": 5,
+          "damage_min": 2,
+          "damage_max": 4
+        }
+      ]
     },
     {
       "id": "creature:glass-wight",
@@ -1296,6 +1305,21 @@
       "weakness_effect": "morale",
       "resists": [
         "plain steel"
+      ],
+      "attacks": [
+        {
+          "name": "Rooted blade",
+          "points": 5,
+          "damage_min": 3,
+          "damage_max": 7,
+          "a_turn": 1
+        },
+        {
+          "name": "Shield boss",
+          "points": 3,
+          "damage_min": 1,
+          "damage_max": 3
+        }
       ]
     },
     {

@@ -73,7 +73,10 @@ def melee_reach(item: Mapping[str, Any]) -> int:
 
 
 def ranged_foe(row: Mapping[str, Any]) -> bool:
-    """A foe whose attack is ranged: its definition's ``attack`` or tags say so, or its name or role is a shooter's."""
+    """A foe whose attack is ranged: its definition's attacks, ``attack`` or tags say so, or its name or role is a shooter's."""
+    attacks = [_s(_d(attack).get("mode")) for attack in _l(row.get("attacks"))]
+    if any(attacks):  # its attacks say which they are, all alike (action-points.md, 6)
+        return "shot" in attacks
     if _s(row.get("attack")) == "ranged" or "ranged" in map(_s, _l(row.get("tags"))):
         return True
     return bool((_words(row.get("name")) | _words(row.get("role"))) & (_SHOOTER_WORDS | _RANGED_WORDS))

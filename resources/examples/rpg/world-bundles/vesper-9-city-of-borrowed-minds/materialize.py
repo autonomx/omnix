@@ -106,6 +106,7 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     metadata = {
         "campaign_mode": "persistent_living_world",
         "world_depth": "standard",
+        "names_prices": True,  # its things say what they cost in points (action-points.md, 3)
         "image_generation": {"assets_included": False, "prompts_included": True},
         "genre_profile_binding": {
             "status": "approved",
@@ -218,7 +219,7 @@ def build_bundle(source_dir: Path) -> bytes:
     world_bytes = _canonical(payload)
     manifest = {
         "format": "omnix_rpg_world_bundle",
-        "version": 1,
+        "version": 4,  # its things name their prices: an older install refuses it rather than dropping them
         "exported_at": EXPORTED_AT,
         "source_world_id": payload["world"]["id"],
         "data_path": "world.json",

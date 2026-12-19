@@ -75,7 +75,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     assert len(payload.topics) == 11
     assert len(payload.topic_history) == 11
     assert len(payload.map_blueprints) == 7  # with Valecourt's and Cinderhold's (EV-8)
-    # Twenty-five world revisions: as released, as adopted, with the author's routines (play-sections.json), with its gear
+    # Twenty-seven world revisions: as released, as adopted, with the author's routines (play-sections.json), with its gear
     # and Valecourt's people (now its own topics, as the editor edits them), and with its consequences (EV-1:
     # fact_effects, group_members), then two from its re-export for the main story (main-story.md, Q-122), and three
     # from the re-export that gave Guild Initiation and Moonroot Expedition their own first quests of it (Q-144: as
@@ -87,12 +87,13 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # that gave it the Ember Road caravan (travel-modes.md, 10: as adopted, with its line), and two from the re-export
     # that gave its factions their polities (politics.md, 23: as adopted, with the blocks), and two from the re-export
     # that gave it its words for word (news-and-reputation.md, 12: as adopted, with the words), and two from the
-    # re-export that gave it its creeds and cultures (belief-and-culture.md, 13: as adopted, with the block); a map
-    # definition and a scenario
+    # re-export that gave it its creeds and cultures (belief-and-culture.md, 13: as adopted, with the block), and two from the re-export that
+    # gave its weapons, its things to use and its creatures their prices and attacks (action-points.md, 3 and 6: as
+    # adopted, with the prices); a map definition and a scenario
     # revision belong to one world revision.
-    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 26))
-    assert len(payload.map_definitions) == 175
-    assert len(payload.scenario_revisions) == 75
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 28))
+    assert len(payload.map_definitions) == 189
+    assert len(payload.scenario_revisions) == 81
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
@@ -118,7 +119,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {25}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {27}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

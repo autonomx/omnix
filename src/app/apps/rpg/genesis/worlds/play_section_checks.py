@@ -11,6 +11,7 @@ from app.apps.rpg.rules.quest.marks import way_marks
 
 from .lore_sections import lore_rows
 from .world_play_sections import (
+    NAMES_PRICES,
     PlaySectionsDraft,
     WorldPlaySections,
     _mapping,
@@ -22,10 +23,12 @@ from .world_play_sections import (
 
 def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """An item's authored property its kind may not carry, and a unique one a shop offers (gear-and-items.md
-    section 5): either keeps the world from publishing."""
-    from app.apps.rpg.rules.interactions.gear_items import derived
+    section 5), and, in a world that says its things name their prices, a weapon or a thing to use without one: each
+    keeps the world from publishing."""
+    from app.apps.rpg.rules.interactions.gear_items import derived, price_problem
 
     world = {"gear_words": _mapping(canon.get("gear_words"))}
+    owed = canon.get(NAMES_PRICES) is True  # its things name their prices in points (action-points.md, 3)
     found: list[str] = []
     unique: set[str] = set()
     for item in lore_rows(canon, "items"):
@@ -34,11 +37,46 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
             continue
         gear = derived(world, _mapping(item))
         found += [f"item_property_refused:{item_id}:{prop}" for prop in gear.get("dropped") or ()]
+        # Something installed in a person is no weapon for its name, and what is refilled is never used up.
+        installed = str(item.get("type") or "").casefold() == "augmentation" and not item.get("kind")
+        if price_problem({**item, "gear": gear}, owed=owed and not installed and item.get("refillable") is not True):
+            found.append(f"play_section_{'no' if item.get('points') is None else 'bad'}_price:items:{item_id}")
         if gear.get("unique"):
             unique.add(item_id)
     for provider in sections.providers:
         found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
                   if offer.item_id in unique]
+    return found
+
+
+def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
+    """A creature whose attacks, in its worst whole turn, do more than its level's band holds (action-points.md, 6):
+    worked out with the fight's own rule, at each level it can be met at, before what its build, rank or phase adds
+    once a turn. A rank its author gives it, or being a boss, raises the band by that rank's own. One that names no
+    attacks isn't checked."""
+    from types import SimpleNamespace
+
+    from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.combat.points import worst_turn
+    from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
+    from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
+
+    from .published_world_setup import bestiary_mechanics
+
+    named = {row.id for row in sections.bestiary if row.attacks}
+    if not named:
+        return []
+    world = {"world_model": {"budgets": [row.model_dump(mode="json") for row in sections.budgets]}}
+    found: list[str] = []
+    for creature_id, row in bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {}).items():
+        if creature_id not in named:
+            continue
+        extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
+        low, high = levels_of(row)
+        for level in range(low, high + 1):
+            if worst_turn({**row, **numbers_at(row, level)}) > budget(world, level).creature.damage_max.high + extra:
+                found.append(f"play_section_turn_over_band:bestiary:{creature_id}")
+                break
     return found
 
 
@@ -227,5 +265,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["broker_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+__all__ = ["broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
            "people_findings"]

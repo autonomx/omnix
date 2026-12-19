@@ -25,7 +25,12 @@ from .generation_publication import (
 )
 from .map_blueprint_authoring import latest_ready_blueprint_requirements
 from .map_blueprint_publication import merge_authored_blueprints
-from .play_section_publication import authored_play_sections, merge_authored_play_sections, play_sections_hash
+from .play_section_publication import (
+    authored_play_sections,
+    merge_authored_play_sections,
+    names_prices,
+    play_sections_hash,
+)
 from .library_service import read_world_detail
 from .library_service import start_world_library_generation
 from .postgres_service import create_scenario_project, publish_scenario_revision
@@ -381,7 +386,7 @@ def _publish_repaired_world(
         from .approved_inventions import approved_inventions
 
         revision, release = merge_authored_play_sections(revision, release, authored_play_sections(world),
-                                                         approved_inventions(world))
+                                                         approved_inventions(world), priced=names_prices(world))
         compiled = WorldGenerationPublication(
             world_revision=revision,
             world_release=release,

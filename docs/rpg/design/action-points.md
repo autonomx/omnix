@@ -1013,6 +1013,20 @@ foes, staying is best; stepping clear is as good as walking out, and better from
 everything in it, getting away is worse than standing in each of the 24 orders (0.90 to 0.97 of fights won, against 0.97
 to 0.99), and no order stands out.
 
+**Prices and attacks in world data (step 6).** An item's price is `points` on its definition (`a_turn` for a thing used
+up), an ability's is on its row in the growth tree, and a creature's `points` and `attacks` stand beside its numbers in
+the bestiary. Its snapshot keeps an item's price, so a campaign under way goes on as it was.
+
+- The mark is `names_prices`, in the world's metadata from the day it is begun or forged and written into its canon as
+  it is published. Publishing then refuses a weapon or a thing to use without a price (`play_section_checks.py`). An
+  ability is asked as its tree is drafted: a tree adopted before goes on as it is.
+- The worst whole turn asks `points.worst_turn` at each level the creature can be met at, after `numbers_at` has scaled
+  it, as a fight does.
+- World Forge chooses `action_points` for each thing from 2 to 8. The game master's items are refused without `points`.
+- In the bundled worlds most things cost 4. A capstone costs 5 and a backstab 3; Brindle's Arc Baton costs 3. The Icefang Wolf bites
+  twice for 7, where it bit once for 14; the Rootbound Knight has two attacks; the Sky Manta has 10 points and lashes
+  twice. Vesper-9 names prices and has no weapons yet: they come with ammunition.
+
 **Not measured yet:** what bombs, potions at other prices, drugs and points from gear do (with their steps), and a
 polearm at two squares.
 

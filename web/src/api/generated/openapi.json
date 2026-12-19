@@ -17449,6 +17449,67 @@
         "title": "CreateSpeaker",
         "type": "object"
       },
+      "CreatureAttack": {
+        "additionalProperties": false,
+        "description": "One of the ways a creature strikes (action-points.md, 6): what one such blow costs of its points, what it\ndoes, as written, and how often a turn holds it. It uses them in the order its author wrote them.",
+        "properties": {
+          "a_turn": {
+            "anyOf": [
+              {
+                "maximum": 7,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Turn"
+          },
+          "damage_max": {
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Damage Max",
+            "type": "integer"
+          },
+          "damage_min": {
+            "maximum": 200,
+            "minimum": 0,
+            "title": "Damage Min",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "blow",
+            "enum": [
+              "blow",
+              "shot"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "maximum": 8,
+            "minimum": 2,
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "damage_min",
+          "damage_max",
+          "mode"
+        ],
+        "title": "CreatureAttack",
+        "type": "object"
+      },
       "CreatureBudget": {
         "additionalProperties": false,
         "properties": {
@@ -17544,6 +17605,15 @@
               }
             ],
             "title": "Archetype"
+          },
+          "attacks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CreatureAttack"
+            },
+            "maxItems": 6,
+            "title": "Attacks",
+            "type": "array"
           },
           "behaviour": {
             "anyOf": [
@@ -17687,6 +17757,19 @@
             "title": "Phases",
             "type": "array"
           },
+          "points": {
+            "anyOf": [
+              {
+                "maximum": 14,
+                "minimum": 6,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          },
           "rank": {
             "anyOf": [
               {
@@ -17829,7 +17912,8 @@
           "family",
           "champion_names",
           "signature",
-          "entrance"
+          "entrance",
+          "attacks"
         ],
         "title": "CreaturePlay",
         "type": "object"

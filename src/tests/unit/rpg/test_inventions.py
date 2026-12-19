@@ -69,11 +69,19 @@ def test_a_step_written_on_past_midnight_ends_the_morning_after() -> None:
 def test_an_invented_item_can_lie_somewhere_or_be_sold_within_the_levels_budget() -> None:
     blade = {"family": "item", "name": "Ashen Fang", "description": "A short blade gone grey with old fire.",
              "play": {"type": "weapon", "equipment": {"slot": "main_hand", "stats": {"damage_min": 1, "damage_max": 3}},
-                      "location_id": GROVE}}
+                      "points": 3, "location_id": GROVE}}
     document, made = _played(_document(), blade)
     ground = document["simulation_state"]["world_items"]["by_location"][GROVE]
     # An instance of the invented definition, made at the hero's level (gear-and-items.md section 3).
     assert any(stack["definition_id"] == made[0].entry_id and stack["gear"]["slot"] == "main_hand" for stack in ground)
+    assert next(stack for stack in ground if stack["definition_id"] == made[0].entry_id)["gear"]["points"] == 3
+    # Whoever designs a weapon or a thing to use says what it costs in a fight (action-points.md, 3).
+    play = {key: value for key, value in blade["play"].items() if key != "points"}
+    assert fold_invention(_document(), {**blade, "play": play}).refused.startswith("it names no price in points (2 to 8)")
+    assert fold_invention(_document(), {**blade, "play": {**play, "points": 11}}).refused \
+        == "its points are a whole number from 2 to 8"
+    draught = {**blade, "name": "Rivermoss Draught", "play": {"type": "potion", "location_id": GROVE}}
+    assert fold_invention(_document(), draught).refused.startswith("it names no price in points")
     too_strong = {**blade, "name": "Sunsplitter", "play": {**blade["play"], "equipment": {
         "slot": "main_hand", "stats": {"damage_max": 40}}}}
     assert fold_invention(_document(), too_strong).refused.startswith("its damage is outside the level's budget")

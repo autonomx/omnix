@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
@@ -27,6 +28,10 @@ logger = logging.getLogger(__name__)
 TOP_UP_TIMEOUT_SECONDS = 60.0
 TOP_UP_TURNS = 20  # at most one top-up a region every 20 turns (section 13)
 TOP_UP_MOST = 3  # types a top-up asks for at once
+# What a weapon or a thing to use costs in a fight (action-points.md, 3): whoever designs one says so.
+POINTS_RULE = (f"its points, for a weapon or a thing to use, from {PRICE_LEAST} to {PRICE_MOST}: what one blow, shot or use "
+               f"costs of a fighter's turn of {BASE} (a knife 2, a pistol 3, a sword, a bow or a potion 4, a rifle 5, a "
+               "great weapon 8)")
 # How a creature type is written: the area call and the top-up give the same shape. Braces doubled: it is formatted.
 TYPE_RULE = (
     "A creature is a type, never its numbers: play is {{\"kind\": one of LISTS.kinds, \"archetype\": one of "
@@ -171,4 +176,4 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     return {"proposed": stored, "dropped": dropped, "reason": f"topup:{region_id}"}
 
 
-__all__ = ["TOP_UP_TURNS", "TYPE_RULE", "checked_type", "design_context", "regions_wanting", "top_up"]
+__all__ = ["POINTS_RULE", "TOP_UP_TURNS", "TYPE_RULE", "checked_type", "design_context", "regions_wanting", "top_up"]

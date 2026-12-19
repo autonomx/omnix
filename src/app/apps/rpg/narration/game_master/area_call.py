@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.game_master.creature_call import TYPE_RULE
+from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE, TYPE_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "3",
+    "rpg.game_master.area", "4",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
@@ -40,7 +40,7 @@ _PROMPT = prompt_template(
     "\"difficulty\", \"site\": {{\"theme\", \"rooms\": [{{\"name\", \"description\"}}], \"boss_id\"}}}}]}}. play is as "
     "an invention's: a place or site {{\"roads\": [{{\"to\", \"travel_time\"}}]}}; a person {{\"location_id\", "
     "\"role\", \"schedule\", \"knowledge\"}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
-    "and \"price_copper\"}}; a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. " + TYPE_RULE + " When "
+    "and \"price_copper\", \"points\"}}, " + POINTS_RULE + "; a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. " + TYPE_RULE + " When "
     "MASTER is true, add one master: the area's most dangerous creature, one of a kind, in its own hidden lair: "
     "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "
     "when it is met) and \"signature\" (the name of its own treasure), \"lair\": {{\"name\", \"description\", "

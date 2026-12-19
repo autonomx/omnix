@@ -41,7 +41,7 @@ def _cyber_raw() -> dict:
         return {"ability_id": ability_id, "name": ability_id.replace("_", " ").title(), "description": "It does it.",
                 "path_id": path, "tier": tier, "level_required": growth_tree.TIER_LEVEL[tier], "purpose": "damage",
                 "effect_ops": [{"dimension": "resources", "op": "resource_delta", "target": "target", "resource": "hp",
-                                "amount": -10}], "resource_cost": {"stamina": 6}, "cooldown_turns": 1, **extra}
+                                "amount": -10}], "resource_cost": {"stamina": 6}, "cooldown_turns": 1, "points": 4, **extra}
 
     return {
         "tree_id": "neon_city", "power_source": "technology",

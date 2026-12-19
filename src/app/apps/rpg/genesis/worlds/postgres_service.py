@@ -34,6 +34,7 @@ from .semantic_validation import (
     validate_release_bindings,
     validate_scenario_against_release,
 )
+from .world_play_sections import NAMES_PRICES
 
 _HashedContract = TypeVar("_HashedContract", bound=BaseModel)
 
@@ -142,6 +143,7 @@ def create_world_project(
         )
         metadata = {
             **request_metadata,
+            NAMES_PRICES: True,  # a world written from now on says what its things cost in points (action-points.md, 3)
             "genre_profile_binding": dict(profile_plan.binding),
         }
         world = work.world_scenarios.create_world(

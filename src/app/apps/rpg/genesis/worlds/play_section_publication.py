@@ -13,7 +13,7 @@ from .contracts import WorldReleaseDocument, WorldRevisionDocument
 from .generation_jobs import canonical_hash
 from .semantic_validation import play_section_release_findings
 from .service import compile_world_release, compile_world_revision
-from .world_play_sections import PlaySectionsDraft, draft_findings, unknown_creatures, with_play_sections
+from .world_play_sections import NAMES_PRICES, PlaySectionsDraft, draft_findings, unknown_creatures, with_play_sections
 
 PLAY_SECTIONS_KEY = "play_sections"  # the world's metadata entry holding the author's draft
 
@@ -34,17 +34,27 @@ def play_sections_hash(draft: PlaySectionsDraft | None) -> str:
     return canonical_hash(draft.model_dump(mode="json", exclude_none=True)) if draft is not None else ""
 
 
+def names_prices(world: Mapping[str, Any]) -> bool:
+    """Whether the world was begun or forged with the mark that its things name their prices in points."""
+    return dict(world.get("metadata") or {}).get(NAMES_PRICES) is True
+
+
 def merge_authored_play_sections(
     world_revision: WorldRevisionDocument,
     world_release: WorldReleaseDocument,
     draft: PlaySectionsDraft | None,
     approved: Mapping[str, Mapping[str, Any]] | None = None,
+    *,
+    priced: bool = False,
 ) -> tuple[WorldRevisionDocument, WorldReleaseDocument]:
     """The revision and release with the author's play sections written in, and the inventions they approved from
-    their campaigns' review (EV-0, part 2: each a lore entity with its play data, ``session/lore_review.py``)."""
-    if draft is None and not approved:
+    their campaigns' review (EV-0, part 2: each a lore entity with its play data, ``session/lore_review.py``).
+    ``priced`` (``names_prices``) writes the mark in, and what it asks for is checked here with the rest."""
+    if draft is None and not approved and not priced:
         return world_revision, world_release
     canon = with_play_sections(world_revision.canon, draft) if draft is not None else dict(world_revision.canon)
+    if priced:
+        canon[NAMES_PRICES] = True
     topology = world_revision.topology
     if approved:  # after the author's sections, which they only add to
         from .approved_inventions import manifest_with_approved, with_approved_inventions
@@ -84,4 +94,5 @@ def merge_authored_play_sections(
     return revision, release
 
 
-__all__ = ["PLAY_SECTIONS_KEY", "authored_play_sections", "merge_authored_play_sections", "play_sections_hash"]
+__all__ = ["PLAY_SECTIONS_KEY", "authored_play_sections", "merge_authored_play_sections", "names_prices",
+           "play_sections_hash"]

@@ -57,7 +57,7 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot"))
+    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks"))
 
 
 def _quest_plays(row: Any) -> bool:
@@ -161,7 +161,7 @@ def save_play_sections(
     if draft is None:
         raise PlaySectionsInvalidError(findings)
     written = draft.model_dump(mode="json", exclude_none=True)
-    # A creature row that names no numbers, behaviour or loot is the creature as its lore has it: not kept.
+    # A creature row that names no numbers, behaviour, attacks or loot is the creature as its lore has it: not kept.
     written["bestiary"] = [row for row in written.get("bestiary") or () if _plays(row)]
     context = current_tenant()
     with unit_of_work(database) as work:

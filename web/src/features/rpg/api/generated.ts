@@ -6820,6 +6820,29 @@ export interface components {
         CreateChatSessionRequest: core["schemas"]["CreateChatSessionRequest"];
         /** CreateJobRequest */
         CreateJobRequest: core["schemas"]["CreateJobRequest"];
+        /**
+         * CreatureAttack
+         * @description One of the ways a creature strikes (action-points.md, 6): what one such blow costs of its points, what it
+         *     does, as written, and how often a turn holds it. It uses them in the order its author wrote them.
+         */
+        CreatureAttack: {
+            /** A Turn */
+            a_turn?: number | null;
+            /** Damage Max */
+            damage_max: number;
+            /** Damage Min */
+            damage_min: number;
+            /**
+             * Mode
+             * @default blow
+             * @enum {string}
+             */
+            mode: "blow" | "shot";
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+        };
         /** CreatureBudget */
         CreatureBudget: {
             damage_max: components["schemas"]["Band"];
@@ -6867,6 +6890,11 @@ export interface components {
         CreaturePlay: {
             /** Archetype */
             archetype?: ("brute" | "skirmisher" | "striker" | "guardian" | "ranged" | "swarm") | null;
+            /**
+             * Attacks
+             * @default []
+             */
+            attacks: components["schemas"]["CreatureAttack"][];
             /** Behaviour */
             behaviour?: ("fights" | "flees_when_hurt" | "calls_allies" | "guards" | "ambushes") | null;
             /**
@@ -6913,6 +6941,8 @@ export interface components {
              * @default []
              */
             phases: components["schemas"]["CreaturePhase"][];
+            /** Points */
+            points?: number | null;
             /** Rank */
             rank?: ("young" | "normal" | "elder" | "alpha") | null;
             /** Recovers */

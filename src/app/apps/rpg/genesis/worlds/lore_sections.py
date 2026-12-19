@@ -148,6 +148,14 @@ def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
             **{key: clean_text(entity.get(field)) for field, key in _CREATURE_CHOICES if clean_text(entity.get(field))}}
 
 
+def _points(entity: Mapping[str, Any]) -> int:
+    written = entity.get("points")
+    if isinstance(written, int) and not isinstance(written, bool):
+        return written
+    chosen = clean_text(entity.get("action_points"))
+    return int(chosen) if chosen.isdigit() else 0
+
+
 def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
             "type": clean_text(entity.get("item_type") or entity.get("category") or entity.get("kind")),
@@ -155,6 +163,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             "effect": clean_text(entity.get("effect") or entity.get("short_summary") or entity.get("description")),
             # What it plays as, where World Forge chose one from the game's kinds (gear-and-items.md, section 2).
             **({"kind": clean_text(entity.get("item_kind"))} if clean_text(entity.get("item_kind")) in GEAR_KINDS else {}),
+            # Its price in points (action-points.md, 3): the author's own, else the one World Forge chose for it.
+            **({"points": points} if (points := _points(entity)) else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

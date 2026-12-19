@@ -64,6 +64,8 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
     if additions.get("gm_guide"):
         for row in payload["world_revisions"]:
             row["document"]["canon"]["gm_guide"] = additions["gm_guide"]
+    if additions.get("names_prices"):  # its things say what they cost in points (action-points.md, 3)
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "names_prices": True}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
     for topic_id, lists in (additions.get("topics") or {}).items():
         content = topics[topic_id]["content"]
@@ -194,12 +196,15 @@ def published_world_json(sections: dict) -> dict:
 
 def write_source(payload: dict) -> str:
     """The source bundle with this ``world.json``: its parts rewritten; returns the new source checksum."""
+    from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
+
     materialize = _materializer()
     with zipfile.ZipFile(io.BytesIO(materialize._source_bundle(HERE))) as source:
         members = {info.filename: source.read(info.filename) for info in source.infolist()}
     world = _json(payload)
     manifest = json.loads(members["manifest.json"])
     manifest["data_sha256"] = hashlib.sha256(world).hexdigest()
+    manifest["version"] = bundle_version(payload)
     members["manifest.json"], members["world.json"] = _json(manifest), world
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

@@ -13,6 +13,7 @@ from .world_forge_ordinary_life import ordinary_life_components
 from .world_forge_planning import planning_contract_metadata
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
+from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
 
 _PIPELINE_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
@@ -135,6 +136,15 @@ _ITEM_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
             field_id="rarity", value_type="enum", required=True, semantic_role="gear_rarity",
             enum_values=_GEAR_RARITIES,
             description="How rare it is; most of a world's things are common or uncommon.",
+        ),
+        # What it costs in a fight (action-points.md, 3): every weapon and thing to use says so.
+        FieldDefinition(
+            field_id="action_points", value_type="enum", required=True, semantic_role="gear_points",
+            enum_values=tuple(str(points) for points in range(PRICE_LEAST, PRICE_MOST + 1)),
+            description=f"What one blow, shot or use of it costs of a fighter's turn of {BASE} points: 2 a knife or a "
+                        "light handgun, 3 a pistol or a throwing knife, 4 a sword, a bow or a potion, 5 a rifle, 8 a "
+                        "great weapon or a crossbow; quick things cost less and heavy ones more. 4 for anything that "
+                        "is neither a weapon nor used up.",
         ),
     ),
 }

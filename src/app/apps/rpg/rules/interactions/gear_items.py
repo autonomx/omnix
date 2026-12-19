@@ -88,6 +88,29 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
+def authored_points(row: Mapping[str, Any]) -> int | None:
+    """What an item's author wrote as its price in points (``points``); None when they wrote none, or none that can
+    be one (``price_problem``)."""
+    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+
+    value = row.get("points")
+    return value if isinstance(value, int) and not isinstance(value, bool) and PRICE_LEAST <= value <= PRICE_MOST else None
+
+
+def price_problem(row: Mapping[str, Any], *, owed: bool) -> str:
+    """What is wrong with an item's price in points (action-points.md, 3): one outside the bounds, or none on a weapon
+    or a thing to use where one is ``owed`` (a world that says its things name their prices; whatever is designed in
+    play). "" for nothing. ``row`` is a resolved definition, its ``gear`` derived."""
+    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+
+    if row.get("points") is not None and authored_points(row) is None:
+        return f"its points are a whole number from {PRICE_LEAST} to {PRICE_MOST}"
+    if owed and authored_points(row) is None and gear.owes_price(_s(_d(row.get("gear")).get("kind"))):
+        return (f"it names no price in points ({PRICE_LEAST} to {PRICE_MOST}): what one blow, shot or use of it costs in "
+                "a fight")
+    return ""
+
+
 def properties_of(derived_row: Mapping[str, Any]) -> tuple[str, ...]:
     """A definition's property names, as derived."""
     return tuple(_s(_d(prop).get("name")) for prop in _l(derived_row.get("properties")) if _s(_d(prop).get("name")))
@@ -155,7 +178,8 @@ def made_from(row: Mapping[str, Any], *, level: int = 0, paid: int = 0, tiers: i
         price=copper_of(row.get("price") or row.get("price_copper")), paid=max(0, int(paid)),
         floor=dict(floor or {}), refillable=row.get("refillable") is True, table=tuple(table),
         properties=properties_of(derived_row), material=_s(derived_row.get("material")),
-        use=_s(_d(derived_row.get("use")).get("effect")))
+        use=_s(_d(derived_row.get("use")).get("effect")), points=authored_points(row) or 0,
+        a_turn=max(0, int(row["a_turn"])) if isinstance(row.get("a_turn"), int) else 0)
 
 
 def instance_row(holder: Mapping[str, Any], row: Mapping[str, Any], *, quantity: int = 1, level: int = 0,
@@ -257,5 +281,5 @@ def definition_id_of(row: Mapping[str, Any]) -> str:
         row.get("item_id") or row.get("id"))
 
 
-__all__ = ["STAPLE_IDS", "cheapest_offer", "copper_of", "definition", "definition_id_of", "derived", "hero_level", "instance_row",
-           "made_once", "make", "made_from", "made_uniques", "unmade", "value_of", "with_gear", "words_of"]
+__all__ = ["STAPLE_IDS", "authored_points", "cheapest_offer", "copper_of", "definition", "definition_id_of", "derived", "hero_level", "instance_row",
+           "made_once", "make", "made_from", "made_uniques", "price_problem", "unmade", "value_of", "with_gear", "words_of"]

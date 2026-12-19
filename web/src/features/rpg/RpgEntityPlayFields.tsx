@@ -55,6 +55,16 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
       <fieldset className="rpg-entity-play-fields" aria-label={`How ${title} plays`}>
         <legend>Gear</legend>
         <label>
+          <span>Costs in a fight (points, 2 to 8): one blow, shot or use</span>
+          <input min={2} max={8} type="number" value={entity.points === undefined ? '' : Number(entity.points)}
+            onChange={(event) => {
+              const next = { ...entity };
+              if (event.currentTarget.value === '') delete next.points;
+              else next.points = Number(event.currentTarget.value);
+              onChange(next);
+            }} />
+        </label>
+        <label>
           <span>Worn as</span>
           <select value={String(equipment.slot ?? '')} onChange={(event) => setEquipment({ ...equipment, slot: event.currentTarget.value })}>
             {SLOTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

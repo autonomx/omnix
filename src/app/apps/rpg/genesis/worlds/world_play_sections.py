@@ -41,6 +41,7 @@ from typing import Annotated, Any, Literal, Mapping, get_args
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
 
 from app.apps.rpg.rules.budgets import LevelBudget
+from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
@@ -51,6 +52,9 @@ from .lore_sections import lore_location_rows, lore_rows
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "group_members",
             "budgets")
+# The canon's mark that its things name their prices in points (action-points.md, 3), set as a world is begun or
+# forged; only publishing reads it. A world without it plays at the kinds' prices.
+NAMES_PRICES = "names_prices"
 ServiceKind = Literal["lodging", "meal", "drink", "shop_goods", "repair", "paid_information", "upgrade"]
 
 
@@ -369,6 +373,32 @@ class CreatureStats(_Section):
         return self
 
 
+class CreatureAttack(_Section):
+    """One of the ways a creature strikes (action-points.md, 6): what one such blow costs of its points, what it
+    does, as written, and how often a turn holds it. It uses them in the order its author wrote them."""
+
+    name: str = Field(min_length=1, max_length=80)
+    points: int = Field(ge=PRICE_LEAST, le=PRICE_MOST)
+    damage_min: int = Field(ge=0, le=200)
+    damage_max: int = Field(ge=1, le=200)
+    a_turn: int | None = Field(default=None, ge=1, le=7)
+    mode: Literal["blow", "shot"] = "blow"
+
+    @model_validator(mode="after")
+    def _range(self) -> "CreatureAttack":
+        if self.damage_max < self.damage_min:
+            raise ValueError("creature_attack_damage_max_below_min")
+        return self
+
+
+def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...]) -> None:
+    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6)."""
+    if len({attack.mode for attack in attacks}) > 1:
+        raise ValueError("creature_attacks_mix_blows_and_shots")
+    if any(attack.points > (points or BASE) for attack in attacks):
+        raise ValueError("creature_attack_dearer_than_its_points")
+
+
 class CreaturePhase(_Section):
     """A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
     weakness bare; ``told`` is said when it begins."""
@@ -422,6 +452,15 @@ class BestiaryPlay(BaseModel):
     # A boss's own: its signature item (one of the world's items) and what it says as its fight starts (section 10).
     signature: str = Field(default="", max_length=120)
     entrance: str = Field(default="", max_length=300)
+    # How many action points it has (8 when left out), and the attacks it names, in the order it uses them; one that
+    # names none strikes once a turn (action-points.md, 6).
+    points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)
+    attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+
+    @model_validator(mode="after")
+    def _attacks(self) -> "BestiaryPlay":
+        _attacks_hold(self.points, self.attacks)
+        return self
 
 
 # ``member``: the hero is a member of a broker, at ``grade`` or above when named (guilds-and-fixers.md, 14).
@@ -820,7 +859,7 @@ def _error_code(error: ValidationError) -> str:
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance")
+                  "signature", "entrance", "points", "attacks")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -959,7 +998,7 @@ def play_section_findings(
     region_ids: set[str],
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
-    from .play_section_checks import broker_findings, gear_findings, people_findings
+    from .play_section_checks import broker_findings, creature_findings, gear_findings, people_findings
 
 
     sections, findings = parse_play_sections(canon)
@@ -1008,6 +1047,7 @@ def play_section_findings(
             if drop.item_id not in item_ids:
                 unknown.append(f"play_section_unknown_item:bestiary:{drop.item_id}")
     unknown += gear_findings(canon, sections)
+    unknown += creature_findings(canon, sections)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"),
@@ -1116,6 +1156,13 @@ class CreaturePlay(_Section):
     champion_names: tuple[str, ...] = Field(default=(), max_length=12)
     signature: str = Field(default="", max_length=120)  # a boss's signature item and entrance line (section 10)
     entrance: str = Field(default="", max_length=300)
+    points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)  # its points and attacks (action-points.md, 6)
+    attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+
+    @model_validator(mode="after")
+    def _attacks(self) -> "CreaturePlay":
+        _attacks_hold(self.points, self.attacks)
+        return self
 
 
 class PlaySectionsDraft(_Section):
@@ -1270,9 +1317,11 @@ def unknown_creatures(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> tup
 
 
 __all__ = [
+    "NAMES_PRICES",
     "SECTIONS",
     "group_ids_of",
     "BestiaryPlay",
+    "CreatureAttack",
     "CreaturePlay",
     "CreatureStats",
     "EconomyDraft",

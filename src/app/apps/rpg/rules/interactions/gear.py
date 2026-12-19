@@ -165,6 +165,11 @@ def used_up(kind: str) -> bool:
     return kind_of(kind).family == USED_UP
 
 
+def owes_price(kind: str) -> bool:
+    """Whether one of this kind costs points in a fight each time: a weapon, or what is used up (action-points.md, 3)."""
+    return kind_of(kind).family in {WEAPON, USED_UP}
+
+
 def plain(kind: str) -> bool:
     return kind_of(kind).family == PLAIN
 
@@ -522,6 +527,8 @@ class Made:
     properties: tuple[str, ...] = ()  # its definition's (section 5), ``unique`` among them for a unique piece
     material: str = ""  # a weapon's, for what resists it
     use: str = ""  # a used-up thing's effect (section 8)
+    points: int = 0  # what one blow, shot or use of it costs in a fight, as its author wrote it (action-points.md, 3)
+    a_turn: int = 0  # how often a turn holds it, as its author wrote it
 
 
 def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
@@ -560,6 +567,10 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
             out["properties"] = list(made.properties)
         if made.material:
             out["material"] = made.material
+    if made.points and owes_price(kind.name):
+        out["points"] = int(made.points)
+    if made.a_turn and kind.family == USED_UP:
+        out["a_turn"] = int(made.a_turn)
     if made.unique:
         out["unique"] = True
     out["fingerprint"] = fingerprint(out)
@@ -614,5 +625,5 @@ def is_gear(row: Mapping[str, Any]) -> bool:
 __all__ = ["BODY", "CLOAK", "Classified", "HANDLING", "HELM", "JEWEL", "KINDS", "Kind", "MAX_TIERS", "Made", "PLAIN",
            "RARITIES", "RARITY_LEVEL", "SHIELD", "SLOT_NAMES", "TOOL", "USED_UP", "WEAPON", "bonuses_for", "classify",
            "clamp_authored", "combat_bonus_most", "fingerprint", "improved", "instance_id", "is_gear", "kind_of",
-           "numbers", "own_level", "plain", "plus_of", "position", "progression", "rarity_of", "round_half_up",
+           "numbers", "owes_price", "own_level", "plain", "plus_of", "position", "progression", "rarity_of", "round_half_up",
            "row_for", "slot_of", "snapshot", "tokens", "used_up", "value_at"]

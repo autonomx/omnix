@@ -12,6 +12,7 @@
   "draft_revision": 1,
   "metadata": {
    "campaign_template": "classic_fantasy",
+   "names_prices": true,
    "content_rating": "teen",
    "recommended_level_range": "1-4",
    "default_scenario_id": "scenario:market-road:rusty-flagon",
@@ -67,6 +68,7 @@
   },
   "canon": {
    "campaign_template": "classic_fantasy",
+   "names_prices": true,
    "summary": "A small market town where the old trade road meets the hills. Caravans have thinned since bandits took to the road near the old mill, a market porter moves sealed crates after dusk, and a pale light has begun to glow in the abandoned quarry. The Rusty Flagon hears all of it first.",
    "themes": [
     "small-town trust",
@@ -432,7 +434,8 @@
      "name": "Healing Potion",
      "type": "potion",
      "rarity": "common",
-     "effect": "restores health"
+     "effect": "restores health",
+     "points": 4
     },
     {
      "id": "item:torch",
@@ -453,14 +456,16 @@
      "name": "Trail Rations",
      "type": "food",
      "rarity": "common",
-     "effect": "a day's dried meat, hard cheese and berries; eases hunger"
+     "effect": "a day's dried meat, hard cheese and berries; eases hunger",
+     "points": 4
     },
     {
      "id": "item:water-skin",
      "name": "Water Skin",
      "type": "drink",
      "rarity": "common",
-     "effect": "eases thirst"
+     "effect": "eases thirst",
+     "points": 4
     },
     {
      "id": "item:small-pouch",
@@ -488,14 +493,16 @@
      "name": "Health Potion",
      "type": "potion",
      "rarity": "common",
-     "effect": "restores health"
+     "effect": "restores health",
+     "points": 4
     },
     {
      "id": "item:mana-potion",
      "name": "Mana Potion",
      "type": "potion",
      "rarity": "common",
-     "effect": "restores mana"
+     "effect": "restores mana",
+     "points": 4
     },
     {
      "id": "item:focus-crystal",
@@ -516,7 +523,8 @@
      "name": "Keenleaf",
      "type": "herb",
      "rarity": "uncommon",
-     "effect": "sharpens the senses for a while"
+     "effect": "sharpens the senses for a while",
+     "points": 4
     },
     {
      "id": "item:ancient-scroll",
@@ -530,7 +538,8 @@
      "name": "Longbow of the Boreal Wind",
      "type": "weapon",
      "rarity": "epic",
-     "effect": "a bow whose arrows fly true in any wind"
+     "effect": "a bow whose arrows fly true in any wind",
+     "points": 4
     },
     {
      "id": "item:shadow-leather-armor",
@@ -1754,6 +1763,14 @@
       "accuracy_bonus": 5,
       "xp_value": 320
      },
+     "attacks": [
+      {
+       "name": "Bite",
+       "points": 4,
+       "damage_min": 3,
+       "damage_max": 7
+      }
+     ],
      "behaviour": "calls_allies"
     },
     {

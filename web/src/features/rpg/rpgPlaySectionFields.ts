@@ -315,6 +315,21 @@ const PHASES: PlayRows = {
   add: 'Add phase',
 };
 
+// The ways a creature strikes (action-points.md, 6), used in the order they are written; all blows or all shots.
+const ATTACKS: PlayRows = {
+  fields: [
+    { key: 'name', label: 'Attack', kind: 'text' },
+    { key: 'points', label: 'Costs (points)', kind: 'number', min: 2, max: 8 },
+    { key: 'damage_min', label: 'Damage from', kind: 'number', min: 0, max: 200 },
+    { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200 },
+    { key: 'a_turn', label: 'At most this often a turn (empty: as its points allow)', kind: 'number', min: 1, max: 7, nullable: true },
+    { key: 'mode', label: 'Way', kind: 'select', options: [['blow', 'A blow'], ['shot', 'A shot']] },
+  ],
+  blank: () => ({ name: '', points: 4, damage_min: 1, damage_max: 2, a_turn: null, mode: 'blow' }),
+  title: (row) => `${text(row.name, 'New attack')} (${Number(row.points ?? 0)})`,
+  add: 'Add attack',
+};
+
 const BESTIARY: PlayRows = {
   fields: [
     { key: 'id', label: 'Creature', kind: 'ref', refs: ['creatures'] },
@@ -332,13 +347,16 @@ const BESTIARY: PlayRows = {
       { key: 'accuracy_bonus', label: 'Accuracy', kind: 'number', min: -5, max: 20 },
       { key: 'xp_value', label: 'Experience', kind: 'number', min: 0, max: 10000 },
     ] },
+    { key: 'points', label: 'Points a turn (6 to 14; empty: 8)', kind: 'number', min: 6, max: 14, nullable: true },
+    { key: 'attacks', label: 'Attacks, in the order it uses them (none: one blow a turn, by its numbers)', kind: 'list', rows: ATTACKS },
     { key: 'loot', label: 'Drops', kind: 'list', rows: LOOT },
     { key: 'resists', label: 'Resists (weapon materials, comma separated)', kind: 'tags' },
     { key: 'no_escape', label: 'No escape from a fight with it', kind: 'bool' },
     { key: 'recovers', label: 'Share of lost health it regains when left (0–1)', kind: 'number', min: 0, max: 1, step: 0.05, nullable: true },
     { key: 'phases', label: 'Phases (a boss)', kind: 'list', rows: PHASES },
   ],
-  blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [] }),
+  blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [],
+    points: null, attacks: [] }),
   title: (row, name) => name(row.id),
   add: 'Add creature',
 };
@@ -528,6 +546,9 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_check: 'asks a check the game does not have',
     play_section_unknown_target: 'names a target the world does not have',
     play_section_unknown_group: 'names a group the world does not have',
+    play_section_no_price: 'has a weapon or a thing to use that names no price in points',
+    play_section_bad_price: 'has a price in points outside 2 to 8',
+    play_section_turn_over_band: 'has a creature whose worst whole turn does more than its level allows',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';

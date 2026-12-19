@@ -549,6 +549,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              # what its kind, rarity, level and value are read from (gear-and-items.md section 10): a unique stays one
              **{key: item[key] for key in ("rarity", "kind", "level", "price", "price_copper")
                 if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
+             # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3)
+             **{key: item[key] for key in ("points", "a_turn")
+                if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
              **({"properties": [clean_text(word) for word in item["properties"] if clean_text(word)]}
                 if isinstance(item.get("properties"), list) else {})}
             for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)
@@ -793,6 +796,11 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["rank"] = play.rank
         if play is not None and play.champion_names:
             creature["champion_names"] = list(play.champion_names)
+        # How many points it has, and the attacks it names (action-points.md, 6); without them it strikes once.
+        if play is not None and play.points:
+            creature["points"] = play.points
+        if play is not None and play.attacks:
+            creature["attacks"] = [attack.model_dump(exclude_none=True) for attack in play.attacks]
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

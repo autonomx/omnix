@@ -16,6 +16,7 @@ import re
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat.points import ABILITY_LEAST, PRICE_MOST
 
 # -- the vocabulary ----------------------------------------------------------------------------------------------------
 CAPABILITIES = ("combat", "recon", "influence", "technical", "survival", "knowledge", "support", "custom")
@@ -23,6 +24,7 @@ POWER_SOURCES = ("mundane", "martial", "magic", "technology", "psionic", "divine
                  "social_power", "scrap", "custom")
 DIMENSIONS = ("resources", "information", "relationships", "access", "environment", "position", "narrative", "economy",
               "world")
+A_TURN_MOST = 3  # what an ability's ``a_turn`` may say: how often a turn holds it
 KINDS = ("active", "passive", "narrative_trait")
 PURPOSES = ("damage", "defense", "healing", "information_gathering", "mobility", "social_manipulation", "access_bypass",
             "crafting", "resource_generation", "control", "escape", "summoning", "world_influence",
@@ -355,6 +357,10 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
             errors.append(f"{where}: resource_cost is paid in stamina or power")
         elif _number(amount) is None or not 0 <= amount <= budget["cost"]:
             errors.append(f"{where}: a tier {tier} cost is from 0 to {budget['cost']}")
+    if row.get("points") is not None and not ABILITY_LEAST <= (_number(row.get("points")) or 0) <= PRICE_MOST:
+        errors.append(f"{where}: points from {ABILITY_LEAST} to {PRICE_MOST}")
+    if row.get("a_turn") is not None and not 1 <= (_number(row.get("a_turn")) or 0) <= A_TURN_MOST:
+        errors.append(f"{where}: a_turn from 1 to {A_TURN_MOST}")
     cooldown = _number(row.get("cooldown_turns"))
     if cooldown is None or not 0 <= cooldown <= 6:
         errors.append(f"{where}: cooldown_turns from 0 to 6")
@@ -376,6 +382,20 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
                 errors.append(f"{where}: a modify_next_check amount on {name} is "
                               + ("negative (it hinders the foe)" if amount > 0 else "positive (it helps the hero)"))
     return errors
+
+
+def strikes(ability: Mapping[str, Any]) -> bool:
+    """Whether an ability is a blow of its own in a fight: it takes a foe's health."""
+    return any(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) == "hp"
+               and _s(op.get("target")) in {"target", "enemy"} and (_number(op.get("amount")) or 0) < 0
+               for op in map(_d, _l(ability.get("effect_ops"))))
+
+
+def price_errors(tree: Mapping[str, Any]) -> list[str]:
+    """The abilities that strike and name no price in points: whoever writes a new one says what it costs
+    (action-points.md, 3). Asked of a tree as it is drafted, never of one adopted before."""
+    return [f"ability {row.get('ability_id')}: it strikes, so it names its points ({ABILITY_LEAST} to {PRICE_MOST}): what "
+            "using it costs in a fight" for row in abilities(tree).values() if strikes(row) and row.get("points") is None]
 
 
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
@@ -484,6 +504,7 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                                 "rank": _d(row.get("requires_skill")).get("rank")}
                                if _d(row.get("requires_skill")) else {}),
             "requires_augment": _s(row.get("requires_augment")),
+            **{key: row[key] for key in ("points", "a_turn") if row.get(key) is not None},
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],
             "influence_tags": [_s(item) for item in _l(row.get("influence_tags")) if _s(item)], "flavor_tags": [],
         }
@@ -543,6 +564,6 @@ __all__ = [
     "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree", "counts_on",
     "effect_check_errors",
     "hero_effects", "hero_rank", "is_capstone", "is_growth_tree", "normalized_tree", "paths", "playable_errors", "pool_label",
-    "practice_needed", "rank_effects", "rank_summary", "skills", "slug", "total_effect", "validate_tree",
+    "practice_needed", "price_errors", "rank_effects", "rank_summary", "skills", "slug", "strikes", "total_effect", "validate_tree",
     "weapon_skill",
 ]

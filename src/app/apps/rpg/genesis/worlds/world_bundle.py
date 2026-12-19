@@ -18,8 +18,10 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # before, imports as it is and plays from the derived budgets.
 # Version 3 (real-people.md): its people may have profiles, its facts weights, its quests' ways marks, and its places
 # a watch; a world that uses none of them still exports as version 2, which older installs read.
-WORLD_BUNDLE_VERSION = 3
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3})
+# Version 4 (action-points.md, 3): its things may name what they cost in points and how often a turn holds them, and
+# its creatures their attacks; an older install refuses it, rather than dropping what it doesn't know.
+WORLD_BUNDLE_VERSION = 4
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4})
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
@@ -37,7 +39,7 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
-                                          "progression_tree_proposal"})
+                                          "progression_tree_proposal", "names_prices"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",
@@ -227,9 +229,24 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 3 when it uses the real people's
-    fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch), else 2."""
-    return 3 if _uses_real_people(data) else 2
+    """The oldest bundle version that holds the world (its exported data, as JSON): 4 when it names a price in points,
+    a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3); 3 when it uses the
+    real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
+    2."""
+    return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
+
+
+def _names_points(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_names_points(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    points = value.get("points")  # a whole number: a map's or a story's ``points`` are lists
+    if isinstance(points, int) and not isinstance(points, bool):
+        return True
+    if value.get("names_prices") is True or {"a_turn", "action_points"} & set(value):
+        return True
+    return any(_names_points(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
 def _uses_real_people(value: Any) -> bool:

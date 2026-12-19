@@ -1,4 +1,5 @@
 {
+  "names_prices": true,
   "gm_guide": {
     "areas": {
       "region:starfall-march": {
@@ -820,6 +821,34 @@
               }
             }
           }
+        }
+      ]
+    },
+    "economy": {
+      "items": [
+        {
+          "id": "item:ashen-oathblade",
+          "points": 4
+        },
+        {
+          "id": "item:gatewarden-shortsword",
+          "points": 4
+        },
+        {
+          "id": "item:aether-forged-longsword",
+          "points": 4
+        },
+        {
+          "id": "item:arc-baton",
+          "points": 3
+        },
+        {
+          "id": "item:healing-potion",
+          "points": 4
+        },
+        {
+          "id": "item:lantern-bread",
+          "points": 4
         }
       ]
     }
