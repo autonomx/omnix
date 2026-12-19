@@ -42,7 +42,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, ways_out
+from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, quickened, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -187,7 +187,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
-          seen_first: bool = False,
+          seen_first: bool = False, quickens: bool = False,
           encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
@@ -196,7 +196,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     costs ``cost`` points, and so does something used or taken in hand (``pass``: ``thing`` names it, and ``a_turn`` how
     often a turn holds it). ``costs``: what else the hero could still do after this, in points, as the session knows
     them, so that a turn with nothing left in it ends by itself. ``said``: what the action did outside the fight (a
-    potion drunk), told before the rest.
+    potion drunk), told before the rest; ``quickens``: it took something that quickens the hero, from their next turn.
 
     ``field`` is the hero's map (``world/tactical_field.TacticalField``) when the fight is on one: ``step`` walks to a
     square (``to``), and a way that leaves foes who would strike is refused, to be asked first, unless those foes are
@@ -318,6 +318,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                   rolls=[] if fighting else _initiative_dice(simulation, combat))
     scene.read()
     held_abilities.enter(simulation, combat, used=ability_name if action == "ability" else "")
+    quickened.enter(simulation, combat, taken=quickens)
     if current_actor_id(combat) != "player" or not hero_turn.record(combat):  # those who act before the hero's turn
         scene.report["earlier_turns"], scene.ended = until_hero(simulation, combat, conditions)
     guards: list[StateChange] = []
@@ -473,7 +474,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     recorded.extend(learned(simulation, combat, log_start, report))
     came_round, mortal = come_round(simulation, combat, conditions, ended, scene.rolls) if ended else ([], [])
     let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
+    worn_off = quickened.leave(simulation, combat, over=combat.get("active") is not True)
     changes.append(CombatAdvanced(combat_state=combat))
+    changes.extend(worn_off)
     changes.extend(let_slip)  # the ability the hero held, when this turn of the fight ended it
     changes.extend(guards)
     changes.extend(recorded)
@@ -517,7 +520,8 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         entries.append(f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its weakness.")
-    entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip), *came_round, *won,
+    entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
+                *([quickened.WEARS_OFF] if worn_off else []), *came_round, *won,
                 *practice_lines, *taken_lines]
     entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else

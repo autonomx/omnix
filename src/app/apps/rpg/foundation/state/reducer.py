@@ -1345,7 +1345,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, PointsRefunded):
         _refund_points(writer, change)
     elif isinstance(change, (AugmentInstalled, AugmentRemoved)):
-        _fit_augment(writer, change.augment_id, installed=isinstance(change, AugmentInstalled))
+        _fit_augment(writer, change)
     elif isinstance(change, RevisionRestored):
         _restore(writer, change)
     elif isinstance(change, SkillProgressed):
@@ -2401,10 +2401,15 @@ def _refund_points(writer: _Writer, change: PointsRefunded) -> None:
     _shrink_pools(writer, change.max_hp_loss, change.max_stamina_loss, change.max_mana_loss)
 
 
-def _fit_augment(writer: _Writer, augment_id: str, *, installed: bool) -> None:
+def _fit_augment(writer: _Writer, change: AugmentInstalled | AugmentRemoved) -> None:
     growth = _growth(writer)
-    fitted = [item for item in growth["augments"] if item != augment_id]
-    growth["augments"] = [*fitted, augment_id] if installed else fitted
+    fitted = [item for item in growth["augments"] if item != change.augment_id]
+    growth["augments"] = [*fitted, change.augment_id] if isinstance(change, AugmentInstalled) else fitted
+    giving = {key: value for key, value in dict(growth.pop("augment_points", None) or {}).items() if key != change.augment_id}
+    if isinstance(change, AugmentInstalled) and change.points:
+        giving[change.augment_id] = change.points
+    if giving:
+        growth["augment_points"] = giving
     _set_player(writer, "growth", growth)
 
 

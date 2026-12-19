@@ -16,7 +16,7 @@ import re
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.points import ABILITY_LEAST, PRICE_MOST
+from app.apps.rpg.rules.combat.points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
 
 # -- the vocabulary ----------------------------------------------------------------------------------------------------
 CAPABILITIES = ("combat", "recon", "influence", "technical", "survival", "knowledge", "support", "custom")
@@ -33,7 +33,7 @@ EFFECT_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_stat
               "unlock_dialogue_option", "unlock_travel_option", "unlock_scene_affordance", "modify_relationship",
               "modify_reputation", "modify_faction_alert", "modify_price_modifier", "apply_scene_status", "create_hazard",
               "clear_hazard", "change_location_state", "add_world_rumor", "advance_quest_signal", "complete_objective",
-              "grant_temp_affordance")
+              "grant_temp_affordance", "quicken")
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
@@ -83,6 +83,7 @@ POINTS_PER_LEVEL = 2
 POINT_COST = {"skill": 1, "ability": 2, "capstone": 3, "attribute": 1}
 CAPSTONE_TIER = 4
 TIER_LEVEL = {1: 1, 2: 3, 3: 6, 4: 9}  # the least level an ability of each tier may ask
+TIER_OF_TWO_POINTS = 3  # the least tier whose ``quicken`` gives two points (action-points.md, 2)
 TIER_RANK = {1: 1, 2: 2, 3: 3, 4: 4}  # the rank of its skill a tier asks, when it hangs off a skill
 PATHS_ALLOWED = (3, 4)
 SKILLS_PER_PATH = (2, 4)
@@ -276,7 +277,8 @@ def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool)
 
 
 def _effect_budget(tier: int) -> dict[str, int]:
-    return {"hp": 10 + 6 * tier, "check": 1 + tier, "restore": 8 + 6 * tier, "cost": 10 + 8 * tier}
+    return {"hp": 10 + 6 * tier, "check": 1 + tier, "restore": 8 + 6 * tier, "cost": 10 + 8 * tier,
+            "quicken": 1 if tier < TIER_OF_TWO_POINTS else QUICKENED_MOST}
 
 
 def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping[str, Any]],
@@ -348,6 +350,8 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
                 errors.append(f"{where}: a tier {tier} resource_delta amount is from 1 to {limit} (signed)")
         if name == "modify_next_check" and (amount is None or abs(amount) > budget["check"] or amount == 0):
             errors.append(f"{where}: a tier {tier} modify_next_check amount is from 1 to {budget['check']} (signed)")
+        if name == "quicken" and not 1 <= (amount or 0) <= budget["quicken"]:
+            errors.append(f"{where}: a tier {tier} quicken amount is {budget['quicken'] if budget['quicken'] == 1 else '1 or 2'}")
         duration = op.get("duration_turns")
         if duration is not None and (_number(duration) is None or not 1 <= duration <= 6):
             errors.append(f"{where}: duration_turns from 1 to 6")
@@ -462,6 +466,8 @@ def playable_errors(tree: Mapping[str, Any]) -> list[str]:
         value = _number(row.get("value"))
         if value is None or not 1 <= value <= 100_000:
             errors.append(f"augment {augment_id}: value in copper from 1 to 100000")
+        if row.get("points") is not None and row.get("points") != AUGMENT_MOST:
+            errors.append(f"augment {augment_id}: points is {AUGMENT_MOST} (a point more in every turn of a fight), or left out")
     if augment_rows and not _words(_d(tree.get("augment_rules")).get("installer")):
         errors.append("augment_rules: installer lists the words for who installs augments (a role)")
     if not _words(_d(tree.get("respec")).get("service")):
@@ -536,7 +542,8 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                   for row in path_rows],
         "skills": tree_skills, "abilities": tree_abilities,
         "augments": [{"augment_id": _s(_d(row).get("augment_id")), "name": _s(_d(row).get("name")),
-                      "description": _s(_d(row).get("description")), "value": _d(row).get("value")}
+                      "description": _s(_d(row).get("description")), "value": _d(row).get("value"),
+                      **({"points": _d(row)["points"]} if _d(row).get("points") else {})}
                      for row in _l(raw.get("augments"))],
         "augment_rules": {key: value for key, value in {
             "item_kind": _s(_d(raw.get("augment_rules")).get("item_kind")),

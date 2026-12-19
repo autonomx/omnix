@@ -26,6 +26,17 @@ def _knows(play, *ability_ids: str) -> None:
     save_session(session, compact=False)
 
 
+def _tired(play, stamina: int) -> None:
+    """The hero with ``stamina`` left, on the sheet and in the simulation."""
+    from app.apps.rpg.session.service import load_session, save_session
+
+    session = load_session(play.session_id)
+    for player in (session["state"]["player"], session["simulation_state"]["player_state"]):
+        if isinstance((player.get("resources") or {}).get("stamina"), dict):
+            player["resources"]["stamina"]["current"] = stamina
+    save_session(session, compact=False)
+
+
 def _ready_again(play, ability_id: str) -> None:
     from app.apps.rpg.session.service import load_session, save_session
 
@@ -53,9 +64,12 @@ def test_an_ability_out_of_a_fight_is_paid_for_and_what_it_restores_comes_back(l
     assert sensed["outcome"]["planned_action"] == "ability"
     assert play.public()["player"]["resources"]["stamina"]["current"] == before
 
-    camp = _ability(play, "use_ability", ability_name="Make Camp")  # from the ability tree: the same rule
+    rested = _ability(play, "use_ability", ability_name="Make Camp")  # from the ability tree: the same rule
+    assert rested.status_code == 409 and "You lack nothing Make Camp would give back." in rested.text
+    _tired(play, 95)
+    camp = _ability(play, "use_ability", ability_name="Make Camp")
     assert camp.status_code == 200, camp.text[:300]
-    assert "12 stamina comes back to you." in camp.json()["event"]["detail"]
+    assert "5 stamina comes back to you." in camp.json()["event"]["detail"]
     assert play.public()["player"]["resources"]["stamina"]["current"] == 100  # its pool keeps its maximum
     assert play.stored()["state"]["ability_state"]["cooldowns"]["make_camp"] == 4
 

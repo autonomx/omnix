@@ -10,18 +10,27 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.runtime_core import participant
-from app.apps.rpg.rules.survival import attribute_modifier
+from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
+from app.apps.rpg.rules.interactions.gear_properties import POINTS
+from app.apps.rpg.rules.survival import attribute_modifier, boost
 
 _WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
           "Thirteen", "Fourteen")
 
 
-def parts(simulation: Mapping[str, Any]) -> list[tuple[str, int]]:
-    """Where the hero's points come from, as their turn begins: dexterity as the fight reads it (what is worn, hunger
-    and effects included)."""
-    return points.heros(attribute_modifier(simulation, "dexterity"))
+def parts(simulation: Mapping[str, Any], combat: Mapping[str, Any] | None = None) -> list[tuple[str, int]]:
+    """Where the hero's points come from, as their turn begins: dexterity as the fight reads it (hunger and effects
+    included), a worn piece made to give them, what is installed in them, and what quickens them: as ``combat`` counts
+    it, or with no fight given, as it would count in one."""
+    player = _d(_sections.player_state_of(simulation))
+    installed = _d(_d(player.get("growth")).get("augment_points"))
+    return points.heros(attribute_modifier(simulation, "dexterity"),
+                        worn=sum(int(piece["bonuses"].get(POINTS) or 0) for piece in worn_pieces(simulation)),
+                        augments=sum(int(amount or 0) for amount in installed.values()),
+                        quickened=quickened.counts(combat) if combat is not None else boost(simulation, quickened.TARGET))
 
 
 def begin(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
@@ -29,7 +38,8 @@ def begin(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     hero = participant(combat, "player")
     for name in ("unspent", "guarding", "charging", "reacted"):
         hero.pop(name, None)
-    made_of = parts(simulation)
+    made_of = parts(simulation, combat)
+    quickened.began(combat)
     most = sum(amount for _, amount in made_of)
     combat["hero_turn"] = {"max_points": most, "points_left": most, "parts": [list(part) for part in made_of],
                            "blows": 0, "acted": False}

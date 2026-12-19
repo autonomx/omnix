@@ -20,7 +20,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
 )
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
 from app.apps.rpg.rules.combat.tactics import foe_target, member_role, member_target
-from app.apps.rpg.rules.combat import distance, hero_turn, lost_turns, nerve, points
+from app.apps.rpg.rules.combat import distance, hero_turn, lost_turns, nerve, points, quickened
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import ALLY, PERSON_NUMBERS, blow_price, calling_numbers, in_fight_size
@@ -40,6 +40,7 @@ def advance(combat: dict[str, Any], *, lost: bool = False) -> None:
     if actor_id == "player":
         lost_turns.hero_turn_resolved(combat)
         held_abilities.hero_turn_over(combat)
+        quickened.hero_turn_over(combat)
     combat.update(next_turn(combat))  # the turn order, the round, and start-of-turn conditions, on the section alone
 
 

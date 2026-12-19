@@ -20,10 +20,13 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import AbilityUsed, HotbarChanged, HpChanged, ResourcesChanged, StateChange
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.rules.survival import boost_gained
 
 DAMAGE_PER_BONUS = 4  # an ability's health damage is on the hero's 100-point scale: every 4 is +1 to the blow
 
@@ -42,6 +45,8 @@ class FightEffect:
     reach: str = ""  # "melee" or "ranged"; "" fights at the reach of the weapon in hand (combat.md, part 3)
     squares: int = 0  # how far its author says it goes on the map; 0 for one that names no number
     a_turn: int = 1  # how often a turn holds it (action-points.md, 3)
+    restores: bool = False  # stamina or power given back (``restored``)
+    quickens: int = 0  # points more in each of the hero's next turns (action-points.md, 2)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -109,6 +114,11 @@ def _turn(document: Mapping[str, Any]) -> int:
     return _sections.played_turns_of(document) + 1  # the turn being played (action-points.md, 7)
 
 
+def _pools(document: Mapping[str, Any]) -> dict[str, Any]:
+    return {**_d(_d(_d(document.get("state")).get("player")).get("resources")),
+            **_d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("resources"))}
+
+
 def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     """Why the ability cannot be used now, in the game's words, or "" when it can."""
     name = _s(ability.get("name"))
@@ -118,11 +128,13 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     if ready_at > _turn(document):
         left = ready_at - _turn(document)
         return f"{name} is not ready yet ({left} more turn{'s' if left != 1 else ''})."
+    quickens = in_fight(ability).quickens
+    if quickens and all(_s(_d(op).get("op")) == "quicken" for op in _l(ability.get("effect_ops"))) and not _quickened(document, quickens):
+        return f"Something as strong already quickens you: {name} would add nothing."
     missing = _augment_missing(document, ability)
     if missing:
         return f"{name} needs your {missing} installed."
-    resources = {**_d(_d(_d(document.get("state")).get("player")).get("resources")),
-                 **_d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("resources"))}
+    resources = _pools(document)
     tree = _d(_d(document.get("state")).get("ability_tree"))
     for resource, amount in costs(ability, document).items():
         have = int(_d(resources.get(resource)).get("current") or 0)
@@ -130,6 +142,12 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
             label = growth_tree.pool_label(tree, resource) if growth_tree.is_growth_tree(tree) else resource
             return f"{name} needs {amount} {label}; you have {have}."
     return ""
+
+
+def _quickened(document: Mapping[str, Any], amount: int) -> list[StateChange]:
+    """What an ability that quickens by ``amount`` begins: nothing when something as strong is running."""
+    simulation = _d(_sections.simulation_state_of(document))
+    return boost_gained(simulation, quickened.TARGET, amount, now=clock(simulation)) if amount else []
 
 
 def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[StateChange]:
@@ -145,6 +163,7 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[State
                                else _turn(document) + cooldown(ability, document) + 1))
     changes += held_abilities.started(_d(_sections.simulation_state_of(document)), ability,
                                       cooldown=cooldown(ability, document))
+    changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
     if skill_id and not held_abilities.story_only(ability):
         changes += progression.practice(_d(_sections.simulation_state_of(document)), skill_id, PRACTICE_PER_USE)[0]
@@ -154,8 +173,9 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[State
 def in_fight(ability: Mapping[str, Any]) -> FightEffect:
     """What the ability's effect operations do in a fight. Its help to blows sharpens its own blow; a sustained one's is
     held instead, and counts on that blow as on the next (``held_abilities.blow_help``)."""
+    restores = False
     holds = bool(held_abilities.uses(ability).sustained)
-    strikes, damage, accuracy, heal, hinder, turns, reveals = False, 0, 0, 0, 0, 0, ""
+    strikes, damage, accuracy, heal, hinder, turns, quickens, reveals = False, 0, 0, 0, 0, 0, 0, ""
     authored = ability.get("range")  # an author's range wins (combat.md, part 3)
     reach = (_s(authored) if _s(authored) in {"melee", "ranged"}
              else ("melee" if authored <= 2 else "ranged") if isinstance(authored, int) and not isinstance(authored, bool)
@@ -171,6 +191,9 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                 strikes, damage = True, damage + math.ceil(-amount / DAMAGE_PER_BONUS)
             elif amount > 0:
                 heal += amount
+        restores = restores or (kind == "resource_delta" and amount > 0 and _s(op.get("target")) == "self"
+                                and _s(op.get("resource")) in {"stamina", "mana"})
+        quickens = max(quickens, amount if kind == "quicken" else 0)
         counts_on = growth_tree.counts_on(check) if kind == "modify_next_check" else ()
         if amount > 0 and {growth_tree.MELEE_BLOW, growth_tree.RANGED_BLOW}.intersection(counts_on):
             accuracy += 0 if holds else amount
@@ -179,7 +202,8 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
                        hinder_turns=turns, reveals=reveals, reach=reach,
                        squares=authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0,
-                       a_turn=max(1, int(ability.get("a_turn") or 1)))
+                       a_turn=max(1, int(ability.get("a_turn") or 1)), quickens=quickens,
+                       restores=restores)
 
 
 def price(ability: Mapping[str, Any], weapon: int) -> int:
@@ -192,12 +216,36 @@ def price(ability: Mapping[str, Any], weapon: int) -> int:
 STORY_ONLY = "What else it shows is for the story to tell: by itself it finds nothing, opens nothing and wins no one over."
 
 
-def refused_in_a_fight(ability: Mapping[str, Any]) -> str:
-    """Why using it in a fight would do nothing at all: it gives only stamina or power, which a fight has no use for
-    (D8). "" when it does something there."""
+def restored(document: Mapping[str, Any], ability: Mapping[str, Any]) -> ResourcesChanged | None:
+    """The stamina or power it gives the hero back, in a fight as outside one (edge-reactions-and-sustain.md, 4.5a),
+    after its cost is paid: the pools keep their maximum."""
+    given = {"stamina": 0, "mana": 0}
+    for op in map(_d, _l(ability.get("effect_ops"))):
+        resource, amount = _s(op.get("resource")), int(op.get("amount") or 0)
+        if _s(op.get("op")) == "resource_delta" and _s(op.get("target")) == "self" and resource in given and amount > 0:
+            given[resource] += amount
+    pools = _pools(document)
+    for resource, amount in given.items():
+        pool = _d(pools.get(resource))
+        if amount and pool.get("max") is not None:
+            given[resource] = max(0, min(amount, int(pool.get("max") or 0) - int(pool.get("current") or 0)))
+    return ResourcesChanged(**given, reason=f"{_s(ability.get('ability_id'))}:restored") if any(given.values()) else None
+
+
+def restored_words(change: ResourcesChanged, tree: Mapping[str, Any]) -> str:
+    names = [(amount, growth_tree.pool_label(tree, pool) if growth_tree.is_growth_tree(tree) else pool)
+             for pool, amount in (("stamina", change.stamina), ("mana", change.mana)) if amount]
+    # Mid-sentence, so a pool's name is written small; an acronym keeps its capitals.
+    return " and ".join(f"{amount} {name if name.isupper() else name.lower()}" for amount, name in names) + " comes back to you."
+
+
+def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
+    """Why using it would do nothing at all, in a fight or out of one: it only gives back stamina or power, and the hero
+    lacks none. "" when it does something."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     only = bool(ops) and all(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) in {"stamina", "mana"} for op in ops)
-    return f"{_s(ability.get('name'))} needs quiet: there is none in a fight." if only else ""
+    return (f"You lack nothing {_s(ability.get('name'))} would give back." if only and restored(document, ability) is None
+            else "")
 
 
 @dataclass(frozen=True)
@@ -212,8 +260,8 @@ class Outcome:
 def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Outcome:
     """The ability used with no fight on: paid for and its cooldown begun; its heal heals the hero, up to their
     maximum health, and what it restores of their own stamina or mana comes back (the pools keep their maximum).
-    Refused, in the game's words, when it is not ready or not paid for."""
-    refusal = not_ready(document, ability)
+    Refused, in the game's words, when it is not ready, not paid for or would give nothing back."""
+    refusal = not_ready(document, ability) or gives_nothing(document, ability)
     if refusal:
         return Outcome([], [refusal], refused=True)
     name = _s(ability.get("name"))
@@ -223,22 +271,16 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Out
     maximum = int(pool.get("max") or player.get("max_hp") or 20)
     current = int(raw_current if (raw_current := pool.get("current")) is not None else player.get("hp") or maximum)
     healed = min(in_fight(ability).heal, max(0, maximum - current))
-    restored = {resource: 0 for resource in ("stamina", "mana")}
-    for op in map(_d, _l(ability.get("effect_ops"))):
-        resource, amount = _s(op.get("resource")), int(op.get("amount") or 0)
-        if _s(op.get("op")) == "resource_delta" and _s(op.get("target")) == "self" and resource in restored and amount > 0:
-            restored[resource] += amount
     lines = [f"You use {name}."]
     if held_abilities.uses(ability).story:
         lines.append(STORY_ONLY)
     if healed:
         changes.append(HpChanged(delta=healed))
         lines[0] = f"You use {name}, and {healed} health comes back to you."
-    if any(restored.values()):
-        changes.append(ResourcesChanged(stamina=restored["stamina"], mana=restored["mana"],
-                                        reason=f"{_s(ability.get('ability_id'))}:restored"))
-        lines.append(" and ".join(f"{amount} {resource}" for resource, amount in restored.items() if amount)
-                     .capitalize() + " comes back to you.")
+    gives = restored(reduce(dict(document), changes)[0], ability)
+    if gives is not None:
+        changes.append(gives)
+        lines.append(restored_words(gives, _d(_d(document.get("state")).get("ability_tree"))))
     return Outcome(changes, [*lines, *held_abilities.told(changes)])
 
 
@@ -261,8 +303,9 @@ def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") ->
 
 def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     effect = in_fight(ability)
-    return effect.strikes or effect.heal > 0 or effect.hinder > 0
+    return effect.strikes or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
 
 
-__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "in_fight", "known", "not_ready",
-           "out_of_fight", "price", "refused_in_a_fight", "set_hotbar", "spend"]
+__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known", "not_ready",
+           "out_of_fight", "price", "restored", "restored_words",
+           "set_hotbar", "spend"]

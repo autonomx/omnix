@@ -602,6 +602,7 @@ that are equal are kept as one band of levels.
 |---|---|---|
 | `keen` | accuracy +1 | keen, true, sure, hawk |
 | `swift` | initiative +2 | swift, quick, wind, fleet |
+| `points` | a point more in every turn of a fight, +1 from everything worn together ([action-points.md](action-points.md), 2) | none: its author's alone |
 | `warding` | defence +1 | warding, guardian, aegis |
 | `quiet` | `sneak` checks +2 | owl, shadow, silent, quiet, whisper |
 | `sense` | `notice` and `search` checks +2 | "keen senses", senses, eye, watchful |
@@ -643,6 +644,7 @@ world. At a bundle import, the property is dropped and reported.
 |---|---|---|---|---|---|---|---|
 | `keen` | yes | | | | yes | | |
 | `swift` | yes | light armour | | yes | yes | | |
+| `points` | | yes | yes | yes | yes | | |
 | `warding` | melee weapons | yes | yes | yes | yes | | |
 | `quiet` | `knife` | light armour | | yes | yes | | |
 | `sense` | | helm | | yes | yes | `spyglass` | |
@@ -787,6 +789,7 @@ against the creature budgets:
 | `heal` (share of max health, at least 10; closes a wound, as today) | 30% | 40% | 50% | 65% | 80% |
 | `restore:<mana or stamina>` (share of that pool's `max`) | 40% | 50% | 60% | 70% | 80% |
 | `boost:<check kind or stat>` (amount, for an hour) | +2 | +2 | +3 | +4 | +5 |
+| `boost:points` (an author's `use` alone; for three turns of a fight: [action-points.md](action-points.md), 2) | +1 | +1 | +2 | +2 | +2 |
 | `throw` (at level 1; waits for step D) | 2-6 | 3-7 | 3-7 | 4-8 | 5-9 |
 | `nourish` | as needs.md decides, by size and quality | | | | |
 | `cure:sick` | ends it | | | | |

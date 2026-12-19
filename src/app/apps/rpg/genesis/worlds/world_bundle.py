@@ -246,6 +246,10 @@ def _names_points(value: Any) -> bool:
         return True
     if value.get("names_prices") is True or {"a_turn", "action_points"} & set(value):
         return True
+    properties = value.get("properties")  # a piece that gives points, or a drug or an ability that does
+    if (isinstance(properties, list) and "points" in properties or value.get("effect") == "boost:points"
+            or value.get("op") == "quicken"):
+        return True
     return any(_names_points(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 

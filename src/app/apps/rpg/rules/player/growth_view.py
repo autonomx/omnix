@@ -103,7 +103,9 @@ def _services(document: Mapping[str, Any], tree: Mapping[str, Any], simulation: 
         "trainer_words": [_s(item) for item in _l(_d(tree.get("respec")).get("service"))],
         "capacity": services.capacity(tree, player),
         "augments": [{"augment_id": augment_id, "name": _s(row.get("name")) or augment_id,
-                      "description": _s(row.get("description")), "installed": augment_id in installed,
+                      "description": " ".join(part for part in (_s(row.get("description")), (
+                          "It gives you a point more in every turn of a fight; no two give more than one." if row.get("points") else ""))
+                                              if part), "installed": augment_id in installed,
                       "price": coins(services.price_to_install(tree, row), simulation),
                       "can_install": f"install:{augment_id}" in offered,
                       "can_remove": f"remove:{augment_id}" in offered}

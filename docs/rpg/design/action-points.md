@@ -1027,8 +1027,33 @@ the bestiary. Its snapshot keeps an item's price, so a campaign under way goes o
   twice for 7, where it bit once for 14; the Rootbound Knight has two attacks; the Sky Manta has 10 points and lashes
   twice. Vesper-9 names prices and has no weapons yet: they come with ammunition.
 
-**Not measured yet:** what bombs, potions at other prices, drugs and points from gear do (with their steps), and a
-polearm at two squares.
+**Points from gear, implants and what quickens (step 7).** They are read as the hero's turn begins (`hero_turn.parts`),
+each where its author wrote it:
+
+- a worn piece's property `points` (`gear_properties.py`): no words give it and none is picked, so a good make alone
+  never does;
+- an augment's `points: 1` in the growth tree, kept beside the hero's augments as it is installed;
+- a drug's `use: {effect: boost:points}`, +1, or +2 from rare upward; and an ability's `quicken`, +1, or +2 from tier 3.
+  Both are the body's one boost of that name (`rules/combat/quickened.py`), so the largest counts. It waits an hour for
+  a fight; the fight counts three of the hero's turns from the one after it was taken, and it ends with them, or with
+  the fight once a turn has had it. While it runs, one as strong is refused, and kept.
+- Nothing raises dexterity today, so there is nothing yet for the check to refuse as giving both.
+- An item's authored `use` was never carried from a world to play; now it is, and one no rule knows keeps a world from
+  publishing.
+
+**A drug** (`drugs`, 180 fights each, a hero of 8 points): what a point is worth depends on the weapon, since only a
+whole blow more counts.
+
+| Fights won with a weapon of | None | +1 at 4 points | +2 at 4 points | +2, again as each ends | +2 before the fight |
+|---|---|---|---|---|---|
+| 3 points | 0.63 | 0.62 | 0.62 | 0.71 | 0.67 |
+| 4 points | 0.74 | 0.76 | 0.76 | 0.70 | 0.74 |
+| 5 points | 0.58 | 0.57 | 0.57 | 0.67 | 0.66 |
+
+One drug costs a blow and earns about that. Taken again and again it wins eight more fights in a hundred at best and
+costs a drug every four turns, and with the wrong weapon it is wasted. So it stays in its band, and needs no limit.
+
+**Not measured yet:** what bombs and potions at other prices do (with ammunition's steps), and a polearm at two squares.
 
 ## 15. Review record
 

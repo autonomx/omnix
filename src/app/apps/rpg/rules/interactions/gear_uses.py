@@ -21,6 +21,8 @@ _TIER = {rarity: index for index, rarity in enumerate(gear.RARITIES)}
 HEAL_SHARE = (30, 40, 50, 65, 80)  # percent of the pool's most, at least 10 points
 RESTORE_SHARE = (40, 50, 60, 70, 80)  # percent of the pool's most, at least 1 point
 BOOST_AMOUNT = (2, 2, 3, 4, 5)
+POINTS_AMOUNT = (1, 1, 2, 2, 2)  # ``boost:points``: for three turns of a fight (action-points.md, 2)
+QUICKENS = "points"  # only an author's ``use`` gives it: no words do
 THROW_DAMAGE = ((2, 6), (3, 7), (3, 7), (4, 8), (5, 9))  # at level 1; waits for combat's step D
 
 _HEAL_WORDS = ("heal", "heals", "healing", "health", "wound", "wounds", "mend", "mends", "mending")
@@ -63,7 +65,7 @@ def known(effect: str) -> bool:
     if name == "restore":
         return target in POOLS
     if name == "boost":
-        return target in _BOOST_TARGETS
+        return target in _BOOST_TARGETS or target == QUICKENS
     if name == "cure":
         return target in CURES
     return False
@@ -110,10 +112,10 @@ def amounts(effect: str, rarity: str) -> dict[str, Any]:
     elif name == "restore":
         out["share"] = RESTORE_SHARE[tier]
     elif name == "boost":
-        out["amount"] = BOOST_AMOUNT[tier]
+        out["amount"] = (POINTS_AMOUNT if effect == f"boost:{QUICKENS}" else BOOST_AMOUNT)[tier]
     elif name == "throw":
         out["damage_min"], out["damage_max"] = THROW_DAMAGE[tier]
     return out
 
 
-__all__ = ["BOOST_AMOUNT", "EFFECT_KINDS", "HEAL_SHARE", "RESTORE_SHARE", "THROW_DAMAGE", "amounts", "derive", "known"]
+__all__ = ["BOOST_AMOUNT", "EFFECT_KINDS", "HEAL_SHARE", "POINTS_AMOUNT", "QUICKENS", "RESTORE_SHARE", "THROW_DAMAGE", "amounts", "derive", "known"]

@@ -704,6 +704,7 @@ class AugmentInstalled(_Change):
 
     type: Literal["augment_installed"] = "augment_installed"
     augment_id: str = Field(min_length=1)
+    points: int = Field(default=0, ge=0, le=1)  # what it adds to the hero's turn in a fight (action-points.md, 2)
 
 
 class AugmentRemoved(_Change):

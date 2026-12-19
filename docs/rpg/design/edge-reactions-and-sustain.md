@@ -598,16 +598,13 @@ warms to the hero, no clue is found, no way opens, unless the turn committed it.
 | Make Camp | 12 stamina | none | 4 turns |
 | Living Weave, Second Life | 30 health and 20 stamina | 28 mana | 6 turns |
 
-Make Camp does nothing at all in a fight today, and the player is not told. Each is to give its stamina
+**Built (step 4d).** Make Camp did nothing at all in a fight, and the player was not told. Each gives its stamina
 in a fight as it does outside one: it takes the hero's action, starts its cooldown, and fills no further than the
-maximum. This is a new way to pay for more abilities, Make Camp most of all since it is free, so it lands on its own
-(step 4d) with its own simulation.
+maximum. This is a new way to pay for more abilities, Make Camp most of all since it is free, so it had its own simulation,
+which holds (section 8). One that would give nothing back is refused with nothing paid.
 
 `in_fight` carries what the ability restores, and the turn returns it as a `ResourcesChanged`, which the reducer
 already holds to the pool's maximum. The fight itself writes no resource.
-
-Until then, or if the simulation says no, Make Camp is refused in a fight with nothing paid, and the other two say
-"health only in a fight".
 
 ### 4.6 What the player sees
 
@@ -814,7 +811,31 @@ line as each step lands.
   target. It comes back with the first that does.
 - **An ability that is the story's alone gives no practice either**, or it could be used for nothing, over and over.
 - **"Let go" is matched by code** to the name of what is held, so no model reads it and no prompt changed.
-- Make Camp is refused in a fight until step 4d.
+- Make Camp was refused in a fight until step 4d, below.
+
+### Steps 4c and 4d as built (branch `rpg-edge-coverage`, 2026-12-19)
+
+- **Stamina comes back in a fight (D8, Q-639).** One function says what an ability gives back, in a fight and outside
+  one (`ability_use.restored`), never past what the pool holds. One that would give nothing is refused either way and
+  nothing is paid: "You lack nothing Make Camp would give back."
+- **Its simulation holds** (`scripts/rpg_points_sim.py stamina`: 60 seeds, each against the three foes the script
+  fights). Using Make Camp whenever it is short, or whenever it is ready, moves the share of fights won by 0.044 at
+  most, up or down, for a hero with 8, 40 or 90 stamina, alone or with two companions, also against foes 30% stronger.
+  It helps only a hero who is nearly out of stamina: the four points it costs are worth about what the stamina buys.
+- **Held abilities are worth holding** (`held`). Beside the same ability used without its help, a held one wins as
+  often or more and, but for Adrenal Surge, loses less health. Adrenal Surge's own heal, used again and again, saves
+  more health than holding it does.
+- **The hindrance trial (Q-635)** (`hindrance`). Share of fights won, and of health lost:
+
+| | None | Today's: -2 and -3, two turns each | Held: -3 for ten turns |
+|---|---|---|---|
+| One foe | 0.828, 0.509 | 0.789, 0.559 | 0.894, 0.437 |
+| Three foes | 0.956, 0.301 | 0.944, 0.394 | 0.956, 0.320 |
+| Five foes | 0.961, 0.319 | 0.950, 0.434 | 0.961, 0.337 |
+
+  Today's rule no longer pays for its four points: the blow given up is worth more than the two turns. A held one is
+  the stronger against one foe, as this plan expected, and worth about nothing against several. **Nothing changes in
+  play:** Q-635 keeps today's rule until the owner decides otherwise.
 
 ### Step 0 as built
 

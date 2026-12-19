@@ -552,6 +552,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3)
              **{key: item[key] for key in ("points", "a_turn")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
+             # what using it does, where its author says so (gear-and-items.md section 8)
+             **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
+                if clean_text(_mapping(item.get("use")).get("effect")) else {}),
              **({"properties": [clean_text(word) for word in item["properties"] if clean_text(word)]}
                 if isinstance(item.get("properties"), list) else {})}
             for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)

@@ -9,7 +9,7 @@ place add one to its first property with a number. ``reserve`` raises a pool's f
 ``material`` and ``unique`` are what a piece is, never a bonus.
 
 No world's names are here: a world adds its own words (``property_words``) and materials (``item_materials``) in its
-world model's ``gear_words``.
+world model's ``gear_words``. ``points`` (action-points.md, 2) is the author's alone: no words give it, none is picked.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class Property:
     it, and whether the bonus band holds it (``kind``: combat, checks, reserve, or none for what a piece is)."""
 
     name: str
-    kind: str  # "combat", "checks", "reserve" or "" (material, unique)
+    kind: str  # "combat", "checks", "reserve", "points" or "" (material, unique)
     value: int = 0
     stat: str = ""  # a combat stat (accuracy_bonus, initiative_bonus, defense_bonus)
     checks: tuple[str, ...] = ()  # the checks it helps
@@ -44,6 +44,7 @@ _CHECK_WORDS: dict[str, tuple[str, ...]] = {
     "pick_lock": ("picker", "burglar"),
     "recall_lore": ("scholar", "sage", "lorekeeper"),
 }
+POINTS = "points"  # a point more in the wearer's every turn of a fight
 _TABLE: tuple[Property, ...] = (
     Property("keen", "combat", 1, stat="accuracy_bonus", words=("keen", "true", "sure", "hawk")),
     Property("swift", "combat", 2, stat="initiative_bonus", words=("swift", "quick", "wind", "fleet")),
@@ -53,6 +54,7 @@ _TABLE: tuple[Property, ...] = (
     *(Property(f"check:{check}", "checks", 2, checks=(check,), words=words) for check, words in _CHECK_WORDS.items()),
     Property("reserve:mana", "reserve", 10, words=("wellspring", "arcane", "mana")),
     Property("reserve:stamina", "reserve", 10, words=("enduring", "tireless", "stalwart")),
+    Property(POINTS, "points", 1),
     Property("unique", ""),
 )
 PROPERTIES: dict[str, Property] = {prop.name: prop for prop in _TABLE}
@@ -89,6 +91,7 @@ def allowed(kind_name: str, prop: str) -> bool:
         "warding": _melee(kind) or worn or family == gear.SHIELD or name == "cloak" or jewel,
         "quiet": name in {"knife", "light_armour", "cloak"} or jewel,
         "sense": family == gear.HELM or name in {"cloak", "spyglass"} or jewel,
+        POINTS: worn or family == gear.SHIELD or name == "cloak" or jewel,
         "unique": bool(kind.slot) and family != gear.USED_UP,
     }
     return rules.get(prop, False)
@@ -100,7 +103,8 @@ def known(prop: str) -> bool:
 
 def _lexicon(world_words: Mapping[str, Any], materials: Iterable[str]) -> list[tuple[str, str]]:
     """(phrase, property), the world's words and materials before the engine's."""
-    world = [(str(word), str(prop)) for word, prop in (world_words or {}).items() if known(str(prop))]
+    world = [(str(word), str(prop)) for word, prop in (world_words or {}).items()
+             if known(str(prop)) and str(prop) != POINTS]
     world_materials = [(str(name), f"material:{gear.tokens(str(name)) and ' '.join(gear.tokens(str(name)))}")
                        for name in materials if gear.tokens(str(name))]
     engine = [(word, prop.name) for prop in _TABLE for word in prop.words]
@@ -139,7 +143,7 @@ def _from_words(words: list[str], lexicon: list[tuple[str, str]], kind: str, use
 def _picked(kind: str, have: list[str], count: int, seed: str) -> list[str]:
     """``count`` more properties the kind may carry, picked by a hash of ``seed`` (the world and the definition), so a
     world's item has the same ones wherever it is derived."""
-    pool = [prop.name for prop in _TABLE if prop.kind and allowed(kind, prop.name) and prop.name not in have]
+    pool = [prop.name for prop in _TABLE if prop.kind and prop.name != POINTS and allowed(kind, prop.name) and prop.name not in have]
     out: list[str] = []
     for index in range(max(0, count)):
         if not pool:
@@ -217,7 +221,7 @@ def strengths(props: Iterable[str], kind_name: str, wearer_level: int, steps: in
         if prop is None or not prop.kind:
             continue
         value = prop.value
-        if prop.kind != "reserve" and not grown and kind.name in _WORN_JEWELLERY:
+        if prop.kind in {"combat", "checks"} and not grown and kind.name in _WORN_JEWELLERY:
             value += max(0, int(steps)) // 2
             grown = True
         if prop.kind in {"combat", "checks"}:
@@ -257,5 +261,5 @@ def steps_of(place: float) -> int:
     return max(0, round((float(place) - 0.5) * 8))
 
 
-__all__ = ["Derived", "MATERIALS", "PROPERTIES", "Property", "RARITY_COUNT", "RESERVE_POOLS", "allowed", "checks_of",
+__all__ = ["Derived", "MATERIALS", "POINTS", "PROPERTIES", "Property", "RARITY_COUNT", "RESERVE_POOLS", "allowed", "checks_of",
            "combat_of", "derive", "known", "reserve_of", "steps_of", "strengths"]

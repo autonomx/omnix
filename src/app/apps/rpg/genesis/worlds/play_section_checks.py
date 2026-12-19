@@ -26,6 +26,7 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
     section 5), and, in a world that says its things name their prices, a weapon or a thing to use without one: each
     keeps the world from publishing."""
     from app.apps.rpg.rules.interactions.gear_items import derived, price_problem
+    from app.apps.rpg.rules.interactions.gear_uses import known
 
     world = {"gear_words": _mapping(canon.get("gear_words"))}
     owed = canon.get(NAMES_PRICES) is True  # its things name their prices in points (action-points.md, 3)
@@ -41,6 +42,9 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
         installed = str(item.get("type") or "").casefold() == "augmentation" and not item.get("kind")
         if price_problem({**item, "gear": gear}, owed=owed and not installed and item.get("refillable") is not True):
             found.append(f"play_section_{'no' if item.get('points') is None else 'bad'}_price:items:{item_id}")
+        effect = str(_mapping(item.get("use")).get("effect") or "").strip().casefold()
+        if effect and not known(effect):  # what using it does, in words no rule reads
+            found.append(f"play_section_unknown_use:items:{item_id}")
         if gear.get("unique"):
             unique.add(item_id)
     for provider in sections.providers:

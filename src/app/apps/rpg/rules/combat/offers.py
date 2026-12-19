@@ -20,7 +20,7 @@ def ability_prices(document: Mapping[str, Any]) -> dict[str, int]:
     ready: dict[str, int] = {}
     for row in ability_use.known(document):
         effect = ability_use.in_fight(row)
-        if (_s(row.get("kind") or "active") != "active" or ability_use.refused_in_a_fight(row) or ability_use.not_ready(document, row)
+        if (_s(row.get("kind") or "active") != "active" or ability_use.gives_nothing(document, row) or ability_use.not_ready(document, row)
                 or (effect.strikes and hero_turn.times(combat, "striking_ability"))
                 or hero_turn.times(combat, f"ability:{_s(row.get('name'))}") >= effect.a_turn):
             continue

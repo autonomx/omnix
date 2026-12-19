@@ -546,6 +546,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_check: 'asks a check the game does not have',
     play_section_unknown_target: 'names a target the world does not have',
     play_section_unknown_group: 'names a group the world does not have',
+    play_section_unknown_use: 'has a thing to use whose effect the game does not know',
     play_section_no_price: 'has a weapon or a thing to use that names no price in points',
     play_section_bad_price: 'has a price in points outside 2 to 8',
     play_section_turn_over_band: 'has a creature whose worst whole turn does more than its level allows',

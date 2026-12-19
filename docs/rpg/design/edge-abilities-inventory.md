@@ -41,7 +41,7 @@ Effects are written as authored: `enemy_attack -2, 2 turns` is `modify_next_chec
 | `gatebearer` | Gatebearer | target.hp -32 | melee_attack +3, 2 turns (its own blow only) | Partly | sustained (4b) |
 | `aimed_shot` | Aimed Shot | ranged_attack +2; target.hp -10 | — | Works in full | unchanged |
 | `trail_sense` | Trail Sense | — | reveal_clue local_tracks | Nothing | free: story only (4a) |
-| `make_camp` | Make Camp | — | self.stamina +12 (outside a fight only) | Partly | stamina in a fight too (4d, if its simulation holds) |
+| `make_camp` | Make Camp | — | self.stamina +12 | Works in full | stamina in a fight too (4d, built) |
 | `waystep_blink` | Blink | — | stealth +3, 2 turns | Nothing | sustained (4b) |
 | `volley` | Volley | target.hp -18 | — | Works in full | unchanged |
 | `far_step` | Far Step | ranged_attack +4; target.hp -16 | — | Works in full | unchanged |
@@ -51,7 +51,7 @@ Effects are written as authored: `enemy_attack -2, 2 turns` is `modify_next_chec
 | `root_memory` | Root Memory | — | reveal_clue hidden_context; reveal_clue local_tracks | Nothing | free: story only (4a) |
 | `deep_mending` | Deep Mending | self.hp +20 | — | Works in full | unchanged |
 | `thornwall` | Thornwall | enemy_attack -3, 2 turns; target.hp -12 | — | Works in full | hindrance, unchanged |
-| `living_weave` | Living Weave | self.hp +30 | self.stamina +20 (outside a fight only) | Partly | stamina in a fight too (4d, if its simulation holds) |
+| `living_weave` | Living Weave | self.hp +30 | self.stamina +20 | Works in full | stamina in a fight too (4d, built) |
 | `remembered_tool` | Remembered Tool | — | check +2 | Nothing | readied (4a) |
 | `earth_knowledge` | Earth Knowledge | — | reveal_clue hidden_context | Nothing | free: story only (4a) |
 | `named_promise` | Named Promise | — | modify_relationship; persuade +3 | Nothing | readied (4a); that effect marked story only (4a) |
@@ -108,7 +108,7 @@ Effects are written as authored: `enemy_attack -2, 2 turns` is `modify_next_chec
 | `firmware_patch` | Firmware Patch | self.hp +20 | — | Works in full | unchanged |
 | `iris_overlay` | Forensic Overlay | — | reveal_clue hidden_threat; search +3 | Nothing | readied (4a); that effect marked story only (4a) |
 | `null_ground` | Null Ground | enemy_attack -3, 2 turns | — | Works in full | hindrance, unchanged |
-| `second_life` | Second Life | self.hp +30 | self.stamina +20 (outside a fight only) | Partly | stamina in a fight too (4d, if its simulation holds) |
+| `second_life` | Second Life | self.hp +30 | self.stamina +20 | Works in full | stamina in a fight too (4d, built) |
 | `name_a_price` | Name a Price | — | haggle +2 | Nothing | readied (4a) |
 | `call_a_favour` | Call a Favour | — | modify_relationship | Nothing | free: story only (4a) |
 | `authenticate` | Authenticate | — | reveal_clue social_leverage; reveal_clue hidden_context | Nothing | free: story only (4a) |

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List
-from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20
+from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20  # noqa: F401  (its readers take the roll from here)
 from app.apps.rpg.foundation.state import access as _sections
 
 

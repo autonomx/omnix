@@ -5,7 +5,7 @@ every price, heroes of every number of points, strength against dexterity, two o
 drawn map, walking away, stepping clear, charging and shooting on the move. Everything is seeded, and nothing touches a
 database.
 
-    python scripts/rpg_points_sim.py [seeds] [table ...]      # tables: prices points build abilities map ring order
+    python scripts/rpg_points_sim.py [seeds] [table ...]      # tables: prices points build abilities drugs held stamina hindrance map ring order
 """
 from __future__ import annotations
 
@@ -26,8 +26,10 @@ for path in (ROOT / "src", ROOT / "scripts"):
 from rpg_party_balance import KEEP_STRIKING, MATCHED, campaign, foes  # noqa: E402
 
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
+from app.apps.rpg.foundation.state.changes import EffectGained  # noqa: E402
+from app.apps.rpg.rules import ability_use  # noqa: E402
 from app.apps.rpg.rules.ability_use import FightEffect  # noqa: E402
-from app.apps.rpg.rules.combat import hero_turn, points  # noqa: E402
+from app.apps.rpg.rules.combat import hero_turn, points, quickened  # noqa: E402
 from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
 from tests.support.rpg_grid import GridFight  # noqa: E402
 
@@ -83,7 +85,7 @@ def hero_of(most: int) -> Iterator[None]:
     dexterity gives."""
     was = hero_turn.parts
     if most:
-        hero_turn.parts = lambda _simulation: [("base", most)]  # type: ignore[assignment]
+        hero_turn.parts = lambda *_: [("base", most)]  # type: ignore[assignment]
     try:
         yield
     finally:
@@ -100,9 +102,13 @@ def text_fight(made: Row, seed: int, plays: Plays = lambda _combat, _turn: ()) -
     for count in range(MOST_ROUNDS):
         combat = made["simulation_state"].get("combat_state") or {}
         for number, command in enumerate((*plays(combat, count), *KEEP_STRIKING)):
+            command = dict(command)
+            spent = command.pop("spent", ())  # what it used up or began before the fight's part of it, as the session does
+            before, made = made, reduce(made, spent)[0] if spent else made
             turn = fight(made["simulation_state"], target_ref=FOE, turn_key=f"{seed}:{count}:{number}", **command)
             assert turn is not None
             if turn.refused:
+                made = before
                 continue
             made, _ = reduce(made, turn.changes)
             last = turn
@@ -178,6 +184,158 @@ def ability_row(asked: tuple[str, int, int]) -> Row:
     runs = [text_fight(document(level, foe_like(key, vulnerabilities=STUNNED_BY_FIRE), weapon(price)), seed, TURNS[habit])
             for key, level, seed in _matched(seeds)]
     return {"habit": habit, "price": price, **summary(runs)}
+
+
+def _op(check: str, amount: int, turns: int = 2) -> Row:
+    return {"op": "modify_next_check", "check": check, "amount": amount, "duration_turns": turns}
+
+
+def _health(amount: int, target: str = "target", pool: str = "hp") -> Row:
+    return {"op": "resource_delta", "target": target, "resource": pool, "amount": amount}
+
+
+def _ability(name: str, cost: int, cooldown: int, price: int, *ops: Row) -> Row:
+    return {"ability_id": name, "name": name, "resource_cost": {"stamina": cost} if cost else {}, "cooldown_turns": cooldown,
+            "points": price, "effect_ops": list(ops)}
+
+
+# As the bundled worlds write them (edge-abilities-inventory.md), all paid from stamina here.
+HELD = {
+    "War Cry": _ability("War Cry", 16, 4, 4, _op("enemy_attack", -3), _op("melee_attack", 2)),
+    "Gatebearer": _ability("Gatebearer", 28, 6, 5, _health(-32), _op("melee_attack", 3)),
+    "Know Their Weakness": _ability("Know Their Weakness", 12, 3, 4, _op("attack", 3)),
+    "Adrenal Surge": _ability("Adrenal Surge", 18, 5, 4, _health(18, "self"), _op("melee_attack", 3)),
+}
+POWER_STRIKE = _ability("Power Strike", 10, 1, 4, _health(-12))
+MAKE_CAMP = _ability("Make Camp", 0, 4, 4, _health(12, "self", "stamina"))
+
+
+def ability_fight(made: Row, seed: int, known: Sequence[Row], *, wants: Callable[[Row, Row], bool] = lambda _made, _row: True,
+                  aim: Callable[[Mapping[str, Any], int], str] = lambda _combat, _turn: FOE) -> Row:
+    """One fight by the abilities' own rules: each turn every ability that is ready, paid for and wanted is used, in the
+    order given, and the points left go into blows. What was spent and given back is counted."""
+    made = deepcopy(made)
+    made["state"].update(ability_tree={"abilities": list(known)}, ability_state={"unlocked": [row["ability_id"] for row in known]})
+    last: FightTurn | None = None
+    spent, given, used = 0, 0, 0
+    for count in range(MOST_ROUNDS):
+        made["state"]["played_turns"] = 10 + count
+        combat = made["simulation_state"].get("combat_state") or {}
+        for number, (ability, asked) in enumerate([*((row, {}) for row in known), *((None, dict(row)) for row in KEEP_STRIKING)]):
+            after, gives = made, None
+            if ability is not None:
+                if (ability_use.not_ready(made, ability) or ability_use.refused_in_a_fight(made, ability) or not wants(made, ability)):
+                    continue
+                cost = ability_use.spend(made, ability)
+                after, _ = reduce(made, cost)
+                gives = ability_use.restored(after, ability)
+                after = reduce(after, [gives])[0] if gives else after
+                asked = {"action": "ability", "ability": ability_use.in_fight(ability), "ability_name": ability["name"],
+                         "cost": ability_use.price(ability, 4)}
+            turn = fight(after["simulation_state"], target_ref=aim(combat, count), turn_key=f"{seed}:{count}:{number}", **asked)
+            assert turn is not None
+            if turn.refused:
+                continue
+            if ability is not None:
+                used += 1
+                spent += ability_use.costs(ability, made).get("stamina", 0)
+                given += gives.stamina if gives else 0
+            made, _ = reduce(after, turn.changes)
+            last = turn
+            if not turn.open:
+                break
+        if last is not None and last.ended:
+            break
+    return {**_account(made, last.ended if last else ""), "used": used, "spent": spent, "given": given}
+
+
+def _means(runs: Sequence[Row]) -> Row:
+    return {key: round(sum(run[key] for run in runs) / len(runs), 1) for key in ("used", "spent", "given")}
+
+
+def _stamina(made: Row, have: int) -> Row:
+    made["simulation_state"]["player_state"]["resources"]["stamina"] = {"current": have, "max": 100}
+    return made
+
+
+def held_row(asked: tuple[str, str, int, int]) -> Row:
+    """An ability whose help to blows is held, against the same without that help, and against none."""
+    name, how, members, seeds = asked
+    ability = HELD[name]
+    if how == "without its help":
+        ability = {**ability, "effect_ops": [op for op in ability["effect_ops"] if not str(op.get("check", "")).endswith("attack")
+                                             or op["amount"] < 0]}
+    known = [] if how == "not used" or not ability["effect_ops"] else [ability]
+    runs = [ability_fight(_stamina(document(level, foe_like(key), weapon(4), members=members), 60), seed, known)
+            for key, level, seed in _matched(seeds)]
+    return {"ability": name, "how": how, "members": members, **summary(runs), **_means(runs)}
+
+
+def stamina_row(asked: tuple[str, int, int, int, int]) -> Row:
+    """What stamina given back in a fight buys (Q-639), from a pool low, middling and nearly full, against an even foe and
+    a stronger one, alone and beside companions."""
+    how, have, stronger, members, seeds = asked
+    known = [POWER_STRIKE] if how == "none" else [MAKE_CAMP, POWER_STRIKE]
+
+    def wants(made: Row, ability: Row) -> bool:
+        pool = made["simulation_state"]["player_state"]["resources"]["stamina"]
+        return ability["name"] != "Make Camp" or how == "whenever ready" or pool["current"] < 10
+
+    runs = []
+    for key, level, seed in _matched(seeds):
+        foe = foe_like(key)
+        foe["hp"] = int(foe["hp"]) * (100 + stronger) // 100
+        runs.append(ability_fight(_stamina(document(level, foe, weapon(4), members=members), have), seed, known, wants=wants))
+    return {"camp": how, "stamina": have, "stronger": stronger, "members": members, **summary(runs), **_means(runs)}
+
+
+def hindrance_row(asked: tuple[str, int, int]) -> Row:
+    """The trial of hindrances held (Q-635): today's two turns and several at once, against one held ten turns at a time."""
+    how, many, seeds = asked
+    short = [_ability("Snare", 10, 3, 4, _op("enemy_attack", -2)), _ability("Frost Ward", 12, 3, 4, _op("enemy_attack", -3))]
+    known = {"none": [], "today": short,
+             "held": [_ability("Frost Ward", 12, 10, 4, _op("enemy_attack", -3, 10))]}[how]
+    runs = []
+    for key, level, seed in _matched(seeds):
+        foe = foe_like(key)
+        if many > 1:
+            foe.update(hp=max(2, int(foe["hp"]) // many), damage_min=1, damage_max=max(2, round(1.5 * int(foe["damage_max"]) / many)))
+        made = _stamina(document(level, foe, weapon(4)), 100)
+        met = fight(made["simulation_state"], action="confront", target_ref=FOE, turn_key=f"{seed}")
+        assert met is not None
+        made, _ = reduce(made, met.changes)
+        combat = made["simulation_state"]["combat_state"]
+        first = next(key for key, row in combat["participants"].items() if row.get("side") == "enemy")
+        for index in range(2, many + 1):
+            name = f"{first.rsplit(':', 1)[0]}:{index}"
+            combat["participants"][name] = {**deepcopy(combat["participants"][first]), "actor_id": name}
+            combat["initiative_order"].append({"actor_id": name, "initiative": -index, "roll": 1, "bonus": 0})
+        runs.append(ability_fight(made, seed, known, aim=_first_standing))
+    return {"hindrance": how, "foes": many, **summary(runs), **_means(runs)}
+
+
+def _first_standing(combat: Mapping[str, Any], _turn: int) -> str:
+    return next((key for key, row in combat["participants"].items() if row.get("side") == "enemy"
+                 and int(row.get("hp") or 0) > 0 and (row.get("status") or "active") == "active"), FOE)
+
+
+def _drug(amount: int, price: int, every: int) -> Plays:
+    """A drug that quickens by ``amount`` at the fight's start, and again every so many turns (0: the one)."""
+    take = {"action": "pass", "cost": price, "quickens": True,
+            "spent": (EffectGained(kind=quickened.KIND, expires_at=10_000, amount=amount),)}
+    return lambda _combat, turn: (take,) if turn == 0 or every and turn % every == 0 else ()
+
+
+def drug_row(asked: tuple[int, int, int, int, int]) -> Row:
+    """A hero of 8 points who takes a drug of ``amount`` in the first turn, and again as each ends; or had it before."""
+    amount, price, every, weapon_price, seeds = asked
+    runs = []
+    for key, level, seed in _matched(seeds):
+        made = document(level, foe_like(key), weapon(weapon_price), stats={"dexterity": 10})
+        if amount and not price:  # taken before the fight
+            made, _ = reduce(made, [EffectGained(kind=quickened.KIND, expires_at=10_000, amount=amount)])
+        runs.append(text_fight(made, seed, _drug(amount, price, every) if price else (lambda _combat, _turn: ())))
+    return {"amount": amount, "price": price or ("before" if amount else "none"), "every": every, "weapon": weapon_price, **summary(runs)}
 
 
 # -- over a map ----------------------------------------------------------------------------------------------------------
@@ -344,6 +502,13 @@ def tables(seeds: int) -> dict[str, tuple[Callable[[Any], Row], list[tuple[Any, 
         "build": (build_row, [(build, price, shoots, seeds) for shoots in (False, True) for price in (3, 4, 5, 8)
                               for build in ("strong", "middling", "quick")]),
         "abilities": (ability_row, [(habit, price, seeds) for price in (2, 4, 8) for habit in TURNS]),
+        "drugs": (drug_row, [(amount, price, every, held, seeds) for held in (3, 4, 5) for amount, price, every in
+                             ((0, 0, 0), (1, 4, 0), (2, 4, 0), (2, 2, 0), (2, 4, 4), (1, 0, 0), (2, 0, 0))]),
+        "held": (held_row, [(name, how, members, seeds) for members in (0, 2) for name in HELD
+                            for how in ("held", "without its help", "not used")]),
+        "stamina": (stamina_row, [(how, have, stronger, members, seeds) for members in (0, 2) for stronger in (0, 30)
+                                  for have in (8, 40, 90) for how in ("none", "when short", "whenever ready")]),
+        "hindrance": (hindrance_row, [(how, many, seeds) for many in (1, 3, 5) for how in ("none", "today", "held")]),
         "map": (map_row, [*((habit, kind, blows, most, False, seeds) for kind, most in (("plain", 8), ("slow", 12))
                             for blows in (1, 2, 3, 4) for habit in WALKS if "weakness" not in habit),
                           *((habit, "plain", blows, most, True, seeds) for most in (8, 12) for blows in (1, 3)

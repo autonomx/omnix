@@ -108,7 +108,7 @@ function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
           <>
             <p>Installed by a {tree.augment_rules?.installer?.join(' or ') || 'someone'}:</p>
             <ul className="rpg-world-tree-augments">
-              {(tree.augments ?? []).map((augment) => <li key={augment.augment_id}><strong>{augment.name}</strong> {augment.description}</li>)}
+              {(tree.augments ?? []).map((augment) => <li key={augment.augment_id}><strong>{augment.name}</strong> {augment.description}{augment.points ? ' A point more in every turn of a fight.' : ''}</li>)}
             </ul>
           </>
         ) : <p>This world has no augments.</p>}

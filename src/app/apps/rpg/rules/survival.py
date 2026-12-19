@@ -274,6 +274,8 @@ def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now
 def effect_label(row: Mapping[str, Any]) -> str:
     """How a running effect is named on the play screen."""
     kind = str(row.get("kind") or "")
+    if kind == f"{BOOST}points":  # what quickens (combat/quickened.py)
+        return f"Quickened +{int(row.get('amount') or 0)}"
     if is_boost(kind):
         return f"{kind.removeprefix(BOOST).replace('_', ' ').capitalize()} +{int(row.get('amount') or 0)}"
     if is_kept_rite(kind):

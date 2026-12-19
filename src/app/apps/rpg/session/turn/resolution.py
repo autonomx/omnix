@@ -105,12 +105,17 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
         return Resolution(timed_changes(session, used.changes, ABILITY_MINUTES), used.lines, minutes=ABILITY_MINUTES,
                           paced=True,
                           needs="standard_turn")
-    refusal = ability_use.not_ready(session, ability) or (ability_use.refused_in_a_fight(ability) if fighting else "")
+    refusal = ability_use.not_ready(session, ability) or (ability_use.gives_nothing(session, ability) if fighting else "")
     if refusal:
         return Resolution([next_turn(session)], [refusal], refused=True, told=False)
     spent = ability_use.spend(session, ability)
     paid, _ = reduce(dict(session), spent)
-    begun = [*([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
+    gives = ability_use.restored(paid, ability)
+    if gives is not None:
+        spent = [*spent, gives]
+        paid, _ = reduce(paid, [gives])
+    begun = [*([ability_use.restored_words(gives, _d(_d(session.get("state")).get("ability_tree")))] if gives else []),
+             *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)))
     if done is None:  # aimed at something that cannot be fought

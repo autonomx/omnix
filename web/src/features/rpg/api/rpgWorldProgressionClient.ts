@@ -47,7 +47,7 @@ export interface RpgGrowthTreeDocument {
   paths?: Array<{ path_id: string; name: string; summary?: string; capability?: string; skills: string[] }>;
   skills?: RpgTreeSkill[];
   abilities?: RpgTreeAbility[];
-  augments?: Array<{ augment_id: string; name: string; description?: string; value?: number }>;
+  augments?: Array<{ augment_id: string; name: string; description?: string; value?: number; points?: number }>;
   augment_rules?: { installer?: string[]; item_kind?: string };
   respec?: { service?: string[] };
 }

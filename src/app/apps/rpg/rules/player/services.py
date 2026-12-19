@@ -156,7 +156,7 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
                                                   counterparty=_paid(simulation, who_id))]
     if item_id:
         changes.append(ItemRemoved(item_id=item_id, definition_id=_definition_of(player, item_id)))
-    changes.append(AugmentInstalled(augment_id=augment_id))
+    changes.append(AugmentInstalled(augment_id=augment_id, points=1 if augment.get("points") else 0))
     lines = [f"You pay {who} {coins(price, simulation)}" + ("" if item_id else f", for {name} and the work")
              + f". An hour later your {name} is installed."]
     return ServiceOutcome(changes, lines, minutes=INSTALL_MINUTES,

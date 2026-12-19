@@ -16,7 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.interactions import gear, gear_properties
 from app.apps.rpg.rules.interactions.equipment_runtime import (
     BARE_HANDS, FOCUS_MANA, TOOL_HELPS, gear_of, project_equipment_stats, tool_help, worn_pieces,
@@ -28,7 +28,7 @@ STAT_WORDS = {"armor": "armour", "accuracy_bonus": "accuracy", "defense_bonus": 
 HANDLING_WORDS = {"two_handed": "two-handed", "slow": "slow", "crushing": "crushing", "ranged": "ranged",
                   "thrown": "thrown"}
 TOLD_RARITIES = ("uncommon", "rare", "epic", "legendary")  # a line names these (section 9); common goes unsaid
-_TARGET_WORDS = {"accuracy": "accuracy", "defense": "defence"}
+_TARGET_WORDS = {"accuracy": "accuracy", "defense": "defence", "points": "points a turn"}
 _ORDER = ("armor", "accuracy_bonus", "defense_bonus", "initiative_bonus", "range", "armor_pierce", "stealth_penalty")
 
 
@@ -74,6 +74,8 @@ def property_text(name: str, strength: int) -> tuple[str, str]:
     if prop.kind == "checks":
         label = name.removeprefix("check:").replace("_", " ")
         return label, f"{' and '.join(check.replace('_', ' ') for check in prop.checks)} checks {signed(strength)}"
+    if prop.kind == "points":
+        return "quickness", "a point more in every turn of a fight"
     if prop.kind == "reserve":
         pool = name.removeprefix("reserve:")
         return f"{pool} reserve", f"{pool} +{strength}%"
@@ -87,6 +89,8 @@ def use_text(use: Mapping[str, Any], kind: str = "") -> str:
         return f"heals {int(use.get('share') or 0)}% of your health and closes a wound"
     if effect == "restore" and target:
         return f"restores {int(use.get('share') or 0)}% of your {target}"
+    if effect == "boost" and target == quickened.TARGET:
+        return quickened.words(int(use.get("amount") or 0))
     if effect == "boost" and target:
         return f"{_target_words(target)} +{int(use.get('amount') or 0)} for an hour"
     if effect == "cure":
@@ -335,7 +339,7 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
         fights.append(_row(label, str(sum(amount for _, amount in sources)), sources))
     made_of = hero_turn.parts(simulation)  # the points of a turn, and the next one dexterity gives (action-points.md, 8)
     fights.append({**_row("points a turn", str(sum(amount for _, amount in made_of)),
-                          [("everyone" if source == "base" else source, amount) for source, amount in made_of]),
+                          [(points.SOURCE_WORDS.get(source, source), amount) for source, amount in made_of]),
                    "next": points.next_from_dexterity(survival.effective_attribute(simulation, "dexterity"))})
     checks: dict[str, list[tuple[str, int]]] = {}
     for piece in worn_pieces(simulation):

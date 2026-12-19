@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     WaterskinChanged,
 )
 from app.apps.rpg.rules import routines, survival
+from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import access as _sections
@@ -152,6 +153,9 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         amount = int(use.get("amount") or 0)
         gained = survival.boost_gained(simulation, target, amount, now=routines.clock(simulation))
         what = target.replace("_", " ")
+        if target == quickened.TARGET:
+            return (ItemOutcome([*used, *gained], [f"You {verb} the {name}. You are quickened: {quickened.words(amount)}."], minutes=minutes)
+                    if gained else ItemOutcome(lines=[f"Something as strong already quickens you; you keep the {name}."], refused=True))
         if not gained:
             return ItemOutcome(lines=[f"Something as strong already helps your {what}; you keep the {name}."],
                                refused=True)

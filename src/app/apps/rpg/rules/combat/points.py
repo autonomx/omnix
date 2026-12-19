@@ -186,17 +186,21 @@ def next_from_dexterity(score: int) -> str:
     return f"{now + 1} points at dexterity {10 + 2 * (now + 1 - BASE)}"
 
 
+SOURCE_WORDS = {"base": "everyone", "gear": "what you wear", "augments": "what is installed in you",
+                "quickened": "what quickens you"}
+
+
 def told(parts: Sequence[tuple[str, int]]) -> str:
     """"9 points: 8, and 1 from dexterity"."""
     total = sum(amount for _, amount in parts)
-    more = [f"{amount} from {_s(source)}" for source, amount in parts if source != "base"]
+    more = [f"{amount} from {SOURCE_WORDS.get(_s(source), _s(source))}" for source, amount in parts if source != "base"]
     base = next((amount for source, amount in parts if source == "base"), 0)
     return f"{total} points" + (f": {base}, and {' and '.join(more)}" if more else "")
 
 
 __all__ = ["ABILITY_LEAST", "BARE_HANDS", "BOMBS_A_TURN", "CHARGE_SQUARES", "CLOSE_IN", "FOE_HEALTH", "FOE_LEAST",
            "FOE_MOST", "FULL", "HARD_SQUARE", "KIND_PRICES", "MOST", "OPEN_DOOR", "OPEN_GROUND", "PLAIN_FOE_BLOW", "PRICE_LEAST", "PRICE_MOST",
-           "QUICKENED_TURNS", "RELOAD", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
+           "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
            "attack_price", "attacks_of", "attacks_used", "comes_after", "damage", "drained", "foes", "for_a_foe",
            "from_dexterity", "heros", "item_share", "least_blow", "next_from_dexterity", "price", "run", "share", "square", "told", "unspent",
            "weapon_price", "worst_turn"]

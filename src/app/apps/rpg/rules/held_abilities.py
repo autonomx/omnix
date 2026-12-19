@@ -17,7 +17,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EndedBy, StateChange
+from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EffectGained, EndedBy, StateChange
+from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules.player import tree as growth_tree
 
 HELD_MINUTES = 60  # how long one waits, or is held, at most: an hour of game time (Q-629)
@@ -77,6 +78,8 @@ def uses(ability: Mapping[str, Any]) -> Uses:
                 readied[name] = max(readied.get(name, 0), amount)
         elif kind == "modify_next_check":
             kept = amount < 0 and growth_tree.FOE_BLOW in growth_tree.counts_on(_s(op.get("check")))
+        elif kind == "quicken":
+            kept = amount > 0  # points in a fight's turns (combat/quickened.py)
         else:
             kept = kind == "reveal_clue" and _s(op.get("clue_tag")) == "weakness"
         if passive or not kept:
@@ -158,6 +161,8 @@ def told(changes: Iterable[StateChange]) -> list[str]:
                          else f"You hold {change.name}: {helps_words(change.helps)}, while it lasts.")
         elif isinstance(change, AbilityEnded) and change.cause != "spent":  # a check's own line names what helped it
             lines.append(ENDED_WORDS[change.cause].format(change.name))
+        elif isinstance(change, EffectGained) and change.kind == quickened.KIND:
+            lines.append(f"You are quickened: {quickened.words(change.amount)}.")
     return lines
 
 
