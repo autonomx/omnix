@@ -70,7 +70,7 @@ from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_
 from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 from app.apps.rpg.rules.combat.tactics import foe_target, guard_of, member_role, member_target
-from app.apps.rpg.rules.combat import distance, nerve
+from app.apps.rpg.rules.combat import distance, lost_turns, nerve
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -413,18 +413,18 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     if guard and kind in {"attack", "parting_blow"}:
         target_id = guard  # the guard takes the blow aimed at the one guarded
     numbers = _numbers(simulation, combat, actor_id)
-    flank = FLANK_BONUS if participant(combat, actor_id).get("flanking") else 0
     pressed = distance.ENGAGED_SHOT if ranged and distance.engaged_with(combat, actor_id) else 0
-    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + flank + pressed,
+    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed,
                "damage_min": numbers["damage_min"] + harder, "damage_max": numbers["damage_max"] + harder}
     target = participant(combat, target_id)
+    causes = _causes(combat, actor_id, target, kind=kind, given=causes)
     rolled_d20 = rolls.d20(combat_seed(combat, kind, actor_id, target_id), causes=causes)
     roll = rolled_d20.natural
     body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
     terms = [*(_hero_accuracy_terms(simulation) if actor_id == "player"
-               else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - flank - pressed)]),
-             rolls.term("Ability", sharper), rolls.term("Flanking", flank), rolls.term("Engaged", pressed),
+               else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - pressed)]),
+             rolls.term("Ability", sharper), rolls.term("Engaged", pressed),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
     defense = (int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
@@ -483,7 +483,19 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     return blow
 
 
-FLANK_BONUS = 2  # a companion ordered to flank strikes truer (EV-2)
+def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *, kind: str,
+            given: Sequence[str]) -> tuple[str, ...]:
+    """What gives this blow an edge (``rolls.EDGES``; edge-reactions-and-sustain.md, 2.2): what the blow is
+    (``given``), a companion ordered to flank, a target reeling from its weakness, and, for the first attack the hero or a companion makes, having
+    seen the foe first, which that attack spends."""
+    causes = [*given, *(["flanking"] if participant(combat, actor_id).get("flanking") else [])]
+    if lost_turns.reeling(target):
+        causes.append("reeling")
+    if kind == "attack" and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):
+        causes.append("saw_first")
+    return tuple(causes)
+
+
 WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
 
 
@@ -545,7 +557,13 @@ def _weakness(combat: dict[str, Any], target_id: str, used: str) -> dict[str, An
                                *(_s(alias).casefold() for alias in _l(_d(row).get("aliases")))}), None)
 
 
-def _advance(combat: dict[str, Any]) -> None:
+def _advance(combat: dict[str, Any], *, lost: bool = False) -> None:
+    """The turn under way is over, taken or ``lost``: what ends with it ends, and the next in the order begins theirs."""
+    actor_id = current_actor_id(combat)
+    if not lost:
+        lost_turns.taken(combat, actor_id)
+    if actor_id == "player":
+        lost_turns.hero_turn_resolved(combat)
     combat.update(next_turn(combat))  # the turn order, the round, and start-of-turn conditions, on the section alone
 
 
@@ -616,14 +634,23 @@ def _settle(combat: dict[str, Any]) -> str:
 
 
 def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], str]:
-    """Everyone whose turn comes before the hero's acts, each striking the first foe standing."""
+    """Everyone whose turn comes before the hero's acts, each striking the first foe standing. A turn the hero has
+    lost (stunned) is lost here, as it comes up: the pass goes on to the hero's turn to act, however many join on the
+    way, so the player is never asked for an action that would be thrown away."""
     blows: list[dict[str, Any]] = []
-    for _ in range(2 * max(1, len(_l(combat.get("initiative_order"))))):
+    while True:  # it ends: the hero's turn comes round, and no one loses two turns running
         actor_id = current_actor_id(combat)
-        if combat.get("active") is not True or not actor_id or actor_id == "player":
+        if combat.get("active") is not True or not actor_id:
             return blows, ""
+        missed = lost_turns.lose(combat, actor_id)
+        if actor_id == "player":
+            if missed is None:
+                return blows, ""
+            blows.append(missed)
+            _advance(combat, lost=True)
+            continue
         actor = participant(combat, actor_id)
-        stunned = _s(combat.pop("pending_skip_turn_actor_id", "")) == actor_id
+        stunned = missed is not None
         standing = _s(actor.get("status") or "active") == "active" and int(actor.get("hp") or 0) > 0
         role = _role(simulation, actor_id) if standing and _s(actor.get("side")) == "party" else ""
         if _s(actor.get("side")) == "party":  # a member by their role, after their orders (combat.md, part 1)
@@ -641,6 +668,8 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
                     if not stunned:
                         blows.append(turned)
                 actor["aim"] = target_id
+        if standing and missed is not None:
+            blows.append(missed)
         if standing and not stunned and actor.get("breaking"):  # its nerve broke: it tries to flee (combat.md, 2)
             blows.append(nerve.flee(combat, actor_id, unengaged=not distance.engaged_with(combat, actor_id)))
             blows.extend(nerve.tested(combat))
@@ -666,8 +695,7 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
                 actor["hindered"] = {**hindered, "turns": left}
             else:
                 actor.pop("hindered", None)
-        _advance(combat)
-    return blows, ""
+        _advance(combat, lost=stunned)
 
 
 def _target_of(combat: dict[str, Any], actor_id: str) -> str:
@@ -1444,8 +1472,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             struck = participant(combat, target_id)
             if weak_effect == "morale" and not struck.get("boss"):
                 struck["status"] = "fled"  # its nerve breaks: it flees the field
-            else:
-                combat["pending_skip_turn_actor_id"] = target_id  # it reels, and loses its next turn
+            elif not lost_turns.reel(combat, target_id) and weak_effect == "stun":
+                weak_effect = "held"  # it lost a turn to it and has taken none since: not again (Q-638)
             combat.setdefault("combat_log", []).append({"kind": "weakness", "round": int(combat.get("round") or 1),
                                                         "actor_id": "player", "target_id": target_id,
                                                         "weakness": _s(used.get("trigger_tag")), "effect": weak_effect})
@@ -1588,7 +1616,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     return FightTurn(changes, lines, minutes=minutes, ended=ended, report=report)
 
 
-_WEAKNESS_TOLD = {"stun": "reels", "damage": "is hurt deeply", "morale": "loses its nerve"}
+_WEAKNESS_TOLD = {"stun": "reels", "held": "is ready for it this time", "damage": "is hurt deeply", "morale": "loses its nerve"}
 
 
 def _practice(simulation: Mapping[str, Any], action: str, report: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
@@ -1632,5 +1660,5 @@ def _left(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["ATTACKED_REGARD", "FLANK_BONUS", "FOUGHT_BESIDE_REGARD", "FightTurn", "GUARD_BONUS", "MINUTES_PER_TURN",
+__all__ = ["ATTACKED_REGARD", "FOUGHT_BESIDE_REGARD", "FightTurn", "GUARD_BONUS", "MINUTES_PER_TURN",
            "WEAKNESS_DAMAGE", "WITNESS_REGARD", "fight", "hero_parts"]

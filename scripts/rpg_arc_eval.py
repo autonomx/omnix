@@ -271,8 +271,8 @@ def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: s
         document = _apply(document, made)
         changes = list(made)
         for step in (lambda simulation: consequences(simulation, changes),
-                     lambda simulation: lever_pulls(simulation, changes, pull=lambda runtime, pulls: pull_levers(
-                         runtime, pulls, cause="hero")),
+                     lambda simulation: lever_pulls(simulation, changes, pull=lambda runtime, pulls, cause: pull_levers(
+                         runtime, pulls, cause=cause)),
                      lambda simulation: fact_effect_pulls(simulation, changes, held_before=held_before,
                                                           pull=lambda runtime, pulls, cause: pull_levers(
                                                               runtime, pulls, cause=cause)),

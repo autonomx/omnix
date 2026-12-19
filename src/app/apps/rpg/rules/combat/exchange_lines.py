@@ -58,6 +58,10 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         if entry.get("charge"):
             return f"{who} {'charge' if who == 'You' else 'charges'} {target}."
         return f"{who} {'close' if who == 'You' else 'closes'} on {target}."
+    if kind == "lost_turn":  # edge-reactions-and-sustain.md, 2.2: a turn lost, and why
+        if who == "You":
+            return "You are stunned, and lose your turn."
+        return f"{who} {'reels' if entry.get('cause') == 'reeling' else 'is stunned'}, and loses its turn."
     if kind == "fall_back":
         return "You fall back together, out of reach."
     if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)

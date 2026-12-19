@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from app.apps.rpg.foundation.core.d20 import DISADVANTAGE, Rolled, roll_d20
+from app.apps.rpg.foundation.core.d20 import ADVANTAGE, DISADVANTAGE, Rolled, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 # The checks the body makes, which a load weighs on (Q-185): not talk, not lore.
@@ -50,6 +50,10 @@ def attribute_term(simulation: Mapping[str, Any], *attributes: str) -> dict[str,
 # which edge it is. A number is what lasts; an edge is the situation of this moment; one cause is one or the other.
 EDGES: dict[str, tuple[str, str]] = {
     "parting_blow": ("A parting blow", DISADVANTAGE),
+    "saw_first": ("You saw them first", ADVANTAGE),  # the party's first blow of the fight, hit or miss
+    "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank
+    "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
+    "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
 }
 
 

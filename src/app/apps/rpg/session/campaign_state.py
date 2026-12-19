@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 58
+CURRENT_SCHEMA_VERSION = 59
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -729,6 +729,14 @@ def _to_v58_played_turns(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_played_turns(document)
 
 
+def _to_v59_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 59 (docs/rpg/design/edge-reactions-and-sustain.md, 6; action-points.md, 7): what an open fight keeps of
+    its turns (``session/upgrades/combat_turns.py``)."""
+    from app.apps.rpg.session.upgrades.combat_turns import upgrade_combat_turns
+
+    return upgrade_combat_turns(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -786,6 +794,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (56, _to_v56_belief),
     (57, _to_v57_pacing),
     (58, _to_v58_played_turns),
+    (59, _to_v59_combat_turns),
 )
 
 

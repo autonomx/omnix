@@ -6,7 +6,7 @@ import re
 from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
-ROLL = re.compile(r"d20 (\d+) ([+-]) (\d+) = (\d+) against (\d+), (a strong success|a success|a success at a cost|a failure)")
+ROLL = re.compile(r"d20 (\d+)(?: \([^)]*\))? ([+-]) (\d+) = (\d+) against (\d+), (a strong success|a success|a success at a cost|a failure)")
 BANDS = {"a strong success": "strong", "a success": "success", "a success at a cost": "cost", "a failure": "failure"}
 PERSUADED = {"strong": 10, "success": 5, "cost": 2, "failure": -5}
 
@@ -28,7 +28,7 @@ def test_a_check_is_a_visible_roll_whose_band_decides_what_follows(launch) -> No
     if band in {"strong", "success"}:
         assert play.player_state()["skills"]["persuasion"]["xp"] > 0  # a success teaches
     again = play.turn("I try to persuade Liora Fen to show me the way through the gate.")
-    assert _rolled(play.model.told())[2] == difficulty + 2  # the same try again, here, is harder
+    assert _rolled(play.model.told())[2] == difficulty and "disadvantage: tried again" in play.model.told()  # here, again
 
     lore = play.turn("I try to recall what I know about the Echo Wolf.")
     told = play.model.told()

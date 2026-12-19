@@ -5,7 +5,7 @@ it gives (its ranks' check effects; ability-trees.md) + the attribute's modifier
 who trusts the hero, -2 from someone wary of them, less the hero's condition penalties) against the difficulty: what
 the world sets for the target, else moderate. The margin decides: a strong success, a success, a success at a cost,
 or a failure with a consequence; a natural 20 is at least a success and a natural 1 at most a success at a cost. Trying the same thing again on the same target, in the
-same place within two hours, is harder.
+same place within two hours, has disadvantage.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.foundation.state import access as _sections
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
-RETRY_PENALTY, RETRY_WINDOW_TICKS = 2, 12  # the same try again, here, within two hours (a tick is 10 minutes)
+RETRY_WINDOW_TICKS = 12  # the same try again, here, within two hours (a tick is 10 minutes)
 MINUTES = 10
 # The attribute each kind of check rests on; the skill is the hero's own that covers it (ability-trees.md).
 _RESTS_ON = {
@@ -217,9 +217,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     target_kind, record = _target(simulation, target_id)
     here = routines.hero_location(simulation)
     worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
-    difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
-                  + check_shift(simulation))  # the campaign's check difficulty (settings.md)
-    causes: tuple[str, ...] = ()  # what gives this try an edge (edge-reactions-and-sustain.md, 2.2)
+    difficulty = worth + check_shift(simulation)  # the campaign's check difficulty (settings.md)
+    causes = ("tried_again",) if _retried(simulation, kind, target_id, here) else ()
     terms, skill = _terms(simulation, kind, target_kind, target_id)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
     if helped:
@@ -238,7 +237,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
                  + f": d20 {natural}{rolls.edge_words(rolled, causes)} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
     if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)
-        paid = difficulty - check_shift(simulation)  # the try's own difficulty, not the setting's
+        paid = worth  # the try's own difficulty, not the setting's
         gained, xp_lines = progression.practice(simulation, skill, max(1, round(SKILL_XP * _XP_SCALE.get(
             paid, paid / 13))))
         earned, hero_lines = progression.gain(simulation, progression.check_xp(paid))

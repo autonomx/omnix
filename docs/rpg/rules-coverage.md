@@ -148,7 +148,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `condition.stunned` | Someone stunned loses their turn | partly | `rules/combat/runtime_turns.py` | none yet | Works: the turn lost, for a foe or a companion. Does not: the hero's, and nothing in play stuns anyone (edge-reactions-and-sustain.md, 2.4) |
+| `condition.stunned` | Someone stunned loses their turn | partly | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_stunned_heros_turn_is_lost_as_it_comes_up` | Works: the turn lost, the hero's too. Does not: nothing in play stuns anyone (edge-reactions-and-sustain.md, 2.4) |
 | `condition.bleeding` | Someone bleeding loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
 | `condition.burning` | Someone burning loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
 | `condition.poisoned` | Someone poisoned loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
@@ -158,6 +158,10 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
+| `edge.saw_first` | The party that saw the foe first strikes its first blow with the higher of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_lost_turns.py::test_having_seen_the_foe_first_sharpens_the_partys_first_blow_and_no_other` |  |
+| `edge.flanking` | A companion ordered to flank strikes with the higher of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_lost_turns.py::test_a_companion_ordered_to_flank_has_advantage_and_the_others_none` |  |
+| `edge.tried_again` | The same thing tried again, here, within two hours keeps the lower of two dice | enforced | `rules/checks.py` | `rpg/playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
+| `edge.reeling` | Blows at a foe reeling from its weakness keep the higher of two dice | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
 | `edge.parting_blow` | A parting blow keeps the lower of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_breaking_away_costs_a_parting_blow_at_disadvantage` |  |
 
 ## A fight, beyond its mechanic
@@ -165,7 +169,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
 | `fight.defend` | Defending raises the hero's defence until their next turn | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_defending_raises_the_heros_guard_until_their_next_turn` |  |
-| `fight.weakness` | Striking a foe's weakness costs it its next turn | partly | `rules/combat/fight.py` | `unit/rpg/test_fight_depth.py::test_a_weakness_used_stuns_the_foe_and_is_told` | Works: for a lone hero. Does not: when a companion acts first (D7) |
+| `fight.weakness` | Striking a foe's weakness costs it its next turn; it takes one before it can lose another | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
 | `fight.resistance` | What a foe resists blunts a weapon of that material | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight_depth.py::test_what_a_foe_resists_blunts_a_weapon_of_that_material` |  |
 | `fight.guard` | One of the party takes the blows aimed at another | enforced | `rules/combat/tactics.py` | `unit/rpg/test_fight_depth.py::test_one_of_the_party_guards_another_and_takes_the_blows_aimed_at_them` |  |
 | `fight.nerve` | A foe that loses its nerve flees or surrenders | enforced | `rules/combat/nerve.py` | `unit/rpg/test_fight_nerve.py::test_a_bandit_holds_when_hurt_then_breaks_when_its_leader_falls_and_surrenders` |  |

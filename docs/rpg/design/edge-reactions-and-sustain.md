@@ -126,6 +126,16 @@ number, and the result is written here.
 
 A parting blow when the party falls back or breaks away has disadvantage today, and keeps it.
 
+**What the simulation decided (2026-12-18, `scripts/rpg_fight_players.py`, 60 seeds over three foes of the hero's
+level, alone and with two companions).** Each was changed alone.
+
+| Candidate | Alone | With two companions | Came up | Decided |
+|---|---|---|---|---|
+| Shooting beside a foe | win rate 0.76 → **0.54**, 13 → 17 rounds | 0.98 → 0.97 | every shot | **Stays −2.** A lone archer would lose almost as often as they win |
+| Flanking | no companions | every companion flanking: 0.98 → 0.98, 5 → 4 rounds, foe's blows 4.85 → 4.32 | 51% to 100% of the companions' blows | **An edge** |
+| Trying again | a check's failures: 34% the first time, 42% with +2 difficulty, 49% with disadvantage; strong successes 21% → 14% | | every second try | **An edge.** Trying the same thing twice should rarely be the answer, and no band covers it |
+| Having charged | 0.62 → 0.62 | 0.95 → 0.95 | never alone, 5% of the foe's blows beside companions | **Stays −2 defence.** It hardly comes up in a text fight, so it isn't measured; tried again once a charge is worth its points |
+
 **New causes** (Q-622):
 
 | Cause | Effect |

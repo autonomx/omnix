@@ -125,7 +125,10 @@ def fall_back(combat: dict[str, Any]) -> dict[str, Any]:
 def begin(combat: dict[str, Any], *, seen_first: bool = False, opened_on: str = "") -> None:
     """How a fight starts: each foe engaged with the target its tactics choose; none engaged when the party saw it
     first (scouting ahead, a ready watch), and a ranged foe never. A foe the hero opened on with a melee blow
-    (``opened_on``) stands beside them too."""
+    (``opened_on``) stands beside them too. That the party saw it first is kept until their first blow, which has an
+    edge for it (``party_saw_first``)."""
+    if seen_first:
+        combat["party_saw_first"] = True
     for foe in living_enemy_ids(combat):
         row = participant(combat, foe)
         target = "" if seen_first or ranged_foe(row) else foe_target(combat, foe)

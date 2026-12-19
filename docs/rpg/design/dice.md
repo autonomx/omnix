@@ -198,7 +198,7 @@ offer, the story held until the dice land). `src/test/appearance-contract.test.t
 A roll's bonus now comes as **named terms** from the shared rules core (`rules/rolls.py`): each die carries `terms`
 (`DiceTerm`: label and value, only those that add something), and the offer carries them too. Checks name the
 skill, the attribute, trust, conditions, fatigue, and on the body's checks the load and the armour (Q-185). The
-hero's blow names their weapon, level, strength or dexterity, weapon skill, an ability's sharpness, flanking, load,
+hero's blow names their weapon, level, strength or dexterity, weapon skill, an ability's sharpness, load,
 conditions and fatigue. Foraging names wisdom, and exploring names the searching skill. Crafting, work and gathering
 name the attribute used, and breaking away names initiative and the +5 for no foe beside you (2026-12-18; until then
 these, and checks, showed only the sum). The play screen lists them

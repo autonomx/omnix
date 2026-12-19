@@ -1,5 +1,5 @@
 """The fight's turn order: whose turn comes next, and what the start of a turn does (conditions tick; a stunned actor
-loses the turn). Pure: the combat section in, the advanced copy out."""
+loses the turn, unless it lost its last one: ``lost_turns``). Pure: the combat section in, the advanced copy out."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -43,7 +43,7 @@ def next_turn(combat: Mapping[str, Any], *, tick: int = 0) -> Dict[str, Any]:
 
 def _start_turn(advanced: Dict[str, Any]) -> None:
     """The start of the current actor's turn, on the copy ``next_turn`` advances: conditions tick, and a stunned actor
-    is freed of it and skips the turn."""
+    is freed of it and loses the turn (``loses_turn``, theirs alone)."""
     participants = safe_dict(advanced.get("participants"))
     current_actor = safe_str(advanced.get("current_actor_id")).strip()
     current_participant = safe_dict(participants.get(current_actor))
@@ -75,7 +75,8 @@ def _start_turn(advanced: Dict[str, Any]) -> None:
         "effects_removed": removed,
         "reason": "stunned_skip_turn",
     }
-    advanced["pending_skip_turn_actor_id"] = current_actor
+    if not current_participant.get("owed_a_turn"):  # one that lost its last turn acts in this one, stunned or not
+        current_participant["loses_turn"] = True
 
 
 __all__ = ["next_turn"]
