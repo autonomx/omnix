@@ -712,6 +712,7 @@ def _rewind_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
     what cannot be rewound refuses the request, with no turn taken."""
     from app.apps.rpg.foundation.state.changes import RevisionRestored
     from app.apps.rpg.rules.combat.stakes import is_hardcore
+    from app.apps.rpg.session.turn.fighting import way_back
     from app.apps.rpg.session.turn.resolution import Resolution
     from app.apps.rpg.session.turn.rewind import undo_target
     from app.persistence.unit_of_work import unit_of_work
@@ -748,6 +749,7 @@ def _rewind_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
         return refused("That moment can no longer be rebuilt from the campaign's history.")
     said = f'You return to the save point "{name}".' if name else "You return to the moment before your last turn."
     resolution = Resolution([RevisionRestored(source_revision=target, document=earlier)], [said], told=False,
+                            map_event=way_back(earlier, target),  # the hero's square is the map's, not the document's
                             action_result={"kind": "rewind", "restored_revision": target, "save_point": name,
                                            "detail": said})
     planned = PlannedAction(mechanic="rewind", ticks=0, reason="save_point" if name else "undo")

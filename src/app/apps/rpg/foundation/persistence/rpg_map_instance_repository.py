@@ -280,6 +280,25 @@ class PostgresRpgMapInstanceRepository:
         ).fetchall()
         return [dict(row[0]) for row in rows]
 
+    def stood_at(self, context: TenantContext, *, campaign_id: str, map_instance_id: str, actor_id: str,
+                 revision: int) -> tuple[int, int] | None:
+        """The square an actor stood on at a campaign's ``revision``: where the first of their moves by a later turn
+        set out from (a turn and its map events are one transaction, so they bear one time). ``None``: no later turn
+        moved them."""
+        row = self.connection.execute(
+            """
+            SELECT event.payload_jsonb -> 'from_cell' FROM omnix_rpg_campaign_map_events AS event
+              JOIN omnix_rpg_turns AS turn
+                ON turn.workspace_id = event.workspace_id AND turn.created_at = event.created_at
+             WHERE event.workspace_id = %s AND event.map_instance_id = %s AND event.event_type = 'actor_moved'
+               AND event.payload_jsonb ->> 'actor_id' = %s
+               AND turn.campaign_id = %s AND turn.resulting_revision > %s
+             ORDER BY event.event_sequence LIMIT 1
+            """,
+            (context.workspace_id, map_instance_id, actor_id, campaign_id, int(revision)),
+        ).fetchone()
+        return (int(row[0][0]), int(row[0][1])) if row is not None else None
+
 
 def _definition_row(row: Any) -> dict[str, Any]:
     return {

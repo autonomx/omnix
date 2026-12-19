@@ -414,7 +414,9 @@ def _is_player_restatement(value: str, player_input: str) -> bool:
     player = _normalize(player_input)
     if not text or not player or len(player) < 18:
         return False
-    return player in text or text in player
+    # Never the other way round: "You drink the Healing Potion. It restores 4 health." holds "drink the healing potion"
+    # and is what came of it, not an echo.
+    return text in player
 
 
 def _dedupe_paragraphs(paragraphs: Iterable[str]) -> str:

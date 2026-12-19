@@ -33,7 +33,10 @@ ticks, upgrades and earlier rewinds (`session/turn/rewind.py` `undo_target`), or
 rebuilds that revision's document from the nearest snapshot and the turns' patches, checking every hash
 (`document_at_revision`); `RevisionRestored` puts back the sheet, the simulation, the game's runtime sections and the
 turn count, while the campaign's bookkeeping (revision, interactions, narrations) goes on. Each turn row's command
-records its kind (`turn_kind`, and `restored_revision` for a rewind). Every revision written outside a turn (the
+records its kind (`turn_kind`, and `restored_revision` for a rewind). The hero's square on a local map is the map's own, not the document's, so the
+rewind moves them back to where they stood at that revision, as one more event of the map (`session/turn/fighting.py`
+`way_back`): a step in a fight can't be had for free by undoing it. Turn numbers come round again after a rewind, so a
+map's command ids never rest on them alone. Every revision written outside a turn (the
 campaign's first, an edit) now keeps its document as a snapshot, so the history can rebuild every revision. Save
 points: `POST/GET /save-points`, `DELETE /save-points/{name}` (migration 0183 `save_point_name`; at most 20; none in
 hardcore). The play screen (RQ-7.7): Undo beside Submit, and the Campaign Menu's save points (name this

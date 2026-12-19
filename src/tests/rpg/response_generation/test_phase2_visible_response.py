@@ -189,3 +189,15 @@ def test_canonical_visible_response_rejects_evasive_question_that_only_echoes_cl
     )
 
     assert visible["messages"][0]["text"] == clue
+
+
+def test_what_came_of_a_command_is_shown_though_it_begins_with_the_players_own_words() -> None:
+    """"drink the healing potion" was answered "Nothing comes of that" though it was drunk: its line holds those words."""
+    for command, told in (
+        ("drink the healing potion", "You drink the Healing Potion. It restores 4 health. Four points left."),
+        ("drop the lantern bread", "You drop the Lantern Bread."),
+    ):
+        for result in ({"canonical_visible_response": {"narration": told, "messages": []}}, {"final_narration": told}):
+            assert build_visible_response(result, command)["plain_text"] == told
+    echoed = build_visible_response({"final_narration": "drink the healing potion"}, "I drink the healing potion")
+    assert echoed["narration"] == ""  # the player's own words given back

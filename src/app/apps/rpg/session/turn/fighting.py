@@ -52,12 +52,37 @@ def way_event(snapshot: Any, path: Sequence[tuple[int, int]], cost: int, command
     from app.apps.rpg.world.map_instance_runtime import moved_along
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
+    if command_id in snapshot.applied_command_ids:  # a turn number comes round again after a rewind (rewind.md)
+        command_id = f"{command_id}:{snapshot.applied_event_sequence + 1}"
     event, moved = moved_along(snapshot, actor_id=hero_on_map(snapshot.campaign_id), path=tuple(path), cost=cost,
                                command_id=command_id)
     return {"map_instance_id": snapshot.map_instance_id, "command_id": command_id, "event_id": event.event_id,
             "event_type": event.event_type, "event_sequence": event.event_sequence,
             "revision_before": event.map_state_revision_before, "revision_after": event.map_state_revision_after,
             "event": event.model_dump(mode="json"), "snapshot": moved.model_dump(mode="json")}
+
+
+def way_back(document: Mapping[str, Any], revision: int) -> dict[str, Any] | None:
+    """The hero put back on the square they stood on at ``revision``, whose game is ``document`` (rewind.md): the
+    map's event; ``None`` when they haven't moved on that map since, or it has no grid."""
+    from app.apps.rpg.session.turn.local_map import as_left
+    from app.apps.rpg.world.tactical_spatial import hero_on_map
+    from app.persistence.unit_of_work import unit_of_work
+    from app.runtime.tenant_context import current_tenant
+
+    campaign_id, current = campaign_id_of(document), _s(_d(document.get("state")).get("current_map_instance_id"))
+    found = as_left(campaign_id, current) if current else None
+    if found is None:
+        return None
+    hero = hero_on_map(campaign_id)
+    with unit_of_work() as work:
+        stood = work.map_instances.stood_at(current_tenant(), campaign_id=campaign_id, map_instance_id=current,
+                                            actor_id=hero, revision=revision)
+        work.rollback()
+    now = next((actor.cell for actor in found[1].actors if actor.actor_id == hero), None)
+    if stood is None or now is None or tuple(now) == stood:
+        return None
+    return way_event(found[1], (tuple(now), stood), 0, f"rewind:{found[1].applied_event_sequence + 1}")
 
 
 def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] | None = None,

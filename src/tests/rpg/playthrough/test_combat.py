@@ -217,6 +217,27 @@ def test_a_turn_of_several_actions_takes_a_minute_once_is_told_once_and_can_be_u
     assert ended["outcome"]["presentation"]["rolls"] is not None
 
 
+def test_a_step_undone_puts_the_hero_back_and_can_be_taken_again(launch) -> None:
+    """rewind.md: the hero's square is the map's own, so an undo moves them back on it (a step can't be had for free);
+    and the same step again, on the same turn number, is a new move of the map."""
+    play = launch("aurelia")
+    play.to_the_wild()
+    _worn_down(play, 100)
+    play.turn("I attack the Echo Wolf.")
+    play.turn("I end my turn.")
+    cell = _hero_and_foe(play)[2]
+    stood, before = _hero_and_foe(play)[0], play.combat()
+    assert before["active"] and _apart(stood, cell) == 1  # it stands beside them
+    for _ in range(2):  # undone, then the same once more
+        stepped = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={
+            "command": "I step clear of them.", "card": {"family": "attack", "slots": {"fight_move": "step_clear"}}})
+        assert stepped.status_code == 200, stepped.text[:300]
+        assert _hero_and_foe(play)[0] != stood
+        undone = play.client.post(f"/api/rpg/sessions/{play.session_id}/rewind", json={})
+        assert undone.status_code == 200, undone.text[:300]
+        assert _hero_and_foe(play)[0] == stood and play.combat() == before
+
+
 def test_no_creature_is_met_where_people_live(launch) -> None:
     """RQ-7.7: a wolf is met on the road, not in the guild hall; a quest sends the hero to its own foes."""
     play = launch("aurelia")

@@ -199,7 +199,8 @@ def _beside_the_talk(definition: Any, snapshot: Any, document: Mapping[str, Any]
         return (made[1] if made is not None else snapshot), None
     try:
         event, _ = resolve_move_command(definition, snapshot, MoveActorCommand(
-            command_id=f"{why}:{turn_key}", actor_id=hero_id, destination=to,
+            # with the map's own count: a turn number comes round again after a rewind (rewind.md)
+            command_id=f"{why}:{turn_key}:{snapshot.applied_event_sequence + 1}", actor_id=hero_id, destination=to,
             expected_map_state_revision=snapshot.map_state_revision))
     except ValueError:  # no way there: the hero stays (and a fight starts) where they stand
         return snapshot, None
