@@ -13383,6 +13383,16 @@
             "title": "Difficulty",
             "type": "integer"
           },
+          "edge": {
+            "default": "",
+            "enum": [
+              "",
+              "advantage",
+              "disadvantage"
+            ],
+            "title": "Edge",
+            "type": "string"
+          },
           "kind": {
             "minLength": 1,
             "title": "Kind",
@@ -13408,6 +13418,17 @@
             "minimum": 1,
             "title": "Natural",
             "type": "integer"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
           },
           "skill": {
             "default": "",
@@ -13450,7 +13471,8 @@
           "skill",
           "minute",
           "ask_id",
-          "subject"
+          "subject",
+          "edge"
         ],
         "title": "CheckResolved",
         "type": "object"
@@ -20884,6 +20906,24 @@
             "title": "Chosen",
             "type": "boolean"
           },
+          "edge": {
+            "default": "",
+            "enum": [
+              "",
+              "advantage",
+              "disadvantage"
+            ],
+            "title": "Edge",
+            "type": "string"
+          },
+          "edges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
           "high": {
             "default": 20,
             "title": "High",
@@ -20901,6 +20941,17 @@
           "natural": {
             "title": "Natural",
             "type": "integer"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
           },
           "result": {
             "default": "",
@@ -20940,7 +20991,9 @@
           "against_label",
           "result",
           "chosen",
-          "terms"
+          "terms",
+          "edge",
+          "edges"
         ],
         "title": "DiceRoll",
         "type": "object"
@@ -90550,6 +90603,7 @@
                   "trip_moved": "#/components/schemas/TripMoved",
                   "trip_opened": "#/components/schemas/TripOpened",
                   "turn_counted": "#/components/schemas/TurnCounted",
+                  "turn_played": "#/components/schemas/TurnPlayed",
                   "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
                   "ultimatum_opened": "#/components/schemas/UltimatumOpened",
                   "visit_changed": "#/components/schemas/VisitChanged",
@@ -90619,6 +90673,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/TurnCounted"
+                },
+                {
+                  "$ref": "#/components/schemas/TurnPlayed"
                 },
                 {
                   "$ref": "#/components/schemas/NeedsChanged"
@@ -91725,6 +91782,29 @@
           "world_events"
         ],
         "title": "TurnOutcome",
+        "type": "object"
+      },
+      "TurnPlayed": {
+        "additionalProperties": false,
+        "description": "One of the hero's turns is over (action-points.md, 7): what cooldowns, the story's pace and encounters count. In a\nfight a command that leaves the hero's turn open, a step on the grid or one the fight refuses, plays none.",
+        "properties": {
+          "played_turns": {
+            "minimum": 0,
+            "title": "Played Turns",
+            "type": "integer"
+          },
+          "type": {
+            "const": "turn_played",
+            "default": "turn_played",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "played_turns",
+          "type"
+        ],
+        "title": "TurnPlayed",
         "type": "object"
       },
       "UltimatumAnswered": {

@@ -701,6 +701,9 @@ class CheckResolved(_Change):
     # the check makes and resolves against on the same turn.
     ask_id: str = ""
     subject: str = ""
+    # Rolled twice (edge-reactions-and-sustain.md, 2.1): which edge it had, and the die not kept; unset for one die.
+    edge: Literal["", "advantage", "disadvantage"] = ""
+    other: int | None = None
 
 
 class RegardChanged(_Change):

@@ -73,6 +73,11 @@ class DiceRoll(_Frozen):
     result: Literal["strong", "success", "cost", "failure", "hit", "miss", "critical", ""] = ""
     chosen: bool = False
     terms: tuple[DiceTerm, ...] = ()
+    # Rolled twice: which edge, the die not kept, and what gave it (edge-reactions-and-sustain.md, 2.3). Causes that
+    # cancel are named too, with no edge.
+    edge: Literal["", "advantage", "disadvantage"] = ""
+    other: int | None = None
+    edges: tuple[str, ...] = ()
 
 
 class PresentationHints(_Frozen):

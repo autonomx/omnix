@@ -51,7 +51,7 @@ def forecast(simulation: Mapping[str, Any]) -> Forecast:
     minute = weather.now(simulation)
     sky = weather.here(simulation, place, minute, region=region)
     seed = int(weather.environment(simulation).get("environment_seed") or 0)
-    natural = rolls.d20(f"forecast|{seed}|{region}|{sky.front_index + 1}")
+    natural = rolls.d20(f"forecast|{seed}|{region}|{sky.front_index + 1}").natural
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     skill = growth_tree.check_skill(skills, "notice")
     terms = [rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill",

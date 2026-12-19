@@ -12,9 +12,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat.runtime_core import (
-    combat_seed, deterministic_roll, living_party_ids, participant,
+    combat_seed, living_party_ids, participant,
 )
 from app.apps.rpg.rules.combat.tactics import leader
 
@@ -91,7 +92,7 @@ def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
         head = leader(combat, "enemy")
         steadied = head and head != foe_id and not _out(participant(combat, head))
         needed = NERVE_START + NERVE_PER_OUT * sum(1 for other in side if _out(other)) - (NERVE_LEADER if steadied else 0)
-        roll = deterministic_roll(combat_seed(combat, "nerve", foe_id, "+".join(fired)), 1, 20)
+        roll = roll_d20(combat_seed(combat, "nerve", foe_id, "+".join(fired))).natural
         level = max(1, int(row.get("level") or 1))
         held = roll + level >= needed
         entry = {"kind": "nerve", "round": int(combat.get("round") or 1), "actor_id": foe_id, "triggers": fired,
@@ -112,7 +113,7 @@ def flee(combat: dict[str, Any], foe_id: str, *, unengaged: bool = False) -> dic
     cornered, and fights on untested."""
     row = participant(combat, foe_id)
     row.pop("breaking", None)
-    roll = deterministic_roll(combat_seed(combat, "flee", foe_id, "broken"), 1, 20)
+    roll = roll_d20(combat_seed(combat, "flee", foe_id, "broken")).natural
     bar = 10 + 2 * max([int(participant(combat, member).get("initiative_bonus") or 0)
                         for member in living_party_ids(combat)] or [0])
     total = roll + int(row.get("initiative_bonus") or 0) + (5 if unengaged else 0)

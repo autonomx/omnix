@@ -22,6 +22,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
@@ -152,7 +153,6 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     """Crossing into ``entering``'s region from ``leaving``'s: customs paid on the goods declared, and what rides
     hidden (contraband, and goods the purse can't pay customs on) smuggled past the post, or seized."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.economy import carrying
     from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
     from app.apps.rpg.rules.economy.trade import coins, purse
@@ -195,7 +195,7 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     if not hidden:
         return changes, lines
     target = F.LAW_WATCH.get(amount(simulation, "law"), F.LAW_WATCH[100])
-    natural = deterministic_roll(f"smuggle.{region}|{turn_key}", 1, 20)
+    natural = roll_d20(f"smuggle.{region}|{turn_key}").natural
     from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 
     bonus = attribute_modifier(simulation, "dexterity") - int(

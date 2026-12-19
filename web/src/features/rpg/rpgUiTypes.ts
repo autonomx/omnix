@@ -391,6 +391,11 @@ export interface RpgDiceRollPreview {
   chosen?: boolean;
   /** What the bonus is made of, by name ("Dexterity +2", "Ines +1"); only the terms that add something. */
   terms?: RpgDiceTerm[];
+  /** Rolled twice (edge-reactions-and-sustain.md, 2.3): which edge, the die not kept, and what gave it. Causes that
+   * cancel are named with no edge. */
+  edge?: string;
+  other?: number | null;
+  edges?: string[];
 }
 
 /** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */
@@ -408,6 +413,8 @@ export interface RpgRollOfferPreview {
   against?: number | null;
   against_label?: string;
   terms?: RpgDiceTerm[];
+  edge?: string;
+  edges?: string[];
   /** What Roll sends: the player's line and the card that plays it. */
   command: string;
   card: Record<string, unknown>;

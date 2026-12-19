@@ -63,11 +63,23 @@ export interface RpgTurnResponseV2 {
   roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
 }
 
-/** A roll in words, as a screen reader says it: "Sneak: rolled 8, plus 1, 9 against 10, failure". */
+/** Why a roll has the edge it has, or none because its causes cancel: "advantage: the foe is reeling"; "" with none. */
+export function edgeWords(roll: { edge?: string; edges?: string[] }): string {
+  const causes = (roll.edges ?? []).join(', ');
+  if (roll.edge) {
+    return causes ? `${roll.edge}: ${causes}` : roll.edge;
+  }
+  return causes ? `One die: ${causes}` : '';
+}
+
+/** A roll in words, as a screen reader says it: "Sneak: rolled 8, plus 1, 9 against 10, failure". Rolled twice, both
+ * dice, which was kept and why. */
 export function diceLine(roll: RpgDiceRollPreview): string {
   const bonus = roll.bonus ? `, ${roll.bonus > 0 ? 'plus' : 'minus'} ${Math.abs(roll.bonus)}, ${roll.total}` : '';
   const against = roll.against !== null && roll.against !== undefined ? ` against ${roll.against}` : '';
-  return `${roll.label}: rolled ${roll.natural}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}`;
+  const rolled = roll.edge && roll.other !== null && roll.other !== undefined
+    ? `rolled ${roll.natural} and ${roll.other}, ${edgeWords(roll)}, kept ${roll.natural}` : `rolled ${roll.natural}`;
+  return `${roll.label}: ${rolled}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}`;
 }
 
 /** The roll the game shows first (dice.md, Q-124): the player's line, and Roll to play it. */

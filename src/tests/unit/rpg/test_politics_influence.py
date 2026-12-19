@@ -208,13 +208,13 @@ def test_a_bribe_taken_pays_the_holder_and_a_bribe_refused_is_an_offence() -> No
     document = _sitting_on(_governed())
     target = f"politics:bribe:{COUNCIL}:npc:bran"
     rich = patch("app.apps.rpg.rules.economy.trade.purse", return_value=10 ** 6)
-    with rich, patch("app.apps.rpg.rules.combat.runtime_core.deterministic_roll", return_value=20):
+    with rich, patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=20):
         taken = H.act(_sim(document), target, turn_key="5", day=_day(document))
     kinds = [change.type for change in taken.changes]
     assert kinds == ["purse_changed", "political_act_done"]
     assert taken.changes[0].delta_copper == -H.price(_sim(document), COUNCIL, "office:speaker")
     assert _polity(reduce(document, taken.changes[1:])[0])["swayed"]["npc:bran"]["amount"] == H.BRIBE_SWAY
-    with rich, patch("app.apps.rpg.rules.combat.runtime_core.deterministic_roll", return_value=1):
+    with rich, patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=1):
         refused = H.act(_sim(document), target, turn_key="5", day=_day(document))
     assert "regard_changed" in [change.type for change in refused.changes]
     assert next(change for change in refused.changes if change.type == "regard_changed").delta == H.REFUSED_TRUST

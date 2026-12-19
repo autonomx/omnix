@@ -43,7 +43,7 @@ def _ruled(form: str = "ruler") -> dict:
 
 
 def _rolls(value: int):
-    return patch("app.apps.rpg.rules.combat.runtime_core.deterministic_roll", return_value=value)
+    return patch("app.apps.rpg.foundation.core.d20.deterministic_roll", return_value=value)
 
 
 def test_a_hero_ruler_decides_by_court_then_standing_order_then_steward() -> None:

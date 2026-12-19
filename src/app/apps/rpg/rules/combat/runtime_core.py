@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import hashlib
 from typing import Any, Dict, List
+from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20
 from app.apps.rpg.foundation.state import access as _sections
 
 
@@ -22,14 +22,6 @@ def safe_int(value: Any, default: int = 0) -> int:
         return int(value)
     except Exception:
         return default
-
-
-def deterministic_roll(seed: str, low: int, high: int) -> int:
-    low = int(low)
-    high = max(low, int(high))
-    span = high - low + 1
-    digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
-    return low + (int(digest[:16], 16) % span)
 
 
 def get_combat_state(simulation_state: Dict[str, Any]) -> Dict[str, Any]:
@@ -100,7 +92,7 @@ def build_initiative_order(
         if safe_str(row.get("status") or "active") != "active":
             continue
 
-        roll = deterministic_roll(f"{encounter_id}|initiative|{actor_id}", 1, 20)
+        roll = roll_d20(f"{encounter_id}|initiative|{actor_id}").natural
         bonus = safe_int(row.get("initiative_bonus"), 0)
         rows.append({
             "actor_id": actor_id,

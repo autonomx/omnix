@@ -24,7 +24,7 @@ def _band(**extra: dict) -> dict:
 
 
 def _rolling(monkeypatch, value: int) -> None:
-    monkeypatch.setattr(nerve, "deterministic_roll", lambda seed, low, high: value)
+    monkeypatch.setattr("app.apps.rpg.foundation.core.d20.deterministic_roll", lambda seed, low, high: value)
 
 
 def test_a_bandit_holds_when_hurt_then_breaks_when_its_leader_falls_and_surrenders(monkeypatch) -> None:

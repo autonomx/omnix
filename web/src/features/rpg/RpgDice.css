@@ -51,6 +51,27 @@
   border-radius: 0;
 }
 
+/* Rolled twice: both dice land, and the one not kept is dimmed. */
+.rpg-die-faces {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.rpg-die-face-other.is-dropped {
+  opacity: 0.4;
+  transform: scale(0.8);
+}
+
+.rpg-die.is-landed .rpg-die-face-other.is-dropped {
+  animation: none;
+}
+
+.rpg-die-edge {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  font-size: 0.68rem;
+}
+
 .rpg-die-shape {
   inset: 0;
   position: absolute;

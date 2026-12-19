@@ -4286,7 +4286,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:5f2ee7fa07d006af35113a593533e00b0d5e04f6f9039b351c5ab7e2d371fcbc",
+      "document_hash": "sha256:491ecd7ca4dc20e00a6dc0524fb491811225ae37b8610886accb711bb0901357",
       "facts": {
         "combat": {
           "active": false,
@@ -4443,7 +4443,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:fe7a497fb406a10a1ab0bd50656dec8ebcb92e7b31666456db3bffbd0624cf7f",
+      "document_hash": "sha256:1c8b07320b6f185bcbfa0c979a0cca09414fdecddd2b86e71c43007199bbbd5d",
       "facts": {
         "combat": {
           "active": false,
@@ -4591,7 +4591,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:417e84edd97bf14af5086eabd3bc314b81dec0619ef0b10586ae3fc54d832729",
+      "document_hash": "sha256:3c2c90ed3dcfe99ac176dc64f3038b1457b5edde2b0e59aea3a59bc7ff33cec7",
       "facts": {
         "combat": {
           "active": false,
@@ -4743,7 +4743,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:a8bee1c6fa4fe5125802a8bab2fe2e439fee9c12e1e7f5fbcb1974c70be0531f",
+      "document_hash": "sha256:8aa3e66f11a16d2b62ebf7e91e8b4a483a4636b9a00396dca90a0b523f303435",
       "facts": {
         "combat": {
           "active": false,
@@ -4943,7 +4943,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:b3392b44d3c403f732314b875507711b9147bf3363302b5678aa7ff2328a464d",
+      "document_hash": "sha256:b2b3e52322e728f49778fb02eee7b6014c9b00b88daf0b9cd1c8ffda4a124461",
       "facts": {
         "combat": {
           "active": false,
@@ -5131,7 +5131,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:6b67888037d3ca37f0722b6dc2fc56e78605e5da2ed374c9cf89fb44be1c7e7f",
+      "document_hash": "sha256:f742a2cee4f288dcd9bee28da72ed79391c0a6b105bce2a6447397b390825104",
       "facts": {
         "combat": {
           "active": false,

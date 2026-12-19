@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ActCommitted, BribeTaken, PurseChanged, RegardChanged, StateChange
@@ -68,7 +69,6 @@ def price(offence: Mapping[str, Any]) -> int:
 def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, turn_key: str) -> Bribe:
     """The hero's bribe at an arrest by ``guard_ids``."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -84,7 +84,7 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
     world = L.world_of(simulation)
     name = _s(_d(_d(world.get("npcs")).get(guard)).get("name")) or guard
     corrupt = L.corrupt(world, law_id)
-    roll = (deterministic_roll(f"law:bribe:{turn_key}:{guard}", 1, 20)
+    roll = (roll_d20(f"law:bribe:{turn_key}:{guard}").natural
             + 2 * (_trait(simulation, guard, "greed") - _trait(simulation, guard, "candour"))
             + (CORRUPT_BONUS if corrupt else 0))
     incident_id = _s(row.get("incident_id"))

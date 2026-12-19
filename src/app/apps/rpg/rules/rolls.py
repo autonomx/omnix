@@ -1,6 +1,6 @@
 """What every roll shares (party.md build step C, the shared rules core).
 
-One place for the attribute modifier, the d20 with disadvantage, a body's penalties and a roll's terms. Checks, the
+One place for the attribute modifier, the d20 and its edge, a body's penalties and a roll's terms. Checks, the
 fight, foraging and exploration call it, so a term added here (a helper's "+1 Ines", a member's need) counts the same
 everywhere, and the dice show each term by name (dice.md).
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
+from app.apps.rpg.foundation.core.d20 import DISADVANTAGE, Rolled, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 # The checks the body makes, which a load weighs on (Q-185): not talk, not lore.
@@ -45,14 +46,30 @@ def attribute_term(simulation: Mapping[str, Any], *attributes: str) -> dict[str,
     return term(best.capitalize(), attribute_modifier(simulation, best))
 
 
-def d20(seed: str, *, disadvantage_seed: str = "") -> int:
-    """A seeded d20; with ``disadvantage_seed``, the lower of two (a parting blow)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+# What gives a roll an edge (edge-reactions-and-sustain.md, 2.2): its name in the records, what the dice say of it, and
+# which edge it is. A number is what lasts; an edge is the situation of this moment; one cause is one or the other.
+EDGES: dict[str, tuple[str, str]] = {
+    "parting_blow": ("A parting blow", DISADVANTAGE),
+}
 
-    roll = deterministic_roll(seed, 1, 20)
-    if disadvantage_seed:
-        roll = min(roll, deterministic_roll(disadvantage_seed, 1, 20))
-    return roll
+
+def d20(seed: str, *, causes: Iterable[str] = (), first: int | None = None) -> Rolled:
+    """The rules' d20: seeded, with the edge its ``causes`` (of ``EDGES``) come to (``foundation/core/d20.py``)."""
+    return roll_d20(seed, gives=[EDGES[cause][1] for cause in causes], first=first)
+
+
+def edge_record(rolled: Rolled) -> dict[str, Any]:
+    """What a record keeps of a roll's edge: nothing when there was none."""
+    return {"edge": rolled.edge, "other": rolled.other} if rolled.edge else {}
+
+
+def edge_words(rolled: Rolled, causes: Iterable[str] = ()) -> str:
+    """The edge as a roll's line tells it: " (8 and 14, disadvantage: tried again)"; "" with none."""
+    if not rolled.edge:
+        return ""
+    low, high = sorted((rolled.natural, int(rolled.other or 0)))
+    said = [label[:1].lower() + label[1:] for label, gives in (EDGES[cause] for cause in causes) if gives == rolled.edge]
+    return f" ({low} and {high}, {rolled.edge}{': ' + ', '.join(said) if said else ''})"
 
 
 def condition_terms(rows: Iterable[Any]) -> list[dict[str, Any]]:
@@ -130,11 +147,14 @@ def cover_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str, Any]
 
 __all__ = [
     "BODY_CHECKS",
+    "EDGES",
     "attribute_term",
     "check_body_terms",
     "condition_terms",
     "cover_terms",
     "d20",
+    "edge_record",
+    "edge_words",
     "encumbrance_terms",
     "fatigue_terms",
     "hero_stats",

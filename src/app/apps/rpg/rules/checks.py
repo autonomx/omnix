@@ -219,12 +219,14 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
     difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
                   + check_shift(simulation))  # the campaign's check difficulty (settings.md)
+    causes: tuple[str, ...] = ()  # what gives this try an edge (edge-reactions-and-sustain.md, 2.2)
     terms, skill = _terms(simulation, kind, target_kind, target_id)
     helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
     if helped:
         terms = [*terms, rolls.term("Gear", helped)]
     bonus = rolls.total(terms)
-    natural = rolls.d20(f"check.{kind}.{target_id or here}.{turn_key}")
+    rolled = rolls.d20(f"check.{kind}.{target_id or here}.{turn_key}", causes=causes)
+    natural = rolled.natural
     total = natural + bonus
     margin = total - difficulty
     band = _band(margin, natural)
@@ -233,7 +235,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     roll_line = (f"You try to {kind.replace('_', ' ')}"
                  + (f" ({_name(record, target_id)})" if target_id else "")
                  + (f", with your {' and '.join(pieces)}" if pieces else "")
-                 + f": d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
+                 + f": d20 {natural}{rolls.edge_words(rolled, causes)} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
     if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)
         paid = difficulty - check_shift(simulation)  # the try's own difficulty, not the setting's
@@ -244,9 +246,9 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,
               "minute": routines.clock(simulation), **({"ask_id": ask_id} if ask_id else {}),
-              **({"subject": subject} if subject else {})}
+              **({"subject": subject} if subject else {}), **rolls.edge_record(rolled)}
     shown = die(check_label(kind, _name(record, "") if target_id else ""), natural, bonus=bonus, against=difficulty,
-                result=band, chosen=True, terms=terms)
+                result=band, chosen=True, terms=terms, rolled=rolled, causes=causes)
     return CheckOutcome([CheckResolved(**result), *changes], [roll_line, *lines], minutes=MINUTES + extra, band=band,
                         record=result, rolls=(shown,))
 

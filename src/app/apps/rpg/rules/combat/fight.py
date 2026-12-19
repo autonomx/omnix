@@ -19,6 +19,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, Sequence
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
@@ -393,15 +394,17 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             **({"left": dict(left)} if left else {}), **({"toll": toll} if toll > 0 else {})}
 
 
-def _initiative_dice(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The hero's initiative roll in a fight just begun, as its die shows it (dice.md)."""
+def _initiative_dice(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The hero's initiative roll in a fight just begun, as its die shows it, its bonus term by term (dice.md)."""
     row = next((_d(row) for row in _l(combat.get("initiative_order")) if _s(_d(row).get("actor_id")) == "player"), {})
-    return [die("Initiative", int(row.get("roll") or 0), bonus=int(row.get("bonus") or 0))] if row.get("roll") else []
+    terms = [rolls.term(source[:1].upper() + source[1:], amount) for source, amount in hero_parts(simulation)["initiative"]]
+    return [die("Initiative", int(row.get("roll") or 0), bonus=int(row.get("bonus") or 0),
+                terms=terms)] if row.get("roll") else []
 
 
 # -- the blows ----------------------------------------------------------------------------------------------------------
 def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-            actor_id: str, target_id: str, *, kind: str = "attack", disadvantage: bool = False,
+            actor_id: str, target_id: str, *, kind: str = "attack", causes: Sequence[str] = (),
             cover: int = 0, sharper: int = 0, harder: int = 0, ranged: bool = False) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
     ``sharper`` (to hit) and ``harder`` (its damage). A ``ranged`` blow by one engaged with a foe is less true
@@ -415,8 +418,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + flank + pressed,
                "damage_min": numbers["damage_min"] + harder, "damage_max": numbers["damage_max"] + harder}
     target = participant(combat, target_id)
-    roll = rolls.d20(combat_seed(combat, kind, actor_id, target_id),
-                     disadvantage_seed=combat_seed(combat, kind, actor_id, target_id, 2) if disadvantage else "")
+    rolled_d20 = rolls.d20(combat_seed(combat, kind, actor_id, target_id), causes=causes)
+    roll = rolled_d20.natural
     body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
     terms = [*(_hero_accuracy_terms(simulation) if actor_id == "player"
@@ -457,7 +460,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
             **({"critical": True} if critical else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True} if hit and actor_id == "player" and weapon_material(simulation)
-               in _l(target.get("resists")) else {})}
+               in _l(target.get("resists")) else {}), **rolls.edge_record(rolled_d20)}
     if (hit and after > 0 and _s(target.get("side")) == "party"
             and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE):
         rows = conditions.setdefault(target_id, [])
@@ -469,7 +472,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
         shown = [die(f"Attack · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
                      against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
-                     terms=terms)]
+                     terms=terms, rolled=rolled_d20, causes=causes)]
         if hit:
             shown.append(die("Damage", rolled - (numbers["damage_max"] if critical else 0),
                              bonus=numbers["damage_max"] if critical else 0,
@@ -568,7 +571,7 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
     share = _flee_share(actor)
     if share is not None and hp < most * share and not actor.get("tried_to_flee"):
         actor["tried_to_flee"] = True
-        roll = deterministic_roll(combat_seed(combat, "flee", actor_id), 1, 20)
+        roll = rolls.d20(combat_seed(combat, "flee", actor_id)).natural
         bar = 10 + 2 * max([int(participant(combat, ally).get("initiative_bonus") or 0)
                             for ally in living_party_ids(combat)] or [0])
         escaped = roll + int(actor.get("initiative_bonus") or 0) >= bar
@@ -1230,7 +1233,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         combat = _party_as_it_stands(simulation, deepcopy(existing))
         _stances(simulation, _d(combat.get("participants")))
     # The hero's rolls this turn, as their dice show them (dice.md): initiative when the fight begins, then the action's.
-    rolls: list[dict[str, Any]] = [] if fighting else _initiative_dice(combat)
+    rolls: list[dict[str, Any]] = [] if fighting else _initiative_dice(simulation, combat)
     earlier, ended = _until_hero(simulation, combat, conditions)
     report["earlier_turns"] = earlier
     participant(combat, "player").pop("guarding", None)  # a raised guard lasts until the hero's next turn
@@ -1386,7 +1389,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         for foe_id, member_id in distance.parted(combat):
             if int(participant(combat, member_id).get("hp") or 0) > 0:
                 report["parting_blows"].append({**_strike(simulation, combat, conditions, foe_id, member_id,
-                                                          kind="parting_blow", disadvantage=True), "parting_blow": True})
+                                                          kind="parting_blow", causes=("parting_blow",)), "parting_blow": True})
         report.update(reason="combat_fell_back", moved=[distance.fall_back(combat)])
         report["hero_after"] = nerve.tested(combat)
         ended = _settle(combat)
@@ -1470,9 +1473,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif not ended:  # breaking away (combat.md)
         hero = participant(combat, "player")
         foe_ids = living_enemy_ids(combat)
-        roll = deterministic_roll(combat_seed(combat, "flee", "player"), 1, 20)
+        roll = roll_d20(combat_seed(combat, "flee", "player")).natural  # (``rolls`` is this turn's dice here)
         beside = distance.parted(combat)
-        # (``rolls`` is this turn's dice here, not the module.)
         terms = [{"label": "Initiative", "value": int(hero.get("initiative_bonus") or 0)},
                  {"label": "No foe beside you", "value": 0 if beside else distance.UNENGAGED_BREAK}]
         total = roll + sum(row["value"] for row in terms)
@@ -1494,7 +1496,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 if int(participant(combat, member_id).get("hp") or 0) <= 0:
                     continue
                 report["parting_blows"].append({**_strike(simulation, combat, conditions, foe_id, member_id,
-                                                          kind="parting_blow", disadvantage=True), "parting_blow": True})
+                                                          kind="parting_blow", causes=("parting_blow",)), "parting_blow": True})
             ended = _settle(combat) if not living_party_ids(combat) else "fled"
             if ended == "fled":
                 combat.update(active=False, ended_reason="party_fled")

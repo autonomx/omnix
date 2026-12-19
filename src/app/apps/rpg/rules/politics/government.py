@@ -235,9 +235,9 @@ def founding_kits(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def _check(simulation: Mapping[str, Any], purpose: str, bonus: int, against: int = 11) -> tuple[bool, dict[str, Any]]:
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.foundation.core.d20 import roll_d20
 
-    die = deterministic_roll(purpose, 1, 20)
+    die = roll_d20(purpose).natural
     return die + bonus >= against, {"purpose": purpose, "die": die, "bonus": bonus, "against": against}
 
 

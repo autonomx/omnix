@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.dice import die
@@ -99,7 +100,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
     terms = _terms(simulation)
     bonus = sum(int(row["value"]) for row in terms)
     for place in hidden:
-        natural = rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)
+        natural = roll_d20("", first=rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)).natural
         if natural + bonus >= place["difficulty"]:
             told = f"You find {place['name']}."
             changes.append(SiteFound(location_id=place["id"], told=told))
@@ -178,7 +179,7 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
         return Hunted(lines=["You find no sign of anything to hunt here."])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
-    natural = rng.randint(1, 20)
+    natural = roll_d20("", first=rng.randint(1, 20)).natural  # its stream's, which goes on below
     terms = _terms(simulation)
     bonus = sum(int(row["value"]) for row in terms)
     found = natural + bonus >= HUNT_DIFFICULTY
@@ -432,7 +433,7 @@ def _hazard_roll(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, 
     if not hazard or _cleared(simulation, site_id, f"{room_id}:hazard"):
         return None
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
-    natural = rng_for(seed, 0, f"room_hazard:{turn_key}", stable_sub_index(room_id)).randint(1, 20)
+    natural = roll_d20("", first=rng_for(seed, 0, f"room_hazard:{turn_key}", stable_sub_index(room_id)).randint(1, 20)).natural
     difficulty = int(hazard.get("difficulty") or DEFAULT_DIFFICULTY)
     terms = _terms(simulation)
     bonus = sum(int(row["value"]) for row in terms)

@@ -158,7 +158,6 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
     """``target_id``'s thing made at a station here from the hero's goods (section 14)."""
     from app.apps.rpg.foundation.state.changes import ItemAdded, ItemRemoved, PurseChanged
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.trade import _paid_to, coins, purse
     from app.apps.rpg.rules.interactions import gear
@@ -199,7 +198,7 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
         return Outcome(lines=[f"Renting {STATION_NAMES[station]} for {hours} hours costs {coins(rent, simulation)}; "
                               f"you have {coins(purse(simulation), simulation)}."], refused=True)
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
-    natural = deterministic_roll(f"craft.{made['row']['id']}|{turn_key}", 1, 20)
+    natural = rolls.d20(f"craft.{made['row']['id']}|{turn_key}").natural
     terms = [rolls.attribute_term(simulation, "intelligence", "dexterity")]
     bonus = rolls.total(terms)
     total = natural + bonus

@@ -189,9 +189,9 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 def _roll(simulation: Mapping[str, Any], purpose: str, bonus: int) -> tuple[bool, dict[str, Any]]:
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.foundation.core.d20 import roll_d20
 
-    die = deterministic_roll(purpose, 1, 20)
+    die = roll_d20(purpose).natural
     return die + bonus >= AGAINST, {"purpose": purpose, "die": die, "bonus": bonus, "against": AGAINST}
 
 

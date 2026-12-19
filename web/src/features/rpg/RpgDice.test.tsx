@@ -50,6 +50,30 @@ describe('the dice settings (Q-127)', () => {
   });
 });
 
+describe('a roll with an edge (edge-reactions-and-sustain.md, 2.3)', () => {
+  const TWICE: RpgDiceRollPreview = { ...SNEAK, edge: 'disadvantage', other: 14, edges: ['Tried again'] };
+
+  it('lands both dice, dims the one not kept and says why, aloud too', () => {
+    setRpgDiceAnimation(false);
+    renderWithProviders(<RpgDiceTray id="twice" dice={[TWICE]} animate={false} />);
+    expect(document.querySelector('.rpg-die-face-other.is-dropped')?.textContent).toBe('14');
+    expect(document.querySelector('.rpg-die-edge')?.textContent).toBe('disadvantage: Tried again');
+    expect(diceLine(TWICE)).toBe('Sneak: rolled 8 and 14, disadvantage: Tried again, kept 8, plus 1, 9 against 10, failure');
+  });
+
+  it('says one die is rolled when its causes cancel', () => {
+    renderWithProviders(<RpgRollOfferCard offer={{ ...OFFER, command: 'I sneak', edge: '', edges: ['Tried again', 'Reeling'] }} />);
+    expect(screen.getByText('One die')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Roll d20' })).toBeTruthy();
+  });
+
+  it('says both dice and which is kept before the roll, and shows neither', () => {
+    renderWithProviders(<RpgRollOfferCard offer={{ ...OFFER, command: 'I sneak', edge: 'advantage', edges: ['Reeling'] }} />);
+    expect(screen.getByRole('button', { name: 'Roll 2d20' })).toBeTruthy();
+    expect(screen.getByText('Keep the higher · Reeling')).toBeTruthy();
+  });
+});
+
 describe('the roll shown first (Q-124, Q-126)', () => {
   it('is asked for on a typed turn while Click to roll is on', async () => {
     const seen: (string | null)[] = [];

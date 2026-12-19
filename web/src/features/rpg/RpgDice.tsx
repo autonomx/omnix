@@ -4,7 +4,7 @@
  * number: the tumble's faces are only a show, and every die lands on the turn's own roll.
  */
 import { useEffect, useRef, useState } from 'react';
-import { diceLine } from './rpgTurnEntries';
+import { diceLine, edgeWords } from './rpgTurnEntries';
 import type { RpgDiceRollPreview, RpgDiceTerm, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgDice.css';
 
@@ -83,7 +83,9 @@ export function RpgDiceTray({ id, dice, animate, onLanded }: RpgDiceTrayProps) {
   return (
     <div className="rpg-dice-tray" role="group" aria-label="Dice">
       {dice.map((roll, index) => (
-        <RpgDie key={`${roll.label}:${index}`} roll={roll} settled={settled} face={settled ? roll.natural : tumbleFace(roll, tick, index)} />
+        <RpgDie key={`${roll.label}:${index}`} roll={roll} settled={settled}
+          face={settled ? roll.natural : tumbleFace(roll, tick, index)}
+          otherFace={settled ? roll.other ?? 0 : tumbleFace(roll, tick, index + dice.length)} />
       ))}
       <span className="rpg-dice-announce" aria-live="polite">{settled ? dice.map(diceLine).join('. ') : ''}</span>
     </div>
@@ -96,18 +98,28 @@ function tumbleFace(roll: RpgDiceRollPreview, tick: number, index: number): numb
   return roll.low + ((tick * 7 + index * 3 + 5) % span);
 }
 
-function RpgDie({ roll, settled, face }: { roll: RpgDiceRollPreview; settled: boolean; face: number }) {
+function RpgDie({ roll, settled, face, otherFace }: { roll: RpgDiceRollPreview; settled: boolean; face: number; otherFace: number }) {
   const against = roll.against !== null && roll.against !== undefined;
   const result = roll.result ?? '';
   const d20 = roll.low === 1 && roll.high === 20;
+  const twice = Boolean(roll.edge) && roll.other !== null && roll.other !== undefined;
+  const edge = edgeWords(roll);
   const natural = settled && d20 ? (roll.natural === 20 ? ' is-natural-top' : roll.natural === 1 ? ' is-natural-one' : '') : '';
   return (
     <figure className={`rpg-die${settled ? ' is-landed' : ' is-rolling'}${result ? ` rpg-die-${GOOD.has(result) ? 'good' : 'bad'}` : ''}${natural}`}
       aria-hidden={!settled}>
       <figcaption className="rpg-die-label">{roll.label}</figcaption>
-      <div className={`rpg-die-face${d20 ? ' rpg-die-face-d20' : ''}`}>
-        {d20 ? <D20Shape /> : null}
-        <span className="rpg-die-number">{face}</span>
+      <div className="rpg-die-faces">
+        <div className={`rpg-die-face${d20 ? ' rpg-die-face-d20' : ''}`}>
+          {d20 ? <D20Shape /> : null}
+          <span className="rpg-die-number">{face}</span>
+        </div>
+        {twice ? (
+          <div className={`rpg-die-face rpg-die-face-d20 rpg-die-face-other${settled ? ' is-dropped' : ''}`} aria-hidden="true">
+            <D20Shape />
+            <span className="rpg-die-number">{otherFace}</span>
+          </div>
+        ) : null}
       </div>
       <span className="rpg-die-kind">{dieName(roll.low, roll.high)}</span>
       <div className="rpg-die-sum" hidden={!settled}>
@@ -115,6 +127,7 @@ function RpgDie({ roll, settled, face }: { roll: RpgDiceRollPreview; settled: bo
           : <strong>{roll.total}</strong>}
         {against ? <span className="rpg-die-against">vs {roll.against_label || 'Difficulty'} {roll.against}</span> : null}
         <RpgDiceTerms terms={roll.terms} />
+        {edge ? <span className="rpg-die-edge">{edge}</span> : null}
       </div>
       {result ? <span className="rpg-die-result" hidden={!settled}>{RESULT_WORDS[result] ?? result}</span> : null}
     </figure>
@@ -155,7 +168,8 @@ interface RpgRollOfferCardProps {
 /** The roll the game shows first (Q-124, Q-126): what is rolled, the bonus and what it must beat, and Roll. */
 export function RpgRollOfferCard({ offer, disabled = false, onRoll }: RpgRollOfferCardProps) {
   const against = offer.against !== null && offer.against !== undefined;
-  const name = dieName(offer.low, offer.high);
+  const name = offer.edge ? `2${dieName(offer.low, offer.high)}` : dieName(offer.low, offer.high);
+  const why = (offer.edges ?? []).join(', ');
   return (
     <div className="rpg-roll-offer" role="group" aria-label={`${offer.label}: roll ${name}`}>
       <div className="rpg-roll-offer-die" aria-hidden="true">
@@ -166,6 +180,10 @@ export function RpgRollOfferCard({ offer, disabled = false, onRoll }: RpgRollOff
         <div><dt>Roll</dt><dd>{offer.label}</dd></div>
         <div><dt>Bonus</dt><dd>{signed(offer.bonus)}<RpgDiceTerms terms={offer.terms} /></dd></div>
         {against ? <div><dt>{offer.against_label || 'Difficulty'}</dt><dd>{offer.against}</dd></div> : null}
+        {offer.edge ? (
+          <div><dt>{offer.edge === 'advantage' ? 'Advantage' : 'Disadvantage'}</dt>
+            <dd>Keep the {offer.edge === 'advantage' ? 'higher' : 'lower'}{why ? ` · ${why}` : ''}</dd></div>
+        ) : why ? <div><dt>One die</dt><dd>{why}</dd></div> : null}
       </dl>
       <button type="button" className="rpg-roll-button" disabled={disabled || !onRoll} onClick={() => onRoll?.(offer)}>
         Roll {name}

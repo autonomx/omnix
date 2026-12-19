@@ -103,7 +103,6 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
     """A stretch of paid work at the opening here with the most hours left (equal ones by employer id)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.settings import check_shift
@@ -120,7 +119,7 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
     opening = found[0]
     span = max(1, min(hours or opening["hours"], opening["hours"], left_today))
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
-    natural = deterministic_roll(f"work.{opening['employer']}|{turn_key}", 1, 20)
+    natural = rolls.d20(f"work.{opening['employer']}|{turn_key}").natural
     terms = [rolls.attribute_term(simulation, "strength", "dexterity")]
     bonus = rolls.total(terms)
     total = natural + bonus
@@ -151,7 +150,6 @@ def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome
     from app.apps.rpg.foundation.state.changes import Foraged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy.markets import GOODS_PREFIX, derived_good
     from app.apps.rpg.rules.interactions.gear_items import make
@@ -171,7 +169,7 @@ def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome
         return Outcome(lines=["You have gathered here already today; there is no more to take until tomorrow."],
                        refused=True)
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
-    natural = deterministic_roll(f"gather.{here}|{turn_key}", 1, 20)
+    natural = rolls.d20(f"gather.{here}|{turn_key}").natural
     terms = [rolls.attribute_term(simulation, "wisdom")]
     bonus = rolls.total(terms)
     total = natural + bonus

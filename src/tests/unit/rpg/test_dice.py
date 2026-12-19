@@ -15,7 +15,7 @@ from app.apps.rpg.rules.dice import check_label, die, offered
 def test_a_die_sums_its_roll_and_names_its_result() -> None:
     shown = die("Climb", 14, bonus=-2, against=13, result="cost", chosen=True)
     assert shown == {"label": "Climb", "low": 1, "high": 20, "natural": 14, "bonus": -2, "total": 12, "against": 13,
-                     "against_label": "Difficulty", "result": "cost", "chosen": True, "terms": []}
+                     "against_label": "Difficulty", "result": "cost", "chosen": True, "terms": [], "edge": "", "other": None, "edges": []}
     assert die("Initiative", 7, bonus=2, result="nonsense") == {**die("Initiative", 7, bonus=2), "result": ""}
     assert die("Initiative", 7)["against_label"] == ""  # nothing to beat, nothing named
     assert check_label("pick_lock") == "Pick the lock" and check_label("persuade", "Orik") == "Persuade · Orik"
@@ -32,7 +32,7 @@ def test_a_die_names_its_terms_and_leaves_out_those_that_add_nothing() -> None:
 def test_the_offer_never_holds_the_roll_itself() -> None:
     rolls = [die("Initiative", 9, bonus=1), die("Attack · Rat", 17, bonus=3, against=11, result="hit", chosen=True)]
     assert offered(rolls) == {"label": "Attack · Rat", "low": 1, "high": 20, "bonus": 3, "against": 11,
-                              "against_label": "Difficulty", "terms": []}
+                              "against_label": "Difficulty", "terms": [], "edge": "", "edges": []}
     assert offered(rolls[:1]) is None and offered(None) is None
 
 

@@ -1063,7 +1063,7 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
     from app.apps.rpg.rules import rolls
 
-    natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}")
+    natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}").natural
     terms = [rolls.term("Wisdom", attribute_modifier(simulation, "wisdom"))]
     bonus = rolls.total(terms)
     total = natural + bonus
