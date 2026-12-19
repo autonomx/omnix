@@ -87,10 +87,10 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `rank.hit` | To hit with the skill's weapons | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
-| `rank.damage` | Damage with them | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
-| `rank.critical` | A natural 19 is a critical too | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_trees.py::test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most` |  |
-| `rank.defense` | The hero's defence | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.hit` | To hit with the skill's weapons | enforced | `rules/combat/blows.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.damage` | Damage with them | enforced | `rules/combat/blows.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.critical` | A natural 19 is a critical too | enforced | `rules/combat/blows.py` | `unit/rpg/test_ability_trees.py::test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most` |  |
+| `rank.defense` | The hero's defence | enforced | `rules/combat/blows.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
 | `rank.check` | The skill's checks | enforced | `rules/checks.py` | `unit/rpg/test_ability_trees.py::test_a_check_counts_the_skill_that_covers_it` |  |
 | `rank.pool` | The skill's pool's maximum | enforced | `rules/player/progression.py` | none yet |  |
 | `rank.cost` | Its abilities cost less | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_trees.py::test_an_ability_needing_an_augment_waits_for_it_and_its_skill_makes_it_cheaper` |  |
@@ -105,7 +105,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.resource_delta:self.hp` | An ability heals the hero | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
 | `op.resource_delta:self.stamina` | An ability gives stamina back | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: outside a fight. Does not: in one (D8, Q-639) |
 | `op.resource_delta` | Any other change of health, stamina or power | partly | `rules/ability_use.py` | none yet | Works: the hero's own pools outside a fight. Does not: a foe's stamina or power, which foes don't have |
-| `op.modify_next_check:enemy_attack` | An ability hinders a foe's blows for its turns | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
+| `op.modify_next_check:enemy_attack` | An ability hinders a foe's blows for its turns | enforced | `rules/combat/blows.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
 | `op.modify_next_check:melee_attack` | An ability sharpens the hero's melee blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
 | `op.modify_next_check:ranged_attack` | An ability sharpens the hero's ranged blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
 | `op.modify_next_check:attack` | An ability sharpens the hero's own blows | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_held_blow_counts_once_on_its_own_turn_and_for_ten_turns_after` | The ability's own blow, and while it is held the hero's later ones |
@@ -162,8 +162,8 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `edge.saw_first` | The party that saw the foe first strikes its first blow with the higher of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_lost_turns.py::test_having_seen_the_foe_first_sharpens_the_partys_first_blow_and_no_other` |  |
-| `edge.flanking` | A companion ordered to flank strikes with the higher of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_lost_turns.py::test_a_companion_ordered_to_flank_has_advantage_and_the_others_none` |  |
+| `edge.saw_first` | The party that saw the foe first strikes its first blow with the higher of two dice | enforced | `rules/combat/blows.py` | `unit/rpg/test_lost_turns.py::test_having_seen_the_foe_first_sharpens_the_partys_first_blow_and_no_other` |  |
+| `edge.flanking` | A companion ordered to flank strikes with the higher of two dice | enforced | `rules/combat/blows.py` | `unit/rpg/test_lost_turns.py::test_a_companion_ordered_to_flank_has_advantage_and_the_others_none` |  |
 | `edge.tried_again` | The same thing tried again, here, within two hours keeps the lower of two dice | enforced | `rules/checks.py` | `rpg/playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
 | `edge.reeling` | Blows at a foe reeling from its weakness keep the higher of two dice | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
 | `edge.parting_blow` | A parting blow keeps the lower of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_breaking_away_costs_a_parting_blow_at_disadvantage` |  |
@@ -174,7 +174,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 |---|---|---|---|---|---|
 | `fight.defend` | Defending raises the hero's defence until their next turn | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_defending_raises_the_heros_guard_until_their_next_turn` |  |
 | `fight.weakness` | Striking a foe's weakness costs it its next turn; it takes one before it can lose another | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
-| `fight.resistance` | What a foe resists blunts a weapon of that material | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight_depth.py::test_what_a_foe_resists_blunts_a_weapon_of_that_material` |  |
+| `fight.resistance` | What a foe resists blunts a weapon of that material | enforced | `rules/combat/blows.py` | `unit/rpg/test_fight_depth.py::test_what_a_foe_resists_blunts_a_weapon_of_that_material` |  |
 | `fight.guard` | One of the party takes the blows aimed at another | enforced | `rules/combat/tactics.py` | `unit/rpg/test_fight_depth.py::test_one_of_the_party_guards_another_and_takes_the_blows_aimed_at_them` |  |
 | `fight.nerve` | A foe that loses its nerve flees or surrenders | enforced | `rules/combat/nerve.py` | `unit/rpg/test_fight_nerve.py::test_a_bandit_holds_when_hurt_then_breaks_when_its_leader_falls_and_surrenders` |  |
 | `fight.distance` | Who is beside whom decides who can be struck | enforced | `rules/combat/distance.py` | `unit/rpg/test_fight_distance.py::test_a_party_that_saw_the_foe_first_starts_clear_and_a_sword_cannot_reach_it_without_a_turn` |  |

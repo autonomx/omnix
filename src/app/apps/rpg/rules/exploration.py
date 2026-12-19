@@ -218,13 +218,13 @@ def _final_hazard(level: int) -> dict[str, Any]:
 def _quest_foe(simulation: Mapping[str, Any], site_id: str) -> str:
     """The creature a quest sends the hero to this site to defeat, if any."""
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.combat.fight import _defeats
+    from app.apps.rpg.rules.combat.meetings import defeats
 
     quests = [*_l(_d(_sections.quest_state_of(simulation)).get("quests")),
               *_d(_d(_sections.world_model_of(simulation)).get("quests")).values()]
     for quest in map(_d, quests):
         if site_id in {_s(place) for place in _l(quest.get("locations"))}:
-            for ref in _defeats(quest.get("steps")):
+            for ref in defeats(quest.get("steps")):
                 found = _s(_d(campaign_creature_definition(simulation, ref)).get("definition_id"))
                 if found:
                     return found
@@ -263,7 +263,7 @@ def _as_boss(simulation: Mapping[str, Any], creature_id: str, site_id: str = "")
 def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], site_id: str) -> list[str]:
     """A boss's affix (enemies.md, 8, as built: one), seeded by its site."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.rules.combat.fight import weapon_material
+    from app.apps.rpg.rules.combat.blows import weapon_material
     from app.apps.rpg.rules.ranks import rolled_affixes
 
     rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, 0, "site:boss", stable_sub_index(site_id))

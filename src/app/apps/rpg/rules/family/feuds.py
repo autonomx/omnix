@@ -29,7 +29,8 @@ def open_unmet(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]
 def avenger_met(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
     """The avenger come to fight where the hero has arrived, or None."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
     if not routines.is_wild(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True:

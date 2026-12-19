@@ -12,7 +12,7 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced
 from app.apps.rpg.rules import ecology, ranks
-from app.apps.rpg.rules.combat import fight as fight_rule
+from app.apps.rpg.rules.combat import others
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
 from tests.unit.rpg.test_enemy_habitats import WOLF, _document, _sim
@@ -84,10 +84,10 @@ def test_an_encounters_creature_has_a_rank_lowered_to_fit_and_an_authors_rank_st
                                              ("champion", None)])
 def test_a_rank_moves_only_when_a_creature_that_flees_does(rank: str, share: float | None) -> None:
     actor = {"behaviour": "flees_when_hurt", "rank": rank}
-    assert fight_rule._flee_share(actor) == share
-    assert fight_rule._flee_share({**actor, "context": "defending"}) is None  # what it is doing comes first
-    assert fight_rule._flee_share({**actor, "context": "scavenging"}) == 0.5
-    assert fight_rule._flee_share({"behaviour": "fights", "rank": rank}) is None  # no rank gives it a flight
+    assert others.flee_below(actor) == share
+    assert others.flee_below({**actor, "context": "defending"}) is None  # what it is doing comes first
+    assert others.flee_below({**actor, "context": "scavenging"}) == 0.5
+    assert others.flee_below({"behaviour": "fights", "rank": rank}) is None  # no rank gives it a flight
 
 
 def test_an_encounter_pays_as_one_capped_with_a_champions_own_outside() -> None:
@@ -137,7 +137,9 @@ def test_no_champion_when_hostile_encounters_are_off(monkeypatch) -> None:
 
 def test_a_swift_creature_acts_first_and_a_warded_one_resists_the_heros_weapon(monkeypatch) -> None:
     document = _document({**LEVELLED, "initiative_bonus": -30})
-    monkeypatch.setattr(fight_rule, "weapon_material", lambda simulation: "silver")
+    from app.apps.rpg.rules.combat import meetings
+
+    monkeypatch.setattr(meetings, "weapon_material", lambda simulation: "silver")
     member = {"definition_id": "creature:wolf", "level": 1, "rank": "normal", "affixes": ["swift", "warded"]}
     turn = fight(_sim(document), action="confront", turn_key="1", encounter={"members": [member], "context": ""})
     combat = turn.report["combat_state"]

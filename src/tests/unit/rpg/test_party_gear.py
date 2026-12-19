@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from app.apps.rpg.foundation.state.changes import CompanionEquipped, CompanionGearReturned, CompanionLeft
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.combat.fight import _worn_armor
+from app.apps.rpg.rules.combat.fighters import worn_armor
 from app.apps.rpg.rules.interactions.items import hand_to_member, member_slot, take_back
 from tests.unit.rpg.test_party_growth import _dace, _with_dace
 from tests.unit.rpg.test_wayside_encounters import _sim
@@ -89,8 +89,8 @@ def test_a_member_leaving_gives_back_what_the_hero_lent() -> None:
 
 def test_the_fight_reads_the_armour_a_member_wears() -> None:
     document = reduce(_armed(), [CompanionEquipped(npc_id="npc:dace", item_id="item:chain_mail", slot="armour")])[0]
-    assert _worn_armor(_dace(document)) == 3
-    assert _worn_armor({}) == 0
+    assert worn_armor(_dace(document)) == 3
+    assert worn_armor({}) == 0
 
 
 def test_a_member_who_put_away_one_of_their_own_is_not_handed_another() -> None:

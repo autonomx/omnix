@@ -644,14 +644,14 @@ def test_a_hostile_watch_cannot_be_talked_down() -> None:
 
 
 def test_beaten_by_the_watch_is_sentenced_with_the_fights_own_charges(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import aftermath
     from app.apps.rpg.rules.crime import cells
 
     seen: list = []
     monkeypatch.setattr(cells, "jail", lambda simulation, law_id, **kwargs: (seen.append(kwargs), ([], []))[1])
     charge = c.OffenceIdentified(law_id=TOWN, incident_id="inc:resist", assessed=50, how="witness")
     combat = {"law": TOWN, "participants": {"player": {"actor_id": "player", "hp": 0, "max_hp": 20}}}
-    fight._taken_in(_sim(_at(SQUARE)), combat, {}, [charge])
+    aftermath.taken_in(_sim(_at(SQUARE)), combat, {}, [charge])
     assert seen and seen[0]["pending"] == (charge,)
 
 

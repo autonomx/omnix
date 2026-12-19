@@ -256,7 +256,8 @@ def test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight() ->
     """The playtest: swordsmanship and defense chosen at each level counted for nothing, and Liora, a guide, fought
     at +0, so a level-6 knight took seventeen rounds. A skill's ranks give what its tree says (ability-trees.md): the
     generic Blades +1 to hit at rank 1 and +1 damage at rank 2, Guard +1 defense at ranks 1 and 3."""
-    from app.apps.rpg.rules.combat.fight import _numbers, _start
+    from app.apps.rpg.rules.combat.fight import _start
+    from app.apps.rpg.rules.combat.fighters import numbers_of
     from app.apps.rpg.rules.player.growth import generic_tree, hero_skill_rows
 
     def numbers(skills: dict[str, int]) -> tuple[dict[str, int], dict[str, Any]]:
@@ -265,7 +266,7 @@ def test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight() ->
         simulation["player_state"]["skills"] = hero_skill_rows(generic_tree(), skills)
         combat = _start(simulation, {"actor_id": "enemy:rat", "definition_id": "creature:rat", "name": "Rat",
                                      "side": "enemy", "hp": 5, "max_hp": 5, "defense": 10}, turn_key="1")
-        return _numbers(simulation, combat, "player"), combat
+        return numbers_of(simulation, combat, "player"), combat
 
     untrained, combat = numbers({})
     trained, trained_combat = numbers({"swordsmanship": 2, "defense": 3})
@@ -275,7 +276,7 @@ def test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight() ->
     assert hero["defense"] == untrained_hero["defense"] + 2
     ash = combat["participants"]["npc:ally"]  # a scout fights as a fighter does
     assert (ash["defense"], ash["armor"]) == (13, 1)
-    assert _numbers({**_with_people(_document())["simulation_state"]}, combat, "npc:ally")["accuracy_bonus"] == 3
+    assert numbers_of({**_with_people(_document())["simulation_state"]}, combat, "npc:ally")["accuracy_bonus"] == 3
 
 
 def test_a_fight_won_together_brings_each_standing_companion_closer() -> None:

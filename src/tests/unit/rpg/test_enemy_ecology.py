@@ -95,11 +95,11 @@ def test_scavengers_are_driven_off_without_speech_and_defenders_never_flee() -> 
         if turn.ended:
             assert turn.ended == "talked_down"
             break
-    from app.apps.rpg.rules.combat.fight import _flee_share
+    from app.apps.rpg.rules.combat.others import flee_below
 
-    assert _flee_share({"context": "scavenging"}) == 0.5
-    assert _flee_share({"context": "defending", "behaviour": "flees_when_hurt"}) is None
-    assert _flee_share({"behaviour": "flees_when_hurt"}) == 0.3 and _flee_share({}) is None
+    assert flee_below({"context": "scavenging"}) == 0.5
+    assert flee_below({"context": "defending", "behaviour": "flees_when_hurt"}) is None
+    assert flee_below({"behaviour": "flees_when_hurt"}) == 0.3 and flee_below({}) is None
 
 
 def test_a_defender_lets_the_hero_walk_away_unpursued() -> None:

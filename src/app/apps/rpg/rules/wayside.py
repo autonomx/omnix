@@ -450,7 +450,8 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     a ready watch) starts with no foe beside it (combat.md, part 3). A traveller tells the hero the word of the
     settlement they come from: the one the journey heads for (``toward``), else the nearest (living-world.md,
     section 3, Q-448). The changes, what the narrator is told, and the fight's minutes."""
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
 
     here = routines.hero_location(simulation)
     card_id = _s(card.get("card_id"))
@@ -611,7 +612,8 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
     """Joining one side of others' fight (aimed at one of them, or ``against`` one of the other side's): the other
     side becomes the hero's foes, the side helped fights beside them."""
     from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-    from app.apps.rpg.rules.combat.fight import ALLY, fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
 
     if encounter.get("joined") is not None:
         return Acted([], ["You have joined that fight already."], refused=True)
@@ -653,7 +655,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
 def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
     """A side's strength in a fight the hero stands aside from: its fighters' health times their blows."""
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.combat.fight import person_in_fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
 
     if _l(side.get("strangers")):
         rows = [person_in_fight(npc_id, _d(_people(simulation).get(npc_id))) for npc_id in _l(side.get("strangers"))]
@@ -794,7 +796,8 @@ def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -
 def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: str, *, turn_key: str) -> Acted:
     """The hero's choice at a hold-up: pay, stand aside (or go on: the same), or help the guards (strike the band)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.combat.fight import ALLY, fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     now = routines.clock(simulation)

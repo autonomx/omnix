@@ -9,7 +9,8 @@ from typing import Any
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.ability_use import in_fight
 from app.apps.rpg.rules.combat import distance
-from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
 
 TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,

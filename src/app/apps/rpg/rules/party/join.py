@@ -202,7 +202,7 @@ def joined(simulation: Mapping[str, Any], npc_id: str, *, kind: str = "companion
     """The join of ``npc_id``, as a companion or as a hireling at ``pay`` a day."""
     from app.apps.rpg.rules import routines
 
-    from app.apps.rpg.rules.combat.fight import member_health, member_level
+    from app.apps.rpg.rules.combat.fighters import member_health, member_level
 
     found = person(simulation, npc_id)
     hired = kind == "hireling"

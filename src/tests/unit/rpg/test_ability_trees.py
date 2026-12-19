@@ -218,7 +218,7 @@ def test_a_check_counts_the_skill_that_covers_it() -> None:
 
 
 def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -> None:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import blows, fighters
 
     document = _document(_cyber_tree(), path="gunslinger")
     _hero(document)["skills"]["pistols"]["level"] = 4
@@ -228,13 +228,13 @@ def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -
                                            "defense": 99, "armor": 0}}, "encounter_id": "e"}
     from app.apps.rpg.foundation.core import d20
 
-    original, core = fight.deterministic_roll, d20.deterministic_roll
+    original, core = blows.deterministic_roll, d20.deterministic_roll
     try:  # the blow's d20 comes through the shared rules core (rules/rolls.py), its damage through the fight
-        fight.deterministic_roll = d20.deterministic_roll = lambda seed, low, high: 19 if high == 20 else low
-        blow = fight._strike(simulation, combat, {}, "player", "enemy:x")
+        blows.deterministic_roll = d20.deterministic_roll = lambda seed, low, high: 19 if high == 20 else low
+        blow = blows.strike(simulation, combat, {}, "player", "enemy:x")
     finally:
-        fight.deterministic_roll, d20.deterministic_roll = original, core
-    numbers = fight._numbers(simulation, combat, "player")
+        blows.deterministic_roll, d20.deterministic_roll = original, core
+    numbers = fighters.numbers_of(simulation, combat, "player")
     assert numbers["critical"] == 1 and blow["hit"] and blow.get("critical")
     assert blow["damage_applied"] == numbers["damage_min"] + numbers["damage_max"]
 

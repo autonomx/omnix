@@ -127,7 +127,7 @@ def learned(simulation: Mapping[str, Any], combat: Mapping[str, Any], log_start:
              report: Mapping[str, Any]) -> list[StateChange]:
     """What the hero's blows this turn taught of a kind (enemies.md, 13b): a weakness struck, a material resisted.
     A boss's phase laying its weakness bare teaches nothing by itself."""
-    from app.apps.rpg.rules.combat.fight import weapon_material
+    from app.apps.rpg.rules.combat.blows import weapon_material
 
     notes: dict[str, dict[str, Any]] = {}
     material = weapon_material(simulation)

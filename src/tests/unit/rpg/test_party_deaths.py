@@ -7,7 +7,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state.changes import CompanionDied, CompanionOrdered, QuestStatusChanged
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import settings
-from app.apps.rpg.rules.combat.fight import SURVIVES_ON, _come_round
+from app.apps.rpg.rules.combat.aftermath import SURVIVES_ON, come_round
 from app.apps.rpg.rules.party import stories
 from app.apps.rpg.rules.people_memory import SAW_DEATH, witnessed
 
@@ -29,7 +29,7 @@ def _with_roll(ended: str, lives: bool) -> tuple[dict, dict, list, list[str], li
         document, combat = _down()
         combat["encounter_id"] = f"encounter:{number}"
         rolls: list = []
-        lines, after = _come_round(document["simulation_state"], combat, {}, ended, rolls)
+        lines, after = come_round(document["simulation_state"], combat, {}, ended, rolls)
         if (rolls[0]["result"] == "success") == lives:
             return document, combat, rolls, lines, after
     raise AssertionError("no roll found")
@@ -52,7 +52,7 @@ def test_the_setting_is_off_by_default_and_locked_on_in_hardcore() -> None:
 def test_with_deaths_off_a_member_down_only_comes_round() -> None:
     document, combat = _down(deaths="off")
     rolls: list = []
-    assert _come_round(document["simulation_state"], combat, {}, "victory", rolls) == (
+    assert come_round(document["simulation_state"], combat, {}, "victory", rolls) == (
         ["Liora Fen comes round, wounded."], [])
     assert rolls == []
 
@@ -86,7 +86,7 @@ def test_a_hardcore_loss_ends_the_campaign_and_rolls_nothing() -> None:
     document, combat = _down(hardcore=True)
     combat["defeat"] = {"hardcore": True}
     rolls: list = []
-    assert _come_round(document["simulation_state"], combat, {}, "defeat", rolls) == ([], []) and rolls == []
+    assert come_round(document["simulation_state"], combat, {}, "defeat", rolls) == ([], []) and rolls == []
 
 
 def test_witnesses_remember_the_death_and_the_dead_members_story_closes() -> None:

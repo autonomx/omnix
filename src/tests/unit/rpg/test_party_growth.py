@@ -7,7 +7,7 @@ from copy import deepcopy
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionLevelled
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.combat.fight import member_health
+from app.apps.rpg.rules.combat.fighters import member_health
 from app.apps.rpg.rules.party.growth import levelled
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.session.upgrades.party_growth import upgrade_party_growth

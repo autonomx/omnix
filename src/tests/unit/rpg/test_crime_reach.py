@@ -224,11 +224,11 @@ def test_a_bribe_at_an_arrest_that_drops_the_only_charge_ends_it() -> None:
 
 
 def test_beaten_by_the_watch_the_hero_wakes_in_the_cells() -> None:
-    from app.apps.rpg.rules.combat.fight import _taken_in
+    from app.apps.rpg.rules.combat.aftermath import taken_in
 
     doc = _arrested(_wanted(_at(SQUARE, present=(ALDRIC,))))
     combat = dict(_sim(doc)["combat_state"])
-    changes, minutes, lines = _taken_in(_sim(doc), combat, {})
+    changes, minutes, lines = taken_in(_sim(doc), combat, {})
     assert any(isinstance(change, c.Jailed) and not change.went_quietly for change in changes)
     assert combat["defeat"]["taken_in"] and "beats you down" in lines[0]
 

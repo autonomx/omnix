@@ -1,0 +1,266 @@
+"""Who stands in a fight, and the numbers they fight with (docs/rpg/design/combat.md): the hero and their party as the
+campaign has them, a person by what they do, and the orders a companion fights under. Pure reads; the fight writes."""
+from __future__ import annotations
+
+import re
+from copy import deepcopy
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules import rolls, routines
+from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.combat.runtime_core import (
+    participant,
+)
+from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
+from app.apps.rpg.rules.survival import attribute_modifier, boost
+from app.apps.rpg.rules.party.paths import hit_bonus
+from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.foundation.state import access as _sections
+
+
+ALLY = "ally"  # the side of those who fight beside the hero for a turn of the road (encounters.md): never the party
+# A person's fighting numbers by what they do (the world rates its creatures, not its people): combat.md.
+PERSON_NUMBERS = {
+    "fighter": {"level": 3, "hp": 22, "defense": 13, "armor": 1, "damage_min": 2, "damage_max": 6,
+                "accuracy_bonus": 3, "initiative_bonus": 1},
+    "hardy": {"level": 2, "hp": 16, "defense": 11, "armor": 0, "damage_min": 1, "damage_max": 4,
+              "accuracy_bonus": 1, "initiative_bonus": 1},
+    "townsfolk": {"level": 1, "hp": 10, "defense": 10, "armor": 0, "damage_min": 1, "damage_max": 3,
+                  "accuracy_bonus": 0, "initiative_bonus": 0},
+}
+_FIGHTER_WORDS = {"guard", "soldier", "captain", "knight", "warrior", "mercenary", "sellsword", "watch", "sergeant",
+                  "champion", "veteran", "hunter", "ranger", "scout", "bandit", "thug", "enforcer", "duelist",
+                  "general", "commander", "warlord", "protector", "gatewarden", "warden", "paladin", "templar"}
+_HARDY_WORDS = {"smith", "blacksmith", "porter", "miner", "sailor", "dockhand", "farmer", "woodcutter", "innkeeper",
+                "bouncer", "tracker", "guide", "keeper", "sentry"}
+# The skill a weapon is fought with: the hero's tree's weapon skill whose words its name has (ability-trees.md).
+_WEAPON_SLOTS = frozenset({"weapon", "main hand", "mainhand", "right hand", "primary", "two hands"})
+
+
+def hero_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_sections.player_state_of(simulation))
+
+
+def hero_hp(simulation: Mapping[str, Any]) -> tuple[int, int]:
+    player = hero_of(simulation)
+    pool = _d(_d(player.get("resources")).get("hp"))
+    maximum = int(pool.get("max") or player.get("max_hp") or 20)
+    return int(raw_current if (raw_current := pool.get("current")) is not None else player.get("hp") or maximum), maximum
+
+
+def companions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The members with the hero: one told to wait elsewhere is not in the fight (party.md, 3)."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    return [row for row in active_members(simulation) if _s(row.get("npc_id"))]
+
+
+def conditions_of(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Each party member's lingering conditions, as stored (copies the fight may add to)."""
+    party = {"player": [_d(row) for row in _l(hero_of(simulation).get("conditions")) if _d(row)]}
+    for companion in companions(simulation):
+        party[_s(companion.get("npc_id"))] = [_d(row) for row in _l(companion.get("conditions")) if _d(row)]
+    return deepcopy(party)
+
+
+def numbers_of(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id: str) -> dict[str, int]:
+    row = participant(dict(combat), actor_id)
+    if _s(row.get("side")) in {"enemy", ALLY}:  # a foe, or one fighting beside the hero (a caravan's guard): its row's
+        hindered = int(_d(row.get("hindered")).get("accuracy") or 0)  # an ability's hindrance, while it lasts
+        return {"damage_min": max(1, int(row.get("damage_min") or 1)), "damage_max": max(1, int(row.get("damage_max") or 3)),
+                "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "armor_pierce": 0}
+    stats = _d(project_equipment_stats(dict(simulation), actor_id=actor_id).get("stats"))
+    # The weapon's row for the wearer's level, or bare hands (gear-and-items.md: no number added to a weapon).
+    numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 1)),
+               "accuracy_bonus": int(stats.get("accuracy_bonus") or 0), "armor_pierce": int(stats.get("armor_pierce") or 0)}
+    if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
+        harder = sum(amount for _, amount in hero_parts(simulation)["damage"])
+        numbers.update(accuracy_bonus=rolls.total(hero_accuracy_terms(simulation)),
+                       damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
+                       critical=_skill_effects(simulation, weapon_skill(simulation)).get("critical", 0))
+    elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
+        from app.apps.rpg.rules.party.members import member
+        from app.apps.rpg.rules.survival import at_worst
+
+        calling = calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(actor_id)))
+        row_of = member(simulation, actor_id) or {}
+        worst = MEMBER_AT_WORST if at_worst(row_of) else 0  # party.md, 4
+        levels = (max(1, int(row_of.get("level") or 1)) - 1) // MEMBER_HIT_EVERY  # party.md, 5: as the hero's
+        levels += hit_bonus(row_of)  # and their path's hit picks
+        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"] - worst + levels,
+                       damage_min=max(numbers["damage_min"], calling["damage_min"]),
+                       damage_max=max(numbers["damage_max"], calling["damage_max"]))
+    return numbers
+
+
+def worn_armor(companion: Mapping[str, Any]) -> int:
+    """The armour a member wears (party.md, 5), from their own things; reading it writes nothing."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+
+    inventory = _d(companion.get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    return sum(int(_d(item_equipment(held[_s(item_id)], max(1, int(companion.get("level") or 1)))
+                     .get("stats")).get("armor") or 0)
+               for item_id in _d(inventory.get("equipment")).values() if _s(item_id) in held)
+
+
+def hero_accuracy_terms(simulation: Mapping[str, Any], held: tuple[int, str] = (0, "")) -> list[dict[str, Any]]:
+    """The hero's accuracy, term by term (``rules/rolls.py``), as their sheet adds it up (``hero_parts``: what they
+    wear, their level, the better of strength and dexterity, their weapon skill), and a running boost or
+    what the ``held`` ability gives, whichever is more (never both, edge-reactions-and-sustain.md 4.4)."""
+    labels = {"your level": "Level", "strength": "Strength", "dexterity": "Dexterity"}
+    skill = weapon_skill(simulation)
+    terms = [rolls.term(labels.get(source) or (skill.replace("_", " ").capitalize() if source == "weapon skill"
+                                                 and skill else source), amount)
+             for source, amount in hero_parts(simulation)["accuracy"]]
+    boosted = boost(simulation, "accuracy")
+    if held[0] > boosted:
+        return [*terms, rolls.term(held[1], held[0])]
+    return [*terms, *([rolls.term("Boost", boosted)] if boosted else [])]
+
+
+def skills_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(hero_of(simulation).get("skills"))
+
+
+def _skill_effects(simulation: Mapping[str, Any], skill: str) -> dict[str, int]:
+    """What the hero's ranks in a skill give (ability-trees.md); nothing for no skill."""
+    return growth_tree.hero_effects(_d(skills_of(simulation).get(skill))) if skill else {}
+
+
+def weapon_skill(simulation: Mapping[str, Any]) -> str:
+    """The skill the hero's weapon is fought with: their tree's weapon skill whose words its name has, else their best
+    weapon skill (bare hands too, as ability-trees.md says), else none (a hero with no weapon skill)."""
+    worn = [_d(item) for item in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))
+            if _s(_d(item).get("slot")).casefold().replace("_", " ") in _WEAPON_SLOTS]  # not a ring or gloves of focus
+    words = {word for item in worn for word in re.findall(r"[a-z]+", _s(item.get("name")).casefold())}
+    return growth_tree.weapon_skill(skills_of(simulation), words)
+
+
+def calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
+    """Someone's fighting numbers by what they do (a guard fights as a fighter, a guide as the hardy)."""
+    words = set(_s(f"{person.get('role')} {person.get('name')}").casefold().replace("-", " ").split())
+    return PERSON_NUMBERS["fighter" if words & _FIGHTER_WORDS else "hardy" if words & _HARDY_WORDS else "townsfolk"]
+
+
+MEMBER_HP_PER_LEVEL = 2  # a member's health for each level past their calling's own (party.md, 5)
+MEMBER_AT_WORST = 1  # a member with a need at its worst strikes this much less true (party.md, 4)
+MEMBER_HIT_EVERY = 3  # a member strikes 1 truer for each this many levels above the first (party.md, 5)
+
+
+def member_level(hero_level: int) -> int:
+    """A member's level: one behind the hero's (party.md, 5), never below the first."""
+    return max(1, int(hero_level or 1) - 1)
+
+
+def member_health(person: Mapping[str, Any], level: int) -> int:
+    """A member's most health (party.md, 4): their calling's, and 2 more for each level past the calling's own."""
+    numbers = calling_numbers(person)
+    return numbers["hp"] + MEMBER_HP_PER_LEVEL * max(0, int(level or 1) - numbers["level"])
+
+
+def _level(simulation: Mapping[str, Any]) -> int:
+    return max(1, int(hero_of(simulation).get("level") or 1))
+
+
+def _modifier(simulation: Mapping[str, Any], attribute: str) -> int:
+    """The hero's modifier as play reads it: worn points and effects included (needs.md)."""
+    return attribute_modifier(simulation, attribute)
+
+
+def hero_parts(simulation: Mapping[str, Any]) -> dict[str, list[tuple[str, int]]]:
+    """The hero's fighting numbers and where each comes from, as the fight adds them up (gear-and-items.md section 9):
+    accuracy and what adds to the weapon's damage on each strike, and the defence, initiative and armour a fight
+    starts with. A running boost is not among them: it counts while it runs (``survival.boost``). Parts that add
+    nothing are left out."""
+    from app.apps.rpg.rules.interactions.gear_properties import combat_of
+
+    pieces = [_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))]
+
+    def worn(key: str) -> list[tuple[str, int]]:
+        return [(_s(piece.get("name")), int(_d(piece.get("stats")).get(key) or 0)
+                 + int(combat_of(_d(piece.get("bonuses"))).get(key) or 0)) for piece in pieces]
+
+    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+    trained = _skill_effects(simulation, weapon_skill(simulation))
+    level = _level(simulation)
+    keener = ("strength", max(0, strength)) if strength >= dexterity else ("dexterity", max(0, dexterity))
+    parts = {
+        "accuracy": [*worn("accuracy_bonus"), ("your level", (level - 1) // 3), keener, ("weapon skill", trained.get("hit", 0))],
+        "damage": [("strength", max(0, strength)), ("weapon skill", trained.get("damage", 0))],
+        "defence": [("base", 10), ("dexterity", max(0, dexterity)), ("your level", level // 4),
+                    ("skills", growth_tree.total_effect(skills_of(simulation), "defense")), *worn("defense_bonus")],
+        "initiative": [("base", 1), ("dexterity", max(0, dexterity)), *worn("initiative_bonus")],
+        "armour": worn("armor"),
+    }
+    return {name: [(source, int(amount)) for source, amount in rows if amount] for name, rows in parts.items()}
+
+
+def person_here(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, dict[str, Any]]:
+    """The person present the hero means to fight, by id or name: (id, their world record), or ("", {})."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    here = routines.present_now(simulation)[1]
+    wanted = target_ref.casefold().removeprefix("the ").strip()
+    for npc_id in here:
+        name = _s(_d(people.get(npc_id)).get("name"))
+        if npc_id in people and wanted and (wanted == npc_id.casefold() or (name and _names(wanted, name))):
+            return npc_id, _d(people[npc_id])
+    return "", {}
+
+
+def known_person(simulation: Mapping[str, Any], target_ref: str) -> str:
+    """The name of the world's person ``target_ref`` means, by id or by name, wherever they are; "" when none."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    wanted = target_ref.casefold().removeprefix("the ").strip()
+    if not wanted:
+        return ""
+    for npc_id, record in people.items():
+        name = _s(_d(record).get("name"))
+        if wanted == str(npc_id).casefold() or (name and _names(wanted, name)):
+            return name or str(npc_id)
+    return ""
+
+
+def _names(text: str, name: str) -> bool:
+    """Whether ``text`` names ``name`` as whole words ("Kit" is not in "the kitten")."""
+    return re.search(rf"(?<![a-z0-9]){re.escape(name.casefold())}(?![a-z0-9])", text) is not None
+
+
+def person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: str = "enemy") -> dict[str, Any]:
+    """A person in a fight, with the numbers of what they do, or of ``rank`` (a hostile band's, sized to the hero:
+    encounters.md); on the foes' side, or beside the hero (``ALLY``)."""
+    numbers = PERSON_NUMBERS[rank] if rank in PERSON_NUMBERS else calling_numbers(person)
+    rank = next(name for name, row in PERSON_NUMBERS.items() if row is numbers)
+    return {"actor_id": npc_id, "enemy_id": npc_id, "npc_id": npc_id, "definition_id": npc_id, "kind": "person",
+            "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"],
+            "tags": [rank, *(["ranged"] if distance.ranged_foe(person) else [])], **numbers}
+
+
+person_in_fight = person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)
+
+
+def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]]) -> None:
+    """A companion's standing order in a fight (EV-2): guarding the hero, or the one of the party they were told to
+    guard (party.md, 3), takes the blows aimed at them; flanking strikes truer; a foe named for their next blow is
+    struck this turn (``strike_at``, one turn)."""
+    for companion in companions(simulation):
+        row = participants.get(_s(companion.get("npc_id")))
+        if not row:
+            continue
+        stance = _s(companion.get("stance"))
+        if stance == "guard":
+            ward = _s(companion.get("guards"))
+            row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
+            row["ordered_guard"] = True  # the order names the ward; their role does not move it (combat.md, part 1)
+        elif row.pop("ordered_guard", None):
+            row.pop("guards", None)
+        row["flanking"] = stance == "flank"
+        aimed = _s(companion.get("strike_at"))
+        if aimed and _s(_d(participants.get(aimed)).get("side")) == "enemy" and int(_d(participants.get(aimed)).get("hp") or 0) > 0:
+            row["strike_at"] = aimed
+        else:
+            row.pop("strike_at", None)
+
+
+__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_health", "member_level", "numbers_of", "person_foe", "person_here", "person_in_fight", "skills_of", "stances", "weapon_skill", "worn_armor"]

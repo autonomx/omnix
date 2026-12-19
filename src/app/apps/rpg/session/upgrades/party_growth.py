@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 
 def upgrade_party_growth(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.fight import member_level
+    from app.apps.rpg.rules.combat.fighters import member_level
 
     simulation = _sections.simulation_state_of(document)
     player = _sections.player_state_of(simulation) if isinstance(simulation, dict) else None

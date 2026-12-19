@@ -16,7 +16,7 @@ SIZES = (2, 5)  # the setting's least and most
 
 def _rescaled(document: dict[str, Any], simulation: dict[str, Any], player: dict[str, Any],
               party: dict[str, Any]) -> None:
-    from app.apps.rpg.rules.combat.fight import member_health, member_level
+    from app.apps.rpg.rules.combat.fighters import member_health, member_level
 
     world = _sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, dict) and isinstance(world.get("npcs"), dict) else {}

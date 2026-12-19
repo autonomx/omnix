@@ -3,7 +3,7 @@ fires, people surrender, a broken creature flees or is cornered, the fearless ne
 moment no foe is still fighting."""
 from __future__ import annotations
 
-from app.apps.rpg.rules.combat import fight as fight_rule
+from app.apps.rpg.rules.combat import others
 from app.apps.rpg.rules.combat import nerve
 
 
@@ -60,11 +60,11 @@ def test_the_last_bandit_to_surrender_ends_the_fight_a_victory_without_experienc
     for actor in ("enemy:boss", "enemy:a"):
         combat["participants"][actor]["status"] = "yielded"
     combat["participants"]["enemy:b"]["status"] = "yielded"
-    assert fight_rule._settle(combat) == "victory"
+    assert others.settle(combat) == "victory"
     fled = _band()
     for actor in ("enemy:boss", "enemy:a", "enemy:b"):
         fled["participants"][actor]["status"] = "fled"
-    assert fight_rule._settle(fled) == "foe_fled"
+    assert others.settle(fled) == "foe_fled"
 
 
 def test_the_fearless_and_the_kinds_that_never_break_are_never_tested(monkeypatch) -> None:

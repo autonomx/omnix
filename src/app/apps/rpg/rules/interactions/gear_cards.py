@@ -293,7 +293,7 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     (``fight.hero_parts``) with the boosts running now, and what gear adds to each check (worn properties, the best
     carried tool, a running boost, and armour's cost to sneaking)."""
     from app.apps.rpg.rules import survival
-    from app.apps.rpg.rules.combat.fight import hero_parts
+    from app.apps.rpg.rules.combat.fighters import hero_parts
 
     parts = hero_parts(simulation)
     stats = _d(project_equipment_stats(simulation).get("stats"))

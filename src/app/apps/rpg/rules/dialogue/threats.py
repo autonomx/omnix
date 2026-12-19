@@ -128,7 +128,8 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     is paid through the law; a finishing's ``killing`` is the crime rules' (``rules/crime/acts.killing``), so the
     watch comes with no standing of its own charged. A row with no group answers as before: a fine of ``toll_for``,
     and standing lowered (``source`` says why)."""
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.crime import law as crime_law
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank, toll_for

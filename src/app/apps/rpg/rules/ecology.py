@@ -666,7 +666,7 @@ CHAMPION_PURPOSES = frozenset({"road", "attack", "hunt"})  # the wild's encounte
 
 
 def _weapon(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.combat.fight import weapon_material
+    from app.apps.rpg.rules.combat.blows import weapon_material
 
     return weapon_material(simulation)
 

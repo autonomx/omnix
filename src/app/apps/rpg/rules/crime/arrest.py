@@ -56,7 +56,8 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     owed (the watch takes back what was stolen and lets the hero go), and while the hero holds sanctuary there
     (belief-and-culture.md, 10.1: the watch waits outside), unless they gave themselves up (``surrendered``)."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank

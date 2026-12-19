@@ -19,8 +19,9 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines, wayside
-from app.apps.rpg.rules.combat import fight as fight_rule
-from app.apps.rpg.rules.combat.fight import ALLY, fight
+from app.apps.rpg.rules.combat import others
+from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fighters import ALLY
 from app.apps.rpg.rules.economy.trade import purse, sellers_here
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.settings import BY_KEY, preset
@@ -294,8 +295,8 @@ def test_leaving_others_fight_unjoined_settles_it_behind_the_hero() -> None:
 def test_foes_strike_those_beside_the_hero_too() -> None:
     combat = {"participants": {"player": {"side": "party", "hp": 9}, "a": {"side": "ally", "hp": 9},
                                "x": {"side": "enemy", "hp": 9}, "y": {"side": "enemy", "hp": 9}}}
-    assert fight_rule._target_of(combat, "x") == "player" and fight_rule._target_of(combat, "y") == "a"
-    assert fight_rule._target_of(combat, "a") == "x"
+    assert others.target_of(combat, "x") == "player" and others.target_of(combat, "y") == "a"
+    assert others.target_of(combat, "a") == "x"
 
 
 # -- situations ----------------------------------------------------------------------------------------------------------

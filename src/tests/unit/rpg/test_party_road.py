@@ -233,12 +233,12 @@ def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack
 def test_a_member_at_their_worst_strikes_less_true_loses_bond_daily_and_rests_with_the_hero() -> None:
     from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
     from app.apps.rpg.rules import rest
-    from app.apps.rpg.rules.combat.fight import _numbers
+    from app.apps.rpg.rules.combat.fighters import numbers_of
 
     combat = {"participants": {DACE: {"side": "party", "hp": 22}}}
-    well = _numbers(_fed(_simulation(members=[_member(DACE)], profiles={})), combat, DACE)["accuracy_bonus"]
+    well = numbers_of(_fed(_simulation(members=[_member(DACE)], profiles={})), combat, DACE)["accuracy_bonus"]
     starving = _fed(_simulation(members=[_member(DACE)], profiles={}), hunger=90)
-    assert _numbers(starving, combat, DACE)["accuracy_bonus"] == well - 1
+    assert numbers_of(starving, combat, DACE)["accuracy_bonus"] == well - 1
     changes, _ = party_upkeep(starving, before=600, after=600 + DAY)
     assert RegardChanged(npc_id=DACE, name="Dace", delta=-1, reason="going_without") in changes
     tired = _fed(_simulation(members=[_member(DACE)], profiles={}), fatigue=50)

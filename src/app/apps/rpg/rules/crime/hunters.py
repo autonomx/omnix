@@ -127,7 +127,8 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     """The hunters for ``law_id``'s open bounty met where the hero stands: their encounter and its fight, barring the
     way (the hero chooses first). The changes, what the narrator is told, and the fight's minutes."""
     from app.apps.rpg.rules import routines, wayside
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record
 

@@ -6,7 +6,7 @@ import pytest
 
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.checks import _terms, check
-from app.apps.rpg.rules.combat import fight
+from app.apps.rpg.rules.combat import blows, fighters
 from app.apps.rpg.rules.combat.stakes import battered
 from app.apps.rpg.rules.player import progression
 
@@ -101,10 +101,10 @@ def test_the_heros_accuracy_is_the_sum_of_its_terms() -> None:
     combat = {"participants": {"player": {"actor_id": "player", "side": "party"},
                                "enemy:x": {"actor_id": "enemy:x", "side": "enemy", "hp": 9, "max_hp": 9, "defense": 30}},
               "encounter_id": "e"}
-    numbers = fight._numbers(simulation, combat, "player")
-    terms = fight._hero_accuracy_terms(simulation)
+    numbers = fighters.numbers_of(simulation, combat, "player")
+    terms = fighters.hero_accuracy_terms(simulation)
     assert numbers["accuracy_bonus"] == rolls.total(terms)
-    blow = fight._strike(simulation, combat, {"player": [battered("player")]}, "player", "enemy:x")
+    blow = blows.strike(simulation, combat, {"player": [battered("player")]}, "player", "enemy:x")
     assert blow["attack_total"] - blow["attack_roll"] == numbers["accuracy_bonus"] - 2  # no load penalty (Q-216)
     assert blow["condition_penalty"] == 2
     assert {"label": "Battered", "value": -2} in blow["dice"][0]["terms"]

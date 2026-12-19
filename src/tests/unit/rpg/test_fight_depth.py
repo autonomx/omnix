@@ -169,13 +169,13 @@ def test_a_companion_guards_the_one_of_the_party_they_were_told_to_guard() -> No
 
 def test_a_foe_named_for_a_companion_s_blow_is_struck_once_then_the_order_is_spent() -> None:
     from app.apps.rpg.foundation.state.changes import CompanionOrdered
-    from app.apps.rpg.rules.combat.fight import _target_of
+    from app.apps.rpg.rules.combat.others import target_of
 
     combat = {"participants": {"npc:liora": {"side": "party", "hp": 30, "strike_at": "creature:b"},
                                "creature:a": {"side": "enemy", "hp": 5}, "creature:b": {"side": "enemy", "hp": 5}}}
-    assert _target_of(combat, "npc:liora") == "creature:b"
+    assert target_of(combat, "npc:liora") == "creature:b"
     combat["participants"]["creature:b"]["hp"] = 0  # fallen: back to the first foe standing
-    assert _target_of(combat, "npc:liora") == "creature:a"
+    assert target_of(combat, "npc:liora") == "creature:a"
     striking = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30, "stance": "follow",
                 "strike_at": "creature:wight"}
     document, turn = _turn(_document(companion=striking), "attack", "creature:wight", 0)
@@ -186,7 +186,7 @@ def test_a_foe_named_for_a_companion_s_blow_is_struck_once_then_the_order_is_spe
 
 
 def test_a_member_s_health_is_their_calling_s_and_grows_two_a_level_past_it() -> None:
-    from app.apps.rpg.rules.combat.fight import member_health, member_level
+    from app.apps.rpg.rules.combat.fighters import member_health, member_level
 
     assert member_level(1) == 1 and member_level(6) == 5
     assert member_health({"role": "guard"}, 1) == 22 and member_health({"role": "guard"}, 5) == 26
@@ -195,7 +195,7 @@ def test_a_member_s_health_is_their_calling_s_and_grows_two_a_level_past_it() ->
 
 def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battered_after_a_loss() -> None:
     from app.apps.rpg.rules.combat.exchange_lines import _blow
-    from app.apps.rpg.rules.combat.fight import _come_round
+    from app.apps.rpg.rules.combat.aftermath import come_round
 
     liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 0, "max_hp": 22}
     simulation = _document(companion=liora)["simulation_state"]
@@ -204,14 +204,14 @@ def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battere
     assert _blow(combat, {"actor_id": "creature:wight", "target_id": "npc:liora", "hit": True, "defeated": True,
                           "damage_applied": 5}).endswith("Liora Fen falls unconscious.")
     conditions: dict = {}
-    assert _come_round(simulation, combat, conditions, "victory", []) == (["Liora Fen comes round, wounded."], [])
+    assert come_round(simulation, combat, conditions, "victory", []) == (["Liora Fen comes round, wounded."], [])
     assert combat["participants"]["npc:liora"]["hp"] == 1
     assert [row["kind"] for row in conditions["npc:liora"]] == ["wounded"]
     combat["participants"]["npc:liora"]["hp"] = 0
-    assert _come_round(simulation, combat, {}, "defeat", []) == (["Liora Fen comes round, battered."], [])
+    assert come_round(simulation, combat, {}, "defeat", []) == (["Liora Fen comes round, battered."], [])
     combat["participants"]["npc:liora"]["hp"] = 0
     combat["defeat"] = {"hardcore": True}  # the campaign ends: nobody comes round
-    assert _come_round(simulation, combat, {}, "defeat", []) == ([], [])
+    assert come_round(simulation, combat, {}, "defeat", []) == ([], [])
 
 
 def test_a_member_who_left_the_party_between_blows_fights_no_more() -> None:

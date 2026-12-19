@@ -161,7 +161,8 @@ def stop_due(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
 def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[str], *, turn_key: str
                    ) -> tuple[list[StateChange], list[str], int] | None:
     """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly."""
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
     people = _d(L.world_of(simulation).get("npcs"))

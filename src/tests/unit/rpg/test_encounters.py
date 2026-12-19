@@ -7,7 +7,7 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import ExperienceGained
 from app.apps.rpg.genesis.worlds.published_world_setup import derived_behaviour
-from app.apps.rpg.rules.combat import fight as fight_rule
+from app.apps.rpg.rules.combat import others
 from app.apps.rpg.rules.combat.fight import fight
 from tests.unit.rpg.test_fight import _document
 
@@ -50,8 +50,8 @@ def test_a_creature_that_flees_when_hurt_gets_away_and_the_fight_yields_nothing(
 
 
 def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) -> None:
-    monkeypatch.setattr(fight_rule, "CALL_CHANCE", 100)  # answered, for the test (the chance is seeded, even)
-    monkeypatch.setattr(fight_rule.nerve, "tested", lambda combat: [])  # both fight to the end (morale is tested apart)
+    monkeypatch.setattr(others, "CALL_CHANCE", 100)  # answered, for the test (the chance is seeded, even)
+    monkeypatch.setattr(others.nerve, "tested", lambda combat: [])  # both fight to the end (morale is tested apart)
     document, turns = _play(_with(BRUTE), "brute")
     joined = [line for turn in turns for line in turn.lines if "calls for help" in line]
     assert joined == ["The Brute calls for help, and the Brute joins the fight."]  # once, not by the ally too

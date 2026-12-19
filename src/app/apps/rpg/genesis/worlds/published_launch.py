@@ -222,7 +222,7 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
         player_state.update(level=level, xp=0, xp_to_next=100 * level)
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
-        from app.apps.rpg.rules.combat.fight import member_health, member_level
+        from app.apps.rpg.rules.combat.fighters import member_health, member_level
         from app.apps.rpg.rules.party.members import limit
 
         location_id = str(scenario.starting_location_id)
