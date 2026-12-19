@@ -108,7 +108,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         blow["wounded"] = True
     combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
-        shown = [die(f"Attack · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
+        shown = [die(f"{'As it leaves' if kind == 'reaction' else 'Attack'} · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
                      against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
                      terms=terms, rolled=rolled_d20, causes=causes)]
         if hit:

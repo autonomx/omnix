@@ -1,6 +1,7 @@
 import { unwrap } from '../../../api/http';
 import type { RpgGridView } from '../rpgTacticalGridModel';
 import type { RpgDiceRollPreview, RpgRollOfferPreview } from '../rpgUiTypes';
+import type { RpgTurnSuggestion } from '../rpgTurnOffers';
 import { api } from './gateway';
 
 interface TacticalCommand {
@@ -9,9 +10,12 @@ interface TacticalCommand {
   mapStateRevision: number;
 }
 
-/** A grid attack's answer: the roll shown first (no turn taken), or the attack made with the hero's dice (dice.md). */
-export interface RpgTacticalAttackResult {
+/** A grid command's answer: the roll shown first (nothing done), or what was done: the game's short account of it, the
+ * hero's dice (dice.md) and the cards for what they can do next. */
+export interface RpgTacticalResult {
   turn_taken?: boolean;
+  lines?: string[];
+  suggestions?: RpgTurnSuggestion[];
   roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
   rolls?: RpgDiceRollPreview[];
 }
@@ -31,21 +35,24 @@ export const rpgTacticalGridClient = {
     })) as unknown as RpgGridView;
   },
 
-  async move(mapInstanceId: string, command: TacticalCommand & { destination: [number, number] }): Promise<unknown> {
+  /** `leaving`: the foes the player was told will strike as the hero goes, and who go on being left. */
+  async move(mapInstanceId: string, command: TacticalCommand & { destination: [number, number]; leaving?: string[] }): Promise<RpgTacticalResult> {
     return await unwrap(api.POST('/api/rpg/map-instances/{map_instance_id}/tactical/move', {
       params: { path: { map_instance_id: mapInstanceId } },
       body: {
         ...commandIds(),
         actor_id: command.actorId,
         destination: command.destination,
+        ...(command.leaving?.length ? { leaving: command.leaving } : {}),
         expected_campaign_revision: command.campaignRevision,
         expected_map_state_revision: command.mapStateRevision,
       },
-    }));
+    })) as RpgTacticalResult;
   },
 
-  /** `rollFirst` (Click to roll): an attack that rolls is shown first and taken only when it is sent again without. */
-  async attack(mapInstanceId: string, command: TacticalCommand & { targetId: string; rollFirst?: boolean }): Promise<RpgTacticalAttackResult> {
+  /** `rollFirst` (Click to roll): an attack that rolls is shown first and taken only when it is sent again without.
+   * `keep`: as many blows as the hero's points pay for. */
+  async attack(mapInstanceId: string, command: TacticalCommand & { targetId: string; rollFirst?: boolean; keep?: boolean }): Promise<RpgTacticalResult> {
     return await unwrap(api.POST('/api/rpg/map-instances/{map_instance_id}/tactical/attack', {
       params: { path: { map_instance_id: mapInstanceId } },
       body: {
@@ -54,8 +61,9 @@ export const rpgTacticalGridClient = {
         target_id: command.targetId,
         expected_campaign_revision: command.campaignRevision,
         expected_map_state_revision: command.mapStateRevision,
+        ...(command.keep ? { keep: true } : {}),
         ...(command.rollFirst ? { roll_first: true } : {}),
       },
-    })) as RpgTacticalAttackResult;
+    })) as RpgTacticalResult;
   },
 };

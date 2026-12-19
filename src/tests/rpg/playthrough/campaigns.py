@@ -289,6 +289,12 @@ class Playthrough:
             },
         )
 
+    def grid(self) -> dict[str, Any]:
+        """The hero's map as the play screen looks at it: what they see, and their turn on it."""
+        from app.apps.rpg.world.map_observer_service import observe_campaign_map
+
+        return observe_campaign_map(self.map_instance()["map_instance_id"], observer_actor_id=f"player:{self.session_id}")
+
     def tactical_attack(self, target_id: str, *, actor_id: str | None = None, submission_id: str = "attack-1"):
         instance = self.map_instance()
         return self.client.post(

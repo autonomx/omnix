@@ -85,6 +85,9 @@ def test_the_sheet_adds_up_as_the_fight_and_the_checks_do() -> None:
                   turn_key="t")["participants"]["player"]
     assert int(fights["armour"]["total"]) == hero["armor"] and int(fights["defence"]["total"]) == hero["defense"]
     assert int(fights["initiative"]["total"]) == hero["initiative_bonus"]
+    made_of = fights["points a turn"]
+    assert int(made_of["total"]) == sum(int(source["amount"]) for source in made_of["from"]) >= 8
+    assert made_of["next"].endswith("at dexterity 12")
     checks = {row["label"]: row for row in shown["checks"]}
     armour = rolls.total(rolls.stealth_terms(rolls.hero_stats(simulation)))
     assert armour < 0 and int(checks["sneak checks"]["total"]) == _gear_help(simulation, "sneak")[0] + armour
@@ -189,7 +192,7 @@ def test_the_player_view_carries_cards_and_the_sheet() -> None:
     dagger = next(item for item in view["state"]["player"]["inventory"] if item.get("name") == "Iron Dagger")
     assert dagger["card"]["kind"] == "knife" and dagger["card"]["now"][0].startswith("damage")
     assert [row["label"] for row in view["gear_sheet"]["fights"]] == [
-        "damage", "accuracy", "defence", "initiative", "armour"]
+        "damage", "accuracy", "defence", "initiative", "armour", "points a turn"]
 
 
 def _band():

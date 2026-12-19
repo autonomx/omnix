@@ -157,12 +157,17 @@ def test_the_fight_stands_on_the_local_map(launch) -> None:
         return  # it fled
     left = play.combat()["hero_turn"]["points_left"]
     assert attacked.json()["tactical"]["points_left"] == left < play.combat()["hero_turn"]["max_points"]
+    assert "left." in attacked.json()["lines"][-1] and attacked.json()["suggestions"]  # said at once, and what is next
     hero, foe, cell = _hero_and_foe(play)
     counted, played = play.turn_count(), play.stored()["state"]["played_turns"]
     squares = sorted({(hero[0] + dx, hero[1] + dy) for dx in range(-3, 4) for dy in range(-3, 4)}, key=lambda point: (_apart(list(point), hero), point[::-1]))  # the nearest first: points are left
     far = [target for target in squares if _apart(list(target), cell) >= 2]
     asked = [play.tactical_move(target, submission_id=f"ask-{index}").json() for index, target in enumerate(far)]
     assert any(answer.get("detail", {}).get("asks") == [foe] for answer in asked)  # it will strike as they go: asked first
+    marked = {tuple(row["cell"]): row for row in play.grid()["tactical"]["squares"]}  # as the grid marks them
+    for target, answer in zip(far, asked):
+        if answer.get("detail", {}).get("asks"):
+            assert marked[target]["blows"] == 1 and marked[target]["cost"] <= left
     assert _hero_and_foe(play)[0] == hero
     away = next(target for index, target in enumerate(far)  # the first open square at least two from the foe
                 if play.tactical_move(target, submission_id=f"move-{index}", leaving=[foe]).status_code == 200)

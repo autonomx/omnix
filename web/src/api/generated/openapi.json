@@ -69469,6 +69469,11 @@
             ],
             "title": "Expected Map State Revision"
           },
+          "keep": {
+            "default": false,
+            "title": "Keep",
+            "type": "boolean"
+          },
           "roll_first": {
             "default": false,
             "title": "Roll First",
@@ -69539,6 +69544,13 @@
             ],
             "title": "Expected Map State Revision"
           },
+          "leaving": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leaving",
+            "type": "array"
+          },
           "submission_id": {
             "minLength": 1,
             "title": "Submission Id",
@@ -69593,6 +69605,13 @@
             "title": "Kind",
             "type": "string"
           },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
           "map_event": {
             "additionalProperties": true,
             "title": "Map Event",
@@ -69625,6 +69644,14 @@
               "type": "object"
             },
             "title": "Rolls",
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Suggestions",
             "type": "array"
           },
           "tactical": {
@@ -84770,9 +84797,25 @@
             "title": "Label",
             "type": "string"
           },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
           "quest": {
             "default": "",
             "title": "Quest",
+            "type": "string"
+          },
+          "refused": {
+            "default": "",
+            "title": "Refused",
             "type": "string"
           },
           "reply_to": {
@@ -84786,7 +84829,8 @@
           "command",
           "group",
           "quest",
-          "reply_to"
+          "reply_to",
+          "refused"
         ],
         "title": "Suggestion",
         "type": "object"

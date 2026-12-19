@@ -81,7 +81,8 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
                 "campaign_revision": 0, "turn_taken": False, "roll_offer": dict(payload["roll_offer"])}
     outcome = raw_outcome if isinstance(raw_outcome := payload.get("outcome"), dict) else {}
     answer = raw_action_result if isinstance(raw_action_result := outcome.get("action_result"), dict) else {}
-    rolls = _d_list(_d(outcome.get("presentation")).get("rolls"))
+    presentation = _d(outcome.get("presentation"))
+    rolls = _d_list(presentation.get("rolls"))
     return {
         "ok": True,
         "kind": action["type"],
@@ -92,7 +93,9 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
         "tactical": dict(answer.get("tactical") or {}),
         "idempotent_replay": payload.get("idempotent_replay") is True,
         "campaign_revision": int(outcome.get("revision") or 0),
-        **{key: answer[key] for key in ("actor_cell", "map_event_id", "target_id") if key in answer},
+        **{key: answer[key] for key in ("actor_cell", "map_event_id", "target_id", "lines") if key in answer},
+        # What the hero can do next, at the points they have left: the cards beside the map.
+        "suggestions": _d_list(presentation.get("suggestions")),
         **({"turn_id": str(payload["turn_id"])} if payload.get("turn_id") else {}),
         **({"rolls": rolls} if rolls else {}),
     }

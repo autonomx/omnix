@@ -49,7 +49,7 @@ function TotalRow({ row }: { row: RpgGearTotal }) {
     <div className="rpg-attribute-row">
       <span className="rpg-attribute-name">{row.label}</span>
       <strong aria-label={`${row.label} ${row.total}${sources ? `: ${sources}` : ''}`}>{row.total}</strong>
-      {sources ? <small className="rpg-attribute-growth">{sources}</small> : null}
+      {sources || row.next ? <small className="rpg-attribute-growth">{[sources, row.next].filter(Boolean).join('. Next: ')}</small> : null}
     </div>
   );
 }

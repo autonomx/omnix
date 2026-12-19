@@ -136,6 +136,39 @@
     stroke-width: 2;
   }
 
+  /* Where the hero could still strike from, and what leaving draws (action-points.md, 8). */
+  .rpg-grid-strikes {
+    fill: color-mix(in srgb, var(--c-amber-670) 34%, transparent);
+    stroke: var(--c-amber-670);
+  }
+
+  .rpg-grid-draws {
+    fill: var(--c-red-560);
+    font-size: 15px;
+    font-weight: 800;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-width: 3;
+    text-anchor: end;
+  }
+
+  .rpg-grid-acts,
+  .rpg-grid-ask {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rpg-grid-ask p {
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .rpg-grid-action:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
   .rpg-grid-selected {
     fill: none;
     pointer-events: none;
@@ -305,6 +338,8 @@
   .rpg-grid-swatch.rpg-grid-terrain-moss { background: var(--c-teal-520-2); }
   .rpg-grid-swatch.rpg-grid-terrain-furniture { background: var(--c-amber-450); }
   .rpg-grid-swatch.rpg-grid-terrain-void { background: var(--c-violet-460); }
+  .rpg-grid-swatch-reach { background: color-mix(in srgb, var(--c-cyan-660) 34%, transparent); border: 1px solid var(--c-cyan-660); }
+  .rpg-grid-swatch-strikes { background: color-mix(in srgb, var(--c-amber-670) 34%, transparent); border: 1px solid var(--c-amber-670); }
   .rpg-grid-swatch-remembered { background: color-mix(in srgb, var(--c-green-650) 55%, var(--c-slate-450)); }
   .rpg-grid-swatch-unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-slate-450) 35%, transparent) 0 2px, transparent 2px 6px); }
 

@@ -230,6 +230,9 @@ export interface RpgQuickActionPreview {
   group?: '' | 'story' | 'go' | 'more';
   /** The quest a story card serves (its title), shown beside it in the Story menu. */
   quest?: string;
+  /** In a fight, what it takes of the hero's points, and why they can't pay it (action-points.md, 8). */
+  price?: number;
+  refused?: string;
   /** A reply to the person the hero is talking with (their name): it fills the line to edit and send, never plays. */
   replyTo?: string;
 }
@@ -291,6 +294,8 @@ export interface RpgGearTotal {
   label: string;
   total: string;
   from: Array<{ name: string; amount: string }>;
+  /** What would raise it next ("10 points at dexterity 14"). */
+  next?: string;
 }
 
 export interface RpgGearSheet {

@@ -1,0 +1,35 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { RpgActionPoints } from './RpgActionPoints';
+import { RpgSuggestionMenus } from './RpgSuggestionMenus';
+import type { RpgQuickActionPreview } from './rpgUiTypes';
+
+const strike: RpgQuickActionPreview = { label: 'Attack the Echo Wolf', icon: '⚔', command: 'I attack the Echo Wolf.', price: 4, refused: '' };
+const charge: RpgQuickActionPreview = { label: 'Use Blink', icon: '◇', command: 'I use Blink.', price: 5,
+  refused: 'That takes 5 points, and you have 4. You could do something smaller, or end your turn.' };
+
+describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
+  it('names each card’s price, and shows on the bar what it would take', () => {
+    const onAction = vi.fn();
+    const { container } = render(<><RpgActionPoints left={4} most={8} /><RpgSuggestionMenus actions={[strike, charge]} onAction={onAction} /></>);
+
+    const card = screen.getByRole('button', { name: 'Attack the Echo Wolf, 4 points' });
+    fireEvent.focus(card);
+    expect(container.querySelectorAll('.is-taken')).toHaveLength(4);
+    fireEvent.blur(card);
+    expect(container.querySelectorAll('.is-taken')).toHaveLength(0);
+    fireEvent.click(card);
+    expect(onAction).toHaveBeenCalledWith(strike);
+  });
+
+  it('dims one the hero can’t pay for, and says why when it is pressed', () => {
+    const onAction = vi.fn();
+    render(<RpgSuggestionMenus actions={[strike, charge]} onAction={onAction} />);
+
+    const card = screen.getByRole('button', { name: 'Use Blink, 5 points' });
+    expect(card).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(card);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('That takes 5 points, and you have 4.');
+  });
+});

@@ -281,6 +281,27 @@
     white-space: nowrap;
   }
 
+  /* In a fight: what the card takes of the hero's points, dimmed when they can't pay it (action-points.md, 8). */
+  .rpg-quick-action-price {
+    border: 1px solid color-mix(in srgb, var(--c-amber-670) 55%, transparent);
+    border-radius: 999px;
+    color: var(--c-amber-670);
+    flex: none;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0 0.4rem;
+  }
+
+  .rpg-quick-actions .rpg-suggestion[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .rpg-suggest-why {
+    align-self: center;
+    font-size: 0.8rem;
+  }
+
   .rpg-quick-actions .rpg-suggestion:hover {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     border-color: color-mix(in srgb, var(--accent-violet-660) 42%, transparent);

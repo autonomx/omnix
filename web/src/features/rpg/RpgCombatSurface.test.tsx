@@ -43,6 +43,14 @@ describe('RpgCombatSurface', () => {
     expect(within(wolf).queryByRole('img', { name: '' })).toBeNull(); // the drawings are hidden; the names say who
   });
 
+  it('shows the points of the hero’s turn, and reads out how many are left', () => {
+    const { container } = render(<RpgCombatSurface fight={{ ...fight, points: { left: 6, most: 9 } }} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('6 of 9 points');
+    expect(container.querySelectorAll('.rpg-action-points-bar i')).toHaveLength(9);
+    expect(container.querySelectorAll('.rpg-action-points-bar i.is-spent')).toHaveLength(3);
+  });
+
   it('is not shown outside a fight', () => {
     const { container } = render(<RpgCombatSurface fight={null} />);
     expect(container).toBeEmptyDOMElement();

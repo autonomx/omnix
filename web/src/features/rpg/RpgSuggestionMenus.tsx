@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { pointsWords, pricePointer } from './RpgActionPoints';
 import { useRpgLoreLinks } from './rpgLoreLinks';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
 import type { RpgTalkTo } from './useRpgAddressee';
@@ -25,10 +26,12 @@ interface RpgSuggestionMenusProps {
 /** The next things to do: whom to speak to, where to go, what the story asks, and the rest, each a short menu. */
 export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMenusProps) {
   const [open, setOpen] = useState<MenuId | null>(null);
+  const [pressed, setPressed] = useState('');  // the card pressed that can't be paid for: the game's reason is shown
   const root = useRef<HTMLDivElement | null>(null);
   const lore = useRpgLoreLinks();
   const listener = talk?.people.find((person) => person.id === talk.addressee);
   const atOnce = actions.filter((action) => !action.group);
+  const why = atOnce.find((action) => action.label === pressed)?.refused;
   const filed = (id: MenuId) => actions.filter((action) => action.group === id);
   const counts: Record<MenuId, number> = {
     people: talk?.people.length ?? 0, go: filed('go').length, story: filed('story').length, more: filed('more').length,
@@ -68,6 +71,7 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
 
   const choose = (action: RpgQuickActionPreview) => {
     setOpen(null);
+    setPressed('');
     onAction(action);
   };
 
@@ -80,12 +84,18 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
         </span>
       ) : null}
       {atOnce.map((action) => (
-        <button className="rpg-suggestion" key={`${action.label}:${action.command}`} onClick={() => onAction(action)}
-          title={action.label} type="button">
+        <button aria-disabled={action.refused ? true : undefined}
+          aria-label={action.price !== undefined ? `${action.label}, ${pointsWords(action.price)}` : undefined} className="rpg-suggestion" key={`${action.label}:${action.command}`}
+          onClick={() => (action.refused ? setPressed(action.label) : choose(action))}
+          title={action.refused || action.label} type="button" {...pricePointer(action.refused ? 0 : action.price)}>
           <span className="rpg-quick-action-icon" aria-hidden="true">{action.icon}</span>
           <span className="rpg-quick-action-label">{action.label}</span>
+          {action.price !== undefined ? (
+            <span aria-hidden="true" className="rpg-quick-action-price">{action.price}</span>
+          ) : null}
         </button>
       ))}
+      {why ? <span className="rpg-suggest-why" role="status">{why}</span> : null}
       {MENUS.filter((menu) => counts[menu.id]).map((menu) => (
         <div className="rpg-suggest" key={menu.id}>
           <button

@@ -675,7 +675,8 @@ function gearTotals(value: unknown): RpgGearTotal[] {
       const name = firstString(part?.name);
       return part && name ? [{ name, amount: firstString(part.amount) ?? '' }] : [];
     });
-    return [{ label, total: firstString(row.total) ?? '', from }];
+    const next = firstString(row.next);
+    return [{ label, total: firstString(row.total) ?? '', from, ...(next ? { next } : {}) }];
   });
 }
 

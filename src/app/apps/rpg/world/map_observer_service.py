@@ -102,6 +102,26 @@ def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapsh
             else projection)
 
 
+def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMapDefinition,
+           snapshot: CampaignMapInstanceSnapshot, simulation: dict[str, Any], runtime: dict[str, Any]) -> dict[str, Any]:
+    """The turn and the projection as the grid shows them: on the hero's turn in a fight on this map, with the squares
+    and the foes their points get to (``TacticalField.choices``), of those the hero has seen."""
+    from app.apps.rpg.world.tactical_field import field_of
+
+    shown = _with_foes(projection, definition, snapshot, simulation, runtime)
+    tactical = turn["tactical"]
+    if tactical.get("your_turn") and not tactical["off_grid"]:
+        combat = simulation["combat_state"]
+        ground = field_of(definition, snapshot, simulation, combat, runtime)
+        if ground is not None:
+            visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
+            known = visible | {tuple(cell) for cell in projection.get("known_cells") or ()}
+            choices = ground.choices(combat, most=tactical["points_left"], blow=tactical["prices"]["blow"],
+                                     reach=tactical["reach"], shoots=tactical["shoots"], seen=visible, known=known)
+            turn = {**turn, "tactical": {**tactical, **choices}}
+    return {**turn, "projection": shown}
+
+
 def observe_campaign_map(
     map_instance_id: str,
     *,
@@ -145,15 +165,11 @@ def observe_campaign_map(
             work.rollback()
             return {
                 "ok": True,
-                **turn,
+                **_shown(turn, project_observer_knowledge(definition, snapshot, previous), definition, snapshot,
+                         simulation, runtime),
                 "status": "current",
                 "reused": True,
                 "knowledge": previous.model_dump(mode="json"),
-                "projection": _with_foes(project_observer_knowledge(
-                    definition,
-                    snapshot,
-                    previous,
-                ), definition, snapshot, simulation, runtime),
                 "event": None,
             }
         knowledge, event = observe_map(
@@ -173,15 +189,11 @@ def observe_campaign_map(
     stored_knowledge = _knowledge_model(stored)
     return {
         "ok": True,
-        **turn,
+        **_shown(turn, project_observer_knowledge(definition, snapshot, stored_knowledge), definition, snapshot,
+                 simulation, runtime),
         "status": "observed",
         "reused": False,
         "knowledge": stored_knowledge.model_dump(mode="json"),
-        "projection": _with_foes(project_observer_knowledge(
-            definition,
-            snapshot,
-            stored_knowledge,
-        ), definition, snapshot, simulation, runtime),
         "event": event.model_dump(mode="json"),
     }
 
@@ -217,9 +229,9 @@ def load_campaign_observer_projection(
     knowledge = _knowledge_model(row)
     return {
         "ok": True,
-        **turn,
+        **_shown(turn, project_observer_knowledge(definition, snapshot, knowledge), definition, snapshot, simulation,
+                 runtime),
         "stale": knowledge.observed_map_state_revision != snapshot.map_state_revision,
         "knowledge": knowledge.model_dump(mode="json"),
-        "projection": _with_foes(project_observer_knowledge(definition, snapshot, knowledge), definition, snapshot, simulation, runtime),
         "recent_events": events,
     }

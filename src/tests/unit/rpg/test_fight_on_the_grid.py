@@ -159,6 +159,35 @@ def test_stepping_clear_draws_no_blow_and_takes_the_turn() -> None:
     assert late.do("step_clear").refused
 
 
+# -- what the hero's grid marks (action-points.md, 8) -------------------------------------------------------------------
+def _marked(play: GridFight, *, seen=None, most: int | None = None, **how: Any) -> tuple[dict[tuple[int, int], dict[str, Any]], list[str]]:
+    every = set(play.field.ground)
+    marked = play.field.choices(play.combat, most=play.left if most is None else most, seen=every if seen is None else seen,
+                                known=every, **{"blow": 4, "reach": 1, "shoots": False, **how})
+    return {tuple(row["cell"]): row for row in marked["squares"]}, marked["targets"]
+
+
+def test_the_grid_marks_each_square_with_its_price_a_blow_from_it_and_the_blows_it_draws() -> None:
+    play = _grid((5, 4), (6, 4))
+    squares, targets = _marked(play)
+    assert targets == [T1] and (5, 4) not in squares and (6, 4) not in squares
+    assert squares[(5, 5)] == {"cell": [5, 5], "cost": 1, "strikes": True, "blows": 0}  # still beside it
+    assert squares[(2, 4)] == {"cell": [2, 4], "cost": 3, "strikes": False, "blows": 1}
+    for cell, row in squares.items():  # what it says is what the fight does
+        asked = _grid((5, 4), (6, 4)).do("step", to=cell)
+        assert len(asked.asks) == row["blows"] and (asked.asks or not asked.refused)
+    assert not any(row["strikes"] for row in _marked(play, most=4)[0].values())  # nothing left for the blow
+    assert max(row["cost"] for row in squares.values()) <= play.left
+
+
+def test_the_grid_marks_nothing_for_a_foe_out_of_sight_and_for_a_shot_what_the_shot_gets_to() -> None:
+    play = _grid((2, 4), (8, 4))
+    assert _marked(play)[1] == [] and _marked(play, shoots=True, reach=0)[1] == [T1]
+    assert _marked(play, shoots=True, reach=4)[1] == []
+    assert _marked(play, shoots=True, reach=4)[0][(4, 4)]["strikes"] is True
+    assert not any(row["strikes"] for row in _marked(play, seen=set(), shoots=True, reach=0)[0].values())
+
+
 # -- closing in and charging ---------------------------------------------------------------------------------------------
 def test_closing_in_goes_as_far_as_the_points_and_stops_where_the_foe_can_be_struck() -> None:
     play = _grid((2, 4), (7, 4))

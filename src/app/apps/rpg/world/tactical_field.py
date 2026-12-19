@@ -229,6 +229,31 @@ class TacticalField:
                               in_reach={foe for foe, at in foes.items() if self._reaches(self.hero, at, reach)},
                               cut_off={foe for foe, at in foes.items() if at not in over})
 
+    def choices(self, combat: Mapping[str, Any], *, most: int, blow: int, reach: int, shoots: bool,
+                seen: Iterable[GridPoint], known: Iterable[GridPoint]) -> dict[str, Any]:
+        """What the hero's grid marks (action-points.md, 8), from the fight's own sums: each square their points walk
+        to, with its cost, whether they could still strike from there and how many foes would strike as they go; and
+        the foes a blow gets to from where they stand. ``seen``: the squares in the hero's sight, where a foe shows;
+        ``known``: those they have ever seen, the only ones marked."""
+        seen, known = set(seen), set(known)
+        foes = {foe: at for foe, at in self.standing(combat).items() if at in seen}
+
+        def struck_from(cell: GridPoint) -> list[str]:
+            if shoots:
+                return [foe for foe, at in foes.items() if (not reach or _apart(cell, at) <= reach) and self.sees(cell, at)]
+            return [foe for foe, at in foes.items() if self._reaches(cell, at, reach)]
+
+        found = self.heros_ways(combat, most=most)
+        squares = []
+        for cell, (cost, _) in sorted(found.items(), key=lambda row: (row[0][1], row[0][0])):
+            if cell == self.hero or cell not in known:
+                continue
+            left = {foe for foes_left in self.leaves(combat, self._way(found, cell).path) for foe in foes_left
+                    if distance.can_react(combat, foe)}
+            squares.append({"cell": list(cell), "cost": cost, "strikes": cost + blow <= most and bool(struck_from(cell)),
+                            "blows": len(left)})
+        return {"squares": squares, "targets": struck_from(self.hero)}
+
     # -- the foes' side ------------------------------------------------------------------------------------------------
     def walks(self, combat: Mapping[str, Any]) -> dict[str, Walk]:
         """Where each foe that closes in would go this turn (action-points.md, 6), in the order they act: none onto a

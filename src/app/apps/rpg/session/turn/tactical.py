@@ -84,6 +84,7 @@ def grid_answer(snapshot: CampaignMapInstanceSnapshot, action: Mapping[str, Any]
     return {"kind": _s(action.get("type")), "map_instance_id": snapshot.map_instance_id, "actor_id": hero,
             "actor_cell": list(after.actor(hero).cell), "map_state_revision": after.map_state_revision, **blow,
             **({"map_event_id": event["event_id"]} if event else {}),
+            "lines": list(turn.lines),  # the game's own short account, shown at once (action-points.md, 8)
             "tactical": {"ended": turn.ended, "open": turn.open, "hit": bool(turn.report.get("hit")),
                          "damage": int(turn.report.get("damage_applied") or 0), "path": [list(cell) for cell in turn.path],
                          **_d(turn.report.get("hero_turn"))}}

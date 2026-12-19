@@ -978,6 +978,11 @@ half of it would have let a hero strike and walk off unharmed:
 - **Breaking away, and all that takes the whole turn, is refused once something has been done.** The line says so and
   offers the smaller thing.
 
+**What the player sees (step 4).** The grid's view carries every square the points walk to, its price, whether a blow
+could still be struck from it and how many blows going there draws (`TacticalField.choices`), so the browser's own
+pathfinder is gone. The bar is `RpgActionPoints.tsx`; the cards show the price and refusal the server sends. A grid
+command answers with the game's lines and the next cards, so what stands beside the map is never a turn old.
+
 **Text fights** (`scripts/rpg_fight_players.py`, 180 fights a habit, hero alone, foes of the hero's level): striking as
 often as possible wins 0.80 in 12 rounds, against 0.81 in 11 before points. Striking once and holding the rest wins 0.44, and every second turn 0.50. A weakness every turn wins 0.94 (0.92 before).
 

@@ -548,7 +548,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               <>
                 <RpgCombatSurface fight={fight} />
                 {localMap.mapInstanceId ? (
-                  <RpgTacticalGrid heroName={localMap.heroName} mapInstanceId={localMap.mapInstanceId} playerActorId={localMap.playerActorId} sessionId={selectedLiveSessionId ?? ''} />
+                  <RpgTacticalGrid heroName={localMap.heroName} mapInstanceId={localMap.mapInstanceId} playerActorId={localMap.playerActorId} sessionId={selectedLiveSessionId ?? ''}
+                    onCommand={selectedLiveSessionId && !createJobMutation.isPending && !isReconcilingTimedOutTurn
+                      ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card }) : undefined} />
                 ) : null}
               </>
             ) : null}

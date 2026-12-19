@@ -17021,6 +17021,11 @@ export interface components {
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
             /**
+             * Keep
+             * @default false
+             */
+            keep?: boolean;
+            /**
              * Roll First
              * @default false
              */
@@ -17047,6 +17052,8 @@ export interface components {
             expected_campaign_revision: number;
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
+            /** Leaving */
+            leaving?: string[];
             /** Submission Id */
             submission_id: string;
         } & {
@@ -17074,6 +17081,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tactical_move" | "tactical_attack";
+            /** Lines */
+            lines?: string[];
             /** Map Event */
             map_event?: {
                 [key: string]: unknown;
@@ -17092,6 +17101,10 @@ export interface components {
             };
             /** Rolls */
             rolls?: {
+                [key: string]: unknown;
+            }[];
+            /** Suggestions */
+            suggestions?: {
                 [key: string]: unknown;
             }[];
             /** Tactical */
@@ -19815,11 +19828,18 @@ export interface components {
             group: "" | "story" | "go" | "more";
             /** Label */
             label: string;
+            /** Price */
+            price?: number | null;
             /**
              * Quest
              * @default
              */
             quest: string;
+            /**
+             * Refused
+             * @default
+             */
+            refused: string;
             /**
              * Reply To
              * @default

@@ -314,6 +314,7 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     (``fight.hero_parts``) with the boosts running now, and what gear adds to each check (worn properties, the best
     carried tool, a running boost, and armour's cost to sneaking)."""
     from app.apps.rpg.rules import survival
+    from app.apps.rpg.rules.combat import hero_turn
     from app.apps.rpg.rules.combat.fighters import hero_parts
 
     parts = hero_parts(simulation)
@@ -332,6 +333,10 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
         boosted = survival.boost(simulation, target) if target else 0
         sources = [*parts[part], *([("a running boost", boosted)] if boosted else [])]
         fights.append(_row(label, str(sum(amount for _, amount in sources)), sources))
+    made_of = hero_turn.parts(simulation)  # the points of a turn, and the next one dexterity gives (action-points.md, 8)
+    fights.append({**_row("points a turn", str(sum(amount for _, amount in made_of)),
+                          [("everyone" if source == "base" else source, amount) for source, amount in made_of]),
+                   "next": points.next_from_dexterity(survival.effective_attribute(simulation, "dexterity"))})
     checks: dict[str, list[tuple[str, int]]] = {}
     for piece in worn_pieces(simulation):
         for check, value in gear_properties.checks_of(piece["bonuses"]).items():

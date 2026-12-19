@@ -1,5 +1,6 @@
 import { CreatureFigure } from './figures/CreatureFigure';
 import { PersonBadge } from './figures/PersonBadge';
+import { RpgActionPoints } from './RpgActionPoints';
 import { usePicture } from './figures/pictures';
 import type { RpgFighterFigure, RpgFightPreview } from './rpgCombatState';
 import './RpgCombatSurface.css';
@@ -28,6 +29,7 @@ export function RpgCombatSurface({ fight }: RpgCombatSurfaceProps) {
           <p className="eyebrow">Fight · round {fight.round}</p>
           <h2 id="rpg-fight-title">{fight.yourTurn ? 'Your turn' : `${fight.currentName}'s turn`}</h2>
         </div>
+        {fight.points ? <RpgActionPoints left={fight.points.left} most={fight.points.most} /> : null}
       </div>
 
       <ol className="rpg-combat-grid" aria-label="Turn order">

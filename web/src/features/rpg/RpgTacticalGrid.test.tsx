@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { rpgTacticalGridClient } from './api/rpgTacticalGridClient';
 import type { RpgMapDefinition } from './api/rpgMapClient';
@@ -10,6 +11,11 @@ import type { RpgGridView } from './rpgTacticalGridModel';
 
 const PLAYER = 'player:rpg_fixture';
 const MAP = 'rpg_fixture:map:map:aurelia:arrival-grove:1';
+const YOUR_TURN: RpgGridView['tactical'] = {
+  combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, points_left: 8, max_points: 9, first: true,
+  end_defence: 2, prices: { blow: 4 }, shoots: false, hostile_actor_ids: ['npc:liora-fen'], targets: ['npc:liora-fen'],
+  squares: [{ cell: [4, 3], cost: 1, strikes: true, blows: 0 }, { cell: [4, 1], cost: 3, strikes: false, blows: 1 }],
+};
 
 function view(tactical: RpgGridView['tactical']): RpgGridView {
   return { ...(fixture.observe as unknown as RpgGridView), tactical };
@@ -36,31 +42,75 @@ describe('RpgTacticalGrid', () => {
     expect(within(selected).queryByRole('button', { name: 'Move here' })).toBeNull();
   });
 
-  it('lights reachable cells on your turn and moves with the revisions the server checks', async () => {
-    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({
-      combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, movement_remaining: 20, actions_remaining: 1,
-      hostile_actor_ids: ['npc:liora-fen'],
-    }));
-    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ ok: true });
-    const attack = vi.spyOn(rpgTacticalGridClient, 'attack').mockResolvedValue({ rolls: [] });
+  it('lights the squares the points reach, apart those to strike from, says what leaving draws, and moves', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
+    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.', 'Seven points left.'] });
+    const attack = vi.spyOn(rpgTacticalGridClient, 'attack').mockResolvedValue({ rolls: [], lines: ['You hit Liora Fen for 5.', 'Four points left.'] });
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
 
-    expect(await screen.findByText('Your turn · 20 movement · 1 action')).toBeInTheDocument();
-    expect(container.querySelectorAll('.rpg-grid-reachable').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Your turn')).toBeInTheDocument();
+    expect(screen.getByText('8 of 9')).toBeInTheDocument();
+    expect(container.querySelectorAll('.rpg-grid-reachable')).toHaveLength(2);
+    expect(container.querySelectorAll('.rpg-grid-strikes')).toHaveLength(1);
+    expect(container.querySelector('[data-cell="4,1"] .rpg-grid-draws')?.textContent).toContain('⚔1');
     fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
-    fireEvent.click(screen.getByRole('button', { name: 'Move here' }));
+    expect(screen.getByText('1 point, with enough left to strike')).toBeInTheDocument();
+    const go = screen.getByRole('button', { name: 'Move here, 1 point' });
+    fireEvent.pointerEnter(go);  // pointing at it dims what it takes
+    expect(container.querySelectorAll('.rpg-action-points .is-taken')).toHaveLength(1);
+    fireEvent.pointerLeave(go);
+    fireEvent.click(go);
     await waitFor(() => expect(move).toHaveBeenCalledWith(MAP, {
       actorId: PLAYER, destination: [4, 3], campaignRevision: 3, mapStateRevision: fixture.observe.projection.map_state_revision }));
+    expect(await screen.findByText('You walk. Seven points left.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Attack Liora Fen' }));
-    await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ targetId: 'npc:liora-fen' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Attack Liora Fen, 4 points' }));
+    await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ targetId: 'npc:liora-fen', keep: false })));
+    expect(await screen.findByText('You hit Liora Fen for 5. Four points left.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep striking Liora Fen, 2 blows, 8 points' }));
+    await waitFor(() => expect(attack).toHaveBeenLastCalledWith(MAP, expect.objectContaining({ keep: true, rollFirst: false })));
+  });
+
+  it('asks before leaving a foe that would strike: move, step clear or stay', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
+    const move = vi.spyOn(rpgTacticalGridClient, 'move')
+      .mockRejectedValueOnce(new ApiError(409, JSON.stringify({ detail: { ok: false, error: 'fight_refused', detail: 'Liora Fen will strike as you go. Go anyway?', asks: ['npc:liora-fen'] } })))
+      .mockResolvedValueOnce({ lines: ['You walk.'] });
+    const play = vi.fn();
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={play} playerActorId={PLAYER} />);
+    await screen.findByText('Your turn');
+
+    fireEvent.click(container.querySelector('[data-cell="4,1"]')!);
+    expect(screen.getByText('One foe would strike as you go', { selector: 'dd' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Move here, 3 points' }));
+    const ask = await screen.findByRole('group', { name: 'Go anyway?' });
+    expect(within(ask).getByRole('alert')).toHaveTextContent('Liora Fen will strike as you go. Go anyway?');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Step clear, 8 points' }));
+    expect(play).toHaveBeenCalledWith('I step clear of them.', { family: 'attack', slots: { fight_move: 'step_clear' } });
+    expect(screen.queryByRole('group', { name: 'Go anyway?' })).toBeNull();
+
+    move.mockReset();
+    move.mockRejectedValueOnce(new ApiError(409, JSON.stringify({ detail: { ok: false, error: 'fight_refused', detail: 'Liora Fen will strike as you go. Go anyway?', asks: ['npc:liora-fen'] } })))
+      .mockResolvedValueOnce({ lines: ['You walk.'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Move here, 3 points' }));
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Go anyway?' })).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(move).toHaveBeenLastCalledWith(MAP, expect.objectContaining({ destination: [4, 1], leaving: ['npc:liora-fen'] })));
+  });
+
+  it('ends the turn with what it gives, and says why a blow can’t be paid for', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, points_left: 3, first: false, end_defence: 1, squares: [] }));
+    const play = vi.fn();
+    renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={play} playerActorId={PLAYER} />);
+
+    expect(await screen.findByText('A blow takes 4 points, and you have 3.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Attack Liora Fen, 4 points' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^Step clear/ })).toBeNull();  // only as the first thing of a turn
+    fireEvent.click(screen.getByRole('button', { name: 'End turn · +1 defence' }));
+    expect(play).toHaveBeenCalledWith('I end my turn.', { family: 'wait' });
   });
 
   it('shows the attack’s roll first, and Roll makes it and lands its dice (dice.md)', async () => {
-    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({
-      combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, movement_remaining: 20, actions_remaining: 1,
-      hostile_actor_ids: ['npc:liora-fen'],
-    }));
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
     const attack = vi.spyOn(rpgTacticalGridClient, 'attack')
       .mockResolvedValueOnce({ turn_taken: false, roll_offer: { label: 'Attack · Liora Fen', low: 1, high: 20, bonus: 3, against: 12,
         against_label: 'Defense', card: {} } })
@@ -71,7 +121,7 @@ describe('RpgTacticalGrid', () => {
       ] });
     renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Attack Liora Fen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Attack Liora Fen, 4 points' }));
     await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ rollFirst: true })));
     const offer = await screen.findByRole('group', { name: 'Attack · Liora Fen: roll d20' });
     expect(within(offer).getByText('Defense')).toBeInTheDocument();
@@ -86,7 +136,7 @@ describe('RpgTacticalGrid', () => {
 
   it('waits on another actor’s turn without offering moves', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({
-      combat_active: true, round: 2, current_actor_id: 'npc:liora-fen', your_turn: false, movement_remaining: 60, actions_remaining: 1,
+      combat_active: true, round: 2, current_actor_id: 'npc:liora-fen', your_turn: false,
     }));
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
 

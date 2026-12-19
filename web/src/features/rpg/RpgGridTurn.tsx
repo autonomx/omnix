@@ -1,0 +1,158 @@
+/** The hero's turn beside the tactical grid (docs/rpg/design/action-points.md, 8): the blows they can strike from where
+ * they stand, each at its price, what ending the turn gives, what leaving a foe would draw, and the map's key. */
+import { endTurnLabel, pointsWords, pricePointer } from './RpgActionPoints';
+import { terrainFamily, type RpgGridActor, type RpgGridPoint, type RpgGridTactical, type RpgGridTerrainRule } from './rpgTacticalGridModel';
+
+/** A way that leaves foes who would strike: the fight asks first, naming them (edge-reactions-and-sustain.md, 3.5). */
+export interface RpgGridAsk {
+  destination: RpgGridPoint;
+  said: string;
+  asks: string[];
+}
+
+export function titleCase(value: string): string {
+  return value.split(/[-_]/).filter(Boolean).map((part) => part[0]!.toUpperCase() + part.slice(1)).join(' ');
+}
+
+export function initials(label: string): string {
+  return label.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('') || '?';
+}
+
+/** Whose token it is: the hero's, a foe's, or anyone else's. */
+export function toneOf(actorId: string, playerActorId: string, hostile: ReadonlySet<string>): 'player' | 'hostile' | 'other' {
+  return actorId === playerActorId ? 'player' : hostile.has(actorId) ? 'hostile' : 'other';
+}
+
+export function drawsWords(blows: number): string {
+  return blows === 1 ? 'One foe would strike as you go' : `${blows} foes would strike as you go`;
+}
+
+interface RpgGridTurnProps {
+  tactical: RpgGridTactical;
+  /** The foes a blow gets to from here. */
+  targets: RpgGridActor[];
+  /** A foe stands beside the hero. */
+  beside: boolean;
+  busy: boolean;
+  asked: RpgGridAsk | null;
+  nameOf: (actorId: string) => string;
+  onAsked: (asked: RpgGridAsk | null) => void;
+  onMove: (destination: RpgGridPoint, leaving: string[]) => void;
+  onAttack: (target: RpgGridActor, keep: boolean) => void;
+  onCommand?: (command: string, card: Record<string, unknown>) => void;
+}
+
+export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, onAsked, onMove, onAttack, onCommand }: RpgGridTurnProps) {
+  const left = tactical.points_left ?? 0;
+  const blow = tactical.prices?.blow ?? 0;
+  const word = tactical.shoots ? 'shot' : 'blow';
+  const first = Boolean(tactical.first);
+  const blows = blow > 0 ? Math.floor(left / blow) : 0;
+  const stepClear = first && onCommand ? (
+    <button type="button" className="rpg-grid-action" disabled={busy} title="Your whole turn: no one strikes you as you go."
+      aria-label={`Step clear, ${pointsWords(left)}`}
+      onClick={() => {
+        onAsked(null);
+        onCommand('I step clear of them.', { family: 'attack', slots: { fight_move: 'step_clear' } });
+      }} {...pricePointer(left)}>
+      Step clear · {left}
+    </button>
+  ) : null;
+  return (
+    <>
+      {asked ? (
+        <div className="rpg-grid-ask" role="group" aria-label="Go anyway?">
+          <p role="alert">{asked.said}</p>
+          <button type="button" className="rpg-grid-action rpg-grid-action-danger" disabled={busy}
+            onClick={() => onMove(asked.destination, asked.asks)}>Move</button>
+          {stepClear}
+          <button type="button" className="rpg-grid-action" onClick={() => onAsked(null)}>Stay</button>
+        </div>
+      ) : null}
+      {targets.map((target) => {
+        const name = nameOf(target.actor_id);
+        return (
+          <div className="rpg-grid-acts" key={target.actor_id}>
+            <button type="button" className="rpg-grid-action rpg-grid-action-danger" disabled={busy || blows < 1}
+              aria-label={`Attack ${name}, ${pointsWords(blow)}`}
+              onClick={() => onAttack(target, false)} {...pricePointer(blow)}>
+              Attack {name} · {blow}
+            </button>
+            {blows > 1 ? (
+              <button type="button" className="rpg-grid-action rpg-grid-action-danger" disabled={busy}
+                aria-label={`Keep striking ${name}, ${blows} ${word}s, ${pointsWords(blow * blows)}`}
+                onClick={() => onAttack(target, true)} {...pricePointer(blow * blows)}>
+                Keep striking · {blow * blows}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+      {targets.length && blows < 1 ? <small>A {word} takes {pointsWords(blow)}, and you have {left}.</small> : null}
+      {onCommand && !asked ? (
+        <div className="rpg-grid-acts">
+          {beside ? stepClear : null}
+          <button type="button" className="rpg-grid-action" disabled={busy}
+            onClick={() => onCommand(first ? 'I defend myself.' : 'I end my turn.', { family: first ? 'defend' : 'wait' })}>
+            {endTurnLabel(first, tactical.end_defence ?? 0)}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+interface RpgGridRosterProps {
+  actors: RpgGridActor[];
+  hostile: ReadonlySet<string>;
+  playerActorId: string;
+  nameOf: (actorId: string) => string;
+  onChoose: (cell: RpgGridPoint) => void;
+}
+
+/** Everyone on the map; choosing one selects their square. */
+export function RpgGridRoster({ actors, hostile, playerActorId, nameOf, onChoose }: RpgGridRosterProps) {
+  return (
+    <section className="rpg-grid-card" aria-label="Who is here">
+      <h4>Who is here</h4>
+      <ul className="rpg-grid-roster">
+        {actors.map((actor) => {
+          const label = nameOf(actor.actor_id);
+          const tone = toneOf(actor.actor_id, playerActorId, hostile);
+          return (
+            <li key={actor.actor_id}>
+              <button type="button" onClick={() => onChoose(actor.cell)}>
+                <span className={`rpg-grid-roster-dot rpg-grid-token-${tone}`} aria-hidden="true">{initials(label)}</span>
+                <span>{label}{tone === 'player' ? ' (you)' : tone === 'hostile' ? ' · hostile' : ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** What the map's colours and marks mean. */
+export function RpgGridKey({ palette, tactical }: { palette: RpgGridTerrainRule[]; tactical: RpgGridTactical }) {
+  return (
+    <section className="rpg-grid-card rpg-grid-legend" aria-label="Map key">
+      <h4>Key</h4>
+      <ul>
+        {[...new Map(palette.map((rule) => [terrainFamily(rule), rule])).entries()].map(([family, rule]) => (
+          <li key={family}><i className={`rpg-grid-swatch rpg-grid-terrain-${family}`} aria-hidden="true" />{titleCase(rule.terrain_id)}{rule.walkable ? '' : ' (blocked)'}</li>
+        ))}
+        {tactical.your_turn ? (
+          <>
+            <li><i className="rpg-grid-swatch rpg-grid-swatch-reach" aria-hidden="true" />As far as your points go</li>
+            <li><i className="rpg-grid-swatch rpg-grid-swatch-strikes" aria-hidden="true" />With enough left to {tactical.shoots ? 'shoot' : 'strike'}</li>
+            <li><span className="rpg-grid-portal-key" aria-hidden="true">⚔1</span>How many foes strike as you go</li>
+          </>
+        ) : null}
+        <li><i className="rpg-grid-swatch rpg-grid-swatch-remembered" aria-hidden="true" />Seen before, not in view</li>
+        <li><i className="rpg-grid-swatch rpg-grid-swatch-unknown" aria-hidden="true" />Unexplored</li>
+        <li><span className="rpg-grid-portal-key" aria-hidden="true">⇲</span>Exit to another map</li>
+      </ul>
+    </section>
+  );
+}
