@@ -522,7 +522,7 @@ def test_on_the_map_getting_to_a_foe_costs_its_walk_and_a_charge_is_offered_only
 
     def cards(apart: int, **how: Any) -> dict[str, tuple[int | None, str]]:
         play = _grid((0, 4), (apart, 4), **how)
-        monkeypatch.setattr(fighting, "ground_of", lambda _document: (play.field, None))
+        monkeypatch.setattr(fighting, "ground_of", lambda *_: (play.field, None))
         return {card.action["slots"]["fight_move"]: (card.price, card.refused) for card in fight_cards(play.document)
                 if card.action.get("slots", {}).get("fight_move") in {"close_in", "charge"}}
 
@@ -531,8 +531,35 @@ def test_on_the_map_getting_to_a_foe_costs_its_walk_and_a_charge_is_offered_only
     assert "charge" not in cards(4, holding=BOW)
     walled = ["..#...", "..#...", "..#..."]
     play = _grid((0, 1), (4, 1), rows=walled)
-    monkeypatch.setattr(fighting, "ground_of", lambda _document: (play.field, None))
+    monkeypatch.setattr(fighting, "ground_of", lambda *_: (play.field, None))
     assert not [card for card in fight_cards(play.document) if card.label.startswith(("Close in", "Charge"))]
+
+
+def test_after_a_walk_the_cards_count_from_where_it_left_the_hero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """They are made before the turn is committed: the stored map still has the hero where they stood."""
+    from app.apps.rpg.session.turn import local_map
+    from app.apps.rpg.session.turn.fighting import way_event
+    from app.apps.rpg.world import tactical_field, tactical_spatial
+    from tests.support.rpg_grid import HERO
+    from tests.unit.rpg.test_fight_on_the_grid import _grid
+
+    play = _grid((0, 4), (7, 4))
+    definition, before = play.field.definition, play.field.snapshot
+    monkeypatch.setattr(local_map, "_existing", lambda *_: (definition, before))
+    for module in (tactical_spatial, tactical_field):  # the drawn map's hero
+        monkeypatch.setattr(module, "hero_on_map", lambda _campaign: HERO)
+    walked = play.do("step", to=(4, 4))
+    document = {**play.document, "manifest": {"session_id": before.campaign_id},
+                "state": {**play.document["state"], "current_map_instance_id": before.map_instance_id}}
+
+    def price(written: list[dict[str, Any]]) -> int | None:
+        return next(card.price for card in fight_cards(document, written) if card.label.startswith("Close in"))
+
+    event = way_event(before, walked.path, 4, "walk")
+    assert price([event]) == 2
+    monkeypatch.setattr(local_map, "_existing", lambda *_: None)  # a map this very turn made
+    made = {"map_instance_id": before.map_instance_id, "snapshot": event["snapshot"], "definition": definition.model_dump(mode="json")}
+    assert price([made]) == 2
 
 
 def test_an_empty_pistol_with_rounds_in_the_pack_is_offered_a_reload() -> None:

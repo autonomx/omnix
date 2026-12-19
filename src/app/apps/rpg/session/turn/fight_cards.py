@@ -2,6 +2,7 @@
 with the points of their turn, each with its price, and why one can't be paid for."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -13,12 +14,12 @@ from app.apps.rpg.rules.combat import distance, hero_turn, offers, points, shots
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
 
-def fight_cards(document: Mapping[str, Any]) -> list[Suggestion]:
+def fight_cards(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> list[Suggestion]:
     """A fight's moves (EV-2): its foes to strike, or to close on, a known weakness to use, the turn to end, stepping
     clear and breaking away (never from a fight with no escape), the companions' common orders, and the hero's
-    abilities ready to use."""
+    abilities ready to use. ``written``: the hero's map as the turn under way leaves it (``fighting.ground_of``)."""
     simulation = _d(_sections.simulation_state_of(document))
-    return [*_moves(document, simulation)[:MAX_MOVES], *_abilities(document)]
+    return [*_moves(document, simulation, written)[:MAX_MOVES], *_abilities(document)]
 
 
 def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -40,12 +41,12 @@ def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family:
 
 
 def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
-          foes: list[dict[str, Any]], *, shoots: bool) -> list[Suggestion]:
+          foes: list[dict[str, Any]], written: Sequence[Mapping[str, Any]], *, shoots: bool) -> list[Suggestion]:
     """Getting to a foe, when none is in reach: closing in, and charging. On the hero's map they go to the nearest one
     there is a way to, for what the walk takes of the points left; charged only when it is near enough."""
     from app.apps.rpg.session.turn.fighting import ground_of
 
-    ground = ground_of(document) if distance.on_the_grid(combat) else None
+    ground = ground_of(document, written) if distance.on_the_grid(combat) else None
     foe, price, charges = foes[0], points.CLOSE_IN, not hero_turn.acted(combat) and not shoots
     if ground is not None:
         field, reach = ground[0], distance.melee_reach(distance.hero_weapon(simulation))
@@ -67,7 +68,7 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
 
 
 def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
-             foes: list[dict[str, Any]]) -> list[Suggestion]:
+             foes: list[dict[str, Any]], written: Sequence[Mapping[str, Any]]) -> list[Suggestion]:
     """A blow at the first two foes, those in reach first; the rest of the turn at one of them; its weakness when the
     hero knows its kind; and the way to one who is out of reach."""
     (blow, shoots), left, held = offers.blow_now(simulation, combat), hero_turn.left(combat), shots.in_hand(simulation, combat)
@@ -93,7 +94,7 @@ def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat:
             name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
             offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against the {_s(foe.get('name'))}.",
                                "attack", _ref(foe), weakness=_s(weak.get("trigger_tag"))))
-    return [*offered, *_ways(document, simulation, combat, foes, shoots=held.shoots)] if foes and not near else offered
+    return [*offered, *_ways(document, simulation, combat, foes, written, shoots=held.shoots)] if foes and not near else offered
 
 
 def _ref(foe: Mapping[str, Any]) -> str:
@@ -110,12 +111,13 @@ def _turn_over(combat: Mapping[str, Any]) -> Suggestion:
             else card(f"Defend{gives}", "I defend myself.", "defend"))
 
 
-def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[Suggestion]:
+def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
+           written: Sequence[Mapping[str, Any]]) -> list[Suggestion]:
     from app.apps.rpg.session.turn.suggestions import card
 
     combat, foes = _d(_sections.combat_state_of(simulation)), standing_foes(simulation)
     whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
-    offered = [*_strikes(document, simulation, combat, foes), _turn_over(combat)]
+    offered = [*_strikes(document, simulation, combat, foes, written), _turn_over(combat)]
     if first and distance.engaged_with(combat, "player"):
         offered.append(_at(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
     if first and not any(foe.get("no_escape") for foe in foes):

@@ -25,11 +25,12 @@ def campaign_id_of(document: Mapping[str, Any]) -> str:
     return _s(manifest.get("session_id") or manifest.get("id"))
 
 
-def ground_of(document: Mapping[str, Any]) -> tuple[Any, Any] | None:
+def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> tuple[Any, Any] | None:
     """The map the fight under way is fought on: what the fight may ask of it (``TacticalField``), and the map's own
-    snapshot, which the hero's way is written on; ``None`` for a fight in text."""
+    snapshot, which the hero's way is written on; ``None`` for a fight in text. ``written``: what the turn under way
+    has done to the maps and not yet committed (``local_map.as_left``)."""
     from app.apps.rpg.rules.combat.distance import on_the_grid
-    from app.apps.rpg.session.turn.local_map import _existing
+    from app.apps.rpg.session.turn.local_map import as_left
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
     from app.apps.rpg.world.tactical_field import field_of
 
@@ -38,7 +39,7 @@ def ground_of(document: Mapping[str, Any]) -> tuple[Any, Any] | None:
     current = _s(_d(document.get("state")).get("current_map_instance_id"))
     if combat.get("active") is not True or not current or not on_the_grid(combat):
         return None
-    found = _existing(campaign_id_of(document), current)
+    found = as_left(campaign_id_of(document), current, written)
     if found is None or not isinstance(found[0], GridMapDefinition):
         return None
     ground = field_of(found[0], found[1], simulation, combat, _d(_sections.runtime_state_of(document)))

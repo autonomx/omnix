@@ -96,10 +96,11 @@ def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
 
 
 def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = (), *,
-             replies: tuple[str, ...] = (), replying_to: str = "") -> dict[str, Any]:
+             replies: tuple[str, ...] = (), replying_to: str = "",
+             written: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """What the play screen offers after the turn (RQ-7.3): suggestions from the scene, and the answers to the
     game's question when it asked one. ``replies``: what the hero might say next to ``replying_to`` (an id), who
-    just answered (rules/dialogue/replies.py)."""
+    just answered (rules/dialogue/replies.py). ``written``: what the turn did to the maps, not yet committed."""
     from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
     from app.apps.rpg.session.turn.suggestions import choices, suggestions
 
@@ -114,7 +115,8 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
         answers = (dealt([Suggestion(label=command, command=command, action=dict(action))
                           for command, action in zip(planned.options, planned.option_actions or ({},) * len(planned.options))])
                    if planned.options else dealt(choices(document, planned.reason)))
-    return {"suggestions": dealt(suggestions(document, replies=replies, replying_to=replying_to)), "choices": answers}
+    return {"suggestions": dealt(suggestions(document, replies=replies, replying_to=replying_to, written=written)),
+            "choices": answers}
 
 
 def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
@@ -444,7 +446,8 @@ def run_planned_turn(
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
             # What to offer next, and the hero's rolls as their dice show them (dice.md).
             "presentation": {**_offered(document, planned, resolution.choices, replies=resolution.replies,
-                                        replying_to=_s((resolution.speech or {}).get("speaker_id"))),
+                                        replying_to=_s((resolution.speech or {}).get("speaker_id")),
+                                        written=[*maps_made, *map_events]),
                              "rolls": list(resolution.rolls)},
         },
         **({"map_events": map_events} if map_events else {}),

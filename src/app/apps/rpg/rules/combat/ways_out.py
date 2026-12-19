@@ -273,7 +273,6 @@ def break_away(scene: Scene) -> str:
     scene.ended = settle(combat) if not living_party_ids(combat) else "fled"
     if scene.ended == "fled":
         combat.update(active=False, ended_reason="party_fled")
-        left_behind(combat, foe_ids)
     return ""
 
 

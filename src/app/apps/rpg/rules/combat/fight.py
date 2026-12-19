@@ -348,8 +348,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         advance(combat)
         scene.report["other_turns"], scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
         scene.read()
-        if scene.ended == "fled":  # carried off: a boss is kept as it was left
-            ways_out.left_behind(combat, living_enemy_ids(combat))
+    if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
+        ways_out.left_behind(combat, living_enemy_ids(combat))
     return _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
                  guards=guards, fighting=fighting, started_by_them=started_by_them)
 

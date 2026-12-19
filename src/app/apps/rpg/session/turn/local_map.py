@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any, Mapping
 
@@ -84,6 +85,30 @@ def _existing(session_id: str, map_instance_id: str) -> tuple[Any, Any] | None:
         return map_for_turn(map_instance_id, campaign_id=session_id)
     except KeyError:
         return None
+
+
+def as_left(session_id: str, map_instance_id: str, written: Sequence[Mapping[str, Any]] = ()) -> tuple[Any, Any] | None:
+    """A map's definition and snapshot as the turn under way leaves them: ``written`` holds what it has still to commit
+    (the instances it made, then the map's events, in their order); with nothing of this map's, as stored."""
+    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
+    from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
+    from app.persistence.unit_of_work import unit_of_work
+    from app.runtime.tenant_context import current_tenant
+
+    rows = [row for row in written if _s(row.get("map_instance_id")) == map_instance_id and row.get("snapshot")]
+    if not rows:
+        return _existing(session_id, map_instance_id)
+    snapshot = CampaignMapInstanceSnapshot.model_validate(rows[-1]["snapshot"])
+    definition = next((row["definition"] for row in rows if row.get("definition")), None)
+    if definition is not None:
+        return GridMapDefinition.model_validate(definition), snapshot
+    stored = _existing(session_id, map_instance_id)
+    if stored is not None:
+        return stored[0], snapshot
+    with unit_of_work() as work:  # an instance this turn made of a map already drawn
+        latest = work.map_instances.latest_definition(current_tenant(), snapshot.map_id)
+        work.rollback()
+    return (GridMapDefinition.model_validate(latest["document"]), snapshot) if latest is not None else None
 
 
 # --- a drawn room's grid ---------------------------------------------------------------------------------------------
@@ -397,4 +422,4 @@ def on_the_local_map(
     return changes, created, events
 
 
-__all__ = ["map_instance_id_for", "on_the_local_map"]
+__all__ = ["as_left", "map_instance_id_for", "on_the_local_map"]

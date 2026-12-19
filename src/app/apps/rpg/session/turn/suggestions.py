@@ -4,6 +4,7 @@ shows, and the action it carries (the reading the game made of it: family, targe
 The Rest, Wait and Status cards are always on offer outside a fight."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -271,17 +272,19 @@ def _talked_of(simulation: Mapping[str, Any], focus: str, name: str) -> list[Sug
             and focus in {_s(quest.get("giver_id")), _s(quest.get("offered_by"))}]
 
 
-def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), replying_to: str = "") -> list[Suggestion]:
+def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), replying_to: str = "",
+                written: Sequence[Mapping[str, Any]] = ()) -> list[Suggestion]:
     """What to do next where the hero stands: in a fight, its moves; else points to spend, what the hero's quests ask
     now, an offered quest, a seller's wares and a look around (at most ``MAX_SUGGESTIONS``), then every road out. The
     people here are not cards: the play screen names them, to pick whom a line is said to. ``replies``: what the hero
     might say next to ``replying_to`` (an id), who has just answered them (rules/dialogue/replies.py), first in the
-    story's menu, before what the quests ask (owner, 2026-12-08)."""
+    story's menu, before what the quests ask (owner, 2026-12-08). ``written``: the maps as the turn under way leaves
+    them, for a fight's cards."""
     simulation = _d(_sections.simulation_state_of(document))
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         from app.apps.rpg.session.turn.fight_cards import fight_cards
 
-        return [*fight_cards(document), *standing_cards(True)]
+        return [*fight_cards(document, written), *standing_cards(True)]
     people = _people_here(simulation)
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero

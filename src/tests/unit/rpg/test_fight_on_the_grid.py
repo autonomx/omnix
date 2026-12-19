@@ -175,8 +175,11 @@ def test_a_fight_no_one_can_end_over_a_fallen_hero_is_left(monkeypatch: pytest.M
     play.document, _ = reduce(play.document, [HpChanged(delta=-50)])
     play.combat["participants"]["npc:ally"] = {"actor_id": "npc:ally", "side": "party", "name": "Ash", "hp": 5, "max_hp": 5,
                                                "status": "active", "status_effects": []}
+    troll = play.who(T1)
+    troll.update(recovers=0.0, hp=3)
     left = play.do("attack")  # a fight saved with the hero down is played on too, whatever is asked
     assert left.ended == "fled" and "Your companions carry you out of the fight." in left.lines
+    assert play.combat["left"] == {"creature:troll": troll["hp"]}  # a boss that regains nothing is kept as it was left
 
 
 def test_stepping_clear_draws_no_blow_and_takes_the_turn() -> None:
