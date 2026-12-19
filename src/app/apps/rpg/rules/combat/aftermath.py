@@ -36,7 +36,8 @@ SURVIVES_ON = {"win": 3, "flee": 6, "loss": 6}  # on a d10: a win kills 1 in 5, 
 
 def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
                 ended: str, rolls: list[dict[str, Any]]) -> tuple[list[str], list[StateChange]]:
-    """The members down when a fight ends (party.md, 4). Where companions can die (Q-183), each first gets the seeded
+    """The hero and the members down when a fight ends (party.md, 4). A hero whose party fought on without them comes
+    round as a member does, at 1 health and ``wounded`` (a lost fight is the setback's, ``defeat``). Where companions can die (Q-183), each first gets the seeded
     ``mortal_wound`` roll, shown as a die: one who fails it dies (``CompanionDied``), and one who lives through a
     flight was left behind and waits at the fight's place. The rest come round at 1 health, ``wounded`` after a win or
     a flight (carried off with the party) and battered after a loss (the defeat's own condition). None after a
@@ -49,6 +50,18 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
         return [], []
     lines: list[str] = []
     after: list[StateChange] = []
+
+    def wounded(actor_id: str) -> None:
+        rows = conditions.setdefault(actor_id, [])
+        if not any(held.get("kind") == WOUNDED for held in rows):
+            rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
+                         "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": actor_id})
+
+    hero = participant(combat, "player")
+    if hero and ended != "defeat" and int(hero.get("hp") or 0) <= 0:
+        hero.update(hp=1, status="active")
+        wounded("player")
+        lines.append("You come round, wounded.")
     mortal = companions_can_die(simulation)
     outcome = "loss" if ended == "defeat" else "flee" if ended == "fled" else "win"
     for companion in companions(simulation):
@@ -73,10 +86,7 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
                 lines.append(f"{name} was left behind, alive, and waits here to be found.")
         row.update(hp=1)
         if ended != "defeat":
-            rows = conditions.setdefault(npc_id, [])
-            if not any(held.get("kind") == WOUNDED for held in rows):
-                rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
-                             "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": npc_id})
+            wounded(npc_id)
         lines.append(f"{name} comes round, {'battered' if ended == 'defeat' else 'wounded'}.")
     return lines, after
 

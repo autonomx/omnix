@@ -80,7 +80,7 @@ export interface RpgGridTactical {
   first?: boolean;
   /** The defence that ending the turn now would give. */
   end_defence?: number;
-  prices?: { blow: number; step_clear?: number; close_in?: number };
+  prices?: { blow: number; step_clear?: number };
   shoots?: boolean;
   /** What the weapon in hand has left to shoot; empty for one that uses nothing up (ammunition.md, 9). */
   ammunition?: { text?: string; ready?: number; low?: boolean; uses?: string; reload?: number; can_reload?: boolean };

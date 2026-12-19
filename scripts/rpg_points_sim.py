@@ -359,7 +359,7 @@ def bomb_row(asked: tuple[int, int, int, int, int]) -> Row:
     """A hero with so many bombs of a rarity and a price, thrown as fast as ``limit`` a turn lets them; and the share of
     a foe's health one takes that hits."""
     tier, price, have, limit, seeds = asked
-    low, high = (points.item_share(amount, price) for amount in gear_uses.THROW_DAMAGE[tier])
+    low, high = (points.item_share(points.for_a_foe(amount), price) for amount in gear_uses.THROW_DAMAGE[tier])
     command = {"action": "throw", "harm": {"damage_min": low, "damage_max": high}, "thing": "Bomb", "cost": price}
     runs, shares = [], []
     for key, level, seed in _matched(seeds):
@@ -371,7 +371,7 @@ def bomb_row(asked: tuple[int, int, int, int, int]) -> Row:
             return [command] * now
 
         runs.append(text_fight(document(level, foe_like(key), weapon(4)), seed, plays))
-        shares.append((low + high) / 2 * points.FOE_HEALTH / max(1, int(foe_like(key)["hp"]) * points.FOE_HEALTH))
+        shares.append((low + high) / 2 / max(1, int(foe_like(key)["hp"]) * points.FOE_HEALTH))
     return {"rarity": tier, "price": price, "bombs": have, "a turn": limit, "share": round(statistics.mean(shares), 3),
             **summary(runs)}
 

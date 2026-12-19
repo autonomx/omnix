@@ -116,8 +116,10 @@ def readied(simulation: Mapping[str, Any], now: int | None = None) -> dict[str, 
             if int(_d(row).get("ends_at") or 0) > at}
 
 
-def ended(row: Mapping[str, Any], cause: EndedBy, *, now: int, on: str = "", helped: str = "") -> AbilityEnded:
+def ended(row: Mapping[str, Any], cause: EndedBy, *, now: int, on: str = "", helped: str = "",
+          counted: bool = False) -> AbilityEnded:
     return AbilityEnded(ability_id=_s(row.get("ability_id")), name=_s(row.get("name")), on=on, cause=cause, helped=helped,
+                        counted=counted,
                         minutes=max(0, now - int(row.get("started_at") or now)))
 
 
@@ -238,8 +240,10 @@ def leave(simulation: Mapping[str, Any], combat: dict[str, Any], *, over: bool) 
     return [ended(row, cause, now=_now(simulation, None))] if row and cause else []  # type: ignore[arg-type]
 
 
-def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, resting: bool) -> list[StateChange]:
-    """What a turn's time ended, on the campaign after it: the hour up, a rest, or a fall outside a fight."""
+def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, resting: bool,
+          counted: bool = True) -> list[StateChange]:
+    """What a turn's time ended, on the campaign after it: the hour up, a rest, or a fall outside a fight. ``counted``:
+    the turn is among those played already (not while the hero's turn in a fight goes on)."""
     from app.apps.rpg.foundation.state.changes import DefeatRecorded, RestTaken
 
     now, happened = _now(simulation, None), list(applied)
@@ -251,7 +255,7 @@ def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, rest
         cause: EndedBy | None = ("downed" if any(isinstance(change, DefeatRecorded) for change in happened)
                                  else "rested" if resting or any(isinstance(change, RestTaken) for change in happened)
                                  else "ran_out" if int(row.get("ends_at") or 0) <= now else None)
-        changes += [ended(row, cause, now=now)] if cause else []
+        changes += [ended(row, cause, now=now, counted=counted)] if cause else []
     return changes
 
 
@@ -260,7 +264,7 @@ def let_go(simulation: Mapping[str, Any], ref: str = "") -> tuple[list[StateChan
     row = sustained(simulation)
     if not row or (ref and ref.casefold() not in {_s(row.get("ability_id")).casefold(), _s(row.get("name")).casefold()}):
         return [], ["You are not holding anything to let go of."]
-    changes: list[StateChange] = [ended(row, "let_go", now=_now(simulation, None))]
+    changes: list[StateChange] = [ended(row, "let_go", now=_now(simulation, None), counted=True)]
     return changes, told(changes)
 
 

@@ -141,6 +141,15 @@ def test_a_held_abilitys_cooldown_begins_as_it_ends() -> None:
     assert held.let_go(document["simulation_state"]) == ([], ["You are not holding anything to let go of."])
 
 
+@pytest.mark.parametrize(("counted", "turns"), [(True, 2), (False, 3)])
+def test_one_a_rest_ends_waits_no_turn_more_than_one_let_go(counted: bool, turns: int) -> None:
+    """A rest, the hour and a fall are read once the turn is counted; in a fight the turn under way is still to count."""
+    document = _use(_campaign(), BLINK)
+    changes = held.lived(document["simulation_state"], [RestTaken(location_id="loc:road")], resting=True, counted=counted)
+    document, _ = reduce(document, changes)
+    assert ability_use.not_ready(document, BLINK) == f"Blink is not ready yet ({turns} more turns)."
+
+
 def test_a_rest_and_the_hour_end_what_is_held() -> None:
     simulation = _use(_campaign(), BLINK)["simulation_state"]
     assert not held.lived(simulation, [], resting=False)

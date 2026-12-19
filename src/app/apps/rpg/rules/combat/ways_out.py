@@ -273,11 +273,11 @@ def break_away(scene: Scene) -> str:
     scene.ended = settle(combat) if not living_party_ids(combat) else "fled"
     if scene.ended == "fled":
         combat.update(active=False, ended_reason="party_fled")
-        _left(combat, foe_ids)
+        left_behind(combat, foe_ids)
     return ""
 
 
-def _left(combat: dict[str, Any], foe_ids: list[str]) -> None:
+def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
     """A foe the hero broke away from that does not regain all it lost (a boss) is kept as it was left, less what it
     regains (EV-2)."""
     left = _d(combat.get("left"))
@@ -292,4 +292,4 @@ def _left(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "passing", "pay"]

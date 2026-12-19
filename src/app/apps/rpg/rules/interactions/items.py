@@ -198,7 +198,8 @@ def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
 
 
 def bomb_of(simulation: Mapping[str, Any], item_id: str) -> dict[str, int] | None:
-    """The least and most a carried bomb does, at its price's share (action-points.md, 3); None for what isn't one."""
+    """The least and most a carried bomb does to a foe: its price's share of its numbers, doubled first as all that
+    harms a foe once is, and rounded down once (action-points.md, 3); None for what isn't one."""
     from app.apps.rpg.rules.combat.offers import item_price
 
     item = _find(_pack(simulation), item_id)
@@ -206,7 +207,7 @@ def bomb_of(simulation: Mapping[str, Any], item_id: str) -> dict[str, int] | Non
     if _s(use.get("effect")) != "throw":
         return None
     price = item_price(simulation, item)
-    return {key: points.item_share(int(use.get(key) or 1), price) for key in ("damage_min", "damage_max")}
+    return {key: points.item_share(points.for_a_foe(int(use.get(key) or 1)), price) for key in ("damage_min", "damage_max")}
 
 
 def in_a_fight(simulation: Mapping[str, Any], verb: str, item_id: str) -> str:

@@ -157,14 +157,14 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
 
     if play.get("points") is not None:
         row["points"] = play["points"]
+    if play.get("ammunition"):
+        row["ammunition"] = _s(play.get("ammunition"))[:40]
     row["gear"] = derived(_d(_sections.world_model_of(simulation)), row)  # its kind, read once (gear-and-items.md)
     problem = price_problem(row, owed=True)  # whoever writes something new says what it costs (action-points.md, 3)
     if problem:
         return {}, {}, problem
     from app.apps.rpg.rules.economy.ammunition_trade import new_offers
 
-    if play.get("ammunition"):
-        row["ammunition"] = _s(play.get("ammunition"))[:40]
     stalls = new_offers(simulation, row)  # a weapon of a new type: every stall sells its shots (ammunition.md, 5)
     if stalls:
         out["stall_offers"] = stalls

@@ -579,6 +579,7 @@ class AbilityEnded(_Change):
     cause: EndedBy
     helped: str = ""  # the check a readied one was spent on
     minutes: int = Field(default=0, ge=0)  # how long it ran
+    counted: bool = False  # it ended outside a turn, or after its own was counted: that turn is not waited again
 
 
 class HotbarChanged(_Change):

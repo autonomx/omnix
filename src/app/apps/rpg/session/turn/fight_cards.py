@@ -18,7 +18,7 @@ def fight_cards(document: Mapping[str, Any]) -> list[Suggestion]:
     clear and breaking away (never from a fight with no escape), the companions' common orders, and the hero's
     abilities ready to use."""
     simulation = _d(_sections.simulation_state_of(document))
-    return [*_moves(simulation)[:MAX_MOVES], *_abilities(document)]
+    return [*_moves(document, simulation)[:MAX_MOVES], *_abilities(document)]
 
 
 def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -39,7 +39,35 @@ def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family:
     return offered.model_copy(update={"uses": uses, "price": price, "refused": hero_turn.refusal(combat, price)})
 
 
-def _strikes(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]]) -> list[Suggestion]:
+def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
+          foes: list[dict[str, Any]], *, shoots: bool) -> list[Suggestion]:
+    """Getting to a foe, when none is in reach: closing in, and charging. On the hero's map they go to the nearest one
+    there is a way to, for what the walk takes of the points left; charged only when it is near enough."""
+    from app.apps.rpg.session.turn.fighting import ground_of
+
+    ground = ground_of(document) if distance.on_the_grid(combat) else None
+    foe, price, charges = foes[0], points.CLOSE_IN, not hero_turn.acted(combat) and not shoots
+    if ground is not None:
+        field, reach = ground[0], distance.melee_reach(distance.hero_weapon(simulation))
+        ways = [(way, row) for row in foes if (way := field.approach(combat, _s(row.get("actor_id")), reach=reach)) is not None]
+        if not ways:
+            return []
+        way, foe = min(ways, key=lambda found: found[0].cost)
+        part = field.as_far_as(way, hero_turn.left(combat))
+        if len(part.path) < 2:
+            return []
+        price, charges = part.cost, charges and way.cost <= points.CHARGE_SQUARES
+    name = _s(foe.get("name"))
+    offered = [_at(price, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack", _ref(foe),
+                   fight_move="close_in")]
+    if charges:
+        offered.append(_at(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
+                           _ref(foe), fight_move="charge"))
+    return offered
+
+
+def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
+             foes: list[dict[str, Any]]) -> list[Suggestion]:
     """A blow at the first two foes, those in reach first; the rest of the turn at one of them; its weakness when the
     hero knows its kind; and the way to one who is out of reach."""
     (blow, shoots), left, held = offers.blow_now(simulation, combat), hero_turn.left(combat), shots.in_hand(simulation, combat)
@@ -65,15 +93,7 @@ def _strikes(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: lis
             name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
             offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against the {_s(foe.get('name'))}.",
                                "attack", _ref(foe), weakness=_s(weak.get("trigger_tag"))))
-    far = next((foe for foe in foes if foe not in near), None)
-    if far is not None and not near:
-        name = _s(far.get("name"))
-        offered.append(_at(points.CLOSE_IN, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack",
-                           _ref(far), fight_move="close_in"))
-        if not hero_turn.acted(combat) and not held.shoots:
-            offered.append(_at(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
-                               _ref(far), fight_move="charge"))
-    return offered
+    return [*offered, *_ways(document, simulation, combat, foes, shoots=held.shoots)] if foes and not near else offered
 
 
 def _ref(foe: Mapping[str, Any]) -> str:
@@ -90,12 +110,12 @@ def _turn_over(combat: Mapping[str, Any]) -> Suggestion:
             else card(f"Defend{gives}", "I defend myself.", "defend"))
 
 
-def _moves(simulation: Mapping[str, Any]) -> list[Suggestion]:
+def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[Suggestion]:
     from app.apps.rpg.session.turn.suggestions import card
 
     combat, foes = _d(_sections.combat_state_of(simulation)), standing_foes(simulation)
     whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
-    offered = [*_strikes(simulation, combat, foes), _turn_over(combat)]
+    offered = [*_strikes(document, simulation, combat, foes), _turn_over(combat)]
     if first and distance.engaged_with(combat, "player"):
         offered.append(_at(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
     if first and not any(foe.get("no_escape") for foe in foes):

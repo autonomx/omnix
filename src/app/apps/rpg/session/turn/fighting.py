@@ -70,7 +70,8 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
     count = next_turn(session).turn_count
     ground = ground_of(document)
     turn = fight(_d(_sections.simulation_state_of(document)), action=action, turn_key=str(count),  # type: ignore[arg-type]
-                 costs=offers.others(document), shot_costs=offers.shooting_prices(document), field=ground[0] if ground else None, said=said,
+                 costs=lambda left: offers.others({**document, "simulation_state": left}),
+                 field=ground[0] if ground else None, said=said,
                  quickens=quickened.gains(spent),
                  rearms=any(isinstance(change, (ItemEquipped, ItemUnequipped)) for change in spent), **asked)
     if turn is None:

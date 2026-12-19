@@ -345,11 +345,11 @@ until the hero's next turn; a plain blow when already beside the foe; refused wi
 beside it) are fight actions; outside a fight, closing in or charging opens the fight as an attack. Breaking away
 gets +5 when no foe stands beside any of the party, and draws parting blows only from those beside someone. The
 reading is the slot `fight_move` (`close_in`, `charge`, `fall_back`) on an attack, in intent prompt version 15;
-"shoot" is a plain attack. On the grid the hero's reach is measured on the squares (`tactical.py`: a melee weapon's
-own `range`, a polearm's 2, through `distance.melee_reach`), and a blow landed there stands the hero beside its
-target; foes still close by the text rule, a limit until the grid moves them itself. Document version 35 stands an
-open fight's foes beside every party member standing. Condition cures wait for something that
-inflicts the conditions.
+"shoot" is a plain attack. On the hero's map the squares answer (`world/tactical_field.py`,
+[action-points.md](action-points.md)): the hero's reach is a melee weapon's own `range`, a polearm's 2, through
+`distance.melee_reach`; who stands beside whom is read from where they stand, after every command; and foes walk the
+squares, so they strike, run up or hold by how far they have to come. Document version 35 stands an open fight's foes
+beside every party member standing. Condition cures wait for something that inflicts the conditions.
 
 ### What the narrator is told
 

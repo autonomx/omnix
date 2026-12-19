@@ -191,7 +191,7 @@ def test_the_player_may_have_their_turns_ended_for_them() -> None:
         document = _met(dexterity=14)  # ten points, bare hands' three for a blow: one is left after three
         document["simulation_state"]["campaign_rules"]["settings"] = {"end_turn": chosen}
         for number, over in enumerate(ends):
-            document, turn = _do(document, "attack", f"a{number}", costs=(1,))  # and something to do with the one
+            document, turn = _do(document, "attack", f"a{number}", costs=lambda _left: (1,))  # and something to do with the one
             assert turn.open is not over, chosen
 
 

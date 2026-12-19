@@ -210,6 +210,16 @@ def test_going_quietly_at_an_arrest_is_the_cells_and_no_resisting() -> None:
     assert cells.held(_sim(doc)) and _sim(doc)["combat_state"]["active"] is False
 
 
+def test_a_bomb_thrown_at_the_watch_is_resisting() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+
+    doc = _arrested(_wanted(_at(SQUARE, present=(ALDRIC,))))
+    thrown = fight(_sim(doc), action="throw", turn_key="t-bomb", thing="Fire Bomb", harm={"damage_min": 1, "damage_max": 1})
+    assert thrown is not None and not thrown.refused
+    doc, _ = reduce(doc, thrown.changes)
+    assert "resisting" in {row["kind"] for row in L.open_offences(_sim(doc), TOWN)}
+
+
 def test_a_bribe_at_an_arrest_that_drops_the_only_charge_ends_it() -> None:
     from app.apps.rpg.rules.combat.fight import fight
 

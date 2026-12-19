@@ -21,7 +21,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
 
-STRIKES = frozenset({"attack", "ability", "charge", "close_in", "keep_striking"})
+STRIKES = frozenset({"attack", "ability", "charge", "close_in", "keep_striking", "throw"})
 SEEN_BY_ALL = "failure"  # an act in the open: every notice roll is a certainty (section 7's failure column)
 
 

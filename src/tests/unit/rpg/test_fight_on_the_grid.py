@@ -9,7 +9,9 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.foundation.state import reduce
+from app.apps.rpg.foundation.state.changes import HpChanged
 from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fighters import hero_hp
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_fight import TROLL, _document
 from tests.unit.rpg.test_fight_distance import ARROWS
@@ -144,6 +146,37 @@ def test_a_hero_brought_down_as_they_leave_lies_where_they_were() -> None:
     play = _grid((5, 4), (6, 4), foe={**SOFT, "damage_min": 90, "damage_max": 90})
     fell = play.do("step", to=(2, 4), confirmed=(T1,))
     assert fell.ended == "defeat" and len(fell.path) <= 1
+
+
+@pytest.mark.parametrize(("action", "asked"), [("step", {"to": (6, 4)}), ("close_in", {"target": T2}), ("charge", {"target": T2})])
+def test_a_hero_brought_down_with_a_companion_standing_does_no_more_and_the_rest_fight_on(action: str, asked: dict) -> None:
+    """They walk no farther and strike no one; the fight is played to its end without them, and they come round."""
+    play = _grid((8, 4), (9, 4), (4, 4), foe={**SOFT, "damage_min": 90, "damage_max": 90})
+    simulation = play.document["simulation_state"]
+    simulation["world_model"]["npcs"] = {"npc:ally": {"name": "Ash", "role": "guard"}}
+    simulation["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:ally", "name": "Ash", "hp": 9000, "max_hp": 9000}]}
+    play.combat["participants"]["npc:ally"] = {
+        "actor_id": "npc:ally", "side": "party", "name": "Ash", "hp": 9000, "max_hp": 9000, "armor": 0, "defense": 10,
+        "initiative_bonus": 0, "status": "active", "status_effects": [], "member": True}
+    play.combat["initiative_order"].append({"actor_id": "npc:ally", "initiative": -9, "roll": 1, "bonus": 0})
+    fell = play.do(action, confirmed=(T1,), **asked)
+    mine = [row for row in fell.report["hero_did"] if row.get("actor_id") == "player"]
+    assert not fell.open and not mine and len(fell.path) <= 1
+    assert fell.ended in {"victory", "foe_fled", "fled"} and "You come round, wounded." in fell.lines
+    after = play.document["simulation_state"]
+    assert hero_hp(after)[0] == 1 and [row["kind"] for row in after["player_state"]["conditions"]] == ["wounded"]
+
+
+def test_a_fight_no_one_can_end_over_a_fallen_hero_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.rules.combat import others
+
+    monkeypatch.setattr(others, "_turn_of", lambda *_, **__: "")  # both sides miss for ever
+    play = _grid((5, 4), (9, 4))
+    play.document, _ = reduce(play.document, [HpChanged(delta=-50)])
+    play.combat["participants"]["npc:ally"] = {"actor_id": "npc:ally", "side": "party", "name": "Ash", "hp": 5, "max_hp": 5,
+                                               "status": "active", "status_effects": []}
+    left = play.do("attack")  # a fight saved with the hero down is played on too, whatever is asked
+    assert left.ended == "fled" and "Your companions carry you out of the fight." in left.lines
 
 
 def test_stepping_clear_draws_no_blow_and_takes_the_turn() -> None:

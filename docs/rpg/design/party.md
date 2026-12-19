@@ -419,6 +419,10 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
   the party wins or flees, they come round at 1 health with stakes' own **`wounded`** condition (`stakes.WOUNDED`: −1,
   two rests to heal), and a member down in a flight is carried off with the party. There is no second kind of wound.
   If the party loses, they are `battered` (as today).
+  **The hero goes down the same way** while anyone of the party stands: their turn is over where they fell, the others
+  fight on without them, and they come round at 1 health, `wounded`, when the party wins or gets away. After twenty
+  rounds of it with no end in sight, the companions carry them out of the fight. Only when no one of the party is left
+  standing is the fight lost.
 - **Healing at rest** is new. Today rest clears conditions only (`rest.py`), and only the fight writes
   `CompanionHpChanged`, so a member left at 0 sits out every later fight. Rest gains members' health: a full rest
   restores members as it restores the hero, through `CompanionHpChanged` with the rest rule as its owner.

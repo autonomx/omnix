@@ -359,9 +359,18 @@ def test_a_bomb_does_its_prices_share_doubled_and_is_gone_hit_or_miss() -> None:
     document, done = _threw(document, "item:flask")
     assert not done.refused and "item:flask" not in _pack(document)
     lost = before - _combat(document)["participants"][FOE]["hp"]
-    assert points.for_a_foe(four["damage_min"]) <= lost <= points.for_a_foe(four["damage_max"])
+    assert four["damage_min"] <= lost <= four["damage_max"]
     missed, done = _threw(_met(_hero("item:sword", "item:flask", foe={**TROLL, "defense": 400})), "item:flask")
     assert not done.refused and "item:flask" not in _pack(missed)
+
+
+@pytest.mark.parametrize(("price", "least", "most"), [(3, 7, 7), (2, 1, 7), (8, 4, 28)])
+def test_a_bombs_share_is_rounded_once_of_the_doubled_number(price: int, least: int, most: int) -> None:
+    simulation = _hero("", "item:flask")["simulation_state"]
+    [row] = simulation["player_state"]["inventory_state"]["items"]
+    row["gear"].update(points=price, use={"effect": "throw", "damage_min": {3: 5, 2: 1, 8: 1}[price],
+                                          "damage_max": {3: 5, 2: 7, 8: 7}[price]})
+    assert bomb_of(simulation, "item:flask") == {"damage_min": least, "damage_max": most}
 
 
 def test_a_turn_holds_as_many_bombs_as_its_points_pay_for_unless_their_author_says() -> None:
@@ -487,6 +496,43 @@ def test_the_cards_say_what_a_shot_uses_and_the_count_is_marked_when_low() -> No
     assert offers.view(few)["ammunition"]["low"] is True
     blade = _met(_hero("item:sword", ("ammo:arrow", 5)), beside=True)
     assert offers.view(blade)["ammunition"] == {} and all(not card.uses for card in fight_cards(blade))
+
+
+def test_a_turn_ends_when_the_ability_just_used_was_all_that_was_left_to_do() -> None:
+    """What the command used up is no longer something to do with the points it left."""
+    from app.apps.rpg.session.turn.fighting import fought
+
+    document = _met(_hero("item:sword", foe={**SOFT, "hp": 400, "max_hp": 400}), beside=True)
+    document["state"]["ability_tree"]["abilities"] = [{**SMITE, "points": 4}]
+    document["state"]["ability_state"]["unlocked"] = [SMITE["ability_id"]]
+    document = {**document, "manifest": {"campaign_id": "c", "session_id": "c"}}
+    _combat(document)["hero_turn"]["points_left"] = 8
+    _combat(document)["participants"][FOE]["hp"] = 400
+    [price] = offers.ability_prices(document).values()
+    blow = offers.blow_now(document["simulation_state"], _combat(document))[0]
+    _combat(document)["hero_turn"]["points_left"] = price + min(price, blow - 1)  # enough for it twice, and for no blow
+    played = fought(document, "ability", ability=ability_use.in_fight(SMITE), ability_name="Smite", cost=price)
+    assert played is not None and not played[0].refused and not played[0].open
+
+
+def test_on_the_map_getting_to_a_foe_costs_its_walk_and_a_charge_is_offered_only_when_it_is_near(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.session.turn import fighting
+    from tests.unit.rpg.test_fight_on_the_grid import BOW, _grid
+
+    def cards(apart: int, **how: Any) -> dict[str, tuple[int | None, str]]:
+        play = _grid((0, 4), (apart, 4), **how)
+        monkeypatch.setattr(fighting, "ground_of", lambda _document: (play.field, None))
+        return {card.action["slots"]["fight_move"]: (card.price, card.refused) for card in fight_cards(play.document)
+                if card.action.get("slots", {}).get("fight_move") in {"close_in", "charge"}}
+
+    assert cards(4) == {"close_in": (3, ""), "charge": (8, "")}
+    assert cards(20) == {"close_in": (8, "")}  # as far as the points go, and too far to charge
+    assert "charge" not in cards(4, holding=BOW)
+    walled = ["..#...", "..#...", "..#..."]
+    play = _grid((0, 1), (4, 1), rows=walled)
+    monkeypatch.setattr(fighting, "ground_of", lambda _document: (play.field, None))
+    assert not [card for card in fight_cards(play.document) if card.label.startswith(("Close in", "Charge"))]
 
 
 def test_an_empty_pistol_with_rounds_in_the_pack_is_offered_a_reload() -> None:

@@ -58,7 +58,7 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
         found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
                   if offer.item_id in unique]
     found += [f"play_section_unknown_ammunition:bestiary:{creature.id}" for creature in sections.bestiary
-              if creature.ammunition and creature.ammunition not in shots - {ammunition.NONE}]
+              if creature.ammunition and creature.ammunition.casefold() not in shots - {ammunition.NONE}]
     defined = {str(_mapping(item).get("id") or "").strip() for item in lore_rows(canon, "items")}
     for quest in lore_rows(canon, "quests"):  # a reward given as an id is one of the world's things (ammunition.md, 5)
         rewards = _mapping(quest).get("rewards")

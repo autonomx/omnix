@@ -2,21 +2,28 @@
  * The hero's action points in a fight (docs/rpg/design/action-points.md, 8): a bar as long as this turn's points, with
  * its number, and what the action being pointed at would take of them, dimmed. Every price comes from the game.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import './RpgActionPoints.css';
 
 let pointed = 0;
+let at: Element | null = null;
 const listeners = new Set<() => void>();
 
-function point(price: number): void {
+function point(price: number, from: Element | null = null): void {
+  at = from;
   if (pointed === price) return;
   pointed = price;
   for (const listener of listeners) listener();
 }
 
+/** A button that goes away under the pointer says nothing of it: what it would have taken is dimmed no more. */
+function forgetGone(): void {
+  if (at && !at.isConnected) point(0);
+}
+
 /** Handlers for a button or a square with a price: pointing at it, or focusing it, shows what it would take. */
 export function pricePointer(price: number | null | undefined) {
-  const enter = () => point(price ?? 0);
+  const enter = (event: { currentTarget: Element }) => point(price ?? 0, event.currentTarget);
   const leave = () => point(0);
   return { onPointerEnter: enter, onPointerLeave: leave, onFocus: enter, onBlur: leave };
 }
@@ -46,6 +53,11 @@ export function RpgShotsLeft({ text, low }: { text: string; low: boolean }) {
  * screen already reads the count out. */
 export function RpgActionPoints({ left, most, from = '', quiet = false }: { left: number; most: number; from?: string; quiet?: boolean }) {
   const price = usePointedPrice();
+  useEffect(forgetGone); // after each action the cards are new ones
+  useEffect(() => {
+    window.addEventListener('pointermove', forgetGone);
+    return () => window.removeEventListener('pointermove', forgetGone);
+  }, []);
   const taken = price > 0 && price <= left ? price : 0;
   return (
     <div className="rpg-action-points" title={from || undefined}>

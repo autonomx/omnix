@@ -319,8 +319,7 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
 
 def throw(scene: Scene, target_ref: str, harm: Mapping[str, int], *, name: str, price: int,
           a_turn: int = 0) -> str:
-    """A bomb at one foe in sight (ammunition.md, 8): its own damage at its price's share, doubled as all that harms a
-    foe once is, with no weapon's help; gone whether it hits or not. A turn holds as many as its points pay for, unless
+    """A bomb at one foe in sight (ammunition.md, 8): its own damage (``items.bomb_of``), with no weapon's help; gone whether it hits or not. A turn holds as many as its points pay for, unless
     the bomb's author says ``a_turn``."""
     combat, how = scene.combat, Manner(ranged=True, squares=THROWN_SQUARES)
     if a_turn and hero_turn.times(combat, f"item:{name}") >= a_turn:
@@ -340,7 +339,7 @@ def throw(scene: Scene, target_ref: str, harm: Mapping[str, int], *, name: str, 
     hero_turn.count(combat, f"item:{name}")
     scene.said.append(f"You throw your {name} at {called(combat, target)}.")
     blow = _blow(scene, target, how=how, price=price, cover=cover, bomb={
-        key: points.for_a_foe(int(harm.get(key) or 1)) for key in ("damage_min", "damage_max")})
+        key: int(harm.get(key) or 1) for key in ("damage_min", "damage_max")})
     _after(scene)
     scene.report["reason"] = scene.report.get("reason") or (
         "combat_defeat_resolved" if blow["defeated"] else "combat_attack_resolved")
@@ -387,6 +386,11 @@ def _walks(scene: Scene, path: Sequence[tuple[int, int]], *, clear: bool = False
     return ""
 
 
+def _down(scene: Scene) -> bool:
+    """Whether the hero was brought down on the way: what they set out to do is over, and the blow's line says why."""
+    return not distance.in_the_fight(participant(scene.combat, "player"))
+
+
 def step(scene: Scene, to: tuple[int, int] | None) -> str:
     """A walk over the hero's map, a point for each square and two onto difficult ground."""
     if not scene.on_map or to is None:
@@ -398,7 +402,8 @@ def step(scene: Scene, to: tuple[int, int] | None) -> str:
     if refusal:
         return refusal
     hero_turn.pay(scene.combat, way.cost)
-    scene.did(distance.walked(scene.combat, scene.ground.walked))
+    if not _down(scene):
+        scene.did(distance.walked(scene.combat, scene.ground.walked))
     scene.report["reason"] = "combat_stepped"
     return ""
 
@@ -446,7 +451,8 @@ def close_in(scene: Scene, target_ref: str) -> str:
         if refusal:
             return refusal
         hero_turn.pay(combat, part.cost)
-        scene.did(distance.walked(combat, scene.ground.walked, toward=target, squares_left=len(way.path) - len(part.path)))
+        if not _down(scene):
+            scene.did(distance.walked(combat, scene.ground.walked, toward=target, squares_left=len(way.path) - len(part.path)))
     scene.report["reason"] = "combat_closed_in"
     return ""
 
@@ -464,7 +470,6 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
         return gets_there(scene, target, ranged=False)[0]
     if hero_turn.acted(combat):
         return WHOLE_TURN
-    path: tuple[tuple[int, int], ...] = ()
     if scene.on_map:
         way = scene.ground.approach(combat, target, reach=_reach(scene))
         if way is None:
@@ -474,12 +479,12 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
         refusal = _walks(scene, way.path)
         if refusal:
             return refusal
-        path = scene.ground.walked
-        scene.did(distance.walked(combat, path, toward=target, charge=True))
+        if not _down(scene):
+            scene.did(distance.walked(combat, scene.ground.walked, toward=target, charge=True))
     else:
         scene.did({**distance.engage(combat, "player", target), "charge": True})
     scene.report["reason"] = scene.report.get("reason") or "combat_charged"
-    if not scene.ended:
+    if not scene.ended and not _down(scene):
         participant(combat, "player")["charging"] = True
         price, cover = blow_price(scene.simulation), gets_there(scene, target, ranged=False)[1]
         for number in range(hero_turn.left(combat) // price):

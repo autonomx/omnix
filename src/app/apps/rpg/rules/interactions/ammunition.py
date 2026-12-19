@@ -69,7 +69,7 @@ def _world(holder: Mapping[str, Any]) -> dict[str, Any]:
 def problem(row: Any) -> str:
     """What is wrong with a type a world writes; "" for nothing."""
     row = _d(row)
-    type_id = _s(row.get("id"))
+    type_id = _s(row.get("id")).casefold()
     if not type_id or type_id == NONE:
         return "it has no id"
     if not (_s(row.get("name")) and _s(row.get("plural"))) and type_id not in ENGINE:
@@ -84,12 +84,13 @@ def problem(row: Any) -> str:
 
 
 def _own(world: Mapping[str, Any]) -> dict[str, Ammunition]:
-    """The types the world writes; one with an engine type's id changes only what it says of it."""
+    """The types the world writes, their ids read without their capitals as whatever names one is; one with an engine
+    type's id changes only what it says of it."""
     out: dict[str, Ammunition] = {}
     for row in map(_d, _l(_d(world.get("gear_words")).get("ammunition"))):
         if problem(row):
             continue
-        type_id = _s(row.get("id"))
+        type_id = _s(row.get("id")).casefold()
         base = ENGINE.get(type_id) or Ammunition(type_id, "", "")
         out[type_id] = Ammunition(
             id=type_id, one=_s(row.get("name")) or base.one, many=_s(row.get("plural")) or base.many,

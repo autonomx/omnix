@@ -30,6 +30,7 @@ from app.apps.rpg.rules.combat.fighters import ALLY, PERSON_NUMBERS, blow_price,
 # health; one that calls allies does so once, below this share, and is answered on a seeded even chance.
 FLEE_SHARE, CALL_SHARE, CALL_CHANCE = 0.30, 0.50, 50
 SCAVENGER_FLEE_SHARE = 0.5  # a scavenger tries to flee below half its health (enemies.md, 3)
+DOWN_ROUNDS = 20  # how long the party fights on over a fallen hero before it carries them off
 
 
 def advance(combat: dict[str, Any], *, lost: bool = False) -> None:
@@ -123,16 +124,29 @@ def until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
                walks: Mapping[str, Any] | None = None) -> tuple[list[dict[str, Any]], str]:
     """Everyone whose turn comes before the hero's acts, each with the points of their own turn (action-points.md, 6).
     A turn the hero has lost (stunned) is lost here, as it comes up: the pass goes on to the hero's turn to act, however
-    many join on the way, so the player is never asked for an action that would be thrown away. ``walks``: where each
+    many join on the way, so the player is never asked for an action that would be thrown away. A hero who is down has
+    no turns: the rest of the party fights on to its end (party.md, 4). ``walks``: where each
     foe would go on the hero's map (``TacticalField.walks``), made as the hero's turn ended; each is used once."""
     blows: list[dict[str, Any]] = []
     going = dict(walks or {})
-    while True:  # it ends: the hero's turn comes round, and no one loses two turns running
+    down = 0
+    while True:  # it ends: the hero's turn comes round, no one loses two turns running, and over a fallen hero so many rounds
         actor_id = current_actor_id(combat)
         if combat.get("active") is not True or not actor_id:
             return blows, ""
         actor = participant(combat, actor_id)
         actor.pop("unspent", None)  # what their last turn left them is over, whether this one is taken or lost
+        if actor_id == "player" and not distance.in_the_fight(actor):
+            ended = settle(combat)
+            if not ended and down >= DOWN_ROUNDS:
+                combat.update(active=False, ended_reason="party_fled")
+                blows.append({"kind": "carried_off", "actor_id": "player"})
+                ended = "fled"
+            if ended:
+                return blows, ended
+            down += 1
+            advance(combat, lost=True)
+            continue
         missed = lost_turns.lose(combat, actor_id)
         if actor_id == "player":
             if missed is None:
@@ -351,5 +365,5 @@ def _role(simulation: Mapping[str, Any], npc_id: str) -> str:
     return member_role({**person, "role": person.get("role") or ""}, ranged=ranged, heals=False, numbers_rank=rank)
 
 
-__all__ = ["CALL_CHANCE", "CALL_SHARE", "FLEE_SHARE", "SCAVENGER_FLEE_SHARE", "advance", "flee_below",
+__all__ = ["CALL_CHANCE", "CALL_SHARE", "DOWN_ROUNDS", "FLEE_SHARE", "SCAVENGER_FLEE_SHARE", "advance", "flee_below",
            "hero_reacts", "settle", "strikes_early", "target_of", "until_hero"]

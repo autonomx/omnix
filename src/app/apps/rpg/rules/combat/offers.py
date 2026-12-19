@@ -28,14 +28,14 @@ def ability_prices(document: Mapping[str, Any]) -> dict[str, int]:
     return ready
 
 
-def shooting_prices(document: Mapping[str, Any]) -> tuple[int, ...]:
-    """The prices of those of ``ability_prices`` that take a shot: out of the hero's reach once the last is gone."""
-    shooting = {_s(row.get("ability_id")) for row in ability_use.known(document)
-                if (effect := ability_use.in_fight(row)).strikes and not effect.powered and effect.reach != "melee"}
+def _shooting(document: Mapping[str, Any]) -> set[str]:
+    """Those of the abilities that take a shot, when the weapon in hand has none left to give them."""
     simulation = _d(_sections.simulation_state_of(document))
-    if shots.in_hand(simulation, _d(_sections.combat_state_of(simulation))).takes is None:
-        return ()
-    return tuple(price for ability_id, price in ability_prices(document).items() if ability_id in shooting)
+    held = shots.in_hand(simulation, _d(_sections.combat_state_of(simulation)))
+    if held.takes is None or not held.empty:
+        return set()
+    return {_s(row.get("ability_id")) for row in ability_use.known(document)
+            if (effect := ability_use.in_fight(row)).strikes and not effect.powered and effect.reach != "melee"}
 
 
 def item_price(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> int:
@@ -94,12 +94,10 @@ def in_hand_prices(document: Mapping[str, Any]) -> dict[str, int]:
 
 
 def others(document: Mapping[str, Any]) -> tuple[int, ...]:
-    """The prices of everything but a blow and the way to a foe, for whether the hero's turn can go on; what takes a shot
-    is told apart (``shooting_prices``)."""
-    prices = list(ability_prices(document).values())
-    for price in shooting_prices(document):
-        prices.remove(price)
-    return (*prices, *item_prices(document).values(), *in_hand_prices(document).values())
+    """The prices of everything but a blow and the way to a foe, for whether the hero's turn can go on."""
+    shooting = _shooting(document)
+    return (*(price for ability_id, price in ability_prices(document).items() if ability_id not in shooting),
+            *item_prices(document).values(), *in_hand_prices(document).values())
 
 
 def view(document: Mapping[str, Any]) -> dict[str, Any]:
@@ -109,10 +107,10 @@ def view(document: Mapping[str, Any]) -> dict[str, Any]:
     if combat.get("active") is not True:
         return {}
     return {**hero_turn.view(combat), "blow": blow_now(simulation, combat)[0],
-            "ammunition": ammunition_view(simulation, combat), "close_in": points.CLOSE_IN,
-            "step_clear": points.STEP_CLEAR, "abilities": ability_prices(document), "items": item_prices(document),
+            "ammunition": ammunition_view(simulation, combat), "step_clear": points.STEP_CLEAR,
+            "abilities": ability_prices(document), "items": item_prices(document),
             "in_hand": in_hand_prices(document), "log": len(_l(combat.get("combat_log")))}
 
 
 __all__ = ["ability_prices", "ammunition_view", "blow_now", "in_hand_prices", "item_limit", "item_price", "item_prices",
-           "others", "shooting_prices", "view"]
+           "others", "view"]

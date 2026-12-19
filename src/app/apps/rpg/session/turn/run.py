@@ -350,7 +350,7 @@ def run_planned_turn(
         document, _ = reduce(document, tick_changes)
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],
-                                   resting=planned.mechanic == "rest" and not resolution.refused)
+                                   resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn)
     if slipped:
         document, _ = reduce(document, slipped)
     seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *members_said(session, document), *seen]

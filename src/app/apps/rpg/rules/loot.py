@@ -114,7 +114,7 @@ def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: 
     parts = parts_of(kind)
     chance = PART_CHANCE * RANK_CHANCE.get(rank, 1.0)
     items += [(drop_id(definition_id, part), 1) for part, _ in parts if roll(f"part|{part}") <= chance]
-    shots = _s(definition.get("ammunition"))
+    shots = _s(definition.get("ammunition")).casefold()
     if shots and roll("shots") <= chance:  # one that shoots carries its shots, and its nature's aren't any
         more = min(SHOTS_MOST - SHOTS_LEAST, int(roll("how_many_shots") * (SHOTS_MOST - SHOTS_LEAST + 1)))
         items.append((f"ammo:{shots}", SHOTS_LEAST + more))

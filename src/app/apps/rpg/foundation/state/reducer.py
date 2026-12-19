@@ -1441,8 +1441,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_PLAYER + ("held_abilities",), {**kept, "readied": readied} if change.on else {**kept, "sustained": {}})
         if not change.on:  # its cooldown begins as it ends, from the turn being played
             played = writer.get(("state", "played_turns"))
-            # let go between turns, the turn being played is the next one's: it already waits one fewer
-            turn = int((writer.get(("state", "turn_count")) if played is None else played) or 0) + (change.cause != "let_go")
+            turn = int((writer.get(("state", "turn_count")) if played is None else played) or 0) + (not change.counted)
             ready = dict(writer.get(("state", "ability_state", "ready_at")) or {})
             ready[change.ability_id] = turn + int(row.get("cooldown") or 0) + 1
             writer.set(("state", "ability_state", "ready_at"), ready)

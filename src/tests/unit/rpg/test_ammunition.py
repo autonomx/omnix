@@ -63,6 +63,11 @@ def test_a_weapons_type_is_found_in_the_order_the_design_says(item: dict, words:
     assert _taken(item, words=words) == found
 
 
+def test_a_types_id_is_read_without_its_capitals() -> None:
+    words = [{**NEEDLES, "id": "Needle", "words": []}]
+    assert _taken({**PISTOL, "ammunition": "Needle"}, words=words) == _taken({**PISTOL, "ammunition": "needle"}, words=words) == "needle"
+
+
 def test_a_light_weapons_rounds_come_by_forty_and_a_world_says_its_own() -> None:
     kinds = ammunition.types_of(_world(PISTOL, words=[NEEDLES]))
     assert (kinds["light_round"].bundle, kinds["arrow"].bundle, kinds["needle"].bundle) == (40, 20, 30)
@@ -261,6 +266,23 @@ def test_a_running_campaign_gets_its_arrows_its_stalls_and_no_more_when_it_is_up
 
 
 # -- what keeps a world from publishing, and what its author is told -------------------------------------------------------
+def test_a_bundle_is_its_arrows_wherever_it_lies_and_a_held_one_keeps_who_holds_it() -> None:
+    old = {"item_id": "kit:arrow-bundle", "name": "Arrow Bundle", "qty": 2, "category": "ammunition",
+           "definition_id": "kit:arrow-bundle", "gear": {"definition_id": "kit:arrow-bundle", "kind": "curio"}}
+    campaign = _running(BOW, pack=[])
+    simulation = campaign["simulation_state"]
+    simulation["world_items"] = {"by_location": {"loc:town": [dict(old)]}}
+    simulation["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:a", "inventory": {"items": [dict(old)]}}]}
+    simulation["law"] = {"held": [{**old, "held_by": "law:town", "act_id": "act:1"}]}
+    once = upgrade_ammunition(copy.deepcopy(campaign))
+    after = once["simulation_state"]
+    for rows in (after["world_items"]["by_location"]["loc:town"], after["law"]["held"],
+                 after["player_state"]["party_state"]["companions"][0]["inventory"]["items"]):
+        assert [(row["definition_id"], row["qty"], row["gear"]["ammunition"]) for row in rows] == [("ammo:arrow", 40, "arrow")]
+    assert after["law"]["held"][0]["held_by"] == "law:town"
+    assert upgrade_ammunition(copy.deepcopy(once)) == once
+
+
 def _findings(canon: dict) -> list[str]:
     return gear_findings(canon, parse_play_sections(canon)[0])
 
