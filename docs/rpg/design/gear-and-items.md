@@ -195,8 +195,13 @@ it sits (its offset) and how low its least damage is (its ratio):
 | `rifle` | +0.15 | 0.4 | +1 | 5 | `two_handed`, `ranged` | rifle, carbine, musket |
 | `thrown` | −0.25 | 0.3 | 0 | 3 | `ranged`, `thrown` | javelin, throwing knife, dart |
 
-Kinds are mechanical roles. A sling is a `pistol`: one-handed, ranged 3, not used up. There is no ammunition: a bow
-needs no arrows. The catalog bow's `requires_ammo_tag` goes, and an "Arrow Bundle" is a `curio`.
+**Planned (Q-650):** a weapon's offset goes, and its price in action points takes its place. A blow then does its price's
+share of the numbers in section 4, so the knife and heavy columns there change too. The knife's +1 and the heavy
+weapon's −1 accuracy go ([action-points.md](action-points.md), section 3).
+
+Kinds are mechanical roles. A sling is a `pistol`: one-handed, ranged 3, not used up. There is no ammunition yet: a bow
+needs no arrows. (The owner decided on 2026-12-18 that there will be, Q-640: [ammunition.md](ammunition.md).) The
+catalog bow's `requires_ammo_tag` goes, and an "Arrow Bundle" is a `curio`.
 
 **Handling** is a closed list. Combat reads it:
 
@@ -786,10 +791,13 @@ against the creature budgets:
 | `nourish` | as needs.md decides, by size and quality | | | | |
 | `cure:sick` | ends it | | | | |
 
+- **Planned (Q-654):** these amounts of `heal`, `restore` and `throw` are for a thing that costs four action points. One
+  that costs less or more does its price's share ([action-points.md](action-points.md), section 3).
 - **Rounding:** a share rounds down, with at least 1 point. `max` is the pool's own maximum in
   `player_state.resources`.
 - **Healing is still halved while wounded.**
-- **A boost is a timed effect of one hour on the campaign clock.**
+- **A boost is a timed effect of one hour on the campaign clock.** (Planned: one that gives action points lasts three of
+  the hero's turns in a fight, [action-points.md](action-points.md), section 2.)
   - `EffectGained` gains an `amount` field, and the stored effect row keeps it. `normalize_survival_state` keeps only
     `kind` and `expires_at` today, so this is a document reshape (section 10).
   - A boost's kind is `boost:<target>`, a family beside `survival.EFFECTS`. Each function that filters effects by

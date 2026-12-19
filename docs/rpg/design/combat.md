@@ -82,8 +82,10 @@ costs trust, and beaten they yield for nothing; a companion is not turned on; de
 
 ## Out of scope (RQ-2.6 part 2)
 
-Ammunition, companion commands mid-fight, reactions on the grid (a blow at a foe moving
-out of reach), guards joining a fight in their town.
+Ammunition (now planned: [ammunition.md](ammunition.md)), companion commands mid-fight, reactions on the grid (a blow
+at a foe moving out of reach; now planned: [edge-reactions-and-sustain.md](edge-reactions-and-sustain.md)), guards
+joining a fight in their town. A turn paid for in action points, in place of one action and 60 movement, is planned in
+[action-points.md](action-points.md).
 
 ## As built (RQ-7.7 part 2: the fight on the local map)
 

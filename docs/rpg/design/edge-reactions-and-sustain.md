@@ -1,10 +1,10 @@
 # Advantage, reactions, sustained abilities and a rules coverage table
 
-Status: **plan, fifth draft, 2026-12-18; forwarded reviews 1 to 4 taken (section 11). Q-619 to Q-639 decided by the
-owner 2026-12-18, every recommendation accepted. Step 0 (defects D1 and D2) is built; the rest waits for the owner's
-word to start.** The owner asked whether Omnix should adopt D&D 5e, after looking at Open Game Master, which enforces
-the 5e rules. The answer was no: our rules fit our worlds better. Four ideas were worth taking, and this plan takes
-them, with the eight defects found on the way:
+Status: **plan, seventh draft, 2026-12-18; forwarded reviews 1 to 6 taken, agent review satisfied in round 7 (section
+11). Q-619 to Q-639 decided by the owner 2026-12-18, every recommendation accepted. Step 0 (defects D1 and D2) is
+built; the owner gave the word for the rest on 2026-12-18.** The owner asked whether Omnix should adopt D&D 5e, after
+looking at Open Game Master, which enforces the 5e rules. The answer was no: our rules fit our worlds better. Four
+ideas were worth taking, and this plan takes them, with the eight defects found on the way:
 
 1. advantage and disadvantage, on the d20 rolls that can have them (section 2);
 2. reactions in grid fights (section 3);
@@ -21,7 +21,32 @@ a genre or a world (AL021).
 **Checked against** `main` at 39d2053286, and again at 34dd3f9bc5 (document version 57, with the storyteller's takes),
 which is also the pushed `main`. The fight, ability and grid code this plan is about is the same in both.
 
-Question numbers: Q-619 to Q-639. The next free number is Q-640. (Q-618 is taken on branch `rpg-play-screen-look`.)
+Question numbers: Q-619 to Q-639. Q-640 to Q-648 are [ammunition.md](ammunition.md)'s and Q-649 to Q-665
+[action-points.md](action-points.md)'s, so the next free number is Q-666. (Q-618 is taken on branch
+`rpg-play-screen-look`.)
+
+**Action points change parts of this plan.** The owner decided on 2026-12-18 that a fight's turn is paid for in points
+(Q-649). Until that plan is built, what is written here stands; when it is, its words win where the two differ:
+
+| Here | With action points |
+|---|---|
+| Defending might become an edge (2.2, Q-621) | **It stays a number, and step 3 doesn't try it.** Points left unspent are the defence |
+| The hero's movement, 60 a turn (3.3) | One point a square, two on difficult ground |
+| A typed move or blow that spends the turn (3.3) | It costs points, and the turn goes on. Falling back, breaking away and charging still take all of it |
+| A foe's closing is its whole turn (3.3) | In a text fight, yes in effect. On the grid it walks, and strikes if the points left pay for its blow: three squares and an ordinary one |
+| A blow at a hero who walks away, at full strength (3.1, Q-624) | Decided as disadvantage, if the simulation agrees (Q-656). A first model on paper doesn't agree, so the owner is asked again, and full strength is recommended, as here. The blows are those of the foe's next turn, made early, as many as it has; in that turn it only closes in. Every creature today has one, so that is what 3.1 says: one blow a round either way |
+| A foe left behind closes from any distance (3.3) | It runs, if it can't strike that turn: sixteen squares, or two for each point it has if that is more, and half as far over difficult ground |
+| The edges kept in step 3 (2.2) | Measured again with points, since they were tried on turns of one blow |
+| A foe struck by a polearm from two squares away spends a turn closing (3.2, Q-636) | It takes one step and strikes, so most of the polearm's gain is gone. Measured again, and put to the owner again with the numbers |
+| Seeing a foe first gives the hero a turn while it closes (2.2, Q-622) | The same, by where it starts: a foe that doesn't begin beside the hero takes the nearest free square from which it can't walk up and strike that turn, five squares off for an ordinary one. If there is none, 3.3's list goes on as written |
+| Step clear is the hero's action and passes the turn (3.4) | The same: the whole turn, and only as the first thing done. Four points go on it, and the rest are squares |
+| Using an ability takes the turn (4.4, 4.5a) | It costs the ability's points. One striking ability a turn, as today; others can go beside it. Counts of turns are still turns |
+| A foe that has lost a turn runs up in its next, without striking (2.2, 3.3) | It comes after the hero, two runs long (32 squares or more), and strikes in that same turn. Otherwise a hero could strike the weakness, walk off free, shoot while it comes, and do it again |
+| Only a weakness has the lock: a foe must act before it costs it another turn (2.2, Q-638) | One lock for anything that takes a turn, and for every fighter, so a stun added later can't keep anyone from ever acting. It is shut while `loses_turn`, the `stunned` condition or a new note, `owed_a_turn`, stands on them, and `weakness_lock` goes. Stunned and reeling at once can't happen then: the second doesn't take hold |
+| A foe's reach is 1 (3.2) | The same for one that shoots: how far it can shoot is no reach. It makes its shots early, as one that strikes makes its blows, and without the disadvantage of shooting beside someone |
+| A weakness struck is a lost turn (2.2) | The same, and one weakness a turn, as today: the first blow that tries one spends it |
+| One blow a turn in the simulation's bands (7) | Two or so, and a foe's health doubled for the fight, so a fight is as long as today |
+| Reactions and step clear are step 5b (8) | Built after the points are on the grid, so they are built once. Steps 5a and 5b and the points reach players together |
 
 ## 1. What the code does today
 
@@ -87,16 +112,16 @@ An edge is strong. For a hero with +3 on a moderate check (13):
 So an edge is worth about twice what a 2 is worth, and it must be rarer. This is why trust stays a number: a friend
 would otherwise almost never refuse.
 
-**Five candidates to become an edge** (Q-621), each replacing its number. None is settled by this table: each is
-changed alone, simulated, and kept only if the bands hold. One that fails keeps its number, and the result is
-written here.
+**Five candidates to become an edge** (Q-621), four of them still to be tried, each replacing its number. None is
+settled by this table: each is changed alone, simulated, and kept only if the bands hold. One that fails keeps its
+number, and the result is written here.
 
 | Cause | Today | Candidate |
 |---|---|---|
 | Shooting while a foe stands beside you | −2 to hit | disadvantage |
 | A companion ordered to flank | +2 to hit | advantage for that companion |
 | Trying the same thing again, here, within two hours | +2 difficulty | disadvantage |
-| Defending | +2 defence | blows at you have disadvantage |
+| Defending. **Not to be tried: it stays a number** (Q-649) | +2 defence | blows at you have disadvantage |
 | Having charged | −2 defence | blows at you have advantage, until your next turn |
 
 A parting blow when the party falls back or breaks away has disadvantage today, and keeps it.
@@ -128,7 +153,7 @@ its weakness can't cost it another turn **and can't start or lengthen its reelin
 | The hero strikes the weakness | The foe will lose its next turn. It is reeling. The lock is set at once |
 | The foe's next turn comes | It loses it, **once**: the note is used up as the turn is lost. The lock stays |
 | The weakness is struck again before the foe has acted | No lost turn, and reeling is not renewed |
-| The hero's next turn has been resolved | That foe's reeling ends, whatever the hero did with the turn |
+| The hero's next turn has been resolved | That foe's reeling ends **before anyone else acts**, whatever the hero did with the turn. A companion later in the same round gets nothing from it |
 | In that turn the hero struck another foe's weakness | The first foe stops reeling. The second reels until the hero's turn after |
 | The foe takes a turn | The lock clears as that turn ends |
 | The weakness is struck after that | It works in full again |
@@ -175,12 +200,19 @@ abilities carry; and the campaign's check setting.
 - The offer's and the turn's die (`rules/dice.py`, `DiceRoll`) gain `edge`, `other` (the roll not kept, never in an
   offer) and `edges` (the causes), and the generated web contract follows.
 - `CheckResolved` and a blow's log entry gain `edge` and `other`, kept only when there is one.
-- **Reeling, its lock and the lost turn are kept on the foe**, not on the fight: `loses_turn`, `weakness_lock` and
-  `reeling_until` (a round). The fight's one `pending_skip_turn_actor_id` stays for the `stunned` condition, which sets
-  it as that actor's own turn starts, and weaknesses stop using it (D7).
+- **A lost turn is kept on the fighter who loses it**, not on the fight: `loses_turn`, set by a weakness as it is struck
+  and by the `stunned` condition as that fighter's own turn starts. The fight's one `pending_skip_turn_actor_id`, which
+  both write today, goes away (D7). Reeling and its lock are kept on the foe: `weakness_lock` and `reeling_until` (a
+  round).
 - **Nothing in play stuns anyone today.** Creatures' rows name the `stunned` condition, but no rule puts it on a
-  fighter. Its rules here are tested by planting it. One gap is closed with them: a stunned hero's lost turn is never
-  taken, since `_until_hero` stops at the hero before reading the note.
+  fighter. Its rules here are tested by planting it.
+- **A stunned hero's lost turn** is part of step 3. Today it is never lost: `_until_hero` stops at the hero before
+  reading the note, and the hero then acts as usual. Instead, the turn is lost **as it comes up**, in the same pass
+  that plays the foes' turns: the note is used up, the hero's reaction doesn't come back, the turn counts as resolved
+  (so reeling ends), and the pass goes on until it is the hero's turn to act, however many join on the way. Today it
+  stops after twice the number in the order, counted as it starts, so one called ally would leave the fight on someone
+  else's turn. The account says "You are stunned, and lose your turn". So the player is never asked for an action that
+  would then be thrown away, and nothing can be paid for one.
 - If a retry becomes an edge, it stops raising the difficulty. That also ends a small oddity: a retry pays more
   practice than a first try today, because the practice is worked out from the raised difficulty.
 
@@ -193,15 +225,29 @@ abilities carry; and the campaign's check setting.
 - **No reaction** for anyone stunned, reeling, breaking, yielded, fled or down.
 - A reaction is one of two things, and happens by itself (Q-625):
   - **A foe's:** the hero moves out of that foe's reach. It strikes as they leave.
-  - **The hero's:** a foe beside the hero flees, or in a text fight leaves them to turn on someone else. The hero
-    strikes as it goes, unless what they hold shoots. On the grid a companion has no square, so a foe that turns on
-    one has not moved: it stays beside the hero, and there is no blow.
+  - **The hero's:** a foe in reach of the hero's weapon (3.2) flees, or in a text fight leaves them to turn on someone
+    else. The hero strikes as it goes, by what they hold (below). On the grid a companion has no square, so a foe that
+    turns on one has not moved: it stays beside the hero, and there is no blow.
 - **A foe that tries to flee provokes the hero's reaction before it leaves.** If the blow brings it down, it does not
   flee. Otherwise its flee roll resolves. The attempt is what provokes: one that fails has still cost the hero their
   reaction, and the foe stays beside them.
-- **The blow is an ordinary one:** cover, wounds and criticals all count, and **a guard takes it for the one they
-  guard**, as with any blow. It has no edge of its own (Q-624). The hero's reaction counts for no extra practice, and
-  can't use a weakness.
+- **The blow is an ordinary one:** wounds and criticals count, and **a guard takes it for the one they guard**, as
+  with any blow. It has no edge of its own (Q-624), and takes no account of cover: foes' blows take none today, and
+  the map can't be asked when the hero's comes. The hero's reaction counts for no extra practice, and can't use a
+  weakness.
+
+**What the hero holds decides their reaction:**
+
+| In hand | Reaction |
+|---|---|
+| A melee weapon, or nothing | A blow with it |
+| A thrown weapon | A blow by hand with it. It isn't thrown or used up |
+| A weapon that shoots, and can shoot now | None |
+| A weapon that shoots, with no ammunition left ([ammunition.md](ammunition.md)) | A blow as with bare hands |
+
+"Can shoot now" is yes for a weapon that needs no ammunition, for every shooting weapon when the campaign doesn't count
+it, and for all of them until the ammunition plan is built. `distance.ranged_item` can't answer this: thrown weapons
+carry the `ranged` tag too, so it calls them weapons that shoot. Reactions ask a function of their own.
 
 **Why a foe's blow on the grid is not at disadvantage,** when falling back's is. Falling back costs the party its
 turn. On the grid the hero moves and still acts. A foe left behind spends its next turn closing, so a full blow keeps
@@ -241,20 +287,55 @@ text fight, and the grid invents nothing:
 **There is one answer, and everyone asks for it the same way.** The fight's rules can't see where the hero stands (that
 is the map's), so the answer is written, not worked out by each reader:
 
-- `distance.read_squares(combat, hero_cell)` writes the hero's part of every foe's `engaged` list from the squares. In a
-  grid fight nothing else writes it, the two places where a grid blow does so today included.
-- It runs whenever a square changes: as the fight opens, after the hero moves, after the foes take the field.
-- Every reader goes through `distance`: whether a melee blow is allowed, the penalty for shooting beside a foe, whom
-  the hero strikes by default, whether a foe must close, breaking away, parting blows and reactions. One reader goes
-  round it today (`tactics.foe_target`, which reads the list itself), and a test keeps any other from doing so.
+- `distance.read_squares(combat, hero_cell, ways, seen, reach)` writes the hero's part of every foe's `engaged` list
+  from the squares, and marks each foe that is cut off (`cut_off`). `ways` is what the map says: which foes have a way
+  to the hero over the ground; `seen`, which the hero can see; `reach`, how far their melee blow goes. In a grid fight
+  only one other thing writes it: a foe closing on the hero puts them on its list, until the squares are next read and
+  correct it. The two places where a grid blow writes it today no longer do.
+- It runs whenever a square or a door changes: as the fight opens, after the hero moves or opens or shuts a door,
+  after the foes take the field.
+- Every reader goes through `distance`: whether a melee blow is allowed in a text fight, the penalty for shooting
+  beside a foe, whom the hero strikes by default, whether a foe must close, breaking away, parting blows and
+  reactions. One reader goes round it today (`tactics.foe_target`, which reads the list itself), and a test keeps any
+  other from doing so.
+- **Whether the hero can strike a foe on the grid is another question,** since a polearm reaches one that isn't beside
+  them, and a spell one across the room. The second table below answers it, for a click and for words alike.
+  Today words get no check of squares, sight or cover at all.
+- **The hero's reaction comes in the middle of the foes' turns,** when the map can't be asked, so `read_squares` also
+  marks each foe the hero's melee blow reaches (`in_reach`): near enough, and in sight, so never through a wall. A foe
+  beside the hero always counts as in reach, one that has just closed included. In a text fight, beside is the only
+  reach. The squares are read again when the hero changes weapon.
 - **Typed moves move on the grid too, and cost what the same move costs there.** Today "fall back" typed in a grid
   fight leaves everyone on their squares, so the squares would put the foes straight back beside the hero.
-  - "Fall back" spends the hero's turn, so it is step clear (3.4): to the nearest square out of every foe's reach, with
-    no blow at the hero. A foe beside a companion still strikes the companion as the party falls back, as in a text
-    fight.
-  - "Close in" and "charge" walk the hero to the foe. Leaving another foe's reach on the way draws its blow, and asks
-    first, as the same move on the map does (3.5).
-  - With no such square or no way, the move is refused and says why.
+  - **Every typed move uses the map's own path and the movement the hero has left**, as a click does: never through a
+    wall, a shut door or anyone's square, and no further. A charge gets nothing extra.
+  - Leaving another foe's reach on the way draws its blow, and asks first, as the same move on the map does (3.5).
+
+| Typed | Where to | If the movement left isn't enough | The turn |
+|---|---|---|---|
+| "Fall back" | Step clear (3.4), to the nearest square out of every foe's reach | Refused: there is no going half way. "You can't get clear of them this turn" | Spent, unless refused. A foe beside a companion still strikes the companion as the party falls back, as in a text fight |
+| "Close in" | The nearest square from which the hero's hand weapon reaches the foe | They go as far along the way as they can, and are told how far is left. Refused only with no movement, no way, or a foe already in reach: "You can reach it from here: strike it". With no foe named, it is the nearest one not in reach | Not spent, as for a click. The hero can still act |
+| "Charge" | The same square, and then the blow | Refused: "They are too far off to charge". Closing in first is offered | Spent with the blow, unless refused |
+
+A refusal spends nothing, not even movement. **A charge is one when the hero moved at least one square for it**; then it
+hits harder and leaves them open, as in a text fight. Without a step it is an ordinary blow. Today's test is whether
+the two were beside each other, and on the grid they are by the time the blow falls.
+
+**Whom the hero can strike on the grid:**
+
+| The hero uses | Reaches | With no foe named |
+|---|---|---|
+| A melee weapon, bare hands, or a thrown weapon by hand | Its reach in squares, 1 or 2, and in sight | One beside them, else one in reach |
+| A shooting weapon, or a throw | Its range in squares, in sight, with cover | The first foe they can hit, in the fight's order |
+| An ability with a reach of its own | That comes first, whatever is in hand. `melee`: the reach of a melee blow with what they hold. `ranged`: any foe in sight, with cover. A number: that many squares, in sight | As for a melee blow or a shot, whichever it is |
+| An ability that names none | As the weapon in hand | The same |
+| An ability that strikes no one | Not checked, as today | As today |
+
+Cover counts for every blow the hero makes on their own turn on the grid, melee too, as for a click today.
+
+Far Step, paid in mana, must go on reaching across the room with a sword in hand. `in_fight` turns an author's number
+into `melee` or `ranged` today; it keeps the number too. ([ammunition.md](ammunition.md) later adds that a ranged
+ability not paid from the power pool needs a weapon that shoots.)
 
 The order is:
 
@@ -263,10 +344,13 @@ The order is:
 2. **The hero moves.** Reaction blows fall as each foe is left, then the squares are read. A foe left behind is no
    longer beside them; one they stepped next to is.
 3. **The foes act, in their order.** A melee foe not beside its target closes on it, and that is its whole turn, as in
-   a text fight (combat.md, part 3). A foe that shoots, shoots, and does not close.
+   a text fight (combat.md, part 3). A foe that shoots, shoots, and does not close. One that closes on the hero
+   counts as beside them at once, so if it acts again before the foes take the field (a stunned hero's lost turn), it
+   strikes. A foe the last reading of the squares marked as cut off doesn't close, so it can't strike through a wall.
 4. **The foes take the field.** Only a foe that closed on the hero walks up. Today every foe does, archers too.
-5. **A foe that found no way** (walls, a full ring) stays where it is and is not beside the hero. Its turn is spent,
-   and it tries again on the next. Otherwise it would strike from across the room, as it can today.
+5. **A foe that found no square, because the ring is full,** stays where it is and is not beside the hero. Its turn is
+   spent, and it tries again on the next. Otherwise it would strike from across the room, as it can today. One cut off
+   by a wall waits until a reading of the squares finds a way.
 
 **Where a foe starts, when the room is small or crowded.** Today it takes the nearest free square, even one behind a
 wall, and if none is free it has no square at all: no one can see it, and a grid blow at it checks neither reach nor
@@ -310,9 +394,10 @@ A new grid command, for leaving without being struck. The button says exactly wh
 
 > **No foe strikes as you leave. This is your action: the enemies then take their turns.**
 
-The hero moves up to the movement they have left, no one reacts, and the turn passes through the fight as any other
-action does. Foes left behind close; foes that shoot, shoot. In a text fight, "fall back" and "break away" work as
-they do today.
+The hero moves to a square out of every foe's reach, within the movement they have left; a square still in reach is
+refused, with no turn taken. It moves the hero alone: companions stay beside the foes they were beside. No one reacts,
+and the turn passes through the fight as any other action does. Foes left behind close; foes that shoot, shoot. In a
+text fight, "fall back" and "break away" work as they do today.
 
 ### 3.5 What the player sees
 
@@ -331,9 +416,9 @@ they do today.
 - `grid_move` finds the path, lists the foes in the order the path leaves them (those left at the same square, in
   initiative order), asks the fight, cuts the path short if the hero fell, and only then makes the map's event. **The
   shortened map event and the fight's changes commit together, or neither does.**
-- A participant gains `reacted`, set when it reacts and cleared when its turn starts and is not lost. There are two
-  ways to lose a turn and both must be covered: the `stunned` condition (`runtime_turns._start_turn`) and a weakness
-  (the foe's own `loses_turn`, 2.4). An open fight from before has no one who has reacted.
+- A participant gains `reacted`, set when it reacts and cleared when its turn starts and is not lost. Both
+  ways of losing a turn, the `stunned` condition (`runtime_turns._start_turn`) and a weakness, set the same
+  `loses_turn` (2.4), and both are tested. An open fight from before has no one who has reacted.
 - The fight gains `off_grid`, set when it leaves the grid and never cleared. The foes' squares are dropped with it, and
   `foes_take_the_field` and `read_squares` do nothing from then on, for newcomers too.
 - `_strike` redirects to a guard only for the kinds `attack` and `parting_blow` today. `reaction` joins them.
@@ -410,7 +495,10 @@ With the new refusal added there, an installed world would lose all its own abil
 campaign checks only what it needs to be played. The bundled and generic trees hold no unknown name and no wrong sign.
 
 **Passive abilities.** An author may also write passive abilities with effects. No rule applies one by itself, and no
-bundled world has any, so the 72 don't count them. The coverage table gets a row for them (not built).
+bundled world has any, so the 72 don't count them. So that a new world can't sell what does nothing, adopting a tree
+**refuses a passive ability that has effects**, and the authoring prompt stops asking for one; a passive may still
+carry story hooks. In a world already installed, its effects are Story only. The coverage table gets a row for them
+(not built).
 
 In an ability that strikes, a one-turn bonus to blows sharpens that blow, as today. The mapping is data in one place,
 written in step 1, and the coverage test, the validator and the rules all read it.
@@ -434,15 +522,25 @@ written in step 1, and the coverage test, the validator and the rules all read i
   Blink".
 - **The first ends only when the second has started.** Readiness, cost, target and reach are all checked before
   anything changes. A use that is refused leaves the first running, with nothing paid.
-- **How long** (Q-629): in a fight, until the fight ends or ten of the hero's turns. Outside one, an hour of game time.
-  The author's `duration_turns` then only marks an ability as sustained.
+- **How long** (Q-629): an hour of game time at most, and in a fight also ten of the hero's turns, whichever ends
+  first. An effect on blows ends with the fight. The author's `duration_turns` then only marks an ability as sustained.
+- **Across the edge of a fight,** both limits are stored: `ends_at`, the minute the hour is up, set once and never
+  moved; and `turns_left`, which exists only during a fight.
+
+| | What happens |
+|---|---|
+| Started outside, then a fight begins | `turns_left` starts at ten. `ends_at` stands. The hero's first turn counts |
+| The fight ends, and it helps checks | Wherever it was started, it goes on until `ends_at`. `turns_left` is dropped |
+| The fight ends, and it helps blows only | Wherever it was started, it ends (`fight_over`) |
+| Another fight begins within the hour | `turns_left` starts at ten again. `ends_at` still stands, so nothing is ever held past the hour |
+
 - **Using one takes what using an ability takes today:** in a fight the hero's action, after which the turn passes;
   outside one, the same few minutes. Letting go is free.
 - **The order within that turn:** the new ability is checked in full; its price is paid; the old one ends; the new one
   starts; then the ability's own effect happens, a blow if it has one; then the turn passes. The blow gets the
   ability's bonus once, as today, and not a second time from the effect now held.
-- **The ten turns start after the turn it was used in.** They are counted as each of the hero's turns is resolved, and
-  moving on the grid is not a turn. Gatebearer's own blow is followed by up to ten sharpened ones.
+- **In a fight, the ten turns start after the turn it was used in.** They are counted as each of the hero's turns is
+  resolved, and moving on the grid is not a turn. Gatebearer's own blow is followed by up to ten sharpened ones.
 - **What it costs.** Its price once, when it starts. Its cooldown begins when it **ends**, so letting go has a cost too.
 - **What ends it:**
   - the hero lets go (a click or words; no turn, no time);
@@ -450,7 +548,8 @@ written in step 1, and the coverage test, the validator and the rules all read i
   - the hero is stunned, goes down, or takes a **heavy blow**: more than two fifths of their health at once, the same
     line that wounds (stakes.md) (Q-630). A reaction blow can be one;
   - the foe it is aimed at falls, flees or yields, for one that has a target (none of the 13 does today);
-  - the fight ends, for an effect on blows;
+  - the fight ends, for an ability that helps only blows;
+  - its hour or its ten turns are up;
   - the hero rests or sleeps.
 - **No piling up.** A check takes the largest of a boost, a rite, a readied ability and a sustained one, never their
   sum. `survival.check_help` already works this way for the first two.
@@ -497,8 +596,8 @@ maximum. This is a new way to pay for more abilities, Make Camp most of all sinc
 `in_fight` carries what the ability restores, and the turn returns it as a `ResourcesChanged`, which the reducer
 already holds to the pool's maximum. The fight itself writes no resource.
 
-Until then, or if the simulation says no, Make Camp is refused in a fight with nothing paid, and the other two say "health
-only in a fight".
+Until then, or if the simulation says no, Make Camp is refused in a fight with nothing paid, and the other two say
+"health only in a fight".
 
 ### 4.6 What the player sees
 
@@ -581,16 +680,20 @@ section: "A change to a rule updates its row in `docs/rpg/rules-coverage.md`."
 | Part | Stored | Document version |
 |---|---|---|
 | Edge on a record | `edge` and `other` on a check's record and a blow's log entry, only when there is one | none: an older record has no edge |
-| Edge's new causes | `party_saw_first` on the fight; on a foe `loses_turn`, `weakness_lock` and `reeling_until` (Q-637, Q-638) | one; all start empty (below) |
-| The grid | `off_grid` on the fight (5a); `reacted` on a participant (5b) | one each; an open fight is on the grid if its foes have squares, and no one has reacted |
-| Sustained and readied | `sustained` and `readied` in `state.ability_state` | one; both start empty |
+| Edge's new causes | `party_saw_first` on the fight; `loses_turn` on any fighter; on a foe `weakness_lock` and `reeling_until` (Q-637, Q-638) | one; all start empty, but for a lost turn carried over (below) |
+| The grid | `off_grid` on the fight, `cut_off` and `in_reach` on a foe (5a); `reacted` on a participant (5b) | one each; an open fight is on the grid if its foes have squares; who is cut off or in reach is worked out at the next reading; and no one has reacted |
+| Sustained and readied | `sustained` (with `ends_at`, and `turns_left` in a fight) and `readied` in `state.ability_state` | one; both start empty |
 
-**No saved fight holds a lost turn to carry over.** A turn is saved only when the fight is back at the hero or over, and
-by then the old note has been read: none of 960 saved states held one, with a companion or without. So the upgrade
-doesn't have to tell a weakness from a stun. If an old document does hold a `pending_skip_turn_actor_id`, the rule is
-fixed: it stays where it is if it names the fighter whose turn it is (a stun); if it names another living foe it becomes
-that foe's `loses_turn` and `weakness_lock`, with no reeling; otherwise it is dropped. The upgrade's fixtures cover all
-three.
+**A lost turn still owed when a campaign is upgraded is kept, whoever owes it.** A turn is saved only when the fight is
+back at the hero or over. By then a foe's or a companion's note has been read, so the only one a save can hold is the
+hero's own, from being stunned as their turn came up. Nothing stuns a hero today, and none of 960 saved states held any
+note. The rule is fixed all the same. A `pending_skip_turn_actor_id` becomes `loses_turn` on the fighter it names, if
+they are still standing; a foe gets the `weakness_lock` with it, since only a weakness can have left that note, and no
+reeling. A note that names no one standing is dropped.
+
+**A hero who owes a lost turn after the upgrade** loses it before their first command of any kind, a move on the grid
+included: the others act, and then the command is played in full, or not at all if the hero has fallen. The upgrade's
+fixtures cover a hero, a companion, a foe and a name that is gone.
 
 **A foe already hindered when a campaign is upgraded** runs its turns out as it would have. The old record holds an
 amount and a count of turns but not which ability made it, so it is never turned into a held ability by guessing.
@@ -610,14 +713,14 @@ the commit, the balance simulation, ruff and the architecture lint. PostgreSQL t
 |---|---|
 | Fixes | Sneaking in armour takes its penalty once; the repaired dice's terms add up to their bonus |
 | Coverage | The table's test; a planted kind with no row fails it; one test for each ability effect and parameter; the validator refuses an unknown check name |
-| Edge | One die when causes cancel or there are none; a roll with no edge equals today's for all 19 places; exploring's later draws don't move; the offer never carries either roll; the offer's edge is the roll's edge; a companion's blow spends the first-blow edge and a move doesn't; being surprised gives no edge; reeling ends after the hero's next turn, taken or lost, whatever the initiative order and with 0 to 3 companions; the weakness lock's table (2.2) row by row: struck again before the lost turn and after it, a foe stunned before it can act, a foe whose first turn back goes on closing, a companion acting in between (D7), a lost turn used once and not again, stunned and reeling at once; two foes struck in turn each stop reeling at their own time; the upgrade's three cases (section 6) |
-| Reactions | One between turns; not given back by a turn lost, for each way of losing one; none when stunned, reeling, breaking, yielded, fled or down; leaving two foes draws two blows, in path order; moving past a foe without leaving it draws none; a guard takes the blow; a foe that tries to flee is struck first, on both routes, and one that is brought down has not fled; a failed attempt still uses the reaction; a hero downed mid-move stays on that square, and the map and the fight agree; an unconfirmed or stale move takes no turn; undo puts back both the squares and the health |
+| Edge | One die when causes cancel or there are none; a roll with no edge equals today's for all 19 places; exploring's later draws don't move; the offer never carries either roll; the offer's edge is the roll's edge; a companion's blow spends the first-blow edge and a move doesn't; being surprised gives no edge; reeling ends after the hero's next turn, taken or lost, whatever the initiative order and with 0 to 3 companions; the weakness lock's table (2.2) row by row: struck again before the lost turn and after it, a foe stunned before it can act, a foe whose first turn back goes on closing, a companion acting in between (D7), a lost turn used once and not again, stunned and reeling at once; two foes struck in turn each stop reeling at their own time; the upgrade's four cases (section 6), and a hero who owes a lost turn and then types a command, moves on the grid or falls first; two foes struck in turn, with a companion acting after the hero in the same round, who has no edge once the hero's turn is resolved. **A stunned hero** (planted): the turn is lost once and as it comes up, the foes act twice between the hero's two turns, the reaction doesn't come back, nothing is spent, no cooldown starts, and the player's next command is played in full; with an ally called during the lost turn, the pass still ends at the hero |
+| Reactions | One between turns; not given back by a turn lost, for each way of losing one; none when stunned, reeling, breaking, yielded, fled or down; leaving two foes draws two blows, in path order; moving past a foe without leaving it draws none; a guard takes the blow; a foe that tries to flee is struck first, on both routes, and one that is brought down has not fled; a failed attempt still uses the reaction; **each row of the table in 3.1, in a text fight and on the grid: the thrown stack is unchanged, and a full bow never strikes**; a hero downed mid-move stays on that square, and the map and the fight agree; an unconfirmed or stale move takes no turn; undo puts back both the squares and the health |
 | Companions on the grid | A foe turns from the hero to a companion, strikes them, and turns back: no square changes, no one reacts, the hero stays beside it while in reach |
-| Beside | After every kind of move, every reader gives the squares' answer; nothing outside `distance` reads `engaged`; a typed "fall back" on the grid ends as step clear does, on the same squares with the same blows; a typed "close in" past another foe draws the blow the same move on the map draws |
-| Placing | In a one-square room, a full room, a walled-off corner and a corridor: never through a wall, never on someone, the same squares each time; a waiting foe enters when a square frees; the fight leaves the grid when the last foe on it falls, and when every foe waits from the start, can then be won, and never returns to the grid, even when an ally is called; a foe behind a wall stays cut off and the fight stays on the grid; one that bars escape doesn't while cut off |
+| Beside | After every kind of move, every reader gives the squares' answer; nothing outside `distance` reads `engaged`; after a typed "fall back" on the grid the hero stands where step clear would put them and takes no blow, and a foe beside a companion strikes the companion and they part, as in a text fight; after step clear the companions are beside the foes they were beside; **a polearm: close in, then strike, then a melee ability, all typed; a typed blow or shot is refused or allowed exactly as a click is; an ability goes by its own reach, with Far Step used across the room with a sword in hand, and a heal with no foe near; a charge of one square is a charge and one of none is a blow; a polearm's reaction never goes through a wall; an unnamed shot doesn't pick the foe beside the hero when an earlier one can be hit**; **each typed move with enough movement and with too little, with a wall, a shut door or a person in the way, and leaving one foe's reach but not another's: never further than a click could go, and a refusal spends nothing**; a typed "close in" past another foe draws the blow the same move on the map draws |
+| Placing | In a one-square room, a full room, a walled-off corner and a corridor: never through a wall, never on someone, the same squares each time; a waiting foe enters when a square frees; the fight leaves the grid when the last foe on it falls, and when every foe waits from the start, can then be won, and never returns to the grid, even when an ally is called; **a foe that begins behind a wall stays cut off, the fight stays on the grid, and it never strikes or is struck through the wall, whatever the hero types**; one that bars escape doesn't while cut off |
 | Closing | A melee foe left behind spends its turn closing and lands no blow; a foe that shoots stays and shoots; a foe with no way is not beside the hero; a party that saw the foe first starts with none in reach; step clear draws no reaction and passes the turn |
 | Readied | Spent by the right check and no other; largest, not sum; only the one used is spent; a sneak bonus helps stealing and a `steal` one doesn't help sneaking; the cooldown runs from readying; two different kinds wait together; `stealth` replaces `sneak` |
-| Sustained | A second ends the first; a refused second changes nothing; each way of ending, with its reason; the cooldown runs from the end; every start has exactly one end; the turn's order (4.4); its own blow gets the bonus once; the tenth turn after it counts and the eleventh doesn't; hindrances work as before, beside a held ability |
+| Sustained | A second ends the first; a refused second changes nothing; each way of ending, with its reason; the cooldown runs from the end; every start has exactly one end; the turn's order (4.4); its own blow gets the bonus once; the tenth turn after it counts and the eleventh doesn't; **started outside and carried into a fight, started in a fight that ends, and carried into a second fight, each for an ability that helps checks and one that helps blows: it ends once, at the right limit, and never after its hour**; hindrances work as before, beside a held ability |
 | Stamina | Given in a fight as outside one, never past the maximum, at low, middling and nearly full; saved and undone with the turn |
 | Story only | No cost or cooldown only when no effect counts; the narrator's claim of a warmed relationship or a found clue is refused |
 
@@ -626,12 +729,25 @@ section 4.1, one at a time, so a broken band names its cause.
 
 **The simulations can't measure this plan yet.** In a fight, `rpg_balance_sim.py`'s player attacks, flees or drinks a
 potion, and `rpg_party_balance.py`'s hero attacks or charges every turn. Neither defends, uses an ability or moves on
-the grid. So step 2s comes before step 3: the fight simulation gains players who differ in one habit each (always strike;
-defend when hurt; use abilities when ready; shoot and step away; step clear every turn; hold a polearm's distance),
-alone and with companions, over each world's own creatures. Its first run records today's numbers, before any rule
-changes. Then it gains these measures:
+the grid, orders a companion to flank, or tries the same check twice. So step 2s comes before step 3. The fight
+simulation gains players who differ in one habit each, alone and with companions, over each world's own creatures:
 
-- the share of the hero's rolls that have an edge: 10% to 35%. More, and an edge has stopped being special;
+- always strike; charge every turn; defend when hurt; use abilities when ready;
+- shoot with a foe beside them; shoot and step away; step clear every turn; hold a polearm's distance;
+- order one companion to flank, and then every companion;
+- strike a foe's weakness whenever it has one; start the fight having seen the foe first.
+
+**Trying again is not a fight**, so it gets a small simulation of its own: the real check rule, over the eleven kinds
+and each difficulty, with a first try and a second within two hours. It compares the share of each of the four results
+with +2 difficulty and with disadvantage.
+
+**A candidate or a new cause (2.2) counts as measured only if the run used its edge**, and the report says how often.
+One that never came up fails the gate, however good its numbers look. The first run records today's numbers, before
+any rule changes. Then it gains these measures:
+
+- the share of the hero's rolls that have an edge: 10% to 35%. More, and an edge has stopped being special. Beside it,
+  without a band, each companion's and each foe's share, and every edge by its cause, by who had it and by whether it
+  helped or hurt them;
 - how often the hero defends and wins, against always striking, since defending gets much stronger;
 - whether stepping away every turn beats standing still. It must not;
 - **whether stepping clear every turn pays**: while cooldowns run down, or while companions do the fighting. Against
@@ -640,7 +756,9 @@ changes. Then it gains these measures:
   size or a reach, it runs again;
 - how often a foe loses its turn, with Q-637 and Q-638, alone and with 1 to 3 companions;
 - **what stamina in a fight buys** (Q-639): stamina and mana spent, stamina given back, how often that paid for an
-  ability the hero couldn't otherwise have used, and whether fights get longer, starting low, middling and nearly full;
+  ability the hero couldn't otherwise have used, and whether fights get longer, starting low, middling and nearly full.
+  Measured under pressure too (a lone hero against an even and a stronger foe) as well as behind companions, so the
+  cost of giving up a blow counts;
 - how many blows the hero takes as reactions, and how often one ends a sustained ability;
 - for each group of section 4.1 separately. Hindrances are a trial only (Q-635): held ten turns, one at a time, against
   today's two turns and several at once, for one boss and for groups of three to five.
@@ -660,13 +778,13 @@ moves its own rows from "not built" to "enforced".
 | 1 | The coverage table and its test, the meaning of every check name (4.2), and the validator's refusal | | medium |
 | 2 | One function for every d20; `edge` on the dice, the offer and the screen; the initiative die's terms. Only parting blows use an edge, so nothing plays differently | | medium |
 | 2s | The fight simulation's players (section 7), and today's numbers recorded | | medium |
-| 3 | Section 2.2's candidates and new causes, one at a time, each with its simulation run; reeling, its lock, D6 and D7 as one change | 2, 2s | medium |
+| 3 | Section 2.2's candidates and new causes, one at a time, each with its simulation run; reeling, its lock, D6, D7 and a stunned hero's lost turn as one change | 2, 2s | medium |
 | 4a | Readied abilities, and Story only. Make Camp refused in a fight | 1 | medium |
 | 4b | Sustained abilities for checks and the hero's own blows | 4a, 2s | large |
 | 4c | The hindrance trial, in the simulation only. Nothing changes in play without a new decision | 4b | small |
 | 4d | Stamina in a fight (D8), if its simulation holds | 2s | small |
 | 5a | Who is beside whom, from the squares: one writer, every reader, where foes start, typed moves (3.3) | 2s | large |
-| 5b | Reactions, step clear, the marked squares | 5a | medium |
+| 5b | Reactions, step clear, the marked squares | 5a, and [action-points.md](action-points.md)'s step 3 | medium |
 
 Each step is its own branch and review. Steps 4 and 5 don't depend on each other. Step 4 is first because it repairs
 abilities players are paying for now.
@@ -713,14 +831,16 @@ Not part of this plan, and each needs one of its own. The order matters, since e
 4. **General combat capabilities:** more shared mechanics that any setting can fill with its own content, never a
    branch for a genre (AL021). Its first two parts are the ones most worlds would use:
    - **Kinds of damage.** Today a foe can resist only the material of the hero's weapon, and an ability's blow has no
-     kind of its own. One open list of kinds (heat, cold, shock, blast and so on), on weapons, abilities, armour and
-     creatures, would serve a fire-resistant beast and a shielded machine alike.
+     kind of its own. One list of kinds (heat, cold, shock, blast and so on), on weapons, abilities, armour and
+     creatures, would serve a fire-resistant beast and a shielded machine alike. The engine holds the list and what
+     each kind does; a world chooses from it and gives its own names. A weapon's material stays a separate thing.
    - **Control** (slow, push, disarm, interrupt, disable). `apply_status` is already in the authoring list, and no rule
-     keeps it. Pushing needs the grid work of items 2 and 3.
+     keeps it. Each becomes a committed condition with a length and an effect on the numbers, never only words. Pushing
+     needs the grid work of items 2 and 3.
 
-   Deployed helpers (a summoned creature, a drone), barriers and hazards come after those. Ammunition is a separate
-   question for the owner: gear-and-items.md decided there is none. The plan's test: a sword fight, a firefight and a
-   fight against machines, on the same rules, must each call for different choices.
+   Deployed helpers (a summoned creature, a drone), barriers and hazards come after those. Ammunition is a plan of its
+   own, decided by the owner 2026-12-18: [ammunition.md](ammunition.md). The test of the capabilities plan: a sword
+   fight, a firefight and a fight against machines, on the same rules, must each call for different choices.
 5. **Abilities for companions,** and with them the support role, which combat.md names and nothing fills yet.
 
 ## 10. Owner questions
@@ -739,7 +859,7 @@ All decided by the owner on 2026-12-18, each as recommended. None is open.
 | Q-626 | **Step clear**: spend your action to move without being struck? | Yes: there should be a safe way out that costs something. |
 | Q-627 | **The hero strikes a foe that flees in text fights too**, not only on the grid? | Yes: it is one fight, and a player may switch between the two in the middle of it. |
 | Q-628 | **One sustained ability at a time**, a second ending the first? | Yes: this is what makes it a choice. The hindrances that work today are Q-635. |
-| Q-629 | **How long it lasts**: the fight or ten turns, else an hour? | Yes, as first values. At today's two turns, holding only one would rarely matter. |
+| Q-629 | **How long it lasts**: the fight or ten turns, else an hour? | Yes, as first values. At today's two turns, holding only one would rarely matter. Also accepted (2026-12-18): one that helps checks goes on after the fight until its hour is up (4.4). |
 | Q-630 | **A heavy blow breaks it**, with no roll, where 5e rolls on every hit? | Yes: no extra dice for every blow, and it uses a line the player already knows. |
 | Q-631 | **Abilities with no effect in the rules say "Story only" and cost nothing**, until a rule keeps them? | Yes: ten remain after step 4. |
 | Q-632 | **A readied ability waits an hour** and is spent by the next check of its kind, pass or fail? | Yes. |
@@ -753,6 +873,14 @@ All decided by the owner on 2026-12-18, each as recommended. None is open.
 
 ## 11. Review record
 
+**Found later (2026-12-18)**, in the action points plan's fourth review round: a foe that loses its turn doesn't
+react, and its closing clears the lock, so striking the weakness, walking off and shooting would never be answered.
+These rules have the gap without points too. The cure is in the table at the top, and step 5b is built after points,
+with it.
+
+**Action points (2026-12-18).** The owner decided them after the last review below. The table at the top says what
+changes here. The agent reviewed that table with the action points plan, and was satisfied in its third round.
+
 **Forwarded assessment (2026-12-18)** of combat as it stands (7.5 out of 10): make what exists work together before
 adding more. It agrees with this plan's scope and order. Checking it found that the simulations can't play what the
 plan has to measure (step 2s, section 7). Its wider suggestions are in "What comes after" (section 9).
@@ -762,6 +890,70 @@ design is right, and its vocabulary should grow without branches for a genre, in
 Agreed, and it is item 4 of "What comes after". Two corrections from the code: text fights do have distance (combat.md,
 part 3; two notes still said otherwise, now corrected), and covering fire exists in a simple form, as Vesper-9's
 Suppressing Fire hinders its target. Nothing in this plan's steps changes.
+
+**Forwarded review 6 (2026-12-18)**, on the sixth draft: keep the design, and make five boundaries exact (9.4 out of 10
+as a design). All five were checked in the code and taken, and so was its note on the order of this record. It numbers
+them Q-649 to Q-653. They are corrections, not new questions, so those numbers stay free; the last one touches Q-629:
+
+| Point | Seventh draft |
+|---|---|
+| Typed moves on the grid have no limit | The map's own path and movement; what happens when it isn't enough is said for each (3.3) |
+| `ranged_item` counts thrown weapons as ones that shoot, so they would get no reaction; an empty bow isn't one that shoots either | A table, and a question of its own in the code: can it shoot now? (3.1) |
+| The upgrade would drop a hero's pending lost turn | Right, and the hero's is the only one a save could hold. One note on each fighter now serves stuns and weaknesses, and the upgrade keeps it for anyone (2.4, 6) |
+| The simulations don't exercise every candidate | Habits for flanking, charging and shooting up close; a check simulation for trying again; edges counted by cause and side (7) |
+| A held ability that crosses into or out of a fight | Two limits, both stored, with a table (4.4) |
+
+**Agent review round 7 (2026-12-18)**, on the seventh draft: **satisfied.** One minor point, taken: which blows count
+cover (3.1, 3.3). When 5a lands, combat.md's note that a grid blow stands the hero beside its target must change with
+it.
+
+**Agent review round 6 (2026-12-18)**, on the seventh draft: the five fixes hold, but one brought a new major finding,
+with three minor ones. All were checked and taken:
+
+| Finding | Now |
+|---|---|
+| Major: the new rule gave abilities the weapon's reach, so a spell would not have crossed the room | A table of what reaches what; an ability's own reach comes first (3.3) |
+| On the grid a charge would never have counted as one, and a polearm's always would | It does when the hero moved at least one square (3.3) |
+| "Close in" on a foe already in reach; whom an unnamed shot is for | Both said (3.3) |
+| A polearm's reaction could have gone through a wall | `in_reach` needs sight (3.3) |
+
+**Agent review round 5 (2026-12-18)**, on the seventh draft: not satisfied, with one major finding and four minor ones.
+All were checked in the code and taken:
+
+| Finding | Now |
+|---|---|
+| Major: typed, a polearm could close in and then not strike, since the blow asked who is beside the hero | Reach is a question of its own; a typed blow gets the checks a click gets (3.3), and the hero's reaction uses the weapon's reach (3.1) |
+| The table for crossing out of a fight differs from Q-629's words | Marked for the owner to confirm (10) |
+| No habit would strike a weakness or see the foe first | Two more habits (7) |
+| "Fall back" and step clear don't have the same blows | Said apart (3.4, 7) |
+| The pass back to the hero could stop short when an ally is called | It goes on until it is the hero's turn (2.4) |
+
+The four agent reviews below were all of the sixth draft, as each round corrected it.
+
+**Agent review round 4 (2026-12-18)**: satisfied, with nothing new.
+
+**Agent review round 3 (2026-12-18)**: satisfied. One minor point, taken: how a foe comes to be marked as cut off, where
+the mark is kept, and that a wall and a full ring are different cases (3.3, 6).
+
+**Agent review round 2 (2026-12-18)**: satisfied. One new minor, taken: the sentence added in round 1 contradicted the
+rule that only the squares say who is beside whom, so closing is now named as the one exception (3.3).
+
+**Agent review round 1 (2026-12-18)**, on the sixth draft: satisfied. It checked the claims about the code (the 19
+d20 rolls, the 72 abilities, the table in 2.2, D3, D6, D7 and D8) and found them true. Its two minor points are taken:
+a foe that closes is beside the hero at once, so a stunned hero's lost turn doesn't make it close twice (3.3); and what
+an empty bow or a thrown weapon does as a reaction (3.1).
+
+**Forwarded review 5 (2026-12-18)**, on the fifth draft: approval-ready (9.5 out of 10 as a design) once a stunned
+hero's lost turn is part of step 3. All points taken, one with a different answer:
+
+| Point | Sixth draft |
+|---|---|
+| Reeling ends before the next fighter acts | Said in the table of events, with a test of a companion acting later in the round (2.2, 7) |
+| A stunned hero's lost turn needs its own work: detect it before the action, spend nothing, say why | **Different answer:** the turn is lost as it comes up, so no action is ever asked for and thrown away (2.4). In step 3, with its tests |
+| The test of a foe behind a wall should stand out | Widened and marked (7) |
+| A passive ability with effects could bring back the defect this plan removes | Refused when a tree is adopted; Story only in an installed world (4.2) |
+| Stamina measured under pressure, not only behind companions | Added to the measures (7) |
+| Later: a validated list of damage kinds, apart from material; control as real conditions | Added to "What comes after" (9) |
 
 **Forwarded review 4 (2026-12-18)**, on the fourth draft: direction approved (9.3 out of 10 as a design). It checked the
 pushed code and confirmed D7 and D8 there. Every point was checked, and all were taken, two of them with a different
@@ -779,9 +971,9 @@ answer:
 | `steal` is both covered and unused | `sneak` helps both checks; the name `steal` would help stealing alone (4.2) |
 | When a readied ability's cooldown starts | When it is readied (4.3) |
 
-**Forwarded review 3 (2026-12-18)**, on the third draft: direction approved (9.2 out of 10 as a design), with three rules
-to settle and four corrections. All were checked in the code and taken. It agrees with the recommendation on each open
-question; the decisions are still the owner's:
+**Forwarded review 3 (2026-12-18)**, on the third draft: direction approved (9.2 out of 10 as a design), with three
+rules to settle and four corrections. All were checked in the code and taken. It agrees with the recommendation on
+each open question; the decisions are still the owner's:
 
 | Point | Fourth draft |
 |---|---|
