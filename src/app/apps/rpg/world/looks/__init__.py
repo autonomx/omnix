@@ -11,7 +11,7 @@ from typing import Any
 
 from app.apps.rpg.world.looks.creatures import checked_creature_look, creature_look
 from app.apps.rpg.world.looks.items import item_kind, item_look
-from app.apps.rpg.world.looks.people import outfit_of, person_look
+from app.apps.rpg.world.looks.people import hero_look, outfit_of, person_look
 from app.apps.rpg.world.looks.vocabulary import STYLES, style_of
 
 
@@ -23,5 +23,5 @@ def campaign_style(document: Mapping[str, Any]) -> str:
     return style_of(art_style_of_genre(str(metadata.get("genre") or "")))
 
 
-__all__ = ["STYLES", "campaign_style", "checked_creature_look", "creature_look", "item_kind", "item_look",
-           "outfit_of", "person_look", "style_of"]
+__all__ = ["STYLES", "campaign_style", "checked_creature_look", "creature_look", "hero_look", "item_kind",
+           "item_look", "outfit_of", "person_look", "style_of"]

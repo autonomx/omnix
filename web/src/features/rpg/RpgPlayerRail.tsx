@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
+import { PersonFigure } from './figures/PersonFigure';
+import { usePicture } from './figures/pictures';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgTalkThread } from './api/rpgTalkClient';
@@ -42,6 +44,19 @@ export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
   return underWay.length ? underWay : open.slice(0, 1);
 }
 
+/** The hero's own picture (looks.md): painted in a painted world once ready, else drawn from their look, with the face
+ * they have in a fight; their initial before the server says how they look. Their name beside it says who it is. */
+function HeroPortrait({ hero }: { hero: RpgHeroSummaryPreview }) {
+  const painted = usePicture('person:player');
+  const src = hero.source === 'preview' ? HERO_ART_SRC : painted;
+  if (!src && !hero.look) return <div aria-hidden="true" className="rpg-avatar rpg-hero-avatar">{hero.avatar}</div>;
+  return (
+    <div aria-hidden="true" className="rpg-hero-portrait">
+      {src ? <img alt="" src={src} /> : hero.look ? <PersonFigure label="" look={hero.look} seed="player" bare /> : null}
+    </div>
+  );
+}
+
 /** The hero at a glance: how they stand, what they are after, and what needs attention now. The rest is on the bar. */
 export function RpgPlayerRail({
   activeQuests,
@@ -59,18 +74,13 @@ export function RpgPlayerRail({
   survival,
 }: RpgPlayerRailProps) {
   const railClassName = className ? `rpg-left-rail ${className}` : 'rpg-left-rail';
-  const heroAvatarClassName = heroSummary.source === 'preview'
-    ? 'rpg-avatar rpg-hero-avatar rpg-hero-avatar-art'
-    : 'rpg-avatar rpg-hero-avatar';
   const goals = currentGoals(activeQuests);
 
   return (
     <aside className={railClassName} aria-label="Player, party, and quests" id="rpg-hero-column">
       <section className="rpg-card rpg-hero-card" aria-label="Your hero">
         <div className="rpg-hero-summary">
-          <div className={heroAvatarClassName} aria-hidden="true">
-            {heroSummary.source === 'preview' ? <img src={HERO_ART_SRC} alt="" loading="lazy" /> : heroSummary.avatar}
-          </div>
+          <HeroPortrait hero={heroSummary} />
           <div>
             <h3>{heroSummary.name}</h3>
             <p>{heroSummary.subtitle}</p>

@@ -58,6 +58,14 @@ def test_a_party_member_is_met_and_a_changed_look_changes_the_fingerprint() -> N
     assert later["person:npc:tam"]["source_content_hash"] == first["person:npc:tam"]["source_content_hash"]
 
 
+def test_the_hero_waits_to_be_painted_too_by_their_look() -> None:
+    campaign = _campaign()
+    campaign["state"]["player"].update({"name": "Ash", "class": "Rogue", "pronouns": "she/her"})
+    hero = {row["entity_id"]: row for row in met_targets(campaign, campaign_id="rpg_c1")}["person:player"]
+    assert (hero["target_type"], hero["role"], hero["metadata"]["entity_name"]) == ("person", "portrait", "Ash")
+    assert "Ash, Rogue" in hero["suggested_prompt"] and "dressed as a rogue" in hero["suggested_prompt"]
+
+
 def test_a_world_is_drawn_unless_it_says_painted() -> None:
     assert picture_mode({"metadata": {"pictures": "painted"}}) == "painted"
     assert picture_mode({"metadata": {"pictures": "oils"}}) == "drawn"

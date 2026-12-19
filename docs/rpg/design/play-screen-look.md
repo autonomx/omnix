@@ -592,7 +592,11 @@ darkest pixel.
   the rail have the frame too. Modern has no frame image, as before.
 - What is chosen (the open tab, the open panel's button, Submit) is filled with `--rpg-accent-fill` and lit by
   `--rpg-glow`; the player's lines have their own pair, `--rpg-speech` and `--rpg-speech-ink`.
-- The large hero portrait of the pictures is not the theme's (Q-609): it needs the hero's own picture.
+- The large hero portrait of the pictures is the hero's own picture, not the theme's (Q-609; owner, 2026-12-19): the
+  hero card opens with it, as wide as the card, painted in a painted world once ready and drawn from the hero's look
+  before that (looks.md, "The hero's portrait"). The theme gives only what is behind it: its frame's material and a
+  light in its accent. The hero's name stands under the picture, never on it. In the narrow strip it is a small round
+  face beside the name.
 
 CSS alone gives a tidy screen, not the carved and weathered one the owner asked for. So a genre theme may carry a
 **kit** of art in `web/src/features/rpg/themes/assets/<id>/` (Q-603):

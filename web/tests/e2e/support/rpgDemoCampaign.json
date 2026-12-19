@@ -192,6 +192,7 @@
       "current": 0
      },
      "name": "Alyndra",
+     "look": {"age": "adult", "hair": "tied", "skin": "fair", "trim": "bone", "beard": "none", "build": "average", "style": "village", "colour": "ink", "outfit": "rogue", "source": "derived", "headwear": "hood", "accessory": "none", "hair_colour": "grey"},
      "role": "recon",
      "build": "ranger",
      "class": "Rogue",

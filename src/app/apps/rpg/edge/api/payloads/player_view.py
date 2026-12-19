@@ -40,8 +40,10 @@ def player_session_view(session: Any) -> Any:
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
         view["state"] = _with_pack_actions(view["state"], simulation, style)
         view["state"] = _with_party_looks(view["state"], simulation, style)
+        view["state"] = _with_hero_look(view["state"], simulation, style)
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
-    view["simulation_state"] = _with_fighter_looks(view["simulation_state"], simulation, style)
+    view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
+                                                   simulation, style)
     _redact_quests(view)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
@@ -262,13 +264,31 @@ def _with_party_looks(state: Mapping[str, Any], simulation: Mapping[str, Any], s
         if isinstance(row, Mapping) else row for row in party]}
 
 
-def _with_fighter_looks(shown: Mapping[str, Any], simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
+def _hero_sheet(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The hero as their sheet has them, over what the simulation keeps: what their look is read from."""
+    state = _mapping(document.get("state"))
+    return {**_mapping(simulation.get("player_state")), **_mapping(state.get("player"))}
+
+
+def _with_hero_look(state: Mapping[str, Any], simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
+    """The sheet, the hero with their look (looks.md), for their portrait. The stored sheet is left as it is."""
+    from app.apps.rpg.world.looks import hero_look
+
+    player = state.get("player")
+    if not isinstance(player, Mapping) or not player.get("name"):
+        return dict(state)
+    sheet = _hero_sheet({"state": state}, simulation)
+    return {**state, "player": {**player, "look": hero_look(sheet, style=style)}}
+
+
+def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simulation: Mapping[str, Any],
+                        style: str) -> dict[str, Any]:
     """The fight, each fighter with their look (looks.md): a creature's by its definition, keyed as its bestiary row
-    so it looks the same there; a member's as on their card; the hero's from their own record."""
+    so it looks the same there; a member's as on their card; the hero's as on theirs."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.world.looks import creature_look, person_look
+    from app.apps.rpg.world.looks import creature_look, hero_look
 
     combat = shown.get("combat_state")
     participants = combat.get("participants") if isinstance(combat, Mapping) else None
@@ -276,7 +296,6 @@ def _with_fighter_looks(shown: Mapping[str, Any], simulation: Mapping[str, Any],
         return dict(shown)
     creatures = _d(_d(sections.campaign_mechanics_of(simulation)).get("creatures"))
     people = _people(simulation)
-    hero = _d(shown.get("player_state"))
 
     def look(actor_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
         if row.get("side") == "enemy":
@@ -284,7 +303,7 @@ def _with_fighter_looks(shown: Mapping[str, Any], simulation: Mapping[str, Any],
             definition = _d(creatures.get(definition_id)) or row
             return creature_look(definition, key=definition_id, style=style, kind=kind_of(definition))
         if actor_id == "player":
-            return person_look(hero, key=f"player:{hero.get('name') or ''}", style=style)
+            return hero_look(hero, style=style)
         return _person_look_of(people, actor_id, row, style)
 
     return {**shown, "combat_state": {**combat, "participants": {

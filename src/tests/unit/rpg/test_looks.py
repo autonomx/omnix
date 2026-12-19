@@ -14,6 +14,7 @@ from app.apps.rpg.world.looks import (
     checked_creature_look,
     creature_look,
     item_look,
+    hero_look,
     outfit_of,
     person_look,
 )
@@ -123,6 +124,32 @@ def test_a_persons_look_reads_their_line_and_never_their_name() -> None:
                                    style="village")
 
 
+def test_the_heros_look_is_read_from_their_sheet() -> None:
+    def look(style: str = "village", **sheet: str) -> dict:
+        found = hero_look({"name": "Mira", "pronouns": "she/her", **sheet}, style=style)
+        kept = person_look({"look": found}, key="x", style=style)
+        assert found == {**kept, "source": "derived"}  # each choice is from the lists
+        return found
+
+    # Dressed by their class; where its name says nothing of clothes, by what they are good at.
+    assert look(**{"class": "Rogue", "role": "combat"})["outfit"] == "rogue"
+    assert look(**{"class": "Wayfarer", "role": "combat"})["outfit"] == "soldier"
+    assert look(style="cyber", **{"class": "Veil Diver", "role": "technical"})["outfit"] == "worker"
+    # One face for the campaign: a level, a new class or a wound never changes it.
+    face = ("skin", "hair", "hair_colour", "build", "age", "beard")
+    young, later = look(**{"class": "Rogue"}), look(**{"class": "Mage", "level": "9"})
+    assert [young[part] for part in face] == [later[part] for part in face]
+    # Pronouns decide only whether a beard is possible, whoever else the backstory names.
+    names = [f"Hero {index}" for index in range(40)]
+    assert {look(name=name, backstory="He was her father, and his sword is hers.")["beard"] for name in names} == {"none"}
+    assert len({look(name=name, pronouns="he/him")["beard"] for name in names}) > 1
+    # The player's words on their looks are kept, and a place's or a thing's are not taken for them.
+    told = look(backstory="A bald, wiry smuggler with a scar over one eye.")
+    assert (told["hair"], told["build"], told["accessory"]) == ("bald", "slight", "scar")
+    plain = look()
+    assert look(backstory="From the old mill by a big grey city, young in the trade of boys.") == plain
+
+
 def test_an_items_kind_material_and_glow() -> None:
     sword = item_look({"name": "Steel Sword", "type": "weapon"}, key="i1", style="village")
     assert (sword["kind"], sword["material"], sword["glow"]) == ("blade", "steel", "none")
@@ -165,11 +192,12 @@ def test_the_player_view_carries_each_things_look_and_no_secret() -> None:
 def test_a_member_and_a_creature_look_the_same_on_their_card_here_and_in_the_fight() -> None:
     campaign = {
         "metadata": {"genre": "fantasy"},
-        "state": {"party": [{"npc_id": "npc:k", "name": "Kara", "role": "guard"},
+        "state": {"player": {"name": "Ash", "class": "Ranger", "pronouns": "she/her"},
+                  "party": [{"npc_id": "npc:k", "name": "Kara", "role": "guard"},
                             {"npc_id": "", "name": "Stray", "role": "hunter"}]},
         "runtime_state": {},
         "simulation_state": {
-            "player_state": {"location_id": "p", "name": "Ash", "class": "ranger"},
+            "player_state": {"location_id": "p", "name": "Ash"},
             "present_npc_state": {"location_id": "p", "present_npc_ids": ["npc:k"]},
             "world_model": {"npcs": {"npc:k": {"name": "Kara", "role": "town guard"}}, "locations": {"p": {"name": "Gate"}}},
             "ecology": {"bestiary": {"creature:wolf": {"met": 1}}},
@@ -187,7 +215,9 @@ def test_a_member_and_a_creature_look_the_same_on_their_card_here_and_in_the_fig
     assert card["look"] == view["here"]["talk_to"][0]["look"] == fighters["npc:k"]["look"]
     assert card["look"]["outfit"] == "guard" and stray["look"]["outfit"] == "hunter"
     assert fighters["enemy:creature-wolf:1"]["look"] == view["bestiary"][0]["look"]
-    assert fighters["player"]["look"]["style"] == "village"
+    assert view["state"]["player"]["look"] == fighters["player"]["look"]  # the portrait on the card, and in the fight
+    assert fighters["player"]["look"]["outfit"] == "hunter" and fighters["player"]["look"]["style"] == "village"
+    assert "look" not in campaign["state"]["player"]
     assert "look" not in campaign["state"]["party"][0]  # the stored card is left as it is
 
 

@@ -3,7 +3,8 @@
 Derived from what the campaign keeps of a person (their name, role and line), seeded by their id, in the world's art
 style: the role chooses the outfit and its headwear; the line's words may say their age, hair, beard, headwear or a
 mark; the rest is seeded. Pronouns in the line decide only whether a beard is possible; a name decides nothing. An
-author's ``look`` is kept choice by choice. Generic words only (AL021).
+author's ``look`` is kept choice by choice. The hero's comes from their sheet (``hero_look``). Generic words only
+(AL021).
 """
 from __future__ import annotations
 
@@ -108,6 +109,34 @@ def person_look(person: Mapping[str, Any], *, key: str, style: str) -> dict[str,
     return {**derived, **look, "source": "authored"}
 
 
+# What the hero's capability or build wears, where their class's name says nothing of it: cues of both styles.
+_HERO_CUES: Mapping[str, str] = {
+    "combat": "soldier", "warrior": "soldier", "recon": "scout drifter", "ranger": "scout drifter",
+    "influence": "trader", "silver_tongue": "trader", "knowledge": "scholar programmer", "support": "healer",
+    "technical": "tinker technician", "magic": "mage",
+}
+# The words of the player's own story that can only be about a person's looks, so a place or a thing in it ("the old
+# mill", "a big city") never ages or fattens the hero.
+_HERO_LINE_WORDS = frozenset({
+    "bald", "beard", "bearded", "grizzled", "scar", "scarred", "eyepatch", "one-eyed", "spectacles", "bespectacled",
+    "tattooed", "burly", "muscular", "brawny", "wiry", "gaunt", "slender", "portly", "white-haired", "red-haired",
+    "redhead", "fair-haired", "golden-haired", "black-haired", "auburn", "hooded", "cloaked",
+})
+
+
+def hero_look(sheet: Mapping[str, Any], *, style: str) -> dict[str, Any]:
+    """The hero's look, from their sheet, the same on every surface: dressed by their class, else by what they are
+    good at; their pronouns as any line's; and what the player's own words say of their looks. Their name is only the
+    seed, so they keep their face as they grow."""
+    style = V.style_of(style)
+    role = _s(sheet.get("class"))
+    if outfit_of(role, style=style) == _FALLBACK_OUTFIT[style]:
+        role = " ".join(_HERO_CUES.get(_s(sheet.get(field)).casefold(), "") for field in ("role", "build"))
+    line = " ".join((*_words(sheet.get("pronouns")), *(_words(sheet.get("backstory")) & _HERO_LINE_WORDS)))
+    return person_look({"look": sheet.get("look"), "role": role, "description": line},
+                       key=f"player:{_s(sheet.get('name'))}", style=style)
+
+
 def _choices(style: str) -> dict[str, tuple[str, ...]]:
     return {"skin": V.SKINS, "hair": V.HAIR_STYLES[style], "hair_colour": V.HAIR_COLOURS[style], "beard": V.BEARDS,
             "build": V.PERSON_BUILDS, "age": V.AGES, "outfit": V.OUTFITS[style], "colour": V.COLOURS[style],
@@ -157,4 +186,4 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
             "headwear": headwear, "accessory": accessory, "source": "derived"}
 
 
-__all__ = ["outfit_of", "person_look"]
+__all__ = ["hero_look", "outfit_of", "person_look"]

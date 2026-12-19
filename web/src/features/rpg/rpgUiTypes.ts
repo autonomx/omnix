@@ -4,6 +4,8 @@ import type { ItemLook } from './figures/ItemIcon';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
+  /** How the hero looks, for their portrait (docs/rpg/design/looks.md); absent before the server says. */
+  look?: PersonLook;
   name: string;
   subtitle: string;
   origin: string;

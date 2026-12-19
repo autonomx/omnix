@@ -187,6 +187,23 @@ test.describe('the docked panel', () => {
   });
 });
 
+test('the hero card opens with their picture, and the phone strip keeps a small face', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openRpg(page, { storage: OMNIX });
+  const card = page.getByRole('region', { name: 'Your hero' });
+  const picture = card.locator('.rpg-hero-portrait');
+  const name = card.getByRole('heading', { name: 'Alyndra' });
+  const [whole, drawn, words] = [(await card.boundingBox())!, (await picture.boundingBox())!, (await name.boundingBox())!];
+  expect(drawn.height).toBeGreaterThan(140);
+  expect(drawn.width).toBeGreaterThan(whole.width * 0.8);
+  expect(words.y).toBeGreaterThanOrEqual(drawn.y + drawn.height); // the name is under the picture, never on it
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(workspace(page)).toHaveAttribute('data-layout', 'sheet');
+  const [face, beside] = [(await picture.boundingBox())!, (await name.boundingBox())!];
+  expect(face.height).toBeLessThan(40);
+  expect(beside.x).toBeGreaterThanOrEqual(face.x + face.width);
+});
+
 test("the sheet stops above the bar, and a genre theme's phone header keeps its controls apart", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await openRpg(page, { storage: { ...SEEN, 'omnix.rpg.tableTheme': 'fantasy' } });

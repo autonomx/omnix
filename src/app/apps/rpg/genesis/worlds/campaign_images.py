@@ -13,7 +13,8 @@ rest; and the world's map paint (``surface:{style}:{name}``, ``backdrop:{map_id}
 drawn world, or a thing with no ready image, shows its drawing.
 
 "Met" is read from what the campaign keeps: a creature the bestiary has met, a person who remembers the hero or is in
-the party, an item kind and material the hero carries. Only those (Q-289).
+the party, an item kind and material the hero carries. Only those (Q-289), and the hero themselves, for the portrait on
+their card (``person:player``).
 """
 from __future__ import annotations
 
@@ -136,12 +137,12 @@ def _target(campaign_id: str, key: str, *, thing: str, name: str, look: Mapping[
 
 def met_targets(document: Mapping[str, Any], *, campaign_id: str, campaign_title: str = "",
                 world_own: frozenset[str] = frozenset(), genre: str = "") -> list[dict[str, Any]]:
-    """The campaign targets for what the hero of ``document`` has met, less the world's own people and creatures
+    """The campaign targets for the hero of ``document`` and what they have met, less the world's own people and creatures
     (``world_own``: ids the world paints itself), in a stable order."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.world.looks import campaign_style, creature_look, item_look, person_look
+    from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
 
     style = campaign_style(document)
     style_words = _STYLE_WORDS.get(style, "")
@@ -180,6 +181,15 @@ def met_targets(document: Mapping[str, Any], *, campaign_id: str, campaign_title
                                                             body=_person_body(look), style=style_words))
 
     state = _d(document.get("state"))
+    hero = {**_d(sections.player_state_of(simulation)), **_d(state.get("player"))}
+    if _s(hero.get("name")):
+        look = hero_look(hero, style=style)
+        key = "person:player"
+        targets[key] = _target(campaign_id, key, thing="person", name=_s(hero["name"]), look=look,
+                               campaign_title=campaign_title,
+                               prompt=_PERSON_PROMPT.format(genre=genre_words, name=_s(hero["name"]),
+                                                            role=_s(hero.get("class")) or "an adventurer",
+                                                            body=_person_body(look), style=style_words))
     for item in _l(_d(state.get("player")).get("inventory")):
         item = _d(item)
         if not item:

@@ -275,11 +275,12 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const carried = recordValue(recordValue(session?.purse)?.load);
   const bulk = firstNumber(carried?.bulk);
   const capacity = firstNumber(carried?.capacity);
+  const look = personLookOf(player.look);
   const load = bulk !== undefined && capacity !== undefined ? `${bulk} / ${capacity}` : undefined;
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(gearSheet ? { gearSheet } : {}), ...(load ? { load } : {}),
+    ...(gearSheet ? { gearSheet } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 

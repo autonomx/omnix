@@ -104,10 +104,12 @@ export interface PersonFigureProps {
   seed: string;
   label: string;
   className?: string;
+  /** The bust alone, for a frame that has its own background. */
+  bare?: boolean;
 }
 
-export function PersonFigure({ look, seed, label, className }: PersonFigureProps) {
-  const id = `pf-${seed.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+export function PersonFigure({ look, seed, label, className, bare = false }: PersonFigureProps) {
+  const id = `pf-${bare ? 'bare-' : ''}${seed.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const next = seeded(seed);
   const between = (low: number, high: number) => low + (high - low) * next();
   const line = INK[look.style];
@@ -245,7 +247,7 @@ export function PersonFigure({ look, seed, label, className }: PersonFigureProps
   const tint = darker(cloth, 0.62);
   const rim = RIM[look.style];
   return (
-    <svg aria-label={label} className={className} role="img" viewBox="0 0 100 112">
+    <svg aria-label={label} className={className} role="img" viewBox={bare ? '0 6 100 104' : '0 0 100 112'}>
       <defs>
         <radialGradient cx="40%" cy="30%" id={`${id}-light`}>
           <stop offset="0" stopColor="#ffffff" stopOpacity={0.14} />
@@ -254,8 +256,8 @@ export function PersonFigure({ look, seed, label, className }: PersonFigureProps
         <clipPath id={`${id}-card`}><rect height="112" rx="8" width="100" /></clipPath>
       </defs>
       <g clipPath={`url(#${id}-card)`}>
-        <rect fill={tint} height="112" width="100" />
-        <rect fill={`url(#${id}-light)`} height="112" width="100" />
+        {bare ? null : <rect fill={tint} height="112" width="100" />}
+        {bare ? null : <rect fill={`url(#${id}-light)`} height="112" width="100" />}
         {g(null, ...parts)}
         {rim ? <path d={`M${CX + 18} 30Q${CX + 24} 50 ${CX + 18} 70`} fill="none" opacity="0.5" stroke={rim} strokeWidth="1.6" /> : null}
       </g>

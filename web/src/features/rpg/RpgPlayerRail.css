@@ -37,6 +37,52 @@
     width: 2.75rem;
   }
 
+  /* The hero's picture, as wide as their card; their name stands under it, never on it (play-screen-look.md, 6.4). */
+  .rpg-hero-summary:has(> .rpg-hero-portrait) {
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rpg-hero-portrait {
+    /* A light behind the hero, over the theme's own material. */
+    background:
+      radial-gradient(ellipse 62% 78% at 50% 46%, color-mix(in srgb, var(--rpg-accent, var(--accent-indigo-600)) 78%, var(--c-neutral-1000)), transparent),
+      var(--rpg-frame-material-image, none) 0 0 / 768px,
+      var(--rpg-frame-fill, var(--bg-slate-130));
+    border: 1px solid var(--rpg-edge, color-mix(in srgb, var(--accent-indigo-900) 38%, transparent));
+    border-radius: var(--rpg-radius, 0.6rem);
+    height: clamp(6.5rem, 19vh, 13rem);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .rpg-hero-portrait > :is(img, svg) {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    width: 100%;
+  }
+
+  /* Its edges are shaded, as the panels' are. */
+  .rpg-hero-portrait::after {
+    box-shadow: inset 0 0 1.6rem color-mix(in srgb, var(--rpg-shadow, var(--c-neutral-0)) 62%, transparent);
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  @media (forced-colors: active) {
+    .rpg-hero-portrait {
+      background: Canvas;
+    }
+
+    .rpg-hero-portrait::after {
+      content: none;
+    }
+  }
+
   .rpg-stat-stack {
     display: grid;
     gap: 0.4rem;
@@ -342,6 +388,22 @@
     font-size: 0.9rem;
     height: 1.75rem;
     width: 1.75rem;
+  }
+
+  /* In the narrow strip it is a small face beside the name again. */
+  :where([data-layout="sheet"]) .rpg-hero-summary:has(> .rpg-hero-portrait) {
+    gap: 0.4rem;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  :where([data-layout="sheet"]) .rpg-hero-summary > .rpg-hero-portrait {
+    border-radius: 999px;
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+
+  :where([data-layout="sheet"]) .rpg-hero-portrait::after {
+    content: none;
   }
 
   :where([data-layout="sheet"]) .rpg-hero-summary h3 {

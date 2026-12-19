@@ -34,6 +34,14 @@ and a look a world's author wrote take the derived one's place.
 Colours are named (`moss`, `ash`, `rust`, `bone`, `neon cyan`...), and the art style turns a name into paint, so a
 look reads the same in every style and a model never picks a raw colour.
 
+**The hero's portrait** (owner, 2026-12-19). The hero has a look too, read from their sheet (`hero_look`): dressed by
+their class, or by what they are good at where the class's name says nothing of clothes ("Wayfarer"). Their pronouns
+decide only whether a beard is possible, and of their backstory only words that can be nothing but looks are read
+("bald", "scarred", "red-haired"), so "the old mill" never ages them. Their name is the seed: a level or a new class
+never changes their face. The player view carries it on the sheet and in the fight, and the hero card shows it large.
+In a painted world the hero is one of the campaign's targets (`person:player`), painted when the owner asks, as
+everything met is; no model draws or paints during play.
+
 ## Each style's vocabulary (Q-292)
 
 A world's art style (`atlas.art_style`) chooses both how a look is drawn (outline, light, materials, glow) and which
@@ -91,7 +99,7 @@ Every drawing is deterministic (a redraw's markup is the same) and uses gradient
 - **Phase 1, built.** `world/looks/` derives every look; `campaign_style` reads the campaign's genre through the
   atlas's `art_style_of_genre`. The player view carries a look on each bestiary row, each person here (`talk_to`),
   each pack item, each party card and each fighter (a creature's keyed by its definition, as in the bestiary; a
-  member's by their id, as here; the hero's from their own record). The stored party card is left as it is.
+  member's by their id, as here; the hero's from their sheet). The stored party card is left as it is.
 - **Phase 2, built.** `web/src/features/rpg/figures/` draws the three: `CreatureFigure` (nine plans, a habitat card
   by terrain), `PersonFigure` (a bust; every outfit and headwear of both styles), `PersonBadge` (the bust in a round
   badge) and `ItemIcon` (every gear kind; a curio is the plain gem). Shown in the bestiary (the designed look once
