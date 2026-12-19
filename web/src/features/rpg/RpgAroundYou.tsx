@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../assistant';
 import { rpgTalkClient, type RpgAroundYouState, type RpgTalkThread } from './api/rpgTalkClient';
+import { sceneTint, SCENE_TINTS } from './RpgSceneText';
 import { isUnread, markRead } from './rpgTalkRead';
 import './RpgAroundYou.css';
 
@@ -22,24 +23,58 @@ function clock(minute: number): string {
   return `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
 }
 
+/** The speakers' tints, as the story tints their quotes; the second of a pair whose tints are the same takes the next. */
+function tints(thread: RpgTalkThread): Record<string, number> {
+  const given: Record<string, number> = {};
+  for (const { id } of thread.speakers) {
+    const tint = sceneTint(id);
+    given[id] = Object.values(given).includes(tint) ? (tint + 1) % SCENE_TINTS : tint;
+  }
+  return given;
+}
+
+function Initial({ name, tint }: { name: string; tint?: number }) {
+  return (
+    <span aria-hidden="true" className="rpg-tinted rpg-talk-initial" data-tint={tint}>
+      {(Array.from(name)[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
+
+/** The gist without an opening that only says who talks to whom: their names stand over it. */
+export function gistUnderNames(thread: RpgTalkThread): string {
+  const lead = thread.speakers.find((speaker) => speaker.id === thread.lead_speaker)?.name;
+  const other = thread.speakers.find((speaker) => speaker.id !== thread.lead_speaker)?.name;
+  const opening = [`${lead} tells ${other}: `, `${lead} and ${other} talk among themselves: `]
+    .find((words) => thread.gist.startsWith(words));
+  if (!opening) return thread.gist;
+  const rest = thread.gist.slice(opening.length);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** A thread's lines, each under its speaker's name, or its gist while they are written, or for good. */
 export function RpgTalkLines({ thread }: { thread: RpgTalkThread }) {
   const names = Object.fromEntries(thread.speakers.map((speaker) => [speaker.id, speaker.name]));
+  const tint = tints(thread);
   if (thread.state === 'written' && thread.lines.length) {
     return (
       <ol className="rpg-talk-lines">
-        {thread.lines.map((line, index) => (
-          <li className={line.speaker === thread.lead_speaker ? 'rpg-talk-line rpg-talk-lead' : 'rpg-talk-line'}
-            key={`${thread.id}:${index}`}>
-            <strong>{names[line.speaker] ?? line.speaker}</strong> {line.text}
-          </li>
-        ))}
+        {thread.lines.map((line, index) => {
+          const name = names[line.speaker] ?? line.speaker;
+          return (
+            <li className="rpg-talk-line" key={`${thread.id}:${index}`}>
+              <Initial name={name} tint={tint[line.speaker]} />
+              <strong>{name}</strong>
+              <span className="rpg-talk-words">{line.text}</span>
+            </li>
+          );
+        })}
       </ol>
     );
   }
   return (
     <p className="rpg-talk-gist">
-      {thread.gist}
+      {gistUnderNames(thread)}
       {thread.state === 'pending' ? <span className="rpg-talk-waiting"> (listening…)</span> : null}
     </p>
   );
@@ -48,6 +83,27 @@ export function RpgTalkLines({ thread }: { thread: RpgTalkThread }) {
 function Marks({ thread }: { thread: RpgTalkThread }) {
   const marked = thread.work || thread.lead === 'pending' || thread.lead === 'story';
   return marked ? <span className="rpg-talk-flag" title="This may lead to work" aria-label="may lead to work">⚑</span> : null;
+}
+
+/** A conversation's row, which opens it: who talks, whether there is something new, and the start of what it is about. */
+function TalkRow({ thread, open, unread, onToggle }: {
+  thread: RpgTalkThread; open: boolean; unread: boolean; onToggle: () => void;
+}) {
+  const tint = tints(thread);
+  return (
+    <button aria-expanded={open} className="rpg-talk-row" onClick={onToggle} type="button">
+      <span className="rpg-talk-faces">
+        {thread.speakers.map((speaker) => <Initial key={speaker.id} name={speaker.name} tint={tint[speaker.id]} />)}
+      </span>
+      <span className="rpg-talk-names">
+        <strong>{thread.speakers.map((speaker) => speaker.name).join(' and ')}</strong>
+        {unread ? <span className="rpg-talk-unread" role="img" aria-label="unread" /> : null}
+        <Marks thread={thread} />
+      </span>
+      <span aria-hidden="true" className="rpg-talk-chevron">›</span>
+      {open ? null : <span className="rpg-talk-row-gist">{gistUnderNames(thread)}</span>}
+    </button>
+  );
 }
 
 interface RpgAroundYouProps {
@@ -60,7 +116,8 @@ interface RpgAroundYouProps {
 
 /**
  * "Around you" (docs/rpg/design/ambient-talk.md, 5): the conversations going on where the hero is, under the hero's
- * card. It never opens on its own and never takes focus; reading a thread changes nothing in the campaign.
+ * card, or that it is quiet. It never opens on its own and never takes focus; reading a thread changes nothing in the
+ * campaign.
  */
 export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
   const state = useQuery({
@@ -74,8 +131,15 @@ export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
   const [, setReadTick] = useState(0);  // a mark changed: draw the dots again
   const strip = state.data;
   const threads = strip?.threads ?? [];
-  if (!strip?.shown || !threads.length) {
-    return null;
+  if (!strip?.shown) return null;
+  // Said, not left out: with no card at all, a quiet room looks the same as one where nothing works.
+  if (!threads.length) {
+    return (
+      <section className="rpg-card rpg-around-you rpg-around-you-quiet" aria-label="Around you">
+        <p className="eyebrow">Around you</p>
+        <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
+      </section>
+    );
   }
   const toggle = (thread: RpgTalkThread) => {
     markRead(sessionId, thread.id, thread.lines.length);  // on closing too: lines that came while it was open are seen
@@ -93,12 +157,7 @@ export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
             thread.speakers.find((speaker) => speaker.id !== thread.lead_speaker)];
           return (
             <li className="rpg-talk-thread" key={thread.id}>
-              <button aria-expanded={open} className="rpg-talk-row" onClick={() => toggle(thread)} type="button">
-                {unread ? <span className="rpg-talk-unread" aria-label="unread" /> : null}
-                <strong>{thread.speakers.map((speaker) => speaker.name).join(' and ')}</strong>
-                <Marks thread={thread} />
-                <span className="rpg-talk-row-gist">{thread.gist}</span>
-              </button>
+              <TalkRow onToggle={() => toggle(thread)} open={open} thread={thread} unread={unread} />
               {open ? (
                 <div className="rpg-talk-open">
                   <p className="rpg-talk-when">{thread.place_name} · {clock(thread.minute)}</p>
@@ -108,7 +167,7 @@ export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
                       <button disabled={callOpen} onClick={() => onPlay(thread)}
                         title={callOpen ? 'Not during a live call' : 'Hear it in their voices'} type="button">Play</button>
                     ) : null}
-                    {onJoin && lead ? <button onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
+                    {onJoin && lead ? <button className="rpg-talk-join" onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
                     {onJoin && other ? (
                       <button onClick={() => onJoin(thread, other.id)} type="button">Speak to {other.name}</button>
                     ) : null}

@@ -464,12 +464,32 @@ def test_a_swap_to_an_engine_the_host_cannot_hold_fails_fast_with_a_reason() -> 
     short = ServiceHealth(loaded_engine="faster-qwen3-tts", swap_fence=None, host_free_bytes=10 * gb)
     assert "24 GB of free host memory" in SwapController._host_shortfall("fish-s2-pro", short)
     assert SwapController._host_shortfall("fish-s2-pro", ServiceHealth("faster-qwen3-tts", None, host_free_bytes=30 * gb)) == ""
-    # In-process engines need no host check, and leaving Fish frees its own process's memory.
-    assert SwapController._host_shortfall("qwen3-tts-voicedesign", short) == ""
+    # VoiceDesign loads inside the TTS service: short of memory, its load took the whole service down. The selected
+    # engine needs no check, and leaving Fish frees its own process's memory.
+    assert "10 GB of free host memory" in SwapController._host_shortfall("qwen3-tts-voicedesign", short)
+    assert SwapController._host_shortfall(
+        "qwen3-tts-voicedesign", ServiceHealth("faster-qwen3-tts", None, host_free_bytes=13 * gb)) == ""
+    assert SwapController._host_shortfall("faster-qwen3-tts", short) == ""
     assert SwapController._host_shortfall("fish-s2-pro", ServiceHealth("fish-s2-pro", None, host_free_bytes=2 * gb)) == ""
     # Unloading VoiceDesign gives back about 1.5 GB of the TTS process's memory: 25 + 1.5 is enough.
     assert SwapController._host_shortfall(
         "fish-s2-pro", ServiceHealth("qwen3-tts-voicedesign", None, host_free_bytes=25 * gb)) == ""
+
+
+def test_a_failure_is_told_in_plain_words() -> None:
+    import httpx
+
+    from app.platform.voice.swap_controller import failure_words
+    from app.providers.exceptions import TtsEngineNotLoaded
+    from app.runtime.http_client import CircuitOpenError
+
+    for lost in (httpx.ConnectError("[WinError 10061] actively refused it"),
+                 CircuitOpenError("tts-service: circuit open after repeated failures")):
+        assert failure_words(lost).startswith("the speech service (Omnix TTS) is not answering")
+    refused = TtsEngineNotLoaded("qwen3-tts-voicedesign", loaded="faster-qwen3-tts")
+    refused.swap_failure = "it needs more memory"
+    assert failure_words(refused) == "it needs more memory"
+    assert failure_words(RuntimeError("no sound")) == "no sound" and failure_words(RuntimeError()) == "RuntimeError"
 
 
 def test_fish_refuses_to_start_without_the_host_memory_it_needs(monkeypatch, tmp_path) -> None:

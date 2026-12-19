@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { RpgTalkThread } from './api/rpgTalkClient';
-import { aroundYouRefetch, PENDING_REFETCH_MS, RpgAroundYou, RpgOverheard } from './RpgAroundYou';
+import { aroundYouRefetch, gistUnderNames, PENDING_REFETCH_MS, RpgAroundYou, RpgOverheard } from './RpgAroundYou';
 import { isUnread, markRead } from './rpgTalkRead';
 
 const aroundYou = vi.fn();
@@ -62,6 +62,25 @@ describe('RpgAroundYou', () => {
     renderWithProviders(<RpgAroundYou sessionId="c2" />);
     await vi.waitFor(() => expect(aroundYou).toHaveBeenCalledWith('c2'));
     expect(screen.queryByLabelText('Around you')).toBeNull();
+  });
+
+  it('says what a talk is about without the names that stand over it, and not twice once it is open', async () => {
+    const gist = 'Liora Fen tells Orik: word from the docks is that the ferry stopped.';
+    expect(gistUnderNames({ ...THREAD, gist })).toBe('Word from the docks is that the ferry stopped.');
+    expect(gistUnderNames(THREAD)).toBe(THREAD.gist);  // another way to say it is kept whole
+    aroundYou.mockResolvedValue({ shown: true, threads: [{ ...THREAD, gist, state: 'gist', lines: [] }] });
+    renderWithProviders(<RpgAroundYou sessionId="c4" />);
+    const row = await screen.findByRole('button', { name: /Liora Fen and Orik/ });
+    expect(screen.getAllByText('Word from the docks is that the ferry stopped.')).toHaveLength(1);
+    fireEvent.click(row);
+    expect(screen.getAllByText('Word from the docks is that the ferry stopped.')).toHaveLength(1);
+  });
+
+  it('says it is quiet while the setting is on and no one is talking', async () => {
+    aroundYou.mockResolvedValue({ shown: true, threads: [] });
+    renderWithProviders(<RpgAroundYou sessionId="c3" />);
+    expect(await screen.findByLabelText('Around you')).toHaveTextContent('No one near you is talking just now.');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('plays the written lines on a press, and not during a live call', async () => {

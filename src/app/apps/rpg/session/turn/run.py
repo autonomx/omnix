@@ -102,20 +102,15 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
     game's question when it asked one. ``replies``: what the hero might say next to ``replying_to`` (an id), who
     just answered (rules/dialogue/replies.py). ``written``: what the turn did to the maps, not yet committed."""
     from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
-    from app.apps.rpg.session.turn.suggestions import choices, suggestions
+    from app.apps.rpg.session.turn.suggestions import choices, dealt, suggestions
 
-    offered_at = _sections.turn_count_of(document)  # a card from an older turn is refused
-
-    def dealt(rows: list[Suggestion]) -> list[dict[str, Any]]:
-        return [{**row.model_dump(), "action": {**row.action, "offered_turn": offered_at}} if row.action
-                else row.model_dump() for row in rows]
-
-    answers: list[dict[str, Any]] = dealt(list(asked))  # a rule's own question (a journey asked first)
+    answers: list[dict[str, Any]] = dealt(document, list(asked))  # a rule's own question (a journey asked first)
     if not answers and planned is not None and planned.mechanic == "clarify":
-        answers = (dealt([Suggestion(label=command, command=command, action=dict(action))
+        answers = (dealt(document, [Suggestion(label=command, command=command, action=dict(action))
                           for command, action in zip(planned.options, planned.option_actions or ({},) * len(planned.options))])
-                   if planned.options else dealt(choices(document, planned.reason)))
-    return {"suggestions": dealt(suggestions(document, replies=replies, replying_to=replying_to, written=written)),
+                   if planned.options else dealt(document, choices(document, planned.reason)))
+    return {"suggestions": dealt(document, suggestions(document, replies=replies, replying_to=replying_to,
+                                                       written=written)),
             "choices": answers}
 
 

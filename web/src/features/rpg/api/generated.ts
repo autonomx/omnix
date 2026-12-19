@@ -14765,6 +14765,8 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion"][];
             table?: components["schemas"]["RpgTableLook"];
         };
         /**
@@ -14852,6 +14854,8 @@ export interface components {
             session_id?: string;
             /** Status */
             status?: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion"][];
             table?: components["schemas"]["RpgTableLook"];
         };
         /** RpgLocalDialogueFixtureRequestBody */

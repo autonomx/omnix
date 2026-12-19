@@ -21,6 +21,11 @@
     gap: 0.1rem;
   }
 
+  .rpg-voices-reading > button {
+    flex: none;
+    white-space: nowrap;
+  }
+
   .rpg-voices-reading strong {
     color: var(--fg-slate-970-2);
     font-size: 0.92rem;
@@ -275,8 +280,9 @@
     opacity: 0.55;
   }
 
-  /* A narrow screen: the voice goes under the name. */
-  @media (max-width: 720px) {
+  /* The docked column (about 24rem in a wide window) or a narrow screen: the voice goes under the name, on a line of
+     its own, with its buttons below. */
+  @container rpg-panel (max-width: 44rem) {
     .rpg-voices-member {
       grid-template-columns: auto minmax(0, 1fr);
     }
@@ -290,6 +296,10 @@
 
     .rpg-voices-choice {
       flex-wrap: wrap;
+    }
+
+    .rpg-voices-choice select {
+      flex-basis: 100%;
     }
   }
 }

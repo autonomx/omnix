@@ -13,7 +13,6 @@ import { RpgAnnouncer } from './RpgAnnouncer';
 import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
-import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
 import { RpgTakes } from './RpgTakes';
@@ -131,7 +130,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
       <div role="log" ref={dialogueRef} className="rpg-dialogue-stack" aria-label="Conversation" aria-live="off" tabIndex={0}>
         {isPreview ? (
           <>
-            <article>
+            <article data-tone="player">
               <span className="rpg-avatar rpg-avatar-small">{heroSummary.avatar}</span>
               <div>
                 <strong>{heroSummary.name} (You)</strong>
@@ -149,7 +148,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
         ) : visibleStoryMessages.length ? (
           visibleStoryMessages.map((message, index) => (
             <article key={lineElementKey(message, index)} data-interaction-id={message.interactionId}
-              data-status={entryStatus(message)}
+              data-status={entryStatus(message)} data-tone={message.tone}
               className={entryClassName(message, isNews(message, index), Boolean(speaking?.keys.includes(lineKey(message))))}>
               <span className={`rpg-avatar rpg-avatar-small${message.tone === 'narrator' ? ' rpg-avatar-omnix' : ''}`}>
                 {message.avatar}
@@ -208,7 +207,6 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
       </div>
       {isPreview ? null : <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />}
       {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
-      <RpgLoreEntryPanel />
       {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}
     </section>

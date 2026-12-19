@@ -87,7 +87,9 @@ def listed(simulation: Mapping[str, Any], conversation_id: str) -> bool:
 
 
 def earshot(simulation: Mapping[str, Any], place_id: str) -> str:
-    """A place's earshot (section 3): its author's ``talk``, else by its kind."""
+    """A place's earshot (section 3): its author's ``talk``, else by its kind. A venue of a city's district (a club, a
+    clinic) is a building with no town to stand in, which the atlas keeps as a site with a settlement: the district
+    (``population_unit.unit_at``). Only venues are such sites."""
     from app.apps.rpg.rules.survival import land_of
 
     place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id))
@@ -96,7 +98,7 @@ def earshot(simulation: Mapping[str, Any], place_id: str) -> str:
         return authored
     land = land_of(place)
     kind = _s(land.get("kind"))
-    if kind in _BUILDINGS or (kind == "site" and _s(land.get("site")) in _SITE_ROOMS):
+    if kind in _BUILDINGS or (kind == "site" and (_s(land.get("site")) in _SITE_ROOMS or _s(land.get("settlement")))):
         return "room"
     return "party"
 

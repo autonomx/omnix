@@ -81,7 +81,7 @@ describe('RpgSettingsPanel', () => {
     const thirst = screen.getByRole('radiogroup', { name: 'Thirst' });
     expect(screen.getByRole('group', { name: 'Survival needs' })).toBeInTheDocument();
     expect(within(thirst).getByRole('radio', { name: 'Normal' })).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Apply change' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Apply change' })).not.toBeInTheDocument(); // nothing to apply yet
 
     fireEvent.click(within(thirst).getByRole('radio', { name: 'Off' }));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Experience' })).getByRole('radio', { name: 'Fast' }));
@@ -91,6 +91,39 @@ describe('RpgSettingsPanel', () => {
     expect(posts).toEqual([{ command: 'Settings: Thirst Off, Experience Fast.', settings: { thirst: 'off', experience: 'fast' } }]);
     expect(applied).toHaveBeenCalledTimes(1);
     expect(within(screen.getByRole('radiogroup', { name: 'Thirst' })).getByRole('radio', { name: 'Off' })).toBeChecked();
+  });
+
+  it('folds each group, says what it is set to, and keeps open what the player opened', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    serve();
+    const { unmount } = render(<RpgSettingsPanel />);
+
+    const survival = await screen.findByRole('group', { name: 'Survival needs' }) as HTMLDetailsElement;
+    const party = screen.getByRole('group', { name: 'Party' }) as HTMLDetailsElement;
+    expect([survival.open, party.open]).toEqual([true, false]);
+    expect(survival.querySelector('summary')).toHaveTextContent('Survival needsNormal');
+    expect(party.querySelector('summary')).toHaveTextContent('PartyAll default');
+
+    party.open = true;
+    fireEvent(party, new Event('toggle'));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Family' })).getByRole('radio', { name: 'Off' }));
+    expect(party.querySelector('summary')).toHaveTextContent('Family: Off Not applied yet');
+    expect(screen.getByRole('radiogroup', { name: 'Family' })).toHaveTextContent('Was On');
+    expect(screen.getByRole('button', { name: 'Apply change' }).closest('.rpg-settings-actions')).toHaveTextContent('Family Off');
+
+    unmount();
+    render(<RpgSettingsPanel />);
+    expect((await screen.findByRole('group', { name: 'Party' }) as HTMLDetailsElement).open).toBe(true);
+  });
+
+  it('names the default of a saved choice that differs from it', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(SETTINGS(false, 'fast', 'fast')), { status: 200 })));
+    render(<RpgSettingsPanel />);
+    const needs = await screen.findByRole('radiogroup', { name: 'Needs' });
+    expect(needs).toHaveTextContent('Default: Normal');
+    expect(screen.getByRole('group', { name: 'Survival needs' }).querySelector('summary')).toHaveTextContent('Harsh');
+    expect(screen.queryByText('Not applied yet')).not.toBeInTheDocument();
   });
 
   it('in a hardcore campaign offers only what is harder, and says why the game refused', async () => {

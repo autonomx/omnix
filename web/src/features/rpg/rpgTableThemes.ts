@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { withRpgTransition } from '../../design/motion/crossfade';
 import type { RpgRailPanelId } from './rpgPlayPanelList';
+import MATERIALS from './themes/assets/materials.json';
 
 /**
  * The table themes (play-screen-look.md, 6): the one list of ids, what each looks like, which worlds it dresses, its
@@ -19,20 +20,22 @@ export const RPG_THEME_TOKENS = {
   'disabled-ink': 'colour', 'disabled-surface': 'colour', danger: 'colour', success: 'colour', warning: 'colour',
   'meter-health': 'colour', 'meter-stamina': 'colour', 'meter-mana': 'colour', 'meter-needs': 'colour', 'meter-xp': 'colour',
   'meter-track': 'colour', 'icon-colour': 'colour', shadow: 'colour', glare: 'colour', 'frame-fill': 'colour',
-  'frame-ink': 'colour', 'frame-focus': 'colour',
-  'surface-fill': 'material', 'surface-shadow': 'material', 'texture-opacity': 'material', 'frame-slice': 'material',
-  'frame-width': 'material', radius: 'material', 'backdrop-scrim': 'material',
+  'frame-ink': 'colour', 'frame-focus': 'colour', 'frame-danger': 'colour', 'frame-success': 'colour', 'frame-warning': 'colour',
+  speech: 'colour', 'speech-ink': 'colour',
+  'surface-fill': 'material', 'surface-shadow': 'material', 'accent-fill': 'material', glow: 'material', 'frame-slice': 'material',
+  'frame-width': 'material', 'frame-reach': 'material', radius: 'material', 'backdrop-scrim': 'material',
   'story-font': 'type', 'heading-font': 'type', 'story-size': 'type',
 } as const;
 export type RpgThemeToken = keyof typeof RPG_THEME_TOKENS;
 
 /** The art tokens, set on the workspace from a kit (6.5): no theme stylesheet names a file. */
-export const RPG_ART_TOKENS = ['--rpg-frame-image', '--rpg-emblem-image', '--rpg-texture-image', '--rpg-backdrop-image'] as const;
+export const RPG_ART_TOKENS = ['--rpg-frame-image', '--rpg-emblem-image', '--rpg-material-image', '--rpg-frame-material-image',
+  '--rpg-backdrop-image'] as const;
 
 /**
  * The colour pairs the RPG's stylesheets put together (6.6), each with WCAG's bar: 4.5 for text, 3 for a boundary,
- * a focus ring, an icon or a meter. A surface with a gradient fill is checked at every stop, and a textured one with
- * its texture laid over each stop.
+ * a focus ring, an icon or a meter. A surface with a gradient fill is checked at every stop, and a painted one at its
+ * material's lightest and darkest pixel.
  */
 export const RPG_CONTRAST_PAIRS: ReadonlyArray<{ fg: RpgThemeToken; bg: RpgThemeToken; min: number }> = [
   ...(['surface', 'surface-raised', 'surface-sunken', 'hover-surface', 'pressed-surface'] as const).flatMap((bg) => [
@@ -45,6 +48,7 @@ export const RPG_CONTRAST_PAIRS: ReadonlyArray<{ fg: RpgThemeToken; bg: RpgTheme
     { fg: 'warning' as const, bg, min: 4.5 },
   ]),
   { fg: 'accent-ink', bg: 'accent', min: 4.5 },
+  { fg: 'speech-ink', bg: 'speech', min: 4.5 },
   { fg: 'frame-ink', bg: 'frame-fill', min: 4.5 },
   { fg: 'edge', bg: 'surface', min: 3 },
   { fg: 'focus', bg: 'surface', min: 3 },
@@ -57,16 +61,23 @@ export const RPG_CONTRAST_PAIRS: ReadonlyArray<{ fg: RpgThemeToken; bg: RpgTheme
   { fg: 'meter-xp', bg: 'meter-track', min: 3 },
 ];
 
-/** The surfaces whose fill is the theme's `surface-fill` and carry its texture: text on them is checked over both. */
-export const RPG_TEXTURED_TEXT: readonly RpgThemeToken[] = ['ink', 'ink-muted', 'accent-text', 'highlight', 'danger'];
+/** Text drawn straight on the page's material: checked against the paint itself. */
+export const RPG_PAGE_TEXT: readonly RpgThemeToken[] = ['ink', 'ink-muted', 'accent-text', 'highlight', 'danger', 'success', 'warning'];
+/** Text drawn straight on the frame's material: the header, the rail and a side panel made of it. */
+export const RPG_FRAME_TEXT: readonly RpgThemeToken[] = ['frame-ink', 'icon-colour', 'frame-danger', 'frame-success', 'frame-warning'];
+
+/** A painted surface: a tiling picture, with its lightest and darkest pixel as `materials.json` measured them (6.6). */
+export interface RpgThemeMaterial { src: string; lightest: string; darkest: string }
 
 export interface RpgThemeKit {
-  frame?: { src: string; slice: number; width: string };
+  frame?: { src: string; slice: number; width: string; reach: string };
   emblem?: string;
   /** The seven panels' icons by their stable ids, or null for the shared default icons. */
   icons: Record<RpgRailPanelId, string> | null;
-  /** The texture's lightest and darkest colours, measured from the file (6.6). */
-  texture?: { src: string; lightest: string; darkest: string };
+  /** What the page's text lies on: parchment, glass, plaster. */
+  material: RpgThemeMaterial;
+  /** What the header, the rail and a side panel of the frame are made of: leather, iron, steel. */
+  frameMaterial: RpgThemeMaterial;
   backdrop?: string;
   font?: { family: string; src: string; weight: string; licence: string };
 }
@@ -81,12 +92,14 @@ export interface RpgTableTheme {
   /** The art styles it dresses when the genre matches no alias. */
   artStyles: readonly string[];
   kit: RpgThemeKit | null;
+  /** The side panel is of the frame's material and ink, beside a light page; else it is a page like the story's. */
+  framedPanel?: boolean;
   /** The preview card's colours: its frame, its surface, its ink and its accent. */
   preview: { frame: string; surface: string; ink: string; accent: string };
 }
 
 // `no-inline`: a kit's file stays a file, fetched only when its theme is on screen (6.5), however small.
-const KIT_FILES = import.meta.glob<string>('./themes/assets/*/*.{svg,woff2}', { query: '?no-inline', import: 'default', eager: true });
+const KIT_FILES = import.meta.glob<string>('./themes/assets/*/*.{svg,webp,woff2}', { query: '?no-inline', import: 'default', eager: true });
 
 /** A kit file's URL: the one place a kit's files are named. Exported for the manifest test. */
 export function kitFile(theme: RpgTableThemeId, name: string): string {
@@ -95,10 +108,14 @@ export function kitFile(theme: RpgTableThemeId, name: string): string {
   return url;
 }
 
+function painted(theme: RpgTableThemeId, name: 'material.webp' | 'frame-material.webp'): RpgThemeMaterial {
+  const { lightest, darkest } = MATERIALS[`${theme}/${name}` as keyof typeof MATERIALS];
+  return { src: kitFile(theme, name), lightest, darkest };
+}
+
 function kit(theme: RpgTableThemeId, parts: {
-  frame?: { slice: number; width: string };
+  frame?: { slice: number; width: string; reach: string };
   icons?: boolean;
-  texture?: { lightest: string; darkest: string };
   backdrop?: boolean;
   font?: { family: string; weight: string };
 }): RpgThemeKit {
@@ -110,7 +127,8 @@ function kit(theme: RpgTableThemeId, parts: {
     frame: parts.frame ? { src: kitFile(theme, 'frame.svg'), ...parts.frame } : undefined,
     emblem: kitFile(theme, 'emblem.svg'),
     icons,
-    texture: parts.texture ? { src: kitFile(theme, 'texture.svg'), ...parts.texture } : undefined,
+    material: painted(theme, 'material.webp'),
+    frameMaterial: painted(theme, 'frame-material.webp'),
     backdrop: parts.backdrop ? kitFile(theme, 'backdrop.svg') : undefined,
     font: parts.font ? { ...parts.font, src: kitFile(theme, 'heading.woff2'), licence: 'OFL.txt' } : undefined,
   };
@@ -123,22 +141,24 @@ export const RPG_TABLE_THEMES: readonly RpgTableTheme[] = [
     aliases: ['fantasy', 'classic_fantasy', 'high_fantasy', 'epic_fantasy', 'sword_and_sorcery', 'fairy_tale', 'mythic'],
     artStyles: ['village'],
     kit: kit('fantasy', {
-      frame: { slice: 16, width: '12px' }, icons: true, texture: { lightest: '#6b4a22', darkest: '#6b4a22' },
+      frame: { slice: 76, width: '12px', reach: '34px' }, icons: true,
       font: { family: 'Omnix Cinzel', weight: '700' },
     }),
+    framedPanel: true,
     preview: { frame: '#3a2414', surface: '#efe2c4', ink: '#2b1d10', accent: '#e8c46a' },
   },
   {
-    id: 'medieval', label: 'Medieval', brightness: 'dark',
-    description: 'Weathered iron and stone, riveted plates and muted gold.',
+    id: 'medieval', label: 'Medieval', brightness: 'light',
+    description: 'Rough parchment in riveted iron plates, with muted gold.',
     aliases: ['medieval', 'historical', 'historical_fantasy', 'low_fantasy', 'dark_fantasy', 'grimdark', 'political',
       'intrigue', 'survival'],
     artStyles: [],
     kit: kit('medieval', {
-      frame: { slice: 16, width: '11px' }, texture: { lightest: '#000000', darkest: '#000000' },
+      frame: { slice: 76, width: '11px', reach: '34px' },
       font: { family: 'Omnix IM Fell English SC', weight: '400' },
     }),
-    preview: { frame: '#1b1a19', surface: '#2b2a28', ink: '#ece4d2', accent: '#c9a24a' },
+    framedPanel: true,
+    preview: { frame: '#1b1a19', surface: '#ddcda8', ink: '#241b12', accent: '#d4b062' },
   },
   {
     id: 'cyberpunk', label: 'Cyberpunk', brightness: 'dark',
@@ -146,7 +166,7 @@ export const RPG_TABLE_THEMES: readonly RpgTableTheme[] = [
     aliases: ['cyberpunk', 'cyber', 'dystopia', 'dystopian'],
     artStyles: ['cyber'],
     kit: kit('cyberpunk', {
-      frame: { slice: 14, width: '10px' }, texture: { lightest: '#ffffff', darkest: '#ffffff' },
+      frame: { slice: 76, width: '10px', reach: '38px' },
       font: { family: 'Omnix Orbitron', weight: '600' },
     }),
     preview: { frame: '#07050e', surface: '#120d1f', ink: '#eae6ff', accent: '#ff2bd6' },
@@ -157,7 +177,7 @@ export const RPG_TABLE_THEMES: readonly RpgTableTheme[] = [
     aliases: ['space', 'space_opera', 'space_fantasy', 'science_fantasy', 'sci_fi', 'scifi', 'science_fiction'],
     artStyles: [],
     kit: kit('space', {
-      frame: { slice: 14, width: '10px' }, texture: { lightest: '#9fd8ff', darkest: '#9fd8ff' }, backdrop: true,
+      frame: { slice: 76, width: '10px', reach: '36px' }, backdrop: true,
       font: { family: 'Omnix Exo 2', weight: '600' },
     }),
     preview: { frame: '#050912', surface: '#0c1424', ink: '#e4efff', accent: '#5ab0ff' },
@@ -176,7 +196,7 @@ export const RPG_TABLE_THEMES: readonly RpgTableTheme[] = [
     aliases: ['horror', 'gothic', 'gothic_horror', 'cosmic_horror'],
     artStyles: [],
     kit: kit('horror', {
-      frame: { slice: 14, width: '10px' }, texture: { lightest: '#000000', darkest: '#000000' },
+      frame: { slice: 76, width: '10px', reach: '34px' },
       font: { family: 'Omnix Cormorant SC', weight: '600' },
     }),
     preview: { frame: '#0d0a0a', surface: '#1a1414', ink: '#e8dcd6', accent: '#8f1d17' },
@@ -297,10 +317,10 @@ export function registerKitFont(theme: RpgTableTheme) {
 
 /**
  * What a theme sets on the workspace root (6.5): its name, its brightness and its art, the only place art reaches the
- * page. `data-own-theme` tells the app theme's rules for plain elements (`button`, `input`, `p`) to leave it alone.
+ * page. `data-rpg-panel` says the side panel is made of the frame. `data-own-theme` tells the app theme's rules for plain elements (`button`, `input`, `p`) to leave it alone.
  */
 export function tableThemeAttributes(id: RpgTableThemeId): {
-  'data-rpg-theme': RpgTableThemeId; 'data-own-theme': string | undefined; style: Record<string, string>;
+  'data-rpg-theme': RpgTableThemeId; 'data-rpg-panel': 'frame' | undefined; 'data-own-theme': string | undefined; style: Record<string, string>;
 } {
   const theme = rpgTableTheme(id);
   const art = theme.kit;
@@ -308,8 +328,9 @@ export function tableThemeAttributes(id: RpgTableThemeId): {
   if (art) {
     style['--rpg-frame-image'] = art.frame ? `url("${art.frame.src}")` : 'none';
     style['--rpg-emblem-image'] = art.emblem ? `url("${art.emblem}")` : 'none';
-    style['--rpg-texture-image'] = art.texture ? `url("${art.texture.src}")` : 'none';
-    style['--rpg-backdrop-image'] = art.backdrop ? `url("${art.backdrop}")` : 'none';
+    style['--rpg-material-image'] = `url("${art.material.src}")`;
+    style['--rpg-frame-material-image'] = `url("${art.frameMaterial.src}")`;
+    style['--rpg-backdrop-image'] = `url("${art.backdrop ?? art.frameMaterial.src}")`;
   }
-  return { 'data-rpg-theme': id, 'data-own-theme': theme.brightness === 'app' ? undefined : '', style };
+  return { 'data-rpg-theme': id, 'data-rpg-panel': theme.framedPanel ? 'frame' : undefined, 'data-own-theme': theme.brightness === 'app' ? undefined : '', style };
 }

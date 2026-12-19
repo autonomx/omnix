@@ -101,6 +101,7 @@ def _defer_for_swap(job_store: Any, job: JobRecord, exc: Exception) -> JobRecord
     failure = swap_request_failure(job.id)
     if failure:
         exc.args = (f"{exc.requested} could not be swapped in: {failure}",)
+        exc.swap_failure = failure
         return None
     if swap_wait_seconds(job.id) > SWAP_WAIT_LIMIT_SECONDS:  # timed from its first request, not its queueing
         exc.args = (f"{exc.requested} was not swapped in within {SWAP_WAIT_LIMIT_SECONDS / 60:.0f} minutes",)

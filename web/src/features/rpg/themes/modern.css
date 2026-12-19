@@ -33,12 +33,19 @@
     --rpg-frame-fill: #34536f;
     --rpg-frame-ink: #ffffff;
     --rpg-frame-focus: #ffd166;
+    --rpg-frame-danger: #ffd6d2;
+    --rpg-frame-success: #b9f0cc;
+    --rpg-frame-warning: #ffe09a;
+    --rpg-speech: #dbe7f4;
+    --rpg-speech-ink: #1b2430;
 
+    --rpg-accent-fill: linear-gradient(180deg, var(--rpg-accent), color-mix(in srgb, var(--rpg-accent) 82%, var(--rpg-shadow)));
+    --rpg-glow: 0 0.2rem 0.6rem color-mix(in srgb, var(--rpg-accent) 35%, transparent);
     --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface), var(--rpg-surface-raised));
-    --rpg-surface-shadow: 0 0.25rem 0.9rem color-mix(in srgb, var(--rpg-shadow) 12%, transparent);
-    --rpg-texture-opacity: 0;
+    --rpg-surface-shadow: inset 0 0 3rem color-mix(in srgb, var(--rpg-accent) 9%, transparent), 0 0.35rem 1.1rem color-mix(in srgb, var(--rpg-shadow) 16%, transparent);
     --rpg-frame-slice: 0;
     --rpg-frame-width: 1px;
+    --rpg-frame-reach: 1px;
     --rpg-radius: 10px;
     --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-surface-sunken) 90%, transparent);
 

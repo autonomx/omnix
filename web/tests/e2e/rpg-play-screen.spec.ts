@@ -595,3 +595,120 @@ test.describe('the turn on screen (7.2)', () => {
     expect(worst, 'the line being read moved').toBeLessThanOrEqual(28);
   });
 });
+
+test('a setting keeps its words over its choices in the docked column, and Apply stays in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openRpg(page, { storage: { ...SEEN, ...OMNIX } });
+  const options = ['Off', 'Gentle', 'Normal', 'Harsh', 'Severe'].map((label) => ({ value: label.toLowerCase(), label }));
+  const groups = Array.from({ length: 9 }, (_, at) => ({
+    id: `group-${at}`, label: `Group ${at}`, presets: [], settings: [{
+      key: `setting-${at}`, label: `Setting ${at}`, description: 'How much hunger, thirst and tiredness ask of you, and how fast they rise.',
+      value: 'normal', default: 'normal', harder: 0, advanced: false, hint: '', while_on: '', options,
+    }],
+  }));
+  await page.route((url) => url.pathname.endsWith('/settings'), (route) => route.fulfill({ json: { ok: true, session_id: 'x', hardcore: false, groups } }));
+  await panelButton(page, 'Settings').click();
+  const row = page.getByRole('radiogroup', { name: 'Setting 0' });
+  await row.getByText('Harsh', { exact: true }).click();
+  const box = (await row.boundingBox())!;
+  const words = (await row.locator('.rpg-settings-what').boundingBox())!;
+  expect(words.width).toBeGreaterThan(box.width * 0.9); // it stood in a column of one word a line
+  expect((await row.locator('.rpg-settings-options').boundingBox())!.y).toBeGreaterThanOrEqual(words.y + words.height);
+  await expect(page.getByRole('button', { name: 'Apply change' })).toBeInViewport();
+  await page.getByText('Group 8', { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Apply change' })).toBeInViewport();
+});
+
+test("a person's voice shows its name in the docked column, with its buttons below it", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openRpg(page, { storage: { ...SEEN, ...OMNIX } });
+  const voices = [{ voice_id: 'own', name: 'The narrator of Glimmerdeep Pass', description: 'a warm, unhurried older storyteller', castable: true }];
+  await page.route((url) => url.pathname.endsWith('/voices'), (route) => route.fulfill({ json: {
+    ok: true, session_id: 'x', voices, cast: [{ speaker_id: 'narrator', name: 'The narrator', voice_id: 'own', chosen_by: 'world' }],
+    designs: { available: true, automatic: true, may_design: true, designs: [{ speaker_id: 'narrator', status: 'ready',
+      description: 'warm', inferred: false, error: '', has_voice: true, directions: '', can_go_back: false }] },
+  } }));
+  await panelButton(page, 'Voices').click();
+  const row = (await page.locator('.rpg-voices-member').boundingBox())!;
+  const choice = (await page.getByLabel('The narrator', { exact: true }).boundingBox())!;
+  const again = (await page.getByRole('button', { name: 'Generate again a voice for The narrator' }).boundingBox())!;
+  expect(choice.width).toBeGreaterThan(row.width * 0.85); // it was an empty box
+  expect(again.y).toBeGreaterThanOrEqual(choice.y + choice.height);
+  expect(again.x + again.width).toBeLessThanOrEqual(row.x + row.width); // it was cut off
+});
+
+test('the story lies on its card with no box, its scrollbar at the edge and its text held to a readable line', async ({ page }) => {
+  await openRpg(page, { storage: { ...SEEN, ...OMNIX } });
+  for (const width of [1900, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const seen = await log(page).evaluate((story) => {
+      const card = story.closest('.rpg-story-card')!;
+      const style = getComputedStyle(story);
+      const probe = story.appendChild(Object.assign(document.createElement('i'), { style: 'position:absolute;width:72ch' }));
+      const measure = probe.getBoundingClientRect().width;
+      probe.remove();
+      return { card: card.clientWidth, story: story.getBoundingClientRect().width, border: style.borderTopWidth, background: style.backgroundColor,
+        line: story.querySelector('article')!.getBoundingClientRect().width, measure };
+    });
+    expect(Math.abs(seen.story - seen.card)).toBeLessThanOrEqual(1);
+    expect([seen.border, seen.background]).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
+    expect(seen.line).toBeLessThanOrEqual(seen.measure + 1);
+    // The player's avatar is at the right end of the line, everyone else's at the left.
+    const sides = await log(page).evaluate((story) => ['player', 'narrator'].map((tone) => {
+      const line = story.querySelector(`article[data-tone="${tone}"]`)!;
+      const [whole, avatar, words] = [line, line.querySelector('.rpg-avatar')!, line.querySelector('p')!].map((node) => node.getBoundingClientRect());
+      return tone === 'player' ? Math.abs(whole.right - avatar.right) < 1 && words.right < avatar.left : Math.abs(whole.left - avatar.left) < 1 && words.left > avatar.right;
+    }));
+    expect(sides).toEqual([true, true]);
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('a talk overheard is a short row with its dot beside the names, and opens to its lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  const gist = 'Hollis Nakagawa tells Cato Mbeki: ' + 'word from Saint Voltage is that the Inspector has been asking around the stalls about licences. '.repeat(3);
+  const thread = { id: 't1', place: 'loc:x', place_name: 'The Undertone', minute: 845, kind: 'news', speakers: [{ id: 'npc:hollis', name: 'Hollis Nakagawa' },
+    { id: 'npc:cato', name: 'Cato Mbeki' }], lead_speaker: 'npc:hollis', gist, learns: true, work: true, lead: '', state: 'written',
+  lines: [{ speaker: 'npc:hollis', text: 'Inspector Vale has been round the stalls again, asking who holds a licence.' }, { speaker: 'npc:cato', text: 'Then I was never here.' }] };
+  await openRpg(page, { storage: { ...SEEN, ...OMNIX } });
+  await page.route((url) => url.pathname.endsWith('/talk-lines'), (route) => route.fulfill({ json: { ok: true, around_you: { shown: true, threads: [thread] } } }));
+  await page.reload();
+  const row = page.getByRole('button', { name: /Hollis Nakagawa and Cato Mbeki/ });
+  const names = (await row.locator('strong').boundingBox())!;
+  const dot = (await row.getByLabel('unread').boundingBox())!;
+  expect(dot.y).toBeGreaterThan(names.y); // it stood alone on a line over the names
+  expect((await row.boundingBox())!.height).toBeLessThan(130);
+  await row.click();
+  await expect(page.getByText('Then I was never here.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Join in' })).toBeVisible();
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('a name opens who they are in the World panel, not under the story, and Back returns to where it was pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await openRpg(page, { storage: { ...SEEN, ...OMNIX } });
+  await page.route((url) => url.pathname.includes('/lore/entries/'), (route) => route.fulfill({ json: { ok: true, session_id: 'x', entry: {
+    entry_id: 'npc:thorin', family: 'person', name: 'Thorin Ironfist', lore: { role: 'bartender', description: 'A tall bartender with a shaved head who reads orders from lips.' },
+    with_you: { regard: 'neutral', knows_your_name: false, sells: ['Pump-house lager', 'Blue Undertow'], quests: [], remembers: [], dealings: [] },
+    learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] },
+  } } }));
+  await page.route((url) => url.pathname.endsWith('/lore/linkable'), (route) => route.fulfill({ json: { ok: true, session_id: 'x',
+    entries: [{ entry_id: 'npc:thorin', family: 'person', names: ['Thorin Ironfist'] }] } }));
+  await page.reload();
+  const panel = page.locator('#rpg-play-panel');
+  await panel.getByRole('tab', { name: 'People' }).click();
+  const before = (await log(page).boundingBox())!.height;
+  await panel.getByRole('button', { name: 'Thorin Ironfist', exact: true }).first().click();
+  await expect(panel.getByRole('region', { name: 'Thorin Ironfist', exact: true })).toContainText('A tall bartender');
+  expect((await log(page).boundingBox())!.height).toBe(before); // the card under the story took most of its height
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+  await panel.getByRole('button', { name: 'Back to People' }).click();
+  await expect(panel.getByRole('tab', { name: 'People' })).toBeFocused();
+  // On a phone it opens over the story as the World sheet does.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panelButton(page, 'World').click();
+  await panel.getByRole('tab', { name: 'People' }).click();
+  await panel.getByRole('button', { name: 'Thorin Ironfist', exact: true }).first().click();
+  await expect(panel.getByRole('region', { name: 'Thorin Ironfist', exact: true })).toBeVisible();
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+});

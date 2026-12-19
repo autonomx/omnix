@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from .designed_voices import fail_held as fail_held_voices
     from .designed_voices import may_design as may_design_voices
     from .designed_voices import panel_designs as designed_voice_panel
+    from .swap_controller import failure_words
     from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan
     from .transcription import running_service_timed_transcript, transcribe_timed_audio
     from .transcripts import TranscriptDocument, export_transcript, speaker_sample_spans
@@ -143,6 +144,7 @@ _TOOLS = {
     "integrated_loudness": ("loudness", "integrated_loudness"),
     "normalize_loudness": ("loudness", "normalize_loudness"),
     "clone_voice": ("jobs", "clone_voice"),
+    "failure_words": ("swap_controller", "failure_words"),
     "wait_for_engine": ("jobs", "wait_for_engine"),
     # A character's own voice (designed-voices.md): its description written and checked, then designed and listed.
     "design_castable_voice": ("design", "design_castable_voice"),
@@ -261,6 +263,7 @@ __all__ = [
     "speaker_sample_spans",
     "time_stretch",
     "transcribe_timed_audio",
+    "failure_words",
     "wait_for_engine",
     "watermark_render",
     "design_castable_voice",

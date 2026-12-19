@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgLoreLinksProvider } from './rpgLoreLinks';
+import { RpgWorldPanel } from './RpgWorldPanel';
 import { RpgStoryScene } from './RpgStoryScene';
 import { previewHeroSummary, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -35,6 +36,7 @@ describe('RpgStoryScene', () => {
           selectedSessionSummary={{ ...previewSessionSummary, id: 'live', source: 'live' }} storyMessages={storyMessages}>
           <button type="button">Submit RPG turn</button>
         </RpgStoryScene>
+        <RpgWorldPanel npcRelationships={[]} onSelectCommand={vi.fn()} partyMembers={[]} worldStateRows={[]} />
       </RpgLoreLinksProvider>,
     );
 

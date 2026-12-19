@@ -36,12 +36,12 @@ def run_design_job(run: JobRun[StoryVoicesJobInput]) -> Any:
     try:
         report = design(run.job, run.store, run.input.project_id)
     except Exception as exc:
-        from app.platform.voice.contracts import wait_for_engine
+        from app.platform.voice.contracts import failure_words, wait_for_engine
 
         deferred = wait_for_engine(run.store, run.job, exc)
         if deferred is not None:
             return deferred
-        _fail_held(run, str(exc))
+        _fail_held(run, failure_words(exc))
         raise JobFailure("story_voices_design_failed", str(exc) or "The voices could not be made",
                          retryable=False, details={"project_id": run.input.project_id}) from exc
     return JobResult(output_refs=(report,))

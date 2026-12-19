@@ -343,12 +343,14 @@ is read from the place, with no distances or acoustics:
 
 | A place's `talk` | Who can be overheard | Default for |
 |---|---|---|
-| `room` | everyone at the place | a building (one drawn room); a site of kind `camp` |
+| `room` | everyone at the place | a building (one drawn room), a venue of a city's district included; a site of kind `camp` |
 | `party` | only the hero's companions, among themselves | a town's open ground; every other site; a place with no kind |
 | `none` | no one | nothing by default; an author sets it (a shrine, a library, a sickroom) |
 
 The kind is read as the engine reads it elsewhere: `survival.land_of(place)["kind"]`, with `interior`, `venue` and
-`room` taken as buildings (`survival.py:896`). An author may set `talk` on any place (section 11). Where a world gives a building's back room a place of its own,
+`room` taken as buildings (`survival.py:896`). A city of districts has no town for its venues to stand in, so the atlas
+keeps a venue there as a site with a `settlement`, its district: it is read as a building (corrected 2026-12-19; until
+then no place in Vesper-9 was a room, and only companions could be overheard there). An author may set `talk` on any place (section 11). Where a world gives a building's back room a place of its own,
 its talk is that place's: a conversation in the back room isn't heard in the common room.
 
 **When one starts** (Q-440). At the end of a turn, after every other consequence step (section 8), the rule looks at
@@ -530,8 +532,9 @@ section 8).
 
 **Around you** (Q-433): a strip in the player rail, under the hero's card.
 
-- One row per open thread at the hero's place: who (badges, names), the gist, ⚑ for a live pointer or a
-  lead, and an unread dot. It never opens on its own and never takes focus. No position within the room is shown or
+- One row per open thread at the hero's place: who (an initial each in the tint the story gives their quotes, and
+  their names), ⚑ for a live pointer or a lead, an unread dot, a mark that it opens, and the first two lines of the
+  gist, without an opening that only says who talks to whom (2026-12-19). It never opens on its own and never takes focus. No position within the room is shown or
   stored in this version: `routines.whereabouts` gives a person's place, not where in it they stand, and nothing
   invents it (bubbles on the local map, later, would read `world/map_people`'s spots).
 - **Listen** opens the lines, the speakers' names and tints as the scene marks quotes, with the in-game time. A play
@@ -542,7 +545,8 @@ section 8).
 - Threads close when the hero leaves the place, when they are joined, or 3 in-game hours after they began. A closed
   thread leaves the strip. It stays readable in the journal's *Overheard* when it gave the hero something (among the last
   300), and otherwise among the last 20 closed threads (section 8 says where each part is kept).
-- The strip is shown while either "Talk around you" or "Companion talk" is on (section 7).
+- The strip is shown while either "Talk around you" or "Companion talk" is on (section 7). With no thread open it says
+  that no one near is talking (2026-12-19; it was left out, so a quiet room looked broken), except on a phone.
 
 **The read marker** (Q-433) is presentation only. The browser keeps, per campaign, in `localStorage` (as the dice and
 narration style are), for each thread the player has opened: that it was opened, and how many lines it had then; the

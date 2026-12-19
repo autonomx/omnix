@@ -31,6 +31,12 @@ on the road, danger, economy & growth, the world, the party. The player picks wh
 changed: Thirst Off, Time pace Fast.", no game time passes, and the change holds from the next turn. **Undo** takes
 it back like any turn. In a hardcore campaign the easier choices are greyed out: its settings only get harder.
 
+**The panel (2026-12-19).** Each group folds, and its heading says what it is set to ("All default", "Prices: High"), so
+all of them fit the docked column at once; the first starts open, and the browser keeps which are. A row's words stand
+over its choices, and beside them only in a wide panel (the panel's own width decides, not the window's). A row that is
+not at its default says so ("Default: Normal"), and one changed here says what it was ("Was Normal"). The bar with the
+changes, Discard and Apply shows once something is changed, and stays in view while the panel scrolls.
+
 A new campaign starts from the wizard's choices: Story difficulty means slow needs, fewer road encounters and easy
 checks; Harsh the opposite; a relaxed economy low prices, a strict one high; safe or deadly combat gentle or deadly
 blows; a quiet or living world a quiet or busy one. Before settings these choices were saved and read by no rule.

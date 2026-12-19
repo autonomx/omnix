@@ -236,13 +236,6 @@
     margin-left: -0.6rem;
   }
 
-  /* The story's text holds to about 72 characters a line, centred in its column. */
-  .rpg-workstation[data-layout="docked"] .rpg-dialogue-stack {
-    margin-inline: auto;
-    max-width: 72ch;
-    width: 100%;
-  }
-
   .rpg-center-stage {
     container: rpg-story / inline-size;
     display: flex;

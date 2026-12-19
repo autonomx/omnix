@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
-import { RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
+import { LORE_READS_KEY, RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
 import { useRpgItemDescription } from './useRpgItemDescription';
 import './RpgLoreEntryPanel.css';
 
@@ -23,7 +24,7 @@ const QUEST_STATUS: Record<string, string> = {
 function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
   return (
     <section className="rpg-lore-entry-with-you" aria-label={`You and ${name}`}>
-      <h3>You and {name}</h3>
+      <h4>You and {name}</h4>
       <p className="rpg-lore-entry-regard" data-regard={withYou.regard}>
         {REGARD[withYou.regard] ?? withYou.regard}
         {' · '}
@@ -65,54 +66,61 @@ function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
 
 const KNOWN_AS: Record<string, string> = { visited: 'You have been here.', met: 'You have met them.', heard_of: 'You have heard of it.' };
 
+interface RpgLoreEntryPanelProps {
+  /** What the player can do with it (talk to a person who is here), under its name. */
+  actions?: ReactNode;
+  /** Where Back goes, in words ("People"). */
+  backTo: string;
+  /** Their picture, for a person whose looks are known. */
+  badge?: ReactNode;
+  onBack: () => void;
+}
+
 /**
- * The entry a lore link opened (evolution roadmap EV-12), beside the story: its public lore, what the hero has learned
- * of it, and links onward (its lore's names). Reading it changes nothing in the campaign.
+ * The entry a lore link opened (evolution roadmap EV-12), in the World panel: its public lore, what the hero has
+ * learned of it, and links onward (its lore's names). Reading it changes nothing in the campaign; it is read again
+ * after a turn, since the panel stays open while play goes on.
  */
-export function RpgLoreEntryPanel() {
+export function RpgLoreEntryPanel({ actions, backTo, badge, onBack }: RpgLoreEntryPanelProps) {
   const links = useRpgLoreLinks();
-  const [entry, setEntry] = useState<LoreEntry | null>(null);
-  const [failed, setFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const entryId = links?.openEntryId ?? '';
   const sessionId = links?.sessionId ?? '';
+  const read = useQuery({
+    queryKey: [...LORE_READS_KEY, sessionId, 'entry', entryId],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/rpg/sessions/{session_id}/lore/entries/{entry_id}', {
+        params: { path: { session_id: sessionId, entry_id: entryId } },
+      });
+      if (error || !data?.entry) throw new Error('rpg_lore_entry_not_read');
+      return data.entry as LoreEntry;
+    },
+    enabled: Boolean(entryId && sessionId),
+    retry: false,
+  });
+  const entry = read.data;
+  const failed = read.isError && !entry;
 
+  // When it opens, never when a turn's new reading of it arrives: the player may be typing.
+  const opened = Boolean(entry);
   useEffect(() => {
-    let active = true;
-    setEntry(null);
-    setFailed(false);
-    if (!entryId || !sessionId) return () => { active = false; };
-    void api.GET('/api/rpg/sessions/{session_id}/lore/entries/{entry_id}', {
-      params: { path: { session_id: sessionId, entry_id: entryId } },
-    }).then(({ data, error }) => {
-      if (!active) return;
-      if (error || !data?.entry) setFailed(true);
-      else setEntry(data.entry as LoreEntry);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [entryId, sessionId]);
-
-  useEffect(() => {
-    if (entry) heading.current?.focus();
-  }, [entry]);
-
-  useEffect(() => {
-    if (!entryId) return undefined;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') links?.close(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [entryId, links]);
+    if (opened) heading.current?.focus();
+  }, [entryId, opened]);
 
   // A thing that came with no description of its own: the one written once for its world (Q-129).
   const written = useRpgItemDescription(sessionId, entryId, entry?.family === 'item' && !entry.lore.description);
   if (!links || !entryId) return null;
   const learned = entry?.learned;
   return (
-    <aside className="rpg-lore-entry" aria-label="Lore">
+    <section className="rpg-lore-entry" aria-labelledby="rpg-lore-entry-name">
+      <button aria-label={`Back to ${backTo}`} className="rpg-lore-entry-back" onClick={onBack} type="button">
+        <span aria-hidden="true">‹</span> {backTo}
+      </button>
       <div className="rpg-lore-entry-head">
-        <h2 ref={heading} tabIndex={-1}>{entry?.name ?? (failed ? 'Not known' : 'Opening…')}</h2>
-        <button className="rpg-lore-entry-close" onClick={links.close} type="button" aria-label="Close the lore">×</button>
+        {badge}
+        <h3 id="rpg-lore-entry-name" ref={heading} tabIndex={-1}>{entry?.name ?? (failed ? 'Not known' : 'Opening…')}</h3>
       </div>
+      {actions}
       {failed ? <p>There is nothing to tell of this yet.</p> : null}
       {entry ? (
         <>
@@ -133,7 +141,7 @@ export function RpgLoreEntryPanel() {
           {entry.with_you ? <WithYouSection name={entry.name} withYou={entry.with_you} /> : null}
           {learned && (learned.known_as || learned.told.length || learned.facts.length) ? (
             <section className="rpg-lore-entry-learned" aria-label="What you have learned">
-              <h3>What you have learned</h3>
+              <h4>What you have learned</h4>
               {learned.known_as ? <p>{KNOWN_AS[learned.known_as] ?? learned.known_as}</p> : null}
               {[...learned.told, ...learned.facts].length ? (
                 <ul>{[...learned.told, ...learned.facts].map((line) => <li key={line}><RpgLinkedText text={line} /></li>)}</ul>
@@ -142,6 +150,6 @@ export function RpgLoreEntryPanel() {
           ) : null}
         </>
       ) : null}
-    </aside>
+    </section>
   );
 }

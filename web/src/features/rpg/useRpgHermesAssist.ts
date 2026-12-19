@@ -5,7 +5,7 @@ import { checkHermesRpgSequence } from './api/hermesRpgSequenceClient';
 import { hermesSequencePreviewModel } from './hermesSequencePreviewModel';
 import { buildHermesSequenceReviewRequest } from './hermesSequenceReviewRequest';
 import { rpgAssistStateFromItems } from './rpgAssistState';
-import { useLatestRpgTurnOffers } from './rpgTurnOffers';
+import { useLatestRpgTurnOffers, type RpgTurnSuggestion } from './rpgTurnOffers';
 import { createRpgTurnReadoutPreview } from './rpgTurnReadoutState';
 import { quickActionIcon } from './rpgUiRecords';
 import type { RpgQuickActionPreview, RpgSessionSummaryPreview } from './rpgUiTypes';
@@ -15,6 +15,8 @@ interface RpgHermesAssistSources {
   selectedLiveSessionId: string | null;
   selectedSessionSummary: RpgSessionSummaryPreview;
   quickActions: RpgQuickActionPreview[];
+  /** What the scene offered when the campaign was read: shown until a turn of this page brings its own. */
+  sceneSuggestions?: RpgTurnSuggestion[];
   latestCompletedTurnJobId: string | undefined;
   rpgJobs: JobRecord[];
   /** A Hermes sequence job was started, paused or canceled. */
@@ -22,13 +24,15 @@ interface RpgHermesAssistSources {
 }
 
 /**
- * What the play screen offers next (the last turn's choices and suggestions, else Hermes's, else the scene's), and
+ * What the play screen offers next (the last turn's choices and suggestions, else the scene's as it was read, else
+ * Hermes's), and
  * Hermes's assist for developers: its suggestions, route decision, turn readout and sequence jobs.
  */
 export function useRpgHermesAssist({
   selectedLiveSessionId,
   selectedSessionSummary,
   quickActions,
+  sceneSuggestions = [],
   latestCompletedTurnJobId,
   rpgJobs,
   onJobChanged,
@@ -44,7 +48,7 @@ export function useRpgHermesAssist({
   // The last turn's (RQ-7.3): the answers to the game's question, else what the scene offers now.
   const turnOffers = useLatestRpgTurnOffers(selectedLiveSessionId ?? '');
   const asked = Boolean(turnOffers?.choices.length);  // the answers to the game's question show at once
-  const offeredByTurn = (asked ? turnOffers?.choices ?? [] : turnOffers?.suggestions ?? [])
+  const offeredByTurn = (asked ? turnOffers?.choices ?? [] : turnOffers?.suggestions ?? sceneSuggestions)
     .map((row) => ({
       label: row.label,
       command: row.command,

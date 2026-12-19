@@ -1,9 +1,49 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgWorldPanel } from './RpgWorldPanel';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 describe('RpgWorldPanel', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lists who is here, the party and whom the hero knows, and each opens who they are', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = decodeURIComponent(typeof input === 'object' && 'url' in input ? input.url : String(input));
+      if (url.endsWith('/lore/linkable')) {
+        return Response.json({ ok: true, session_id: 'c1', entries: [{ entry_id: 'npc:orik', family: 'person', names: ['Orik'] }] });
+      }
+      const id = url.split('/lore/entries/')[1];
+      return Response.json({ ok: true, session_id: 'c1', entry: { entry_id: id, family: 'person', name: id === 'npc:orik' ? 'Orik' : 'Sabeth Quill',
+        lore: { role: 'bartender' }, learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] } } });
+    }));
+    const pick = vi.fn();
+    const opened = vi.fn();
+    renderWithProviders(
+      <RpgLoreLinksProvider onOpen={opened} sessionId="c1">
+        <RpgWorldPanel npcRelationships={[{ name: 'Orik', stance: 'Friendly', score: 60 }, { name: 'A stranger', stance: 'Cold', score: 20 }]}
+          onSelectCommand={vi.fn()} partyMembers={[]} worldStateRows={[]}
+          talk={{ addressee: '', people: [{ id: 'npc:sabeth', name: 'Sabeth Quill' }], pick }} />
+      </RpgLoreLinksProvider>,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'People' }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Here now' })).getByRole('button', { name: 'Sabeth Quill' }));
+    expect(opened).toHaveBeenLastCalledWith(false);
+    const sabeth = await screen.findByRole('region', { name: 'Sabeth Quill' });
+    expect(sabeth).toHaveTextContent('bartender');
+    fireEvent.click(within(sabeth).getByRole('button', { name: 'Talk to Sabeth Quill' }));
+    expect(pick).toHaveBeenCalledWith('npc:sabeth');
+    fireEvent.click(within(sabeth).getByRole('button', { name: 'Back to People' }));
+
+    const known = screen.getByRole('region', { name: 'People you know' });
+    expect(within(known).queryByRole('button', { name: 'A stranger' })).toBeNull(); // no entry to open
+    fireEvent.click(within(known).getByRole('button', { name: 'Orik' }));
+    const orik = await screen.findByRole('region', { name: 'Orik' });
+    expect(within(orik).queryByRole('button', { name: /Talk to/ })).toBeNull(); // not here
+    fireEvent.click(screen.getByRole('tab', { name: 'Conditions' }));
+    expect(screen.queryByRole('region', { name: 'Orik' })).toBeNull();
+  });
+
   it('shows what the weather does under the Weather row of the conditions', () => {
     const hint = 'You tire faster (×1.25): you are soaked by the storm.';
     renderWithProviders(

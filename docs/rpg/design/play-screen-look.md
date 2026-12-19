@@ -378,11 +378,21 @@ The earlier drafts' "1180px and wider" was wrong: it forgot the app's sidebar, a
 1180px. A layout chosen by measured room has neither problem. The story column never goes below 22rem, and nothing
 overflows, because the sheet layout takes over before the tracks would.
 
-Text in the story column is held to about 72 characters a line, centred in its column. The cards in the hero column
+Text in the story column is held to about 72 characters a line, centred in its column. Only the text is held: the
+story has no box of its own, scrolls across the whole card with the scrollbar at its edge, and fades at its top and
+bottom (owner, 2026-12-19; the box around a narrow column looked cut out of the screen). The player's own lines stand on the right in a bubble with their avatar at the edge,
+everyone else's on the left (owner, 2026-12-19). The cards in the hero column
 and the panel column use container queries (`container-type: inline-size`), so they follow their own column's width
 rather than the window's.
 
 ### 5.2 Every panel reachable at every width (Q-581, Q-590)
+
+**A name opens in the World panel** (owner, 2026-12-19; it opened a card under the story that took most of the story's
+height). A person shows under *People*, anything else (a place, a thing, a creature) under *Lore*, with a Back button:
+to that tab's list, or to the panel the name was pressed in (the Journal). *People* lists who is here, the party and
+whom the hero knows, and each row opens who they are; a person who is here has *Talk to* there. On the *Here* tab a
+press on a person still picks whom the next line is said to, and ⓘ beside them opens who they are. The entry is read
+again after a turn. On a phone it opens as the World sheet does.
 
 There is one list of panels, `RPG_PLAY_PANELS`, extending today's `BAR_PANELS` and `PANEL_TITLES`
 (`RpgPlayPanels.tsx`): inventory, character, journal, world, game master, voices and settings. Every layout shows the
@@ -444,7 +454,7 @@ kind of each:
 | Kind | Tokens | A value is |
 |---|---|---|
 | colour | surface, raised surface, sunken surface, ink, muted ink, rule, border, accent, accent ink, focus, the control states (hover surface, pressed surface, disabled ink, disabled surface), danger, success, warning, the meters' colours (health, stamina, the needs, XP), the icon colour | a six-digit hex colour, so the contrast check can read it |
-| material | each surface's background (`--rpg-surface-fill`), inset shadow, border style, grain, texture and its strength (`--rpg-surface-texture`, `--rpg-texture-opacity`), the frame (`--rpg-frame`, a `border-image`), the corner ornament, the header emblem, the backdrop | a gradient, a shadow or a border built only from the theme's colour tokens, and the strengths and slice widths the kit's art is drawn at. **No theme stylesheet names a file**: the tokens that carry kit art (`--rpg-frame-image`, `--rpg-corner-image`, `--rpg-emblem-image`, `--rpg-texture-image`, `--rpg-backdrop-image`) are set on the workspace root from the theme's kit manifest (section 6.5, Q-612) |
+| material | the fill under each surface (`--rpg-surface-fill`), its shading (`--rpg-surface-shadow`), what is chosen (`--rpg-accent-fill`, `--rpg-glow`), the frame's slice, width and reach, the corner radius, the backdrop's scrim | a gradient, a shadow or a border built only from the theme's colour tokens, and the widths the kit's art is drawn at. **No theme stylesheet names a file**: the tokens that carry kit art (`--rpg-frame-image`, `--rpg-emblem-image`, `--rpg-material-image`, `--rpg-frame-material-image`, `--rpg-backdrop-image`) are set on the workspace root from the theme's kit manifest (section 6.5, Q-612) |
 | type | the story's typeface, the headings' typeface, the story's size step | the story: a stack of system fonts. The headings: the theme's bundled display font if it has one (Q-605, Q-616), then system fonts. A size in `rem`, so the app's text scale still applies (it sets the root's font size, `appearanceEffects.ts:81`) |
 
 **Fonts ship with Omnix; nothing is fetched from a font service.** The story stays in system fonts, as now
@@ -499,7 +509,7 @@ Cyberpunk.
 | Theme | Look | Brightness (Q-607) | Headings |
 |---|---|---|---|
 | **Fantasy** | worn parchment panels, carved dark wood frame and rail, brass trim and gold icons, illustrated and warm | light panels in a dark frame | a classical display serif (for example Cinzel) |
-| **Medieval** | weathered iron and stone, riveted plates, rough parchment inlays, muted gold | dark | a rough old-style serif (for example IM Fell English SC) |
+| **Medieval** | rough parchment pages in riveted iron plates, a side panel, header and rail of scratched iron, muted gold | light panels in a dark frame (dark until 2026-12-19) | a rough old-style serif (for example IM Fell English SC) |
 | **Cyberpunk** | dark glass, neon magenta and cyan edges with a soft glow, thin angular frames | dark | a squared technical face (for example Orbitron) |
 | **Space** | deep blue-black, holographic blue lines, a starfield backdrop, rounded instrument frames | dark | a wide geometric sans (for example Exo 2) |
 | **Modern** | clean light panels, steel-blue header and rail, soft shadows, a familiar dashboard | light | the system sans; no bundled font |
@@ -563,6 +573,27 @@ again for any campaign.
 
 ### 6.5 Each theme's kit: drawn and painted materials (Q-603, Q-604, Q-606, Q-608, Q-609)
 
+**Painted materials** (owner, 2026-12-19, from six reference pictures: "the views have a texture/shading on them"). Every
+genre theme has two tiling pictures in place of the faint noise it had: `material.webp`, the page its text lies on
+(parchment, dark glass over circuits, a nebula, a pale sheet, cracked plaster), and `frame-material.webp`, what its
+header and rail are made of (leather, iron, steel). `scripts/rpg_theme_materials.py` paints them from seeded noise, so
+they are Omnix's own and come out the same again, and writes `materials.json`: each file's hash and its lightest and
+darkest pixel.
+
+- A material is drawn at one size on every surface (768px, repeating), so a small card and the tall story show the
+  same grain. Each page is shaded towards its edges by `--rpg-surface-shadow`, at a fixed depth that ends before the
+  text.
+- The material is opaque, so Q-608 is kept another way: text is checked against the lightest and darkest pixel
+  themselves (section 6.6), not against a fill with a texture over it.
+- In Fantasy and Medieval the side panel is of the frame's material beside a light page (`framedPanel` in the catalog,
+  `data-rpg-panel="frame"` on the workspace). `table.css` gives it the colours it needs from the frame's tokens, and
+  the bridge is declared again there.
+- The frames have corners that reach over the padding (`--rpg-frame-reach`, wider than the border), and the header and
+  the rail have the frame too. Modern has no frame image, as before.
+- What is chosen (the open tab, the open panel's button, Submit) is filled with `--rpg-accent-fill` and lit by
+  `--rpg-glow`; the player's lines have their own pair, `--rpg-speech` and `--rpg-speech-ink`.
+- The large hero portrait of the pictures is not the theme's (Q-609): it needs the hero's own picture.
+
 CSS alone gives a tidy screen, not the carved and weathered one the owner asked for. So a genre theme may carry a
 **kit** of art in `web/src/features/rpg/themes/assets/<id>/` (Q-603):
 
@@ -572,7 +603,7 @@ CSS alone gives a tidy screen, not the carved and weathered one the owner asked 
 | corner ornament | SVG | brass corners, rivets, gothic tracery; decorative, `aria-hidden` |
 | header emblem | SVG | the mark beside the campaign title (crossed swords, a circuit mark, a sigil) |
 | icon set | SVG, one stroke style per theme | the rail's seven panel icons and the headings' icons, drawn for the theme on the same 24-unit grid, so each icon keeps its meaning and its accessible name across themes |
-| surface texture | a small tiling WebP, or SVG noise | parchment fibres, wood grain, stone, brushed metal, glass speckle |
+| materials | two tiling WebP files, painted by `scripts/rpg_theme_materials.py` | the page and the frame, above |
 | backdrop | a dim WebP, optional | the starfield, the haunted sky, the stone wall seen around the panels; never under text |
 | display font | a `woff2` subset and its licence, optional | the headings (section 6.2) |
 
@@ -583,11 +614,12 @@ is the only place a kit's files are named. The CSS, the components and the tests
 type RpgPanelIcon = 'inventory' | 'character' | 'journal' | 'world' | 'game_master' | 'voices' | 'settings';
 
 type RpgThemeKit = {
-  frame?: { src: string; slice: number; width: string };
+  frame?: { src: string; slice: number; width: string; reach: string };
   corners?: string;
   emblem?: string;
   icons: Record<RpgPanelIcon, string> | null; // null: the shared default icons
-  texture?: { src: string; lightest: string; darkest: string }; // measured, section 6.6
+  material: { src: string; lightest: string; darkest: string }; // measured, section 6.6
+  frameMaterial: { src: string; lightest: string; darkest: string };
   backdrop?: string;
   font?: { family: string; src: string; licence: string };
 };
@@ -617,8 +649,8 @@ Those come from the world: painted worlds already have painted portraits and sce
 world without them shows what it shows today, the drawn figure and the drawn scene, inside the theme's frame. A
 theme never supplies a stock portrait or a stock scene, which would show the wrong person or the wrong place.
 
-**Text never sits on raw art** (Q-608). A surface with text has a fill made of the theme's colour tokens, and its
-texture is laid over that fill at the strength `--rpg-texture-opacity` sets. A backdrop is shown only where there is
+**Text never sits on art that was not measured** (Q-608, revised 2026-12-19). A surface with text has a fill made of
+the theme's colour tokens and its material over it, whose every pixel the contrast check bounds. A backdrop is shown only where there is
 no text: in the gaps around the panels, under a scrim. So contrast stays checkable (section 6.6).
 
 **A share of the budget for each theme, fetched on use** (Q-606). A kit's files, with its font, total at most
@@ -640,7 +672,7 @@ keeps the app themes.
   Only the Omnix theme's file keys on the app's mode (`[data-omnix-appearance="light"]` or `"dark"`) and app theme;
   a genre theme has one set of values and never reads either.
 - **Each theme is checked in the brightness it has** (Q-614). The six genre themes are checked and screenshotted
-  in their own brightness only: Fantasy and Modern light, Medieval, Cyberpunk, Space and Horror dark. Omnix is
+  in their own brightness only: Fantasy, Medieval and Modern light, Cyberpunk, Space and Horror dark. Omnix is
   checked and screenshotted in both. Each genre theme is also drawn under both values of the app's mode, and the two
   must compute the same tokens, so changing the app's brightness never changes a genre theme.
 - A unit test reads every theme, in the brightness or brightnesses above, and fails on:
@@ -654,10 +686,9 @@ keeps the app themes.
     colour on its track, and the rest), and a component test checks that each RPG stylesheet uses only listed pairs.
     Text needs 4.5:1. Interactive boundaries (a control's border, a separator handle) and the focus ring need 3:1.
     Purely decorative rules (a hairline between sections) have no bar. Where a text surface's fill is a gradient,
-    the text is checked against **every stop** of it, and the worst counts. Where a texture lies over a text
-    surface, a script measures the texture's lightest and darkest pixel, blends each over every fill stop at the
-    theme's texture strength, and the worst counts. The measured values are kept in the catalog, and the test fails
-    when they no longer match the file;
+    the text is checked against **every stop** of it, and the worst counts. On a painted material the text is
+    checked against its lightest and darkest pixel, which `materials.json` keeps with the file's hash, and the test
+    fails when a file is no longer the one measured;
   - an id missing from the catalog or its stylesheet;
   - a `.rpg-` selector in an app theme stylesheet once step 3 of section 6.3 is done.
 - **Forced colours** (Windows high contrast). Under `@media (forced-colors: active)` a table theme gives up its

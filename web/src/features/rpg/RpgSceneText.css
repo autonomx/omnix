@@ -2,8 +2,13 @@
    a soft tint of its speaker when pointed at (or its speaker's initial is focused), over whatever is behind it, so the
    text keeps its own colour in light and dark; the quotation marks stay in the text. The tint is a shadow, not
    padding, so showing it never moves a word. */
-.rpg-scene-quote {
+/* A speaker's tint, for their quotes here and their initial in the "Around you" card. */
+.rpg-scene-quote,
+.rpg-tinted {
   --rpg-scene-tint: hsl(210 70% 55%);
+}
+
+.rpg-scene-quote {
   border-radius: 0.35rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -21,11 +26,11 @@
   box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
 }
 
-.rpg-scene-quote[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }
-.rpg-scene-quote[data-tint='2'] { --rpg-scene-tint: hsl(32 85% 52%); }
-.rpg-scene-quote[data-tint='3'] { --rpg-scene-tint: hsl(280 55% 60%); }
-.rpg-scene-quote[data-tint='4'] { --rpg-scene-tint: hsl(350 70% 58%); }
-.rpg-scene-quote[data-tint='5'] { --rpg-scene-tint: hsl(185 65% 42%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='2'] { --rpg-scene-tint: hsl(32 85% 52%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='3'] { --rpg-scene-tint: hsl(280 55% 60%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='4'] { --rpg-scene-tint: hsl(350 70% 58%); }
+:is(.rpg-scene-quote, .rpg-tinted)[data-tint='5'] { --rpg-scene-tint: hsl(185 65% 42%); }
 
 /* The speaker's initial on the first quote of a run: it opens who they are. */
 .rpg-scene-quote-who {

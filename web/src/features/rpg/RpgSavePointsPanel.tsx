@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgPlayerMessage } from './rpgPlayerMessage';
+import { forgetRpgTurnOffers } from './rpgTurnOffers';
 
 interface RpgSavePointsPanelProps {
   busy: boolean;
@@ -42,6 +43,7 @@ export function RpgSavePointsPanel({ busy, liveSessionId, onBack, onReturned, ru
     if (!window.confirm(`Return to “${name}”? You can undo this like any turn.`)) return;
     void run(`Returning to “${name}”…`, async () => {
       await rpgSessionClient.rewindRpgSession(liveSessionId, name);
+      forgetRpgTurnOffers(liveSessionId);
       onReturned();
       return `Returned to “${name}”.`;
     }, 'The campaign could not return to that save point.');

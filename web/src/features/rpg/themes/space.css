@@ -18,7 +18,7 @@
     --rpg-pressed-surface: #1c2d4b;
     --rpg-disabled-ink: #5f7294;
     --rpg-disabled-surface: #0f1828;
-    --rpg-danger: #ff8080;
+    --rpg-danger: #ff9090;
     --rpg-success: #6fe0a8;
     --rpg-warning: #ffd27a;
     --rpg-meter-health: #ff6b6b;
@@ -33,12 +33,19 @@
     --rpg-frame-fill: #050912;
     --rpg-frame-ink: #dceaff;
     --rpg-frame-focus: #7cc4ff;
+    --rpg-frame-danger: #ffa3a3;
+    --rpg-frame-success: #6fe0a8;
+    --rpg-frame-warning: #ffd27a;
+    --rpg-speech: #1c3a66;
+    --rpg-speech-ink: #eaf4ff;
 
+    --rpg-accent-fill: linear-gradient(120deg, var(--rpg-accent), var(--rpg-highlight));
+    --rpg-glow: 0 0 0.9rem color-mix(in srgb, var(--rpg-accent) 55%, transparent);
     --rpg-surface-fill: linear-gradient(180deg, var(--rpg-surface-raised), var(--rpg-surface));
-    --rpg-surface-shadow: 0 0 1.2rem color-mix(in srgb, var(--rpg-accent) 14%, transparent);
-    --rpg-texture-opacity: 0.05;
-    --rpg-frame-slice: 14;
+    --rpg-surface-shadow: inset 0 0 2.5rem color-mix(in srgb, var(--rpg-accent) 20%, transparent), 0 0 1.1rem color-mix(in srgb, var(--rpg-accent) 18%, transparent);
+    --rpg-frame-slice: 76;
     --rpg-frame-width: 10px;
+    --rpg-frame-reach: 36px;
     --rpg-radius: 11px;
     --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 35%, transparent);
 

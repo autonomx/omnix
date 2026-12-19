@@ -51,6 +51,18 @@
     padding-left: 0.2rem;
   }
 
+  .rpg-here-person {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.15rem;
+  }
+
+  .rpg-here-list .rpg-here-about {
+    background: none;
+    border-color: transparent;
+    padding: 0.3rem 0.4rem;
+  }
+
   .rpg-here-list button:hover {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
   }

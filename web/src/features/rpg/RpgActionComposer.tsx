@@ -6,6 +6,7 @@ import { rpgSessionClient } from './api/rpgSessionClient';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
 import { RpgSuggestionMenus } from './RpgSuggestionMenus';
 import type { RpgTalkTo } from './useRpgAddressee';
+import { forgetRpgTurnOffers } from './rpgTurnOffers';
 import { RPG_NARRATION_STYLES, rpgNarrationStyle, setRpgNarrationStyle, type RpgNarrationStyle } from './rpgNarrationStyle';
 import { setRpgClickToRoll, setRpgDiceAnimation, useRpgDiceSettings } from './rpgDiceSettings';
 import './RpgDice.css';
@@ -63,6 +64,7 @@ export function RpgActionComposer({
     setIsUndoing(true);
     try {
       await rpgSessionClient.rewindRpgSession(liveSessionId);
+      forgetRpgTurnOffers(liveSessionId);
     } catch {
       // A refused undo (nothing to undo, a hardcore campaign) is told in the story log, like any turn.
     } finally {

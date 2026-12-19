@@ -351,6 +351,7 @@ def design_claimed(stores: Stores, context: Any, owner_id: str, job: Any, job_st
     from app.providers.exceptions import TtsEngineNotLoaded
 
     from .design import design_castable_voice
+    from .swap_controller import failure_words
     from .voice_casting import unlist_castable
 
     claim = str(job.id)
@@ -370,7 +371,7 @@ def design_claimed(stores: Stores, context: Any, owner_id: str, job: Any, job_st
             logging.getLogger(__name__).warning("designed_voice_failed owner=%s speaker=%s", owner_id, speaker,
                                                 exc_info=True)
             with stores() as store:
-                store.failed(context, owner_id, speaker, claim=claim, error=str(exc)[:300] or type(exc).__name__)
+                store.failed(context, owner_id, speaker, claim=claim, error=failure_words(exc)[:300])
             continue
         with stores() as store:
             replaced = store.ready(context, owner_id, speaker, claim=claim, voice_id=voice["voice_id"],

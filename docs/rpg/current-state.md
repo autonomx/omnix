@@ -841,7 +841,7 @@ a campaign's own map definitions, the spoken-audio cache).
   lore layer and filed for the world owner's review (question 15), approved into the next publication. Its proposal
   measures, the panel's question set and the consistency check's calibration are not run.
 - **Names that open their lore** (EV-12, built 2026-10-30). Names in the story, the journal and a lore entry open
-  the entry beside the story, read-only; the narrator marks what it names, the links are worked out on the final
+  the entry in the World panel (under People or Lore, 2026-12-19), read-only; the narrator marks what it names, the links are worked out on the final
   text, and a name the hero did not know is heard of by the next turn. The target and coverage samples and N1 are
   not rerun.
 - **Voices** (EV-13, built 2026-10-30). The castable list (`resources/voice_clones/casting.json`; only two voices

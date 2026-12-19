@@ -14,6 +14,7 @@ from typing import Any, Literal
 from typing_extensions import NotRequired, Required, TypedDict
 
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft
+from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 
 
 def documented(model: Any) -> dict[int | str, dict[str, Any]]:
@@ -980,6 +981,7 @@ class RpgLaunchResponse(TypedDict, total=False):
     creation_progress: NotRequired[dict[str, Any]]
     around_you: NotRequired[dict[str, Any]]  # the strip's threads (ambient-talk.md, 5)
     table: NotRequired[RpgTableLook]  # the session read only (play-screen-look.md, 6.4)
+    suggestions: NotRequired[list[Suggestion]]  # the session read only: what the scene offers now (RQ-7.3)
     error: NotRequired[str]
 
 

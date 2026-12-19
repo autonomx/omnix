@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,9 +7,10 @@ import { BRIDGE_PATH, bridgeRole, renderBridge } from '../../../scripts/rpg-them
 import { RPG_PLAY_PANEL_IDS } from './rpgPlayPanelList';
 import {
   RPG_CONTRAST_PAIRS,
+  RPG_FRAME_TEXT,
+  RPG_PAGE_TEXT,
   RPG_TABLE_THEME_IDS,
   RPG_TABLE_THEMES,
-  RPG_TEXTURED_TEXT,
   RPG_THEME_TOKENS,
   genreKey,
   tableThemeAttributes,
@@ -50,6 +52,22 @@ function blend(top: string, bottom: string, alpha: number): string {
     return value.toString(16).padStart(2, '0');
   };
   return `#${mix(1)}${mix(3)}${mix(5)}`;
+}
+
+/** The colour of `var(--rpg-x)` or `color-mix(in srgb, a N%, b)`, with the theme's tokens read by `token`. */
+function resolved(value: string, token: (name: string) => string): string {
+  const text = value.trim();
+  const named = /^var\(--rpg-([a-z-]+)\)$/.exec(text);
+  if (named) return token(named[1]);
+  const mixed = /^color-mix\(in srgb, (var\([^)]+\)) (\d+)%, (var\([^)]+\))\)$/.exec(text);
+  if (!mixed) throw new Error(`not a colour the check can read: ${text}`);
+  return blend(resolved(mixed[1], token), resolved(mixed[3], token), Number(mixed[2]) / 100);
+}
+
+/** The stops of a gradient made of the theme's colours. */
+function gradientStops(value: string, token: (name: string) => string): string[] {
+  return [...value.matchAll(/color-mix\(in srgb, var\([^)]+\) \d+%, var\([^)]+\)\)|var\(--rpg-[a-z-]+\)/g)]
+    .map((match) => resolved(match[0], token));
 }
 
 describe('the resolver (6.4)', () => {
@@ -121,18 +139,32 @@ describe('each theme stylesheet (6.6)', () => {
     for (const pair of RPG_CONTRAST_PAIRS) {
       expect(contrast(colour(pair.fg), colour(pair.bg)), `${pair.fg} on ${pair.bg}`).toBeGreaterThanOrEqual(pair.min);
     }
-    const stops = [...(tokens.get('--rpg-surface-fill') ?? '').matchAll(/var\(--rpg-([a-z-]+)\)/g)].map((match) => colour(match[1]));
-    expect(stops.length).toBeGreaterThan(0);
-    const texture = RPG_TABLE_THEMES.find((theme) => theme.id === id)?.kit?.texture;
-    const strength = Number(tokens.get('--rpg-texture-opacity'));
-    for (const stop of stops) {
-      const under = texture ? [stop, blend(texture.lightest, stop, strength), blend(texture.darkest, stop, strength)] : [stop];
-      for (const fill of under) {
-        for (const text of RPG_TEXTURED_TEXT) {
-          expect(contrast(colour(text), fill), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
-        }
-      }
+    const kit = RPG_TABLE_THEMES.find((theme) => theme.id === id)!.kit!;
+    const fills = gradientStops(tokens.get('--rpg-surface-fill') ?? '', colour);
+    expect(fills.length).toBeGreaterThan(0);
+    for (const fill of [...fills, kit.material.lightest, kit.material.darkest]) {
+      for (const text of RPG_PAGE_TEXT) expect(contrast(colour(text), fill), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
     }
+    for (const fill of [colour('frame-fill'), kit.frameMaterial.lightest, kit.frameMaterial.darkest]) {
+      for (const text of RPG_FRAME_TEXT) expect(contrast(colour(text), fill), `${text} on ${fill}`).toBeGreaterThanOrEqual(text === 'icon-colour' ? 3 : 4.5);
+    }
+    const lit = gradientStops(tokens.get('--rpg-accent-fill') ?? '', colour);
+    expect(lit.length).toBeGreaterThan(0);
+    for (const fill of lit) expect(contrast(colour('accent-ink'), fill), `accent-ink on ${fill}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(GENRE_THEMES.filter((theme) => theme.framedPanel).map((theme) => theme.id))("%s's side panel, of the frame's material, is as readable", (id) => {
+    const tokens = themeTokens(id);
+    const own = (name: string) => tokens.get(`--rpg-${name}`) as string;
+    const table = readFileSync(join(THEMES_DIR, 'table.css'), 'utf8').replace(/\r\n/g, '\n');
+    const block = /\[data-rpg-panel="frame"\] \.rpg-play-panel \{([\s\S]*?)\n {2}\}/.exec(table)![1];
+    const panel = new Map([...block.matchAll(/--rpg-([a-z-]+): ([^;]+);/g)].map((match) => [match[1], resolved(match[2], own)]));
+    const colour = (name: string) => panel.get(name) ?? own(name);
+    const { lightest, darkest } = RPG_TABLE_THEMES.find((theme) => theme.id === id)!.kit!.frameMaterial;
+    for (const fill of [lightest, darkest, ...['surface', 'surface-raised', 'surface-sunken', 'hover-surface', 'pressed-surface'].map(colour)]) {
+      for (const text of RPG_PAGE_TEXT) expect(contrast(colour(text), fill), `${text} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const line of ['edge', 'focus']) expect(contrast(colour(line), colour('surface')), line).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -143,7 +175,7 @@ describe('each kit (6.5)', () => {
     for (const theme of GENRE_THEMES) {
       const kit = theme.kit;
       expect(kit, theme.id).not.toBeNull();
-      const named = [kit?.frame?.src, kit?.emblem, kit?.texture?.src, kit?.backdrop, kit?.font?.src,
+      const named = [kit?.frame?.src, kit?.emblem, kit?.material.src, kit?.frameMaterial.src, kit?.backdrop, kit?.font?.src,
         ...Object.values(kit?.icons ?? {})].filter((url): url is string => Boolean(url));
       const files = readdirSync(join(ASSETS, theme.id));
       for (const file of files) {
@@ -156,17 +188,15 @@ describe('each kit (6.5)', () => {
     }
   });
 
-  it("keeps each texture's measured colours and strength true to its file", () => {
+  it('keeps what was measured of each material true to its file', () => {
+    const facts = JSON.parse(readFileSync(join(ASSETS, 'materials.json'), 'utf8')) as Record<string, { sha256: string }>;
     for (const theme of GENRE_THEMES) {
-      const texture = theme.kit?.texture;
-      if (!texture) continue;
-      const svg = readFileSync(join(ASSETS, theme.id, 'texture.svg'), 'utf8');
-      const colours = [...svg.matchAll(/#[0-9a-f]{6}/g)].map((match) => match[0]).sort((a, b) => luminance(a) - luminance(b));
-      expect(colours[colours.length - 1], theme.id).toBe(texture.lightest);
-      expect(colours[0], theme.id).toBe(texture.darkest);
-      const alpha = /0 0 0 ([0-9.]+) 0"/.exec(svg)?.[1];
-      expect(Number(alpha), theme.id).toBe(Number(themeTokens(theme.id).get('--rpg-texture-opacity')));
+      for (const name of ['material.webp', 'frame-material.webp']) {
+        const hash = createHash('sha256').update(readFileSync(join(ASSETS, theme.id, name))).digest('hex');
+        expect(facts[`${theme.id}/${name}`].sha256, `${theme.id}/${name}: run scripts/rpg_theme_materials.py`).toBe(hash);
+      }
     }
+    expect(Object.keys(facts)).toHaveLength(GENRE_THEMES.length * 2);
   });
 
   it("draws each frame at the slice and width its manifest names", () => {
@@ -175,6 +205,7 @@ describe('each kit (6.5)', () => {
       if (!frame) continue;
       expect(themeTokens(theme.id).get('--rpg-frame-slice'), theme.id).toBe(String(frame.slice));
       expect(themeTokens(theme.id).get('--rpg-frame-width'), theme.id).toBe(frame.width);
+      expect(themeTokens(theme.id).get('--rpg-frame-reach'), theme.id).toBe(frame.reach);
       // Without a size of its own a border image is stretched over the whole panel before it is sliced.
       expect(readFileSync(join(ASSETS, theme.id, 'frame.svg'), 'utf8'), theme.id).toMatch(/<svg [^>]*width="\d+" height="\d+"/);
     }
@@ -185,6 +216,9 @@ describe('each kit (6.5)', () => {
     expect(fantasy['data-rpg-theme']).toBe('fantasy');
     expect(fantasy.style['--rpg-frame-image']).toMatch(/^url\(".*frame\.svg(\?[^"]*)?"\)$/);
     expect(tableThemeAttributes('modern').style['--rpg-frame-image']).toBe('none');
+    expect(fantasy.style['--rpg-material-image']).toMatch(/material\.webp/);
+    expect(fantasy['data-rpg-panel']).toBe('frame');
+    expect(tableThemeAttributes('space')['data-rpg-panel']).toBeUndefined();
     expect(fantasy['data-own-theme']).toBe('');
     expect(fantasy.style.colorScheme).toBe('light');
     expect(tableThemeAttributes('omnix')).toEqual({ 'data-rpg-theme': 'omnix', 'data-own-theme': undefined, style: {} });

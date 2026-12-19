@@ -4,6 +4,7 @@ shows, and the action it carries (the reading the game made of it: family, targe
 The Rest, Wait and Status cards are always on offer outside a fight."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from typing import Any, Mapping
 
@@ -13,6 +14,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.contracts import step_address, step_ways
 from app.apps.rpg.foundation.state import access as _sections
 
+_LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
 MAX_STORY = 8
 
@@ -27,6 +29,23 @@ def card(label: str, command: str, family: str, target_id: str = "", *, second_t
                               **({"slots": {key: value for key, value in slots.items() if value}}
                                  if any(slots.values()) else {})}
     return Suggestion(label=label, command=command, action=action, group=group, quest=quest)
+
+
+def dealt(document: Mapping[str, Any], rows: list[Suggestion]) -> list[dict[str, Any]]:
+    """The cards as the play screen gets them, each marked with the turn it is offered at: an older one is refused."""
+    offered_at = _sections.turn_count_of(document)
+    return [{**row.model_dump(), "action": {**row.action, "offered_turn": offered_at}} if row.action
+            else row.model_dump() for row in rows]
+
+
+def offered_now(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the scene offers as the campaign stands, for a screen that has no turn's outcome yet (just opened, or the
+    last turn undone). A read never fails for it: none when it cannot be told."""
+    try:
+        return dealt(document, suggestions(document))
+    except Exception:
+        _LOGGER.warning("rpg_suggestions_read_failed", exc_info=True)
+        return []
 
 
 def _once(offered: list[Suggestion]) -> list[Suggestion]:
@@ -365,4 +384,5 @@ def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:
     return []
 
 
-__all__ = ["MAX_STORY", "MAX_SUGGESTIONS", "Suggestion", "card", "choices", "standing_cards", "suggestions"]
+__all__ = ["MAX_STORY", "MAX_SUGGESTIONS", "Suggestion", "card", "choices", "dealt", "offered_now",
+           "standing_cards", "suggestions"]

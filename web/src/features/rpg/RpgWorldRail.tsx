@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
 import { PersonBadge } from './figures/PersonBadge';
+import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -241,6 +242,7 @@ export function RpgWorldRail({
 }: RpgWorldRailProps) {
   const railClassName = className ? `rpg-right-rail ${className}` : 'rpg-right-rail';
   const isPreview = selectedSessionSummary.source === 'preview';
+  const lore = useRpgLoreLinks();
   const liveSessionQuery = useQuery({
     queryKey: ['feature', 'rpg', 'session', selectedSessionSummary.id],
     queryFn: () => rpgSessionClient.getRpgSession(selectedSessionSummary.id),
@@ -264,10 +266,15 @@ export function RpgWorldRail({
         {here.people.length ? (
           <div role="group" className="rpg-here-list" aria-label="People here">
             {(here.talkTo?.length ? here.talkTo : here.people.map((name): RpgPersonHerePreview => ({ id: '', name }))).map(({ id, look, name }) => (
-              <button key={id || name} onClick={() => (id && onPickPerson ? onPickPerson(id) : onSelectCommand(`I talk to ${name}.`))} title={`Say your next line to ${name}`} type="button">
-                {look ? <PersonBadge look={look} seed={id} /> : null}
-                {name}
-              </button>
+              <span className="rpg-here-person" key={id || name}>
+                <button onClick={() => (id && onPickPerson ? onPickPerson(id) : onSelectCommand(`I talk to ${name}.`))} title={`Say your next line to ${name}`} type="button">
+                  {look ? <PersonBadge look={look} seed={id} /> : null}
+                  {name}
+                </button>
+                {id && lore?.sessionId ? (
+                  <button aria-label={`About ${name}`} className="rpg-here-about" onClick={() => lore.open(id)} title={`About ${name}`} type="button">ⓘ</button>
+                ) : null}
+              </span>
             ))}
           </div>
         ) : <p className="rpg-here-empty">No one else is here.</p>}

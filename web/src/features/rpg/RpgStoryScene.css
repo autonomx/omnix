@@ -13,11 +13,13 @@
 
   /* The story fills what the screen leaves; the place, the composer and the suggestions keep their size. */
   .rpg-story-card {
+    --rpg-story-pad: 0.75rem;
+
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
     min-height: 0;
-    padding: 0.75rem;
+    padding: var(--rpg-story-pad);
   }
 
   .rpg-story-card > * {
@@ -87,19 +89,32 @@
     overflow: hidden;
   }
 
+  /* The story lies on the card itself, with no box of its own: it scrolls across the card's whole width, so the
+     scrollbar is at the card's edge, and only its text holds to about 72 characters a line, centred. */
   .rpg-story-card > .rpg-dialogue-stack {
     align-content: start;
-    background: color-mix(in srgb, var(--bg-slate-130) 34%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
-    border-radius: 0.78rem;
     display: grid;
     flex: 1 1 0;
     gap: 0.7rem;
     min-height: 6rem;
     min-width: 0;
     overflow-y: auto;
+    margin-inline: calc(-1 * var(--rpg-story-pad));
     overscroll-behavior: contain;
-    padding: 0.85rem;
+    padding-block: 1rem;
+    /* A percentage here is of the card inside its padding, which the story reaches past on both sides. */
+    padding-inline: max(var(--rpg-story-pad), calc((100% + 2 * var(--rpg-story-pad) - 72ch) / 2));
+    /* Lines fade out as they pass the edges, instead of being cut in half; the strip on the right is the scrollbar's.
+       The padding is as deep as the fade, so the first and last lines are whole at either end. */
+    mask:
+      linear-gradient(#000 0 0) right / 1rem 100% no-repeat,
+      linear-gradient(transparent, #000 1rem calc(100% - 1rem), transparent);
+  }
+
+  /* The mask would hide the focus ring. */
+  .rpg-story-card > .rpg-dialogue-stack:focus-visible {
+    mask: none;
+    outline-offset: -2px;
   }
 
   .rpg-dialogue-stack article {
@@ -107,6 +122,36 @@
     display: grid;
     gap: 0.65rem;
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* The player's own lines stand on the right in a bubble, their avatar at the edge, so who spoke shows at a glance.
+     The order in the page stays avatar, name, words. */
+  .rpg-dialogue-stack article[data-tone='player'] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rpg-dialogue-stack article[data-tone='player'] > .rpg-avatar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rpg-dialogue-stack article[data-tone='player'] > div {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: end;
+  }
+
+  .rpg-dialogue-stack article[data-tone='player'] > div > p {
+    background: color-mix(in srgb, var(--accent-violet-660) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 26%, transparent);
+    border-radius: 0.85rem 0.2rem 0.85rem 0.85rem;
+    color: var(--fg-slate-970-2);
+    margin-inline-start: auto;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+    padding: 0.45rem 0.75rem;
+    text-align: start;
+    width: fit-content;
   }
 
   /* Older lines are laid out only when scrolled to (play-screen-look.md, 6): a long story stays quick to grow. */
@@ -204,17 +249,14 @@
 
   /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
   :where([data-layout="sheet"]) .rpg-story-card {
+    --rpg-story-pad: 0.55rem;
+
     flex: 1 1 0;
     gap: 0.45rem;
-    padding: 0.55rem;
   }
 
   :where([data-layout="sheet"]) .rpg-scene-copy {
     -webkit-line-clamp: 1;
-  }
-
-  :where([data-layout="sheet"]) .rpg-story-card > .rpg-dialogue-stack {
-    padding: 0.6rem;
   }
 
   /* On a phone, and in a narrow docked column, the moves come before the board: Attack is one tap away. */

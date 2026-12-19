@@ -38,8 +38,9 @@ logger = logging.getLogger(__name__)
 HOLD_CAP_SECONDS = 600.0
 LEASE_SECONDS = 60.0
 TICK_SECONDS = 2.0
-# Host memory (Windows commit) of engines that run in their own process, measured on the 4090 target.
-HOST_MEMORY_GB = {"fish-s2-pro": 24.0}
+# Host memory (Windows commit) an engine needs to load, measured on the 4090 target. VoiceDesign loads inside the TTS
+# service: with about 8 GB free its load exhausted the commit and took the whole service down (2026-12-19).
+HOST_MEMORY_GB = {"fish-s2-pro": 24.0, "qwen3-tts-voicedesign": 10.0}
 # Host memory an unload gives back: all of Fish's process; part of an in-process engine (measured on the
 # TTS service: VoiceDesign about 1.9 GB, credited conservatively).
 UNLOAD_FREES_GB = {"fish-s2-pro": 24.0, "qwen3-tts-voicedesign": 1.5}
@@ -57,6 +58,16 @@ class ServiceHealth:
 
 class SwapServiceError(RuntimeError):
     pass
+
+
+def failure_words(exc: BaseException) -> str:
+    """Why a voice or an engine could not be had, for the person who asked: an unreachable TTS service in plain words
+    (not a socket error or an open circuit), a refused swap by its reason alone, anything else as it says."""
+    import httpx
+
+    if isinstance(exc, httpx.TransportError):
+        return "the speech service (Omnix TTS) is not answering; start it again, then try again"
+    return str(getattr(exc, "swap_failure", "") or exc) or type(exc).__name__
 
 
 class TtsSwapService:
@@ -191,7 +202,7 @@ class SwapController:
                 self.service.swap(engine, fence, selected)
         except Exception as exc:
             logger.warning("Swapping %s in failed: %s", engine, exc)
-            self.store.resolve_swap_requests(engine, "failed", f"{engine} could not be loaded: {exc}")
+            self.store.resolve_swap_requests(engine, "failed", f"{engine} could not be loaded: {failure_words(exc)}")
             self._restore(fence, selected, detail=f"swap to {engine} failed")
             return f"failed:{engine}"
         self.store.update_swap(fence, phase="active", lease_seconds=self.lease_seconds)
@@ -265,7 +276,7 @@ class SwapController:
 
     @staticmethod
     def _host_shortfall(engine: str, health: ServiceHealth) -> str:
-        """An engine in its own process (Fish) needs host memory too: refuse rather than page for minutes."""
+        """A large engine needs host memory too: refuse rather than page for minutes, or crash the TTS service."""
         needed = HOST_MEMORY_GB.get(engine)
         if needed is None or health.host_free_bytes is None:
             return ""
@@ -414,6 +425,7 @@ __all__ = [
     "SwapServiceError",
     "TtsSwapService",
     "create_swap_controller_worker",
+    "failure_words",
     "swaps_enabled",
     "vram_estimate",
 ]

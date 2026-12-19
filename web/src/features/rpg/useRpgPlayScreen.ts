@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMotionScope } from '../../design/motion/useMotionScope';
-import type { RpgPlayPanelId } from './rpgPlayPanelList';
+import { rpgPlayPanelTitle, type RpgPlayPanelId } from './rpgPlayPanelList';
 import { useRpgColumnWidths } from './useRpgColumnWidths';
 import { useRpgLayout, type RpgLayout } from './useRpgLayout';
 import { useRpgPlayPanel } from './useRpgPlayPanel';
@@ -40,12 +40,23 @@ export function useRpgPlayScreen() {
     if (layout === 'docked') setPanelFolded(panel === null);
     openPanelAt(panel, tabs);
   };
+  // A name's entry opens in the World panel; opened from another panel (the Journal), Back returns to that one.
+  const [loreFrom, setLoreFrom] = useState<RpgPlayPanelId | null>(null);
+  const openLore = (again: boolean) => {
+    if (openPanel !== 'world') setLoreFrom(openPanel);
+    else if (!again) setLoreFrom(null);
+    if (openPanel !== 'world') choosePanel('world');
+  };
+  const loreReturn = loreFrom ? {
+    label: rpgPlayPanelTitle(loreFrom),
+    go: () => { setLoreFrom(null); choosePanel(loreFrom, { journal: panels.journalTab, character: panels.characterTab }); },
+  } : undefined;
   const gridStyle = {
     ...(widths.hero ? { '--rpg-hero-w': `${widths.hero}rem` } : {}),
     ...(widths.panel ? { '--rpg-panel-w': `${widths.panel}rem` } : {}),
   } as CSSProperties;
   return {
-    ...panels, workstationRef, layout, widths, gridStyle, choosePanel,
+    ...panels, workstationRef, layout, widths, gridStyle, choosePanel, openLore, loreReturn,
     isNarrow: layout === 'sheet',
     focusPanelOnOpen: !openedQuietly,
     /** A sheet covers the story, so a command sent from it closes it; a docked panel stays beside the story. */

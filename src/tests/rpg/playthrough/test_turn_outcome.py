@@ -206,3 +206,20 @@ def test_the_turn_mix_keeps_its_model_call_budget(launch) -> None:
         if budget is not None:
             assert outcome.model_calls.total <= budget, (command, outcome.model_calls)
     assert max(totals.values()) <= 2, totals
+
+
+def test_a_campaign_opened_again_offers_what_its_last_turn_did(launch) -> None:
+    """The turn's offers live in the open page only: the session read carries the same, so a reload keeps the menus,
+    and its cards are played, not refused as an older turn's."""
+    play = launch("vesper")
+
+    def read() -> list[dict]:
+        return play.client.get(f"/api/rpg/sessions/{play.session_id}").json()["suggestions"]
+
+    assert {row["group"] for row in read()} >= {"go", "more"}  # before any turn
+    offered = play.turn("look around")["outcome"]["presentation"]["suggestions"]
+    assert read() == offered
+    wait = next(row for row in read() if row["action"].get("family") == "wait")
+    played = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                              json={"command": wait["command"], "card": wait["action"]})
+    assert played.status_code == 200, played.text[:300]

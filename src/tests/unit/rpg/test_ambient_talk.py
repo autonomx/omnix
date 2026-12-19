@@ -61,6 +61,9 @@ def test_earshot_is_read_from_the_place_and_its_author_can_set_it() -> None:
     assert talk.earshot(simulation, HERE) == "party"  # a grove: a site, not a camp
     simulation["world_model"]["locations"][HERE]["land"]["site"] = "camp"
     assert talk.earshot(simulation, HERE) == "room"
+    # A city's venue is kept as a site in its district: a building all the same.
+    simulation["world_model"]["locations"][HERE]["land"].update(site="landmark", settlement="region:sump-levels")
+    assert talk.earshot(simulation, HERE) == "room"
     simulation["world_model"]["locations"][HERE]["talk"] = "none"
     assert talk.earshot(simulation, HERE) == "none"
     simulation["world_model"]["locations"][HERE].pop("land")

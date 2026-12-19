@@ -193,6 +193,11 @@ from them. A world that was never switched keeps the default, so existing worlds
   A batch of six is therefore about half a minute once the engine is in. Because the engine replaces the selected
   speech engine inside the speech service, the swap controller's existing checks are enough, and automatic mode
   gets no separate commit floor.
+- **The floor was needed after all (2026-12-19).** With every service up and about 8 GB of commit free, loading the
+  design engine exhausted the memory and crashed the speech service (Windows event 2004; access violation in torch), so
+  nothing could be read aloud until it was started again. The swap controller now asks for the measured 10 GB plus 2 GB
+  before it unloads anything (`HOST_MEMORY_GB`), and fails the request with that reason otherwise. The panels say a
+  service that does not answer in plain words (`failure_words`), not as a socket error.
 
 ## Built: making a voice again, and going back (Q-161, Q-162, 2026-12-10)
 

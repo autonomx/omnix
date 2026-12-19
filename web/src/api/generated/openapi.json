@@ -64174,6 +64174,13 @@
             "title": "Status",
             "type": "string"
           },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
           "table": {
             "$ref": "#/components/schemas/RpgTableLook"
           }
@@ -64389,6 +64396,13 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
           },
           "table": {
             "$ref": "#/components/schemas/RpgTableLook"

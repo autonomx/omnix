@@ -177,3 +177,13 @@ for (const genre of ['fantasy', 'space'] as const) {
     expect(ink).not.toBe(behind);
   });
 }
+
+test("on a phone the story's frame holds all of it, and its material is drawn", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openRpg(page, { table: look('fantasy'), storage: SEEN });
+  const card = page.locator('.rpg-story-card');
+  await expect(card).toHaveCSS('background-image', /material.*\.webp/);
+  const past = await card.evaluate((node) => Math.max(...[...node.querySelectorAll('button')].filter((button) => button.offsetParent)
+    .map((button) => button.getBoundingClientRect().bottom)) - node.getBoundingClientRect().bottom);
+  expect(past).toBeLessThanOrEqual(0);
+});

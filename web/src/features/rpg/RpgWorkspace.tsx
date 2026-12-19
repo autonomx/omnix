@@ -1,7 +1,7 @@
 // What the play screen's components build on loads before them; RpgWorkspace.css (below) after their own styles.
 // The Omnix table theme holds the rules the app's stylesheets kept for RPG classes: first, as they were (6.3).
 import './themes/omnix.css';
-import { RpgLoreLinksProvider } from './rpgLoreLinks';
+import { LORE_READS_KEY, RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgPicturesProvider } from './figures/pictures';
 import './RpgWorkspaceBase.css';
 // The genre table themes: their tokens, the bridge from the app's tokens, and the rules that wear them (6).
@@ -69,6 +69,7 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
   ['feature', 'rpg', 'tactical-grid'],
   ['feature', 'rpg', 'hermes-suggestions'],
+  LORE_READS_KEY,
   // The conversations around the hero (ambient-talk.md, 5) change with every turn.
   ['feature', 'rpg', 'around-you'],
   ['feature', 'rpg', 'hermes-route-decision'],
@@ -99,13 +100,21 @@ function rollOffered(mutate: RpgTurnMutate, sessionId: string, offer: RpgRollOff
   });
 }
 
+/** The story with the submitted turn's lines its log does not hold yet. */
+function withSubmittedTurn<Line extends { interactionId?: string; text: string }>(story: Line[], submitted: Line[]): Line[] {
+  const missing = submitted.filter((line) => !story.some((message) => (
+    (line.interactionId && line.interactionId === message.interactionId) || line.text === message.text
+  )));
+  return missing.length ? [...story, ...missing].slice(-40) : story;
+}
+
 export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const queryClient = useQueryClient();
   const [isPlayerRailCollapsed, setIsPlayerRailCollapsed] = useState(false);
   const [isLiveDataExpanded, setIsLiveDataExpanded] = useState(false);
   const {
     characterTab, gameMasterTab, journalTab, openPanel, choosePanel, closeSheet, focusPanelOnOpen, gridStyle, isNarrow,
-    layout, widths, workstationRef,
+    layout, loreReturn, openLore, widths, workstationRef,
   } = useRpgPlayScreen();
   const [campaignMenuHost, setCampaignMenuHost] = useState<HTMLElement | null>(null);
   // Hermes sequence tools and job ids are for developers; players see the story (RQ-7.1).
@@ -273,6 +282,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     responseOptions,
   } = useRpgHermesAssist({
     selectedLiveSessionId, selectedSessionSummary, quickActions, latestCompletedTurnJobId, rpgJobs,
+    sceneSuggestions: selectedSessionQuery.data?.suggestions,
     onJobChanged: invalidateRpgWorkspaceQueries,
   });
   // After a turn run outside the composer's job (an undo, a return to a save point, coming back after time away).
@@ -407,21 +417,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     }
     loadoutActionMutation.mutate({ sessionId: selectedLiveSessionId, request });
   };
-  const submittedTurnStoryMessages = buildSubmittedTurnStoryMessages(
-    submittedTurnJob,
-    heroSummary.name,
-    heroSummary.avatar,
-    selectedLiveSessionId,
-  );
-  const missingSubmittedTurnMessages = submittedTurnStoryMessages.filter(
-    (submitted) => !storyMessages.some((message) => (
-      (submitted.interactionId && submitted.interactionId === message.interactionId)
-      || submitted.text === message.text
-    )),
-  );
-  const visibleStoryMessages = missingSubmittedTurnMessages.length
-    ? [...storyMessages, ...missingSubmittedTurnMessages].slice(-40)
-    : storyMessages;
+  const visibleStoryMessages = withSubmittedTurn(storyMessages, buildSubmittedTurnStoryMessages(
+    submittedTurnJob, heroSummary.name, heroSummary.avatar, selectedLiveSessionId,
+  ));
+  const pickPerson = (id: string) => { closeSheet(); talk.pick(id); }; // their line is typed in the story
   const localMap = rpgLocalMap(selectedSessionQuery.data?.session, selectedSessionSummary.id);
   const worldRail = (
     <RpgWorldRail
@@ -435,7 +434,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
       isRefreshingJobs={isRefreshingRpgQueries}
       jobCards={jobCards}
       onRefreshJobs={() => void invalidateRpgWorkspaceQueries()}
-      onPickPerson={talk.pick}
+      onPickPerson={pickPerson}
       onCardAction={selectedLiveSessionId && !createJobMutation.isPending
         ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
         : undefined}
@@ -463,7 +462,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   };
 
   return (
-    <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
+    <RpgLoreLinksProvider onOpen={openLore} sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
     <WorkspacePanel labelledBy="module-title" className="rpg-workstation" panelRef={workstationRef} style={tableTheme.style}
       data={{ 'data-layout': layout, ...tableTheme.attributes }}>
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
@@ -642,7 +641,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}
           survival={survival}
-          world={{ family, npcRelationships, partyMembers, politics, worldStateRows }}
+          world={{ family, loreReturn, npcRelationships, partyMembers, politics, talk: { ...talk, pick: pickPerson }, worldStateRows }}
           worldHere={worldRail}
         />
       </RpgPlayPanels>
