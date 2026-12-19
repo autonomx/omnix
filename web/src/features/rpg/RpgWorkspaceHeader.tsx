@@ -22,18 +22,18 @@ interface RpgWorkspaceHeaderProps {
   developerTools?: boolean;
   isLiveDataExpanded: boolean;
   isPlayerRailCollapsed: boolean;
-  isWorldRailCollapsed: boolean;
   module: OmnixModuleDefinition;
   /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
   onOpenGameMaster?: () => void;
   /** Opens the prompt inspector: only for the operator of a workspace that has it switched on. */
   onOpenPrompts?: () => void;
   onOpenSettings?: () => void;
+  /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
+  onOpenTableTheme?: () => void;
   onOpenVoices?: () => void;
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
   onTogglePlayerRail: () => void;
-  onToggleWorldRail: () => void;
   selectedSessionSummary: RpgSessionSummaryPreview;
   submitStatus: string;
 }
@@ -64,15 +64,14 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     developerTools = false,
     isLiveDataExpanded,
     isPlayerRailCollapsed,
-    isWorldRailCollapsed,
     onOpenGameMaster,
     onOpenPrompts,
     onOpenSettings,
+    onOpenTableTheme,
     onOpenVoices,
     onToggleDeveloperTools,
     onToggleLiveData,
     onTogglePlayerRail,
-    onToggleWorldRail,
     selectedSessionSummary,
   } = props;
   const [isHidden, setIsHidden] = useState(false);
@@ -190,6 +189,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           </button>
           <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Table theme" onOpen={onOpenTableTheme} />
           <RpgMenuPanelButton closeMenu={closeMenu} label="Prompts" onOpen={onOpenPrompts} />
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
@@ -201,14 +201,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
             onClick={onTogglePlayerRail}
           >
             {isPlayerRailCollapsed ? 'Show player rail' : 'Hide player rail'}
-          </button>
-          <button
-            className="rpg-secondary-button"
-            type="button"
-            aria-pressed={isWorldRailCollapsed}
-            onClick={onToggleWorldRail}
-          >
-            {isWorldRailCollapsed ? 'Show world rail' : 'Hide world rail'}
           </button>
           <button
             className="rpg-secondary-button rpg-live-data-toggle"

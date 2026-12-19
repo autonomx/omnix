@@ -120,7 +120,7 @@
       "id": "web_shell",
       "label": "Web app shell",
       "layer": "client",
-      "summary": "React 19 + Vite 7 SPA. modulesManifest.ts registers 19 workspace modules; routes, nav, view-API scope and runtimes derive from it. ModuleWorkspace lazy-loads; viewRuntime starts only the active module's controllers.",
+      "summary": "React 19 + Vite 7 SPA. modulesManifest.ts registers 19 workspace modules; routes, nav, view-API scope and runtimes derive from it. ModuleWorkspace lazy-loads; viewRuntime starts only the active module's controllers. design/ holds the tokens, the motion tokens and their reduced-motion gate (motion.css, motion/), and the press response and travelling pill that only a data-motion-scope root gets.",
       "paths": [
         "web/src/app/",
         "web/src/main.tsx",
@@ -131,7 +131,8 @@
         "web/src/app/modulesManifest.ts",
         "web/src/features/ModuleWorkspace.tsx",
         "web/src/app/viewRuntime.ts",
-        "web/src/app/router.tsx"
+        "web/src/app/router.tsx",
+        "web/src/design/motion.css"
       ],
       "invariants": [
         "One browser app; never add a second frontend framework.",

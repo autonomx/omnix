@@ -1,0 +1,174 @@
+import type { Page } from '@playwright/test';
+import demo from './rpgDemoCampaign.json' with { type: 'json' };
+
+/**
+ * The play screen over a mocked gateway: the demo campaign ("Glimmerdeep Pass", level 14) as the real session routes
+ * returned it after two turns with the playthrough suite's scripted model. Everything else the app asks for is
+ * empty, except what a spec overrides.
+ */
+export const SESSION_ID: string = demo.session.session_id;
+
+/** What the mocked gateway answers a turn with: an accepted narration, a refusal in the server's words, a roll
+ * shown first, or no answer (and perhaps the
+ * turn saved a while later, and its story written later still). */
+export type RpgTurnAnswer = { narration: string; says?: string } | { refused: string } | { drop: true; takenAfterMs?: number; toldAfterMs?: number } | { offer: string };
+
+export interface RpgMockOptions {
+  /** The world's look the session read sends (play-screen-look.md, 6.4). */
+  table?: { genre: string; art_style: string };
+  /** Stored in the browser before the page loads, where nothing is stored yet. */
+  storage?: Record<string, string>;
+  onRequest?: (method: string, path: string) => void;
+  /** Answers each turn; an accepted one is in the campaign's timeline from then on. */
+  turn?: (command: string) => RpgTurnAnswer | Promise<RpgTurnAnswer>;
+  /** An undo is saved, and its answer lost. */
+  undoLost?: boolean;
+  /** More committed turns in the log, oldest first. */
+  history?: Array<{ player: string; narration: string }>;
+  /** The latest turn has two tellings and another may be asked for; the caller may read the prompt inspector. */
+  tellings?: boolean;
+}
+
+const TELLINGS = [1, 2].map((take) => ({
+  take, status: 'ready', style: take === 1 ? '' : 'standard',
+  visible_response: { narration: `Telling ${take} of the pass.`, plain_text: `Telling ${take} of the pass.`, messages: [] },
+}));
+const MODEL_CALL = { id: 1, kind: 'narration', latency_ms: 900 };
+
+/** The routes of another take and of the prompt inspector (takes-inspector-pacing-settings.md), or undefined. */
+function tellingsAnswer(method: string, path: string, choice: unknown): object | undefined {
+  const [, turnId, rest] = /\/turns\/([^/]+)\/(.+)$/.exec(path) ?? [];
+  if (rest === 'takes' || (rest === 'takes/choice' && method === 'PUT')) {
+    return {
+      ok: true, session_id: SESSION_ID, turn_id: decodeURIComponent(turnId), can_ask: true, reason: '', message: '',
+      chosen: rest === 'takes' ? 1 : (choice as { take: number }).take, left: 2, takes: TELLINGS,
+    };
+  }
+  if (path === '/api/rpg/prompt-inspector') return { ok: true, enabled: true, operator: true };
+  if (path.endsWith(`${SESSION_ID}/model-calls`)) {
+    return { ok: true, session_id: SESSION_ID, turns: [{ turn_id: 'interaction:2', revision: 2, calls: [{ ...MODEL_CALL, outcome: 'accepted' }] }] };
+  }
+  if (rest !== 'model-calls') return undefined;
+  return {
+    ok: true, session_id: SESSION_ID, turn_id: 'interaction:2',
+    calls: [{
+      ...MODEL_CALL, prompt_id: 'rpg.narration', prompt_version: '1', request: { messages: [{ role: 'system', content: 'Tell it.' }] },
+      parts: [{ label: 'scene', text: 'The pass.' }], result: { content: 'The wind drops.' }, outcome: { outcome: 'accepted' },
+      route: 'local', tokens_in: 10, tokens_out: 5, created_at: '2026-12-18T00:00:00Z',
+    }],
+  };
+}
+
+type Session = typeof demo.session;
+type Interaction = Session['session']['runtime_state']['recent_interactions'][number];
+
+function interaction(sequence: number, player: string, narration: string): Interaction {
+  const base = demo.session.session.runtime_state.recent_interactions[1];
+  const id = `interaction:${sequence}`;
+  const response = `narrative:${SESSION_ID}:${id}:1`;
+  const visible = { ...base.visible_response, response_id: response, narration, plain_text: narration, messages: [] };
+  return {
+    ...base,
+    interaction_id: id,
+    turn_id: `turn:${sequence}`,
+    sequence,
+    state_revision: sequence,
+    simulation_tick: sequence,
+    submission_id: `submit:e2e-${sequence}`,
+    trace_id: `turn-e2e-${sequence}`,
+    narrative_response_id: response,
+    player_input: player,
+    narration,
+    lifecycle: { ...base.lifecycle, turn_id: `turn:${sequence}`, authoritative_response: visible },
+    visible_response: visible,
+  } as unknown as Interaction;
+}
+
+export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
+  await mockRpg(page, options);
+  await page.goto('/rpg');
+  await page.getByRole('log', { name: 'Conversation' }).waitFor({ timeout: 30_000 });
+}
+
+/** The mocked gateway alone, for a spec that starts on another module. */
+export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
+  const session: Session = structuredClone(demo.session);
+  if (options.table) session.table = options.table;
+  const timeline = session.session.runtime_state.recent_interactions as Interaction[];
+  for (const turn of options.history ?? []) timeline.push(interaction(timeline.length + 1, turn.player, turn.narration));
+  await page.addInitScript((stored) => {
+    for (const [key, value] of Object.entries(stored)) {
+      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
+    }
+  }, { 'omnix:rpg:selected-session-id': SESSION_ID, ...options.storage });
+  await page.route((url) => url.pathname === '/events' || url.pathname.startsWith('/events/'), (route) => route.abort());
+  await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+    const request = route.request();
+    const method = request.method();
+    const path = new URL(request.url()).pathname;
+    options.onRequest?.(method, path);
+    if (method === 'POST' && options.turn && path === `/api/rpg/sessions/${SESSION_ID}/turn`) {
+      const command = String((request.postDataJSON() as { command?: string }).command ?? '');
+      const answer = await options.turn(command);
+      if ('drop' in answer) {
+        const late = interaction(timeline.length + 1, command, 'You come out above the tree line.');
+        const { takenAfterMs, toldAfterMs } = answer;
+        if (takenAfterMs !== undefined) {
+          setTimeout(() => {
+            const at = timeline.length;
+            const bare = interaction(at + 1, command, 'You climb.');
+            timeline.push(toldAfterMs ? { ...bare, narrative_response_id: '' } : { ...late, interaction_id: bare.interaction_id });
+            if (toldAfterMs) setTimeout(() => { timeline[at] = { ...late, interaction_id: bare.interaction_id }; }, toldAfterMs);
+          }, takenAfterMs);
+        }
+        return route.abort('failed');
+      }
+      if ('refused' in answer) return route.fulfill({ status: 409, json: { detail: { message: answer.refused } } });
+      if ('offer' in answer) {
+        return route.fulfill({ json: { ok: true, contract_version: 'rpg_turn_response_v2', turn_taken: false, roll_offer: { id: 'roll:e2e', label: answer.offer } } });
+      }
+      const next = interaction(timeline.length + 1, command, answer.narration);
+      timeline.push(next);
+      return route.fulfill({
+        json: {
+          ok: true,
+          contract_version: 'rpg_turn_response_v2',
+          turn_id: next.turn_id,
+          interaction_id: next.interaction_id,
+          response: answer.narration,
+          visible_response: {
+            narration: answer.narration,
+            messages: answer.says ? [{ kind: 'npc_dialogue', speaker: 'Thorin', text: answer.says }] : [],
+          },
+          state: { changed_domains: ['runtime'] },
+        },
+      });
+    }
+    if (method === 'POST' && path === `/api/rpg/sessions/${SESSION_ID}/rewind`) {
+      if (options.undoLost) {
+        timeline.push(interaction(timeline.length + 1, 'I undo my last turn.', 'The moment is as it was.'));
+        return route.abort('failed');
+      }
+      return route.fulfill({
+        json: {
+          ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:undo',
+          visible_response: { narration: 'The moment is as it was.', messages: [] }, state: { changed_domains: ['runtime'] },
+        },
+      });
+    }
+    const telling = options.tellings ? tellingsAnswer(method, path, method === 'PUT' ? request.postDataJSON() : null) : undefined;
+    if (telling && method === 'PUT') {
+      const latest = timeline[timeline.length - 1];
+      const words = TELLINGS[(request.postDataJSON() as { take: number }).take - 1].visible_response.narration;
+      const { interaction_id, turn_id } = latest;
+      timeline[timeline.length - 1] = { ...interaction(timeline.length, String(latest.player_input), words), interaction_id, turn_id };
+    }
+    if (telling) return route.fulfill({ json: telling });
+    if (path === '/api/rpg/sessions') return route.fulfill({ json: demo.sessions });
+    if (path === `/api/rpg/sessions/${SESSION_ID}`) return route.fulfill({ json: session });
+    if (path === '/api/jobs') return route.fulfill({ json: { jobs: [] } });
+    if (path === '/api/assets') return route.fulfill({ json: { assets: [] } });
+    if (path === '/api/reports') return route.fulfill({ json: { reports: [] } });
+    return route.fulfill({ status: 404, json: { detail: 'not mocked' } });
+  });
+}

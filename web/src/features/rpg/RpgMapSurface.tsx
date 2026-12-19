@@ -128,12 +128,14 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         overlay: response.overlay,
       };
       queryClient.setQueryData(['feature', 'rpg', 'map-overlay', sessionId, response.map_id], overlayResponse);
-      queryClient.setQueryData(['feature', 'rpg', 'session', sessionId], {
+      // Over the last read, which holds what a map action does not send (the world's look).
+      queryClient.setQueryData(['feature', 'rpg', 'session', sessionId], (read: object | undefined) => ({
+        ...read,
         ok: true,
         session_id: sessionId,
         session: response.session,
         game: response.game,
-      });
+      }));
       setViewMapId(response.map_id);
       setActiveObjectId(null);
       setSelectedObjectId(null);

@@ -62,7 +62,7 @@
     display: inline-block;
     height: 0.95rem;
     position: relative;
-    transition: background 120ms ease;
+    transition: background-color var(--motion-quick) var(--motion-ease-snap);
     width: 1.7rem;
   }
 
@@ -73,8 +73,13 @@
     left: 0.125rem;
     position: absolute;
     top: 0.125rem;
-    transition: transform 120ms ease;
     width: 0.7rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-voice-designs-track span {
+      transition: transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-voice-designs-switch[aria-pressed='true'] .rpg-voice-designs-track {

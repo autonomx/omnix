@@ -1,8 +1,19 @@
 // What the play screen's components build on loads before them; RpgWorkspace.css (below) after their own styles.
+// The Omnix table theme holds the rules the app's stylesheets kept for RPG classes: first, as they were (6.3).
+import './themes/omnix.css';
 import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgPicturesProvider } from './figures/pictures';
 import './RpgWorkspaceBase.css';
-import { useMediaQuery } from '@mantine/hooks';
+// The genre table themes: their tokens, the bridge from the app's tokens, and the rules that wear them (6).
+import './themes/bridge.css';
+import './themes/fantasy.css';
+import './themes/medieval.css';
+import './themes/cyberpunk.css';
+import './themes/space.css';
+import './themes/modern.css';
+import './themes/horror.css';
+import './themes/table.css';
+
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -10,12 +21,15 @@ import { ApiError, ApiTimeoutError, omnixApiClient } from '../../api/client';
 import { rpgSessionClient, type RpgLoadoutActionRequest, type RpgNewGameRequest } from './api/rpgSessionClient';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
+import { RpgTableThemeNotice } from './RpgTableThemeNotice';
+import { useRpgUnansweredTurn } from './useRpgUnansweredTurn';
+import { useRpgPlayScreen } from './useRpgPlayScreen';
+import { useRpgTableTheme } from './useRpgTableTheme';
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
 import { RpgActionComposer } from './RpgActionComposer';
 import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { useRpgHermesAssist } from './useRpgHermesAssist';
 import { useRpgResumeAfterAway } from './useRpgResumeAfterAway';
-import { useRpgPlayPanel } from './useRpgPlayPanel';
 import { useRpgPromptInspector } from './useRpgPromptInspector';
 import { RpgCombatSurface } from './RpgCombatSurface';
 import { RpgCreateCampaignWizard } from './RpgCreateCampaignWizard';
@@ -26,6 +40,10 @@ import { rpgLocalMap } from './rpgLocalMap';
 import { RpgPlayerRail } from './RpgPlayerRail';
 import { RpgPlayPanelContent } from './RpgPlayPanelContent';
 import { RpgPlayPanels } from './RpgPlayPanels';
+import { RpgColumnSeparator } from './RpgColumnSeparator';
+import { useRpgAutoplay } from './useRpgAutoplay';
+import { HERO_WIDTH, PANEL_WIDTH } from './useRpgColumnWidths';
+import '../../design/motion.css';
 import { RpgStoryScene } from './RpgStoryScene';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
@@ -34,6 +52,7 @@ import { buildRpgFight } from './rpgCombatState';
 import { createRpgWorkspaceState } from './rpgUiState';
 import './RpgWorkspace.css';
 import { RPG_TURN_QUEUE_TIMEOUT_MS, RPG_TURN_RECOVERY_WINDOW_MS, buildSubmittedTurnStoryMessages, isRpgTurnJobType, readStoredDeveloperTools, rpgTurnJobRequest, readStoredRpgSessionId, timestampMs, writeStoredDeveloperTools, writeStoredRpgSessionId } from './rpgWorkspaceSupport';
+import { useRpgFailureInLog } from './rpgTurnUiStore';
 import type { PendingRpgTurnSubmission, RpgFormValues } from './rpgWorkspaceSupport';
 import type { RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
@@ -43,6 +62,8 @@ import { speakTalk } from './rpgVoices';
 
 const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'replay-inventory'],
+  // The campaign itself, whose own read alone sends the world's look.
+  ['feature', 'rpg', 'session'],
   // The loadout's skills, abilities and effects change with story turns too.
   ['feature', 'rpg', 'ability-tree-session'],
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
@@ -81,11 +102,11 @@ function rollOffered(mutate: RpgTurnMutate, sessionId: string, offer: RpgRollOff
 export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const queryClient = useQueryClient();
   const [isPlayerRailCollapsed, setIsPlayerRailCollapsed] = useState(false);
-  const [isWorldRailCollapsed, setIsWorldRailCollapsed] = useState(false);
   const [isLiveDataExpanded, setIsLiveDataExpanded] = useState(false);
-  const { characterTab, gameMasterTab, journalTab, openPanel, openPanelAt, setOpenPanel } = useRpgPlayPanel();
-  // Too narrow to keep the map beside the story: it waits in the World panel.
-  const isNarrow = useMediaQuery('(max-width: 1180px)', false, { getInitialValueInEffect: false });
+  const {
+    characterTab, gameMasterTab, journalTab, openPanel, choosePanel, closeSheet, focusPanelOnOpen, gridStyle, isNarrow,
+    layout, widths, workstationRef,
+  } = useRpgPlayScreen();
   const [campaignMenuHost, setCampaignMenuHost] = useState<HTMLElement | null>(null);
   // Hermes sequence tools and job ids are for developers; players see the story (RQ-7.1).
   const [developerTools, setDeveloperTools] = useState(readStoredDeveloperTools);
@@ -114,12 +135,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   });
   const trustedUnindexedSessionIdsRef = useRef<Set<string>>(new Set());
   const {
-    register,
-    handleSubmit,
-    reset,
-    setFocus,
-    setValue,
-    watch,
+    register, handleSubmit, reset, setFocus, setValue, getValues, watch,
     formState: { errors },
   } = useForm<RpgFormValues>({
     defaultValues: { sessionId: readStoredRpgSessionId(), command: '' },
@@ -203,6 +219,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   });
   const fight = buildRpgFight(selectedSessionQuery.data?.session, heroSummary.name);
   const selectedLiveSessionId = selectedSessionSummary.source === 'live' ? selectedSessionSummary.id : null;
+  const tableTheme = useRpgTableTheme(Boolean(selectedLiveSessionId), selectedSessionQuery.data?.table);
   const showsPrompts = useRpgPromptInspector(Boolean(selectedLiveSessionId));
   const talk = useRpgAddressee(here, selectedLiveSessionId ?? '', () => setFocus('command'));
   const selectedLiveSessionIsIndexed = Boolean(
@@ -247,13 +264,6 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     assets: assetsQuery, assetCount: rpgAssets.length,
     reports: reportsQuery, reportCount: rpgReports.length,
   });
-  const dashboardClassName = [
-    'rpg-dashboard-grid',
-    isPlayerRailCollapsed ? 'rpg-dashboard-grid-left-collapsed' : '',
-    isWorldRailCollapsed ? 'rpg-dashboard-grid-right-collapsed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
   const invalidateRpgWorkspaceQueries = async () => {
     await Promise.all(RPG_WORKSPACE_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
@@ -267,7 +277,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   });
   // After a turn run outside the composer's job (an undo, a return to a save point, coming back after time away).
   const refreshAfterTurn = () => {
-    void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'session', selectedLiveSessionId] });
+    if (createJobMutation.isError) createJobMutation.reset(); // an earlier turn's failure is no longer the news
     void invalidateRpgWorkspaceQueries();
   };
   useRpgResumeAfterAway(
@@ -292,12 +302,15 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     },
     onSuccess: (_job, values) => {
       const sessionId = values.sessionId || selectedLiveSessionId || '';
-      if (sessionId) {
-        writeStoredRpgSessionId(sessionId);
-      }
+      if (sessionId) writeStoredRpgSessionId(sessionId);
       reset({ sessionId, command: '' });
       refreshAfterTurn(); // the hero, the place and the pack as the turn left them
     },
+    onError: refreshAfterTurn, // the turn may have been taken with its answer lost
+  });
+  useRpgUnansweredTurn(selectedLiveSessionId ?? '', storyMessages, refetchSelectedSession, (words) => {
+    refreshAfterTurn();
+    if (getValues('command').trim() === words) setValue('command', ''); // taken: not to be sent again
   });
   const activeSubmittedTurnJobId = createJobMutation.data?.id ?? null;
   // Polled until the turn's job settles; a finished turn is not fetched again.
@@ -339,40 +352,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
       void invalidateRpgWorkspaceQueries();
     },
   });
-  const autoplayMutation = useMutation({
-    mutationFn: () => {
-      if (activeAutoplayJob) {
-        return omnixApiClient.cancelJob(activeAutoplayJob.id, 'Stopped from the RPG workspace autoplay control.');
-      }
-
-      return omnixApiClient.createJob({
-        module: 'rpg',
-        type: 'rpg.autoplay',
-        resource_class: 'gpu:llm',
-        priority: 0,
-        input_ref: selectedLiveSessionId ? { session_id: selectedLiveSessionId } : null,
-        input_payload: {
-          determinism_policy: 'replay_preserving',
-          source: 'rpg-workspace',
-          turn_budget: 10,
-        },
-        stages: [
-          { id: 'load-session', label: 'Load RPG session', resource_class: 'cpu', status: 'queued' },
-          { id: 'plan-turns', label: 'Plan deterministic turns', resource_class: 'gpu:llm', status: 'queued' },
-          { id: 'run-turns', label: 'Run autoplay turns', resource_class: 'cpu', status: 'queued' },
-          { id: 'write-report', label: 'Write autoplay report', resource_class: 'cpu', status: 'queued' },
-        ],
-      });
-    },
-    onSuccess: async () => {
-      await invalidateRpgWorkspaceQueries();
-    },
-  });
+  const autoplay = useRpgAutoplay({ activeJob: activeAutoplayJob, onChanged: invalidateRpgWorkspaceQueries, sessionId: selectedLiveSessionId });
   const recoveredSubmittedTurnJob = (() => {
     const pending = pendingTurnSubmissionRef.current;
     if (!pending) return undefined;
-    const recoveryStart = pending.submittedAt - 5_000;
-    const recoveryEnd = pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS;
+    const [recoveryStart, recoveryEnd] = [pending.submittedAt - 5_000, pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS];
     return rpgJobs
       .filter((job) => {
         const sessionId = typeof job.input_ref?.session_id === 'string' ? job.input_ref.session_id : '';
@@ -397,6 +381,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     : '';
   const recoveredAfterQueueTimeout = Boolean(!createJobMutation.data && createJobMutation.isError && recoveredSubmittedTurnJob);
   const isReconcilingTimedOutTurn = Boolean(createJobMutation.error instanceof ApiTimeoutError && !submittedTurnJob);
+  const failureInLog = useRpgFailureInLog(selectedSessionId);
   const submitStatus = createJobMutation.isPending
     ? 'queueing'
     : submittedTurnFailed
@@ -408,18 +393,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         : createJobMutation.isError
           ? 'error'
           : createJobMutation.data?.status ?? 'ready';
-  const autoplayStatusLabel = autoplayMutation.isPending
-    ? 'Updating autoplay…'
-    : autoplayMutation.isError
-      ? 'Autoplay control failed.'
-      : activeAutoplayJob
-        ? `${activeAutoplayJob.status} • ${activeAutoplayJob.id}`
-        : 'Off';
   const isRefreshingRpgQueries = inventoryQuery.isFetching || jobsQuery.isFetching || assetsQuery.isFetching || reportsQuery.isFetching;
   // A command chosen from a panel or the rail waits in the composer for the player to send.
   const selectCommand = (command: string) => {
     setValue('command', command, { shouldDirty: true, shouldValidate: true });
-    setOpenPanel(null);
+    closeSheet();
     if (!isNarrow) requestAnimationFrame(() => setFocus('command'));
   };
   const applyLoadoutAction = (request: RpgLoadoutActionRequest) => {
@@ -449,11 +427,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     <RpgWorldRail
       developerTools={developerTools}
       autoplayRunning={Boolean(activeAutoplayJob)}
-      autoplayStatusLabel={autoplayStatusLabel}
+      autoplayStatusLabel={autoplay.statusLabel}
       className="rpg-rail-expanded"
       checkpointSummary={checkpointSummary}
       here={here}
-      isAutoplayPending={autoplayMutation.isPending}
+      isAutoplayPending={autoplay.isPending}
       isRefreshingJobs={isRefreshingRpgQueries}
       jobCards={jobCards}
       onRefreshJobs={() => void invalidateRpgWorkspaceQueries()}
@@ -462,7 +440,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
         : undefined}
       onSelectCommand={selectCommand}
-      onToggleAutoplay={() => autoplayMutation.mutate()}
+      onToggleAutoplay={autoplay.toggle}
       rpgAssets={rpgAssets}
       rpgJobCount={rpgJobs.length}
       selectedSessionSummary={selectedSessionSummary}
@@ -478,7 +456,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     partyMembers,
     // A typed turn from the pack (selling): the story is where its outcome shows.
     onSubmitCommand: (command: string) => {
-      setOpenPanel(null);
+      closeSheet();
       createJobMutation.mutate({ sessionId: selectedSessionId, command });
     },
     selectedSessionId: selectedLiveSessionId,
@@ -486,28 +464,30 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
 
   return (
     <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
-    <WorkspacePanel labelledBy="module-title" className="rpg-workstation">
+    <WorkspacePanel labelledBy="module-title" className="rpg-workstation" panelRef={workstationRef} style={tableTheme.style}
+      data={{ 'data-layout': layout, ...tableTheme.attributes }}>
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
       <header className="rpg-unified-header" aria-label="Campaign menu header">
         <div className="rpg-campaign-menu-host" ref={setCampaignMenuHost} />
         <RpgWorkspaceHeader
           isLiveDataExpanded={isLiveDataExpanded}
           isPlayerRailCollapsed={isPlayerRailCollapsed}
-          isWorldRailCollapsed={isWorldRailCollapsed}
           module={module}
           developerTools={developerTools}
-          onOpenGameMaster={selectedLiveSessionId ? () => openPanelAt('game-master') : undefined}
-          onOpenPrompts={showsPrompts ? () => setOpenPanel('prompts') : undefined}
-          onOpenSettings={selectedLiveSessionId ? () => setOpenPanel('settings') : undefined}
-          onOpenVoices={() => setOpenPanel('voices')}
+          onOpenGameMaster={selectedLiveSessionId ? () => choosePanel('game-master') : undefined}
+          onOpenPrompts={showsPrompts ? () => choosePanel('prompts') : undefined}
+          onOpenSettings={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
+          onOpenTableTheme={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
+          onOpenVoices={() => choosePanel('voices')}
           onToggleDeveloperTools={toggleDeveloperTools}
           onToggleLiveData={() => setIsLiveDataExpanded((value) => !value)}
           onTogglePlayerRail={() => setIsPlayerRailCollapsed((value) => !value)}
-          onToggleWorldRail={() => setIsWorldRailCollapsed((value) => !value)}
           selectedSessionSummary={selectedSessionSummary}
           submitStatus={submitStatus}
         />
       </header>
+
+      <RpgTableThemeNotice label={tableTheme.theme.label} when={tableTheme.notice} />
 
       <RpgLiveDataStatus
         cards={liveDataStatusCards}
@@ -517,15 +497,16 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         showToggle={false}
       />
 
-      <div className={dashboardClassName}>
+      <div className="rpg-dashboard-grid" data-hero={isPlayerRailCollapsed ? 'hidden' : 'shown'} data-panel={openPanel ? 'open' : 'folded'}
+        style={gridStyle}>
         {isPlayerRailCollapsed ? null : (
           <RpgPlayerRail
             activeQuests={activeQuests}
             className="rpg-rail-expanded"
             heroStats={heroStats}
             heroSummary={heroSummary}
-            onOpenLevelChoice={() => openPanelAt('character', { character: 'abilities' })}
-            onOpenQuests={() => openPanelAt('journal', { journal: 'quests' })}
+            onOpenLevelChoice={() => choosePanel('character', { character: 'abilities' })}
+            onOpenQuests={() => choosePanel('journal', { journal: 'quests' })}
             onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
@@ -535,9 +516,16 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             survival={survival}
           />
         )}
+        {!isNarrow && !isPlayerRailCollapsed ? (
+          <RpgColumnSeparator
+            className="rpg-separator-hero" controls="rpg-hero-column"
+            grows="right" label="Resize the hero column" max={HERO_WIDTH.max} min={HERO_WIDTH.min} value={widths.hero}
+            onChange={widths.setHero} onReset={() => widths.setHero(null)}
+          />
+        ) : null}
 
         {/* A section, not <main>: the app shell's canvas is the page's main region (RQ-7.6, axe). */}
-        <section className="rpg-center-stage" aria-label="Story scene and actions">
+        <section className="rpg-center-stage" aria-label="Story scene and actions" id="rpg-story-column">
           <RpgStoryScene
             developerTools={developerTools}
             heroSummary={heroSummary}
@@ -554,6 +542,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
                 ) : null}
               </>
             ) : null}
+            storyLoaded={!selectedSessionQuery.isPending}
             storyMessages={visibleStoryMessages}
             timeLabel={worldStateRows.find((row) => row.label === 'Day / Time')?.value}
           >
@@ -577,7 +566,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               hasCommandError={Boolean(errors.command)}
               isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
               liveSessionId={selectedLiveSessionId ?? ''}
-              onAskGameMaster={() => openPanelAt('game-master', { gameMaster: 'ask' })}
+              onAskGameMaster={() => choosePanel('game-master', { gameMaster: 'ask' })}
               onQuickAction={(action) => (action.card && selectedLiveSessionId
                 ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
                 : selectCommand(action.command))}
@@ -602,11 +591,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             <FeatureSubmitFeedback
               error={recoveredAfterQueueTimeout || isReconcilingTimedOutTurn ? null : createJobMutation.error}
               errorPrefix="Your turn"
-              isError={createJobMutation.isError && !recoveredAfterQueueTimeout && !isReconcilingTimedOutTurn}
-              isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
+              isError={createJobMutation.isError && !recoveredAfterQueueTimeout && !isReconcilingTimedOutTurn && !failureInLog}
+              isPending={isReconcilingTimedOutTurn}
               jobId={submittedTurnFailed || !developerTools ? undefined : submittedTurnJob?.id}
-              pendingMessage={isReconcilingTimedOutTurn ? 'Still checking on your turn…' : 'Sending your turn…'}
-              successPrefix="Turn job"
+              pendingMessage="Still checking on your turn…" successPrefix="Turn job"
             />
           </RpgStoryScene>
 
@@ -620,16 +608,23 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           ) : null}
         </section>
 
-        {isWorldRailCollapsed || isNarrow ? null : worldRail}
-      </div>
+        {!isNarrow && openPanel ? (
+          <RpgColumnSeparator
+            className="rpg-separator-panel" controls="rpg-play-panel"
+            grows="left" label="Resize the panel" max={PANEL_WIDTH.max} min={PANEL_WIDTH.min} value={widths.panel}
+            onChange={widths.setPanel} onReset={() => widths.setPanel(null)}
+          />
+        ) : null}
 
       <RpgPlayPanels
+        focusOnOpen={focusPanelOnOpen}
+        icons={tableTheme.theme.kit?.icons}
+        layout={layout}
         open={openPanel}
-        onChange={(panel) => openPanelAt(panel)}
+        onChange={(panel) => choosePanel(panel)}
       >
         <RpgPlayPanelContent
-          characterTab={characterTab} gameMasterTab={gameMasterTab}
-          heroSummary={heroSummary}
+          characterTab={characterTab} gameMasterTab={gameMasterTab} heroSummary={heroSummary}
           journal={{
             bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
             worldChanges,
@@ -645,12 +640,13 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}
           onSelectCommand={selectCommand}
           onTurnApplied={refreshAfterTurn}
-          panel={openPanel}
+          panel={openPanel} tableThemeFollows={tableTheme.worldTheme}
           survival={survival}
           world={{ family, npcRelationships, partyMembers, politics, worldStateRows }}
-          worldHere={isNarrow ? worldRail : undefined}
+          worldHere={worldRail}
         />
       </RpgPlayPanels>
+      </div>
     </WorkspacePanel>
     </RpgPicturesProvider></RpgLoreLinksProvider>
   );

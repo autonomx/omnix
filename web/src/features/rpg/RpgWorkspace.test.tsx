@@ -83,7 +83,16 @@ function stubEmptyWorkspaceFetch() {
   return fetchMock;
 }
 
+/** The workspace measured wide enough for the docked layout (play-screen-look.md, 5.1). */
+function dockedWidth() {
+  const real = HTMLElement.prototype.getBoundingClientRect;
+  return vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('rpg-workstation') ? DOMRect.fromRect({ width: 1440, height: 900 }) : real.call(this);
+  });
+}
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   window.localStorage.clear();
   vi.unstubAllGlobals();
@@ -332,7 +341,7 @@ describe('RpgWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     await vi.waitFor(() => {
-      expect(screen.getByText('Sending your turn…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sending your turn' })).toBeDisabled();
     });
 
     await vi.advanceTimersByTimeAsync(45_000);
@@ -661,11 +670,12 @@ describe('RpgWorkspace', () => {
       return new Response('not found', { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
+    dockedWidth();  // the map beside the story: the World view the docked panel column starts on
 
     renderRpg();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'North Road' })).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Map' })).getByRole('heading', { name: 'North Road' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Map' })).getByRole('heading', { name: 'North Road' })).toBeInTheDocument();
 
     // Saving is the campaign's own save points (the Campaign Menu), not a platform checkpoint.
     expect(screen.queryByRole('button', { name: 'Create checkpoint' })).not.toBeInTheDocument();
@@ -704,7 +714,7 @@ describe('RpgWorkspace', () => {
 
     fireEvent.click(bar.getByRole('button', { name: 'World' }));
     const world = within(screen.getByRole('region', { name: 'World' }));
-    expect(world.queryByRole('tab', { name: 'Here' })).not.toBeInTheDocument(); // beside the story on a wide screen
+    expect(world.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument(); // the map waits here at every width
     fireEvent.click(world.getByRole('tab', { name: 'People' }));
     expect(world.getByRole('button', { name: '+ Add companion' })).toBeInTheDocument();
   });
@@ -747,40 +757,38 @@ describe('RpgWorkspace', () => {
     expect(screen.getByRole('tab', { name: 'Ask' })).toHaveAttribute('aria-selected', 'true');  // "?" opens on asking
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Voices' }));
+    // The More menu's own entry, beside the bar's (5.2: both routes stay).
+    fireEvent.click(screen.getAllByRole('button', { name: 'Voices' }).find((button) => !button.closest('nav')) as HTMLElement);
     expect(screen.getByRole('heading', { level: 2, name: 'Voices' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hide header' })).not.toBeInTheDocument(); // the menu closed behind it
   });
 
-  it('keeps both rails expanded while preserving accessible hide controls', async () => {
+  it('keeps the hero column with its hide control, and the world view in the panel column when docked', async () => {
     stubEmptyWorkspaceFetch();
+    dockedWidth();
 
     renderRpg();
 
+    expect(await screen.findByRole('complementary', { name: 'Player, party, and quests' })).toHaveClass('rpg-rail-expanded');
+    // Docked, the panel column starts on the World view beside the story, without taking the focus.
+    const world = within(await screen.findByRole('region', { name: 'World' }));
+    expect(world.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Play panels' })).toHaveClass('rpg-panel-rail');
+    expect(screen.getByRole('separator', { name: 'Resize the hero column' })).toHaveAttribute('aria-controls', 'rpg-hero-column');
+    expect(screen.getByRole('separator', { name: 'Resize the panel' })).toHaveAttribute('aria-controls', 'rpg-play-panel');
+
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByRole('button', { name: 'Hide header' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
-    expect(await screen.findByRole('complementary', { name: 'Player, party, and quests' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Contain player rail' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Contain world rail' })).not.toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Player, party, and quests' })).toHaveClass('rpg-rail-expanded');
-    expect(screen.getByRole('complementary', { name: 'World and places' })).toHaveClass('rpg-rail-expanded');
-
+    expect(screen.queryByRole('button', { name: 'Hide world rail' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hide player rail' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Hide world rail' }));
-
     expect(screen.queryByRole('complementary', { name: 'Player, party, and quests' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'World and places' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Show player rail' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Show world rail' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
-
+    expect(screen.queryByRole('separator', { name: 'Resize the hero column' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show player rail' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show world rail' }));
-
     expect(screen.getByRole('complementary', { name: 'Player, party, and quests' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'World and places' })).toBeInTheDocument();
+
+    // Folding gives the story the room, and the World view does not come back by itself.
+    fireEvent.click(screen.getByRole('button', { name: 'Fold the panel' }));
+    expect(screen.queryByRole('region', { name: 'World' })).not.toBeInTheDocument();
+    expect(document.querySelector('.rpg-dashboard-grid')).toHaveAttribute('data-panel', 'folded');
   });
 
   it('keeps campaign and layout controls in one header while runtime context can be hidden', async () => {

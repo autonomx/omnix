@@ -14,7 +14,12 @@
     display: grid;
     grid-template-columns: 286px minmax(0, 1fr);
     min-height: 100vh;
-    transition: grid-template-columns 180ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-world-shell-layout {
+      transition: grid-template-columns var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-world-product-shell.is-sidebar-collapsed .rpg-world-shell-layout {
@@ -107,7 +112,13 @@
     background: transparent;
     color: color-mix(in srgb, var(--fg-neutral-960) 90%, transparent);
     text-align: left;
-    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-world-sidebar nav button {
+      transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-world-sidebar nav button:hover {

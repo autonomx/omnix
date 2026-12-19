@@ -341,10 +341,9 @@
     text-overflow: ellipsis;
   }
 
-  @media (max-width: 1180px) {
-    .rpg-right-rail {
-      overflow: visible;
-    }
+  /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
+  :where([data-layout="sheet"]) .rpg-right-rail {
+    overflow: visible;
   }
 
   @media (max-width: 760px) {

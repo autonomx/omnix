@@ -1,0 +1,49 @@
+/* The Cyberpunk table theme (play-screen-look.md, 6.4): its tokens and nothing else (6.6). Its art is set
+   on the workspace from its kit manifest in rpgTableThemes.ts; it has one brightness and never reads the app's. */
+@layer themes {
+  [data-rpg-theme="cyberpunk"] {
+    --rpg-surface: #120d1f;
+    --rpg-surface-raised: #1a1430;
+    --rpg-surface-sunken: #0b0815;
+    --rpg-ink: #eae6ff;
+    --rpg-ink-muted: #aba4ca;
+    --rpg-rule: #2c2448;
+    --rpg-edge: #7a5cff;
+    --rpg-accent: #ff2bd6;
+    --rpg-accent-text: #ff6ae2;
+    --rpg-accent-ink: #12030f;
+    --rpg-highlight: #29e6ff;
+    --rpg-focus: #29e6ff;
+    --rpg-hover-surface: #221a3d;
+    --rpg-pressed-surface: #2b2150;
+    --rpg-disabled-ink: #6d6790;
+    --rpg-disabled-surface: #17122a;
+    --rpg-danger: #ff6b86;
+    --rpg-success: #3dffa8;
+    --rpg-warning: #ffd23f;
+    --rpg-meter-health: #ff3d6e;
+    --rpg-meter-stamina: #3dffa8;
+    --rpg-meter-mana: #29e6ff;
+    --rpg-meter-needs: #ffd23f;
+    --rpg-meter-xp: #b36bff;
+    --rpg-meter-track: #2a2244;
+    --rpg-icon-colour: #29e6ff;
+    --rpg-shadow: #000000;
+    --rpg-glare: #f6e8ff;
+    --rpg-frame-fill: #07050e;
+    --rpg-frame-ink: #eae6ff;
+    --rpg-frame-focus: #29e6ff;
+
+    --rpg-surface-fill: linear-gradient(160deg, var(--rpg-surface-raised), var(--rpg-surface-sunken));
+    --rpg-surface-shadow: 0 0 0.9rem color-mix(in srgb, var(--rpg-accent) 22%, transparent);
+    --rpg-texture-opacity: 0.05;
+    --rpg-frame-slice: 14;
+    --rpg-frame-width: 10px;
+    --rpg-radius: 0;
+    --rpg-backdrop-scrim: color-mix(in srgb, var(--rpg-frame-fill) 75%, transparent);
+
+    --rpg-story-font: 'Segoe UI', system-ui, sans-serif;
+    --rpg-heading-font: 'Omnix Orbitron', 'Segoe UI', sans-serif;
+    --rpg-story-size: 1rem;
+  }
+}

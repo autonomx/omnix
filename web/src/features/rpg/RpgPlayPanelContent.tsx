@@ -8,6 +8,8 @@ import type { RpgPlayPanelId } from './RpgPlayPanels';
 import { RpgPromptsPanel } from './RpgPromptsPanel';
 import { RpgSettingsPanel } from './RpgSettingsPanel';
 import { RpgSurvivalCard } from './RpgSurvivalCard';
+import { RpgTableThemePicker } from './RpgTableThemePicker';
+import type { RpgTableThemeId } from './rpgTableThemes';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
@@ -27,6 +29,8 @@ interface RpgPlayPanelContentProps {
   onTurnApplied?: () => void;
   panel: RpgPlayPanelId | null;
   survival: RpgSurvivalPreview;
+  /** The theme this world dresses itself in, for the table theme row's Follow the world (6.7). */
+  tableThemeFollows?: RpgTableThemeId;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   worldHere?: ReactNode;
   world: Omit<ComponentProps<typeof RpgWorldPanel>, 'here' | 'onSelectCommand'>;
@@ -35,7 +39,7 @@ interface RpgPlayPanelContentProps {
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
   characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
-  survival, world, worldHere,
+  survival, tableThemeFollows, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
     <>
@@ -69,7 +73,12 @@ export function RpgPlayPanelContent({
       {panel === 'world' ? <RpgWorldPanel {...world} here={worldHere} onSelectCommand={onSelectCommand} /> : null}
       {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} onApplied={onTurnApplied} /> : null}
       {panel === 'voices' ? <RpgVoicesPanel /> : null}
-      {panel === 'settings' ? <RpgSettingsPanel onApplied={onTurnApplied} /> : null}
+      {panel === 'settings' ? (
+        <>
+          <RpgTableThemePicker follows={tableThemeFollows} />
+          <RpgSettingsPanel onApplied={onTurnApplied} />
+        </>
+      ) : null}
       {panel === 'prompts' ? <RpgPromptsPanel /> : null}
     </>
   );

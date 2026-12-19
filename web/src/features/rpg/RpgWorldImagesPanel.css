@@ -120,7 +120,12 @@
     display: block;
     height: 100%;
     min-width: 0;
-    transition: width .3s ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-world-images-progress-track > span {
+      transition: width var(--motion-move) var(--motion-ease-snap);
+    }
   }
 
   .rpg-world-images-progress-summary {

@@ -396,6 +396,8 @@ export interface RpgStoryMessagePreview {
   dice?: RpgDiceRollPreview[];
   /** A roll the game shows before it is made (dice.md, Q-124): Roll plays it. */
   rollOffer?: RpgRollOfferPreview;
+  /** On the player's line of a turn read before its story was written: more of it is to come. */
+  storyToCome?: boolean;
 }
 
 /** One of the hero's rolls: a die from `low` to `high` landed on `natural`, plus `bonus`, against `against`. */

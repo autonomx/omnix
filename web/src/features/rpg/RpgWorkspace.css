@@ -94,6 +94,13 @@
     white-space: nowrap;
   }
 
+  /* A phone's header has no room for it beside the campaign menu; the play bar under the story has the same panel. */
+  @media (max-width: 480px) {
+    .rpg-unified-header .rpg-game-master-entry-control {
+      display: none;
+    }
+  }
+
   .rpg-workstation-header-collapsed {
     align-items: center;
     margin-bottom: 0.45rem;
@@ -144,16 +151,100 @@
     white-space: nowrap;
   }
 
+  /* The play screen's own width chooses the layout (play-screen-look.md, 5.1); cqw reads that width. */
+  .rpg-workstation {
+    container-name: rpg-play;
+    container-type: inline-size;
+  }
+
   .rpg-dashboard-grid {
     display: grid;
     flex: 1 1 0;
     gap: 0.6rem;
-    grid-template-columns: 16rem minmax(0, 1fr) 18rem;
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
 
+  /* Docked: four named areas, four tracks. The hero and panel columns grow to their width (the player's, or the
+     default) only from room the story's 22rem leaves, so a narrow window clamps them while they are drawn. */
+  .rpg-workstation[data-layout="docked"] .rpg-dashboard-grid {
+    --rpg-hero-track: minmax(14rem, var(--rpg-hero-w, clamp(14rem, 17cqw, 19rem)));
+    --rpg-panel-track: minmax(20rem, var(--rpg-panel-w, clamp(20rem, 28cqw, 30rem)));
+    grid-template-areas: "hero story panel rail";
+    grid-template-columns: var(--rpg-hero-track) minmax(22rem, 1fr) var(--rpg-panel-track) 4.5rem;
+  }
+
+  .rpg-workstation[data-layout="docked"] .rpg-dashboard-grid[data-panel="folded"] {
+    grid-template-areas: "hero story rail";
+    grid-template-columns: var(--rpg-hero-track) minmax(22rem, 1fr) 4.5rem;
+  }
+
+  .rpg-workstation[data-layout="docked"] .rpg-dashboard-grid[data-hero="hidden"] {
+    grid-template-areas: "story panel rail";
+    grid-template-columns: minmax(22rem, 1fr) var(--rpg-panel-track) 4.5rem;
+  }
+
+  .rpg-workstation[data-layout="docked"] .rpg-dashboard-grid[data-hero="hidden"][data-panel="folded"] {
+    grid-template-areas: "story rail";
+    grid-template-columns: minmax(22rem, 1fr) 4.5rem;
+  }
+
+  .rpg-workstation[data-layout="docked"] .rpg-left-rail { grid-area: hero; }
+  .rpg-workstation[data-layout="docked"] .rpg-center-stage { grid-area: story; }
+  .rpg-workstation[data-layout="docked"] .rpg-play-panel { grid-area: panel; }
+  .rpg-workstation[data-layout="docked"] .rpg-panel-rail { grid-area: rail; }
+
+  /* A handle sits in the gap at its column's edge. */
+  .rpg-column-separator {
+    align-self: center;
+    border-radius: 999px;
+    cursor: col-resize;
+    height: 3.5rem;
+    position: relative;
+    touch-action: none;
+    width: 0.6rem;
+    z-index: 2;
+  }
+
+  .rpg-column-separator::after {
+    background: color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
+    border-radius: 999px;
+    content: "";
+    inset: 0 0.18rem;
+    position: absolute;
+  }
+
+  .rpg-column-separator:hover::after,
+  .rpg-column-separator:focus-visible::after {
+    background: var(--accent-violet-660);
+  }
+
+  .rpg-column-separator:focus-visible {
+    outline: 2px solid var(--accent-violet-660);
+    outline-offset: 2px;
+  }
+
+  .rpg-separator-hero {
+    grid-area: hero;
+    justify-self: end;
+    margin-right: -0.6rem;
+  }
+
+  .rpg-separator-panel {
+    grid-area: panel;
+    justify-self: start;
+    margin-left: -0.6rem;
+  }
+
+  /* The story's text holds to about 72 characters a line, centred in its column. */
+  .rpg-workstation[data-layout="docked"] .rpg-dialogue-stack {
+    margin-inline: auto;
+    max-width: 72ch;
+    width: 100%;
+  }
+
   .rpg-center-stage {
+    container: rpg-story / inline-size;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -417,6 +508,18 @@
     grid-template-columns: minmax(12rem, 0.72fr) minmax(0, 1fr);
   }
 
+  @container rpg-panel (max-width: 34rem) {
+    .rpg-journal-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rpg-journal-grid > .rpg-journal-list {
+      border-right: 0;
+      max-height: 12rem;
+      padding-right: 0;
+    }
+  }
+
   /* The bestiary (enemies.md, 13b): each kind met, what the hero knows of it. */
   .rpg-bestiary {
     display: grid;
@@ -569,18 +672,6 @@
     border-style: dashed;
   }
 
-  .rpg-dashboard-grid-left-collapsed {
-    grid-template-columns: minmax(0, 1fr) 18rem;
-  }
-
-  .rpg-dashboard-grid-right-collapsed {
-    grid-template-columns: 16rem minmax(0, 1fr);
-  }
-
-  .rpg-dashboard-grid-left-collapsed.rpg-dashboard-grid-right-collapsed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .rpg-journal-detail,
   .rpg-combat-deltas {
     overflow-wrap: anywhere;
@@ -619,28 +710,24 @@
   }
 
   /* Narrow: the hero's strip, the story and composer, and the bar. */
-  @media (max-width: 1180px) {
-    .rpg-workstation {
-      padding: 0.45rem;
-    }
+  /* The sheet layout: the play screen too narrow for its four tracks (5.1), not a window width. */
+  .rpg-workstation:where([data-layout="sheet"]) {
+    padding: 0.45rem;
+  }
 
-    .rpg-unified-header {
-      margin-bottom: 0.4rem;
-      padding: 0.25rem 0.35rem;
-    }
+  :where([data-layout="sheet"]) .rpg-unified-header {
+    margin-bottom: 0.4rem;
+    padding: 0.25rem 0.35rem;
+  }
 
-    .rpg-dashboard-grid,
-    .rpg-dashboard-grid-left-collapsed,
-    .rpg-dashboard-grid-right-collapsed,
-    .rpg-dashboard-grid-left-collapsed.rpg-dashboard-grid-right-collapsed {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
+  :where([data-layout="sheet"]) .rpg-dashboard-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
 
-    .rpg-center-stage {
-      flex: 1 1 0;
-    }
+  :where([data-layout="sheet"]) .rpg-center-stage {
+    flex: 1 1 0;
   }
 
   @media (max-width: 760px) {
@@ -660,19 +747,6 @@
 
     .rpg-relationship-row .rpg-party-health {
       grid-column: 1 / -1;
-    }
-  }
-}
-
-@layer overrides {
-  @media (prefers-reduced-motion: reduce) {
-    .rpg-workstation *,
-    .rpg-workstation *::before,
-    .rpg-workstation *::after {
-      animation-duration: 0.01ms;
-      animation-iteration-count: 1;
-      scroll-behavior: auto;
-      transition-duration: 0.01ms;
     }
   }
 }

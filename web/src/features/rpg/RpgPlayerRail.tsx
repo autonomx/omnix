@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { RpgAroundYou } from './RpgAroundYou';
+import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgTalkThread } from './api/rpgTalkClient';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
@@ -64,7 +65,7 @@ export function RpgPlayerRail({
   const goals = currentGoals(activeQuests);
 
   return (
-    <aside className={railClassName} aria-label="Player, party, and quests">
+    <aside className={railClassName} aria-label="Player, party, and quests" id="rpg-hero-column">
       <section className="rpg-card rpg-hero-card" aria-label="Your hero">
         <div className="rpg-hero-summary">
           <div className={heroAvatarClassName} aria-hidden="true">
@@ -79,7 +80,7 @@ export function RpgPlayerRail({
           {heroStats.map((stat) => (
             <div className="rpg-stat-row" key={stat.label}>
               <span>{stat.label}</span>
-              <strong>{stat.value}</strong>
+              <RpgCountedValue value={stat.value} />
               <span className={`rpg-meter rpg-meter-${stat.tone}`} role="img" aria-label={`${stat.label} ${stat.value}`}>
                 <span style={{ width: `${stat.percent}%` }} />
               </span>
@@ -87,13 +88,13 @@ export function RpgPlayerRail({
           ))}
           <div className="rpg-stat-row rpg-stat-row-xp">
             <span>XP</span>
-            <strong>{heroSummary.xpLabel}</strong>
+            <RpgCountedValue value={heroSummary.xpLabel} />
             <span className="rpg-meter rpg-meter-xp" role="img" aria-label={`XP ${heroSummary.xpLabel}`}>
               <span style={{ width: `${heroSummary.xpPercent}%` }} />
             </span>
           </div>
         </div>
-        <p className="rpg-hero-coin"><span>Purse</span> <strong>{heroSummary.gold}</strong></p>
+        <p className="rpg-hero-coin"><span>Purse</span> <RpgCountedValue value={heroSummary.gold} /></p>
         {heroSummary.load ? (
           <p className="rpg-hero-coin" title="Trade goods carried, in bulk: a pack animal or a cart carries more">
             <span>Load</span> <strong>{heroSummary.load}</strong>
@@ -121,7 +122,7 @@ export function RpgPlayerRail({
               <article className="rpg-party-line" key={member.name}>
                 <strong>{member.look ? <PersonBadge look={member.look} seed={member.npcId ?? member.name} /> : null}{member.name}</strong>
                 <span>{member.hp}</span>
-                {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
+                {member.bond ? <span className="rpg-party-bond"><RpgCountedValue as="span" value={member.bond} /></span> : null}
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}

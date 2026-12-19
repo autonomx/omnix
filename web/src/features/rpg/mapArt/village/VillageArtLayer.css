@@ -6,20 +6,20 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .rpg-village-ripple {
+    :root:not(.omnix-reduce-motion) .rpg-village-ripple {
       animation: rpg-village-flow 6s linear infinite;
     }
 
-    .rpg-village-smoke circle {
-      animation: rpg-village-smoke 4s ease-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-village-smoke circle {
+      animation: rpg-village-smoke 4s var(--motion-ease-settle) infinite;
     }
 
-    .rpg-village-lamp-glow,
-    .rpg-village-forge {
-      animation: rpg-village-flicker 2.6s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-village-lamp-glow,
+    :root:not(.omnix-reduce-motion) .rpg-village-forge {
+      animation: rpg-village-flicker 2.6s var(--motion-ease-drift) infinite;
     }
 
-    .rpg-village-fountain-water {
+    :root:not(.omnix-reduce-motion) .rpg-village-fountain-water {
       animation: rpg-village-flow 2.4s linear infinite;
       stroke-dasharray: 30 18;
     }

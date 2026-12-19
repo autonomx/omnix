@@ -323,6 +323,14 @@
       padding-inline: 0.4rem;
     }
   }
+
+  /* On a phone, and in a docked story between its neighbours: the line to type in gets a row of its own. */
+  @container rpg-story (max-width: 36rem) {
+    .rpg-action-composer {
+      grid-template-areas: "command command command command" "style submit undo ask" "dice dice dice dice";
+      grid-template-columns: auto minmax(0, 1fr) 2.75rem 2.75rem;
+    }
+  }
 }
 
 @layer overrides {

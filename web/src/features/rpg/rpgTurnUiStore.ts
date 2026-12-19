@@ -3,11 +3,13 @@ import { registerFetchMiddleware } from '../../api/fetchPipeline';
 import { useEffect, useState } from 'react';
 import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
+  CONSIDERING,
   rpgNarrationEntries,
   rpgTurnChangedDomains,
   rpgRollOfferEntry,
   rpgTurnEntriesFromPayload,
   STORYTELLER_WRITING,
+  type RpgTurnFailure,
   type RpgTurnResponseV2,
   type RpgTurnUiEntry,
   type RpgVisibleResponseV2,
@@ -83,7 +85,7 @@ export function beginRpgTurnUiSubmission(input: BeginSubmissionInput): void {
     status: 'pending',
     avatar: 'O',
     speaker: 'Omnix',
-    text: 'Considering the scene…',
+    text: CONSIDERING,
     tone: 'narrator',
     messageKind: 'pending',
     messageIndex: 0,
@@ -162,18 +164,23 @@ export function draftRpgTurnUiSubmission(sessionId: string, submissionId: string
   if (changed) setSessionEntries(sessionId, next);
 }
 
+/** Said when no answer came: the turn may stand, so the player is never told to send it again. */
+const OUTCOME_UNKNOWN = 'No answer came back, so your turn may or may not have been taken. If it was, it will show here in a moment.';
+
 export function failRpgTurnUiSubmission(
   sessionId: string,
   submissionId: string,
   errorMessage: string,
+  failure: RpgTurnFailure = 'refused',
 ): void {
   const current = getRpgTurnUiEntries(sessionId);
   const next = current.map((entry) => {
     if (entry.submissionId !== submissionId) return entry;
-    if (entry.tone === 'player') return { ...entry, status: 'failed' as const };
+    if (entry.tone === 'player') return { ...entry, status: 'failed' as const, failure };
     return {
       ...entry,
       status: 'failed' as const,
+      failure,
       text: errorMessage || 'The turn could not be completed.',
     };
   });
@@ -185,6 +192,11 @@ export function discardRpgTurnUiSubmission(sessionId: string, submissionId: stri
     sessionId,
     getRpgTurnUiEntries(sessionId).filter((entry) => entry.submissionId !== submissionId),
   );
+}
+
+/** The campaign's next read goes to the gateway, not to the answer kept from the last one. */
+export function forgetRpgSessionRead(sessionId: string): void {
+  sessionResponseCache.delete(`/api/rpg/sessions/${encodeURIComponent(sessionId)}`);
 }
 
 export function getRpgTurnUiEntries(sessionId: string): RpgTurnUiEntry[] {
@@ -201,6 +213,15 @@ export function useRpgTurnUiEntries(sessionId: string): RpgTurnUiEntry[] {
     };
   }, []);
   return getRpgTurnUiEntries(sessionId);
+}
+
+/**
+ * Whether the story log already says the last turn failed, in words: then no second notice says it again
+ * (play-screen-look.md, 7.2). A failure that left nothing in the log (a queued job refused) still needs its notice.
+ */
+export function useRpgFailureInLog(sessionId: string): boolean {
+  const entries = useRpgTurnUiEntries(sessionId);
+  return entries.at(-1)?.status === 'failed';
 }
 
 export function mergeRpgTurnUiMessages(
@@ -328,8 +349,13 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         if (!response.ok) {
           if (response.status === 404 || response.status === 405) {
             discardRpgTurnUiSubmission(sessionId, submissionId);
-          } else {
+          } else if (response.status < 500 && response.status !== 408) {
             failRpgTurnUiSubmission(sessionId, submissionId, await turnFailureMessage(response.clone()));
+          } else {
+            // The gateway failed, perhaps after the turn was saved: the campaign is read again to see.
+            forgetRpgSessionRead(sessionId);
+            failRpgTurnUiSubmission(sessionId, submissionId,
+              `${await turnFailureMessage(response.clone())} ${OUTCOME_UNKNOWN}`, 'unknown');
           }
           return response;
         }
@@ -357,11 +383,8 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
         }
         return response;
       } catch (error) {
-        failRpgTurnUiSubmission(
-          sessionId,
-          submissionId,
-          error instanceof Error ? error.message : 'The turn request failed.',
-        );
+        forgetRpgSessionRead(sessionId);
+        failRpgTurnUiSubmission(sessionId, submissionId, OUTCOME_UNKNOWN, 'unknown');
         throw error;
       }
     }
@@ -460,7 +483,9 @@ function commandFromBody(body: BodyInit | null | undefined): string {
 function followTurnNarration(sessionId: string, submissionId: string, interactionId: string, streamPath: string): void {
   const source = new globalThis.EventSource(streamPath);
   const close = () => source.close();
+  let drops = 0;
   source.addEventListener('narration.delta', (event) => {
+    drops = 0;
     const text = (JSON.parse((event as MessageEvent<string>).data) as { text?: unknown }).text;
     if (typeof text === 'string') draftRpgTurnUiSubmission(sessionId, submissionId, text);
   });
@@ -473,13 +498,24 @@ function followTurnNarration(sessionId: string, submissionId: string, interactio
     const raw = (event as MessageEvent<string>).data;
     if (typeof raw === 'string' && raw) {
       // The turn stands; only its narration failed. Reading the campaign later shows what it holds.
-      const message = (JSON.parse(raw) as { message?: unknown }).message;
-      finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+      const { error, message } = JSON.parse(raw) as { error?: unknown; message?: unknown };
+      // A gateway started again since no longer holds the stream: what came before it is cut short.
+      if (error === 'turn_stream_not_found') finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST, true);
+      else finishRpgTurnNarration(sessionId, submissionId, [], typeof message === 'string' ? message : STORYTELLER_SILENT);
+    } else {
+      // A dropped connection: the browser takes the stream up again after the last event it had. When it cannot, the
+      // line must not stand as still being written.
+      drops += 1;
+      if (source.readyState === STREAM_CONNECTING && drops < MAX_STREAM_DROPS) return;
+      finishRpgTurnNarration(sessionId, submissionId, [], STREAM_LOST, true);
     }
     close();
   });
 }
 
+const STREAM_CONNECTING = 0;  // EventSource.CONNECTING
+const MAX_STREAM_DROPS = 10;
+const STREAM_LOST = 'The connection was lost while the storyteller was writing. The turn stands; reload the page to read the rest of it.';
 const STORYTELLER_SILENT = 'The storyteller could not narrate this turn; what happened is in the outcome above.';
 
 /** The turn's pending narration replaced by what the stream ended with. */
@@ -488,6 +524,8 @@ export function finishRpgTurnNarration(
   submissionId: string,
   narration: RpgTurnUiEntry[],
   failure?: string,
+  /** What was written so far is only a part of it, so the failure is said under it. */
+  cutShort = false,
 ): void {
   const current = getRpgTurnUiEntries(sessionId);
   const at = current.findIndex((entry) => entry.submissionId === submissionId && entry.status === 'pending' && entry.tone !== 'player');
@@ -496,7 +534,11 @@ export function finishRpgTurnNarration(
   const standIn = current[at].text !== STORYTELLER_WRITING ? current[at].text : '';
   const replacement = narration.length
     ? narration
-    : [{ ...current[at], status: 'complete' as const, text: standIn || failure || STORYTELLER_SILENT }];
+    : [{ ...current[at], status: 'complete' as const, text: standIn || failure || STORYTELLER_SILENT },
+      ...(cutShort && standIn && failure ? [{
+        ...current[at], id: `${current[at].id}:cut-short`, status: 'complete' as const, speaker: 'Omnix', text: failure,
+        messageKind: 'storyteller_unavailable',
+      }] : [])];
   setSessionEntries(sessionId, [...current.slice(0, at), ...replacement, ...current.slice(at + 1)]);
 }
 

@@ -12,9 +12,14 @@
     justify-content: center;
     margin-left: 0.45rem;
     padding: 0;
-    transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
+    transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap);
     vertical-align: middle;
     width: 1.55rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak {
+      transition: background-color var(--motion-quick) var(--motion-ease-snap), border-color var(--motion-quick) var(--motion-ease-snap), color var(--motion-quick) var(--motion-ease-snap), transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-speak svg {
@@ -41,12 +46,17 @@
   }
 
   .rpg-speak-spinner {
-    animation: rpg-speak-spin 0.8s linear infinite;
     border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
     border-radius: 50%;
     border-top-color: currentColor;
     height: 0.8rem;
     width: 0.8rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak-spinner {
+      animation: rpg-speak-spin 0.8s linear infinite;
+    }
   }
 
   /* Three bars moving while the line is heard; a stop square shows on hover. */
@@ -58,7 +68,6 @@
   }
 
   .rpg-speak-bars i {
-    animation: rpg-speak-bar 0.9s ease-in-out infinite;
     background: currentColor;
     border-radius: 1px;
     display: block;
@@ -67,18 +76,33 @@
     width: 0.14rem;
   }
 
-  .rpg-speak-bars i:nth-child(2) {
-    animation-delay: -0.3s;
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak-bars i {
+      animation: rpg-speak-bar 0.9s var(--motion-ease-drift) infinite;
+    }
   }
 
-  .rpg-speak-bars i:nth-child(3) {
-    animation-delay: -0.6s;
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak-bars i:nth-child(2) {
+      animation-delay: -0.3s;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak-bars i:nth-child(3) {
+      animation-delay: -0.6s;
+    }
   }
 
   .rpg-speak[data-phase='playing']:hover .rpg-speak-bars i {
-    animation: none;
     height: 100%;
     width: 0.8rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-speak[data-phase='playing']:hover .rpg-speak-bars i {
+      animation: none;
+    }
   }
 
   .rpg-speak[data-phase='playing']:hover .rpg-speak-bars i + i {
@@ -125,7 +149,7 @@
     display: inline-block;
     height: 0.95rem;
     position: relative;
-    transition: background 120ms ease;
+    transition: background-color var(--motion-quick) var(--motion-ease-snap);
     width: 1.7rem;
   }
 
@@ -136,8 +160,13 @@
     left: 0.125rem;
     position: absolute;
     top: 0.125rem;
-    transition: transform 120ms ease;
     width: 0.7rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-autoplay-track span {
+      transition: transform var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-autoplay-switch[aria-pressed='true'] {
@@ -165,13 +194,6 @@
 
     50% {
       transform: scaleY(1);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rpg-speak-spinner,
-    .rpg-speak-bars i {
-      animation: none;
     }
   }
 }

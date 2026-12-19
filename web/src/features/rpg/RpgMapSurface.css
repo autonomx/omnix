@@ -54,7 +54,12 @@
 
   .rpg-map-object {
     color: var(--c-neutral-230);
-    transition: opacity 160ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-map-object {
+      transition: opacity var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-map-object rect {

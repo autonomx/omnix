@@ -228,8 +228,13 @@
     height: 2rem;
     justify-content: center;
     padding: 0;
-    transition: transform 120ms ease, box-shadow 120ms ease;
     width: 2rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-growth-rank {
+      transition: transform var(--motion-quick) var(--motion-ease-snap), box-shadow var(--motion-quick) var(--motion-ease-snap);
+    }
   }
 
   .rpg-growth-rank:hover {
@@ -271,9 +276,9 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .rpg-growth-rank.rpg-growth-buy,
-    .rpg-growth-ability.rpg-growth-buy {
-      animation: rpg-growth-ready 2.4s ease-in-out infinite;
+    :root:not(.omnix-reduce-motion) .rpg-growth-rank.rpg-growth-buy,
+    :root:not(.omnix-reduce-motion) .rpg-growth-ability.rpg-growth-buy {
+      animation: rpg-growth-ready 2.4s var(--motion-ease-drift) infinite;
     }
   }
 
@@ -296,7 +301,12 @@
     border-radius: inherit;
     display: block;
     height: 100%;
-    transition: width 240ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.omnix-reduce-motion) .rpg-growth-practice span {
+      transition: width var(--motion-move) var(--motion-ease-snap);
+    }
   }
 
   .rpg-growth-practice-full span {

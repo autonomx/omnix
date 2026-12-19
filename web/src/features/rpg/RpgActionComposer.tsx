@@ -63,10 +63,10 @@ export function RpgActionComposer({
     setIsUndoing(true);
     try {
       await rpgSessionClient.rewindRpgSession(liveSessionId);
-      onTurnApplied();
     } catch {
       // A refused undo (nothing to undo, a hardcore campaign) is told in the story log, like any turn.
     } finally {
+      onTurnApplied(); // read again even then: an undo whose answer was lost may stand
       setIsUndoing(false);
     }
   };
@@ -98,14 +98,14 @@ export function RpgActionComposer({
             <input type="checkbox" checked={dice.clickToRoll} onChange={(event) => setRpgClickToRoll(event.currentTarget.checked)} />
             Click to roll
           </label>
-          <label title="Let the dice tumble before they land">
-            <input type="checkbox" checked={dice.animation} onChange={(event) => setRpgDiceAnimation(event.currentTarget.checked)} />
-            Dice animation
+          <label title={dice.atRest ? 'Off while motion is reduced, in Omnix’s settings or the system’s' : 'Let the dice tumble before they land'}>
+            <input type="checkbox" checked={dice.animation} disabled={dice.atRest} onChange={(event) => setRpgDiceAnimation(event.currentTarget.checked)} />
+            {dice.atRest ? 'Dice animation (motion reduced)' : 'Dice animation'}
           </label>
         </div>
         <Button
           aria-label={isPending ? 'Sending your turn' : 'Submit RPG turn'}
-          className="rpg-submit-button"
+          className={`rpg-submit-button${isPending ? ' motion-breathe' : ''}`}
           type="submit"
           disabled={isPending || isUndoing}
           loading={isPending}

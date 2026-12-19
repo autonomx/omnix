@@ -105,12 +105,16 @@
   position: relative;
 }
 
-.rpg-die.is-rolling .rpg-die-face {
-  animation: rpg-die-tumble 0.3s linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-die.is-rolling .rpg-die-face {
+    animation: rpg-die-tumble var(--motion-move) linear infinite;
+  }
 }
 
-.rpg-die.is-landed .rpg-die-face {
-  animation: rpg-die-land 0.25s ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.omnix-reduce-motion) .rpg-die.is-landed .rpg-die-face {
+    animation: rpg-die-land var(--motion-move) var(--motion-ease-settle);
+  }
 }
 
 .rpg-die.is-natural-top .rpg-die-number {
@@ -202,13 +206,6 @@
 @keyframes rpg-die-land {
   0% { transform: scale(1.18); }
   100% { transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rpg-die.is-rolling .rpg-die-face,
-  .rpg-die.is-landed .rpg-die-face {
-    animation: none;
-  }
 }
 
 /* The roll shown first: the die, what it is rolled for, the bonus, what it must beat, and Roll. */
