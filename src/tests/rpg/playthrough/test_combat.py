@@ -169,8 +169,11 @@ def test_the_fight_stands_on_the_local_map(launch) -> None:
         if answer.get("detail", {}).get("asks"):
             assert marked[target]["blows"] == 1 and marked[target]["cost"] <= left
     assert _hero_and_foe(play)[0] == hero
-    away = next(target for index, target in enumerate(far)  # the first open square at least two from the foe
-                if play.tactical_move(target, submission_id=f"move-{index}", leaving=[foe]).status_code == 200)
+    away, moved = next((target, answer) for index, target in enumerate(far)  # the first open square at least two from the foe
+                       if (answer := play.tactical_move(target, submission_id=f"move-{index}", leaving=[foe])).status_code == 200)
+    back = min(row["cost"] for row in play.grid()["tactical"]["squares"] if _apart(row["cell"], cell) == 1)
+    [close_in] = [card for card in moved.json()["suggestions"] if card["label"].startswith("Close in")]
+    assert close_in["price"] == back and not close_in["refused"]  # counted from where the walk left them
     assert any(row["kind"] == "early_blow" for row in play.combat()["combat_log"])
     assert _hero_and_foe(play)[2] == cell  # the foe has not acted yet: it stands where it was
     assert _apart(list(away), cell) >= 2
