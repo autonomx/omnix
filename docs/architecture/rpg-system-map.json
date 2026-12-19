@@ -962,10 +962,11 @@
       "id": "maps",
       "label": "Maps & grids",
       "layer": "world",
-      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the tactical grid's movement, cover and reach.",
+      "summary": "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside grounds), session-scoped map definitions from the world graph, grid map instances and their events, map actions, observers and fog, overlays, the ground a fight stands on: ways and their price, reach, cover and foes' walks (tactical_field.py).",
       "paths": [
         "src/app/apps/rpg/world/map_*",
         "src/app/apps/rpg/world/tactical_spatial.py",
+        "src/app/apps/rpg/world/tactical_field.py",
         "src/app/apps/rpg/world/grid_runtime_performance*",
         "src/app/apps/rpg/world/persistence/"
       ],
@@ -1092,7 +1093,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py): turn order, tactics, distance, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1106,6 +1107,7 @@
       ],
       "key_files": [
         "src/app/apps/rpg/rules/combat/fight.py",
+        "src/app/apps/rpg/rules/combat/points.py",
         "src/app/apps/rpg/rules/ability_use.py",
         "src/app/apps/rpg/rules/wayside.py"
       ],
@@ -1115,6 +1117,8 @@
       ],
       "docs": [
         "docs/rpg/design/combat.md",
+        "docs/rpg/design/action-points.md",
+        "docs/rpg/design/edge-reactions-and-sustain.md",
         "docs/rpg/design/enemies.md",
         "docs/rpg/design/encounters.md"
       ]
@@ -3280,10 +3284,10 @@
         },
         {
           "node": "combat",
-          "action": "The move spends the hero's movement; the attack is the fight's own rule",
+          "action": "A move or a blow is one command of the hero's turn, paid for in points; everyone else acts as the turn ends",
           "files": [
             "src/app/apps/rpg/rules/combat/fight.py",
-            "src/app/apps/rpg/world/tactical_spatial.py"
+            "src/app/apps/rpg/world/tactical_field.py"
           ],
           "n": 7,
           "from": "turn_pipeline",
@@ -4280,6 +4284,7 @@
     "src/app/apps/rpg/world/persistence/": "maps",
     "src/app/apps/rpg/world/population_unit.py": "social",
     "src/app/apps/rpg/world/social/": "social",
+    "src/app/apps/rpg/world/tactical_field.py": "maps",
     "src/app/apps/rpg/world/tactical_spatial.py": "maps",
     "src/app/composition/gateway/": "gateway",
     "src/app/composition/worker/": "job_worker",

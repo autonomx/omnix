@@ -16,6 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat import points
 from app.apps.rpg.rules.interactions import gear, gear_properties
 from app.apps.rpg.rules.interactions.equipment_runtime import (
     BARE_HANDS, FOCUS_MANA, TOOL_HELPS, gear_of, project_equipment_stats, tool_help, worn_pieces,
@@ -158,7 +159,8 @@ def _values(snap: Mapping[str, Any], level: int, slot: str) -> dict[str, int]:
     weapon = gear.kind_of(_s(snap.get("kind"))).family == gear.WEAPON
     out = {key: int(stats.get(key) or 0) for key in _ORDER if key not in {"range", "armor_pierce"} or weapon}
     if weapon:
-        out.update(damage_min=int(stats.get("damage_min") or 1), damage_max=int(stats.get("damage_max") or 1))
+        out.update(damage_min=int(stats.get("damage_min") or 1), damage_max=int(stats.get("damage_max") or 1),
+                   points=points.weapon_price(_s(snap.get("kind")), snap.get("points")))
     for key, value in gear_properties.combat_of(bonuses).items():
         out[key] = out.get(key, 0) + value
     for check, value in gear_properties.checks_of(bonuses).items():
@@ -174,7 +176,7 @@ def _summed(rows: Iterable[Mapping[str, int]]) -> dict[str, int]:
     out: dict[str, int] = {}
     for row in rows:
         for key, value in row.items():
-            if key in {"damage_min", "damage_max"}:
+            if key in {"damage_min", "damage_max", "points"}:
                 out[key] = value  # one weapon at a time
             else:
                 out[key] = out.get(key, 0) + int(value)
@@ -190,6 +192,9 @@ def _changes(before: Mapping[str, int], after: Mapping[str, int], weapon_place: 
             out.append(f"{signed(low_a - low_b)} damage")
         elif (low_a, high_a) != (low_b, high_b):
             out.append(f"damage {low_a}-{high_a} (from {low_b}-{high_b})")
+        was, now = before.get("points", points.BARE_HANDS), after.get("points", points.BARE_HANDS)
+        if was != now:  # what a blow costs weighs as much as what it does (action-points.md, 8)
+            out.append(f"{now} points a blow (from {was})")
     keys = [*_ORDER, *sorted(key for key in {*before, *after} if ":" in key)]
     for key in keys:
         delta = int(after.get(key, 0)) - int(before.get(key, 0))
@@ -241,6 +246,19 @@ def compare(simulation: Mapping[str, Any], snap: Mapping[str, Any], *, item_id: 
     return {"against": against, "changes": changes, "text": text}
 
 
+def price_text(simulation: Mapping[str, Any], snap: Mapping[str, Any]) -> str:
+    """What a blow with a weapon costs, and what that means for this hero (action-points.md, 8): "3 points a shot ·
+    2 shots a turn"; "" for what isn't one."""
+    from app.apps.rpg.rules.combat import hero_turn
+
+    kind = gear.kind_of(_s(snap.get("kind")))
+    if kind.family != gear.WEAPON:
+        return ""
+    price, word = points.weapon_price(kind.name, snap.get("points")), "shot" if "ranged" in kind.handling else "blow"
+    often = sum(amount for _, amount in hero_turn.parts(simulation)) // price
+    return f"{price} points a {word} · {often} {word}{'' if often == 1 else 's'} a turn"
+
+
 # --- The card --------------------------------------------------------------------------------------------------------
 
 def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -270,6 +288,9 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
     handling = [HANDLING_WORDS.get(_s(word), _s(word)) for word in _l(snap.get("handling"))]
     if handling:
         out["handling"] = handling
+    priced = price_text(simulation, snap)
+    if priced:
+        out["price"] = priced
     if _s(snap.get("material")):
         out["material"] = _s(snap["material"])
     used_up = kind.family == gear.USED_UP

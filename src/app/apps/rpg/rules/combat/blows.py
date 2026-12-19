@@ -21,29 +21,37 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.survival import boost
 from app.apps.rpg.rules.combat.tactics import guard_of
-from app.apps.rpg.rules.combat import distance, lost_turns
-from app.apps.rpg.rules.combat.fighters import hero_accuracy_terms, numbers_of
+from app.apps.rpg.rules.combat import distance, lost_turns, points
+from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 
-
-GUARD_BONUS = 2  # defending: added to the hero's defence until their next turn
+GUARDED = frozenset({"attack", "parting_blow", "early_blow", "reaction"})  # the blows a guard takes for another
 
 
 def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             actor_id: str, target_id: str, *, kind: str = "attack", causes: Sequence[str] = (),
-            cover: int = 0, sharper: int = 0, harder: int = 0, ranged: bool = False) -> dict[str, Any]:
+            cover: int = 0, sharper: int = 0, once: int = 0, ranged: bool = False, price: int = 0,
+            attack: Mapping[str, Any] | None = None, number: int = 1) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
-    ``sharper`` (to hit) and ``harder`` (its damage). A ``ranged`` blow by one engaged with a foe is less true
-    (combat.md, part 3)."""
+    ``sharper`` (to hit), and ``once`` is what comes once a turn and adds to its damage. It does its ``price``'s share
+    of the weapon's numbers (the weapon's own price when not given); a creature's numbers, or those of the ``attack``
+    it names, are what that attack does, as written (action-points.md, 3 and 6). A ``ranged`` blow by one engaged with
+    a foe is less true (combat.md, part 3), but for a shot made early at someone stepping away. ``number``: which blow
+    of its turn it is, so a second at the same foe rolls its own dice."""
     guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
-    if guard and kind in {"attack", "parting_blow"}:
+    if guard and kind in GUARDED:
         target_id = guard  # the guard takes the blow aimed at the one guarded
     numbers = numbers_of(simulation, combat, actor_id)
-    pressed = distance.ENGAGED_SHOT if ranged and distance.engaged_with(combat, actor_id) else 0
-    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed,
-               "damage_min": numbers["damage_min"] + harder, "damage_max": numbers["damage_max"] + harder}
+    if attack:
+        numbers.update({key: int(attack[key]) for key in ("damage_min", "damage_max") if attack.get(key) is not None})
+        numbers["accuracy_bonus"] += int(attack.get("accuracy_bonus") or 0)
+    by_a_creature = _s(participant(combat, actor_id).get("side")) == "enemy"
+    price = points.FULL if by_a_creature else price or blow_price(simulation, actor_id)
+    pressed = distance.ENGAGED_SHOT if ranged and kind != "early_blow" and distance.engaged_with(combat, actor_id) else 0
+    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + pressed}
     target = participant(combat, target_id)
     causes = _causes(combat, actor_id, target, kind=kind, given=causes)
-    rolled_d20 = rolls.d20(combat_seed(combat, kind, actor_id, target_id), causes=causes)
+    nth = (number,) if number > 1 else ()
+    rolled_d20 = rolls.d20(combat_seed(combat, kind, actor_id, target_id, *nth), causes=causes)
     roll = rolled_d20.natural
     body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
@@ -53,7 +61,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
              rolls.term("Ability", sharper), rolls.term("Engaged", pressed),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
-    defense = (int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
+    defense = (int(target.get("defense") or 10) + max(0, cover) + int(target.get("unspent") or 0)
                - (distance.CHARGE_DEFENCE if target.get("charging") else 0))
     if target_id == "player":
         defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
@@ -65,13 +73,15 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     damage = 0
     if hit:
         rolled = deterministic_roll(combat_seed(combat, "damage" if kind == "attack" else f"{kind}:damage", actor_id,
-                                                target_id), numbers["damage_min"], numbers["damage_max"])
-        rolled += numbers["damage_max"] if critical else 0
-        # A crushing weapon's blow ignores some of the armour (gear-and-items.md, handling).
-        damage = max(1, rolled - max(0, int(target.get("armor") or 0) - int(numbers.get("armor_pierce") or 0)))
+                                                target_id, *nth), numbers["damage_min"], numbers["damage_max"])
+        most = numbers["damage_max"] if critical else 0
         material = weapon_material(simulation) if actor_id == "player" else ""
-        if material and material in _l(target.get("resists")):
-            damage = max(1, damage // 2)  # what it resists blunts the blow
+        once = points.for_a_foe(once) if _s(target.get("side")) == "enemy" else once
+        damage = points.damage(
+            rolled=rolled + most, points=price, once=once,
+            # A crushing weapon's blow ignores some of the armour (gear-and-items.md, handling).
+            armour=int(target.get("armor") or 0) - int(numbers.get("armor_pierce") or 0),
+            resisted=bool(material) and material in _l(target.get("resists")))  # what it resists blunts the blow
         if _s(target.get("side")) == "party":  # the campaign's damage taken (settings.md)
             from app.apps.rpg.rules.settings import percent_of
 
@@ -102,10 +112,14 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
                      against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
                      terms=terms, rolled=rolled_d20, causes=causes)]
         if hit:
-            shown.append(die("Damage", rolled - (numbers["damage_max"] if critical else 0),
-                             bonus=numbers["damage_max"] if critical else 0,
-                             low=numbers["damage_min"], high=numbers["damage_max"]))
+            worth = points.share(rolled + most, price) - rolled - most
+            shown.append(die("Damage", rolled, bonus=most + worth + once, low=numbers["damage_min"],
+                             high=numbers["damage_max"], terms=[
+                                 rolls.term("Critical", most), rolls.term(f"A blow of {price} points", worth),
+                                 rolls.term("Once a turn", once)]))
         blow = {**blow, "dice": shown}
+    if kind == "reaction":
+        blow["reaction"] = True
     if after > 0 and _s(target.get("side")) == "enemy":
         phase_entered(simulation, combat, target_id)
     return blow
@@ -116,7 +130,7 @@ def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *,
     """What gives this blow an edge (``rolls.EDGES``; edge-reactions-and-sustain.md, 2.2): what the blow is
     (``given``), a companion ordered to flank, a target reeling from its weakness, and, for the first attack the hero or a companion makes, having
     seen the foe first, which that attack spends."""
-    causes = [*given, *(["flanking"] if participant(combat, actor_id).get("flanking") else [])]
+    causes: list[str] = [*given, *(["flanking"] if participant(combat, actor_id).get("flanking") else [])]
     if lost_turns.reeling(target):
         causes.append("reeling")
     if kind == "attack" and _s(participant(combat, actor_id).get("side")) == "party" and combat.pop("party_saw_first", False):
@@ -148,8 +162,11 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
         actor["phase"] = index
         actor["defense"] = int(actor.get("defense") or 10) + int(phase.get("defense_bonus") or 0)
         bonus = int(phase.get("damage_bonus") or 0)
-        actor["damage_min"] = max(0, int(actor.get("damage_min") or 1) + bonus)
-        actor["damage_max"] = max(int(actor["damage_min"]), int(actor.get("damage_max") or 3) + bonus)
+        if points.attacks_of(actor):  # one that can strike more often has it on the first blow that lands
+            actor["once_a_turn"] = int(actor.get("once_a_turn") or 0) + bonus
+        else:
+            actor["damage_min"] = max(0, int(actor.get("damage_min") or 1) + bonus)
+            actor["damage_max"] = max(int(actor["damage_min"]), int(actor.get("damage_max") or 3) + bonus)
         if phase.get("exposes_weakness"):
             actor["exposed"] = True
         entry: dict[str, Any] = {"kind": "phase", "round": int(combat.get("round") or 1), "actor_id": actor_id,
@@ -159,6 +176,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
                       if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
             ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
             if ally is not None:
+                ally = in_fight_size(ally)
                 ally_id = _s(ally["actor_id"])
                 hp_share = max(1, int(ally.get("max_hp") or 1) // 3)  # a lesser echo of it
                 combat["participants"][ally_id] = {**ally, "hp": hp_share, "max_hp": hp_share, "phases": [],
@@ -185,4 +203,4 @@ def weakness_of(combat: dict[str, Any], target_id: str, used: str) -> dict[str, 
                                *(_s(alias).casefold() for alias in _l(_d(row).get("aliases")))}), None)
 
 
-__all__ = ["GUARD_BONUS", "WEAKNESS_DAMAGE", "phase_entered", "strike", "weakness_of", "weapon_material"]
+__all__ = ["GUARDED", "WEAKNESS_DAMAGE", "phase_entered", "strike", "weakness_of", "weapon_material"]

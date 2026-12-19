@@ -8,6 +8,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import GuardSet, PhaseEntered
 from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import whole_turn
 
 # A foe that barely hurts back and stands a long fight: what each mechanic does is seen in it.
 WIGHT = {"definition_id": "creature:wight", "name": "Glass Wight", "level": 2, "hp": 60, "defense": 2,
@@ -48,6 +49,11 @@ def _turn(document: dict, action: str, target: str, key: int, **kwargs: Any):
     turn = fight(document["simulation_state"], action=action, target_ref=target, turn_key=str(key), **kwargs)
     assert turn is not None
     return reduce(document, turn.changes)[0], turn
+
+
+def _whole(document: dict, action: str, target: str, key: int, **kwargs: Any):
+    document, _, last = whole_turn(document, action=action, target_ref=target, turn_key=str(key), **kwargs)
+    return document, last
 
 
 def test_a_weakness_used_stuns_the_foe_and_is_told() -> None:
@@ -100,25 +106,25 @@ def test_a_boss_fights_in_phases_and_no_escape_is_had_from_a_finale() -> None:
 def test_a_boss_left_keeps_part_of_its_wounds() -> None:
     document, _ = _turn(_document(weapon={**SWORD, "equipment": {**SWORD["equipment"], "material": ""}}),
                         "attack", "creature:tyrant", 0)
-    for key in range(1, 30):
-        document, turn = _turn(document, "attack", "creature:tyrant", key)
+    for key in range(1, 60):
+        document, turn = _whole(document, "attack", "creature:tyrant", key)
         hp = document["simulation_state"]["combat_state"]["participants"]["enemy:creature-tyrant:1"]["hp"]
-        if hp <= 70:
+        if hp <= 140:
             break
-    for key in range(30, 60):
+    for key in range(60, 90):
         document, turn = _turn(document, "flee", "", key)
         if turn.ended == "fled":
             break
     assert turn.ended == "fled"
     left = document["simulation_state"]["combat_state"]["left"]["creature:tyrant"]
-    assert hp < left < 100 and left == hp + round(0.5 * (100 - hp))  # half of what it lost, regained
+    assert hp < left < 200 and left == hp + (200 - hp + 1) // 2  # half of what it lost, regained (rounded up)
     again, _ = _turn(document, "attack", "creature:tyrant", 99)
     assert again["simulation_state"]["combat_state"]["participants"]["enemy:creature-tyrant:1"]["hp"] <= left
 
 
 def test_one_of_the_party_guards_another_and_takes_the_blows_aimed_at_them() -> None:
     liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30}
-    document, _ = _turn(_document(companion=liora), "attack", "creature:wight", 0)
+    document, _ = _whole(_document(companion=liora), "attack", "creature:wight", 0)
     document, turn = _turn(document, "defend", "npc:liora", 1)
     assert GuardSet(guard_id="player", guarded_id="npc:liora") in turn.changes
     assert turn.lines[0] == "You stand guard over Liora Fen."
@@ -178,7 +184,7 @@ def test_a_foe_named_for_a_companion_s_blow_is_struck_once_then_the_order_is_spe
     assert target_of(combat, "npc:liora") == "creature:a"
     striking = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30, "stance": "follow",
                 "strike_at": "creature:wight"}
-    document, turn = _turn(_document(companion=striking), "attack", "creature:wight", 0)
+    document, turn = _whole(_document(companion=striking), "attack", "creature:wight", 0)
     assert CompanionOrdered(npc_id="npc:liora", order="strike at", stance="strike") in turn.changes
     companion = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
     assert "strike_at" not in companion and companion["stance"] == "follow"

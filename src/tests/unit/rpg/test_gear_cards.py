@@ -31,6 +31,7 @@ def test_a_card_shows_the_numbers_now_and_in_full_with_the_level_they_come_at() 
     assert shown["full_level"] == 10 and shown["full"] != shown["now"]
     assert shown["handling"] == ["two-handed", "ranged"]
     assert shown["now"][0].startswith("damage ") and "range 4" in shown["now"]
+    assert shown["price"] == "4 points a shot · 2 shots a turn"
 
 
 def test_a_card_says_each_property_and_what_it_gives() -> None:
@@ -46,7 +47,7 @@ def test_comparison_shows_every_gain_and_loss_against_what_is_worn() -> None:
     simulation = document["simulation_state"]
     compared = compare(simulation, sword["gear"], item_id=sword["item_id"])
     assert compared["against"] == "your Iron Dagger"
-    assert "-1 accuracy" in compared["changes"]  # a knife's +1 accuracy is lost
+    assert "4 points a blow (from 2)" in compared["changes"]  # what makes a knife light is its price, not its numbers
     assert compared["text"].endswith("against your Iron Dagger")
     worn = next(item for item in _pack(document) if item["name"] == "Iron Dagger")
     assert compare(simulation, worn["gear"], item_id=worn["item_id"]) == {}  # the piece itself is worn

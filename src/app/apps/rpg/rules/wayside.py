@@ -83,6 +83,7 @@ class Acted:
     minutes: int = 0
     refused: bool = False
     fought: bool = False  # the hero's choice led to blows (a side joined): a turn of a fight
+    open_turn: bool = False  # and that turn is the hero's still: nothing is told yet (action-points.md, 8)
     record: dict[str, Any] = field(default_factory=dict)
     rolls: tuple[dict[str, Any], ...] = ()  # the hero's rolls, as their dice show them (dice.md)
 
@@ -642,14 +643,15 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
         return Acted([], ["There is no one left to fight."], refused=True)
     allies = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), side=ALLY)
                    for npc_id in _l(helped.get("strangers")))
-    turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies)
+    turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies,
+                 said=(f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.",))
     if turn is None or turn.refused:
         return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
     joined = {**encounter, "joined": chosen,
               "combat_id": _s(_d(_sections.combat_state_of(turn.report)).get("encounter_id"))}
     return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
-                 [f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.", *turn.lines],
-                 minutes=turn.minutes, fought=True, rolls=tuple(turn.report.get("rolls") or ()))
+                 turn.lines, minutes=turn.minutes, fought=True, open_turn=turn.open,
+                 rolls=tuple(turn.report.get("rolls") or ()))
 
 
 def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
@@ -824,14 +826,14 @@ def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: st
                        for npc_id in _l(encounter.get("guards")))
         if not foes:
             return Acted([], ["There is no one left to fight."], refused=True)
-        turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies)
+        turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies,
+                     said=("You stand with the guards against the band.",))
         if turn is None or turn.refused:
             return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
         joined = {**encounter, "joined": 0,
                   "combat_id": _s(_d(_sections.combat_state_of(turn.report)).get("encounter_id"))}
-        return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
-                     ["You stand with the guards against the band.", *turn.lines], minutes=turn.minutes, fought=True,
-                     rolls=tuple(turn.report.get("rolls") or ()))
+        return Acted([*turn.changes, EncounterAdvanced(encounter=joined)], turn.lines, minutes=turn.minutes,
+                     fought=True, open_turn=turn.open, rolls=tuple(turn.report.get("rolls") or ()))
     return Acted([], ["Pay them, stand aside for the guards, or help the guards."], refused=True)
 
 

@@ -15,7 +15,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
-from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules.combat import distance, points
 from app.apps.rpg.foundation.state import access as _sections
 
 
@@ -92,6 +92,23 @@ def numbers_of(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_i
                        damage_min=max(numbers["damage_min"], calling["damage_min"]),
                        damage_max=max(numbers["damage_max"], calling["damage_max"]))
     return numbers
+
+
+def in_fight_size(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Someone as they join a fight against the party (action-points.md, 3): their health as large as foes are in a
+    fight. Done once, as they are made from their definition, which stays as it is; before a boss's kept health is
+    read, and never to those who fight beside the hero, nor where the road weighs up two sides."""
+    return {**row, "hp": points.for_a_foe(int(row.get("hp") or 1)), "max_hp": points.for_a_foe(int(row.get("max_hp") or 1))}
+
+
+def blow_price(simulation: Mapping[str, Any], actor_id: str = "player") -> int:
+    """What a blow or a shot of the hero's or a companion's costs: their weapon's own, else its kind's; bare hands'
+    for a hero with none, and four for a companion whose calling has none."""
+    worn = next((_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id=actor_id).get("equipped_items"))
+                 if _s(_d(piece).get("kind")) in points.KIND_PRICES), {})
+    if not worn:
+        return points.BARE_HANDS if actor_id == "player" else points.FULL
+    return points.weapon_price(_s(worn.get("kind")), worn.get("points"))
 
 
 def worn_armor(companion: Mapping[str, Any]) -> int:

@@ -1,0 +1,100 @@
+"""The fight rule, asked by a turn (docs/rpg/design/action-points.md, 7 and 9): given the ground it is fought on and what
+else the hero could still do, and answered with the turn's resolution.
+
+A typed line, a card, a hotbar ability, something used from the pack and a click on the map all come here, so each is the
+same action for the same points. While the hero's turn goes on no minute passes and no model is called: the lines are
+the game's own. The command that ends it is told, with everything the turn held.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.combat import offers
+from app.apps.rpg.rules.combat.fight import FightTurn, fight
+
+if TYPE_CHECKING:
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+
+def campaign_id_of(document: Mapping[str, Any]) -> str:
+    manifest = _d(document.get("manifest"))
+    return _s(manifest.get("session_id") or manifest.get("id"))
+
+
+def ground_of(document: Mapping[str, Any]) -> tuple[Any, Any] | None:
+    """The map the fight under way is fought on: what the fight may ask of it (``TacticalField``), and the map's own
+    snapshot, which the hero's way is written on; ``None`` for a fight in text."""
+    from app.apps.rpg.rules.combat.distance import on_the_grid
+    from app.apps.rpg.session.turn.local_map import _existing
+    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
+    from app.apps.rpg.world.tactical_field import field_of
+
+    simulation = _d(_sections.simulation_state_of(document))
+    combat = _d(_sections.combat_state_of(simulation))
+    current = _s(_d(document.get("state")).get("current_map_instance_id"))
+    if combat.get("active") is not True or not current or not on_the_grid(combat):
+        return None
+    found = _existing(campaign_id_of(document), current)
+    if found is None or not isinstance(found[0], GridMapDefinition):
+        return None
+    ground = field_of(found[0], found[1], simulation, combat, _d(_sections.runtime_state_of(document)))
+    return (ground, found[1]) if ground is not None else None
+
+
+def way_event(snapshot: Any, path: Sequence[tuple[int, int]], cost: int, command_id: str) -> dict[str, Any]:
+    """The hero's way as the map's own event, as the turn commits it (``path``: from where they stood, walked square by
+    square, with everyone who stood in the way already counted)."""
+    from app.apps.rpg.world.map_instance_runtime import moved_along
+    from app.apps.rpg.world.tactical_spatial import hero_on_map
+
+    event, moved = moved_along(snapshot, actor_id=hero_on_map(snapshot.campaign_id), path=tuple(path), cost=cost,
+                               command_id=command_id)
+    return {"map_instance_id": snapshot.map_instance_id, "command_id": command_id, "event_id": event.event_id,
+            "event_type": event.event_type, "event_sequence": event.event_sequence,
+            "revision_before": event.map_state_revision_before, "revision_after": event.map_state_revision_after,
+            "event": event.model_dump(mode="json"), "snapshot": moved.model_dump(mode="json")}
+
+
+def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] | None = None,
+           spent: Sequence[StateChange] = (), said: Sequence[str] = (), command_id: str = "",
+           **asked: Any) -> "tuple[FightTurn, Resolution] | None":
+    """One command of a fight, resolved. ``after``: the campaign with what the action used up already gone
+    (``spent``, whose lines are ``said``), which is what the fight is fought with. ``None`` as the fight rule's."""
+    from app.apps.rpg.session.turn.resolution import Resolution, next_turn, timed_changes
+
+    document = after if after is not None else session
+    count = next_turn(session).turn_count
+    ground = ground_of(document)
+    turn = fight(_d(_sections.simulation_state_of(document)), action=action, turn_key=str(count),  # type: ignore[arg-type]
+                 costs=offers.others(document), field=ground[0] if ground else None, said=said, **asked)
+    if turn is None:
+        return None
+    if turn.refused:
+        return turn, Resolution([next_turn(session)], turn.lines, refused=True, told=False)
+    event = (way_event(ground[1], turn.path, len(turn.path) - 1, command_id or f"fight:{count}")
+             if ground and len(turn.path) > 1 else None)
+    return turn, Resolution(timed_changes(session, [*spent, *turn.changes], turn.minutes), turn.lines,
+                            minutes=turn.minutes, needs="standard_turn" if turn.minutes else None, told=not turn.open,
+                            map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
+
+
+def asks_first(session: Mapping[str, Any], turn: FightTurn, go_on: Any) -> tuple[Any, ...]:
+    """The cards that answer "they will strike as you go": the same again, the foes named, or stepping clear
+    (edge-reactions-and-sustain.md, 3.5). ``go_on``: the card of the action asked about."""
+    from dataclasses import replace
+
+    from app.apps.rpg.rules.combat import hero_turn
+    from app.apps.rpg.session.turn.suggestions import card
+
+    if not turn.asks:
+        return ()
+    combat = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session))))
+    clear = () if hero_turn.acted(combat) else (card("Step clear", "I step clear of them.", "attack", fight_move="step_clear"),)
+    return (replace(go_on, action={**go_on.action, "leaving": list(turn.asks)}), *clear)
+
+
+__all__ = ["asks_first", "campaign_id_of", "fought", "ground_of", "way_event"]

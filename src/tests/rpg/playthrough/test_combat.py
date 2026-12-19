@@ -23,9 +23,9 @@ def _worn_down(play, hp: int = 2) -> None:
 
 
 def _fight(play, foe: str, *, limit: int = 40) -> int:
-    """Attack until the fight ends; the number of turns it took."""
+    """As many blows as each turn pays for until the fight ends; the number of turns it took."""
     for count in range(1, limit + 1):
-        play.turn(f"I attack the {foe}.")
+        play.whole_turn(f"I keep striking the {foe}.")
         if not play.combat().get("active"):
             return count
     raise AssertionError(f"the fight with {foe} did not end in {limit} turns: {play.combat()}")
@@ -35,22 +35,26 @@ def _fight(play, foe: str, *, limit: int = 40) -> int:
 def test_fight_to_victory(launch, world) -> None:
     play, foe = launch(world), FOES[world][0]
     play.to_the_wild()  # creatures are met where no one lives (encounters.md)
-    for _ in range(3):  # a creature that flees when hurt may get away (encounters.md): then it earned nothing
-        xp, turns = int(play.player_state().get("xp") or 0), play.turn_count()
-        play.turn(f"I attack the {foe}.")
+    for _ in range(8):  # a creature that flees when hurt may get away (encounters.md): then it earned nothing
+        xp, played = int(play.player_state().get("xp") or 0), play.stored()["state"]["played_turns"]
+        play.whole_turn(f"I attack the {foe}.")
         combat = play.combat()
         assert combat["active"] is True and combat["current_actor_id"] == "player"
         enemy = next(actor for actor in combat["participants"] if actor.startswith("enemy:"))
         rounds = _fight(play, foe)
         final = play.combat()
-        if final["ended_reason"] != "enemy_fled":
+        if final["participants"][enemy]["hp"] <= 0:
             break
+        if final["ended_reason"] == "party_side_defeated":  # bare hands against the strongest of the road: try again
+            _worn_down(play, 100)
+            play.to_the_wild()
+            continue
         assert int(play.player_state().get("xp") or 0) == xp and "it yields you nothing" in play.model.told()
 
     assert final["participants"][enemy]["hp"] <= 0  # the creature fell, the hero did not
     assert play.hp() > 0 and play.hp() == final["participants"]["player"]["hp"]
     assert int(play.player_state().get("xp") or 0) > xp  # a won fight earns experience
-    assert play.turn_count() == turns + 1 + rounds  # every blow is a turn
+    assert play.stored()["state"]["played_turns"] == played + 1 + rounds  # however many commands each held (D9)
     assert "falls" in play.model.told().lower() or "defeat" in play.model.told().lower(), play.model.told()
 
 
@@ -108,7 +112,7 @@ def test_hardcore_defeat_ends_the_campaign(launch, world) -> None:
 def test_fleeing_ends_the_fight_and_counts(launch, world) -> None:
     play, foe = launch(world), FOES[world][0]
     play.to_the_wild()
-    play.turn(f"I attack the {foe}.")
+    play.whole_turn(f"I attack the {foe}.")
     assert play.combat()["active"] is True
     hunger, turns = play.survival()["hunger"], play.turn_count()
     play.turn(f"I flee from the {foe}.")
@@ -146,26 +150,63 @@ def test_the_fight_stands_on_the_local_map(launch) -> None:
     assert play.combat()["active"] is True
     hero, foe, cell = _hero_and_foe(play)
     assert _apart(hero, cell) == 1  # beside the hero
+    play.turn("I end my turn.")
     attacked = play.tactical_attack(foe)
     assert attacked.status_code == 200, attacked.text[:300]
     if not play.combat().get("active"):
-        return  # one blow felled it, or it fled
+        return  # it fled
+    left = play.combat()["hero_turn"]["points_left"]
+    assert attacked.json()["tactical"]["points_left"] == left < play.combat()["hero_turn"]["max_points"]
     hero, foe, cell = _hero_and_foe(play)
     counted, played = play.turn_count(), play.stored()["state"]["played_turns"]
-    squares = sorted({(hero[0] + dx, hero[1] + dy) for dx in range(-3, 4) for dy in range(-3, 4)}, key=lambda point: point[::-1])
-    away = next(target for index, target in enumerate(squares)  # the first open square at least two from the foe
-                if _apart(list(target), cell) >= 2
-                and play.tactical_move(target, submission_id=f"move-{index}").status_code == 200)
+    squares = sorted({(hero[0] + dx, hero[1] + dy) for dx in range(-3, 4) for dy in range(-3, 4)}, key=lambda point: (_apart(list(point), hero), point[::-1]))  # the nearest first: points are left
+    far = [target for target in squares if _apart(list(target), cell) >= 2]
+    asked = [play.tactical_move(target, submission_id=f"ask-{index}").json() for index, target in enumerate(far)]
+    assert any(answer.get("detail", {}).get("asks") == [foe] for answer in asked)  # it will strike as they go: asked first
+    assert _hero_and_foe(play)[0] == hero
+    away = next(target for index, target in enumerate(far)  # the first open square at least two from the foe
+                if play.tactical_move(target, submission_id=f"move-{index}", leaving=[foe]).status_code == 200)
+    assert any(row["kind"] == "early_blow" for row in play.combat()["combat_log"])
     assert _hero_and_foe(play)[2] == cell  # the foe has not acted yet: it stands where it was
     assert _apart(list(away), cell) >= 2
     assert play.turn_count() > counted and play.stored()["state"]["played_turns"] == played  # D9: no turn is over
     refused = play.tactical_attack(foe, submission_id="attack-2")
-    assert refused.status_code == 409 and "out_of_reach" in refused.text, refused.text[:300]
+    assert refused.status_code == 409 and "not within your reach" in refused.text, refused.text[:300]
     play.turn("I defend myself.")
     assert play.stored()["state"]["played_turns"] == played + 1
     if play.combat().get("active"):
         hero, _, cell = _hero_and_foe(play)
         assert _apart(hero, cell) == 1  # it closed in on its turn
+
+
+def test_a_turn_of_several_actions_takes_a_minute_once_is_told_once_and_can_be_undone_in_the_middle(launch) -> None:
+    """action-points.md, 7 and 8: while the hero's turn goes on no minute passes and no narrator speaks; as it ends the
+    narrator is given all of it, in order; undo gives back the last action and its points."""
+    play = launch("aurelia")
+    play.to_the_wild()
+    _worn_down(play, 100)
+    minutes, told = _minutes(play), len(play.model.writer_payloads)
+    first = play.turn("I attack the Echo Wolf.")
+    record = play.combat()["hero_turn"]
+    assert record["acted"] and record["points_left"] < record["max_points"]
+    assert "left." in first["visible_response"]["plain_text"]  # "Six points left."
+    before = play.combat()
+    second = play.turn("I attack the Echo Wolf.")
+    if not play.combat().get("active"):
+        return  # two blows felled it
+    struck = play.combat()["hero_turn"]
+    assert struck["points_left"] < record["points_left"] and struck["blows"] == 2
+    assert _minutes(play) == minutes and len(play.model.writer_payloads) == told  # no time, and no one told yet
+    undone = play.client.post(f"/api/rpg/sessions/{play.session_id}/rewind", json={})
+    assert undone.status_code == 200, undone.text[:300]
+    assert play.combat() == before  # the points, the blow and its dice
+    again = play.turn("I attack the Echo Wolf.")
+    assert again["visible_response"]["plain_text"] == second["visible_response"]["plain_text"]  # and the same roll again
+    ended = play.turn("I end my turn.")
+    assert _minutes(play) > minutes and len(play.model.writer_payloads) == told + 1
+    assert "You strike at the " in play.model.told() and " twice" in play.model.told(), play.model.told()
+    assert play.combat().get("hero_turn", {}).get("told", []) == []
+    assert ended["outcome"]["presentation"]["rolls"] is not None
 
 
 def test_no_creature_is_met_where_people_live(launch) -> None:
@@ -189,13 +230,14 @@ def test_fighting_a_person_costs_trust_and_earns_nothing(launch) -> None:
     assert regard["npc:bran"]["trust"] == -40 and regard["npc:mira"]["trust"] == -15
     assert {row["name"]: row["stance"] for row in play.public()["relationships"]}["Bran"] == "Wary"
 
+    play.turn("I end my turn.")
     guarded = play.turn("I defend myself.")
     assert guarded["visible_response"]["plain_text"].startswith("You raise your guard.")
     last = guarded
     for _ in range(30):
         if not play.combat().get("active"):
             break
-        last = play.turn("attack")
+        last = play.whole_turn("I keep striking Bran.")
     combat = play.combat()
     assert combat.get("active") is not True and combat["ended_reason"] == "enemy_side_defeated"
     assert "and Bran yields." in last["visible_response"]["plain_text"]
@@ -228,9 +270,11 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     assert text.startswith("The fight begins: you against the ") and "Sky Manta." in text.split("\n")[0], text
     assert "You use Aimed Shot." in text
     assert play.public()["player"]["resources"]["stamina"]["current"] == 90
-    assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 1}
+    assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 2}  # it runs down with whole turns
     again = play.turn("use Aimed Shot on the Sky Manta")
-    assert again["visible_response"]["plain_text"] == "Aimed Shot is not ready yet (1 more turn)."
+    assert again["visible_response"]["plain_text"] == "Aimed Shot is not ready yet (2 more turns)."
+    play.turn("I end my turn.")
+    assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 1}
     thorns = play.client.post(f"/api/rpg/sessions/{play.session_id}/loadout-action",
                               json={"action": "use_ability", "ability_name": "Thornwall"})
     assert thorns.status_code == 200, thorns.text[:300]
@@ -241,7 +285,7 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     for _ in range(20):
         if not play.combat().get("active"):
             break
-        play.turn("attack")
+        play.whole_turn("I keep striking the Sky Manta.")
     play.turn("I make camp and sleep for the night.")
     resources = play.public()["player"]["resources"]
     assert resources["stamina"]["current"] == 100 and resources["mana"]["current"] == 30
@@ -261,7 +305,7 @@ def test_a_won_fight_raises_a_level_whose_points_wait_and_then_buy(launch) -> No
     pools = session["simulation_state"]["player_state"]["resources"]
     most = {name: int(pools.get(name, {}).get("max") or 0) for name in ("stamina", "mana")}
     for _ in range(20):
-        play.turn("I attack the Echo Wolf.")
+        play.whole_turn("I keep striking the Echo Wolf.")
         if not play.combat().get("active"):
             break
     player = play.player_state()

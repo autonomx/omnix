@@ -60,12 +60,15 @@ STEPS: tuple[str | tuple[str, tuple[int, int]], ...] = (
     "I go to my room and sleep for the night.",
     "wait",
     "go to Skybridge Pass",  # where no one lives: a Glass Wight bars the way (encounters.md)
+    "I attack the Glass Wight.",  # a turn of several actions, told once it ends (action-points.md)
+    ("tactical_move", (9, 5)),
     "I attack the Glass Wight.",
-    ("tactical_move", (9, 6)),
-    "I attack the Glass Wight.",
-    "I attack the Glass Wight.",
-    "I flee from the Glass Wight.",
+    "I flee from the Glass Wight.",  # refused: it takes a whole turn
+    "I end my turn.",
+    "I keep striking the Glass Wight.",
     "I drink the Healing Potion.",
+    "I end my turn.",
+    "I flee from the Glass Wight.",
     "Check my quests",
     "go to Starfall Village",
     "go to Starfall Grove",

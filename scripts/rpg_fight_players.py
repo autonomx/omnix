@@ -23,11 +23,9 @@ for path in (ROOT / "src", ROOT / "scripts"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from rpg_party_balance import MATCHED, MIXED_TACTICS, campaign  # noqa: E402
+from rpg_party_balance import MATCHED, MIXED_TACTICS, campaign, whole_turn  # noqa: E402
 
-from app.apps.rpg.foundation.state import reduce  # noqa: E402
 from app.apps.rpg.rules.ability_use import FightEffect  # noqa: E402
-from app.apps.rpg.rules.combat.fight import fight  # noqa: E402
 
 MOST_ROUNDS = 60
 WEAKNESS = [{"trigger_tag": "fire", "condition": "stunned", "effect": "stun"}]
@@ -35,46 +33,57 @@ BOW = {"item_id": "item:bow", "name": "Longbow", "qty": 1, "tags": ["ranged"],
        "equipment": {"slot": "main_hand", "stats": {"damage_min": 2, "damage_max": 8}}}
 SHARP_BLOW = FightEffect(strikes=True, damage_bonus=2, accuracy_bonus=2, heal=0, hinder=0, hinder_turns=0)
 Command = dict[str, Any]
-Habit = Callable[[Mapping[str, Any], int], Command]  # the fight as it stands, the hero's turn -> the command
+Habit = Callable[[Mapping[str, Any], int], list[Command]]  # the fight as it stands, the hero's turn -> its commands
+# After a turn's commands its points go into blows, unless one of them ended it (``rpg_party_balance.whole_turn``).
 
 
-def _strike(_combat: Mapping[str, Any], _turn: int) -> Command:
-    return {"action": "attack"}
+def _strike(_combat: Mapping[str, Any], _turn: int) -> list[Command]:
+    return []
 
 
-def _charge(_combat: Mapping[str, Any], _turn: int) -> Command:
-    return {"action": "charge"}
+def _strike_once(_combat: Mapping[str, Any], _turn: int) -> list[Command]:
+    return [{"action": "attack"}, {"action": "end_turn"}]
 
 
-def _defend_when_hurt(combat: Mapping[str, Any], turn: int) -> Command:
+def _hold_back(_combat: Mapping[str, Any], turn: int) -> list[Command]:
+    return [{"action": "end_turn"}] if turn else []
+
+
+def _charge(_combat: Mapping[str, Any], _turn: int) -> list[Command]:
+    return [{"action": "charge"}]
+
+
+def _defend_when_hurt(combat: Mapping[str, Any], turn: int) -> list[Command]:
     hero = combat.get("participants", {}).get("player", {})
     hurt = turn and int(hero.get("hp") or 0) < 0.4 * int(hero.get("max_hp") or 1)
-    return {"action": "defend" if hurt and turn % 2 else "attack"}
+    return [{"action": "defend"}] if hurt and turn % 2 else []
 
 
-def _defend_by_turns(_combat: Mapping[str, Any], turn: int) -> Command:
-    return {"action": "defend" if turn and turn % 2 else "attack"}
+def _defend_by_turns(_combat: Mapping[str, Any], turn: int) -> list[Command]:
+    return [{"action": "defend"}] if turn and turn % 2 else []
 
 
-def _use_ability(_combat: Mapping[str, Any], turn: int) -> Command:
+def _use_ability(_combat: Mapping[str, Any], turn: int) -> list[Command]:
     """A sharp blow whenever its cooldown of two turns is over."""
-    return {"action": "ability", "ability": SHARP_BLOW, "ability_name": "Sharp Blow"} if turn % 3 == 0 else {"action": "attack"}
+    return [{"action": "ability", "ability": SHARP_BLOW, "ability_name": "Sharp Blow"}] if turn % 3 == 0 else []
 
 
-def _step_away_and_shoot(_combat: Mapping[str, Any], turn: int) -> Command:
-    return {"action": "fall_back" if turn and turn % 2 else "attack"}
+def _step_away_and_shoot(_combat: Mapping[str, Any], turn: int) -> list[Command]:
+    return [{"action": "fall_back"}] if turn and turn % 2 else []
 
 
-def _step_away_and_charge(_combat: Mapping[str, Any], turn: int) -> Command:
-    return {"action": "fall_back" if turn % 2 else "charge"}
+def _step_away_and_charge(_combat: Mapping[str, Any], turn: int) -> list[Command]:
+    return [{"action": "fall_back" if turn % 2 else "charge"}]
 
 
-def _strike_the_weakness(_combat: Mapping[str, Any], _turn: int) -> Command:
-    return {"action": "attack", "weakness": "fire"}
+def _strike_the_weakness(_combat: Mapping[str, Any], _turn: int) -> list[Command]:
+    return [{"action": "attack", "weakness": "fire"}]
 
 
 HABITS: dict[str, tuple[Habit, dict[str, Any]]] = {  # the habit, and how its campaign is set up
     "strike": (_strike, {}),
+    "strike once, hold the rest": (_strike_once, {}),
+    "hold back": (_hold_back, {}),
     "charge": (_charge, {}),
     "defend when hurt": (_defend_when_hurt, {}),
     "defend by turns": (_defend_by_turns, {}),
@@ -108,17 +117,12 @@ def one_fight(habit: str, level: int, members: int, foe: str, seed: int) -> dict
     """One fight to its end: won, its rounds, the share of health left, and what its log says."""
     plays, setup = HABITS[habit]
     document = _campaign(level, members, tactics=MIXED_TACTICS[seed % len(MIXED_TACTICS)], setup=setup)
-    turn = None
+    turn, commands = None, 0
     for count in range(MOST_ROUNDS):
         combat = document["simulation_state"].get("combat_state") or {}
-        command = plays(combat, count)
-        for tried in (command, {"action": "charge"}, {"action": "close_in"}, {"action": "attack"}):
-            turn = fight(document["simulation_state"], target_ref=foe, turn_key=f"{seed}:{count}",
-                         seen_first=bool(setup.get("seen_first")), **tried)
-            assert turn is not None
-            if not turn.refused:
-                break
-        document, _ = reduce(document, turn.changes)
+        document, turn, played = whole_turn(document, foe, f"{seed}:{count}", plays(combat, count),
+                                            seen_first=bool(setup.get("seen_first")))
+        commands += played
         if turn.ended:
             break
     combat = document["simulation_state"]["combat_state"]
@@ -135,7 +139,7 @@ def one_fight(habit: str, level: int, members: int, foe: str, seed: int) -> dict
             edges[(who, entry["edge"])] += 1
     hero = rows["player"]
     ended = turn.ended if turn is not None else ""
-    return {"won": ended in {"victory", "foe_fled"}, "rounds": int(combat.get("round") or 1), "blows": blows, "edges": edges,
+    return {"commands": commands / (count + 1), "won": ended in {"victory", "foe_fled"}, "rounds": int(combat.get("round") or 1), "blows": blows, "edges": edges,
             "left": max(0, int(hero.get("hp") or 0)) / max(1, int(hero.get("max_hp") or 1)) if ended != "defeat" else 0.0,
             "weakness": sum(1 for entry in log if entry.get("kind") == "weakness"),
             "lost_turns": sum(1 for entry in log if entry.get("kind") == "lost_turn")}
@@ -152,7 +156,8 @@ def _row(habit: str, members: int, seeds: int) -> dict[str, Any]:
         "habit": habit, "members": members, "win_rate": round(sum(run["won"] for run in runs) / len(runs), 3),
         "median_rounds": statistics.median(run["rounds"] for run in runs),
         "left": round(sum(run["left"] for run in runs) / len(runs), 3),
-        "foe_blows": round(blows["foe"] / len(runs), 2),
+        "foe_blows": round(blows["foe"] / len(runs), 2), "blows": round(blows["hero"] / len(runs), 2),
+        "commands": round(sum(run["commands"] for run in runs) / len(runs), 2),
         "weakness": round(sum(run["weakness"] for run in runs) / len(runs), 2),
         "lost_turns": round(sum(run["lost_turns"] for run in runs) / len(runs), 2),
         "edges": {f"{who} {edge}": round(count / max(1, blows[who]), 3) for (who, edge), count in sorted(edges.items())},
@@ -192,7 +197,7 @@ def tried_again(*, seeds: int = 400) -> dict[str, dict[str, float]]:
 if __name__ == "__main__":
     for row in measure(seeds=int(sys.argv[1]) if len(sys.argv) > 1 else 40, jobs=8):
         print(f"party {row['members']}  {row['habit']:<24} win {row['win_rate']:.2f}  rounds {row['median_rounds']:>4}"
-              f"  left {row['left']:.2f}  foe blows {row['foe_blows']:>5}  weakness {row['weakness']:.2f}"
+              f"  left {row['left']:.2f}  commands {row['commands']:.2f}  foe blows {row['foe_blows']:>5}  weakness {row['weakness']:.2f}"
               f"  lost turns {row['lost_turns']:.2f}  edges {row['edges']}")
     for name, bands in tried_again().items():
         print(f"{name:<16} {bands}")

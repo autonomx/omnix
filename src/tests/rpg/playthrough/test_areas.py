@@ -19,13 +19,6 @@ def _record(play, entries: list[dict]) -> None:
         for index, entry in enumerate(entries)])
 
 
-def _fight_on(play) -> None:
-    for _ in range(40):  # fought to the end
-        if not play.combat().get("active"):
-            return
-        play.turn("attack")
-
-
 def _hardy(play, hp: int = 300) -> None:
     """A hero who lasts: a site's boss is a fair fight, not a sure one (enemies.md, 8), and this is about the site."""
     from app.apps.rpg.session.service import load_session, save_session
@@ -58,7 +51,7 @@ def test_a_site_from_finding_it_to_its_reward(launch) -> None:
     assert site_id in play.simulation()["exploration"]["found"]
     play.turn("go to Rootfall Hollow")
     assert play.location() == site_id
-    _fight_on(play)  # a place no one lives may hold what bars the way (encounters.md)
+    play.fight_on()  # a place no one lives may hold what bars the way (encounters.md)
     rooms = play.simulation()["lore_layer"]["entries"][site_id]["play"]["site"]["rooms"]
     for room in rooms:
         went = play.turn(f"go to {room['name']}")
@@ -69,7 +62,7 @@ def test_a_site_from_finding_it_to_its_reward(launch) -> None:
         if room.get("hazard"):  # met as the hero came in
             assert room["hazard"]["told"] in went["visible_response"]["plain_text"]
         assert play.combat().get("active") is True  # its encounter stands in it
-        _fight_on(play)
+        play.fight_on()
         assert play.simulation()["exploration"].get("cleared", {}).get(site_id, {}).get(room["id"]) == "beaten", (
             play.combat().get("ended_reason"), play.hp(), room)
     reward = rooms[-1]["loot_item_id"]
@@ -95,7 +88,7 @@ def test_a_campaigns_own_room_grids_go_with_it(launch) -> None:
         if site_id in play.simulation()["exploration"]["found"]:
             break
     play.turn("go to Rootfall Hollow")
-    _fight_on(play)
+    play.fight_on()
     play.turn("go to Bramble Door")
     assert "rootfall-hollow:room-1" in play.stored()["state"]["current_map_instance_id"]
     context = current_tenant()

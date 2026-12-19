@@ -463,7 +463,7 @@ def test_goods_that_fetch_less_than_the_fines_do_not_pay_them() -> None:
 
 def test_an_arrest_for_an_assault_offers_no_talk_and_does_not_name_one() -> None:
     from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
-    from app.apps.rpg.session.turn.suggestions import _fight
+    from app.apps.rpg.session.turn.fight_cards import fight_cards
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
@@ -473,7 +473,7 @@ def test_an_arrest_for_an_assault_offers_no_talk_and_does_not_name_one() -> None
     assert combat["talkable"] is False
     said = " ".join(describe_combat_exchange({"reason": "combat_confronted", "combat_state": combat}))
     assert "go quietly" in said and "talk" not in said and "slip" not in said
-    labels = [card.label for card in _fight(_sim(doc))]
+    labels = [card.label for card in fight_cards(doc)]
     assert "Talk it down" not in labels and "Slip past" not in labels
 
 
@@ -523,18 +523,18 @@ def test_a_theft_given_back_in_two_returns_is_whole_on_the_second() -> None:
 
 
 def test_an_arrest_reads_the_live_record_for_its_cards() -> None:
-    from app.apps.rpg.session.turn.suggestions import _fight
+    from app.apps.rpg.session.turn.fight_cards import fight_cards
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
 
     doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,))))
-    assert "Talk it down" in [card.label for card in _fight(_sim(doc))]
+    assert "Talk it down" in [card.label for card in fight_cards(doc)]
     doc = _wanted(doc, kind="assault", value=0, n=1)  # a report carried out mid-arrest: past talking now
-    labels = [card.label for card in _fight(_sim(doc))]
+    labels = [card.label for card in fight_cards(doc)]
     assert "Talk it down" not in labels
     doc, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
-    assert not any(label.startswith("Pay the fine") for label in [card.label for card in _fight(_sim(doc))])
+    assert not any(label.startswith("Pay the fine") for label in [card.label for card in fight_cards(doc)])
 
 
 def copper(doc: dict) -> int:

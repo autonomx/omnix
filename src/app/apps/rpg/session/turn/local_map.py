@@ -2,8 +2,9 @@
 
 A place the world draws a grid for has one map instance per campaign, made the first time the hero arrives (the hero
 at the map's arrival square) and kept after: the play screen's grid follows the hero there. A fight on that map puts
-its foes on it: a foe new to the fight takes the free square nearest the hero, and after the foes act, a foe not
-beside the hero closes in. Where the foes stand is the fight's own (``tactical_spatial.foes_take_the_field``); a new
+its foes on it (``world/tactical_field.TacticalField.enter``): a foe beside the hero on a square beside them, any other
+where it can't walk up and strike at once. From then on each moves by the fight's own turns. Where the foes stand is the
+fight's own; a new
 map instance is written in the turn's transaction, with the turn.
 
 A place whose drawn map is a room has one layout (maps.md, "One layout"; roadmap §7 Q-63 to Q-66): its grid is made
@@ -17,9 +18,10 @@ from __future__ import annotations
 
 import logging
 import threading
+from copy import deepcopy
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, LocalMapEntered, StateChange
 from app.apps.rpg.rules import routines
 from app.apps.rpg.foundation.state import access as _sections
@@ -201,6 +203,17 @@ def _people_turned_foes(definition: Any, snapshot: Any, document: Mapping[str, A
     return {**combat, "participants": {**participants, **turned}} if turned else dict(combat)
 
 
+def _struck_by_hand(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
+    """The foe the hero's blow by hand opened the fight on; "" for a shot, an ability or no blow."""
+    from app.apps.rpg.rules.combat.distance import hero_weapon, ranged_item
+
+    if ranged_item(hero_weapon(simulation)):
+        return ""
+    first = next((row for row in map(_d, _l(combat.get("combat_log"))) if _s(row.get("actor_id")) == "player"
+                  and _s(row.get("kind")) in {"attack", "ability"}), {})
+    return _s(first.get("target_id")) if _s(first.get("kind")) == "attack" else ""
+
+
 _PREPARE = None  # the arrival's reads, run while travel resolves (EV-7)
 _PREPARED: dict[tuple[str, str], Any] = {}
 _PREPARED_KEPT = 64
@@ -270,16 +283,15 @@ def on_the_local_map(
     *,
     moved: bool,
     pending_map_event: Mapping[str, Any] | None = None,
-    foes_act: bool = True,
     turn_key: str = "",
 ) -> tuple[list[StateChange], list[dict[str, Any]], list[dict[str, Any]]]:
     """The changes that put the campaign on the hero's local map and its foes on the grid, the map instances the turn
     makes (to write with it) and the map's own events (the hero placed for a fight, Q-66). ``moved``: the hero changed
-    place this turn; ``pending_map_event``: this turn's grid move, not yet written; ``foes_act``: the foes had their
-    turns (all but the hero's grid move)."""
+    place this turn; ``pending_map_event``: the hero's walk this turn, not yet written."""
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
     from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
-    from app.apps.rpg.world.tactical_spatial import foes_take_the_field, hero_on_map
+    from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
+    from app.apps.rpg.world.tactical_field import field_of
 
     simulation = _d(_sections.simulation_state_of(document))
     if not _d(_sections.world_model_of(simulation)).get("locations"):
@@ -333,6 +345,26 @@ def on_the_local_map(
             events.append(event)
         return snapshot
 
+    def up_to_the_one_struck(ground: Any, snapshot: Any, standing: dict[str, Any]) -> Any:
+        """The hero opened the fight with a blow by hand at someone across the room: they went up to them for it."""
+        from app.apps.rpg.session.turn.fighting import way_event
+
+        struck, reach = _struck_by_hand(simulation, standing), melee_reach(hero_weapon(simulation))
+        if struck not in ground.standing(standing):  # one with no square yet comes to stand beside them
+            return ground
+        ground.read(standing, reach=reach)
+        way = (None if _d(_d(standing.get("participants")).get(struck)).get("in_reach")
+               else ground.approach(standing, struck, reach=reach))
+        if way is None:
+            return ground
+        if created and created[-1]["map_instance_id"] == snapshot.map_instance_id:  # made this turn: with the hero there
+            made = _arrived(snapshot.campaign_id, snapshot.location_id, ground.definition, snapshot.map_instance_id, way.path[-1])
+            if made is not None:
+                created[-1] = {**created[-1], "snapshot": made[1].model_dump(mode="json")}
+        else:
+            events.append(way_event(snapshot, way.path, way.cost, f"up-to:{turn_key or snapshot.map_state_revision}"))
+        return ground.moved(way.path)
+
     if current and not fighting and drawn is not None and turn_key and not pending_map_event:
         # Outside a fight, the hero stands beside the one they talk to on the grid itself, not only in the picture.
         on_grid = loaded or _existing(session_id, current)
@@ -353,10 +385,15 @@ def on_the_local_map(
             turned = combat
             if begins and definition.metadata.get("drawn_from"):
                 turned = _people_turned_foes(definition, snapshot, document, combat, session_id)
-            placed = foes_take_the_field(definition, snapshot, turned, hero_id=hero_on_map(session_id),
-                                         foes_act=foes_act) or (turned if turned != combat else None)
-            if placed is not None:
-                changes.append(CombatAdvanced(combat_state=placed))
+            standing = deepcopy(dict(turned))
+            ground = field_of(definition, snapshot, simulation, standing, _d(_sections.runtime_state_of(document)))
+            if ground is not None and begins and not pending_map_event:
+                ground = up_to_the_one_struck(ground, snapshot, standing)
+            if ground is not None:
+                ground.enter(standing)
+                ground.read(standing, reach=melee_reach(hero_weapon(simulation)))
+            if standing != combat:
+                changes.append(CombatAdvanced(combat_state=standing))
     return changes, created, events
 
 

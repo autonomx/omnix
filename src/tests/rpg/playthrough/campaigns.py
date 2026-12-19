@@ -221,6 +221,36 @@ class Playthrough:
         assert response.status_code == 200, f"{command!r}: {response.status_code} {response.text[:500]}"
         return response.json()
 
+    def whole_turn(self, command: str) -> dict[str, Any]:
+        """The command, then the hero's turn ended if the fight still goes on (action-points.md, 4): the last answer."""
+        answer = self.turn(command)
+        if self.combat().get("active") and (self.combat().get("hero_turn") or {}).get("acted"):
+            answer = self.turn("I end my turn.")
+        return answer
+
+    def fight_on(self, *, limit: int = 40) -> int:
+        """The fight to its end, each turn's points spent on blows at the first foe still standing (gone to when it is
+        out of reach); the turns it took."""
+        for count in range(limit):
+            combat = self.combat()
+            if not combat.get("active"):
+                return count
+            foe = next(row["name"] for row in combat["participants"].values()
+                       if row.get("side") == "enemy" and int(row.get("hp") or 0) > 0
+                       and (row.get("status") or "active") == "active")
+            seen = len(combat.get("combat_log") or [])
+            self.whole_turn(f"I keep striking the {foe}.")
+            combat = self.combat()
+            if combat.get("active") and len(combat.get("combat_log") or []) == seen:  # out of reach: nothing happened
+                self.whole_turn(f"I close in on the {foe}.")
+        raise AssertionError(f"the fight did not end in {limit} turns: {self.combat()}")
+
+    def break_away(self) -> dict[str, Any]:
+        """One try to break away: it takes a whole turn, so one already begun is ended first."""
+        if self.combat().get("active") and (self.combat().get("hero_turn") or {}).get("acted"):
+            self.turn("I end my turn.")
+        return self.turn("I break away and flee.")
+
     def to_the_wild(self) -> None:
         """Goes where the world's creatures are met (somewhere no one lives, encounters.md), past whatever bars the
         way on arriving."""
@@ -234,15 +264,17 @@ class Playthrough:
         for count in range(limit):
             if not self.combat().get("active"):
                 return count
-            self.turn("I break away and flee.")
+            self.break_away()
         raise AssertionError(f"still fighting after {limit} tries to break away: {self.combat()}")
 
     def loadout(self, action: str, item: str):
         return self.client.post(f"/api/rpg/sessions/{self.session_id}/loadout-action",
                                 json={"action": action, "item_name": item})
 
-    def tactical_move(self, destination: tuple[int, int], *, actor_id: str | None = None, submission_id: str = "move-1"):
-        """Move the hero on the campaign's current map, at the revisions the play screen last saw."""
+    def tactical_move(self, destination: tuple[int, int], *, actor_id: str | None = None, submission_id: str = "move-1",
+                      leaving: list[str] | None = None):
+        """Move the hero on the campaign's current map, at the revisions the play screen last saw; ``leaving``: the foes
+        whose blows as they go the player has been asked about."""
         instance = self.map_instance()
         return self.client.post(
             f"/api/rpg/map-instances/{instance['map_instance_id']}/tactical/move",
@@ -251,6 +283,7 @@ class Playthrough:
                 "command_id": f"command:{submission_id}",
                 "actor_id": actor_id or f"player:{self.session_id}",
                 "destination": list(destination),
+                **({"leaving": leaving} if leaving else {}),
                 "expected_map_state_revision": int(instance["snapshot"]["map_state_revision"]),
                 "expected_campaign_revision": self.revision(),
             },

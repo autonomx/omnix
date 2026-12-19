@@ -19,12 +19,12 @@ def test_an_ambusher_strikes_before_the_hero_and_a_guardian_lets_them_go(launch)
     for _ in range(10):  # away from the archer, on the hero's own roll
         if not play.combat().get("active"):
             break
-        play.turn("I break away and flee.")
+        play.break_away()
 
     play.turn("go to Old Quarry")  # the Quarry Husk keeps to the quarry's workings (enemies.md, 2)
     play.clear_the_road()
     play.turn("I attack the Quarry Husk.")
-    play.turn("I break away and flee.")  # once is enough: it keeps its post, and does not pursue
+    play.break_away()  # once is enough: it keeps its post, and does not pursue
     combat = play.combat()
     assert combat["active"] is False and combat["ended_reason"] == "party_fled"
     assert not [row for row in combat["combat_log"] if row.get("kind") == "parting_blow"]

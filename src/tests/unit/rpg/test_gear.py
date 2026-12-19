@@ -57,13 +57,14 @@ def test_a_worlds_words_come_first_and_an_authored_kind_wins() -> None:
 
 
 @pytest.mark.parametrize(("level", "knife", "blade", "heavy", "legendary", "armour"), [
-    (1, (1, 3), (1, 3), (1, 4), (2, 4), (1, 1, 1)),
-    (3, (2, 5), (2, 6), (2, 7), (3, 8), (1, 2, 2)),
-    (6, (3, 8), (4, 9), (4, 11), (4, 11), (1, 3, 4)),
-    (10, (4, 12), (6, 14), (6, 17), (7, 18), (2, 4, 6)),
+    (1, (1, 3), (1, 3), (1, 3), (2, 4), (1, 1, 1)),
+    (3, (2, 6), (2, 6), (2, 6), (3, 8), (1, 2, 2)),
+    (6, (3, 9), (4, 9), (3, 9), (4, 11), (1, 3, 4)),
+    (10, (5, 14), (6, 14), (5, 14), (7, 18), (2, 4, 6)),
 ])
 def test_numbers_come_from_the_levels_band_at_the_items_place(level, knife, blade, heavy, legendary, armour) -> None:
-    """Section 4's table: the level sets the scale, rarity the place, the kind its offset."""
+    """Section 4's table: the level sets the scale, rarity the place; a weapon's kind is in what a
+    blow of it costs, not in its numbers (action-points.md, 3)."""
     def damage(kind: str, rarity: str = "common") -> tuple[int, int]:
         stats = gear.numbers(kind, level, gear.position(rarity), _band)
         return stats["damage_min"], stats["damage_max"]
@@ -78,7 +79,7 @@ def test_an_item_is_grown_into_by_its_progression_table() -> None:
     snap = gear.snapshot(gear.Made("item:bow", "bow", "epic", level=10), _band)
     damage = {wearer: (gear.row_for(snap, wearer)["damage_min"], gear.row_for(snap, wearer)["damage_max"])
               for wearer in (1, 2, 3, 4, 6, 8, 10, 14)}
-    assert damage == {1: (1, 3), 2: (2, 5), 3: (2, 7), 4: (2, 7), 6: (3, 10), 8: (4, 13), 10: (5, 16), 14: (5, 16)}
+    assert damage == {1: (1, 4), 2: (2, 5), 3: (2, 7), 4: (2, 8), 6: (3, 11), 8: (4, 14), 10: (5, 17), 14: (5, 17)}
     assert snap["level"] == 10 and snap["handling"] == ["two_handed", "ranged"]
 
 
@@ -145,7 +146,7 @@ def test_the_projection_reads_snapshots_purely_and_adds_nothing_to_a_weapon() ->
     document, _ = reduce(document, [sword, c.ItemEquipped(slot="main_hand", item_id=sword.item_id)])
     simulation = document["simulation_state"]
     stats = project_equipment_stats(simulation)["stats"]
-    assert (stats["damage_min"], stats["damage_max"]) == (3, 8)  # a level 6 knife, nothing added
+    assert (stats["damage_min"], stats["damage_max"]) == (3, 9)  # a level 6 knife, nothing added
     snapshot = deepcopy(simulation)
     project_equipment_stats(simulation)
     assert simulation == snapshot and before != simulation  # reading writes nothing

@@ -97,8 +97,9 @@ class ReadingSlots(BaseModel):
     # a scout spotted ahead (party.md, 3).
     wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on", "go_around"] = ""
     # How the hero moves in a fight (combat.md, part 3): closes on a foe without a blow, charges it, or falls back with
-    # the party, still fighting. Unset is a plain blow or a shot.
-    fight_move: Literal["", "close_in", "charge", "fall_back"] = ""
+    # the party, still fighting; strikes as often as the turn's points pay for (action-points.md, 4); steps clear of the
+    # foes beside them alone. Unset is a plain blow or a shot.
+    fight_move: Literal["", "close_in", "charge", "fall_back", "keep_striking", "step_clear"] = ""
     # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
     ultimatum: Literal["", "keep", "refuse"] = ""
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,

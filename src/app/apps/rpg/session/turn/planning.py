@@ -21,7 +21,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
-_NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
+_NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
                              "party", "talk", "ask", "look", "inspect", "broker"})
 
@@ -40,6 +40,7 @@ class PlannedAction(BaseModel):
     option_actions: tuple[dict[str, Any], ...] = ()  # and as the cards they are (EV-9), one for each
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
+    leaving: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them: set only by a card
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.
@@ -194,6 +195,10 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="fight", ticks=0, reason=reading.reason.removeprefix("check:"))
     if reading.family == "defend" and fighting:  # aimed at one of the party: guarding them (EV-2)
         return PlannedAction(mechanic="fight", target_id=reading.target_id or "", ticks=0, reason="defend")
+    if fighting and reading.family == "wait":  # holding back: the turn ends (action-points.md, 4)
+        return PlannedAction(mechanic="fight", ticks=0, reason="end_turn")
+    if fighting and reading.family in {"equip", "unequip"} and reading.target_kind == "item" and reading.target_id:
+        return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason="in_fight")
     if fighting and reading.family == "order" and reading.target_kind == "person" and reading.target_id:
         # A companion's order in a fight ("Liora, flank it"): the companion rule's, and the fight reads it (EV-2).
         return PlannedAction(mechanic="order", target_id=reading.target_id, ticks=0, reason=reading.reason,

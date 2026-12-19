@@ -86,7 +86,6 @@ def test_members_act_by_their_role_after_their_orders() -> None:
     combat = _combat(**{"enemy:a": {"hp": 9}, "enemy:b": {"hp": 3}})
     assert member_target(combat, "npc:ines", "ranged") == "enemy:b"  # the least health left
     assert member_target(combat, "npc:dace", "keeps_back") == ""  # holds back, guarding
-    assert combat["participants"]["npc:dace"]["guarding"] is True
     _blow(combat, "enemy:a", "npc:dace")
     assert member_target(combat, "npc:dace", "keeps_back") == "enemy:a"  # strikes only what came for them
     combat["participants"]["npc:ines"]["strike_at"] = "enemy:a"

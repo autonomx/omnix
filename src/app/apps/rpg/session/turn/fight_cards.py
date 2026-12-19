@@ -1,0 +1,151 @@
+"""The cards of a fight (evolution roadmap EV-2, EV-9; docs/rpg/design/action-points.md, 4 and 8): what the hero could do
+with the points of their turn, each with its price, and why one can't be paid for."""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, offers, points, ways_out
+from app.apps.rpg.rules.combat.fighters import blow_price
+
+MAX_MOVES, MAX_ABILITIES = 10, 3
+
+
+def fight_cards(document: Mapping[str, Any]) -> list[Suggestion]:
+    """A fight's moves (EV-2): its foes to strike, or to close on, a known weakness to use, the turn to end, stepping
+    clear and breaking away (never from a fight with no escape), the companions' common orders, and the hero's
+    abilities ready to use."""
+    simulation = _d(_sections.simulation_state_of(document))
+    return [*_moves(simulation)[:MAX_MOVES], *_abilities(document)]
+
+
+def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    combat = _d(_sections.combat_state_of(simulation))
+    return [{"actor_id": actor, **_d(row)} for actor, row in _d(combat.get("participants")).items()
+            if _s(_d(row).get("side")) == "enemy" and distance.in_the_fight(_d(row))
+            and not distance.waiting(combat, actor)]
+
+
+def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family: str, target_id: str = "",
+        **more: Any) -> Suggestion:
+    """A card with its price, and the fight's own words for why it can't be paid."""
+    from app.apps.rpg.session.turn.suggestions import card
+
+    offered = card(label, command, family, target_id, **more)
+    if not hero_turn.record(combat):
+        return offered
+    return offered.model_copy(update={"price": price, "refused": hero_turn.refusal(combat, price)})
+
+
+def _strikes(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]]) -> list[Suggestion]:
+    """A blow at the first two foes, those in reach first; the rest of the turn at one of them; its weakness when the
+    hero knows its kind; and the way to one who is out of reach."""
+    blow, left = blow_price(simulation), hero_turn.left(combat)
+    shoots = hero_acts.shoots(simulation)
+    near = foes if shoots else [foe for foe in foes if distance.in_reach(combat, _s(foe.get("actor_id")))]
+    offered = [_at(blow, combat, f"Attack the {_s(foe.get('name'))}", f"I attack the {_s(foe.get('name'))}.", "attack",
+                   _ref(foe)) for foe in near[:2]]
+    if near and left >= 2 * blow:
+        offered.append(_at(blow * (left // blow), combat, f"Keep striking the {_s(near[0].get('name'))}",
+                           f"I keep striking the {_s(near[0].get('name'))}.", "attack", _ref(near[0]),
+                           fight_move="keep_striking"))
+    known = _known_entries(simulation)
+    for foe in near[:1]:  # its weakness, when the hero has met or heard of its kind; one a turn
+        weak = next((_d(row) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))), None)
+        if weak and _s(foe.get("definition_id")) in known and not hero_turn.times(combat, "weakness"):
+            name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
+            offered.append(_at(blow, combat, f"Use its weakness: {name}", f"I use {name} against the {_s(foe.get('name'))}.",
+                               "attack", _ref(foe), weakness=_s(weak.get("trigger_tag"))))
+    far = next((foe for foe in foes if foe not in near), None)
+    if far is not None and not near:
+        name = _s(far.get("name"))
+        offered.append(_at(points.CLOSE_IN, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack",
+                           _ref(far), fight_move="close_in"))
+        if not hero_turn.acted(combat):
+            offered.append(_at(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
+                               _ref(far), fight_move="charge"))
+    return offered
+
+
+def _ref(foe: Mapping[str, Any]) -> str:
+    return _s(foe.get("definition_id")) or _s(foe.get("actor_id"))
+
+
+def _turn_over(combat: Mapping[str, Any]) -> Suggestion:
+    """Ending the turn, and the defence that what is left of it gives: before anything is done, a whole turn held back."""
+    from app.apps.rpg.session.turn.suggestions import card
+
+    held = points.unspent(hero_turn.left(combat), hero_turn.most(combat))
+    gives = f" · +{held} defence" if held else ""
+    return (card(f"End turn{gives}", "I end my turn.", "wait") if hero_turn.acted(combat)
+            else card(f"Defend{gives}", "I defend myself.", "defend"))
+
+
+def _moves(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    from app.apps.rpg.session.turn.suggestions import card
+
+    combat, foes = _d(_sections.combat_state_of(simulation)), standing_foes(simulation)
+    whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
+    offered = [*_strikes(simulation, combat, foes), _turn_over(combat)]
+    if first and distance.engaged_with(combat, "player"):
+        offered.append(_at(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
+    if first and not any(foe.get("no_escape") for foe in foes):
+        offered.append(_at(whole, combat, "Break away", "I break away and flee.", "flee"))
+    if first and not ways_out.blooded(combat):
+        offered = _before_blows(simulation, combat, foes, offered)
+    for npc_id in routines.with_hero(simulation)[:1]:
+        name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
+        offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
+                    card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
+    return offered
+
+
+def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]],
+                  offered: list[Suggestion]) -> list[Suggestion]:
+    """Before blows: paying, slipping past, and for a foe that speaks, talking it down (encounters.md)."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.session.turn.suggestions import card
+
+    law = _s(combat.get("law"))
+    arrest = bool(law) and not combat.get("hunters")
+    toll = int(combat.get("toll") or 0)
+    if arrest:  # an arrest reads the live record: what is owed now, and whether the hero can pay it
+        from app.apps.rpg.rules.crime import arrest as arrests
+        from app.apps.rpg.rules.crime import law as crime_law
+
+        toll = crime_law.legal_status(simulation, law).fine_due if toll else 0
+        toll = toll if toll and arrests.can_pay(simulation, law, toll) else 0
+    if toll and combat.get("fine") is True:  # the watch's fine (Q-137)
+        offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
+    elif toll:  # a band's toll, paid to pass (Q-90)
+        offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
+    if not arrest:  # the watch: no slipping past
+        offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
+    if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
+            and not (arrest and (combat.get("warned") or not arrests.talkable(simulation, law)))):  # small
+        offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
+    return offered
+
+
+def _known_entries(simulation: Mapping[str, Any]) -> set[str]:
+    from app.apps.rpg.rules.hero_knowledge import known_entries
+
+    return set(known_entries(simulation))
+
+
+def _abilities(document: Mapping[str, Any]) -> list[Suggestion]:
+    """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price."""
+    from app.apps.rpg.rules import ability_use
+
+    simulation = _d(_sections.simulation_state_of(document))
+    combat, foes, prices = _d(_sections.combat_state_of(simulation)), standing_foes(simulation), offers.ability_prices(document)
+    names = {_s(row.get("ability_id")): _s(row.get("name")) for row in ability_use.known(document)}
+    return [_at(price, combat, f"Use {names[ability_id]}", f"I use {names[ability_id]}.", "ability", ability_id,
+                second_target_id=_s(foes[0].get("definition_id")) if foes else "")
+            for ability_id, price in list(prices.items())[:MAX_ABILITIES] if ability_id]
+
+
+__all__ = ["fight_cards", "standing_foes"]

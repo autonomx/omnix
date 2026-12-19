@@ -53,10 +53,7 @@ def test_a_side_quest_from_a_pressure_is_offered_done_and_eases_it(launch) -> No
             play.turn("go to Skybridge Pass")
         before, felled = _severity(play), (_quest(play).get("progress") or {}).get("counts", {}).get("creature:echo-wolf", 0)
         play.turn("I attack the Echo Wolf.")
-        for _ in range(30):
-            if not play.combat().get("active"):
-                break
-            play.turn("I attack the Echo Wolf.")
+        play.fight_on()
         if play.combat().get("ended_reason") == "enemy_side_defeated":
             assert _severity(play) < before + 8  # the wolf felled pushed the danger back (the clock adds a little)
         if (_quest(play).get("progress") or {}).get("stage") == 1:

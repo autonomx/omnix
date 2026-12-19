@@ -23,6 +23,8 @@ class RpgTacticalMoveRequestBody(_TypedRequestModel):
     command_id: str = _typed_field(min_length=1)
     actor_id: str = _typed_field(min_length=1)
     destination: tuple[int, int]
+    # The foes the player was told would strike as the hero leaves them, and who go on being left ("Go anyway").
+    leaving: list[str] = _typed_field(default_factory=list)
     expected_campaign_revision: int = _typed_field(ge=0)
     # Accepted as the play screen sends it; the campaign revision is the only token (turns change the map).
     expected_map_state_revision: int | None = _typed_field(default=None, ge=0)
@@ -38,6 +40,8 @@ class RpgTacticalAttackRequestBody(_TypedRequestModel):
     expected_map_state_revision: int | None = _typed_field(default=None, ge=0)
     # The player rolls their own dice (dice.md): the attack is offered before it is made, and sent again to roll.
     roll_first: bool = False
+    # Keep striking: as many blows as the hero's points pay for (action-points.md, 4).
+    keep: bool = False
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_tactical_spatial_routes_registered"
@@ -118,6 +122,7 @@ def register_rpg_tactical_spatial_routes(router: APIRouter, state) -> None:
         return _grid_turn(map_instance_id, actor_id=request_body.actor_id, submission_id=request_body.submission_id,
                           command=f"I move to ({x}, {y}) on the map.",
                           action={"type": "tactical_move", "destination": [x, y], "command_id": request_body.command_id,
+                                  **({"leaving": list(request_body.leaving)} if request_body.leaving else {}),
                                   "expected_campaign_revision": request_body.expected_campaign_revision})
 
     @router.post(
@@ -128,8 +133,10 @@ def register_rpg_tactical_spatial_routes(router: APIRouter, state) -> None:
     def rpg_tactical_attack(map_instance_id: str, request: Request,
                             request_body: RpgTacticalAttackRequestBody) -> dict[str, Any]:
         return _grid_turn(map_instance_id, actor_id=request_body.actor_id, submission_id=request_body.submission_id,
-                          command=f"I attack {request_body.target_id} on the map.",
+                          command=(f"I keep striking {request_body.target_id} on the map." if request_body.keep
+                                   else f"I attack {request_body.target_id} on the map."),
                           action={"type": "tactical_attack", "target_id": request_body.target_id,
                                   "attack": request_body.action_type, "command_id": request_body.command_id,
                                   "expected_campaign_revision": request_body.expected_campaign_revision,
+                                  **({"keep": True} if request_body.keep else {}),
                                   **({"roll_first": True} if request_body.roll_first else {})})

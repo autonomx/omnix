@@ -41,7 +41,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "sell": ("sell something carried", frozenset({"item"})),
     "attack": ("attack someone or something", frozenset({"", "person", "creature"})),
     "flee": ("break away from a fight", frozenset({""})),
-    "defend": ("guard in a fight; aimed at one of the party, guard them", frozenset({"", "person"})),
+    "defend": ("guard, hold back or end the turn in a fight; aimed at one of the party, guard them", frozenset({"", "person"})),
     "take": ("pick something up", frozenset({"item"})),
     "drop": ("put something carried down", frozenset({"item"})),
     "give": ("give something carried to someone here", frozenset({"item"})),
@@ -119,7 +119,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "31",
+    "rpg.turn_intent.readings", "32",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -144,8 +144,9 @@ _PROMPT = prompt_template(
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
     "passage they hold on a coach, ship, train or the like; leave target_id out unless a place is named), "
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
-    "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "
-    "out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
+    "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing, step_clear "
+    "for the hero alone slipping out of their reach, keep_striking for striking or shooting as often as they can this "
+    "turn; leave it out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
     "hero's answer when two companions ask them to choose between them), and romance (ask or part, for a party "
     "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "

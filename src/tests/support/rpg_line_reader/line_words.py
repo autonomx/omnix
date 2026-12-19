@@ -418,6 +418,8 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
     elif family == "attack":
         said = text.casefold()
         move = ("fall_back" if any(words in said for words in ("fall back", "pull back", "step back"))
+                else "step_clear" if "step clear" in said
+                else "keep_striking" if any(words in said for words in ("keep striking", "keep shooting", "keep hitting"))
                 else "close_in" if any(words in said for words in ("close in", "close on", "step up to"))
                 else "charge" if re.search(r"\bcharge\b", said) else "")
         slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text), "fight_move": move}

@@ -50,13 +50,24 @@ def test_every_road_out_is_offered_apart_from_the_scenes_own() -> None:
 
 
 def test_in_a_fight_its_moves_and_before_blows_the_ways_out_of_it() -> None:
-    combat = {"active": True, "combat_log": [], "participants": {
-        "player": {"side": "party", "hp": 10}, "enemy:1": {"side": "enemy", "name": "Bandit", "hp": 5, "speaks": True}}}
+    foe = {"side": "enemy", "name": "Bandit", "hp": 5, "speaks": True, "engaged": ["player"]}
+    turn = {"max_points": 8, "points_left": 8, "parts": [["base", 8]], "blows": 0, "acted": False}
+    combat = {"active": True, "combat_log": [], "participants": {"player": {"side": "party", "hp": 10}, "enemy:1": foe},
+              "hero_turn": turn}
     offered = suggestions(_document(combat_state=combat))
-    assert _labels(offered) == ["Attack the Bandit", "Defend", "Break away", "Slip past", "Talk it down", "Status"]
-    assert [row.action.get("check") for row in offered[3:5]] == ["sneak", "persuade"]
+    assert _labels(offered) == ["Attack the Bandit", "Keep striking the Bandit", "Defend · +2 defence", "Step clear",
+                                "Break away", "Slip past", "Talk it down", "Status"]
+    assert [row.action.get("check") for row in offered[5:7]] == ["sneak", "persuade"]
+    assert [row.price for row in offered[:5]] == [3, 6, None, 8, 8]  # bare hands', two blows of them, the whole turn's
     struck = {**combat, "combat_log": [{"kind": "attack"}]}
-    assert _labels(suggestions(_document(combat_state=struck))) == ["Attack the Bandit", "Defend", "Break away", "Status"]
+    assert "Slip past" not in _labels(suggestions(_document(combat_state=struck)))
+    # With some of the turn used: what takes all of it is gone, and what can't be paid says so (action-points.md, 8).
+    later = {**struck, "hero_turn": {**turn, "points_left": 2, "acted": True}}
+    offered = suggestions(_document(combat_state=later))
+    assert _labels(offered) == ["Attack the Bandit", "End turn", "Status"]
+    assert offered[0].refused == "That takes 3 points, and you have 2. You could do something smaller, or end your turn."
+    away = {**combat, "participants": {**combat["participants"], "enemy:1": {**foe, "engaged": []}}}
+    assert _labels(suggestions(_document(combat_state=away)))[:2] == ["Close in on the Bandit", "Charge the Bandit"]
 
 
 def test_a_question_comes_with_its_answers() -> None:

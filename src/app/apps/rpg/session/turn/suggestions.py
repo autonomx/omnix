@@ -61,60 +61,6 @@ def _exits(simulation: Mapping[str, Any]) -> list[str]:
     return [_s(_d(places.get(place)).get("name")) for place in neighbours if _s(_d(places.get(place)).get("name"))]
 
 
-def _foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    combat = _d(_sections.combat_state_of(simulation))
-    return [_d(row) for row in _d(combat.get("participants")).values()
-            if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("status") or "active") == "active"
-            and int(_d(row).get("hp") or 0) > 0]
-
-
-def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
-    """A fight's moves (EV-2): its foes to strike, a known weakness to use, guarding, breaking away (never from a
-    fight with no escape), the companions' common orders and the hero's abilities ready to use."""
-    foes = _foes(simulation)
-    blooded = any(_s(_d(row).get("kind")) in {"attack", "parting_blow"}
-                  for row in _l(_d(_sections.combat_state_of(simulation)).get("combat_log")))
-    offered = [card(f"Attack the {_s(foe.get('name'))}", f"I attack the {_s(foe.get('name'))}.", "attack",
-                    _s(foe.get("definition_id")) or _s(foe.get("actor_id"))) for foe in foes[:2]]
-    known = _known_entries(simulation)
-    for foe in foes[:1]:  # its weakness, when the hero has met or heard of its kind
-        weak = next((_d(row) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))), None)
-        if weak and _s(foe.get("definition_id")) in known:
-            name = (_l(weak.get("aliases")) or [weak.get("trigger_tag")])[0]
-            offered.append(card(f"Use its weakness: {name}", f"I use {name} against the {_s(foe.get('name'))}.",
-                                "attack", _s(foe.get("definition_id")), weakness=_s(weak.get("trigger_tag"))))
-    offered.append(card("Defend", "I defend myself.", "defend"))
-    if not any(foe.get("no_escape") for foe in foes):
-        offered.append(card("Break away", "I break away and flee.", "flee"))
-    for npc_id in routines.with_hero(simulation)[:1]:
-        name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
-        offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
-                    card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
-    if not blooded:  # before blows: slipping past, and for a foe that speaks, talking it down (encounters.md)
-        from app.apps.rpg.rules.economy.trade import coins
-
-        combat = _d(_sections.combat_state_of(simulation))
-        law = _s(combat.get("law"))
-        arrest = bool(law) and not combat.get("hunters")
-        toll = int(combat.get("toll") or 0)
-        if arrest:  # an arrest reads the live record: what is owed now, and whether the hero can pay it
-            from app.apps.rpg.rules.crime import arrest as arrests
-            from app.apps.rpg.rules.crime import law as crime_law
-
-            toll = crime_law.legal_status(simulation, law).fine_due if toll else 0
-            toll = toll if toll and arrests.can_pay(simulation, law, toll) else 0
-        if toll and combat.get("fine") is True:  # the watch's fine (Q-137)
-            offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
-        elif toll:  # a band's toll, paid to pass (Q-90)
-            offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
-        if not arrest:  # the watch: no slipping past
-            offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
-        if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
-                and not (arrest and (combat.get("warned") or not arrests.talkable(simulation, law)))):  # small
-            offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
-    return offered
-
-
 def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The encounter under way on the road (encounters.md): others' fight to join or stand aside from, a situation
     to try or leave, or travellers to leave to their road."""
@@ -157,24 +103,6 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     if shape in {"traveller", "situation"}:
         offered.append(card("Go on your way", "I go on my way.", "wayside", wayside="go_on"))
     return offered
-
-
-def _known_entries(simulation: Mapping[str, Any]) -> set[str]:
-    from app.apps.rpg.rules.hero_knowledge import known_entries
-
-    return set(known_entries(simulation))
-
-
-def _ready_abilities(document: Mapping[str, Any]) -> list[Suggestion]:
-    """The hero's abilities ready to use in a fight (EV-2), aimed at the first foe standing."""
-    from app.apps.rpg.rules import ability_use
-
-    simulation = _d(_sections.simulation_state_of(document))
-    foes = _foes(simulation)
-    ready = [row for row in ability_use.known(document) if not ability_use.not_ready(document, row)]
-    return [card(f"Use {_s(row.get('name'))}", f"I use {_s(row.get('name'))}.", "ability", _s(row.get("ability_id")),
-                 second_target_id=_s(foes[0].get("definition_id")) if foes else "")
-            for row in ready[:2] if _s(row.get("ability_id"))]
 
 
 def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
@@ -351,7 +279,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     story's menu, before what the quests ask (owner, 2026-12-08)."""
     simulation = _d(_sections.simulation_state_of(document))
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
-        return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
+        from app.apps.rpg.session.turn.fight_cards import fight_cards
+
+        return [*fight_cards(document), *standing_cards(True)]
     people = _people_here(simulation)
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
@@ -420,7 +350,9 @@ def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:
     reason = {"unclear:attack": "attack_without_target", "unclear:move": "move_without_place",
               "unclear:give": "give_without_item"}.get(reason, "unclear" if reason.startswith("unclear") else reason)
     if reason == "attack_without_target":
-        foes = [(_s(foe.get("definition_id")), _s(foe.get("name"))) for foe in _foes(simulation)] or people
+        from app.apps.rpg.session.turn.fight_cards import standing_foes
+
+        foes = [(_s(foe.get("definition_id")), _s(foe.get("name"))) for foe in standing_foes(simulation)] or people
         return [card(name, f"I attack {name}.", "attack", target) for target, name in foes[:MAX_SUGGESTIONS]]
     if reason == "move_without_place":
         places = _place_ids(simulation)

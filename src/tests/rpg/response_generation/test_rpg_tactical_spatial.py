@@ -18,9 +18,7 @@ from app.apps.rpg.world.map_instance_runtime import create_map_instance_snapshot
 from app.apps.rpg.world.tactical_spatial import (
     evaluate_cover,
     foes_on_grid,
-    foes_take_the_field,
     grid_turn_summary,
-    movement_left,
     people_on_grid,
 )
 from tests.support.routers import include_router_registrar
@@ -53,26 +51,20 @@ def test_low_cover_between_attacker_and_target_is_full_cover() -> None:
     assert (open_ground.level, open_ground.defense_bonus) == ("none", 0)
 
 
-def test_the_heros_movement_is_fresh_each_time_their_turn_comes_round() -> None:
-    combat = {"round": 2, "turn_index": 0}
-    tactical, left = movement_left(combat)
-    assert left == 60 and tactical == {"turn": [2, 0], "movement_remaining": 60}
-    spent = {**combat, "tactical_state": {"turn": [2, 0], "movement_remaining": 20}}
-    assert movement_left(spent)[1] == 20  # the same turn: what is left of it
-    assert movement_left({**spent, "round": 3})[1] == 60  # the next round's turn: a fresh allowance
-
-
 def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
     assert grid_turn_summary({}, "s1", "player:s1") == {"combat_active": False, "actor_names": {}}
     simulation = {"combat_state": {
         "active": True, "round": 2, "turn_index": 0, "current_actor_id": "player",
+        "hero_turn": {"max_points": 8, "points_left": 5, "parts": [["base", 8]], "blows": 1, "acted": True},
         "participants": {"player": {"side": "party", "hp": 10}, "npc:liora": {"side": "party", "hp": 9},
                          "enemy:wolf:1": {"side": "enemy", "hp": 4, "name": "Echo Wolf"},
                          "enemy:wolf:2": {"side": "enemy", "hp": 0, "name": "Echo Wolf"}},
     }}
     assert grid_turn_summary(simulation, "s1", "player:s1") == {
         "combat_active": True, "round": 2, "current_actor_id": "player:s1", "your_turn": True,
-        "movement_remaining": 60, "actions_remaining": 1, "hostile_actor_ids": ["enemy:wolf:1"],
+        "points_left": 5, "max_points": 8, "from": "8 points", "first": False, "end_defence": 1,
+        "prices": {"blow": 3, "square": 1, "hard_square": 2, "open_ground": 10, "step_clear": 4, "close_in": 4},
+        "reach": 1, "shoots": False, "off_grid": False, "hostile_actor_ids": ["enemy:wolf:1"],
         "actor_names": {"enemy:wolf:1": "Echo Wolf", "enemy:wolf:2": "Echo Wolf"}}  # the foes by name, not id
     assert grid_turn_summary(simulation, "s1", "enemy:wolf:1")["your_turn"] is False
 
@@ -132,25 +124,16 @@ def _fight(**wolf) -> dict:
                                              "enemy:wolf:1": {"side": "enemy", "hp": 4, "name": "Echo Wolf", **wolf}}}
 
 
-def test_a_foe_takes_the_square_nearest_the_hero_and_closes_in_when_it_acts() -> None:
-    """RQ-7.7: the fight's foes stand on the local map, where the fight keeps them (never the map's own actors)."""
+def test_the_fights_foes_stand_on_the_map_the_player_sees_and_not_on_the_maps_own() -> None:
+    """RQ-7.7: the fight keeps where its foes stand (``test_fight_on_the_grid.py``); the map itself is unchanged."""
     definition = _definition()
     hero_only = create_map_instance_snapshot(
         map_instance_id="campaign:a:map:tactical", campaign_id="campaign:a", location_id="location:tactical",
         definition=definition, actors=(GridActorPlacement(actor_id="player:a", cell=(3, 2)),))
-    placed = foes_take_the_field(definition, hero_only, _fight(), hero_id="player:a", foes_act=True)
-    assert placed["participants"]["enemy:wolf:1"]["cell"] == [2, 1]  # beside the hero, the first free square
-    assert foes_take_the_field(definition, hero_only, placed, hero_id="player:a", foes_act=True) is None  # stays
-
-    far = _fight(cell=[6, 4])
-    assert foes_take_the_field(definition, hero_only, far, hero_id="player:a", foes_act=False) is None  # hero's move
-    closed = foes_take_the_field(definition, hero_only, far, hero_id="player:a", foes_act=True)
-    assert closed["participants"]["enemy:wolf:1"]["cell"] == [4, 3]  # the square beside the hero nearest it
-    seen = foes_on_grid(hero_only, closed)
+    seen = foes_on_grid(hero_only, _fight(cell=[4, 3]))
     assert [actor.actor_id for actor in seen.actors] == ["player:a", "enemy:wolf:1"]
-    assert [actor.actor_id for actor in hero_only.actors] == ["player:a"]  # the map itself is unchanged
-    fallen = _fight(cell=[4, 3], hp=0)
-    assert foes_on_grid(hero_only, fallen).actors == hero_only.actors  # a fallen foe leaves the grid
+    assert [actor.actor_id for actor in hero_only.actors] == ["player:a"]
+    assert foes_on_grid(hero_only, _fight(cell=[4, 3], hp=0)).actors == hero_only.actors  # a fallen foe leaves the grid
 
 
 def test_the_people_here_stand_on_the_map_where_they_keep_standing() -> None:

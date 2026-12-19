@@ -168,13 +168,13 @@ def test_a_worlds_creatures_fight_blow_by_blow_with_companions(play) -> None:
     play.turn("I ask Liora Fen to join my party as a companion.")
     play.to_the_wild()  # with Liora along
     clock = clock_minute(play.stored())
-    play.turn("I attack the echo wolf with my dagger.")
+    play.whole_turn("I attack the echo wolf with my dagger.")
     told = play.model.told()
     # Met at the pass's level, its rank may name it ("Young Echo Wolf", enemies.md, 8).
     assert "The fight begins: you against the " in told and "Echo Wolf." in told, told
     # Liora is not yet beside the wolf: her first turn closes on it (combat.md, part 3), and she strikes after.
     assert "Liora Fen closes on the " in told, told
-    play.turn("attack")
+    play.whole_turn("attack")
     told = play.model.told()
     assert "Liora Fen misses the " in told or "Liora Fen hits the " in told, told
     assert clock_minute(play.stored()) > clock  # needs rise by the hour from it (needs.md), not by the turn

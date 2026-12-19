@@ -91,7 +91,8 @@ def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player", *,
                        "name": _s(item.get("name")), "kind": _s(snap.get("kind")),
                        "handling": [_s(word) for word in _l(snap.get("handling"))],
                        "stats": gear.row_for(snap, level), "bonuses": gear.bonuses_for(snap, level),
-                       "material": _s(snap.get("material"))})
+                       "material": _s(snap.get("material")),
+                       **({"points": snap["points"]} if snap.get("points") else {})})
     return pieces
 
 

@@ -218,7 +218,7 @@ def test_a_check_counts_the_skill_that_covers_it() -> None:
 
 
 def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -> None:
-    from app.apps.rpg.rules.combat import blows, fighters
+    from app.apps.rpg.rules.combat import blows, fighters, points
 
     document = _document(_cyber_tree(), path="gunslinger")
     _hero(document)["skills"]["pistols"]["level"] = 4
@@ -236,7 +236,8 @@ def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -
         blows.deterministic_roll, d20.deterministic_roll = original, core
     numbers = fighters.numbers_of(simulation, combat, "player")
     assert numbers["critical"] == 1 and blow["hit"] and blow.get("critical")
-    assert blow["damage_applied"] == numbers["damage_min"] + numbers["damage_max"]
+    # its roll with the weapon's most added, at bare hands' price of three points (action-points.md, 3)
+    assert blow["damage_applied"] == points.share(numbers["damage_min"] + numbers["damage_max"], points.BARE_HANDS)
 
 
 def test_a_landed_blow_and_a_turn_on_guard_are_practice() -> None:
@@ -244,9 +245,12 @@ def test_a_landed_blow_and_a_turn_on_guard_are_practice() -> None:
 
     document = _document(_cyber_tree(), path="gunslinger")
     simulation = document["simulation_state"]
-    changes, _ = _practice(simulation, "defend", {})
+    held_back = {"max_points": 8, "points_left": 8, "acted": False}
+    changes, _ = _practice(simulation, held_back)  # a turn with every point kept
     assert [(change.skill_id, change.xp) for change in changes] == [("reflexes", BLOW_PRACTICE)]
-    assert _practice(simulation, "attack", {"hit": False, "actor_id": "player"}) == ([], [])
+    assert _practice(simulation, {"max_points": 8, "points_left": 0, "acted": True}) == ([], [])  # nothing landed
+    changes, _ = _practice(simulation, {"max_points": 8, "points_left": 0, "acted": True, "landed": ["pistols"]})
+    assert [(change.skill_id, change.xp) for change in changes] == [("pistols", BLOW_PRACTICE)]  # once, however many landed
 
 
 # -- abilities in use ----------------------------------------------------------------------------------------------------

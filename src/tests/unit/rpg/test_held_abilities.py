@@ -1,6 +1,7 @@
 """Abilities readied and held (edge-reactions-and-sustain.md, 4): what each is, what it helps, and why it ends."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -10,8 +11,8 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EffectGained, RestTaken
 from app.apps.rpg.rules import ability_use, held_abilities as held
 from app.apps.rpg.rules.checks import check
-from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.turn.planning import lets_go
+from tests.support.rpg_fights import whole_turn
 from tests.unit.rpg.test_fight import TROLL, _document
 
 SLOW = {**TROLL, "defense": -20, "armor": 90, "hp": 400, "max_hp": 400}
@@ -61,10 +62,12 @@ def _fights(document: dict[str, Any], action: str, key: str, ability: dict[str, 
     if ability is not None:
         spent = ability_use.spend(document, ability)
         document, _ = reduce(document, spent)
-    turn = fight(document["simulation_state"], action=action, target_ref="troll", turn_key=key,
-                 **({"ability": ability_use.in_fight(ability), "ability_name": ability["name"]} if ability else {}))
-    assert turn is not None and not turn.refused
-    return reduce(document, turn.changes)[0], turn
+    document, turn, last = whole_turn(document, action=action, target_ref="troll", turn_key=key,
+                                      **({"ability": ability_use.in_fight(ability), "ability_name": ability["name"]}
+                                         if ability else {}))
+    assert not turn.refused
+    return document, turn if turn is last else replace(turn, changes=[*turn.changes, *last.changes], lines=last.lines,
+                                                       ended=last.ended)
 
 
 def _ended(changes: list[Any]) -> list[tuple[str, str]]:
@@ -177,7 +180,7 @@ def test_help_for_blows_ends_with_the_fight_and_help_for_checks_goes_on() -> Non
     for ability, over in ((CRY, [("Cry", "fight_over")]), (BLINK, [])):
         document = _use(_campaign(), ability)
         document["simulation_state"]["campaign_mechanics"]["creatures"]["creature:troll"] = weak
-        for key in range(6):
+        for key in range(12):
             document, turn = _fights(document, "attack", str(key))
             if turn.ended:
                 break

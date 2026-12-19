@@ -12,6 +12,7 @@ from app.apps.rpg.rules.combat import distance
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
+from tests.support.rpg_fights import whole_turn
 
 TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,
          "damage_max": 1, "accuracy_bonus": 0, "behaviour": "fearless"}
@@ -78,7 +79,8 @@ def test_a_fight_the_hero_opens_with_a_blow_starts_with_the_foe_beside_them() ->
 def test_a_charge_closes_and_strikes_harder_and_leaves_the_hero_open_until_their_next_turn() -> None:
     document, _ = _turn(_document(), "1", action="confront", target_ref="troll", seen_first=True)
     document, charged = _turn(document, "2", action="charge", target_ref="troll")
-    assert charged.report["moved"][0]["charge"] is True and "You charge the Troll." in charged.lines
+    assert charged.report["hero_did"][0]["charge"] is True and "You charge the Troll." in charged.lines
+    assert not charged.open and sum("hit" in did for did in charged.report["hero_did"]) == 2  # 8 points, in blows
     defence = _combat(document)["participants"]["player"]["defense"]
     struck = [blow for blow in charged.report["other_turns"] if blow.get("target_id") == "player" and "hit" in blow]
     assert struck and struck[0]["target_defense"] == defence - distance.CHARGE_DEFENCE
@@ -88,7 +90,7 @@ def test_a_charge_closes_and_strikes_harder_and_leaves_the_hero_open_until_their
 
 
 def test_falling_back_draws_parting_blows_only_from_foes_beside_the_party_and_ends_every_engagement() -> None:
-    document, _ = _turn(_document(), "1", action="attack", target_ref="troll")
+    document, _, _ = whole_turn(_document(), turn_key="1", action="attack", target_ref="troll")
     document, fell = _turn(document, "2", action="fall_back")
     assert fell.report["reason"] == "combat_fell_back"
     assert [blow["actor_id"] for blow in fell.report["parting_blows"]] == ["enemy:creature-troll:1"]
@@ -136,7 +138,7 @@ def test_an_archer_shoots_while_the_bandits_beside_it_must_first_close() -> None
             person_in_fight("stranger:2", {"name": "Lio", "role": "archer"}, rank="fighter"))
     assert "ranged" in band[1]["tags"] and "ranged" not in band[0]["tags"]
     document, met = _turn(_document(), "1", action="confront", band=band, seen_first=True)
-    document, passed = _turn(document, "2", action="pass")
+    document, passed = _turn(document, "2", action="end_turn")
     acts = {entry["actor_id"]: "blow" if "hit" in entry else entry.get("kind") for entry in passed.report["other_turns"]}
     assert acts["stranger:1"] == "engage" and acts["stranger:2"] == "blow"
 

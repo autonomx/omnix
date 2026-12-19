@@ -48,7 +48,7 @@ class Setting:
 
 
 GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("road", "On the road"),
-                                       ("danger", "Danger"),
+                                       ("danger", "Danger"), ("fights", "Fights"),
                                        ("economy", "Economy & growth"), ("world", "World"), ("party", "Party"))
 
 
@@ -102,6 +102,14 @@ SETTINGS: tuple[Setting, ...] = (
             _FREQUENCY),
     Setting("damage_taken", "danger", "Damage taken", "How hard blows land on you and your companions.",
             (Option("gentle", "Gentle", 75), Option("normal", "Normal", 100), Option("deadly", "Deadly", 125))),
+    # Action-points.md, 4 (Q-653): when the hero's turn ends without their saying so. What the player likes, not a
+    # difficulty; a turn in which nothing more can be afforded ends by itself either way.
+    Setting("end_turn", "fights", "End my turn for me",
+            "When your turn in a fight ends by itself. No: when you can do nothing more, or say so. After a blow: your "
+            "first blow ends it, so a hero with a sword strikes once where they could strike twice; what is left counts "
+            "for defence. When I can't strike again: once the points left don't pay for another blow.",
+            (Option("no", "No", 0), Option("after_a_blow", "After a blow", 1),
+             Option("no_more_blows", "When I can't strike again", 2)), default="no", harder=0),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
             (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
@@ -330,6 +338,11 @@ def companions_can_die(simulation: Mapping[str, Any]) -> bool:
 def romance_on(simulation: Mapping[str, Any]) -> bool:
     """Whether affection moves and a romance may begin or go on (party.md, 10)."""
     return settings(simulation)["romance"] == "on"
+
+
+def end_turn(simulation: Mapping[str, Any]) -> str:
+    """When the hero's turn in a fight ends for them: ``no``, ``after_a_blow`` or ``no_more_blows``."""
+    return settings(simulation)["end_turn"]
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:

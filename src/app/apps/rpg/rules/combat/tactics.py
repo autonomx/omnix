@@ -21,7 +21,7 @@ _TACTIC_WORDS = (
 ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
-_BLOWS = frozenset({"attack", "parting_blow"})
+_BLOWS = frozenset({"attack", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
 
 
 def tactics_of(row: Mapping[str, Any]) -> str:
@@ -115,7 +115,9 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, _seen: frozenset[str
             chosen = foe_target(combat, first, _seen=_seen | {actor_id})
     if chosen in party:
         return chosen
-    beside = [member for member in map(_s, _l(actor.get("engaged"))) if member in party]
+    from app.apps.rpg.rules.combat.distance import engaged_with
+
+    beside = [member for member in engaged_with(combat, actor_id) if member in party]
     return beside[0] if beside else party[0]  # nearest: one beside it (combat.md, part 3), else the first standing
 
 
@@ -168,7 +170,9 @@ def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
     """Whom a member strikes this turn by their role, after their orders; "" when they hold back and defend. A
     protector's ward is set on them here (``guards``), as an order's is."""
     actor = participant(combat, actor_id)
-    foes = living_enemy_ids(combat)
+    from app.apps.rpg.rules.combat.distance import waiting
+
+    foes = [foe for foe in living_enemy_ids(combat) if not waiting(combat, foe)]
     if not foes:
         return ""
     aimed = _s(actor.get("strike_at"))
@@ -186,14 +190,15 @@ def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
     if role == "ranged":
         return min(foes, key=lambda foe: (int(rows[foe].get("hp") or 0), foe))
     if role == "keeps_back":
-        actor["guarding"] = True  # they defend, and strike only a foe that came for them
+        # they hold their points back, and strike only a foe that came for them
         return last_striker(combat, at={actor_id}, side="enemy")
     if role == "front":
         hurt = most_hurt(combat)
         attacker = last_striker(combat, at={hurt}, side="enemy") if hurt else ""
         if attacker:
             return attacker
-    return heros_target(combat) or foes[0]
+    struck = heros_target(combat)
+    return struck if struck in foes else foes[0]
 
 
 __all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "guard_of", "heros_target", "last_striker", "leader",

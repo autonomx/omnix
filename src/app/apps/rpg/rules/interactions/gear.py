@@ -49,25 +49,26 @@ class Kind:
 
 
 _KINDS: tuple[Kind, ...] = (
-    # Weapons: their numbers from the main hand's band.
-    Kind("knife", WEAPON, "main_hand", -0.25, 0.34, 1, 1, (), words=("knife", "dagger", "dirk", "stiletto", "shiv")),
+    # Weapons: their numbers from the main hand's band, written for a blow of four points; a kind's price, not its
+    # damage, makes it light or heavy (action-points.md, 3: ``rules/combat/points.py``).
+    Kind("knife", WEAPON, "main_hand", 0.0, 0.34, 0, 1, (), words=("knife", "dagger", "dirk", "stiletto", "shiv")),
     Kind("blade", WEAPON, "main_hand", 0.0, 0.4, 0, 1, (), words=(
         "sword", "sabre", "saber", "blade", "falchion", "cutlass", "longsword", "shortsword", "scimitar", "rapier",
         "hand axe", "hatchet")),
-    Kind("heavy", WEAPON, "main_hand", 0.25, 0.34, -1, 1, ("two_handed", "slow"), words=(
+    Kind("heavy", WEAPON, "main_hand", 0.0, 0.34, 0, 1, ("two_handed", "slow"), words=(
         "axe", "greataxe", "maul", "hammer", "warhammer", "greatsword", "halberd")),
     Kind("blunt", WEAPON, "main_hand", 0.0, 0.4, 0, 1, ("crushing",), words=(
         "mace", "club", "cudgel", "flail", "staff", "quarterstaff", "baton")),
     Kind("polearm", WEAPON, "main_hand", 0.0, 0.35, 0, 2, ("two_handed",), words=(
         "spear", "pike", "glaive", "trident", "lance")),
-    Kind("bow", WEAPON, "main_hand", -0.1, 0.3, 1, 4, ("two_handed", "ranged"), words=(
+    Kind("bow", WEAPON, "main_hand", 0.0, 0.3, 1, 4, ("two_handed", "ranged"), words=(
         "bow", "longbow", "shortbow", "recurve")),
-    Kind("crossbow", WEAPON, "main_hand", 0.15, 0.4, 0, 4, ("two_handed", "ranged", "slow"), words=(
+    Kind("crossbow", WEAPON, "main_hand", 0.0, 0.4, 0, 4, ("two_handed", "ranged", "slow"), words=(
         "crossbow", "arbalest")),
     Kind("pistol", WEAPON, "main_hand", 0.0, 0.4, 0, 3, ("ranged",), words=(
         "pistol", "needler", "revolver", "blaster", "sling")),
-    Kind("rifle", WEAPON, "main_hand", 0.15, 0.4, 1, 5, ("two_handed", "ranged"), words=("rifle", "carbine", "musket")),
-    Kind("thrown", WEAPON, "main_hand", -0.25, 0.3, 0, 3, ("ranged", "thrown"), words=(
+    Kind("rifle", WEAPON, "main_hand", 0.0, 0.4, 1, 5, ("two_handed", "ranged"), words=("rifle", "carbine", "musket")),
+    Kind("thrown", WEAPON, "main_hand", 0.0, 0.3, 0, 3, ("ranged", "thrown"), words=(
         "javelin", "throwing knife", "throwing knives", "dart", "darts")),
     # What is worn: armour from the slot's band, by the kind's share of it.
     Kind("light_armour", BODY, "body", -0.5, share=1.0, first_level=1, words=(

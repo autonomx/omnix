@@ -557,6 +557,12 @@ def _parse_clause(  # noqa: C901 - one rule table
                 return _candidate("inspect", hit, 0.85, "asks_appearance")
         return _ask(words, scene, _addressed(words, scene), raw or original)
 
+    if _has(words, "end my turn", "end the turn"):  # in a fight (action-points.md, 4)
+        return _candidate("wait", None, 0.9, "ends_the_turn")
+    if _has(words, "step clear"):
+        return _candidate("attack", None, 0.9, "steps_clear")
+    if _has(words, "keep striking", "keep shooting", "keep hitting"):
+        return _candidate("attack", _first(words, scene, "creature", "person"), 0.9, "keeps_striking")
     if _has(words, "fall back", "pull back", "step back"):  # still fighting, out of reach (combat.md, part 3)
         return _candidate("attack", None, 0.9, "falls_back")
     if _has(words, "close in", "close on", "step up to"):

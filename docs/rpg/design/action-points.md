@@ -1,6 +1,6 @@
 # Action points
 
-Status: **plan, sixth draft, 2026-12-18; forwarded reviews 1 to 5 taken (section 14). It passed an agent's review in
+Status: **plan, sixth draft, 2026-12-18; forwarded reviews 1 to 5 taken (section 15). It passed an agent's review in
 round 9. Every question is decided (section 11). Being built.** The owner decided on 2026-12-18 that a fight's turn is
 paid for in action points (Q-649), and that points belong to the character and prices to the thing used (Q-650). Every
 number here is a first value, to be tried in the simulation before the game changes.
@@ -117,7 +117,7 @@ refuses the file. Otherwise it would take it, and drop what it doesn't know.
 | Action | Points |
 |---|---|
 | Move one square, diagonals too | 1; onto difficult ground 2 |
-| A blow or shot | **the weapon's own, 2 to 8.** If it names none, its kind's: knife, bare hands, thrown weapon and pistol 3; blade, blunt weapon, polearm and bow 4; rifle 5; heavy weapon and crossbow 8. With an empty shooting weapon in hand, bare hands' 3 |
+| A blow or shot | **the weapon's own, 2 to 8.** If it names none, its kind's: knife 2; bare hands, thrown weapon and pistol 3; blade, blunt weapon, polearm and bow 4; rifle 5; heavy weapon and crossbow 8. With an empty shooting weapon in hand, bare hands' 3 |
 | An ability | its own, 3 to 8. If it names none: the weapon's, when it strikes and isn't paid from the power pool; else 4. Never less than 3 |
 | Use something carried: a potion, a drug, a bomb | its own, 2 to 8; else 4 (Q-654) |
 | Take another weapon or a shield in hand | 4 |
@@ -305,7 +305,7 @@ with a sword (the same seeds, 5,000 fights each):
   At 7 a heavy weapon is only a weaker one: from 8 points to 13 it strikes once at either price.
 - **One hero can be far from that average.** At level 5 a hero with 8 points loses 30% with a rifle and 20% with a
   sword. With 10 points, for two rifle shots, it is 18% against 25%.
-- **Points matter in steps.** Going from 8 to 9 does nothing for a sword and gives a knife a third blow. Leftover points
+- **Points matter in steps.** Going from 8 to 9 does nothing for a sword and gives a pistol a third shot. Leftover points
   should always buy something: a few squares, a potion, or defence.
 
 The model has one foe that strikes once a turn, no movement, companions, abilities or criticals, and a hero of ordinary
@@ -959,7 +959,59 @@ owner with its new numbers, since a foe now needs one step and not a whole turn.
 - Several different actions in one typed line.
 - Points outside a fight.
 
-## 14. Review record
+## 14. As built, and what was measured
+
+**Steps 2, 3 and 5, with the edge plan's 5a and 5b** (branch `rpg-edge-coverage`, 2026-12-18), as one change, since
+half of it would have let a hero strike and walk off unharmed:
+
+- The sums are `rules/combat/points.py`. The hero's turn is a record on the fight (`combat.hero_turn`,
+  `rules/combat/hero_turn.py`); what each action does is `hero_acts.py` and `ways_out.py`; the map the fight stands on
+  is given to the rule as `world/tactical_field.TacticalField`. What an open fight holds changes shape with document
+  version 59.
+- **A knife costs 2, not 3.** At 3 a hero of 8 points strikes twice and leaves 2 points over, three quarters of a
+  sword's damage, and the kit's hero starts with a knife. Over ten campaigns of 500 turns the reasonable player won 0.40
+  of the starter world's fights, where the same ten won 0.57 before points. At 2 they win 0.60 there and 0.61 in
+  Aurelia (0.73 before, over a third as many fights). Both are inside the bands.
+- **One campaign is no measure.** A single lost fight early makes a poorer, weaker hero for hundreds of turns: ten
+  campaigns on the same rules won from 0.33 to 0.73 of their fights. The playthrough's bands are now read from the
+  median of seven (`rpg_balance_sim.typical`).
+- **Breaking away, and all that takes the whole turn, is refused once something has been done.** The line says so and
+  offers the smaller thing.
+
+**Text fights** (`scripts/rpg_fight_players.py`, 180 fights a habit, hero alone, foes of the hero's level): striking as
+often as possible wins 0.80 in 12 rounds, against 0.81 in 11 before points. Striking once and holding the rest wins 0.44, and every second turn 0.50. A weakness every turn wins 0.94 (0.92 before).
+
+**Weapon prices** (`scripts/rpg_points_sim.py prices`, 120 fights each, a sword's numbers at every price), damage a
+round averaged over heroes of 8 to 12 points, as a share of a sword's:
+
+| Price | No armour | Armour 2 | Armour 4 |
+|---|---|---|---|
+| 2 | 1.12 | 0.83 | 0.87 |
+| 3 | 1.01 | 0.91 | 0.79 |
+| 5 | 0.94 | 1.05 | 1.15 |
+| 6 | 0.90 | 1.07 | 1.28 |
+| 7 | 0.87 | 1.09 | 1.39 |
+| 8 | 1.01 | 1.28 | 1.71 |
+
+So no price is out of its band, and the dear ones are for armour. From 12 points to 14 nothing grows by more than a
+third, and from 11 to 12 a sword goes from 0.84 to 0.93 of its fights won.
+
+**Strong against quick** (16 in one, 10 in the other): health lost, averaged over prices 3, 4, 5 and 8, is 0.44 and 0.41
+in reach, 0.51 and 0.49 shooting. Neither is ahead by more than a tenth.
+
+**One turn's ability and weakness together** win 0.94; the two by turns 0.94; blows alone 0.84. No limit is needed.
+
+**On the map** (`map`, `ring` and `order`): standing and striking beats striking and running, stepping clear every other
+turn, charging and stepping clear in turn, and shooting and walking away, for a hero of 8 points and for one of 12
+against a foe of 6, with one to four blows a turn. A foe that loses turns doesn't change it. In a ring of two to four
+foes, staying is best; stepping clear is as good as walking out, and better from a ring of four. In the fight with
+everything in it, getting away is worse than standing in each of the 24 orders (0.90 to 0.97 of fights won, against 0.97
+to 0.99), and no order stands out.
+
+**Not measured yet:** what bombs, potions at other prices, drugs and points from gear do (with their steps), and a
+polearm at two squares.
+
+## 15. Review record
 
 **Agent review round 9 (2026-12-18)**, on the same draft: **satisfied.** Four minor points, all taken: the lock is
 shut from the blow to the turn taken, by three things and not one, on any fighter (6, 9); the upgrade turns a shut

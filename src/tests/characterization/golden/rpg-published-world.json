@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:320003bad3e904074fd359729e51eda9db792520ae1a5c6c86550c5f1dc2ba40",
+    "document_hash": "sha256:177c123990b32777b4c6d2830ce2000394f2524cdb909ce6a586cb7de775b792",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:8173ab1c38564d59b4a9ea1c904419d7597df15d8487ab58e1f7f8a8d4608688",
+      "document_hash": "sha256:c3d8b07eabf5faa1133dc49f333c7373a7f53f643cecab817bf1ce26494c6000",
       "facts": {
         "combat": {
           "active": false,
@@ -242,7 +242,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:b3533aee20cc56eee26fc89f7ef76a66405e07a6cc7392e8b39df84f51c5864b",
+      "document_hash": "sha256:f4f646ed633efca3b2aa1c1bcf91ad69999828a202f73f3dbd421e270ef0051c",
       "facts": {
         "combat": {
           "active": false,
@@ -409,7 +409,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:bb1c2b6b094d403ea4c36e203db2dd3ffc031420bdbf76fa13a81330009263e8",
+      "document_hash": "sha256:27aaa6448d9aa761a873a9f29342a3d326a5c343ff99a148258a20ec7cd8c3d6",
       "facts": {
         "combat": {
           "active": false,
@@ -562,7 +562,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:362354ddcbd41b73f96e67a18dd6ff6261f00d02a68194a69a67b49e32064485",
+      "document_hash": "sha256:45d15b99dcae56338acc43b27335ca9b56292eb27aae40658fa731c259969dae",
       "facts": {
         "combat": {
           "active": false,
@@ -708,7 +708,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:211c437fe7fa754cd28d3603f8aa7842257a9667bd00f4db97d06982b8100426",
+      "document_hash": "sha256:6bd1e36a7559c55e7819d8dfe78598a4a55c13e7641d3df88458df0e756a0e5a",
       "facts": {
         "combat": {
           "active": false,
@@ -891,7 +891,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:f3e01c75ae67bd6f24843ad3b5a188a27cc9cecfc73650296ac23af9ca68d9a7",
+      "document_hash": "sha256:222e7beb64de11f6522d829342e71df5edffc2ffb72a97403b3b2394140dad0c",
       "facts": {
         "combat": {
           "active": false,
@@ -1091,7 +1091,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:6964a0fa800094252631a002b3c016d724ef53bd38e4b58ceb7c819445aa6e75",
+      "document_hash": "sha256:f94a93c23dc9dd663d8ea179e7b6865c3f18ef379b328b6efaf9199540367b49",
       "facts": {
         "combat": {
           "active": false,
@@ -1260,7 +1260,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:d02da6cee846e8abef7af9bc5bd48e393d6c90e3c2812f3bb6f8344d6a7ee2e0",
+      "document_hash": "sha256:2f86cf7ff7eebccfd6c4bf94d65cd116a05f7dad5d273ff090e4a0193f13032a",
       "facts": {
         "combat": {
           "active": false,
@@ -1428,7 +1428,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:4201dca155d2dced8838bb19189f3710a50704708030d994f22c04fd9dbdfa08",
+      "document_hash": "sha256:bae2a5a46f50712341d1c3a050ef92939b667d926bc95330944c9faf1d2b59be",
       "facts": {
         "combat": {
           "active": false,
@@ -1590,7 +1590,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:09371434b07535f4c6101b53fb2c203708573085c4e00a72dd038da5af0ac22b",
+      "document_hash": "sha256:67630aa31d33b5005e2b8c5e3568fad34316107dae53fa554d2c90f7da14fbe2",
       "facts": {
         "combat": {
           "active": false,
@@ -1760,7 +1760,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:251c134c4e35af46a16d1e142cc4778aae0e5bc99d2e787fe1d9de71930fccb9",
+      "document_hash": "sha256:1dbae89a2a00569c93b5422158573472ac9da25d0807f0e76cd5a750fc089b41",
       "facts": {
         "combat": {
           "active": false,
@@ -1915,7 +1915,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:574f49a52a6d1aa52936d9a9f2e6ee7c327e9bfc7584ff25fc17f018cac50749",
+      "document_hash": "sha256:32ac9af01d0d8364d802ecb5b8eb6cc98061b2771809cf97b4867ddcc502e0d7",
       "facts": {
         "combat": {
           "active": false,
@@ -2075,7 +2075,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f1bdd8659d8c1f326cae45adab59dccb82532ae0a8aae852b6204f13ea438a0d",
+      "document_hash": "sha256:3d9f5c7d4be75ae925168978eb2ae25ae1e93f813b9be30eae92376dc2d65929",
       "facts": {
         "combat": {
           "active": false,
@@ -2267,7 +2267,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:a2e844dff127f63709fccee20e95b2e62fa0b183906329f4cc69cab5bc502653",
+      "document_hash": "sha256:1ff129a837408665d8ed513a83e20c0a2a53db24cedba51528c4a111c6b17f07",
       "facts": {
         "combat": {
           "active": false,
@@ -2434,7 +2434,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:ef84ac05f7a483d3128af73992ce6b1fb26f23980638da06d7132a5d4142223c",
+      "document_hash": "sha256:6b8dec5510c8452560b32d41e769d871a610d35a45ce21b9e7937cda174394b4",
       "facts": {
         "combat": {
           "active": false,
@@ -2617,7 +2617,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:8fe3b98fdebd53210fbbac3c6bedae65076cb5c3ddfd5cf322e54f17f9882d48",
+      "document_hash": "sha256:a5910fce19012bed9da67f9c219178f7dc9514c7c4cb989f8fb617f8f4cea364",
       "facts": {
         "combat": {
           "active": false,
@@ -2765,7 +2765,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:a0b16c2be10e40c980237759001e5407c54ffb9d66f3631683f59d666d76c58f",
+      "document_hash": "sha256:1054a3a8477af1ea5a3c58ffb979c1edaf029fc8cd80281eeb2389eb5b029848",
       "facts": {
         "combat": {
           "active": false,
@@ -2928,7 +2928,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:d56280cd726a7519324cbc73b2029be89bef961bde0075574fadbc79330f1f3d",
+      "document_hash": "sha256:62c8038beeba54b92fbc490cf9e14858038563167f599df0588a1141bfe1095b",
       "facts": {
         "combat": {
           "active": false,
@@ -3097,7 +3097,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:dea9ad2790b80f87b0e43ec1466a6be8d24d61094f4d7ebac23e0969645c1e73",
+      "document_hash": "sha256:4696dde70bc72d7e24d67da48101d98822d1794664c0e2fb94abac87937cff2d",
       "facts": {
         "combat": {
           "active": false,
@@ -3271,7 +3271,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:f2663f82f2a5da6b5fd382d5db9973091be13f3bd23411a458dd378bd3e47db3",
+      "document_hash": "sha256:33379878c1805742829feca436c6909b4f6531f3e5d400289877aace4478cbd5",
       "facts": {
         "combat": {
           "active": false,
@@ -3423,7 +3423,7 @@
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 12,
             "npc:liora-fen": 16,
             "player": 100
           }
@@ -3443,12 +3443,12 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:ba4f1303306f9f968eb56ea5f00aec554e78ff4f7cdbdd58f43878b9a8a4f684",
+      "document_hash": "sha256:5aa8aee7a3ac02ac26ab3eef4a6c555cbe22c693f4f9485a7860b6a5efe68ebc",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 12,
             "npc:liora-fen": 16,
             "player": 100
           }
@@ -3652,30 +3652,21 @@
       "turn_rows": 1
     },
     {
-      "changes": {
-        "combat": {
-          "participants": {
-            "enemy:creature-echo-wolf:1": 6,
-            "npc:liora-fen": 16,
-            "player": 98
-          }
-        },
-        "hp": -2
-      },
-      "document_hash": "sha256:de948cbd8d914ee573bbad05f2adf6e248f0ebf5f200743d401aae8636b451c2",
+      "changes": {},
+      "document_hash": "sha256:04a1610a6df7fd67211fe4e30d070d89b0e524cba0ff908ec2dc5272092726ba",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 12,
             "npc:liora-fen": 16,
-            "player": 98
+            "player": 100
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 98,
+        "hp": 100,
         "inventory": {
           "Gateborn Compass": 1,
           "Healing Potion": 1,
@@ -3753,57 +3744,41 @@
         "turn_count": 22
       },
       "model_calls": [
-        "intent",
-        "narration"
+        "intent"
       ],
       "patched_sections": [
         "manifest/current_turn",
         "manifest/turn_count",
-        "runtime_state/campaign_calendar",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
         "runtime_state/interaction_seq",
         "runtime_state/interaction_timeline",
         "runtime_state/last_interaction",
-        "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/combat_state",
-        "simulation_state/environment",
         "simulation_state/hero_knowledge",
-        "simulation_state/player_state",
-        "simulation_state/survival",
-        "simulation_state/tick",
         "state/current_turn",
         "state/map_state",
-        "state/played_turns",
-        "state/player",
-        "state/turn_count",
-        "state/world"
+        "state/turn_count"
       ],
       "response": {
         "changed_domains": [
           "knowledge",
           "time",
           "combat",
-          "player",
-          "survival",
-          "world",
-          "location",
-          "narrative"
+          "direction",
+          "location"
         ],
-        "source": "narrative_engine_resolved_turn_v1",
+        "source": "rpg_turn_pipeline_v1",
         "state": {
           "changed": true,
           "changed_domains": [
             "knowledge",
             "time",
             "combat",
-            "player",
-            "survival",
-            "world",
-            "location",
-            "narrative"
+            "direction",
+            "location"
           ],
           "revision": 22
         }
@@ -3821,20 +3796,20 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:897a068b41b54cd208138e0a13e19ba918f7e731484a41abf2b43e37163b34ef",
+      "document_hash": "sha256:f724ed7ed4217bcfb3fa6bfcbfa8b780cf5dc2bb5799be9e3900b06af4c939ec",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 12,
             "npc:liora-fen": 16,
-            "player": 98
+            "player": 100
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 98,
+        "hp": 100,
         "inventory": {
           "Gateborn Compass": 1,
           "Healing Potion": 1,
@@ -3915,6 +3890,402 @@
       "patched_sections": [
         "manifest/current_turn",
         "manifest/turn_count",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/combat_state",
+        "state/current_turn",
+        "state/turn_count"
+      ],
+      "response": {
+        "actor_cell": [
+          9,
+          5
+        ],
+        "detail": null,
+        "kind": "tactical_move",
+        "ok": true
+      },
+      "status": 200,
+      "step": "tactical_move [9, 5]",
+      "turn_rows": 1
+    },
+    {
+      "changes": {},
+      "document_hash": "sha256:36097366e8db33dc91e8efd4730f3dcbe761a63c145b5553e8d48e2e30720b94",
+      "facts": {
+        "combat": {
+          "active": true,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 12,
+            "npc:liora-fen": 16,
+            "player": 100
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Healing Potion": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:skybridge-pass",
+        "location_name": "Skybridge Pass",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen"
+        ],
+        "purse_copper": 154,
+        "quests": {
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 28,
+          "hunger": 32,
+          "thirst": 50
+        },
+        "turn_count": 24
+      },
+      "model_calls": [
+        "intent"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "state/current_turn",
+        "state/turn_count"
+      ],
+      "response": {
+        "changed_domains": [
+          "time"
+        ],
+        "source": "rpg_turn_pipeline_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time"
+          ],
+          "revision": 24
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 24,
+        "location": "Skybridge Pass",
+        "player_level": 1,
+        "state_revision": 24,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "I attack the Glass Wight.",
+      "turn_rows": 1
+    },
+    {
+      "changes": {},
+      "document_hash": "sha256:a4d98df36d4a2f213cb85ba9aac08f6dbd74d0ee7f6c10ca93318285e124c149",
+      "facts": {
+        "combat": {
+          "active": true,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 12,
+            "npc:liora-fen": 16,
+            "player": 100
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Healing Potion": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:skybridge-pass",
+        "location_name": "Skybridge Pass",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen"
+        ],
+        "purse_copper": 154,
+        "quests": {
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 28,
+          "hunger": 32,
+          "thirst": 50
+        },
+        "turn_count": 25
+      },
+      "model_calls": [
+        "intent"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "state/current_turn",
+        "state/turn_count"
+      ],
+      "response": {
+        "changed_domains": [
+          "time"
+        ],
+        "source": "rpg_turn_pipeline_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time"
+          ],
+          "revision": 25
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 25,
+        "location": "Skybridge Pass",
+        "player_level": 1,
+        "state_revision": 25,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "I flee from the Glass Wight.",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "combat": {
+          "participants": {
+            "enemy:creature-echo-wolf:1": 11,
+            "npc:liora-fen": 16,
+            "player": 98
+          }
+        },
+        "hp": -2
+      },
+      "document_hash": "sha256:c58d69d46696ad4839ee9a9b9585011a878fb0a04dbc58386a0539fed06ba50e",
+      "facts": {
+        "combat": {
+          "active": true,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 11,
+            "npc:liora-fen": 16,
+            "player": 98
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 98,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Healing Potion": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:skybridge-pass",
+        "location_name": "Skybridge Pass",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen"
+        ],
+        "purse_copper": 154,
+        "quests": {
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 28,
+          "hunger": 32,
+          "thirst": 50
+        },
+        "turn_count": 26
+      },
+      "model_calls": [
+        "intent",
+        "narration"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
         "runtime_state/campaign_calendar",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
@@ -3925,27 +4296,330 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/combat_state",
+        "simulation_state/environment",
+        "simulation_state/player_state",
+        "simulation_state/survival",
+        "simulation_state/tick",
         "state/current_turn",
-        "state/turn_count"
+        "state/played_turns",
+        "state/player",
+        "state/turn_count",
+        "state/world"
       ],
       "response": {
-        "actor_cell": [
-          9,
-          6
+        "changed_domains": [
+          "time",
+          "combat",
+          "player",
+          "survival",
+          "world",
+          "narrative"
         ],
-        "detail": null,
-        "kind": "tactical_move",
-        "ok": true
+        "source": "narrative_engine_resolved_turn_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time",
+            "combat",
+            "player",
+            "survival",
+            "world",
+            "narrative"
+          ],
+          "revision": 26
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 26,
+        "location": "Skybridge Pass",
+        "player_level": 1,
+        "state_revision": 26,
+        "title": "Wren — Starfall Grove"
       },
       "status": 200,
-      "step": "tactical_move [9, 6]",
+      "step": "I end my turn.",
       "turn_rows": 1
     },
     {
       "changes": {
         "combat": {
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
+            "enemy:creature-echo-wolf:1": 9,
+            "npc:liora-fen": 16,
+            "player": 98
+          }
+        }
+      },
+      "document_hash": "sha256:5494c56bb8325e5dead70d877bccfb03c442e6a6fb06381a4bb8ffe1a0e9f23f",
+      "facts": {
+        "combat": {
+          "active": true,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 9,
+            "npc:liora-fen": 16,
+            "player": 98
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 98,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Healing Potion": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:skybridge-pass",
+        "location_name": "Skybridge Pass",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen"
+        ],
+        "purse_copper": 154,
+        "quests": {
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 28,
+          "hunger": 32,
+          "thirst": 50
+        },
+        "turn_count": 27
+      },
+      "model_calls": [
+        "intent"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/combat_state",
+        "state/current_turn",
+        "state/turn_count"
+      ],
+      "response": {
+        "changed_domains": [
+          "time",
+          "combat"
+        ],
+        "source": "rpg_turn_pipeline_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time",
+            "combat"
+          ],
+          "revision": 27
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 27,
+        "location": "Skybridge Pass",
+        "player_level": 1,
+        "state_revision": 27,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "I keep striking the Glass Wight.",
+      "turn_rows": 1
+    },
+    {
+      "changes": {},
+      "document_hash": "sha256:4f7c1a332f0b09b816bf91fb9e0b219f68f05312db18dab6930a4c1db9f3defa",
+      "facts": {
+        "combat": {
+          "active": true,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 9,
+            "npc:liora-fen": 16,
+            "player": 98
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 98,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Healing Potion": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:skybridge-pass",
+        "location_name": "Skybridge Pass",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen"
+        ],
+        "purse_copper": 154,
+        "quests": {
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 28,
+          "hunger": 32,
+          "thirst": 50
+        },
+        "turn_count": 28
+      },
+      "model_calls": [
+        "intent"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "state/current_turn",
+        "state/turn_count"
+      ],
+      "response": {
+        "changed_domains": [
+          "time"
+        ],
+        "source": "rpg_turn_pipeline_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time"
+          ],
+          "revision": 28
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 28,
+        "location": "Skybridge Pass",
+        "player_level": 1,
+        "state_revision": 28,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "I drink the Healing Potion.",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "combat": {
+          "participants": {
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
             "player": 94
           }
@@ -3958,12 +4632,12 @@
           }
         }
       },
-      "document_hash": "sha256:603fcf3becb362e7377b734ade1f56d242f41d2be3ecd6a5865ca1e525a0ebdc",
+      "document_hash": "sha256:c30e4f12d9088e396f3ba4f9b80902571ff54b0962f9c1eeef566b5318b71e64",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
             "player": 94
           }
@@ -4046,7 +4720,7 @@
           "hunger": 32,
           "thirst": 50
         },
-        "turn_count": 24
+        "turn_count": 29
       },
       "model_calls": [
         "intent",
@@ -4095,211 +4769,49 @@
             "world",
             "narrative"
           ],
-          "revision": 24
+          "revision": 29
         }
       },
       "session_summary": {
-        "interaction_seq": 24,
+        "interaction_seq": 29,
         "location": "Skybridge Pass",
         "player_level": 1,
-        "state_revision": 24,
+        "state_revision": 29,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
-      "step": "I attack the Glass Wight.",
-      "turn_rows": 1
-    },
-    {
-      "changes": {
-        "combat": {
-          "participants": {
-            "enemy:creature-echo-wolf:1": 2,
-            "npc:liora-fen": 16,
-            "player": 89
-          }
-        },
-        "hp": -5,
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 10
-          }
-        },
-        "survival": {
-          "fatigue": 1
-        }
-      },
-      "document_hash": "sha256:54cdcc68fd64684bdc45ce9975cddc5ebf554c8820fb13b45181ebeaa541f986",
-      "facts": {
-        "combat": {
-          "active": true,
-          "participants": {
-            "enemy:creature-echo-wolf:1": 2,
-            "npc:liora-fen": 16,
-            "player": 89
-          }
-        },
-        "equipment": [
-          "Travel Cloak"
-        ],
-        "hp": 89,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Healing Potion": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1,
-          "Waterskin": 1
-        },
-        "location_id": "location:aurelia:skybridge-pass",
-        "location_name": "Skybridge Pass",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:liora-fen"
-        ],
-        "purse_copper": 154,
-        "quests": {
-          "First Night in Aurelia": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 10
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 29,
-          "hunger": 32,
-          "thirst": 50
-        },
-        "turn_count": 25
-      },
-      "model_calls": [
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/combat_state",
-        "simulation_state/environment",
-        "simulation_state/player_state",
-        "simulation_state/survival",
-        "simulation_state/tick",
-        "state/current_turn",
-        "state/played_turns",
-        "state/player",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "time",
-          "combat",
-          "player",
-          "survival",
-          "world",
-          "narrative"
-        ],
-        "source": "narrative_engine_resolved_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "time",
-            "combat",
-            "player",
-            "survival",
-            "world",
-            "narrative"
-          ],
-          "revision": 25
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 25,
-        "location": "Skybridge Pass",
-        "player_level": 1,
-        "state_revision": 25,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "I attack the Glass Wight.",
+      "step": "I end my turn.",
       "turn_rows": 1
     },
     {
       "changes": {
         "combat": {
           "active": false
+        },
+        "skills": {
+          "warding": {
+            "level": 0,
+            "xp": 5
+          }
+        },
+        "survival": {
+          "fatigue": 1
         }
       },
-      "document_hash": "sha256:759ad5f30bcfa36373d8567f18b69d5fc2b932748d9ba3af80d994eeffbb4f46",
+      "document_hash": "sha256:dae0c74d0783a6ccbd619b89a9165485e850c226f9a0592f5078dac56367a002",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 2,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
-            "player": 89
+            "player": 94
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 89,
+        "hp": 94,
         "inventory": {
           "Gateborn Compass": 1,
           "Healing Potion": 1,
@@ -4322,7 +4834,7 @@
         "skills": {
           "archery": {
             "level": 1,
-            "xp": 10
+            "xp": 5
           },
           "blades": {
             "level": 0,
@@ -4358,7 +4870,7 @@
           },
           "warding": {
             "level": 0,
-            "xp": 0
+            "xp": 5
           },
           "waystep": {
             "level": 0,
@@ -4374,7 +4886,7 @@
           "hunger": 32,
           "thirst": 50
         },
-        "turn_count": 26
+        "turn_count": 30
       },
       "model_calls": [
         "intent",
@@ -4395,10 +4907,12 @@
         "simulation_state/combat_state",
         "simulation_state/environment",
         "simulation_state/people_memory",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
         "state/played_turns",
+        "state/player",
         "state/turn_count",
         "state/world"
       ],
@@ -4406,6 +4920,7 @@
         "changed_domains": [
           "time",
           "combat",
+          "player",
           "survival",
           "world",
           "npcs",
@@ -4417,19 +4932,20 @@
           "changed_domains": [
             "time",
             "combat",
+            "player",
             "survival",
             "world",
             "npcs",
             "narrative"
           ],
-          "revision": 26
+          "revision": 30
         }
       },
       "session_summary": {
-        "interaction_seq": 26,
+        "interaction_seq": 30,
         "location": "Skybridge Pass",
         "player_level": 1,
-        "state_revision": 26,
+        "state_revision": 30,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
@@ -4437,176 +4953,24 @@
       "turn_rows": 1
     },
     {
-      "changes": {
-        "hp": 11,
-        "inventory": {
-          "Healing Potion": -1
-        }
-      },
-      "document_hash": "sha256:16185079b320cf8c5890ec0b85429d5eecd0bd74929ad3c5aef196597f101147",
-      "facts": {
-        "combat": {
-          "active": false,
-          "participants": {
-            "enemy:creature-echo-wolf:1": 2,
-            "npc:liora-fen": 16,
-            "player": 89
-          }
-        },
-        "equipment": [
-          "Travel Cloak"
-        ],
-        "hp": 100,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1,
-          "Waterskin": 1
-        },
-        "location_id": "location:aurelia:skybridge-pass",
-        "location_name": "Skybridge Pass",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:liora-fen"
-        ],
-        "purse_copper": 154,
-        "quests": {
-          "First Night in Aurelia": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 10
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 29,
-          "hunger": 32,
-          "thirst": 50
-        },
-        "turn_count": 27
-      },
-      "model_calls": [
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/environment",
-        "simulation_state/player_state",
-        "simulation_state/tick",
-        "state/current_turn",
-        "state/played_turns",
-        "state/player",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "time",
-          "inventory",
-          "player",
-          "world",
-          "narrative"
-        ],
-        "source": "narrative_engine_resolved_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "time",
-            "inventory",
-            "player",
-            "world",
-            "narrative"
-          ],
-          "revision": 27
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 27,
-        "location": "Skybridge Pass",
-        "player_level": 1,
-        "state_revision": 27,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "I drink the Healing Potion.",
-      "turn_rows": 1
-    },
-    {
       "changes": {},
-      "document_hash": "sha256:14be482e5ff3238ecf720d1a62d86b97347c75ba78e57c83aa581179d894ea04",
+      "document_hash": "sha256:b0a9299267f9e2ccb228870100c4b19377653e237e447b314ff96d1461deb4b3",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 2,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
-            "player": 89
+            "player": 94
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 100,
+        "hp": 94,
         "inventory": {
           "Gateborn Compass": 1,
+          "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
           "Waterskin": 1
@@ -4626,7 +4990,7 @@
         "skills": {
           "archery": {
             "level": 1,
-            "xp": 10
+            "xp": 5
           },
           "blades": {
             "level": 0,
@@ -4662,7 +5026,7 @@
           },
           "warding": {
             "level": 0,
-            "xp": 0
+            "xp": 5
           },
           "waystep": {
             "level": 0,
@@ -4678,7 +5042,7 @@
           "hunger": 32,
           "thirst": 50
         },
-        "turn_count": 28
+        "turn_count": 31
       },
       "model_calls": [
         "intent"
@@ -4711,14 +5075,14 @@
             "time",
             "narrative"
           ],
-          "revision": 28
+          "revision": 31
         }
       },
       "session_summary": {
-        "interaction_seq": 28,
+        "interaction_seq": 31,
         "location": "Skybridge Pass",
         "player_level": 1,
-        "state_revision": 28,
+        "state_revision": 31,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
@@ -4738,27 +5102,28 @@
           "removed": []
         },
         "survival": {
-          "fatigue": 10,
-          "hunger": 8,
+          "fatigue": 11,
+          "hunger": 11,
           "thirst": -4
         }
       },
-      "document_hash": "sha256:05ccfded248fb0cd3873d52c489994307ec267a5f7104c9c8add41d93eb9aafa",
+      "document_hash": "sha256:6bce325f2518bba6e512420453ac065dad561ce45c689b774be4df50663b7819",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 2,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
-            "player": 89
+            "player": 94
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 100,
+        "hp": 94,
         "inventory": {
           "Gateborn Compass": 1,
+          "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
           "Waterskin": 1
@@ -4781,7 +5146,7 @@
         "skills": {
           "archery": {
             "level": 1,
-            "xp": 10
+            "xp": 5
           },
           "blades": {
             "level": 0,
@@ -4817,7 +5182,7 @@
           },
           "warding": {
             "level": 0,
-            "xp": 0
+            "xp": 5
           },
           "waystep": {
             "level": 0,
@@ -4829,11 +5194,11 @@
           }
         },
         "survival": {
-          "fatigue": 39,
-          "hunger": 40,
+          "fatigue": 40,
+          "hunger": 43,
           "thirst": 46
         },
-        "turn_count": 29
+        "turn_count": 32
       },
       "model_calls": [
         "intent",
@@ -4911,14 +5276,14 @@
             "world",
             "narrative"
           ],
-          "revision": 29
+          "revision": 32
         }
       },
       "session_summary": {
-        "interaction_seq": 29,
+        "interaction_seq": 32,
         "location": "Starfall Village",
         "player_level": 1,
-        "state_revision": 29,
+        "state_revision": 32,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
@@ -4943,22 +5308,23 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:3273a32eeede9f87e50e669e40b8f146e417842922c23e37954cc15201fb05b3",
+      "document_hash": "sha256:03b00cb5fa460e0c91dfa0bb20a9aaffd30b1b7381508473a9a70478907f415f",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 2,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
-            "player": 89
+            "player": 94
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 100,
+        "hp": 94,
         "inventory": {
           "Gateborn Compass": 1,
+          "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
           "Waterskin": 1
@@ -4978,7 +5344,7 @@
         "skills": {
           "archery": {
             "level": 1,
-            "xp": 10
+            "xp": 5
           },
           "blades": {
             "level": 0,
@@ -5014,7 +5380,7 @@
           },
           "warding": {
             "level": 0,
-            "xp": 0
+            "xp": 5
           },
           "waystep": {
             "level": 0,
@@ -5026,11 +5392,11 @@
           }
         },
         "survival": {
-          "fatigue": 40,
-          "hunger": 41,
+          "fatigue": 41,
+          "hunger": 44,
           "thirst": 48
         },
-        "turn_count": 30
+        "turn_count": 33
       },
       "model_calls": [
         "dialogue",
@@ -5109,14 +5475,14 @@
             "world",
             "narrative"
           ],
-          "revision": 30
+          "revision": 33
         }
       },
       "session_summary": {
-        "interaction_seq": 30,
+        "interaction_seq": 33,
         "location": "Starfall Grove",
         "player_level": 1,
-        "state_revision": 30,
+        "state_revision": 33,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
@@ -5126,27 +5492,28 @@
     {
       "changes": {
         "survival": {
-          "fatigue": 1,
+          "fatigue": 2,
           "hunger": 1,
           "thirst": 2
         }
       },
-      "document_hash": "sha256:08642da75523254f69eb4c92ea17ad886234057d30941c12640c895c627fd209",
+      "document_hash": "sha256:5739630002c5c8f2ee1af60bf375e17d57a5f88ad8cb88e2e1de6b0b884ad57c",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 2,
+            "enemy:creature-echo-wolf:1": 9,
             "npc:liora-fen": 16,
-            "player": 89
+            "player": 94
           }
         },
         "equipment": [
           "Travel Cloak"
         ],
-        "hp": 100,
+        "hp": 94,
         "inventory": {
           "Gateborn Compass": 1,
+          "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
           "Waterskin": 1
@@ -5166,7 +5533,7 @@
         "skills": {
           "archery": {
             "level": 1,
-            "xp": 10
+            "xp": 5
           },
           "blades": {
             "level": 0,
@@ -5202,7 +5569,7 @@
           },
           "warding": {
             "level": 0,
-            "xp": 0
+            "xp": 5
           },
           "waystep": {
             "level": 0,
@@ -5214,11 +5581,11 @@
           }
         },
         "survival": {
-          "fatigue": 41,
-          "hunger": 42,
+          "fatigue": 43,
+          "hunger": 45,
           "thirst": 50
         },
-        "turn_count": 31
+        "turn_count": 34
       },
       "model_calls": [
         "intent"
@@ -5265,14 +5632,14 @@
             "direction",
             "narrative"
           ],
-          "revision": 31
+          "revision": 34
         }
       },
       "session_summary": {
-        "interaction_seq": 31,
+        "interaction_seq": 34,
         "location": "Starfall Grove",
         "player_level": 1,
-        "state_revision": 31,
+        "state_revision": 34,
         "title": "Wren — Starfall Grove"
       },
       "status": 200,

@@ -20,7 +20,7 @@ def test_an_echo_wolf_loses_its_nerve_to_contradictory_commands(launch) -> None:
     play.turn("I accept the quest Voices in the Phone.")
     _wolf_fight(play)
     for _ in range(12):
-        play.turn("I attack the Echo Wolf with contradictory commands.")
+        play.whole_turn("I attack the Echo Wolf with contradictory commands.")  # one weakness a turn
         combat = play.combat()
         if any(row.get("kind") == "weakness" for row in combat.get("combat_log") or ()):
             break

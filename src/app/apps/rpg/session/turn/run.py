@@ -295,11 +295,16 @@ def _paced(session: Mapping[str, Any], resolution: Resolution) -> Resolution:
 
 def turn_still_open(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     """Whether a fight was on and the hero's turn in it goes on (action-points.md, 7): the same fight, in the same
-    round, is still the hero's. A step on the grid, or a command the fight refuses, ends no turn."""
+    round, is still the hero's. A step on the grid, a blow with points left after it, or a command the fight refuses, ends
+    no turn; nor does the blow that opens the fight, when the hero can do more."""
+    from app.apps.rpg.rules.combat import hero_turn
+
     was, now = (_d(_sections.combat_state_of(_d(_sections.simulation_state_of(doc)))) for doc in (before, after))
-    return (was.get("active") is True and now.get("active") is True
-            and _s(was.get("encounter_id")) == _s(now.get("encounter_id"))
-            and int(was.get("round") or 1) == int(now.get("round") or 1))
+    if now.get("active") is not True:
+        return False
+    if was.get("active") is not True or _s(was.get("encounter_id")) != _s(now.get("encounter_id")):
+        return hero_turn.acted(now)
+    return int(was.get("round") or 1) == int(now.get("round") or 1)
 
 
 def run_planned_turn(
@@ -368,7 +373,7 @@ def run_planned_turn(
 
         grounded, maps_made, placed = on_the_local_map(
             request.session_id, document, moved=any(isinstance(change, LocationChanged) for change in applied),
-            pending_map_event=resolution.map_event, foes_act=planned.reason != "grid_move", turn_key=turn_id)
+            pending_map_event=resolution.map_event, turn_key=turn_id)
         map_events += placed  # the hero placed for a fight beginning in a drawn room (Q-66)
         if grounded:
             document, _ = reduce(document, grounded)
@@ -393,7 +398,8 @@ def run_planned_turn(
         applied.append(projected)
     lines = [*resolution.lines, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
-    if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused:
+    # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
+    if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
                            story=" ".join(_story(lines)))
         document, _ = reduce(document, [journal])
@@ -655,9 +661,11 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     """A pack action from the play screen's loadout (use, equip, take off, drop) as a turn: the item rule's, its
     lines the game's own (no model call); what the rule refuses refuses the request, with no turn taken."""
     from app.apps.rpg.rules.interactions.items import (
-        drop_item, equip_item, hand_to_member, item_by_name, take_back, unequip_item, use_item,
+        drop_item, equip_item, hand_to_member, inventory_items, item_by_name, take_back, unequip_item, use_item,
     )
-    from app.apps.rpg.session.turn.resolution import Resolution
+    from dataclasses import replace
+
+    from app.apps.rpg.session.turn.resolution import Resolution, spent_in_a_fight
 
     verb, member = _s(action.get("action")), _s(action.get("target"))
     mechanic = _LOADOUT[verb]
@@ -665,20 +673,24 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
             "hand": lambda simulation, item_id: hand_to_member(simulation, item_id, member),
             "take_back": lambda simulation, item_id: take_back(simulation, item_id, member)}[verb]
     simulation = _d(_sections.simulation_state_of(session))
-    if mechanic == "use_item" and _d(_sections.combat_state_of(simulation)).get("active") is True:
-        return {"ok": False, "error": "loadout_in_a_fight", "status_code": 409,
-                "detail": "In a fight, say what you use: the others act after it."}
     # The panel names the stack it shows (its id, or its name as shown), never a line to read.
     item_id = _s(action.get("item_id")) or (_s(action.get("item_name")) if verb == "take_back"  # the member's
                                              else item_by_name(simulation, _s(action.get("item_name"))))
     outcome = rule(simulation, item_id)
     if outcome.refused:
         return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(outcome.lines)}
-    resolution = Resolution(
-        timed_changes(session, outcome.changes, outcome.minutes),
-        outcome.lines, minutes=outcome.minutes, needs="standard_turn" if outcome.minutes else None, told=False,
-        action_result={"kind": "loadout", "action": _s(action.get("action")), "item_name": _s(action.get("item_name")),
-                       "detail": " ".join(outcome.lines)})
+    answer = {"kind": "loadout", "action": _s(action.get("action")), "item_name": _s(action.get("item_name")),
+              "detail": " ".join(outcome.lines)}
+    if verb != "drop" and _d(_sections.combat_state_of(simulation)).get("active") is True:
+        # In a fight it costs points, as the same thing said does (action-points.md, 3).
+        item = next((row for row in inventory_items(simulation) if _s(row.get("item_id")) == item_id), {})
+        resolution = replace(spent_in_a_fight(session, outcome, use=item if verb == "use" else None), action_result=answer)
+        if resolution.refused:
+            return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
+    else:
+        resolution = Resolution(
+            timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
+            needs="standard_turn" if outcome.minutes else None, told=False, action_result=answer)
     planned = PlannedAction(mechanic=mechanic, ticks=0, reason="loadout")  # type: ignore[arg-type]
     reading = IntentCandidate(family=mechanic, confidence=1.0, reason="loadout")  # type: ignore[arg-type]
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
@@ -747,8 +759,9 @@ def _ability_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     if resolution is None or resolution.refused:
         detail = " ".join(resolution.lines) if resolution else "You do not know that ability."
         return {"ok": False, "error": "ability_refused", "status_code": 409, "detail": detail}
-    resolution = replace(resolution, told=False, action_result={"kind": "ability", "ability": planned.target_id,
-                                                                "detail": " ".join(resolution.lines)})
+    fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True
+    resolution = replace(resolution, told=fighting and resolution.told, action_result={  # the turn it ends is told
+        "kind": "ability", "ability": planned.target_id, "detail": " ".join(resolution.lines)})
     reading = IntentCandidate(family="ability", target_id=planned.target_id, confidence=1.0, reason="hotbar")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
@@ -878,9 +891,10 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
 
 def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     """A grid move or attack in a fight (``session/turn/tactical.py``): the campaign revision the player saw is its
-    only token; what the grid refuses refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import Resolution
-    from app.apps.rpg.session.turn.tactical import grid_attack, grid_move, map_for_turn
+    only token; what the fight refuses refuses the request, with no turn taken."""
+    from dataclasses import replace
+
+    from app.apps.rpg.session.turn.tactical import GridRefusal, grid_answer, grid_command, map_for_turn
     from app.apps.rpg.world.tactical_spatial import TacticalSpatialError
 
     session = _load(ctx, fold=action.get("type") != "rewind")
@@ -890,7 +904,6 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     if action.get("expected_campaign_revision") is not None and int(action["expected_campaign_revision"]) != revision:
         return {"ok": False, "error": "stale_tactical_campaign_revision", "status_code": 409,
                 "message": f"expected={action['expected_campaign_revision']}:current={revision}"}
-    simulation = _d(_sections.simulation_state_of(session))
     count = _sections.turn_count_of(session) + 1
     if action.get("type") == "loadout":
         return _loadout_turn(ctx, session, action)
@@ -917,28 +930,23 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     if action.get("type") == "story_arc":
         return _story_arc_turn(ctx, session, action)
     try:
-        definition, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
-        if action.get("type") == "tactical_move":
-            grid = grid_move(ctx.session_id, simulation, definition, snapshot,
-                             destination=tuple(action.get("destination") or ()),
-                             command_id=_s(action.get("command_id")) or f"grid:{count}")
-            planned = PlannedAction(mechanic="fight", ticks=0, reason="grid_move")
-        else:
-            grid = grid_attack(ctx.session_id, simulation, definition, snapshot, target_id=_s(action.get("target_id")),
-                               attack=_s(action.get("attack")) or "melee_attack", turn_key=str(count))
-            planned = PlannedAction(mechanic="fight", target_id=_s(action.get("target_id")), ticks=0,
-                                    reason="grid_attack")
+        _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
+        turn, resolution = grid_command(session, snapshot, action=action,
+                                        command_id=_s(action.get("command_id")) or f"grid:{count}")
+    except GridRefusal as exc:
+        return {"ok": False, "error": "fight_refused", "status_code": 409, "detail": exc.said,
+                **({"asks": list(exc.asks)} if exc.asks else {})}
     except (KeyError, TacticalSpatialError) as exc:
         return {"ok": False, "error": str(exc).strip("'"), "status_code": 404 if isinstance(exc, KeyError) else 409}
-    resolution = Resolution(
-        timed_changes(session, grid.changes, grid.minutes),
-        grid.lines, minutes=grid.minutes, needs="standard_turn" if grid.minutes else None, told=False,
-        map_event=grid.map_event, action_result=grid.action_result, rolls=grid.rolls)
+    resolution = replace(resolution, action_result=grid_answer(snapshot, action, turn, resolution))
+    attacks = action.get("type") == "tactical_attack"
+    planned = PlannedAction(mechanic="fight", target_id=_s(action.get("target_id")), ticks=0,
+                            reason="grid_attack" if attacks else "grid_move")
     if action.get("type") == "tactical_attack" and action.get("roll_first") is True:
         # The grid's attack, rolled by the player (dice.md): offered first; Roll sends it again without the ask.
         from app.apps.rpg.rules.dice import offered
 
-        shown = offered(grid.rolls)
+        shown = offered(resolution.rolls)
         if shown is not None:
             return offer_result(ctx.session_id, _s(ctx.player_input), {**shown, "card": {}}, trace_id=_s(ctx.trace_id))
     reading = IntentCandidate(family="attack" if planned.reason == "grid_attack" else "move",
@@ -1107,6 +1115,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         planned = plan_action(reading, fighting=fighting)
         if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
             planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic == "fight" and isinstance(card.get("leaving"), list):
+            planned = planned.model_copy(update={"leaving": tuple(map(_s, card["leaving"]))})  # struck as they go
         if planned is not None and planned.mechanic in {"travel", "ride"}:  # the means a card chose (travel-modes, 11)
             from app.apps.rpg.session.turn.planning import means_fields
 

@@ -1,0 +1,373 @@
+"""What a turn of action points is worth (docs/rpg/design/action-points.md, 10): the tables its gates are read from.
+
+``rpg_fight_players`` plays habits in text fights; here the same rule is played with what action points bring: weapons of
+every price, heroes of every number of points, strength against dexterity, two once-a-turn things in one turn, and, over a
+drawn map, walking away, stepping clear, charging and shooting on the move. Everything is seeded, and nothing touches a
+database.
+
+    python scripts/rpg_points_sim.py [seeds] [table ...]      # tables: prices points build abilities map ring order
+"""
+from __future__ import annotations
+
+import itertools
+import statistics
+import sys
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+for path in (ROOT / "src", ROOT / "scripts"):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from rpg_party_balance import KEEP_STRIKING, MATCHED, campaign, foes  # noqa: E402
+
+from app.apps.rpg.foundation.state import reduce  # noqa: E402
+from app.apps.rpg.rules.ability_use import FightEffect  # noqa: E402
+from app.apps.rpg.rules.combat import hero_turn, points  # noqa: E402
+from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
+from tests.support.rpg_grid import GridFight  # noqa: E402
+
+MOST_ROUNDS = 60
+FOE = "creature:sim"
+SHARP_BLOW = FightEffect(strikes=True, damage_bonus=2, accuracy_bonus=2, heal=0, hinder=0, hinder_turns=0)
+STUNNED_BY_FIRE = [{"trigger_tag": "fire", "condition": "stunned", "effect": "stun"}]
+Row = dict[str, Any]
+
+
+def weapon(price: int, *, shoots: bool = False, damage: tuple[int, int] = (2, 8)) -> Row:
+    """A weapon of any price: a sword's numbers, or a bow's."""
+    stats = {"damage_min": damage[0], "damage_max": damage[1], **({"range": 8} if shoots else {})}
+    kind = "bow" if shoots else "blade"
+    return {"item_id": "item:sim", "name": "Bow" if shoots else "Sword", "qty": 1, "tags": ["ranged"] if shoots else [],
+            "equipment": {"slot": "main_hand", "stats": stats},
+            "gear": {"definition_id": "def:sim", "kind": kind, "slot": "main_hand", "points": price,
+                     "handling": ["two_handed", "ranged"] if shoots else [],
+                     "table": [{"from": 1, "to": 20, "stats": stats}]}}
+
+
+def document(level: int, foe: Mapping[str, Any], held: Row, *, members: int = 0, stats: Mapping[str, int] | None = None,
+             hp: int = 0) -> Row:
+    """The hero of ``level`` on the road with ``held`` in hand, and ``foe`` as the one creature there is."""
+    made = campaign(level, members, grown=True)
+    simulation = made["simulation_state"]
+    player = simulation["player_state"]
+    player["inventory_state"]["items"] = [deepcopy(held), *player["inventory_state"]["items"][1:]]
+    player["inventory_state"]["equipment"]["main_hand"] = held["item_id"]
+    player["stats"].update(stats or {})
+    if hp:
+        player["hp"] = hp
+        player["resources"]["hp"] = {"current": hp, "max": hp}
+    simulation["campaign_mechanics"]["creatures"] = {FOE: {**deepcopy(dict(foe)), "definition_id": FOE, "name": "Foe"}}
+    return made
+
+
+def foe_like(key: str, **changed: Any) -> Row:
+    return {**foes()[key], **changed}
+
+
+def three_blows(foe: Mapping[str, Any], blows: int = 3) -> Row:
+    """The same foe with its one blow's damage in ``blows`` of them."""
+    most = points.FOE_MOST if 3 * blows > points.FOE_MOST else max(points.BASE, 3 * blows)
+    return {**foe, "points": most, "attacks": [{"name": "Claw", "points": most // blows,
+                                                "damage_min": max(1, round(int(foe.get("damage_min") or 1) / blows)),
+                                                "damage_max": max(1, round(int(foe.get("damage_max") or 2) / blows))}]}
+
+
+@contextmanager
+def hero_of(most: int) -> Iterator[None]:
+    """A hero of exactly so many points, whatever their dexterity: what a point is worth, apart from what else
+    dexterity gives."""
+    was = hero_turn.parts
+    if most:
+        hero_turn.parts = lambda _simulation: [("base", most)]  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        hero_turn.parts = was
+
+
+# -- text fights ---------------------------------------------------------------------------------------------------------
+Plays = Callable[[Mapping[str, Any], int], Sequence[Row]]
+
+
+def text_fight(made: Row, seed: int, plays: Plays = lambda _combat, _turn: ()) -> Row:
+    """One fight to its end: each turn the commands a habit gives, then blows while the points last."""
+    last: FightTurn | None = None
+    for count in range(MOST_ROUNDS):
+        combat = made["simulation_state"].get("combat_state") or {}
+        for number, command in enumerate((*plays(combat, count), *KEEP_STRIKING)):
+            turn = fight(made["simulation_state"], target_ref=FOE, turn_key=f"{seed}:{count}:{number}", **command)
+            assert turn is not None
+            if turn.refused:
+                continue
+            made, _ = reduce(made, turn.changes)
+            last = turn
+            if not turn.open:
+                break
+        if last is not None and last.ended:
+            break
+    return _account(made, last.ended if last else "")
+
+
+def _account(made: Row, ended: str) -> Row:
+    combat = made["simulation_state"]["combat_state"]
+    rows, log = combat["participants"], combat.get("combat_log") or []
+    hero, rounds = rows["player"], max(1, int(combat.get("round") or 1))
+    foe_ids = {key for key, row in rows.items() if row.get("side") == "enemy"}
+    dealt = sum(int(entry.get("damage_applied") or 0) for entry in log if entry.get("actor_id") == "player" and entry.get("hit"))
+    taken = sum(int(entry.get("damage_applied") or 0) for entry in log if entry.get("target_id") == "player" and entry.get("hit"))
+    return {"won": ended in {"victory", "foe_fled"}, "rounds": rounds, "dealt": dealt / rounds, "taken": taken / rounds,
+            "left": max(0, int(hero.get("hp") or 0)) / max(1, int(hero.get("max_hp") or 1)) if ended != "defeat" else 0.0,
+            "lost": taken / max(1, int(hero.get("max_hp") or 1)),
+            "foe_blows": sum(1 for entry in log if entry.get("actor_id") in foe_ids and "hit" in entry),
+            "lost_turns": sum(1 for entry in log if entry.get("kind") == "lost_turn")}
+
+
+def summary(runs: Sequence[Row]) -> Row:
+    out = {key: round(sum(run[key] for run in runs) / len(runs), 3) for key in ("won", "left", "lost", "dealt", "taken",
+                                                                                "foe_blows", "lost_turns")}
+    return {**out, "rounds": statistics.median(run["rounds"] for run in runs), "n": len(runs)}
+
+
+def _matched(seeds: int) -> list[tuple[str, int, int]]:
+    return [(key, level, seed) for key, level in MATCHED for seed in range(seeds)]
+
+
+def price_row(asked: tuple[int, int, int, int]) -> Row:
+    """A weapon of ``price`` in the hand of a hero of ``most`` points, against armour added to the foe's own."""
+    price, most, armour, seeds = asked
+    with hero_of(most):
+        runs = [text_fight(document(level, foe_like(key, armor=armour), weapon(price)), seed) for key, level, seed in _matched(seeds)]
+    return {"price": price, "points": most, "armour": armour, **summary(runs)}
+
+
+def build_row(asked: tuple[str, int, bool, int]) -> Row:
+    """A strong hero or a quick one, with a weapon of each price."""
+    build, price, shoots, seeds = asked
+    stats = {"strong": {"strength": 16, "dexterity": 10}, "middling": {"strength": 13, "dexterity": 13},
+             "quick": {"strength": 10, "dexterity": 16}}[build]
+    runs = [text_fight(document(level, foe_like(key), weapon(price, shoots=shoots), stats=stats), seed)
+            for key, level, seed in _matched(seeds)]
+    return {"build": build, "price": price, "shoots": shoots, **summary(runs)}
+
+
+ABILITY = {"action": "ability", "ability": SHARP_BLOW, "ability_name": "Sharp Blow", "cost": 4}
+WEAKNESS = {"action": "attack", "weakness": "fire"}
+HELP = {"action": "ability", "ability": FightEffect(strikes=False, damage_bonus=0, accuracy_bonus=0, heal=6, hinder=0, hinder_turns=0),
+        "ability_name": "Second Wind", "cost": 4}
+HINDER = {"action": "ability", "ability": FightEffect(strikes=False, damage_bonus=0, accuracy_bonus=0, heal=0, hinder=2, hinder_turns=2),
+          "ability_name": "Snare", "cost": 4}
+TURNS: dict[str, Plays] = {
+    "blows alone": lambda _combat, _turn: (),
+    "ability, then blows": lambda _combat, turn: (ABILITY,) if turn % 3 == 0 else (),
+    "weakness, then blows": lambda _combat, _turn: (WEAKNESS,),
+    "ability and weakness": lambda _combat, turn: (ABILITY, WEAKNESS) if turn % 3 == 0 else (WEAKNESS,),
+    "ability and weakness by turns": lambda _combat, turn: (ABILITY,) if turn % 3 == 0 else (WEAKNESS,),
+    "heal, then blows": lambda _combat, turn: (HELP,) if turn % 3 == 2 else (),
+    "hinder, then blows": lambda _combat, turn: (HINDER,) if turn % 3 == 0 else (),
+    "heal and hinder": lambda _combat, turn: (HELP, HINDER) if turn % 3 == 0 else (),
+}
+
+
+def ability_row(asked: tuple[str, int, int]) -> Row:
+    habit, price, seeds = asked
+    runs = [text_fight(document(level, foe_like(key, vulnerabilities=STUNNED_BY_FIRE), weapon(price)), seed, TURNS[habit])
+            for key, level, seed in _matched(seeds)]
+    return {"habit": habit, "price": price, **summary(runs)}
+
+
+# -- over a map ----------------------------------------------------------------------------------------------------------
+OPEN = ["." * 40 for _ in range(21)]
+ROUGH = ["".join("~" if (x * 7 + y * 3) % 5 == 0 and (x, y) != (20, 10) else "." for x in range(40)) for y in range(21)]
+HERO_AT = (20, 10)
+
+
+def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: Sequence[str] = tuple(OPEN)) -> GridFight:
+    """A fight met on a map: so many foes of the one kind, each on its square, the hero in the middle."""
+    met = fight(made["simulation_state"], action="confront", target_ref=FOE, turn_key=f"{seed}")
+    assert met is not None
+    made, _ = reduce(made, met.changes)
+    combat = made["simulation_state"]["combat_state"]
+    first = next(key for key, row in combat["participants"].items() if row.get("side") == "enemy")
+    names = [first]
+    for index in range(2, len(cells) + 1):
+        name = f"{first.rsplit(':', 1)[0]}:{index}"
+        combat["participants"][name] = {**deepcopy(combat["participants"][first]), "actor_id": name}
+        combat["initiative_order"].append({"actor_id": name, "initiative": -index, "roll": 1, "bonus": 0})
+        names.append(name)
+    return GridFight(made, list(rows), HERO_AT, dict(zip(names, cells, strict=True)), key=f"{seed}:")
+
+
+def _standing(play: GridFight) -> list[str]:
+    return [key for key, row in play.combat["participants"].items() if row.get("side") == "enemy"
+            and int(row.get("hp") or 0) > 0 and (row.get("status") or "active") == "active"]
+
+
+def _walk_away(play: GridFight, keep: int = 0) -> bool:
+    """As far from every foe as what is left pays for, paying for the blows it draws."""
+    at = [tuple(play.who(foe)["cell"]) for foe in _standing(play) if play.who(foe).get("cell")]
+    found = play.field.heros_ways(play.combat, most=play.left - keep)
+    best = max((cell for cell in found if cell != play.field.hero), default=None,
+               key=lambda cell: (min(max(abs(cell[0] - x), abs(cell[1] - y)) for x, y in at), -found[cell][0], cell)) if at else None
+    return best is not None and not play.do("step", to=best, confirmed=tuple(_standing(play))).refused
+
+
+def _blows(play: GridFight, most: int = 99) -> None:
+    """Blows at the nearest foe, gone to first when none is in reach, for as long as this turn lasts."""
+    this_round = play.combat["round"]
+    for _ in range(most):
+        if not play.active or play.combat["round"] != this_round:
+            return
+        if play.do("attack").refused and (play.do("close_in").refused or not play.going):
+            return
+
+
+def _stand(play: GridFight, _turn: int) -> None:
+    _blows(play)
+
+
+def _strike_and_run(play: GridFight, _turn: int) -> None:
+    _blows(play, 1)
+    if play.going and play.left >= 8:  # a second blow, and still four squares to walk
+        _blows(play, 1)
+    if play.going:
+        _walk_away(play)
+
+
+def _step_clear_by_turns(play: GridFight, turn: int) -> None:
+    if turn % 2 and not play.do("step_clear").refused:
+        return
+    _blows(play)
+
+
+def _charge_and_clear(play: GridFight, turn: int) -> None:
+    if turn % 2 and not play.do("step_clear").refused:
+        return
+    if play.do("charge").refused:
+        _blows(play)
+
+
+def _weakness_and_run(play: GridFight, _turn: int) -> None:
+    if play.do("attack", weakness="fire").refused and not play.do("close_in").refused and play.going:
+        play.do("attack", weakness="fire")
+    if play.going:
+        _walk_away(play)
+
+
+def _clear_every_turn(play: GridFight, _turn: int) -> None:
+    if play.do("step_clear").refused:
+        _blows(play)
+
+
+WALKS: dict[str, tuple[Callable[[GridFight, int], None], bool]] = {  # the habit, and whether it shoots
+    "stand and strike": (_stand, False), "strike and run": (_strike_and_run, False),
+    "step clear every other turn": (_step_clear_by_turns, False), "charge and step clear in turn": (_charge_and_clear, False),
+    "step clear every turn": (_clear_every_turn, False), "weakness, then run": (_weakness_and_run, False),
+    "stand and shoot": (_stand, True), "shoot and walk away": (_strike_and_run, True),
+    "weakness shot, then walk": (_weakness_and_run, True),
+}
+
+
+def map_fight(play: GridFight, habit: str) -> Row:
+    plays, _ = WALKS[habit]
+    for turn in range(MOST_ROUNDS):
+        if not play.active:
+            break
+        round_before = play.combat["round"]
+        plays(play, turn)
+        if play.active and play.going and play.combat["round"] == round_before:
+            play.do("end_turn")
+    return _account(play.document, {"enemy_side_defeated": "victory", "enemy_fled": "foe_fled", "party_side_defeated": "defeat"}
+                    .get(str(play.combat.get("ended_reason") or ""), ""))
+
+
+def map_row(asked: tuple[str, str, int, int, bool, int]) -> Row:
+    """A habit of movement, with a hero of ``most`` points, against a foe of one blow or several, that may lose turns."""
+    habit, foe_kind, blows, most, weak, seeds = asked
+    runs = []
+    with hero_of(most):
+        for key, level, seed in _matched(seeds):
+            foe = foe_like(key, **({"vulnerabilities": STUNNED_BY_FIRE} if weak else {}))
+            if foe_kind == "slow":
+                foe["points"] = points.FOE_LEAST
+            made = document(level, three_blows(foe, blows) if blows > 1 else foe, weapon(4, shoots=WALKS[habit][1]))
+            runs.append(map_fight(grid_fight(made, seed, [(24, 10)]), habit))
+    return {"habit": habit, "foe": foe_kind, "blows": blows, "points": most, "weak": weak, **summary(runs)}
+
+
+def ring_row(asked: tuple[str, int, int, int]) -> Row:
+    """In a ring of foes, each weaker the more there are: standing in it, walking out, stepping clear first."""
+    habit, many, blows, seeds = asked
+    around = [(21, 10), (19, 10), (20, 9), (20, 11)][:many]
+    runs = []
+    for key, level, seed in _matched(seeds):
+        foe = foe_like(key)
+        foe.update(hp=max(2, int(foe["hp"]) // many), damage_max=max(2, int(foe["damage_max"]) // many + 1))
+        made = document(level, three_blows(foe, blows) if blows > 1 else foe, weapon(4))
+        runs.append(map_fight(grid_fight(made, seed, around), habit))
+    return {"habit": habit, "ring": many, "blows": blows, **summary(runs)}
+
+
+def order_row(asked: tuple[int, bool, int]) -> Row:
+    """The fight with everything in it: one that closes in, one that shoots, one at the companion, over rough ground, in
+    one order of acting; the hero strikes a weakness and gets away, or stands."""
+    number, gets_away, seeds = asked
+    runs, owed = [], 0
+    for key, level, seed in _matched(seeds):
+        foe = foe_like(key, vulnerabilities=STUNNED_BY_FIRE)
+        foe.update(hp=max(2, int(foe["hp"]) // 3), damage_max=max(2, int(foe["damage_max"]) // 2))
+        with hero_of(points.MOST):
+            play = grid_fight(document(level, foe, weapon(4), members=1), seed, [(24, 10), (28, 12), (18, 8)], rows=ROUGH)
+            rows = play.combat["participants"]
+            closer, shooter, other = _standing(play)
+            rows[shooter].update(ranged=True, range=10)
+            member = next(name for name, row in rows.items() if row.get("member"))
+            rows[other]["engaged"] = [member]
+            order = list(itertools.permutations((closer, shooter, other, member)))[number]
+            places = {name: place for place, name in enumerate(order)}
+            play.combat["initiative_order"].sort(key=lambda row: places.get(row["actor_id"], -1))
+            run = map_fight(play, "weakness, then run" if gets_away else "stand and strike")
+        runs.append(run)
+        owed = max(owed, run["foe_blows"])
+    return {"order": number, "gets away": gets_away, **summary(runs)}
+
+
+# -- the tables ----------------------------------------------------------------------------------------------------------
+def tables(seeds: int) -> dict[str, tuple[Callable[[Any], Row], list[tuple[Any, ...]]]]:
+    return {
+        "prices": (price_row, [(price, most, armour, seeds) for armour in (0, 2, 4) for price in range(2, 9) for most in range(8, 13)]),
+        "points": (price_row, [(price, most, 0, seeds) for price in (3, 4, 5, 8) for most in range(8, 15)]),
+        "build": (build_row, [(build, price, shoots, seeds) for shoots in (False, True) for price in (3, 4, 5, 8)
+                              for build in ("strong", "middling", "quick")]),
+        "abilities": (ability_row, [(habit, price, seeds) for price in (2, 4, 8) for habit in TURNS]),
+        "map": (map_row, [*((habit, kind, blows, most, False, seeds) for kind, most in (("plain", 8), ("slow", 12))
+                            for blows in (1, 2, 3, 4) for habit in WALKS if "weakness" not in habit),
+                          *((habit, "plain", blows, most, True, seeds) for most in (8, 12) for blows in (1, 3)
+                            for habit in ("stand and strike", "weakness, then run", "weakness shot, then walk", "stand and shoot"))]),
+        "ring": (ring_row, [(habit, many, blows, seeds) for many in (2, 3, 4) for blows in (1, 3)
+                            for habit in ("stand and strike", "strike and run", "step clear every other turn")]),
+        "order": (order_row, [(number, away, seeds) for number in range(24) for away in (False, True)]),
+    }
+
+
+def measure(name: str, *, seeds: int = 40, jobs: int = 1) -> list[Row]:
+    row, asked = tables(seeds)[name]
+    if jobs <= 1:
+        return [row(one) for one in asked]
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(jobs) as pool:
+        return list(pool.map(row, asked))
+
+
+if __name__ == "__main__":
+    given = sys.argv[1:]
+    many = int(given.pop(0)) if given and given[0].isdigit() else 40
+    for table in given or list(tables(1)):
+        print(f"-- {table}")
+        for line in measure(table, seeds=many, jobs=8):
+            print("  ".join(f"{key} {value}" for key, value in line.items() if key not in {"n"}))

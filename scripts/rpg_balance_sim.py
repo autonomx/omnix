@@ -338,21 +338,26 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     if combat.get("active") is True:
         if hp >= max_hp * 0.25:
             from app.apps.rpg.rules.combat import distance
+            from app.apps.rpg.rules.combat.fighters import blow_price
 
+            record = _d(combat.get("hero_turn"))  # action-points.md: the turn's points go into blows, then it ends
+            if record.get("acted") and int(record.get("points_left") or 0) < blow_price(simulation):
+                return "I end my turn."
             foes = [_d(row) for row in _d(combat.get("participants")).values()
                     if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0
                     and _s(_d(row).get("status") or "active") == "active"]
             beside = [row for row in foes if "player" in (row.get("engaged") or ())]
             if foes and not beside and not distance.ranged_item(distance.hero_weapon(simulation)):
-                return f"I charge the {_s(foes[0].get('name'))}."  # no foe beside the hero: a sword can't reach
-            return "attack"
+                name = _s(foes[0].get("name"))  # no foe beside the hero: a sword can't reach
+                return f"I close in on the {name}." if record.get("acted") else f"I charge the {name}."
+            return f"I keep striking the {_s((beside or foes)[0].get('name'))}." if foes else "I end my turn."
         finale = any(_d(row).get("no_escape") and _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0
                      for row in _d(combat.get("participants")).values())
         if not finale:  # a finale has no breaking away (EV-2): a potion if one is carried, else the fight goes on
             return "I break away and flee."
         potion = next((_s(_d(item).get("name")) for item in _l(_d(_player(session).get("inventory_state")).get("items"))
                        if "potion" in _s(_d(item).get("name")).casefold()), "")
-        return f"I drink the {potion}." if potion else "attack"
+        return f"I drink the {potion}." if potion else "I keep striking."
     thirst = int(_d(simulation.get("survival")).get("thirst") or 0)
     if thirst > 60 and int(_d(_d(simulation.get("survival")).get("waterskin")).get("draughts") or 0) > 0:
         return "I drink from my Waterskin."  # needs.md: the water carried first
@@ -554,6 +559,18 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     return document, True
 
 
+def _whole_turn(session: dict[str, Any], text: str, turn: int) -> tuple[dict[str, Any], bool]:
+    """A line of the player's, and in a fight what they do with the rest of the turn's points (action-points.md)."""
+    document, played = _turn(session, text)
+    for _ in range(8):
+        combat = _d(_d(document.get("simulation_state")).get("combat_state"))
+        if not played or combat.get("active") is not True or not _d(combat.get("hero_turn")).get("acted"):
+            break
+        after, went_on = _turn(document, _command(document, turn))
+        document, _ = (after, True) if went_on else _turn(document, "I end my turn.")
+    return document, played
+
+
 def _living_here(simulation: Mapping[str, Any], place: str) -> list[dict[str, Any]]:
     """The world's creatures that live at a place, none unique (enemies.md, 2)."""
     from app.apps.rpg.rules.ecology import definitions, is_unique, lives_at
@@ -670,7 +687,7 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         if _wild(document, _here(document)) and not fighting:  # how often a wild place holds nothing (section 17)
             tally.wild_turns += 1
             tally.quiet_turns += not _living_here(_d(document.get("simulation_state")), _here(document))
-        document, played = _turn(document, text)
+        document, played = _whole_turn(document, text, turn)
         if text.startswith("I buy"):  # coin paid for goods and services (a defeat's loss is no purchase)
             tally.spent += max(0, purse - _purse(document))
         if not played:
@@ -712,7 +729,36 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
     return report
 
 
-def _median(values: list[int]) -> float | None:
+def _one_of(asked: tuple[dict[str, Any], int, int]) -> dict[int, dict]:
+    document, number, turns = asked
+    # Another campaign of the same start: its turns are counted from elsewhere, and every die is named by its turn.
+    state = _d(document.get("state"))
+    return simulate({**document, "state": {**state, "turn_count": int(state.get("turn_count") or 0) + 1_000 * number}},
+                    turns=turns, checkpoints=(100, turns))
+
+
+def typical(session: Mapping[str, Any], *, campaigns: int = 7, turns: int = 500, jobs: int = 4) -> dict[int, dict]:
+    """The median of each measure over several campaigns from the same start. One campaign says little: a hero who loses
+    an early fight is poorer and weaker for hundreds of turns, so a change of one die moves every measure
+    (action-points.md, 10: ten campaigns on the same rules won from 0.33 to 0.73 of their fights)."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    asked = [(dict(session), number, turns) for number in range(campaigns)]
+    if jobs <= 1:
+        reports = [_one_of(one) for one in asked]
+    else:
+        with ProcessPoolExecutor(min(jobs, campaigns)) as pool:
+            reports = list(pool.map(_one_of, asked))
+    out: dict[int, dict] = {}
+    for turn in reports[0]:
+        rows = [report[turn] for report in reports]
+        out[turn] = {**rows[0], **{key: _median([row[key] for row in rows if row.get(key) is not None])
+                                   for key, value in rows[0].items()
+                                   if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool))}}
+    return out
+
+
+def _median(values: list[Any]) -> float | None:
     ordered = sorted(values)
     if not ordered:
         return None
@@ -746,4 +792,4 @@ def outside(report: Mapping[int, Mapping[str, Any]]) -> list[str]:
     return broken
 
 
-__all__ = ["BANDS", "PACING", "outside", "pacing_outside", "simulate"]
+__all__ = ["BANDS", "PACING", "outside", "pacing_outside", "simulate", "typical"]

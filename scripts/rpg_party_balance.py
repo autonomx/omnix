@@ -3,8 +3,8 @@
 A hero of level L, with a sword and mail, fights one of Aurelia's creatures of level L (its author's bestiary: the
 deeper the place, the stronger what lives there) beside a party of 0 to 3 members, each "grown" (the hero's level less
 one, every path pick a hit, mail handed over) or not (level 1, their calling's numbers alone). The fight is the
-pipeline's own rule (``rules/combat/fight.fight``), the hero attacking every turn (charging a foe not beside them,
-combat.md part 3), played to its end under seeded turn keys; nothing touches a database. The foe fights by each of
+pipeline's own rule (``rules/combat/fight.fight``), the hero striking as often as each turn's points pay for (charging
+a foe not beside them, combat.md part 3), played to its end under seeded turn keys; nothing touches a database. The foe fights by each of
 ``MIXED_TACTICS`` in turn (combat.md part 4: a run of mixed tactics). It reports, for each make-up: the median rounds
 (EV-2's ordinary fight is 3 to 5), the win rate, the share of the party's lost health each member took, the share of
 the foe's blows aimed at its main target, and how often a member is brought down, the foe yields or flees. Member
@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import statistics
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
-from app.apps.rpg.rules.combat.fight import fight  # noqa: E402
+from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
 from app.apps.rpg.rules.combat.fighters import member_health, member_level  # noqa: E402
 from app.apps.rpg.rules.player.progression import level_growth  # noqa: E402
 
@@ -103,15 +104,34 @@ def _log(document: dict[str, Any]) -> dict[str, Any]:
             "yielded": foe.get("status") == "yielded", "fled": foe.get("status") == "fled"}
 
 
+KEEP_STRIKING = ({"action": "keep_striking"}, {"action": "charge"}, {"action": "close_in"}, {"action": "keep_striking"},
+                 {"action": "end_turn"})
+
+
+def whole_turn(document: dict[str, Any], foe: str, turn_key: str, commands: Sequence[Mapping[str, Any]] = (),
+               **asked: Any) -> tuple[dict[str, Any], FightTurn, int]:
+    """The hero's whole turn (action-points.md): the ``commands`` in order, then blows for as long as the points last (a
+    foe out of reach is charged or closed in on first), and the turn ended. What is refused is passed over. The document
+    after it, the last command's turn, and how many commands were played."""
+    done, played = None, 0
+    for count, command in enumerate((*commands, *KEEP_STRIKING)):
+        turn = fight(document["simulation_state"], target_ref=foe, turn_key=f"{turn_key}:{count}", **asked, **command)
+        assert turn is not None
+        if turn.refused:
+            continue
+        document, _ = reduce(document, turn.changes)
+        done, played = turn, played + 1
+        if not turn.open:
+            break
+    assert done is not None and not done.open, done
+    return document, done, played
+
+
 def one_fight(level: int, members: int, foe: str, seed: int, *, grown: bool, tactics: str = "") -> dict[str, Any]:
     document = campaign(level, members, grown=grown, tactics=tactics)
     before = _health(document)
-    action = "attack"
     for count in range(MOST_ROUNDS):
-        turn = fight(document["simulation_state"], action=action, target_ref=foe, turn_key=f"{seed}:{count}")
-        if turn.refused and action == "attack":  # the foe is not beside the hero: they charge it
-            turn = fight(document["simulation_state"], action="charge", target_ref=foe, turn_key=f"{seed}:{count}")
-        document, _ = reduce(document, turn.changes)
+        document, turn, _ = whole_turn(document, foe, f"{seed}:{count}")
         if turn.ended:
             after = _health(document)
             return {"rounds": count + 1, "won": turn.ended in {"victory", "foe_fled"}, "ended": turn.ended,

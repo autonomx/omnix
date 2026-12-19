@@ -172,15 +172,20 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `fight.defend` | Defending raises the hero's defence until their next turn | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_defending_raises_the_heros_guard_until_their_next_turn` |  |
+| `fight.defend` | Points left unspent raise the hero's defence until their next turn: 2 for all of them, 1 for half | enforced | `rules/combat/hero_turn.py` | `unit/rpg/test_action_points.py::test_points_held_back_guard_the_hero_until_their_next_turn` |  |
 | `fight.weakness` | Striking a foe's weakness costs it its next turn; it takes one before it can lose another | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_weakness_struck_costs_the_foe_one_turn_and_never_two_running` |  |
 | `fight.resistance` | What a foe resists blunts a weapon of that material | enforced | `rules/combat/blows.py` | `unit/rpg/test_fight_depth.py::test_what_a_foe_resists_blunts_a_weapon_of_that_material` |  |
 | `fight.guard` | One of the party takes the blows aimed at another | enforced | `rules/combat/tactics.py` | `unit/rpg/test_fight_depth.py::test_one_of_the_party_guards_another_and_takes_the_blows_aimed_at_them` |  |
 | `fight.nerve` | A foe that loses its nerve flees or surrenders | enforced | `rules/combat/nerve.py` | `unit/rpg/test_fight_nerve.py::test_a_bandit_holds_when_hurt_then_breaks_when_its_leader_falls_and_surrenders` |  |
 | `fight.distance` | Who is beside whom decides who can be struck | enforced | `rules/combat/distance.py` | `unit/rpg/test_fight_distance.py::test_a_party_that_saw_the_foe_first_starts_clear_and_a_sword_cannot_reach_it_without_a_turn` |  |
-| `reaction.leave_reach` | Walking away from a foe draws its blow | not built |  |  | edge-reactions-and-sustain.md, section 3; today it does nothing on the grid (D3) |
-| `reaction.foe_flees` | A foe that flees draws the hero's blow | not built |  |  | edge-reactions-and-sustain.md, section 3 |
-| `fight.action_points` | A turn is paid for in points | not built |  |  | action-points.md |
+| `fight.beside_by_squares` | On the map, the squares say who is beside whom and who can be reached | enforced | `world/tactical_field.py` | `unit/rpg/test_fight_on_the_grid.py::test_who_stands_beside_the_hero_is_what_the_squares_say` |  |
+| `reaction.leave_reach` | Walking out of a foe's reach draws the blows of its next turn at once; the player is asked first | enforced | `rules/combat/others.py` | `unit/rpg/test_fight_on_the_grid.py::test_leaving_a_foes_reach_is_asked_first_and_draws_its_next_turns_blow` |  |
+| `reaction.foe_flees` | A foe that flees from beside the hero draws one blow of theirs | enforced | `rules/combat/others.py` | `unit/rpg/test_fight_on_the_grid.py::test_a_foe_that_flees_from_beside_the_hero_is_struck_once_as_it_goes` |  |
+| `reaction.step_clear` | Stepping clear takes the turn and draws no blow | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_fight_on_the_grid.py::test_stepping_clear_draws_no_blow_and_takes_the_turn` |  |
+| `fight.action_points` | A hero's turn is 8 to 12 points by dexterity, and each action has its price | enforced | `rules/combat/points.py` | `unit/rpg/test_action_points.py::test_a_turn_holds_as_many_blows_as_its_points_and_then_everyone_else_acts` |  |
+| `fight.damage_by_price` | A blow does its price's share of its weapon's numbers; what comes once a turn is added whole | enforced | `rules/combat/points.py` | `unit/rpg/test_action_points.py::test_a_blow_does_its_prices_share_once_rounded_and_what_comes_once_a_turn_whole` |  |
+| `fight.foes_attacks` | A creature strikes as often as its attacks and points allow | enforced | `rules/combat/others.py` | `unit/rpg/test_action_points.py::test_a_creature_strikes_as_often_as_its_attacks_and_points_allow` |  |
+| `fight.foes_run` | A foe out of reach walks up and strikes if its points pay for both, else it runs | enforced | `world/tactical_field.py` | `unit/rpg/test_fight_on_the_grid.py::test_a_foe_walks_up_and_strikes_or_runs` |  |
 | `fight.ammunition` | Shots use up ammunition | not built |  |  | ammunition.md |
 
 ## Not our rules

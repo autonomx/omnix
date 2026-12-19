@@ -121,7 +121,9 @@ def ranked(numbers: Mapping[str, Any], rank: str, affixes: Iterable[str] = ()) -
                                                                               "initiative")}
     top = max(1, int(numbers.get("damage_max") or 1) + added["damage"])
     xp = int(numbers.get("xp_value") or 0)
-    return {**numbers, "hp": hp, "max_hp": hp, "damage_max": top,
+    # One that names its attacks has its rank's harder blows once a turn, on the first that lands (action-points.md, 6).
+    once = {"once_a_turn": int(numbers.get("once_a_turn") or 0) + added["damage"]} if numbers.get("attacks") else {}
+    return {**numbers, **once, "hp": hp, "max_hp": hp, "damage_max": top,
             "damage_min": max(1, min(top, int(numbers.get("damage_min") or 1) + added["damage"])),
             "accuracy_bonus": int(numbers.get("accuracy_bonus") or 0) + added["accuracy"],
             "armor": int(numbers.get("armor") or 0) + added["armor"],

@@ -29,12 +29,13 @@ def test_a_quest_of_stages_counts_its_foes_then_asks_for_the_report(launch) -> N
     play.turn("I accept the quest Rats in the Cellar.")
     assert play.quests()["Rats in the Cellar"]["status"] == "active"
     for fought in range(1, 4):
-        play.turn("I attack the Giant Rat.")
-        for _ in range(30):
-            if not play.combat().get("active"):
+        for _ in range(6):  # a rat that gets away is no rat beaten
+            play.whole_turn("I attack the Giant Rat.")
+            play.fight_on()
+            if play.combat()["ended_reason"] != "enemy_fled":
                 break
-            play.turn("I attack the Giant Rat.")
         rats = play.quests()["Rats in the Cellar"]
+        assert play.combat()["ended_reason"] == "enemy_side_defeated", play.combat()["ended_reason"]
         assert rats["progress"]["counts"]["creature:market-road:giant-rat"] >= fought, rats
     assert rats["progress"]["stage"] == 1 and rats["objective"] == "Tell Bran the cellar is clear"
     assert "Next: Tell Bran the cellar is clear." in play.model.told(-1) or rats["progress"]["stage"] == 1

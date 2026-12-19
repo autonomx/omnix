@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.turn.planning import plan_action
 from app.apps.rpg.rules.intent.reading import IntentCandidate
+from tests.support.rpg_fights import whole_turn
 
 # Written as a normal of its family, so a fight here meets it as it is (no rank rolled: enemies.md, 8); fearless, so
 # it fights to the end and these tests read its experience and drops (combat.md, part 2: morale).
@@ -112,9 +113,8 @@ def test_a_hardcore_defeat_ends_the_campaign() -> None:
 
 def test_breaking_away_ends_the_fight_with_nothing_earned() -> None:
     document = _document()
-    started = fight(document["simulation_state"], action="attack", target_ref="troll", turn_key="0")
-    assert started is not None and not started.ended
-    document, _ = reduce(document, started.changes)
+    document, _, started = whole_turn(document, action="attack", target_ref="troll", turn_key="0")
+    assert not started.ended
     for count in range(1, 20):
         turn = fight(document["simulation_state"], action="flee", turn_key=str(count))
         assert turn is not None
@@ -184,14 +184,15 @@ def test_defending_raises_the_heros_guard_until_their_next_turn() -> None:
     document = _with_people(_document())
     document["simulation_state"]["player_state"]["party_state"] = {"companions": []}  # the hero alone: Ash, a scout, would end it
     assert fight(document["simulation_state"], action="defend", turn_key="1").refused  # no fight to guard against
-    started = fight(document["simulation_state"], action="attack", target_ref="npc:baker", turn_key="1")
-    document, _ = reduce(document, started.changes)
+    document, _, _ = whole_turn(document, action="attack", target_ref="npc:baker", turn_key="1")
     guarded = fight(document["simulation_state"], action="defend", turn_key="2")
     assert guarded.lines[0] == "You raise your guard."
-    assert guarded.report["combat_state"]["participants"]["player"]["guarding"] is True
     document, _ = reduce(document, guarded.changes)
-    struck = fight(document["simulation_state"], action="attack", turn_key="3")
-    assert "guarding" not in struck.report["combat_state"]["participants"]["player"]
+    # the whole turn held back is 2 defence, told to the baker's blow, and gone as the hero's next turn begins
+    [blow] = [row for row in _log(guarded, "attack", "npc:baker")][-1:]
+    own = guarded.report["combat_state"]["participants"]["player"]["defense"]
+    assert blow["target_defense"] == own + 2
+    assert "unspent" not in guarded.report["combat_state"]["participants"]["player"]
     assert plan_action(IntentCandidate("defend", confidence=0.85), fighting=True).reason == "defend"
 
 
@@ -200,9 +201,8 @@ def _against_the_troll(hp: int = 50, **foe: Any) -> tuple[dict[str, Any], str]:
     """A fight with the troll begun, then the hero's health and the troll's numbers as given: the document, and the
     troll's id."""
     document = _document()
-    started = fight(document["simulation_state"], action="attack", target_ref="troll", turn_key="0")
-    assert started is not None and not started.ended
-    document, _ = reduce(document, started.changes)
+    document, _, started = whole_turn(document, action="attack", target_ref="troll", turn_key="0")
+    assert not started.ended
     combat = document["simulation_state"]["combat_state"]
     [troll] = [actor_id for actor_id, row in combat["participants"].items() if row.get("side") == "enemy"]
     combat["participants"][troll].update(foe)

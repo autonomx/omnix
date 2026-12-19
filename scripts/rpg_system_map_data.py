@@ -365,8 +365,9 @@ NODES = [
     node("maps", "Maps & grids", "world",
          "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside "
          "grounds), session-scoped map definitions from the world graph, grid map instances and their events, map "
-         "actions, observers and fog, overlays, the tactical grid's movement, cover and reach.",
-         [A + "world/map_*", A + "world/tactical_spatial.py", A + "world/grid_runtime_performance*", A + "world/persistence/"],
+         "actions, observers and fog, overlays, the ground a fight stands on: ways and their price, reach, cover and "
+         "foes' walks (tactical_field.py).",
+         [A + "world/map_*", A + "world/tactical_spatial.py", A + "world/tactical_field.py", A + "world/grid_runtime_performance*", A + "world/persistence/"],
          key_files=[A + "world/map_world_integration.py", A + "world/map_drawn.py", A + "world/map_atlas.py",
                     A + "world/map_instance_runtime.py", A + "world/map_actions.py", A + "world/tactical_spatial.py"],
          tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py"],
@@ -408,13 +409,16 @@ NODES = [
          invariants=["Pure: a rule reads the campaign and returns StateChange values; it writes nothing."],
          tests=["src/tests/unit/rpg/test_consequences.py", "src/tests/unit/rpg/test_rolls.py"]),
     node("combat", "Combat & creatures", "rules",
-         "A fight as one pure rule (fight.py): turn order, tactics, distance, nerve, conditions, stakes and spoils; "
+         "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
+         "(points.py, hero_turn.py, hero_acts.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
+         "and spoils; "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
          [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py"],
-         key_files=[A + "rules/combat/fight.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
+         key_files=[A + "rules/combat/fight.py", A + "rules/combat/points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_encounters.py"],
-         docs=["docs/rpg/design/combat.md", "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
+         docs=["docs/rpg/design/combat.md", "docs/rpg/design/action-points.md", "docs/rpg/design/edge-reactions-and-sustain.md",
+               "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
     node("economy", "Economy & trade", "rules",
          "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
@@ -1013,7 +1017,7 @@ FLOWS = [
            files=[A + "edge/api/turn_pipeline.py", A + "edge/api/stale_view.py"]),
          S("turn_pipeline", "_structured_turn dispatches by action (grid, card, loadout, rewind, ability, hotbar, grow, settings)",
            files=[T + "run.py", T + "tactical.py"]),
-         S("combat", "The move spends the hero's movement; the attack is the fight's own rule", files=[A + "rules/combat/fight.py", A + "world/tactical_spatial.py"]),
+         S("combat", "A move or a blow is one command of the hero's turn, paid for in points; everyone else acts as the turn ends", files=[A + "rules/combat/fight.py", A + "world/tactical_field.py"]),
          S("state", "reduce", frm="turn_pipeline"),
          S("maps", "The map event and the maps hash go with the turn", frm="turn_pipeline", files=[T + "local_map.py"]),
          S("commit", "One unit of work", frm="turn_pipeline"),

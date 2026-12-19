@@ -15,7 +15,7 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.upgrades.loot import upgrade_loot
 from tests.unit.rpg.test_enemy_habitats import _BASE, WOLF, _document, _sim
 
-# Easy to fell in one blow, and harmless.
+# Easy to fell in a turn, and harmless.
 FRAIL = {**WOLF, "kind": "beast", "hp": 1, "defense": 1, "damage_min": 1, "damage_max": 1, "accuracy_bonus": -20}
 BANDIT = {**_BASE, "definition_id": "creature:bandit", "name": "Bandit", "kind": "humanoid", "hp": 1, "defense": 1,
           "accuracy_bonus": -20, "habitats": {"terrains": ["forest"], "site_kinds": []}}
@@ -69,8 +69,11 @@ def _won(document: dict, creature: str = "creature:wolf", rank: str = "normal", 
     started = fight(_sim(document), action="confront", turn_key=f"{key}1",
                     encounter={"members": [member], "context": ""})
     document, _ = reduce(document, started.changes)
-    turn = fight(_sim(document), action="attack", turn_key=f"{key}2", **kwargs)
-    document, _ = reduce(document, turn.changes)
+    for blow in range(8):  # a foe has twice its health (action-points.md, 6)
+        turn = fight(_sim(document), action="attack", turn_key=f"{key}2:{blow}", **kwargs)
+        document, _ = reduce(document, turn.changes)
+        if turn.ended or kwargs:
+            break
     return document, started, turn
 
 
@@ -134,6 +137,31 @@ def test_a_boss_raised_by_code_gets_a_phase_its_entrance_and_keeps_its_wounds_wh
     turn = fight(_sim(pack), action="confront", turn_key="1", encounter={"members": [member], "context": ""})
     assert turn.report["combat_state"]["participants"]["enemy:creature-wolf:1"]["phases"] == [
         {"at": 0.5, "calls_ally": True}]
+
+
+def test_a_boss_left_and_met_again_five_times_keeps_the_health_the_rule_says() -> None:
+    """Its health is doubled as it is met and kept as the fight has it: never doubled twice (action-points.md, 10)."""
+    document = _document({**WOLF, "kind": "beast", "group": "solitary", "hp": 41})
+    written = copy.deepcopy(_sim(document)["campaign_mechanics"]["creatures"])
+    member = {"definition_id": "creature:wolf", "level": 1, "rank": "boss", "affixes": []}
+    expected, whole = None, None
+    for meeting in range(5):
+        turn = fight(_sim(document), action="confront", turn_key=f"m{meeting}", encounter={"members": [member], "context": ""})
+        document, _ = reduce(document, turn.changes)
+        foe = _sim(document)["combat_state"]["participants"]["enemy:creature-wolf:1"]
+        whole = whole or foe["max_hp"]
+        assert foe["max_hp"] == whole and foe["hp"] == (whole if expected is None else expected)
+        foe["hp"] -= 7  # struck, and an odd number of it
+        struck = foe["hp"]
+        for key in range(60):
+            left = fight(_sim(document), action="flee", turn_key=f"flee{meeting}:{key}")
+            document, _ = reduce(document, left.changes)
+            if not _sim(document)["combat_state"].get("active"):
+                break
+            foe = _sim(document)["combat_state"]["participants"]["enemy:creature-wolf:1"]
+        expected = struck + (whole - struck + 1) // 2  # half of what it lost, rounded up
+        assert _sim(document)["combat_state"]["left"] == {"at:loc:wood": expected}
+    assert _sim(document)["campaign_mechanics"]["creatures"] == written
 
 
 def test_a_fallen_master_is_gone_and_its_region_is_calm_for_twenty_days() -> None:

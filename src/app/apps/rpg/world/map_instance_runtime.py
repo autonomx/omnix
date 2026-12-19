@@ -208,6 +208,21 @@ def resolve_move_command(
     return event, reduce_map_event(snapshot, event)
 
 
+def moved_along(snapshot: CampaignMapInstanceSnapshot, *, actor_id: str, path: tuple[GridPoint, ...], cost: int,
+                command_id: str) -> tuple[ActorMovedEvent, CampaignMapInstanceSnapshot]:
+    """An actor's walk along a ``path`` already found and decided (a fight's, whose foes the map doesn't keep), as the
+    map's event and the map after it."""
+    if command_id in snapshot.applied_command_ids:
+        raise MapMovementError("command_already_applied", command_id)
+    sequence = snapshot.applied_event_sequence + 1
+    event = ActorMovedEvent(
+        event_id=f"map-event:{snapshot.map_instance_id}:{sequence}", command_id=command_id,
+        map_instance_id=snapshot.map_instance_id, actor_id=actor_id, from_cell=snapshot.actor(actor_id).cell,
+        to_cell=path[-1], path=path, movement_cost=cost, map_state_revision_before=snapshot.map_state_revision,
+        map_state_revision_after=snapshot.map_state_revision + 1, event_sequence=sequence)
+    return event, reduce_map_event(snapshot, event)
+
+
 def reduce_map_event(
     snapshot: CampaignMapInstanceSnapshot,
     event: ActorMovedEvent,

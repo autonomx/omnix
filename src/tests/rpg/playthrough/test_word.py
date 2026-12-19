@@ -12,10 +12,12 @@ pytestmark = POSTGRES
 def test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town(launch) -> None:
     play = launch("starter")
     play.to_the_wild()  # creatures and bandits are met where no one lives (encounters.md)
-    for _ in range(40):
-        play.turn("I attack the Bandit.")
-        if not play.combat().get("active"):
+    for _ in range(8):  # one that flees is no fight won, and bare hands may lose to the strongest of them
+        play.whole_turn("I attack the Bandit.")
+        play.fight_on()
+        if play.combat().get("ended_reason") == "enemy_side_defeated":
             break
+        play.to_the_wild()
     word = play.simulation()["word"]
     fights = [row for word_id, row in word["words"].items() if word_id.startswith("fight:")]
     assert fights, sorted(word["words"])

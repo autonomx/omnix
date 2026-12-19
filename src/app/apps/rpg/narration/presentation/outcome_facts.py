@@ -57,6 +57,9 @@ class Suggestion(BaseModel):
     # A reply (dialogue.md, "Replies"): who it answers, by name. It carries no action: picking it puts its words in the
     # player's line to edit and send, an ordinary turn (owner, 2026-12-08).
     reply_to: str = ""
+    # In a fight (action-points.md, 8): what it costs of the hero's turn, and why it can't be paid for now ("": it can).
+    price: int | None = None
+    refused: str = ""
 
 
 class OutcomeFact(BaseModel):

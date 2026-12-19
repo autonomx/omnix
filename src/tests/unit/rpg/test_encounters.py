@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.state.changes import ExperienceGained
 from app.apps.rpg.genesis.worlds.published_world_setup import derived_behaviour
 from app.apps.rpg.rules.combat import others
 from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import whole_turn
 from tests.unit.rpg.test_fight import _document
 
 # Each easy to hit and harmless, so the fight runs long enough for the creature to show what it is.
@@ -29,7 +30,7 @@ def _with(*creatures: dict) -> dict:
     return document
 
 
-def _play(document: dict, creature: str, *, limit: int = 40) -> tuple[dict, list]:
+def _play(document: dict, creature: str, *, limit: int = 80) -> tuple[dict, list]:
     turns = []
     for count in range(limit):
         turn = fight(document["simulation_state"], action="attack", target_ref=creature, turn_key=str(count))
@@ -63,8 +64,7 @@ def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) 
 
 def test_from_a_guardian_the_hero_walks_away_unpursued() -> None:
     document = _with(WARDEN)
-    started = fight(document["simulation_state"], action="attack", target_ref="warden", turn_key="0")
-    document, _ = reduce(document, started.changes)
+    document, _, _ = whole_turn(document, action="attack", target_ref="warden", turn_key="0")
     fled = fight(document["simulation_state"], action="flee", turn_key="1")
     assert fled.ended == "fled" and fled.report["parting_blows"] == []
 

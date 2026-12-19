@@ -75,6 +75,9 @@ def test_a_fights_attack_and_breaking_away_are_offered_then_rolled(launch) -> No
     assert labels[:2] == ["Initiative", "Attack · Echo Wolf"] and set(labels[2:]) <= {"Damage"}
     if not play.combat().get("active"):
         return  # one blow ended it
+    play.turn("I end my turn.")  # breaking away takes a whole one (action-points.md, 3)
+    if not play.combat().get("active"):
+        return  # the wolf ran
     flee = _offer(play, "I flee from the Echo Wolf.")
     assert flee["label"] == "Break away" and flee["against_label"] == "Needed"
     fled = _roll(play, flee, "I flee from the Echo Wolf.")

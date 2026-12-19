@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import AbilityUsed, HotbarChanged, HpChanged, ResourcesChanged, StateChange
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import held_abilities
+from app.apps.rpg.rules.combat import points
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 
@@ -39,6 +40,8 @@ class FightEffect:
     hinder_turns: int = 0
     reveals: str = ""  # a clue it lays bare of the target ("weakness": the bestiary learns it, enemies.md 13b)
     reach: str = ""  # "melee" or "ranged"; "" fights at the reach of the weapon in hand (combat.md, part 3)
+    squares: int = 0  # how far its author says it goes on the map; 0 for one that names no number
+    a_turn: int = 1  # how often a turn holds it (action-points.md, 3)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -174,7 +177,15 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
         elif amount < 0 and growth_tree.FOE_BLOW in counts_on:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
-                       hinder_turns=turns, reveals=reveals, reach=reach)
+                       hinder_turns=turns, reveals=reveals, reach=reach,
+                       squares=authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0,
+                       a_turn=max(1, int(ability.get("a_turn") or 1)))
+
+
+def price(ability: Mapping[str, Any], weapon: int) -> int:
+    """What using it in a fight costs in points (action-points.md, 3), with a ``weapon`` whose blow costs so many."""
+    return points.ability_price(ability.get("points"), strikes=in_fight(ability).strikes, weapon=weapon,
+                                powered=int(_d(ability.get("resource_cost")).get("mana") or 0) > 0)
 
 
 # Said of an ability with an effect no rule keeps (Q-631): the narrator may show it, and claims no result of it.
@@ -254,4 +265,4 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "in_fight", "known", "not_ready",
-           "out_of_fight", "refused_in_a_fight", "set_hotbar", "spend"]
+           "out_of_fight", "price", "refused_in_a_fight", "set_hotbar", "spend"]

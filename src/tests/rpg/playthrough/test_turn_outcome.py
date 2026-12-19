@@ -45,6 +45,7 @@ def test_each_turn_reports_its_outcome_and_the_changes_replay_its_facts(launch) 
         "I ask Orik Stonewake what he thinks of the newcomers.": {"turn_counted"},
         "go to Skybridge Pass": {"location_changed", "local_map_entered"},  # where the wolves are met
         "I attack the Echo Wolf.": {"combat_advanced", "turn_counted"},  # the fight's section, as the turn leaves it
+        "I end my turn.": {"combat_advanced", "turn_counted"},  # breaking away takes a whole turn (action-points.md)
         "I flee from the Echo Wolf.": {"combat_advanced", "turn_counted"},
     }
     for command, kinds in expected.items():
@@ -190,7 +191,8 @@ def test_a_line_goes_to_the_person_the_player_picked(launch) -> None:
 # make at most one" share is dropped: every typed turn reads its line.)
 F3_MIX = (("look around", None), ("Liora, where am I?", None), ("check my inventory", 1), ("wait", 1),
           ("Check my quests", 1), ("go to Starfall Village", None), ("buy a healing potion", None),
-          ("go to Skybridge Pass", None), ("attack the echo wolf", None), ("I flee from the Echo Wolf.", None))
+          ("go to Skybridge Pass", None), ("attack the echo wolf", None), ("I end my turn.", None),
+          ("I flee from the Echo Wolf.", None))
 
 
 def test_the_turn_mix_keeps_its_model_call_budget(launch) -> None:
