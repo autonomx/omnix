@@ -51,11 +51,14 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
         named = str(_mapping(item).get("ammunition") or "").strip().casefold()
         if named and named not in shots:
             found.append(f"play_section_unknown_ammunition:items:{item_id}")
+        found += [f"play_section_bad_{key}:items:{item_id}" for key in ammunition.loading_problems(item)]
         if gear.get("unique"):
             unique.add(item_id)
     for provider in sections.providers:
         found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
                   if offer.item_id in unique]
+    found += [f"play_section_unknown_ammunition:bestiary:{creature.id}" for creature in sections.bestiary
+              if creature.ammunition and creature.ammunition not in shots - {ammunition.NONE}]
     defined = {str(_mapping(item).get("id") or "").strip() for item in lore_rows(canon, "items")}
     for quest in lore_rows(canon, "quests"):  # a reward given as an id is one of the world's things (ammunition.md, 5)
         rewards = _mapping(quest).get("rewards")

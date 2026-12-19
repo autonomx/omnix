@@ -22,6 +22,13 @@ describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
     expect(onAction).toHaveBeenCalledWith(strike);
   });
 
+  it('says what a shot uses up', () => {
+    const shot = { ...strike, uses: 'Uses 1 arrow (14 left)' };
+    render(<RpgSuggestionMenus actions={[shot]} onAction={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Attack the Echo Wolf, 4 points, Uses 1 arrow (14 left)' }))
+      .toHaveAttribute('title', 'Attack the Echo Wolf. Uses 1 arrow (14 left).');
+  });
+
   it('dims one the hero can’t pay for, and says why when it is pressed', () => {
     const onAction = vi.fn();
     render(<RpgSuggestionMenus actions={[strike, charge]} onAction={onAction} />);

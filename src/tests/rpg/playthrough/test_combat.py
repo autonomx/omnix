@@ -269,12 +269,17 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     session = load_session(play.session_id)
     session["state"]["ability_state"]["unlocked"].append("thornwall")  # bought with points (ability-trees.md)
     save_session(session, compact=False)
+    unarmed = play.turn("use Aimed Shot on the Sky Manta")  # the dagger is in hand, the bow in the pack (ammunition.md, 4)
+    assert unarmed["visible_response"]["plain_text"] == "Aimed Shot needs a weapon that shoots in your hand."
+    assert play.public()["player"]["resources"]["stamina"]["current"] == 100
+    play.turn("I equip the Watch Hunting Bow.")
     opened = play.turn("use Aimed Shot on the Sky Manta")
     text = opened["visible_response"]["plain_text"]
     # Met at its level, its rank may name it ("Young Sky Manta", enemies.md, 8).
     assert text.startswith("The fight begins: you against the ") and "Sky Manta." in text.split("\n")[0], text
     assert "You use Aimed Shot." in text
     assert play.public()["player"]["resources"]["stamina"]["current"] == 90
+    assert play.inventory()["Arrows"] == 19  # a shot like any other
     assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 2}  # it runs down with whole turns
     again = play.turn("use Aimed Shot on the Sky Manta")
     assert again["visible_response"]["plain_text"] == "Aimed Shot is not ready yet (2 more turns)."

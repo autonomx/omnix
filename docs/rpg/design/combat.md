@@ -299,10 +299,10 @@ fight's experience now make their creatures fearless or switch nerve off, since 
   - **An ability's range** comes from its own data. An author's `range` wins. Otherwise `melee_attack` means melee and
     `ranged_attack` means ranged. Otherwise (a plain `attack`, or a spell that names none) it uses the range of the
     weapon in hand. No ability reaches beyond its range.
-  - **Thrown weapons and bombs** (gear-and-items.md, Q-220) are built here, once a ranged blow means something:
+  - **Thrown weapons and bombs** (gear-and-items.md, Q-220) were built with [ammunition.md](ammunition.md), section 8:
     - a `thrown` weapon's blow is a ranged blow that uses up one of its stack;
     - a `bomb` is a ranged blow at one foe, with no weapon needed and no accuracy bonus, at the bomb's own damage
-      (2-6 at level 1 and up by its rarity; gear-and-items.md section 8). It is used up whether it hits or not.
+      (2-6 and up by its rarity, by its price; gear-and-items.md section 8). It is used up whether it hits or not.
 
     Until this step is built, both are refused without cost, as gear-and-items.md says.
   - A blow the hero can't land is refused in the game's words, and no turn is taken.
@@ -348,8 +348,8 @@ reading is the slot `fight_move` (`close_in`, `charge`, `fall_back`) on an attac
 "shoot" is a plain attack. On the grid the hero's reach is measured on the squares (`tactical.py`: a melee weapon's
 own `range`, a polearm's 2, through `distance.melee_reach`), and a blow landed there stands the hero beside its
 target; foes still close by the text rule, a limit until the grid moves them itself. Document version 35 stands an
-open fight's foes beside every party member standing. Thrown weapons, bombs and condition cures wait for the gear
-lane's item kinds and for something that inflicts the conditions.
+open fight's foes beside every party member standing. Condition cures wait for something that
+inflicts the conditions.
 
 ### What the narrator is told
 

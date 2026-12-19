@@ -675,6 +675,12 @@ def _parse_clause(  # noqa: C901 - one rule table
         foe = _first(words, scene, "creature", "person", here=True)
         return _candidate("ability", ability, 0.85, "uses_ability",
                           second_target_id=foe.entity.entity_id if foe else None)
+    if _starts(words, "reload"):
+        return _candidate("attack", None, 0.9, "reloads")
+    if _starts(words, "throw", "hurl", "lob"):  # a bomb or a javelin, at someone
+        item, foe = _first(words, scene, "item"), _first(words, scene, "creature", "person", here=True)
+        if item:
+            return _candidate("use_item", item, 0.85, "throws", second_target_id=foe.entity.entity_id if foe else None)
     if _starts(words, "eat", "drink", "consume", "use", "quaff", "apply", "swallow", "sip", "chew", "hold up",
                "have a bite", "take a bite", "nibble", "taste") or _has(words, "eat", "drink", "consume", "quaff"):
         item = _first(words, scene, "item")

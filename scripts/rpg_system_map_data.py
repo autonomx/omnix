@@ -410,14 +410,14 @@ NODES = [
          tests=["src/tests/unit/rpg/test_consequences.py", "src/tests/unit/rpg/test_rolls.py"]),
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
-         "(points.py, hero_turn.py, hero_acts.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
+         "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
          "and spoils; "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
          [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py"],
          key_files=[A + "rules/combat/fight.py", A + "rules/combat/points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_encounters.py"],
-         docs=["docs/rpg/design/combat.md", "docs/rpg/design/action-points.md", "docs/rpg/design/edge-reactions-and-sustain.md",
+         docs=["docs/rpg/design/combat.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
     node("economy", "Economy & trade", "rules",
          "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "

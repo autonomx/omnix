@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '../../api/errors';
 import { rpgTacticalGridClient, type RpgTacticalResult } from './api/rpgTacticalGridClient';
-import { pointsWords, pricePointer, RpgActionPoints } from './RpgActionPoints';
+import { pointsWords, pricePointer, RpgActionPoints, RpgShotsLeft } from './RpgActionPoints';
 import { RpgGridKey, RpgGridRoster, RpgGridTurn, drawsWords, initials, titleCase, toneOf, type RpgGridAsk } from './RpgGridTurn';
 import {
   actorLabel,
@@ -271,6 +271,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
         <span className={`rpg-grid-mode${tactical.combat_active ? ' rpg-grid-mode-combat' : ''}`}>{tactical.combat_active ? `Combat · round ${tactical.round ?? 1}` : 'Exploration'}</span>
         <strong>{statusLabel}</strong>
         {yourTurn && tactical.max_points ? <RpgActionPoints from={tactical.from} left={tactical.points_left ?? 0} most={tactical.max_points} quiet /> : null}
+        {tactical.combat_active && tactical.ammunition?.text ? <RpgShotsLeft low={Boolean(tactical.ammunition.low)} text={tactical.ammunition.text} /> : null}
         <small>{tactical.combat_active
           ? yourTurn ? `Lit squares are as far as your points go, and the gold ones are where you could still ${tactical.shoots ? 'shoot' : 'strike'} from: double-click one, or select it and choose Move here.` : 'Waiting for the other side to act.'
           : 'This is what your character has seen. Move around it through your turns; in combat, you move here.'}</small>

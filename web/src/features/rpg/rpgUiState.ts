@@ -658,6 +658,10 @@ function itemCard(value: unknown): RpgItemCard | undefined {
   if (material) card.material = material;
   const use = firstString(record.use);
   if (use) card.use = use;
+  const price = firstString(record.price);
+  if (price) card.price = price;
+  const ammunition = firstString(record.ammunition);
+  if (ammunition) card.ammunition = ammunition;
   if (compared && firstString(compared.text)) {
     card.compare = { against: firstString(compared.against) ?? '', changes: strings(compared.changes) ?? [],
       text: firstString(compared.text) ?? '' };

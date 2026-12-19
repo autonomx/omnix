@@ -60,6 +60,7 @@ class Suggestion(BaseModel):
     # In a fight (action-points.md, 8): what it costs of the hero's turn, and why it can't be paid for now ("": it can).
     price: int | None = None
     refused: str = ""
+    uses: str = ""  # what else it uses up ("Uses 1 arrow (14 left)": ammunition.md, 9)
 
 
 class OutcomeFact(BaseModel):

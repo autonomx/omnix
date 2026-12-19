@@ -110,6 +110,11 @@ SETTINGS: tuple[Setting, ...] = (
             "for defence. When I can't strike again: once the points left don't pay for another blow.",
             (Option("no", "No", 0), Option("after_a_blow", "After a blow", 1),
              Option("no_more_blows", "When I can't strike again", 2)), default="no", harder=0),
+    # Ammunition.md, 9 (Q-645): off, nothing is used up or needed, but for a bomb, which is spent like a potion.
+    Setting("ammunition", "fights", "Ammunition",
+            "Whether your shots are counted. Counted: a bow uses up an arrow a shot, and a thrown weapon itself. Not "
+            "counted: nothing is used up, and no ability needs a weapon that shoots.",
+            (Option("not_counted", "Not counted", 0), Option("counted", "Counted", 1)), default="counted"),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
             (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
@@ -343,6 +348,11 @@ def romance_on(simulation: Mapping[str, Any]) -> bool:
 def end_turn(simulation: Mapping[str, Any]) -> str:
     """When the hero's turn in a fight ends for them: ``no``, ``after_a_blow`` or ``no_more_blows``."""
     return settings(simulation)["end_turn"]
+
+
+def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
+    """Whether the hero's shots are counted (ammunition.md, 9)."""
+    return settings(simulation)["ammunition"] == "counted"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:

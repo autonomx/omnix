@@ -24,6 +24,9 @@ KIND = "ammunition"
 NONE = "none"  # what a weapon's definition says when it needs nothing
 PREFIX = "ammo:"  # the definition of a type's shots: ``ammo:<type>``
 SHOOTING = ("bow", "crossbow", "pistol", "rifle")  # the kinds that take ammunition (a thrown weapon is its own)
+HOLDS = {"pistol": 6, "rifle": 4}  # how many shots a weapon is loaded with (Q-641), unless its definition says
+HOLDS_MOST = 40
+ONE_BY_ONE = "stone"  # a sling, though a pistol by kind, is not loaded
 BUNDLE_LEAST, BUNDLE_MOST = 1, 99
 
 
@@ -155,6 +158,29 @@ def taken_by(holder: Mapping[str, Any], item: Mapping[str, Any]) -> Ammunition |
     return types_of(holder).get(resolve(holder, _definition(holder, item)))
 
 
+def holds(holder: Mapping[str, Any], item: Mapping[str, Any]) -> int:
+    """How many shots a weapon is loaded with: what its definition says, else its kind's; 0 for one that isn't loaded."""
+    row = _definition(holder, item)
+    authored = row.get("holds")
+    if isinstance(authored, int) and not isinstance(authored, bool):
+        return max(0, min(HOLDS_MOST, authored))
+    return 0 if resolve(holder, row) == ONE_BY_ONE else HOLDS.get(_s(_d(row.get("gear")).get("kind")), 0)
+
+
+def reload_of(holder: Mapping[str, Any], item: Mapping[str, Any]) -> Any:
+    """What its definition says reloading costs; None for nothing said."""
+    return _definition(holder, item).get("reload")
+
+
+def loading_problems(row: Mapping[str, Any]) -> list[str]:
+    """Which of ``holds`` and ``reload`` a weapon's definition writes out of their bounds."""
+    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+
+    bounds = {"holds": (0, HOLDS_MOST), "reload": (PRICE_LEAST, PRICE_MOST)}
+    return [key for key, (low, high) in bounds.items() if row.get(key) is not None
+            and not (isinstance(row[key], int) and not isinstance(row[key], bool) and low <= row[key] <= high)]
+
+
 def is_shooting(holder: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
     """A weapon of a kind that shoots, whatever it takes."""
     kind = _s(_d(item.get("gear")).get("kind")) or _s(_d(_definition(holder, item).get("gear")).get("kind"))
@@ -258,5 +284,5 @@ def offered_type(holder: Mapping[str, Any], added: Mapping[str, Any]) -> str:
 
 
 __all__ = ["Ammunition", "ENGINE", "KIND", "NONE", "PREFIX", "SHOOTING", "bundle_price", "cheapest_bundle", "count",
-           "definition_id", "definitions", "is_shooting", "named_type", "offered_type", "problem", "quantity", "resolve",
-           "stacks", "taken_by", "type_of", "types_of", "used", "worth", "worth_of"]
+           "definition_id", "definitions", "holds", "is_shooting", "loading_problems", "named_type", "offered_type", "problem", "quantity",
+           "reload_of", "resolve", "stacks", "taken_by", "type_of", "types_of", "used", "worth", "worth_of"]

@@ -47,6 +47,7 @@ class FightEffect:
     a_turn: int = 1  # how often a turn holds it (action-points.md, 3)
     restores: bool = False  # stamina or power given back (``restored``)
     quickens: int = 0  # points more in each of the hero's next turns (action-points.md, 2)
+    powered: bool = False  # paid from the power pool: nothing leaves the weapon for it (ammunition.md, 4)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -134,6 +135,9 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     missing = _augment_missing(document, ability)
     if missing:
         return f"{name} needs your {missing} installed."
+    shot = _no_shot(_d(_sections.simulation_state_of(document)), ability)
+    if shot:
+        return shot
     resources = _pools(document)
     tree = _d(_d(document.get("state")).get("ability_tree"))
     for resource, amount in costs(ability, document).items():
@@ -142,6 +146,21 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
             label = growth_tree.pool_label(tree, resource) if growth_tree.is_growth_tree(tree) else resource
             return f"{name} needs {amount} {label}; you have {have}."
     return ""
+
+
+def _no_shot(simulation: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
+    """Why an ability that strikes has nothing to strike with (ammunition.md, 4): one that shoots on its own account
+    needs a weapon that shoots in hand, and any shot needs what that weapon takes. Nothing is needed for one paid from
+    the power pool, nor where the campaign doesn't count."""
+    from app.apps.rpg.rules.combat import shots
+
+    effect = in_fight(ability)
+    if not effect.strikes or effect.powered or effect.reach == "melee" or not shots.counted(simulation):
+        return ""
+    held = shots.in_hand(simulation, _d(_sections.combat_state_of(simulation)))
+    if not held.shoots:
+        return f"{_s(ability.get('name'))} needs a weapon that shoots in your hand." if effect.reach == "ranged" else ""
+    return shots.refusal(held) if held.empty else ""
 
 
 def _quickened(document: Mapping[str, Any], amount: int) -> list[StateChange]:
@@ -203,7 +222,7 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                        hinder_turns=turns, reveals=reveals, reach=reach,
                        squares=authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0,
                        a_turn=max(1, int(ability.get("a_turn") or 1)), quickens=quickens,
-                       restores=restores)
+                       restores=restores, powered=powered(ability))
 
 
 def powered(ability: Mapping[str, Any]) -> bool:

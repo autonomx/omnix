@@ -70,8 +70,8 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
     from app.apps.rpg.rules.combat import hero_turn, points
-    from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach, ranged_item
-    from app.apps.rpg.rules.combat.fighters import blow_price
+    from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
+    from app.apps.rpg.rules.combat.offers import ammunition_view, blow_now
     from app.apps.rpg.rules.combat.hero_acts import shot_range
 
     combat = _sections.combat_state_of(simulation_state) if isinstance(_sections.combat_state_of(simulation_state), Mapping) else {}
@@ -81,7 +81,7 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
     hero = hero_on_map(campaign_id)
     current = str(combat.get("current_actor_id") or "")
     weapon = hero_weapon(simulation_state)
-    shoots = ranged_item(weapon)
+    blow, shoots = blow_now(simulation_state, combat)  # an empty weapon strikes as bare hands do
     participants = raw_participants if isinstance(raw_participants := combat.get("participants"), Mapping) else {}
     return {
         "combat_active": True,
@@ -91,10 +91,11 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
         **{"points_left": 0, "max_points": 0, "first": True, "end_defence": 0,
            **(hero_turn.view(combat) if current == "player" else {})},
         # What each thing costs here, from the fight's own sums: the browser keeps no prices (action-points.md, 9).
-        "prices": {"blow": blow_price(simulation_state), "square": points.SQUARE, "hard_square": points.HARD_SQUARE,
+        "prices": {"blow": blow, "square": points.SQUARE, "hard_square": points.HARD_SQUARE,
                    "open_ground": points.OPEN_GROUND, "step_clear": points.STEP_CLEAR, "close_in": points.CLOSE_IN},
         "reach": shot_range(simulation_state) if shoots else melee_reach(weapon),
         "shoots": shoots,
+        "ammunition": ammunition_view(simulation_state, combat),
         "off_grid": combat.get("off_grid") is True,
         "hostile_actor_ids": sorted(
             str(actor_id) for actor_id, row in participants.items()

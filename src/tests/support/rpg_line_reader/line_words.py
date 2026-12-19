@@ -399,7 +399,7 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
     if family == "buy":
         offer, seller, count = read_buy(simulation, text)
         target, second = offer or None, seller or None
-        slots = {"quantity": count} if count else {}
+        slots = {"quantity": count, "bundles": "bundle" in text.casefold()} if count else {}
     elif family == "sell":
         item, buyer = read_sell(simulation, text)
         target, second = item or None, buyer or None
@@ -421,6 +421,7 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
                 else "step_clear" if "step clear" in said
                 else "keep_striking" if any(words in said for words in ("keep striking", "keep shooting", "keep hitting"))
                 else "close_in" if any(words in said for words in ("close in", "close on", "step up to"))
+                else "reload" if re.search(r"\breload\b", said)
                 else "charge" if re.search(r"\bcharge\b", said) else "")
         slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text), "fight_move": move}
     elif family in {"talk", "ask", "decline"} and speaker_id:

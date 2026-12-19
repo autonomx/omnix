@@ -4,6 +4,7 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import TurnPlayed
 from app.apps.rpg.rules import ability_use
+from tests.unit.rpg.test_fight_distance import ARROWS, BOW
 
 AIMED = {"ability_id": "a:aimed", "name": "Aimed Shot", "resource_cost": {"stamina": 10}, "cooldown_turns": 1,
          "effect_ops": [{"op": "modify_next_check", "check": "ranged_attack", "amount": 2},
@@ -33,6 +34,7 @@ def test_an_ability_is_found_by_name_slot_or_id_and_only_when_unlocked() -> None
 
 def test_using_one_pays_its_cost_and_cools_it_down_for_its_turns() -> None:
     document = _document()
+    document["simulation_state"]["player_state"]["inventory_state"] = {"items": [BOW, ARROWS], "equipment": {"main_hand": "item:bow"}}
     spent = ability_use.spend(document, AIMED)
     document, _ = reduce(document, [TurnPlayed(played_turns=5), *spent])  # used in turn 5
     assert document["state"]["player"]["resources"]["stamina"]["current"] == 90

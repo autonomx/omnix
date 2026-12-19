@@ -207,7 +207,7 @@ def _struck_by_hand(simulation: Mapping[str, Any], combat: Mapping[str, Any]) ->
     """The foe the hero's blow by hand opened the fight on; "" for a shot, an ability or no blow."""
     from app.apps.rpg.rules.combat.distance import hero_weapon, ranged_item
 
-    if ranged_item(hero_weapon(simulation)):
+    if ranged_item(hero_weapon(simulation)) or combat.get("thrown"):  # shot at, or the last thing in hand thrown
         return ""
     first = next((row for row in map(_d, _l(combat.get("combat_log"))) if _s(row.get("actor_id")) == "player"
                   and _s(row.get("kind")) in {"attack", "ability"}), {})

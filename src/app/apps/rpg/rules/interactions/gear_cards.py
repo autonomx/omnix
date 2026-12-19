@@ -263,6 +263,21 @@ def price_text(simulation: Mapping[str, Any], snap: Mapping[str, Any]) -> str:
     return f"{price} points a {word} · {often} {word}{'' if often == 1 else 's'} a turn"
 
 
+def shots_text(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
+    """What a weapon shoots and how many the hero has (ammunition.md, 9): "Arrows · 14", marked low at a few; that it
+    needs none; "" for one that doesn't shoot, or where shots aren't counted."""
+    from app.apps.rpg.rules.combat import shots
+    from app.apps.rpg.rules.interactions import ammunition
+
+    if not shots.counted(simulation) or _s(_d(item.get("gear")).get("kind")) not in ammunition.SHOOTING:
+        return ""
+    kind = ammunition.taken_by(simulation, item)
+    if kind is None:
+        return "Needs no ammunition"
+    left = ammunition.count(simulation, kind.id)
+    return f"{kind.many[:1].upper()}{kind.many[1:]} · {left}{' · low' if left <= shots.LOW else ''}"
+
+
 # --- The card --------------------------------------------------------------------------------------------------------
 
 def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -295,6 +310,9 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
     priced = price_text(simulation, snap)
     if priced:
         out["price"] = priced
+    shots = shots_text(simulation, item)
+    if shots:
+        out["ammunition"] = shots
     if _s(snap.get("material")):
         out["material"] = _s(snap["material"])
     used_up = kind.family == gear.USED_UP
@@ -341,6 +359,11 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     fights.append({**_row("points a turn", str(sum(amount for _, amount in made_of)),
                           [(points.SOURCE_WORDS.get(source, source), amount) for source, amount in made_of]),
                    "next": points.next_from_dexterity(survival.effective_attribute(simulation, "dexterity"))})
+    from app.apps.rpg.rules.combat.offers import ammunition_view
+
+    shooting = ammunition_view(simulation, _d(_sections.combat_state_of(simulation)))  # ammunition.md, 9
+    if shooting:
+        fights.append({"label": "ammunition", "total": f"{shooting['text']}{' · low' if shooting['low'] else ''}", "from": []})
     checks: dict[str, list[tuple[str, int]]] = {}
     for piece in worn_pieces(simulation):
         for check, value in gear_properties.checks_of(piece["bonuses"]).items():

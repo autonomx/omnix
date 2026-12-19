@@ -111,6 +111,12 @@ def blow_price(simulation: Mapping[str, Any], actor_id: str = "player") -> int:
     return points.weapon_price(_s(worn.get("kind")), worn.get("points"))
 
 
+def rearmed(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
+    """What the hero has in hand has changed: their armour and defence in the fight, worked out again (Q-648)."""
+    parts, hero = hero_parts(simulation), participant(combat, "player")
+    hero.update({key: sum(amount for _, amount in parts[part]) for key, part in (("armor", "armour"), ("defense", "defence"))})
+
+
 def worn_armor(companion: Mapping[str, Any]) -> int:
     """The armour a member wears (party.md, 5), from their own things; reading it writes nothing."""
     from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
@@ -280,4 +286,4 @@ def stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any
             row.pop("strike_at", None)
 
 
-__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_health", "member_level", "numbers_of", "person_foe", "person_here", "person_in_fight", "skills_of", "stances", "weapon_skill", "worn_armor"]
+__all__ = ["ALLY", "MEMBER_AT_WORST", "MEMBER_HIT_EVERY", "MEMBER_HP_PER_LEVEL", "PERSON_NUMBERS", "calling_numbers", "companions", "conditions_of", "hero_accuracy_terms", "hero_hp", "hero_of", "hero_parts", "known_person", "member_health", "member_level", "numbers_of", "rearmed", "person_foe", "person_here", "person_in_fight", "skills_of", "stances", "weapon_skill", "worn_armor"]

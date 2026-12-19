@@ -17595,6 +17595,12 @@
         "additionalProperties": false,
         "description": "How one of the world's creatures fights; a field left out is taken from its lore.",
         "properties": {
+          "ammunition": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Ammunition",
+            "type": "string"
+          },
           "archetype": {
             "anyOf": [
               {
@@ -17921,7 +17927,8 @@
           "champion_names",
           "signature",
           "entrance",
-          "attacks"
+          "attacks",
+          "ammunition"
         ],
         "title": "CreaturePlay",
         "type": "object"
@@ -84922,6 +84929,11 @@
             "default": "",
             "title": "Reply To",
             "type": "string"
+          },
+          "uses": {
+            "default": "",
+            "title": "Uses",
+            "type": "string"
           }
         },
         "required": [
@@ -84930,7 +84942,8 @@
           "group",
           "quest",
           "reply_to",
-          "refused"
+          "refused",
+          "uses"
         ],
         "title": "Suggestion",
         "type": "object"

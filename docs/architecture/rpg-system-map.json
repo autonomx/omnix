@@ -1093,7 +1093,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1118,6 +1118,7 @@
       "docs": [
         "docs/rpg/design/combat.md",
         "docs/rpg/design/action-points.md",
+        "docs/rpg/design/ammunition.md",
         "docs/rpg/design/edge-reactions-and-sustain.md",
         "docs/rpg/design/enemies.md",
         "docs/rpg/design/encounters.md"

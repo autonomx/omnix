@@ -564,6 +564,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3)
              **{key: item[key] for key in ("points", "a_turn")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
+             # how many shots a weapon is loaded with (0: it isn't), and what reloading it costs (ammunition.md, 3)
+             **{key: item[key] for key in ("holds", "reload")
+                if isinstance(item.get(key), int) and not isinstance(item.get(key), bool)},
              # what a weapon shoots, and which type shots are (ammunition.md, 2)
              **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
              # what using it does, where its author says so (gear-and-items.md section 8)
@@ -819,6 +822,8 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["points"] = play.points
         if play is not None and play.attacks:
             creature["attacks"] = [attack.model_dump(exclude_none=True) for attack in play.attacks]
+        if play is not None and play.ammunition:  # the shots it may leave (ammunition.md, 6)
+            creature["ammunition"] = play.ammunition
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

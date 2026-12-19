@@ -1,6 +1,7 @@
 # Ammunition
 
-Status: **plan, fourth draft, 2026-12-18; agent review satisfied in round 4 (section 12). Not built.** The owner
+Status: **built, 2026-12-19, as lines 14 and 15 of the combined build order (section 13 says how it was built and what
+was measured).** The plan's fourth draft passed an agent's review in round 4 (section 12). The owner
 decided Q-640 on 2026-12-18: there is ammunition, the game keeps track of it, the player can buy it, and different
 weapons take different types. Q-641 to Q-648 are decided too, each as recommended (section 10). **Q-641 and Q-648
 changed after that review**, when the owner decided that a fight's turn is paid for in action points
@@ -72,12 +73,11 @@ section 9).
 - **The hero's count of a type is all their stacks of it together.** Bought and found shots share one stack. Stolen ones
   keep a stack of their own with its marks, as any stolen thing does, and are used last.
 - It is found, given, dropped, stolen and stored as any other stack. It can't be worn or used alone.
-- **No magazines and no reloading at first** (Q-641): a shot takes one from the pack. A crossbow is already slower
-  through its `slow` handling. **Reloading comes last, once fights have action points** (step 8):
+- **Reloading** (Q-641) came last, once fights had action points (step 8):
   - a `pistol` holds six shots and a `rifle` four, as first values. A weapon's definition may say another number, or
     that it holds none. Nothing else holds shots: a crossbow's price in points already counts its loading;
-  - reloading costs what the weapon says, or else four points. Of eight, that leaves a pistol one shot that turn, and
-    a rifle none;
+  - reloading costs what the weapon says, or else three points for a pistol and four for anything else. At four a
+    pistol won over a tenth fewer fights (section 13);
   - it fills the weapon from the pack, as far as the shots there go. Shots still leave the pack as they are fired: being
     loaded is only a count on the fight;
   - every weapon is full as a fight opens, so there is nothing to keep outside one. A weapon put away keeps its count;
@@ -202,10 +202,10 @@ These are ammunition that is its own weapon. Q-220 put them off until a ranged b
   - An attack that names no foe goes to the one beside the hero, by hand. With none beside, it is a throw.
   - A quest's item is never thrown, as a lost fight would lose it for good. Throwing it is refused with no turn taken;
     it still strikes by hand.
-- **A `bomb`** is thrown at one foe, and does its price's share of its own damage, doubled against a foe, one a turn
-  at first ([action-points.md](action-points.md), section 3), and is gone whether it hits or not (combat.md, part 3).
-  Today using an item in a fight names no target and counts as a use and then a pass. This step gives it a target and
-  makes the throw the hero's blow.
+- **A `bomb`** is thrown at one foe, and does its price's share of its own damage, doubled against a foe
+  ([action-points.md](action-points.md), section 3), and is gone whether it hits or not (combat.md, part 3).
+  The throw is the hero's blow. As many are thrown in a turn as its points pay for, unless the bomb's author says
+  `a_turn`.
 
 ## 9. What the player sees, and the gates
 
@@ -361,3 +361,55 @@ were taken:
 | "What its world's weapons shoot" was undefined | The world's own weapons and the hero's, worked out when offers are read (5) |
 | One document version didn't cover the steps; content came last | A table of what each step stores; content and weapon changes before shots are used up (9) |
 | Slings, unclassified weapons, an empty weapon's cases, what "won" means, loot, bombs' target, stolen stacks, a hero felled first | Each decided where it belongs (2, 3, 4, 6, 8) |
+
+## 13. As built, and what was measured
+
+Built on 2026-12-19. What a weapon takes, and the types, are `rules/interactions/ammunition.py`; what a fight does with
+shots is `rules/combat/shots.py`; stalls are `rules/economy/ammunition_trade.py`.
+
+**Where it differs from the plan:**
+
+- **One document version, 60, not four.** The steps landed together, and the upgrade can be run twice with no harm.
+- **What a fight holds needs no upgrade:** an open fight without the new records reads as none used, none thrown and a
+  full weapon.
+- **A pistol's reload costs 3, not 4.** See below.
+- **Bombs have no limit a turn.** The plan began with one and said the limit goes if the bands hold without it.
+- **A typed "equip the hunting bow" takes the best of several of one name.** The gear panel still takes the exact one
+  chosen. The simulated player once went round and round between two bows.
+- The count is told in the account from five left, and when a loaded weapon is empty.
+- A weapon's author writes `holds` and `reload` beside its `points`; a creature's writes `ammunition`. Publishing
+  refuses numbers out of bounds and types nobody knows.
+
+**Reloading** (`scripts/rpg_points_sim.py loading`, 480 fights a row, fights won). A pistol that is never loaded wins
+0.72:
+
+| A pistol holds | Reload for 4 | For 3 | For 2 |
+|---|---|---|---|
+| 6 | 0.60 | **0.68** | 0.68 |
+| 8 | 0.64 | 0.69 | |
+| 12 | 0.67 | | |
+
+Q-641 said yes if the simulation held, so the price became 3. A rifle wins 0.45 whatever it holds and whatever
+reloading costs: at 5 points a shot it has points over each turn to load with. It stays at four shots and 4 points.
+
+**Bombs** (`bombs`, 480 fights a row at levels 4 to 6, 400 at level 1). What one that hits takes off a foe's health:
+
+| | 2 points | 4 points | 8 points |
+|---|---|---|---|
+| Common, level 1 | 16% | 33% | 65% |
+| Common, levels 4 to 6 | 6% | 13% | 25% |
+| Legendary, level 1 | 24% | 57% | 114% |
+| Legendary, levels 4 to 6 | 10% | 22% | 44% |
+
+Against 0.77 of fights won with none at levels 4 to 6, three bombs win 0.75 to 0.80, one a turn or as many as the points
+pay for. At level 1 nearly every fight is won with or without them (0.99). So a limit changes nothing.
+
+**Potions** (`potions`, 480 fights a row). Three healing potions of 4 points win 0.92, against 0.77 with none. Before
+points, when one took the whole turn, three won 0.91. So points raise it by about one in a hundred, and potions need
+neither a higher price nor a limit.
+
+**A whole campaign** (`rpg_balance_sim.py`, 42 campaigns of 500 turns). In the starter town the hero shoots about
+three times a fight, pays about a fifteenth of what they spend for it, and the middle campaign has one turn in 500
+with an empty pack. In Aurelia most heroes fight by hand. Both stay inside their bands
+([action-points.md](action-points.md), section 14, says which floor moved and why), and Aurelia's early share of fights won,
+out of its band since the guild came, is inside it.

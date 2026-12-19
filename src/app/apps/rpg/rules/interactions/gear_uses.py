@@ -23,7 +23,7 @@ RESTORE_SHARE = (40, 50, 60, 70, 80)  # percent of the pool's most, at least 1 p
 BOOST_AMOUNT = (2, 2, 3, 4, 5)
 POINTS_AMOUNT = (1, 1, 2, 2, 2)  # ``boost:points``: for three turns of a fight (action-points.md, 2)
 QUICKENS = "points"  # only an author's ``use`` gives it: no words do
-THROW_DAMAGE = ((2, 6), (3, 7), (3, 7), (4, 8), (5, 9))  # at level 1; waits for combat's step D
+THROW_DAMAGE = ((2, 6), (3, 7), (3, 7), (4, 8), (5, 9))  # a bomb's, at any level (ammunition.md, 8)
 
 _HEAL_WORDS = ("heal", "heals", "healing", "health", "wound", "wounds", "mend", "mends", "mending")
 _POOL_WORDS = {"mana": ("mana", "magic", "arcane"),

@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state.changes import EcologyAdvanced, PurseChanged,
 from app.apps.rpg.rules import loot, routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.combat.runtime_core import deterministic_roll, participant
+from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.ranks import GROUP_FACTOR, encounter_experience, rank_of
 
@@ -36,6 +37,7 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
     world = _d(_sections.world_model_of(simulation))
     items = {**{_s(_d(row).get("id")): _d(row) for row in _l(world.get("items")) if _s(_d(row).get("id"))},
              **{_s(key): {**_d(row), "id": _s(key)} for key, row in _d(world.get("item_definitions")).items()}}
+    items.update({key: {**row, "id": key} for key, row in ammunition.definitions(simulation).items()})
     encounter = _s(combat.get("encounter_id"))
     dropped_by: list[tuple[str, int, str, str, int]] = []
     copper = 0
@@ -123,14 +125,11 @@ def beaten(simulation: Mapping[str, Any], combat: Mapping[str, Any], drops: Mapp
     return changes
 
 
-def learned(simulation: Mapping[str, Any], combat: Mapping[str, Any], log_start: int,
+def learned(combat: Mapping[str, Any], log_start: int,
              report: Mapping[str, Any]) -> list[StateChange]:
     """What the hero's blows this turn taught of a kind (enemies.md, 13b): a weakness struck, a material resisted.
     A boss's phase laying its weakness bare teaches nothing by itself."""
-    from app.apps.rpg.rules.combat.blows import weapon_material
-
     notes: dict[str, dict[str, Any]] = {}
-    material = weapon_material(simulation)
     for entry in map(_d, _l(combat.get("combat_log"))[log_start:]):
         target = participant(dict(combat), _s(entry.get("target_id")))
         kind = _s(target.get("definition_id"))
@@ -138,8 +137,8 @@ def learned(simulation: Mapping[str, Any], combat: Mapping[str, Any], log_start:
             continue
         if _s(entry.get("kind")) == "weakness" and _s(entry.get("weakness")):
             notes.setdefault(kind, {})["learned"] = _s(entry["weakness"])
-        if entry.get("resisted") is True and material:
-            notes.setdefault(kind, {})["resisted"] = [material]
+        if entry.get("resisted") is True and _s(entry.get("material")):
+            notes.setdefault(kind, {})["resisted"] = [_s(entry["material"])]
     target = participant(dict(combat), _s(report.get("target_id")))
     if _s(report.get("weakness_struck")) and _s(target.get("definition_id")):  # a weakness that felled it, too
         notes.setdefault(_s(target["definition_id"]), {})["learned"] = _s(report["weakness_struck"])

@@ -53,6 +53,7 @@ def player_session_view(session: Any) -> Any:
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation, style)
     view["gear_sheet"] = _gear_sheet(simulation)
+    view["ammunition"] = _ammunition(simulation)
     view["purse"] = _purse(simulation)
     politics = _politics(simulation)
     if politics:
@@ -421,6 +422,13 @@ def _gear_sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.interactions.gear_cards import sheet
 
     return sheet(simulation)
+
+
+def _ammunition(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """What the weapon in hand has left to shoot (ammunition.md, 9); {} for one that uses nothing up."""
+    from app.apps.rpg.rules.combat.offers import ammunition_view
+
+    return ammunition_view(simulation, _mapping(simulation.get("combat_state")))
 
 
 def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],

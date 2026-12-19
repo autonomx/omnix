@@ -34,6 +34,7 @@ KIND_PARTS: dict[str, tuple[tuple[str, str], ...]] = {
 COIN_KINDS = {"humanoid": 1, "undead": 1, "dragon": 5}  # who carries coin, and how much more (a dragon's hoard)
 PART_CHANCE = 0.5  # each part of a normal creature, on its own seeded chance
 COIN_CHANCE = 0.6
+SHOTS_LEAST, SHOTS_MOST = 2, 8  # what one that shoots may leave of its ammunition (ammunition.md, 6)
 COPPER_PER_LEVEL = 2  # a normal creature's whole loot is worth about 2 copper a level (economy.md's prices)
 RANK_CHANCE = {"young": 0.5}  # a young creature drops half as often
 FINE, FLAWLESS = "fine", "flawless"  # a champion's sure drop, and a boss's (or a champion's on a chance)
@@ -97,7 +98,7 @@ def all_drop_definitions(creatures: Mapping[str, Any]) -> dict[str, dict[str, An
 def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: Callable[[str], float],
             level: int = 0) -> tuple[list[tuple[str, int]], int]:
     """What one fallen creature leaves (section 11): its author's loot, each of its kind's parts on its chance at its
-    rank, a champion's or a boss's graded part, and its coin by the ``level`` it was met at (its written level when
+    rank, a few of the shots it names, a champion's or a boss's graded part, and its coin by the ``level`` it was met at (its written level when
     not given) and its rank; ``roll(key)`` is a seeded number in (0, 1], and a drop
     falls when it is at most its chance (an author's drop keyed by its place in the list, as before). Returns
     ``[(item id, quantity)]`` and copper."""
@@ -113,6 +114,10 @@ def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: 
     parts = parts_of(kind)
     chance = PART_CHANCE * RANK_CHANCE.get(rank, 1.0)
     items += [(drop_id(definition_id, part), 1) for part, _ in parts if roll(f"part|{part}") <= chance]
+    shots = _s(definition.get("ammunition"))
+    if shots and roll("shots") <= chance:  # one that shoots carries its shots, and its nature's aren't any
+        more = min(SHOTS_MOST - SHOTS_LEAST, int(roll("how_many_shots") * (SHOTS_MOST - SHOTS_LEAST + 1)))
+        items.append((f"ammo:{shots}", SHOTS_LEAST + more))
     if parts and rank == "champion":
         items.append((drop_id(definition_id, parts[0][0], FINE), 1))
         if roll("flawless") <= CHAMPION_FLAWLESS_CHANCE:

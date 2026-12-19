@@ -1,7 +1,7 @@
 """The balance simulation (RQ-5.3's exit; docs/rpg/design/README.md, "Balance bands").
 
 A deterministic reasonable player plays 500 turns of each world on the pipeline's rules (``scripts/rpg_balance_sim``),
-fourteen campaigns from the same start, and the median of each measure stays inside the bands (one campaign's are chance: a
+twenty-eight campaigns from the same start, and the median of each measure stays inside the bands (one campaign's are chance: a
 single die moves all of them): since the world's pressures raise side quests that pay (RQ-5.4), creatures act like
 themselves (RQ-5.6), and the economy restocks and prices move (RQ-5.5), every one of Aurelia's (its author wrote its
 creatures' numbers: the deeper the place, the stronger what lives there), and since heroes grow by points
@@ -21,25 +21,10 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-PENDING: dict[str, dict[str, str]] = {
-    # enemies.md (2026-12-10): creatures live where their habitats say, and Aurelia's only wild place that holds any
-    # is Skybridge Pass (Cinderhold is a town's ground with no one in it). A level-6 hero meets the pass's level 1 to 3
-    # creatures, and rarely (0.4 a hundred turns), so loot dries up after the first hundred turns. The world drafts
-    # (enemies-world-drafts.md, Q-248 to Q-251) give its deeper regions creatures. Its early win rate, pending before,
-    # is inside its band now.
-    # The four lanes merged (2026-12-10): gear's kit Iron Dagger is a 1-3 knife (was 1-5) and the pass's creatures are
-    # met at their levels, so the reasonable player wins 0.27 of its fights after 100 turns and 0.41 after 500 (each
-    # lane alone stayed inside: gear's against the older creatures, enemies' with the older dagger). A balance
-    # question for the owner: the kit's weapon, the pass's levels, or the band.
-    # With the guild (2026-12-11) the purse its requests bring buys the next piece: later gear left the list. The first
-    # hundred turns go to the hall and its first request, two fights, both won: above the band now, not below.
-    # Brokers and politics merged (2026-12-12): after 500 turns the reasonable player has finished 7 quests (2 with
-    # the guild alone, 4 with politics alone), is level 6, wins 0.73 of its fights and keeps 305 after spending 1057:
-    # the purse, the late win rate, the level and the quests left the list. The coin book balances (no coin is made).
-    "aurelia": {"after 100 turns, win_rate": "two fights in the first hundred turns: the pass's few creatures"},
-    # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
-    # level 3 meets fewer elders.
-}
+# Each world's measures outside their bands now, with the reason. Empty since line 15 of the combined build order
+# (action-points.md, 12): Aurelia's early win rate, pending since the guild came (two fights in the first hundred turns),
+# is inside its band with many campaigns and a hero who carries a few shots.
+PENDING: dict[str, dict[str, str]] = {}
 
 
 def _outside(report: dict, world: str) -> list[str]:

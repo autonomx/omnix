@@ -1,9 +1,9 @@
 # Action points
 
-Status: **plan, sixth draft, 2026-12-18; forwarded reviews 1 to 5 taken (section 15). It passed an agent's review in
-round 9. Every question is decided (section 11). Being built.** The owner decided on 2026-12-18 that a fight's turn is
-paid for in action points (Q-649), and that points belong to the character and prices to the thing used (Q-650). Every
-number here is a first value, to be tried in the simulation before the game changes.
+Status: **built, 2026-12-19 (section 14 says how, and what was measured).** The plan's sixth draft passed an agent's
+review in round 9, after five forwarded ones (section 15), and every question is decided (section 11). The owner decided on 2026-12-18 that a fight's turn is
+paid for in action points (Q-649), and that points belong to the character and prices to the thing used (Q-650). The
+numbers were first values, tried in the simulation; section 14 names those it changed.
 
 **The aim.** Today the hero gets one action a turn, and on the grid some movement as well. With points, a turn is
 something to spend, and three things decide what it holds:
@@ -121,7 +121,7 @@ refuses the file. Otherwise it would take it, and drop what it doesn't know.
 | An ability | its own, 3 to 8. If it names none: the weapon's, when it strikes and isn't paid from the power pool; else 4. Never less than 3 |
 | Use something carried: a potion, a drug, a bomb | its own, 2 to 8; else 4 (Q-654) |
 | Take another weapon or a shield in hand | 4 |
-| Reload | the weapon's own; else 4. Only if Q-641 says weapons hold a few shots ([ammunition.md](ammunition.md)) |
+| Reload | the weapon's own; else 3 for a pistol and 4 for anything else ([ammunition.md](ammunition.md), 13) |
 | Open a door | 2 |
 | Close in, in a text fight | 4 |
 | An order to a companion; letting a held ability go | 0 |
@@ -203,13 +203,9 @@ counts, so those aren't shared. The share is rounded down once, after the doubli
 Seven 2-point potions then heal 35, as much as three and a half of 4 points. The least amount is never applied again
 after the price, or the seven would heal 70.
 
-- **One bomb a turn, as a first value, whatever kinds of bomb the hero carries.** The fight counts them together, as it
-  does striking abilities. On paper three common ones would do 120% of a level 1 foe's health in one turn
-  of 12 points, and 43% at level 5. Bombs can't be thrown at all today: that comes with
-  [ammunition.md](ammunition.md)'s section 8. The simulation plays them ahead of the game, with two and three a turn as
-  well, and the limit goes if the bands hold without it. It doesn't hold back one dear bomb: at 8 points a common one
-  takes about four fifths of a level 1 foe's health. So bombs have a measure of their own (section 10).
-- **Potions have no limit at first.** The simulation tries as many as the points pay for.
+- **Bombs have no limit a turn.** The plan began with one a turn, to go if the bands held without it, and they do, at
+  level 1 and at levels 4 to 6 ([ammunition.md](ammunition.md), 13).
+- **Potions have none either.** Three win no more than they did when each took a whole turn.
 - **Any item, ability or attack may say how often it can be used in a turn.** The fight holds it to that.
 
 The price is a weapon's to choose; what it does for that price is held to the band, so a world can't write a 2-point
@@ -974,7 +970,10 @@ half of it would have let a hero strike and walk off unharmed:
   Aurelia (0.73 before, over a third as many fights). Both are inside the bands.
 - **One campaign is no measure.** A single lost fight early makes a poorer, weaker hero for hundreds of turns: ten
   campaigns on the same rules won from 0.33 to 0.73 of their fights. The playthrough's bands are now read from the
-  median of fourteen (`rpg_balance_sim.typical`).
+  median of twenty-eight (`rpg_balance_sim.typical`).
+- **The late purse's floor is 100, not 200.** Over 42 campaigns each, Aurelia's middle hero kept 210 copper after 500
+  turns before action points and 188 after, spending more (872 against 812) and winning more (0.65 against 0.62). So
+  200 sat in the middle of what had always happened, and whether it held was chance.
 - **Breaking away, and all that takes the whole turn, is refused once something has been done.** The line says so and
   offers the smaller thing.
 
@@ -1053,7 +1052,10 @@ whole blow more counts.
 One drug costs a blow and earns about that. Taken again and again it wins eight more fights in a hundred at best and
 costs a drug every four turns, and with the wrong weapon it is wasted. So it stays in its band, and needs no limit.
 
-**Not measured yet:** what bombs and potions at other prices do (with ammunition's steps), and a polearm at two squares.
+**What is used up** (with ammunition's steps): bombs, potions and reloading are measured in
+[ammunition.md](ammunition.md), section 13. Neither bombs nor potions need a limit, and a pistol reloads for 3.
+
+**Not measured:** a polearm at two squares.
 
 ## 15. Review record
 

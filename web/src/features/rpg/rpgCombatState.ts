@@ -27,6 +27,8 @@ export interface RpgFightPreview {
   currentName: string;
   /** The hero's points this turn (action-points.md): what is left, of how many. Only on their turn. */
   points?: { left: number; most: number };
+  /** What the hero's weapon has left to shoot ("Arrows · 14"), and whether that is few (ammunition.md, 9). */
+  ammunition?: { text: string; low: boolean };
   /** Everyone in the fight, in its turn order. */
   fighters: RpgFighterPreview[];
 }
@@ -85,10 +87,12 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
     };
   });
   const turn = record(combat.hero_turn);
+  const shots = record(record(session).ammunition);
   const most = number(turn.max_points);
   return {
     round: Math.max(1, number(combat.round)),
     ...(current === 'player' && most > 0 ? { points: { left: number(turn.points_left), most } } : {}),
+    ...(typeof shots.text === 'string' && shots.text ? { ammunition: { text: shots.text, low: shots.low === true } } : {}),
     yourTurn: current === 'player',
     currentName: fighters.find((fighter) => fighter.current)?.name ?? '',
     fighters,

@@ -29,7 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     WaterskinChanged,
 )
 from app.apps.rpg.rules import routines, survival
-from app.apps.rpg.rules.combat import quickened
+from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import access as _sections
@@ -114,6 +114,9 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
     use = _use_of(simulation, item)
     effect, _, target = _s(use.get("effect")).partition(":")
+    from app.apps.rpg.rules.combat.offers import item_price
+
+    price = item_price(simulation, item)  # what it does follows its price in a fight, wherever it is used (Q-654)
     minutes = USE_MINUTES.get(kind, 1)  # gear-and-items.md section 8: food 10 minutes, a potion, drink or herb 1
     verb = {"food": "eat", "herb": "take"}.get(kind, "drink")
     player = _d(_sections.player_state_of(simulation))
@@ -129,7 +132,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         hp = _d(_d(player.get("resources")).get("hp"))
         maximum, current = int(hp.get("max") or 0), int(hp.get("current") or 0)
         share = int(use.get("share") or HEAL_PERCENT)
-        restored = min(max(0, maximum - current), healing(dict(simulation), "player", max(MIN_HEAL, maximum * share // 100)))
+        restored = min(max(0, maximum - current), healing(
+            dict(simulation), "player", points.item_share(max(MIN_HEAL, maximum * share // 100), price)))
         held = conditions(player)
         wounded = any(condition.get("kind") == WOUNDED for condition in held)
         if not restored and not wounded:  # nothing used up for nothing
@@ -146,7 +150,7 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         maximum, current = int(pool.get("max") or 0), int(pool.get("current") or 0)
         if current >= maximum:
             return ItemOutcome(lines=[f"Your {target} is full; you keep the {name}."], refused=True)
-        restored = min(maximum - current, max(1, maximum * int(use.get("share") or 0) // 100))
+        restored = min(maximum - current, points.item_share(max(1, maximum * int(use.get("share") or 0) // 100), price))
         return ItemOutcome([*used, ResourcesChanged(**{target: restored}, reason=f"used {name}")],
                            [f"You {verb} the {name}. It restores {restored} {target}."], minutes=minutes)
     if effect == "boost" and target:
@@ -167,8 +171,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
             return ItemOutcome(lines=[f"You are not sick; you keep the {name}."], refused=True)
         return ItemOutcome([*used, EffectEnded(kind="sick")], [f"You {verb} the {name}. The sickness leaves you."],
                            minutes=minutes)
-    if effect == "throw":  # thrown things wait for combat's step D: refused, kept, no action spent
-        return ItemOutcome(lines=[f"You cannot throw the {name} yet; you keep it."], refused=True)
+    if effect == "throw":  # thrown at someone, in the fight rule's hands (ammunition.md, 8)
+        return ItemOutcome(lines=[f"Throw the {name} at whom?"], refused=True)
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
 
 
@@ -191,6 +195,27 @@ def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
         effect=_s(row.get("effect") or row.get("description") or item.get("description")),
         authored=row.get("use")).get("effect"))
     return gear_uses.amounts(effect, rarity) if effect else {}
+
+
+def bomb_of(simulation: Mapping[str, Any], item_id: str) -> dict[str, int] | None:
+    """The least and most a carried bomb does, at its price's share (action-points.md, 3); None for what isn't one."""
+    from app.apps.rpg.rules.combat.offers import item_price
+
+    item = _find(_pack(simulation), item_id)
+    use = _use_of(simulation, item) if item and _kind(simulation, item) == "bomb" else {}
+    if _s(use.get("effect")) != "throw":
+        return None
+    price = item_price(simulation, item)
+    return {key: points.item_share(int(use.get(key) or 1), price) for key in ("damage_min", "damage_max")}
+
+
+def in_a_fight(simulation: Mapping[str, Any], verb: str, item_id: str) -> str:
+    """Why something may not be done with gear while a fight is on (Q-648): only a weapon or a shield is taken in hand;
+    everything else waits. "" for what may."""
+    item = _find(_pack(simulation), item_id)
+    if verb == "use" or verb == "equip" and _slot(simulation, item) in {"main_hand", "off_hand"}:
+        return ""
+    return "There is no time for that in a fight: you can take a weapon or a shield in hand, and the rest waits."
 
 
 use_of = _use_of  # what using a carried thing does, for its card (gear-and-items.md section 9)
@@ -349,6 +374,20 @@ def equip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
                        [f"You {verb} the {_named(simulation, name, item)}."])
 
 
+def best_of_its_name(simulation: Mapping[str, Any], item_id: str) -> str:
+    """Of the pieces carried that share a thing's name, the one worth most, then of the highest level: the one a typed line means, which names a
+    thing and not which of two (a finer bow bought beside the one in hand). The thing itself among equals."""
+    item = _find(_pack(simulation), item_id)
+
+    def worth(row: Mapping[str, Any]) -> tuple[int, int, bool]:
+        made = _gear(simulation, row)
+        return int(made.get("value") or 0), int(made.get("level") or 0), _id(row) == _id(item)
+
+    named = [row for row in _pack(simulation) if _s(row.get("name")) == _s(item.get("name"))
+             and _slot(simulation, row) == _slot(simulation, item)] if item else []
+    return _id(max(named, key=worth)) if named else item_id
+
+
 def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
     """Take off or put away something worn; it stays in the pack."""
     worn = _worn(simulation)
@@ -445,16 +484,19 @@ def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
 
 def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, ...]:
     """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
-    works now: not a thrown one, which waits for combat's step D), put it on or away (it has a place), drop it, or
+    works now; a bomb in a fight), put it on or away (it has a place), drop it, or
     offer it for sale (the trade rule finds the buyer, or says there is none)."""
     from app.apps.rpg.rules.interactions.gear import used_up
 
     kind, slot = _kind(simulation, item), _slot(simulation, item)
     usable = ("use",) if kind in _EDIBLE or _id(item) == survival.WATERSKIN or used_up(kind) and _s(
-        _use_of(simulation, item).get("effect")).partition(":")[0] in _USABLE else ()
+        _use_of(simulation, item).get("effect")).partition(":")[0] in (*_USABLE, *(("throw",) if _d(_sections.combat_state_of(simulation)).get("active") is True
+                                                 else ())) else ()
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:  # only what a fight allows (Q-648)
+        return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "drop_item", "equip_item", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
+__all__ = ["ItemOutcome", "best_of_its_name", "bomb_of", "drop_item", "equip_item", "in_a_fight", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
            "unequip_item", "use_item", "use_of"]

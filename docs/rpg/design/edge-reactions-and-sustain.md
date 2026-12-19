@@ -1,8 +1,8 @@
 # Advantage, reactions, sustained abilities and a rules coverage table
 
-Status: **plan, seventh draft, 2026-12-18; forwarded reviews 1 to 6 taken, agent review satisfied in round 7 (section
-11). Q-619 to Q-639 decided by the owner 2026-12-18, every recommendation accepted. Step 0 (defects D1 and D2) is
-built; the owner gave the word for the rest on 2026-12-18.** The owner asked whether Omnix should adopt D&D 5e, after
+Status: **built, 2026-12-19 (the notes after section 8 say how; steps 5a and 5b are in
+[action-points.md](action-points.md), section 14).** The plan's seventh draft took forwarded reviews 1 to 6 and passed
+an agent's review in round 7 (section 11); Q-619 to Q-639 were decided by the owner 2026-12-18. The owner asked whether Omnix should adopt D&D 5e, after
 looking at Open Game Master, which enforces the 5e rules. The answer was no: our rules fit our worlds better. Four
 ideas were worth taking, and this plan takes them, with the eight defects found on the way:
 

@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.combat.fight import fight
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_fight import TROLL, _document
+from tests.unit.rpg.test_fight_distance import ARROWS
 
 T1, T2 = "enemy:creature-troll:1", "enemy:creature-troll:2"
 OPEN = ["." * 24 for _ in range(9)]
@@ -32,7 +33,7 @@ def _grid(hero: tuple[int, int], *cells: tuple[int, int] | None, rows: list[str]
     simulation["campaign_mechanics"]["creatures"]["creature:troll"] = foe
     simulation["player_state"]["stats"] = {"dexterity": dexterity}
     if holding:
-        simulation["player_state"]["inventory_state"].update(items=[deepcopy(holding)],
+        simulation["player_state"]["inventory_state"].update(items=[deepcopy(holding), deepcopy(ARROWS)],
                                                              equipment={"main_hand": holding["item_id"]})
     met = fight(simulation, action="confront", target_ref="troll", turn_key="0")
     assert met is not None

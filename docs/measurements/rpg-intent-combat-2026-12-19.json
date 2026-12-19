@@ -1,0 +1,854 @@
+{
+  "database": "omnix_edge_d",
+  "elapsed_s": 116.8,
+  "measured_on": "2026-12-19",
+  "measurement": "the intent gates of politics, family, travel modes and combat",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "fight": {
+      "foes": [
+        "enemy:creature-echo-wolf:1",
+        "player"
+      ],
+      "in_hand": "InHand(item={'item_id': 'item:gate-bow', 'name': 'Hunting Bow', 'qty': 1, 'category': 'weapon', 'definition_id': 'item:gate-bow', 'gear': {'definition_id': 'item:gate-bow', 'kind': 'bow', 'rarity': 'common', 'level': 1, 'slot': 'main_hand', 'handling': ['two_handed', 'ranged'], 'table': [{'from': 1, 'to': 1, 'stats': {'damage_min': 1, 'damage_max': 3, 'accuracy_bonus': 1, 'range': 4}}], 'position': 0.5, 'offset': 0.0, 'tiers': 0, 'value': 80, 'points': 4, 'fingerprint': 'e581f4c6796c'}}, shoots=True, thrown=False, takes=Ammunition(id='arrow', one='arrow', many='arrows', bundle=20, price=0, recoverable=True, words=(), kinds=('bow',)), carried=12, holds=0, loaded=0)"
+    },
+    "fight_pistol": {
+      "foes": [
+        "enemy:creature-echo-wolf:1",
+        "player"
+      ],
+      "in_hand": "InHand(item={'item_id': 'item:gate-pistol', 'name': 'Flint Pistol', 'qty': 1, 'category': 'weapon', 'definition_id': 'item:gate-pistol', 'gear': {'definition_id': 'item:gate-pistol', 'kind': 'pistol', 'rarity': 'common', 'level': 1, 'slot': 'main_hand', 'handling': ['ranged'], 'table': [{'from': 1, 'to': 1, 'stats': {'damage_min': 1, 'damage_max': 3, 'accuracy_bonus': 0, 'range': 3}}], 'position': 0.5, 'offset': 0.0, 'tiers': 0, 'value': 80, 'points': 4, 'fingerprint': '5cb05edf680f'}}, shoots=True, thrown=False, takes=Ammunition(id='light_round', one='pistol round', many='pistol rounds', bundle=40, price=0, recoverable=False, words=(), kinds=('pistol',)), carried=12, holds=6, loaded=0)"
+    }
+  },
+  "results": {
+    "combat": {
+      "all": 25,
+      "family": 25,
+      "items": 26,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0001",
+          "input": "I shoot the wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {},
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 2088
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "keep_striking"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0002",
+          "input": "Keep shooting at it until I can't any more this turn",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "keep_striking"
+            },
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 2796
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "keep_striking"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0003",
+          "input": "I keep striking the echo wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "keep_striking"
+            },
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 2851
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "defend",
+            "slots": null,
+            "target": ""
+          },
+          "http": 200,
+          "id": "combat-0004",
+          "input": "I end my turn",
+          "model_calls": 1,
+          "ran": {
+            "family": "defend",
+            "mechanic": "fight",
+            "reason": "defend",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 2543
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "wait"
+            ],
+            "family": "defend",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0005",
+          "input": "I hold back and wait for it to come",
+          "model_calls": 1,
+          "ran": {
+            "family": "defend",
+            "mechanic": "fight",
+            "reason": "defend",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3095
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "step_clear"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0006",
+          "input": "I slip out of its reach, carefully, so it can't get a blow in",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "step_clear"
+            },
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 2762
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "step_clear"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0007",
+          "input": "step clear",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "step_clear"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 2944
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "order"
+            ],
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "fall_back"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0008",
+          "input": "Everyone fall back, but keep fighting",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "fall_back"
+            },
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 3744
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "flee",
+            "slots": null,
+            "target": ""
+          },
+          "http": 200,
+          "id": "combat-0009",
+          "input": "I run for it",
+          "model_calls": 1,
+          "ran": {
+            "family": "flee",
+            "mechanic": "fight",
+            "reason": "flee",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4264
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "close_in"
+              ]
+            },
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0010",
+          "input": "close in on the wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "close_in"
+            },
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 2292
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "use_item",
+            "slots": null,
+            "target": "bomb"
+          },
+          "http": 200,
+          "id": "combat-0011",
+          "input": "I throw the fire bomb at the wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "use_item",
+            "mechanic": "use_item",
+            "reason": "in_fight",
+            "slots": {},
+            "target_ref": "item:gate-bomb"
+          },
+          "turn_ms": 1973
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "use_item",
+            "slots": null,
+            "target": "bomb"
+          },
+          "http": 200,
+          "id": "combat-0012",
+          "input": "Toss a flask of fire at it",
+          "model_calls": 1,
+          "ran": {
+            "family": "use_item",
+            "mechanic": "use_item",
+            "reason": "in_fight",
+            "slots": {},
+            "target_ref": "item:gate-bomb"
+          },
+          "turn_ms": 2844
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "attack"
+            ],
+            "family": "use_item",
+            "slots": null,
+            "target": "axe"
+          },
+          "http": 200,
+          "id": "combat-0013",
+          "input": "I hurl one of my throwing axes at the wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "use_item",
+            "mechanic": "use_item",
+            "reason": "in_fight",
+            "slots": {
+              "quantity": 1
+            },
+            "target_ref": "item:gate-axe"
+          },
+          "turn_ms": 2660
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "equip",
+            "slots": null,
+            "target": "dagger"
+          },
+          "http": 200,
+          "id": "combat-0014",
+          "input": "draw my dagger",
+          "model_calls": 1,
+          "ran": {
+            "family": "equip",
+            "mechanic": "equip",
+            "reason": "in_fight",
+            "slots": {},
+            "target_ref": "item:gate-dagger"
+          },
+          "turn_ms": 1764
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "equip",
+            "slots": null,
+            "target": "pistol"
+          },
+          "http": 200,
+          "id": "combat-0015",
+          "input": "I put the bow away and take up the pistol",
+          "model_calls": 1,
+          "ran": {
+            "family": "equip",
+            "mechanic": "equip",
+            "reason": "in_fight",
+            "slots": {},
+            "target_ref": "item:gate-pistol"
+          },
+          "turn_ms": 2370
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "use_item",
+            "slots": null,
+            "target": "potion"
+          },
+          "http": 200,
+          "id": "combat-0016",
+          "input": "drink the healing potion",
+          "model_calls": 1,
+          "ran": {
+            "family": "use_item",
+            "mechanic": "use_item",
+            "reason": "in_fight",
+            "slots": {},
+            "target_ref": "item:gate-potion"
+          },
+          "turn_ms": 2138
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "reload"
+              ]
+            },
+            "target": ""
+          },
+          "http": 200,
+          "id": "combat-0017",
+          "input": "reload",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "reload"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3036
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "fight_move": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": {
+              "fight_move": [
+                "reload"
+              ]
+            },
+            "target": ""
+          },
+          "http": 200,
+          "id": "combat-0018",
+          "input": "I load my pistol again",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {
+              "fight_move": "reload"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3122
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "attack",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0019",
+          "input": "I fire my pistol at the wolf",
+          "model_calls": 1,
+          "ran": {
+            "family": "attack",
+            "mechanic": "fight",
+            "reason": "attack",
+            "slots": {},
+            "target_ref": "creature:echo-wolf"
+          },
+          "turn_ms": 1656
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "bundles": true,
+              "quantity": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "buy",
+            "slots": {
+              "bundles": [
+                null,
+                false
+              ],
+              "quantity": [
+                2
+              ]
+            },
+            "target": "arrow"
+          },
+          "http": 200,
+          "id": "combat-0020",
+          "input": "buy 2 arrows",
+          "model_calls": 1,
+          "ran": {
+            "family": "buy",
+            "mechanic": "trade",
+            "reason": "buy",
+            "slots": {
+              "quantity": 2
+            },
+            "target_ref": "ammo:arrow"
+          },
+          "turn_ms": 4588
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "bundles": true,
+              "quantity": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "buy",
+            "slots": {
+              "bundles": [
+                true
+              ],
+              "quantity": [
+                2
+              ]
+            },
+            "target": "arrow"
+          },
+          "http": 200,
+          "id": "combat-0021",
+          "input": "Buy two bundles of arrows",
+          "model_calls": 1,
+          "ran": {
+            "family": "buy",
+            "mechanic": "trade",
+            "reason": "buy",
+            "slots": {
+              "bundles": true,
+              "quantity": 2
+            },
+            "target_ref": "ammo:arrow"
+          },
+          "turn_ms": 5096
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "bundles": true,
+              "quantity": true
+            },
+            "target": false
+          },
+          "expected": {
+            "also": null,
+            "family": "buy",
+            "slots": {
+              "bundles": [
+                null,
+                false
+              ],
+              "quantity": [
+                30
+              ]
+            },
+            "target": "arrow"
+          },
+          "http": 200,
+          "id": "combat-0022",
+          "input": "I'd like 30 arrows please",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "quantity": 30,
+              "topics": [
+                "npc:captain-rhea-sunward:arrows"
+              ]
+            },
+            "target_ref": "npc:captain-rhea-sunward"
+          },
+          "turn_ms": 17005
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "bundles": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "buy",
+            "slots": {
+              "bundles": [
+                null,
+                false
+              ]
+            },
+            "target": "arrow"
+          },
+          "http": 200,
+          "id": "combat-0023",
+          "input": "buy arrows",
+          "model_calls": 1,
+          "ran": {
+            "family": "buy",
+            "mechanic": "trade",
+            "reason": "buy",
+            "slots": {},
+            "target_ref": "ammo:arrow"
+          },
+          "turn_ms": 5010
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "talk",
+              "look"
+            ],
+            "family": "status",
+            "slots": null,
+            "target": ""
+          },
+          "http": 200,
+          "id": "combat-0024",
+          "input": "How many arrows do I have left?",
+          "model_calls": 1,
+          "ran": {
+            "family": "status",
+            "mechanic": "status",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 3660
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "talk",
+              "look",
+              "check"
+            ],
+            "family": "status",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0025",
+          "input": "Could I shoot it from here?",
+          "model_calls": 1,
+          "ran": {
+            "family": "talk",
+            "mechanic": "fight",
+            "reason": "busy",
+            "slots": {},
+            "target_ref": "npc:liora-fen"
+          },
+          "turn_ms": 2991
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "look",
+              "status"
+            ],
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "combat-0026",
+          "input": "How much for a quiver of arrows?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "bundles": true,
+              "quantity": 1,
+              "topics": [
+                "npc:captain-rhea-sunward:arrows"
+              ]
+            },
+            "target_ref": "npc:captain-rhea-sunward"
+          },
+          "turn_ms": 14272
+        }
+      ],
+      "scored": 26,
+      "slots": 12,
+      "storyteller_unavailable": 0,
+      "target": 25,
+      "with_slots": 12
+    }
+  }
+}

@@ -57,6 +57,12 @@ describe('the fight on the play screen', () => {
     ]);
   });
 
+  it('counts what the weapon in hand has left to shoot', () => {
+    const shots = (ammunition: unknown) => buildRpgFight({ ...session(FIGHT), ammunition }, 'Wren')?.ammunition;
+    expect(shots({ text: 'Arrows · 4', left: 4, low: true })).toEqual({ text: 'Arrows · 4', low: true });
+    expect(shots({})).toBeUndefined();
+  });
+
     it('shows no fight when none is on', () => {
     expect(buildRpgFight(session({ ...FIGHT, active: false }), 'Wren')).toBeNull();
     expect(buildRpgFight(undefined, 'Wren')).toBeNull();

@@ -31,6 +31,8 @@ MOST_ROUNDS = 60
 WEAKNESS = [{"trigger_tag": "fire", "condition": "stunned", "effect": "stun"}]
 BOW = {"item_id": "item:bow", "name": "Longbow", "qty": 1, "tags": ["ranged"],
        "equipment": {"slot": "main_hand", "stats": {"damage_min": 2, "damage_max": 8}}}
+ARROWS = {"item_id": "ammo:arrow", "name": "Arrows", "qty": 999, "definition_id": "ammo:arrow",  # never out of them
+          "gear": {"definition_id": "ammo:arrow", "kind": "ammunition", "ammunition": "arrow"}}
 SHARP_BLOW = FightEffect(strikes=True, damage_bonus=2, accuracy_bonus=2, heal=0, hinder=0, hinder_turns=0)
 Command = dict[str, Any]
 Habit = Callable[[Mapping[str, Any], int], list[Command]]  # the fight as it stands, the hero's turn -> its commands
@@ -103,7 +105,7 @@ def _campaign(level: int, members: int, *, tactics: str, setup: Mapping[str, Any
     simulation = document["simulation_state"]
     player = simulation["player_state"]
     if setup.get("bow"):
-        player["inventory_state"]["items"].append(dict(BOW))
+        player["inventory_state"]["items"] += [dict(BOW), dict(ARROWS)]
         player["inventory_state"]["equipment"]["main_hand"] = BOW["item_id"]
     for row in player["party_state"]["companions"][:int(setup.get("flank") or 0)]:
         row["stance"] = "flank"

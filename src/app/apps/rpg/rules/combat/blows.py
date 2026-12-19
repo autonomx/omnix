@@ -44,6 +44,7 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     if attack:
         numbers.update({key: int(attack[key]) for key in ("damage_min", "damage_max") if attack.get(key) is not None})
         numbers["accuracy_bonus"] += int(attack.get("accuracy_bonus") or 0)
+        numbers.pop("critical", None)  # a weapon skill's edge is no help to what does its own damage (a bomb)
     by_a_creature = _s(participant(combat, actor_id).get("side")) == "enemy"
     price = points.FULL if by_a_creature else price or blow_price(simulation, actor_id)
     pressed = distance.ENGAGED_SHOT if ranged and kind != "early_blow" and distance.engaged_with(combat, actor_id) else 0
@@ -71,11 +72,11 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
     hit = total >= defense or critical
     before = int(target.get("hp") or 0)
     damage = 0
+    material = weapon_material(simulation) if actor_id == "player" else ""
     if hit:
         rolled = deterministic_roll(combat_seed(combat, "damage" if kind == "attack" else f"{kind}:damage", actor_id,
                                                 target_id, *nth), numbers["damage_min"], numbers["damage_max"])
         most = numbers["damage_max"] if critical else 0
-        material = weapon_material(simulation) if actor_id == "player" else ""
         once = points.for_a_foe(once) if _s(target.get("side")) == "enemy" else once
         damage = points.damage(
             rolled=rolled + most, points=price, once=once,
@@ -95,8 +96,8 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
             **({"critical": True} if critical else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
-            **({"resisted": True} if hit and actor_id == "player" and weapon_material(simulation)
-               in _l(target.get("resists")) else {}), **rolls.edge_record(rolled_d20)}
+            **({"resisted": True, "material": material} if hit and actor_id == "player" and material
+               and material in _l(target.get("resists")) else {}), **rolls.edge_record(rolled_d20)}
     heavy = hit and after > 0 and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE
     if target_id == "player" and (heavy or after <= 0):  # what the hero holds, they hold no more (Q-630)
         held_abilities.lose_hold(combat, "heavy_blow" if heavy else "downed")

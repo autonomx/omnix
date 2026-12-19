@@ -170,6 +170,15 @@ def _label(entity_id: str) -> str:
     return entity_id.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
 
 
+def _fought(state: Mapping[str, Any]) -> set[str] | None:
+    """The kinds of creature still standing against the hero in an open fight; ``None`` with no fight on."""
+    combat = _d(_sections.combat_state_of(state))
+    if combat.get("active") is not True:
+        return None
+    return {_s(_d(row).get("definition_id")) for row in _d(combat.get("participants")).values()
+            if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0}
+
+
 def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, Any] | None = None,
                abilities: tuple[tuple[str, str], ...] = ()) -> SceneView:
     """The scene the player stands in, as the intent call is told it (with whom they are talking to, and the hero's
@@ -237,7 +246,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         owner = _s(_d(_d(world.get("npcs")).get(crime_places.owner_of(world, location_id))).get("name"))
         add(crime_places.strongbox_id(location_id), "strongbox",
             ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
+    fought = _fought(state)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
+        if fought is not None and str(creature_id) not in fought:
+            continue  # in a fight "it" is what the hero fights, not any creature of the region
         # What it is weak to, as names a line may use (EV-2): the reading names the weakness; no words are matched.
         weak = tuple((_s(_d(row).get("trigger_tag")), ", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))))
                      for row in _l(_d(creature).get("vulnerabilities")) if _s(_d(row).get("trigger_tag")))

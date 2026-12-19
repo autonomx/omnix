@@ -29,7 +29,9 @@ def test_a_published_campaign_plays_in_its_own_world(play) -> None:
     assert opening["current_location_name"] == "Starfall Grove"
     assert opening["environment_snapshot"]["display"]["region"] == "Starfall March"
     assert play.inventory() == {"Gateborn Compass": 1, "Iron Dagger": 1, "Lantern Bread": 2, "Travel Cloak": 1,
-                                "Waterskin": 1}  # needs.md: every hero sets out with a full waterskin
+                                "Waterskin": 1,  # needs.md: every hero sets out with a full waterskin
+                                # ammunition.md, 4: the Wayfarer's Aimed Shot needs a weapon that shoots, and arrows
+                                "Watch Hunting Bow": 1, "Arrows": 20}
     assert opening["player"]["currency"] == {"gold": 0, "silver": 12, "copper": 40}
     play.turn("look around")
     play.turn("go to Starfall Village")

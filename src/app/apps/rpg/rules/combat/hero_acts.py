@@ -15,10 +15,11 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import distance, hero_turn, lost_turns, nerve, points
+from app.apps.rpg.rules.combat import distance, hero_turn, lost_turns, nerve, points, shots
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
-from app.apps.rpg.rules.combat.fighters import blow_price, weapon_skill
+from app.apps.rpg.rules.combat.fighters import blow_price, rearmed, weapon_skill
 from app.apps.rpg.rules.combat.others import settle, strikes_early
+from app.apps.rpg.rules.interactions.gear import kind_of
 from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_enemy_ids, participant
 
 WHOLE_TURN = "That takes your whole turn, and you have already used some of it: do something smaller, or end your turn."
@@ -39,6 +40,8 @@ class Scene:
     rolls: list[dict[str, Any]] = field(default_factory=list)
     said: list[str] = field(default_factory=list)  # lines of the action's own, before the exchange's
     changes: list[StateChange] = field(default_factory=list)
+    used: list[StateChange] = field(default_factory=list)  # the shots fired: gone from ``simulation``, and first of all
+    noted: list[str] = field(default_factory=list)  # what is said after the exchange (the last arrow)
     ended: str = ""  # how the fight ended, once it has
     over: bool = False  # the hero's turn ends with this
     struck: bool = False  # a blow of the hero's was struck
@@ -102,22 +105,66 @@ def gets_there(scene: Scene, target: str, *, ranged: bool, squares: int = 0) -> 
     return "", aim.cover
 
 
-def target_for(scene: Scene, target_ref: str, *, ranged: bool, squares: int = 0) -> str:
+@dataclass(frozen=True)
+class Manner:
+    """How the hero's next blow at one foe is struck (ammunition.md, 4 and 8)."""
+
+    ranged: bool = False
+    squares: int = 0  # how far it goes on the map; 0 for one that names no range
+    uses: bool = False  # it uses up a shot, or the weapon thrown
+    bare: bool = False  # with an empty weapon, as with bare hands
+    refused: str = ""
+
+    def price(self, simulation: Mapping[str, Any]) -> int:
+        return points.BARE_HANDS if self.bare else blow_price(simulation)
+
+
+def manner(scene: Scene, target: str, effect: FightEffect | None = None, *, held: shots.InHand | None = None) -> Manner:
+    """With what is in hand, or an ability's own reach: a shot; a throw, or by hand with the same weapon at a foe beside
+    the hero; with an empty weapon a blow as with bare hands at one beside them, and at any other none."""
+    held = held or shots.in_hand(scene.simulation, scene.combat)
+    reach, powered = (effect.reach, effect.powered) if effect else ("", False)
+    ranged = reach == "ranged" if reach else held.shoots
+    squares = (effect.squares if effect else 0) or (shot_range(scene.simulation) if ranged and not reach else 0)
+    if powered or not held.shoots:
+        return Manner(ranged, squares)
+    beside = bool(target) and not scene.opening and distance.in_reach(scene.combat, target)
+    if held.empty and (ranged or reach == "melee"):
+        if reach == "ranged" or not reach and not beside:
+            return Manner(refused=shots.refusal(held, opening=scene.opening))
+        return Manner(squares=effect.squares if effect else 0, bare=True)
+    if held.thrown and not reach and beside:
+        return Manner()
+    if held.thrown and ranged and shots.matters(held.item):
+        return Manner(ranged, squares, refused=f"You won't throw your {held.name} away: too much hangs on it. Close in, "
+                                               "or draw another weapon.")
+    return Manner(ranged, squares, uses=ranged)
+
+
+def target_for(scene: Scene, target_ref: str, effect: FightEffect | None = None) -> str:
     """The foe a blow goes to: the one named, else for a blow by hand one beside the hero or within reach, and for a
-    shot the first they can hit, in the fight's order (edge-reactions-and-sustain.md, 3.3)."""
-    combat = scene.combat
+    shot the first they can hit, in the fight's order (edge-reactions-and-sustain.md, 3.3); for a weapon they can do
+    either with, one beside them first (ammunition.md, 8)."""
+    combat, held = scene.combat, shots.in_hand(scene.simulation, scene.combat)
+
+    def gets(foe: str) -> bool:
+        how = manner(scene, foe, effect, held=held)
+        return not how.refused and not gets_there(scene, foe, ranged=how.ranged, squares=how.squares)[0]
+
     wanted = meant(combat, target_ref)
     if wanted:  # of several the words could mean, one the blow gets to
-        return next((foe for foe in wanted if not gets_there(scene, foe, ranged=ranged, squares=squares)[0]), wanted[0])
-    if scene.opening and (ranged or not distance.engaged_with(combat, "player")):
+        return next((foe for foe in wanted if gets(foe)), wanted[0])
+    afar = manner(scene, "", effect, held=held)
+    far = afar.ranged or bool(afar.squares) or bool(afar.refused)
+    if scene.opening and (far or not distance.engaged_with(combat, "player")):
         return default_target_for_actor(combat, "player")
     foes = living_enemy_ids(combat)
-    if ranged or squares:
-        return next((foe for foe in foes if not gets_there(scene, foe, ranged=ranged, squares=squares)[0]),
-                    foes[0] if foes else "")
-    return next((foe for foe in [*distance.engaged_with(combat, "player"), *foes] if distance.in_reach(combat, foe)), "")
+    either = held.empty or held.thrown
+    order = foes if far and not either else [*distance.engaged_with(combat, "player"), *foes]
+    return next((foe for foe in order if gets(foe)), foes[0] if far and foes else "")
 
 
+THROWN_SQUARES = kind_of("thrown").range  # how far a hand throws
 NONE_IN_REACH = "No foe stands within your reach: close in on one, charge it, or use something you carry."
 
 
@@ -130,19 +177,32 @@ def shot_range(simulation: Mapping[str, Any]) -> int:
 
 
 # -- blows -----------------------------------------------------------------------------------------------------------------
-def _blow(scene: Scene, target: str, *, price: int, ranged: bool, cover: int = 0, sharper: int = 0,
-          once: int = 0) -> dict[str, Any]:
-    """One blow of the hero's, paid for and struck; then the foes' nerve, and whether the fight is over."""
+def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0, sharper: int = 0, once: int = 0,
+          bomb: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """One blow of the hero's, paid for and struck, and the shot it used gone from the pack before anything else the
+    fight works out. A ``bomb`` does its own damage, with no weapon, and is practice in nothing."""
     combat = scene.combat
+    wielding = shots.bare(scene.simulation) if how.bare or bomb else scene.simulation
+    if how.bare and not hero_turn.times(combat, "struck_empty"):
+        hero_turn.count(combat, "struck_empty")
+        scene.said.append(f"Your {shots.in_hand(scene.simulation, combat).name} is empty: you strike with it.")
     hero_turn.pay(combat, price)
-    blow = strike(scene.simulation, combat, scene.conditions, "player", target, cover=cover, sharper=sharper, once=once,
-                  ranged=ranged, price=price, number=hero_turn.blow(combat))
+    blow = strike(wielding, combat, scene.conditions, "player", target, cover=cover, sharper=sharper, once=once,
+                  ranged=how.ranged, price=points.FULL if bomb else price, number=hero_turn.blow(combat), attack=bomb)
     scene.rolls.extend(blow.pop("dice", ()))
     scene.struck = True
     scene.report.update(blow)
     scene.did(blow)
-    if blow["hit"]:
-        hero_turn.landed(combat, weapon_skill(scene.simulation))
+    if blow["hit"] and not bomb:
+        hero_turn.landed(combat, weapon_skill(wielding))
+    if how.uses:
+        gone, said = shots.used(scene.simulation, combat, shots.in_hand(scene.simulation, combat))
+        scene.noted = said  # as it stands after the last shot of several
+        if gone:
+            scene.used.extend(gone)
+            scene.simulation = shots.tried(scene.simulation, gone)
+            if not distance.hero_weapon(scene.simulation):  # the last one thrown: the hand is empty
+                rearmed(scene.simulation, combat)
     return blow
 
 
@@ -191,26 +251,27 @@ def _standing(scene: Scene, target: str) -> bool:
 def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = False) -> str:
     """A blow or a shot with what is in hand; ``keep``: as many as the points pay for, each as if asked for alone,
     until the foe falls, flees, can't be reached any more or (a boss) enters a new phase (Q-665)."""
-    combat, ranged = scene.combat, shoots(scene.simulation)
-    squares = shot_range(scene.simulation) if ranged else 0
-    target = target_for(scene, target_ref, ranged=ranged, squares=squares)
+    combat, target = scene.combat, target_for(scene, target_ref)
     if not target:
         return NONE_IN_REACH
-    refusal, cover = ("", 0) if scene.opening else gets_there(scene, target, ranged=ranged, squares=squares)
-    price = blow_price(scene.simulation)
+    how = manner(scene, target)
+    refusal, cover = (how.refused, 0) if scene.opening or how.refused else gets_there(
+        scene, target, ranged=how.ranged, squares=how.squares)
+    price = how.price(scene.simulation)
     refusal = refusal or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
     while True:
         phase = participant(combat, target).get("phase")
         used, once = _weakness(scene, target, weakness)
-        blow = _blow(scene, target, price=price, ranged=ranged, cover=cover, once=once)
+        blow = _blow(scene, target, how=how, price=price, cover=cover, once=once)
         if used:
             _weakened(scene, target, used, weakness, blow)
         _after(scene)
         if (not keep or scene.ended or not _standing(scene, target) or hero_turn.left(combat) < price
                 or participant(combat, target).get("phase") != phase
-                or gets_there(scene, target, ranged=ranged, squares=squares)[0]):
+                or manner(scene, target) != how  # the last shot is gone, or the weapon wants reloading
+                or gets_there(scene, target, ranged=how.ranged, squares=how.squares)[0]):
             break
         weakness = ""  # asked for once
     scene.report["reason"] = scene.report.get("reason") or (
@@ -220,16 +281,16 @@ def attack(scene: Scene, target_ref: str, *, weakness: str = "", keep: bool = Fa
 
 def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, price: int) -> str:
     """One of the hero's abilities: one that strikes a turn, and each once (action-points.md, 3)."""
-    combat, ranged = scene.combat, shoots(scene.simulation, effect)
-    squares = effect.squares or (shot_range(scene.simulation) if ranged and not effect.reach else 0)
-    target = target_for(scene, target_ref, ranged=ranged, squares=squares)
+    combat, target = scene.combat, target_for(scene, target_ref, effect)
+    how = manner(scene, target, effect) if effect.strikes else Manner()
     if effect.strikes and hero_turn.times(combat, "striking_ability"):
         return "One ability that strikes is all a turn holds: strike, or use another kind."
     if hero_turn.times(combat, f"ability:{name}") >= max(1, effect.a_turn):
         return f"You have used {name} already this turn."
-    refusal, cover = "", 0
-    if effect.strikes and not scene.opening:
-        refusal, cover = gets_there(scene, target, ranged=ranged, squares=squares) if target else (NONE_IN_REACH, 0)
+    refusal, cover = how.refused, 0
+    if effect.strikes and not scene.opening and not refusal:
+        refusal, cover = (gets_there(scene, target, ranged=how.ranged, squares=how.squares) if target
+                          else (NONE_IN_REACH, 0))
     refusal = refusal or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
@@ -247,13 +308,55 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
         scene.report["hindered_id"] = target
     if effect.strikes and target:
         hero_turn.count(combat, "striking_ability")
-        _blow(scene, target, price=price, ranged=ranged, cover=cover, sharper=effect.accuracy_bonus,
-              once=effect.damage_bonus)
+        _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus, once=effect.damage_bonus)
     else:
         hero_turn.pay(combat, price)
     scene.report["reason"] = "combat_ability"
     scene.report["aimed_at"] = target
     _after(scene)
+    return ""
+
+
+def throw(scene: Scene, target_ref: str, harm: Mapping[str, int], *, name: str, price: int,
+          a_turn: int = 0) -> str:
+    """A bomb at one foe in sight (ammunition.md, 8): its own damage at its price's share, doubled as all that harms a
+    foe once is, with no weapon's help; gone whether it hits or not. A turn holds as many as its points pay for, unless
+    the bomb's author says ``a_turn``."""
+    combat, how = scene.combat, Manner(ranged=True, squares=THROWN_SQUARES)
+    if a_turn and hero_turn.times(combat, f"item:{name}") >= a_turn:
+        return "A turn holds no more of that: do something else, or end your turn."
+
+    def gets(foe: str) -> bool:
+        return scene.opening or not gets_there(scene, foe, ranged=True, squares=how.squares)[0]
+
+    foes = meant(combat, target_ref) or living_enemy_ids(combat)
+    target = next((foe for foe in foes if gets(foe)), next(iter(foes), ""))
+    if not target:
+        return "There is no one here to throw it at."
+    refusal, cover = ("", 0) if scene.opening else gets_there(scene, target, ranged=True, squares=how.squares)
+    refusal = refusal or hero_turn.refusal(combat, price)
+    if refusal:
+        return refusal
+    hero_turn.count(combat, f"item:{name}")
+    scene.said.append(f"You throw your {name} at {called(combat, target)}.")
+    blow = _blow(scene, target, how=how, price=price, cover=cover, bomb={
+        key: points.for_a_foe(int(harm.get(key) or 1)) for key in ("damage_min", "damage_max")})
+    _after(scene)
+    scene.report["reason"] = scene.report.get("reason") or (
+        "combat_defeat_resolved" if blow["defeated"] else "combat_attack_resolved")
+    return ""
+
+
+def reload(scene: Scene) -> str:
+    """The weapon in hand loaded again from the pack (ammunition.md, 3)."""
+    held = shots.in_hand(scene.simulation, scene.combat)
+    price = shots.reload_price(scene.simulation, held)
+    refusal = shots.can_reload(held) or hero_turn.refusal(scene.combat, price)
+    if refusal:
+        return refusal
+    hero_turn.pay(scene.combat, price)
+    scene.said.append(shots.reloaded(scene.combat, held))
+    scene.report["reason"] = scene.report.get("reason") or "combat_reloaded"
     return ""
 
 
@@ -381,7 +484,7 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
         price, cover = blow_price(scene.simulation), gets_there(scene, target, ranged=False)[1]
         for number in range(hero_turn.left(combat) // price):
             used, more = _weakness(scene, target, weakness if number == 0 else "")
-            blow = _blow(scene, target, price=price, ranged=False, cover=cover,
+            blow = _blow(scene, target, how=Manner(), price=price, cover=cover,
                          once=more + (distance.CHARGE_DAMAGE if number == 0 else 0))
             if used:
                 _weakened(scene, target, used, weakness, blow)
@@ -444,16 +547,19 @@ def could_still(scene: Scene, costs: Sequence[int]) -> bool:
         return False
     if points.affordable(costs, left):
         return True
-    ranged = shoots(scene.simulation)
-    squares = shot_range(scene.simulation) if ranged else 0
-    foes = living_enemy_ids(combat)
-    if blow_price(scene.simulation) <= left and any(
-            not gets_there(scene, foe, ranged=ranged, squares=squares)[0] for foe in foes):
+    held, foes = shots.in_hand(scene.simulation, combat), living_enemy_ids(combat)
+    for foe in foes:
+        how = manner(scene, foe, held=held)
+        if (not how.refused and how.price(scene.simulation) <= left
+                and not gets_there(scene, foe, ranged=how.ranged, squares=how.squares)[0]):
+            return True
+    if not shots.can_reload(held) and shots.reload_price(scene.simulation, held) <= left:
         return True
     if scene.on_map:
         return len(scene.ground.heros_ways(combat, most=left)) > 1
     return points.CLOSE_IN <= left and any(not distance.in_reach(combat, foe) for foe in foes)
 
 
-__all__ = ["NONE_IN_REACH", "Scene", "WHOLE_TURN", "ability", "attack", "called", "charge", "close_in", "could_still",
-           "get_clear", "gets_there", "meant", "shoots", "shot_range", "step", "target_for"]
+__all__ = ["Manner", "NONE_IN_REACH", "Scene", "THROWN_SQUARES", "WHOLE_TURN", "ability", "attack", "called", "charge",
+           "close_in", "could_still", "get_clear", "gets_there", "manner", "meant", "reload", "shoots", "shot_range",
+           "step", "target_for", "throw"]

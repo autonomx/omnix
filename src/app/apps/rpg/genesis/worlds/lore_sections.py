@@ -167,6 +167,9 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"points": points} if (points := _points(entity)) else {}),
             # What a weapon shoots, where it isn't what its kind shoots (ammunition.md, 2).
             **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
+            # How many it is loaded with, and what reloading costs (ammunition.md, 3).
+            **{key: entity[key] for key in ("holds", "reload")
+               if isinstance(entity.get(key), int) and not isinstance(entity.get(key), bool)},
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

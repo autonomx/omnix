@@ -1,6 +1,6 @@
 """The intent model gates owed by politics, family and travel modes (docs/rpg/current-state.md, "Open engineering work").
 
-Three small sets, each over the corpus's scenes with the state its family needs put in place first, read by the turn's
+Four small sets, each over the corpus's scenes with the state its family needs put in place first, read by the turn's
 own intent call on RPG's route (``--model``, ``--effort``) and played through ``POST /turn``:
 
 - ``politics`` (politics.md, section 18; the `politics` intent family): Aurelia's Starfall Village, where the Free
@@ -12,6 +12,8 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
 - ``travel`` (travel-modes.md, sections 10 to 12; the `by`, `ride_act` and `trip` slots): the starter town's market
   (the Frost Haven coach leaves from there), the same market with an ox cart bought, parked and broken, and a coach
   trip stopped on its way.
+- ``combat`` (action-points.md and ammunition.md; the `fight_move` and `bundles` slots, and throwing): Aurelia's grove
+  with an echo wolf met and the hero well armed, the same with an empty pistol in hand, and the village's stalls.
 
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
@@ -43,8 +45,8 @@ from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  
 
 SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
-         "travel": SETS / "travel_set" / "travel.jsonl"}
-WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter"}
+         "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl"}
+WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -263,6 +265,48 @@ def _ride_to_a_stop(runner: Any, session_id: str, body: dict[str, Any], stood: l
     return 10
 
 
+# --- combat ---------------------------------------------------------------------------------------------------------
+ARMS = (("item:gate-bow", "Hunting Bow", "weapon", "bow", 1), ("item:gate-pistol", "Flint Pistol", "weapon", "pistol", 1),
+        ("item:gate-axe", "Throwing Axe", "weapon", "thrown", 3), ("item:gate-bomb", "Fire Bomb", "bomb", "bomb", 2),
+        ("item:gate-potion", "Healing Potion", "potion", "potion", 1), ("item:gate-dagger", "Plain Dagger", "weapon", "knife", 1),
+        ("ammo:arrow", "", "", "", 12), ("ammo:light_round", "", "", "", 12))
+
+
+def _combat_scenes(snapshot: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The grove with the wolf met from afar (the bow in hand), and the same with the pistol in hand and empty."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.interactions import gear_items
+    from app.apps.rpg.genesis.worlds.gear_kit import with_definitions
+
+    snapshot = copy.deepcopy(snapshot)
+    sim, rows = snapshot["simulation_state"], []
+    world = sim["world_model"]
+    sim["world_model"] = with_definitions({**world, "items": [*(world.get("items") or []), *(
+        {"id": item_id, "name": name, "type": thing, "kind": kind, "points": 4}
+        for item_id, name, thing, kind, _count in ARMS if name)]})
+    for item_id, _name, _thing, _kind, count in ARMS:
+        definition = gear_items.definition(sim, item_id)
+        rows.append({**gear_items.instance_row(sim, definition, quantity=count), "item_id": item_id})
+    scenes = {}
+    for scene, hand in (("fight", "item:gate-bow"), ("fight_pistol", "item:gate-pistol")):
+        there = copy.deepcopy(snapshot)
+        there["simulation_state"]["player_state"]["inventory_state"].update(
+            items=copy.deepcopy(rows), equipment={"main_hand": hand})
+        settled, fight.not_met_here = fight.not_met_here, lambda *_args, **_more: ""  # the corpus has no scene in the wild
+        try:
+            met = fight.fight(there["simulation_state"], action="confront", turn_key="gate", target_ref="echo wolf",
+                              seen_first=True)
+        finally:
+            fight.not_met_here = settled
+        assert met is not None and not met.refused, met
+        there, _ = reduce(there, met.changes)
+        if scene == "fight_pistol":
+            there["simulation_state"]["combat_state"]["loaded"] = {hand: 0}
+        scenes[scene] = there
+    return scenes
+
+
 # --- running and scoring ----------------------------------------------------------------------------------------
 
 
@@ -336,6 +380,14 @@ def main(argv: list[str] | None = None) -> int:
         prepared["kin"] = {"kin_of_hero": read}
     if "travel" in chosen:
         prepared["travel"] = _travel_scenes(runner)
+    if "combat" in chosen:
+        from app.apps.rpg.rules.combat import shots
+
+        for scene, there in _combat_scenes(runner.snapshots[("aurelia", "grove")]).items():
+            runner.snapshots[("aurelia", scene)] = there
+            sim = there["simulation_state"]
+            prepared[scene] = {"foes": sorted(sim["combat_state"]["participants"]),
+                               "in_hand": str(shots.in_hand(sim, sim["combat_state"]))}
     print(json.dumps({"prepared": prepared, "scenes": runner.scene_report}, indent=1, default=str))
     if args.probe:
         return 0
@@ -368,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
             "all": sum(record["correct"]["all"] for record in scored),
             "records": records,
         }
-    report = {"measurement": "the intent gates owed by politics, family and travel modes",
+    report = {"measurement": "the intent gates of politics, family, travel modes and combat",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

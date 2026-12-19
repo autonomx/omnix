@@ -85,9 +85,10 @@ export function RpgSuggestionMenus({ actions, onAction, talk }: RpgSuggestionMen
       ) : null}
       {atOnce.map((action) => (
         <button aria-disabled={action.refused ? true : undefined}
-          aria-label={action.price !== undefined ? `${action.label}, ${pointsWords(action.price)}` : undefined} className="rpg-suggestion" key={`${action.label}:${action.command}`}
+          aria-label={action.price !== undefined || action.uses
+            ? [action.label, action.price === undefined ? '' : pointsWords(action.price), action.uses ?? ''].filter(Boolean).join(', ') : undefined} className="rpg-suggestion" key={`${action.label}:${action.command}`}
           onClick={() => (action.refused ? setPressed(action.label) : choose(action))}
-          title={action.refused || action.label} type="button" {...pricePointer(action.refused ? 0 : action.price)}>
+          title={action.refused || (action.uses ? `${action.label}. ${action.uses}.` : action.label)} type="button" {...pricePointer(action.refused ? 0 : action.price)}>
           <span className="rpg-quick-action-icon" aria-hidden="true">{action.icon}</span>
           <span className="rpg-quick-action-label">{action.label}</span>
           {action.price !== undefined ? (

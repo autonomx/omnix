@@ -47,7 +47,9 @@ export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, on
   const blow = tactical.prices?.blow ?? 0;
   const word = tactical.shoots ? 'shot' : 'blow';
   const first = Boolean(tactical.first);
-  const blows = blow > 0 ? Math.floor(left / blow) : 0;
+  const shots = tactical.ammunition;
+  const affordable = blow > 0 ? Math.floor(left / blow) : 0;
+  const blows = tactical.shoots && shots?.ready !== undefined ? Math.min(affordable, shots.ready) : affordable;  // no more than are left
   const stepClear = first && onCommand ? (
     <button type="button" className="rpg-grid-action" disabled={busy} title="Your whole turn: no one strikes you as you go."
       aria-label={`Step clear, ${pointsWords(left)}`}
@@ -88,7 +90,15 @@ export function RpgGridTurn({ tactical, targets, beside, busy, asked, nameOf, on
           </div>
         );
       })}
-      {targets.length && blows < 1 ? <small>A {word} takes {pointsWords(blow)}, and you have {left}.</small> : null}
+      {targets.length && blows >= 1 && tactical.shoots && shots?.uses ? <small>{shots.uses}.</small> : null}
+      {onCommand && !asked && shots?.can_reload ? (
+        <button type="button" className="rpg-grid-action" disabled={busy || left < (shots.reload ?? 0)}
+          aria-label={`Reload, ${pointsWords(shots.reload ?? 0)}`}
+          onClick={() => onCommand('I reload.', { family: 'attack', slots: { fight_move: 'reload' } })} {...pricePointer(shots.reload)}>
+          Reload · {shots.reload}
+        </button>
+      ) : null}
+      {targets.length && affordable < 1 ? <small>A {word} takes {pointsWords(blow)}, and you have {left}.</small> : null}
       {onCommand && !asked ? (
         <div className="rpg-grid-acts">
           {beside ? stepClear : null}

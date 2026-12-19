@@ -233,6 +233,8 @@ export interface RpgQuickActionPreview {
   /** In a fight, what it takes of the hero's points, and why they can't pay it (action-points.md, 8). */
   price?: number;
   refused?: string;
+  /** What else it uses up ("Uses 1 arrow (14 left)": ammunition.md, 9). */
+  uses?: string;
   /** A reply to the person the hero is talking with (their name): it fills the line to edit and send, never plays. */
   replyTo?: string;
 }
@@ -285,6 +287,10 @@ export interface RpgItemCard {
   properties?: Array<{ name: string; gives: string; full?: string }>;
   material?: string;
   use?: string;
+  /** What a blow or a use costs of a turn, and how many a turn holds ("4 points a blow · 2 blows a turn"). */
+  price?: string;
+  /** What it shoots and how many the hero has ("Arrows · 14"). */
+  ammunition?: string;
   /** Every gain and loss against what is worn in its place. */
   compare?: { against: string; changes: string[]; text: string };
 }

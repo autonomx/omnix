@@ -211,7 +211,8 @@ bow's `requires_ammo_tag` goes.
 - `slow`: initiative −1.
 - `crushing`: the blow ignores 1 of the target's armour.
 - `ranged`: a ranged blow, as combat's step D defines it.
-- `thrown`: one of the stack is used up per blow (Q-220: waits for step D).
+- `thrown`: one of the stack is used up per blow from afar, and picked up if the hero holds the field
+  ([ammunition.md](ammunition.md), 8).
 
 There is no fighting with two weapons.
 
@@ -791,11 +792,11 @@ against the creature budgets:
 | `restore:<mana or stamina>` (share of that pool's `max`) | 40% | 50% | 60% | 70% | 80% |
 | `boost:<check kind or stat>` (amount, for an hour) | +2 | +2 | +3 | +4 | +5 |
 | `boost:points` (an author's `use` alone; for three turns of a fight: [action-points.md](action-points.md), 2) | +1 | +1 | +2 | +2 | +2 |
-| `throw` (at level 1; waits for step D) | 2-6 | 3-7 | 3-7 | 4-8 | 5-9 |
+| `throw` (a bomb at one foe, doubled against it as all that comes once is) | 2-6 | 3-7 | 3-7 | 4-8 | 5-9 |
 | `nourish` | as needs.md decides, by size and quality | | | | |
 | `cure:sick` | ends it | | | | |
 
-- **Planned (Q-654):** these amounts of `heal`, `restore` and `throw` are for a thing that costs four action points. One
+- **By price (Q-654):** these amounts of `heal`, `restore` and `throw` are for a thing that costs four action points. One
   that costs less or more does its price's share ([action-points.md](action-points.md), section 3).
 - **Rounding:** a share rounds down, with at least 1 point. `max` is the pool's own maximum in
   `player_state.resources`.
@@ -835,7 +836,7 @@ A `potion` is `heal` only when its words say health or say nothing.
 - a restore at full;
 - a cure with nothing to cure;
 - a boost weaker than or equal to the one running;
-- a `bomb` or `thrown` weapon before step D, in a fight or out of one, which costs no action.
+- a `bomb` with no one named to throw it at.
 
 Food and drink keep needs.md's own rule. Something that can't be used at all is refused as today, and World Forge
 lists it for the author.
@@ -906,8 +907,7 @@ All from code, with no model call:
   sent them). What the hero wears answers only for "your" (the hero's own); a piece the turn's lines speak of answers
   for any phrase of its kind. Another's keen knife, or "a swift dagger strike" (a deed), is not a claim. Words of a
   kind that often mean something else ("band", "plate", "staff") are not read.
-- **Use** is offered for food and drink, the waterskin, and a used-up thing whose effect works now (not a thrown
-  one, before combat's step D).
+- **Use** is offered for food and drink, the waterskin, and a used-up thing whose effect works now; a bomb in a fight.
 - **From the first review:** drops of one kind from several creatures of a fight each drop (only a unique drops
   once); an upgrade tier always changes a number, going on to the next place in the band where one changes, and one
   that can change nothing is refused unpaid; a made unique is no site's reward again; the ask card's Give button
@@ -1142,7 +1142,7 @@ Written into those notes on 2026-12-10: enemies.md (sections 6, 7, 11, 13, 16 an
 - **Using things:**
   - a potion drunk in a fight, which takes the action;
   - a potion at full health, kept with no turn;
-  - a bomb before step D: refused, kept, no action.
+  - a bomb with no one to throw it at: refused, kept, no action.
 - **The grid and selling:**
   - a polearm striking 2 squares away on the grid;
   - selling a found sword with no offer here, which pays a share of its value;
@@ -1215,7 +1215,7 @@ Written into those notes on 2026-12-10: enemies.md (sections 6, 7, 11, 13, 16 an
    - tools' help;
    - the focus.
 
-   `throw` waits for combat's step D.
+   `throw` was built with [ammunition.md](ammunition.md).
 4. **The play screen:** cards, comparison, the sheet's totals, loot lines, and the narrator's structured facts, with
    the narration gate.
 5. **Sources:** loot and the game master's inventions, after enemies.md's decisions and with its area prompt version.
@@ -1238,7 +1238,7 @@ Decided by the owner on 2026-12-10. Every question took its recommended answer (
 - **Q-218. Snapshots:** an instance keeps its progression table and value when the tables are tuned.
 - **Q-219. The game master's items:** words, a kind, a rarity and at most one property from the model. Code makes
   every number.
-- **Q-220. Thrown things:** wait for combat's step D.
+- **Q-220. Thrown things:** waited for combat's step D; built with [ammunition.md](ammunition.md), 2026-12-19.
 - **Q-221. Showing the numbers:** exact numbers now and at full strength, and every gain and loss.
 
 Decided by the owner later on 2026-12-10, each the recommended answer:

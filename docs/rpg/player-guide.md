@@ -72,8 +72,27 @@ better attribute, a new ability, or more skill. Skills also improve as you use t
 ## Fights
 
 Attack a creature the world knows, or someone present, and a fight begins on the place's local map. Everyone rolls
-for initiative; the fight panel shows the turn order and whose turn it is. On your turn, attack, move on the grid or
-try to break away. Creatures fight in their own ways: wolves flee when badly hurt, bandits call for help, a guardian
+for initiative; the fight panel shows the turn order and whose turn it is.
+
+Your turn is paid for in **action points**: 8 to 12, by your dexterity, and more with some gear and drugs. Each step,
+blow, ability and potion says what it costs, and the bar shows what is left. "Keep striking" spends what you have on
+blows; "I end my turn" lets the others act. Points you keep make you harder to hit. A few things take the whole turn,
+breaking away among them, so do them first.
+
+On the map, walking out of a foe's reach gives it a free blow; **step clear** spends the turn to leave without one. Some
+blows and checks are made with **advantage** (two dice, the better counts) or **disadvantage** (the worse), and the
+roll says why: a foe flanked, or the same thing tried again too soon.
+
+Bows, crossbows, pistols and rifles use up **ammunition**, each its own type, which any provisions stall sells by the
+bundle ("buy arrows"). You gather half your arrows after a fight you win. With none left, draw another weapon or close
+in. Pistols and rifles need **reloading** now and then. Knives and axes made for throwing, and bombs, can be thrown at
+a foe ("throw the fire bomb at the wolf"). In a fight, changing weapons costs points and other gear waits. If you would
+rather not count arrows, turn **Ammunition** off in the campaign's settings.
+
+Some abilities are **readied** for your next check of their kind, and some are **held**: one at a time, until it ends,
+you are struck hard, or you say "let go".
+
+Creatures fight in their own ways: wolves flee when badly hurt, bandits call for help, a guardian
 never leaves its post. Some fights can be talked down or slipped past.
 
 Creatures keep to the wild, where no one lives. Winning earns experience and whatever they drop. Losing is a

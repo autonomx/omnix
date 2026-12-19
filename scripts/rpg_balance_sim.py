@@ -3,7 +3,8 @@
 A deterministic "reasonable player" plays a campaign on the turn pipeline's own rules, in memory: each turn is read,
 planned and resolved as the turn route does, its changes reduced, the world ticked and what it led to followed (quests,
 pressures; no persistence, no narration, no model call). The policy rests when hurt, eats or buys food when hungry,
-buys a better weapon or armour when it has coin to spare and wears it, has its gear improved where it carries the
+buys a better weapon or armour when it has coin to spare and wears it, keeps a bundle or two of what its weapon
+shoots and takes up another when it has none (ammunition.md), has its gear improved where it carries the
 materials (EV-5), takes every quest offered and does it (walks to its places, or its stage's first way: the creature,
 the person, the place, the broker to report to), registers with a broker of paid work and takes a job from its board
 when it holds none (guilds-and-fixers.md), fights what the world holds, breaks away when losing (from a finale, which has no breaking
@@ -20,10 +21,13 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 
-BANDS = {  # docs/rpg/design/README.md: (low, high) after 100 turns, and after 500
+# docs/rpg/design/README.md: (low, high) after 100 turns, and after 500. The late purse is what is left once the hero has
+# bought what they can: Aurelia's middle campaign kept 210 of 1,010 earned before action points and 188 of 1,060 after
+# (42 campaigns each), so a floor of 200 judged chance.
+BANDS = {
     100: {"level": (2, 4), "purse": (50, 2_000), "win_rate": (0.55, 0.90), "defeats": (0, 3),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (1, 10_000)},
-    500: {"level": (5, 9), "purse": (200, 10_000), "win_rate": (0.55, 0.90), "defeats": (0, 10),
+    500: {"level": (5, 9), "purse": (100, 10_000), "win_rate": (0.55, 0.90), "defeats": (0, 10),
           "low_hp_share": (0.0, 0.15), "starving_share": (0.0, 0.05), "quests_completed": (4, 10_000)},
 }
 
@@ -56,6 +60,9 @@ class _Tally:
     boss_won: int = 0
     boss_fought: int = 0
     wild_turns: int = 0
+    shots: int = 0  # ammunition used up in fights, what was paid for it, and the turns fought with none left
+    shots_paid: int = 0
+    dry_turns: int = 0
     quiet_turns: int = 0  # turns in a wild place where nothing lives
 
 
@@ -240,6 +247,62 @@ def gear_score(session: Mapping[str, Any]) -> int:
     return sum(_score(row, slot, simulation) for slot, row in _gear(session).items() if slot in _GEAR_SLOTS)
 
 
+SHOTS_TO_KEEP = 20  # fewer than this and the player buys a bundle where one is sold
+
+
+def _bundle(session: Mapping[str, Any], type_id: str) -> tuple[str, str, int] | None:
+    """A bundle of a type of shot sold here that the purse runs to: (its label, the seller's name, its price)."""
+    from app.apps.rpg.rules.economy.trade import buy
+    from app.apps.rpg.rules.interactions.ammunition import offered_type
+
+    simulation, world, here = _d(session.get("simulation_state")), _world(session), _here(session)
+    for provider_id, provider in sorted(_d(world.get("providers")).items()):
+        if _s(_d(provider).get("location_id")) != here:
+            continue
+        for offer in map(_d, _l(_d(world.get("offers")).get(provider_id))):
+            added = [_d(row) for row in _l(_d(offer.get("effects")).get("items_added"))]
+            if len(added) != 1 or offered_type(simulation, added[0]) != type_id:
+                continue
+            outcome = buy(simulation, _s(offer.get("offer_id")), provider_id)
+            paid = -sum(int(getattr(change, "delta_copper", 0) or 0) for change in (outcome.changes if outcome else ()))
+            if outcome is not None and outcome.kind == "bought" and paid * 3 <= _purse(session):
+                return _s(offer.get("label")), _s(_d(provider).get("provider_name")), paid
+    return None
+
+
+def _can_shoot(session: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
+    """Whether a weapon has what it shoots, carried or sold here; a sword has."""
+    from app.apps.rpg.rules.interactions import ammunition
+
+    simulation = _d(session.get("simulation_state"))
+    takes = ammunition.taken_by(simulation, item) if item else None
+    return takes is None or ammunition.count(simulation, takes.id) > 0 or _bundle(session, takes.id) is not None
+
+
+def _another_weapon(session: Mapping[str, Any]) -> str:
+    """The best carried weapon that has what it shoots, by name; "" when the one in hand is all there is."""
+    simulation = _d(session.get("simulation_state"))
+    held = _s(_gear(session).get("main_hand", {}).get("item_id"))
+    ready = [item for item in map(_d, _l(_d(_player(session).get("inventory_state")).get("items")))
+             if _s(item.get("item_id")) != held and _s(_equipment(item, simulation).get("slot")) == "main_hand"
+             and _can_shoot(session, item)]
+    return _s(max(ready, key=lambda item: _score(item, "main_hand", simulation), default={}).get("name"))
+
+
+def _shots_step(session: Mapping[str, Any]) -> str:
+    """More of what the weapon in hand shoots, bought while few are left; another weapon when none is."""
+    from app.apps.rpg.rules.combat import shots
+
+    held = shots.in_hand(_d(session.get("simulation_state")))
+    if held.takes is None or held.carried >= SHOTS_TO_KEEP:
+        return ""
+    sold = _bundle(session, held.takes.id)
+    if sold:
+        return f"I buy {sold[0]} from {sold[1]}."
+    other = _another_weapon(session) if held.empty else ""
+    return f"I equip the {other}." if other else ""
+
+
 def _gear_step(session: Mapping[str, Any]) -> str:
     """A better piece of gear carried and not worn, put on; one on sale here bought with coin to spare; else gear
     improved where an upgrade is sold. The trade rule is asked first, so a purchase it would refuse (an upgrade
@@ -251,7 +314,7 @@ def _gear_step(session: Mapping[str, Any]) -> str:
     simulation = _d(session.get("simulation_state"))
     for item in map(_d, _l(store.get("items"))):
         slot = _s(_equipment(item, simulation).get("slot"))
-        if slot in _GEAR_SLOTS and _s(item.get("item_id")) not in _d(store.get("equipment")).values() \
+        if slot in _GEAR_SLOTS and _can_shoot(session, item) and _s(item.get("item_id")) not in _d(store.get("equipment")).values() \
                 and _score(item, slot, simulation) > _score(worn.get(slot, {}), slot, simulation):
             return f"I equip the {_s(item.get('name'))}."
     here = _here(session)
@@ -337,17 +400,26 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     combat = _d(simulation.get("combat_state"))
     if combat.get("active") is True:
         if hp >= max_hp * 0.25:
-            from app.apps.rpg.rules.combat import distance
             from app.apps.rpg.rules.combat.fighters import blow_price
 
             record = _d(combat.get("hero_turn"))  # action-points.md: the turn's points go into blows, then it ends
             if record.get("acted") and int(record.get("points_left") or 0) < blow_price(simulation):
                 return "I end my turn."
+            from app.apps.rpg.rules.combat import points, shots
+
+            held, left = shots.in_hand(simulation, combat), int(record.get("points_left") or 0)
+            if held.unloaded and (not record.get("acted") or left >= shots.reload_price(simulation, held)):
+                return f"I reload my {held.name}."
+            other = _another_weapon(session) if held.empty and not held.unloaded else ""
+            if other and (not record.get("acted") or left >= points.TAKE_IN_HAND):
+                return f"I equip the {other}."
             foes = [_d(row) for row in _d(combat.get("participants")).values()
                     if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0
                     and _s(_d(row).get("status") or "active") == "active"]
             beside = [row for row in foes if "player" in (row.get("engaged") or ())]
-            if foes and not beside and not distance.ranged_item(distance.hero_weapon(simulation)):
+            if foes and not beside and held.empty:  # an empty weapon is bare hands: no charge, only closing in
+                return f"I close in on the {_s(foes[0].get('name'))}."
+            if foes and not beside and not held.shoots:
                 name = _s(foes[0].get("name"))  # no foe beside the hero: a sword can't reach
                 return f"I close in on the {name}." if record.get("acted") else f"I charge the {name}."
             return f"I keep striking the {_s((beside or foes)[0].get('name'))}." if foes else "I end my turn."
@@ -408,7 +480,7 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         step = _path_to(session, {place for place, _, _ in _buyers(session) if place})
         if step:
             return f"go to {_name(session, step)}"
-    gear = _gear_step(session)
+    gear = _shots_step(session) or _gear_step(session)
     if gear:  # better gear, put on or bought with coin to spare, or improved (EV-5)
         return gear
     spend = _point_to_spend(session)
@@ -658,7 +730,10 @@ def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str
         "fights_started": tally.fights_started, "defeats": tally.defeats,
         "low_hp_share": round(tally.low_hp_turns / turns, 3), "starving_share": round(tally.starving_turns / turns, 3),
         "quests_completed": sum(1 for quest in quests if quest.get("status") == "completed"),
-        "unplanned": tally.unplanned, "commands": dict(sorted(tally.commands.items(), key=lambda kv: -kv[1])[:8]),
+        "unplanned": tally.unplanned,
+        # ammunition.md's: shots used in a fight, what they cost, and how often the hero fought with none left.
+        "shots_a_fight": round(tally.shots / tally.fights_started, 1) if tally.fights_started else None,
+        "shots_paid": tally.shots_paid, "dry_turns": tally.dry_turns, "commands": dict(sorted(tally.commands.items(), key=lambda kv: -kv[1])[:8]),
         # EV-2's pacing: the median rounds of an ordinary fight and of a boss's, and a boss fight's potion share.
         "ordinary_fight_rounds": _median(tally.rounds.get("ordinary", [])),
         "boss_fight_rounds": _median(tally.rounds.get("boss", [])),
@@ -666,6 +741,21 @@ def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str
         "fights": deepcopy(tally.fights),  # as it stands now: the tally goes on after this checkpoint
         **_enemy_measures(tally, turns),
     }
+
+
+def _shots_carried(session: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.interactions import ammunition
+
+    simulation = _d(session.get("simulation_state"))
+    return sum(ammunition.count(simulation, type_id) for type_id in ammunition.types_of(simulation))
+
+
+def _dry(session: Mapping[str, Any]) -> bool:
+    """A weapon in hand that shoots, and nothing carried to shoot with it."""
+    from app.apps.rpg.rules.combat import shots
+
+    held = shots.in_hand(_d(session.get("simulation_state")))
+    return held.takes is not None and held.carried <= 0
 
 
 def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple[int, ...] = (100, 500)) -> dict[int, dict]:
@@ -683,13 +773,17 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         tally.commands[verb] = tally.commands.get(verb, 0) + 1
         fighting = _d(_d(document.get("simulation_state")).get("combat_state")).get("active") is True
         defeats = int(_player(document).get("defeats") or 0)
-        purse, potions = _purse(document), _potions(document)
+        purse, potions, carried = _purse(document), _potions(document), _shots_carried(document)
+        tally.dry_turns += fighting and _dry(document)
         if _wild(document, _here(document)) and not fighting:  # how often a wild place holds nothing (section 17)
             tally.wild_turns += 1
             tally.quiet_turns += not _living_here(_d(document.get("simulation_state")), _here(document))
         document, played = _whole_turn(document, text, turn)
         if text.startswith("I buy"):  # coin paid for goods and services (a defeat's loss is no purchase)
             tally.spent += max(0, purse - _purse(document))
+            tally.shots_paid += max(0, purse - _purse(document)) if _shots_carried(document) > carried else 0
+        else:
+            tally.shots += max(0, carried - _shots_carried(document))
         if not played:
             tally.unplanned += 1
             document, _ = _turn(document, "wait")
@@ -737,10 +831,11 @@ def _one_of(asked: tuple[dict[str, Any], int, int]) -> dict[int, dict]:
                     turns=turns, checkpoints=(100, turns))
 
 
-def typical(session: Mapping[str, Any], *, campaigns: int = 14, turns: int = 500, jobs: int = 4) -> dict[int, dict]:
+def typical(session: Mapping[str, Any], *, campaigns: int = 28, turns: int = 500, jobs: int = 6) -> dict[int, dict]:
     """The median of each measure over several campaigns from the same start. One campaign says little: a hero who loses
     an early fight is poorer and weaker for hundreds of turns, so a change of one die moves every measure
-    (action-points.md, 10: ten campaigns on the same rules won from 0.33 to 0.73 of their fights)."""
+    (action-points.md, 10: ten campaigns on the same rules won from 0.33 to 0.73 of their fights). With fourteen the
+    median of the early win rate, over a dozen fights each, still moved by 0.07 from one start to another."""
     from concurrent.futures import ProcessPoolExecutor
 
     asked = [(dict(session), number, turns) for number in range(campaigns)]

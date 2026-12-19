@@ -129,6 +129,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family == "attack" and (fighting or (reading.target_kind in {"creature", "person"} and reading.target_id)):
         # A creature the world knows or a person present, or in a fight the foe in front of the hero (combat.md).
         return PlannedAction(mechanic="fight", target_id=reading.target_id or "", ticks=0, reason="attack")
+    if reading.family == "attack" and reading.slots.fight_move == "reload":  # with no fight on: it is loaded
+        return PlannedAction(mechanic="fight", ticks=0, reason="attack")
     if reading.family == "wayside":  # an encounter on the road (encounters.md): in its fight, paying the toll alone
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="pay" if reading.slots.wayside == "pay" else "busy")
@@ -207,7 +209,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="fight", ticks=0, reason="flee")
     if fighting and reading.family == "use_item" and reading.target_kind == "item" and reading.target_id:
         # Something carried, used in the fight: the hero's turn, and then everyone else's (combat.md).
-        return PlannedAction(mechanic="use_item", target_id=reading.target_id, ticks=0, reason="in_fight")
+        return PlannedAction(mechanic="use_item", target_id=reading.target_id, ticks=0, reason="in_fight",
+                             second_target_id=reading.second_target_id or "")  # whom a bomb is thrown at
     if fighting and reading.family == "use_item":  # nothing carried by that name (the playtest: the last potion gone)
         return PlannedAction(mechanic="fight", ticks=0, reason="nothing_to_use")
     if fighting and reading.family in _NOT_IN_A_FIGHT:
@@ -238,7 +241,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                              entering="sneak" if reading.reason == "check:sneak" else "")
     if (reading.family in {"use_item", "drop", "take", "equip", "unequip"} and reading.target_kind == "item"
             and reading.target_id):
-        return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reading.reason)
+        return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reading.reason,
+                             second_target_id=(reading.second_target_id or "") if reading.family == "use_item" else "")
     if reading.family == "give" and reading.target_kind == "item" and reading.target_id:
         return PlannedAction(mechanic="give", target_id=reading.target_id, second_target_id=reading.second_target_id or "",
                              ticks=0, reason=reading.reason)

@@ -71,6 +71,20 @@ describe('RpgTacticalGrid', () => {
     await waitFor(() => expect(attack).toHaveBeenLastCalledWith(MAP, expect.objectContaining({ keep: true, rollFirst: false })));
   });
 
+  it('counts the shots: what one uses, no more offered than are left, and reloading', async () => {
+    const shooting = { ...YOUR_TURN, shoots: true, prices: { blow: 2 },
+      ammunition: { text: 'Pistol rounds · 3 · 2 of 6 loaded', ready: 2, low: true, uses: 'Uses 1 pistol round (2 loaded, 3 left)', reload: 4, can_reload: true } };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(shooting));
+    const play = vi.fn();
+    renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} onCommand={play} playerActorId={PLAYER} />);
+
+    expect(await screen.findByText('Pistol rounds · 3 · 2 of 6 loaded')).toHaveClass('is-low');
+    expect(screen.getByText('Uses 1 pistol round (2 loaded, 3 left).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep striking Liora Fen, 2 shots, 4 points' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload, 4 points' }));
+    expect(play).toHaveBeenCalledWith('I reload.', { family: 'attack', slots: { fight_move: 'reload' } });
+  });
+
   it('asks before leaving a foe that would strike: move, step clear or stay', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
     const move = vi.spyOn(rpgTacticalGridClient, 'move')

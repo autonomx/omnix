@@ -37,4 +37,22 @@
   .rpg-action-points-count strong {
     color: inherit;
   }
+
+  /* What the weapon in hand has left to shoot (ammunition.md, 9). */
+  .rpg-shots-left {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .rpg-shots-left.is-low {
+    color: var(--omnix-danger, var(--c-red-640));
+    font-weight: 600;
+  }
+
+  .rpg-fight-means {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 }

@@ -661,11 +661,12 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     """A pack action from the play screen's loadout (use, equip, take off, drop) as a turn: the item rule's, its
     lines the game's own (no model call); what the rule refuses refuses the request, with no turn taken."""
     from app.apps.rpg.rules.interactions.items import (
-        drop_item, equip_item, hand_to_member, inventory_items, item_by_name, take_back, unequip_item, use_item,
+        ItemOutcome, drop_item, equip_item, hand_to_member, in_a_fight, inventory_items, item_by_name, take_back,
+        unequip_item, use_item,
     )
     from dataclasses import replace
 
-    from app.apps.rpg.session.turn.resolution import Resolution, spent_in_a_fight
+    from app.apps.rpg.session.turn.resolution import Resolution, spent_in_a_fight, thrown_at
 
     verb, member = _s(action.get("action")), _s(action.get("target"))
     mechanic = _LOADOUT[verb]
@@ -676,15 +677,21 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     # The panel names the stack it shows (its id, or its name as shown), never a line to read.
     item_id = _s(action.get("item_id")) or (_s(action.get("item_name")) if verb == "take_back"  # the member's
                                              else item_by_name(simulation, _s(action.get("item_name"))))
-    outcome = rule(simulation, item_id)
+    fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
+    waits = in_a_fight(simulation, verb, item_id) if fighting else ""
+    if waits:
+        return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": waits}
+    threw = thrown_at(session, item_id) if verb == "use" else None  # a bomb, at the foe the fight picks
+    outcome = ItemOutcome() if threw is not None else rule(simulation, item_id)
     if outcome.refused:
         return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(outcome.lines)}
     answer = {"kind": "loadout", "action": _s(action.get("action")), "item_name": _s(action.get("item_name")),
-              "detail": " ".join(outcome.lines)}
-    if verb != "drop" and _d(_sections.combat_state_of(simulation)).get("active") is True:
+              "detail": " ".join(threw.lines if threw is not None else outcome.lines)}
+    if fighting or threw is not None:
         # In a fight it costs points, as the same thing said does (action-points.md, 3).
         item = next((row for row in inventory_items(simulation) if _s(row.get("item_id")) == item_id), {})
-        resolution = replace(spent_in_a_fight(session, outcome, use=item if verb == "use" else None), action_result=answer)
+        resolution = replace(threw or spent_in_a_fight(session, outcome, use=item if verb == "use" else None),
+                             action_result=answer)
         if resolution.refused:
             return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
     else:

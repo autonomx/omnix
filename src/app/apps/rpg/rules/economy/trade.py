@@ -265,6 +265,11 @@ def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str,
     if len(items) != 1 or not _s(items[0].get("item_id")):
         return ()
     item = items[0]
+    kind = ammunition.types_of(simulation).get(ammunition.offered_type(simulation, item))
+    if kind is not None:  # shots: how many the hero has of them already (ammunition.md, 9)
+        from app.apps.rpg.rules.combat.shots import counted
+
+        return (f"you have {ammunition.count(simulation, kind.id)}" if counted(simulation) else "shots aren't counted here",)
     snap = gear_of(simulation, {"item_id": _s(item.get("item_id")), "name": _s(item.get("name")),
                                 "type": _s(item.get("type")),
                                 **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})})

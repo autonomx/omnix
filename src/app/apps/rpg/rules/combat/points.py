@@ -28,10 +28,10 @@ KIND_PRICES: dict[str, int] = {"knife": 2, "thrown": 3, "pistol": 3, "blade": 4,
                                "rifle": 5, "heavy": 8, "crossbow": 8}
 SQUARE, HARD_SQUARE, OPEN_GROUND = 1, 2, 10  # ground whose movement cost is over ``OPEN_GROUND`` is difficult
 USE_ITEM, TAKE_IN_HAND, RELOAD, OPEN_DOOR, CLOSE_IN = 4, 4, 4, 2, 4
+RELOAD_OF = {"pistol": 3}  # a light weapon is loaded again sooner than others are
 STEP_CLEAR = 4  # of a whole turn's points, what leaving unstruck takes; the rest are squares
 PLAIN_FOE_BLOW = 5  # a creature that names no attacks strikes once, needs this, and uses up all it has left
 CHARGE_SQUARES = 6
-BOMBS_A_TURN = 1
 
 # -- foes (sections 3 and 6) ---------------------------------------------------------------------------------------------
 FOE_HEALTH = 2  # what stands against the party has this many times its health, and what comes once a turn is as large
@@ -198,9 +198,9 @@ def told(parts: Sequence[tuple[str, int]]) -> str:
     return f"{total} points" + (f": {base}, and {' and '.join(more)}" if more else "")
 
 
-__all__ = ["ABILITY_LEAST", "BARE_HANDS", "BOMBS_A_TURN", "CHARGE_SQUARES", "CLOSE_IN", "FOE_HEALTH", "FOE_LEAST",
+__all__ = ["ABILITY_LEAST", "BARE_HANDS", "CHARGE_SQUARES", "CLOSE_IN", "FOE_HEALTH", "FOE_LEAST",
            "FOE_MOST", "FULL", "HARD_SQUARE", "KIND_PRICES", "MOST", "OPEN_DOOR", "OPEN_GROUND", "PLAIN_FOE_BLOW", "PRICE_LEAST", "PRICE_MOST",
-           "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
+           "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "RELOAD_OF", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
            "attack_price", "attacks_of", "attacks_used", "comes_after", "damage", "drained", "foes", "for_a_foe",
            "from_dexterity", "heros", "item_share", "least_blow", "next_from_dexterity", "price", "run", "share", "square", "told", "unspent",
            "weapon_price", "worst_turn"]

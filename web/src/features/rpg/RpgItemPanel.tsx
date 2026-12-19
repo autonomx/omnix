@@ -113,6 +113,18 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
             <dd>{card.full.join(', ')}</dd>
           </div>
         ) : null}
+        {card?.price ? (
+          <div>
+            <dt>In a fight</dt>
+            <dd>{card.price}</dd>
+          </div>
+        ) : null}
+        {card?.ammunition ? (
+          <div>
+            <dt>Ammunition</dt>
+            <dd>{card.ammunition}</dd>
+          </div>
+        ) : null}
         {card?.handling?.length ? (
           <div>
             <dt>Handling</dt>

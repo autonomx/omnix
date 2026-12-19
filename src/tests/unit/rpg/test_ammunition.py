@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.genesis.worlds.builtin_worlds import STARTER, world_source
 from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, with_definitions
 from app.apps.rpg.genesis.worlds.play_section_checks import ammunition_notes, gear_findings
-from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
+from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics, session_world_model
 from app.apps.rpg.genesis.worlds.world_play_sections import parse_play_sections
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.economy import ammunition_trade, trade
@@ -272,6 +272,25 @@ def test_an_unknown_type_and_a_reward_the_world_lacks_are_refused() -> None:
         "play_section_bad_ammunition:needle"]
     quests = [{"id": "quest:q", "title": "Q", "rewards": ["item:nowhere", "the town's thanks"]}]
     assert _findings({"items": [], "quests": quests}) == ["play_section_unknown_reward:quests:quest:q"]
+
+
+def test_a_weapons_loading_and_a_creatures_shots_are_written_within_their_bounds() -> None:
+    gun = {**PISTOL, "holds": 12, "reload": 3}
+    assert _findings({"items": [gun]}) == []
+    assert _findings({"items": [{**gun, "holds": 80, "reload": 1}]}) == [
+        f"play_section_bad_{key}:items:{PISTOL['id']}" for key in ("holds", "reload")]
+    archer = {"id": "creature:archer", "name": "Archer", "ammunition": "arrow"}
+    assert _findings({"items": [], "bestiary": [archer]}) == []
+    assert _findings({"items": [], "bestiary": [{**archer, "ammunition": "moonlight"}]}) == [
+        "play_section_unknown_ammunition:bestiary:creature:archer"]
+    canon = {"items": [gun], "bestiary": [archer]}
+    model = session_world_model(SimpleNamespace(canon=canon, topology={}, world_id="world:x", revision=1,
+                                                entity_manifest={}), SimpleNamespace(starting_location_id=""))
+    holder = {"world_model": with_definitions(model)}
+    held = gear_items.instance_row(holder, gear_items.definition(holder, PISTOL["id"]))
+    assert (ammunition.holds(holder, held), ammunition.reload_of(holder, held)) == (12, 3)
+    creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1))["creatures"]
+    assert creatures["creature:archer"]["ammunition"] == "arrow"
 
 
 def test_an_author_is_told_of_a_bow_by_name_only_and_of_abilities_no_shop_can_arm() -> None:

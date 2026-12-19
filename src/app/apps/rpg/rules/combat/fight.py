@@ -42,7 +42,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, quickened, ways_out
+from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -58,6 +58,7 @@ from app.apps.rpg.rules.combat.fighters import (
     person_foe,
     person_here,
     person_in_fight,
+    rearmed,
     skills_of,
     stances,
     worn_armor,
@@ -72,12 +73,14 @@ HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 # defend, end_turn: the turn ends with what is left of it as defence (aimed at one of the party, defend guards them);
+# throw: a bomb at a foe; reload: the weapon in hand filled from the pack (ammunition.md).
 # pass: points spent on something else (a potion, another weapon); ability: one of the hero's, its effect given;
 # confront: a foe comes at the hero (the road's danger), and the fight stands at the hero's turn;
 # sneak, parley: before blows are traded, slipping past or talking it down (encounters.md)
 # pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
 Action = Literal["attack", "keep_striking", "flee", "defend", "end_turn", "ability", "pass", "confront", "sneak", "parley",
-                 "pay", "close_in", "charge", "fall_back", "step", "step_clear", "go_quietly", "bribe"]
+                 "pay", "close_in", "charge", "fall_back", "step", "step_clear", "go_quietly", "bribe",
+                 "throw", "reload"]
 _ONLY_IN_A_FIGHT = {"flee": "flee from", "fall_back": "fall back from", "step_clear": "step clear of",
                     "step": "move in", "defend": "guard against", "end_turn": "guard against", "sneak": "guard against",
                     "parley": "guard against", "pass": "act in"}
@@ -187,7 +190,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
-          seen_first: bool = False, quickens: bool = False,
+          seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
+          shot_costs: Sequence[int] = (),
           encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
@@ -196,7 +200,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     costs ``cost`` points, and so does something used or taken in hand (``pass``: ``thing`` names it, and ``a_turn`` how
     often a turn holds it). ``costs``: what else the hero could still do after this, in points, as the session knows
     them, so that a turn with nothing left in it ends by itself. ``said``: what the action did outside the fight (a
-    potion drunk), told before the rest; ``quickens``: it took something that quickens the hero, from their next turn.
+    potion drunk), told before the rest; ``quickens``: it took something that quickens the hero, from their next turn;
+    ``rearms``: it changed what is in their hands. ``harm`` is a thrown bomb's damage, ``thing`` its name.
+    ``shot_costs``: as ``costs``, of what the hero could only do with a shot left.
 
     ``field`` is the hero's map (``world/tactical_field.TacticalField``) when the fight is on one: ``step`` walks to a
     square (``to``), and a way that leaves foes who would strike is refused, to be asked first, unless those foes are
@@ -307,6 +313,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     else:
         combat = _party_as_it_stands(simulation, deepcopy(existing))
         stances(simulation, _d(combat.get("participants")))
+        if rearms:
+            rearmed(simulation, combat)
         reason = ""
     if field is None and distance.on_the_grid(combat):
         distance.leave_the_grid(combat)  # the map can't be had: from here on it is fought in text
@@ -324,18 +332,19 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     guards: list[StateChange] = []
     if not scene.ended:
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
-                        weakness=weakness, cost=cost, thing=thing, a_turn=a_turn, to=to, guards=guards)
+                        weakness=weakness, cost=cost, thing=thing, a_turn=a_turn, to=to, guards=guards, harm=harm)
         if refused:
             return FightTurn([], [refused], refused=True, minutes=0, asks=scene.asks)
     if not scene.ended and action != "confront" and not scene.over:
-        scene.over = _ends_by_itself(scene, costs)
+        can_shoot = not shots.in_hand(scene.simulation, combat).empty
+        scene.over = _ends_by_itself(scene, [*costs, *(shot_costs if can_shoot else ())])
     still_open = not scene.ended and not scene.over
     kept = _l(hero_turn.record(combat).get("told"))
     turn = {} if still_open else hero_turn.end(combat)
     if not still_open and not scene.ended:  # everyone else, each with a turn of their own
         walks = scene.ground.walks(combat) if scene.on_map else None
         advance(combat)
-        scene.report["other_turns"], scene.ended = until_hero(simulation, combat, conditions, walks=walks)
+        scene.report["other_turns"], scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
         scene.read()
     return _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
                  guards=guards, fighting=fighting, started_by_them=started_by_them)
@@ -352,6 +361,8 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
             return "No one here asks a toll."
         if action in {"go_quietly", "bribe"}:
             return "There is no arrest here."
+        if action == "reload":
+            return "What you carry is loaded: you see to that between fights."
         return f"There is no fight to {_ONLY_IN_A_FIGHT[action]}." if action in _ONLY_IN_A_FIGHT else ""
     if action in {"sneak", "parley", "pay"} and ways_out.blooded(existing):
         return ("Blows have been traded: there is no slipping away or talking now. Strike, break away, or use something "
@@ -366,7 +377,8 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
 
 
 def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | None, ability_name: str, parley: str,
-          weakness: str, cost: int, thing: str, a_turn: int, to: tuple[int, int] | None, guards: list[StateChange]) -> str:
+          weakness: str, cost: int, thing: str, a_turn: int, to: tuple[int, int] | None, guards: list[StateChange],
+          harm: Mapping[str, int] | None) -> str:
     """The hero's action, applied and paid for; why it can't be done, or ""."""
     combat = scene.combat
     if action == "confront":
@@ -376,6 +388,10 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
         return hero_acts.attack(scene, target_ref, weakness=weakness, keep=action == "keep_striking")
     if action == "charge":
         return hero_acts.charge(scene, target_ref, weakness=weakness)
+    if action == "throw":
+        return hero_acts.throw(scene, target_ref, harm or {}, name=thing, price=cost, a_turn=a_turn)
+    if action == "reload":
+        return hero_acts.reload(scene)
     if action == "close_in":
         return hero_acts.close_in(scene, target_ref)
     if action == "step":
@@ -446,7 +462,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     simulation, combat, conditions, report, ended = scene.simulation, scene.combat, scene.conditions, scene.report, scene.ended
     recorded.extend(fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
                                    started_by_them=started_by_them, fighting=fighting))
-    changes: list[StateChange] = []
+    changes: list[StateChange] = [*scene.used]  # the shots fired leave the pack first (ammunition.md, 4)
     standing = still_open and action == "confront"  # a foe has come: the minute it took is gone, and it is told
     minutes = 0 if still_open and not standing and hero_turn.acted(combat) else MINUTES_PER_TURN
     won: list[str] = []
@@ -471,7 +487,10 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     elif ended == "defeat":
         after, minutes = defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
-    recorded.extend(learned(simulation, combat, log_start, report))
+    if ended in {"victory", "foe_fled"}:  # the hero holds the field: what was shot and thrown, picked up
+        back, told = shots.gathered(simulation, combat)
+        after, won = [*after, *back], [*won, *told]
+    recorded.extend(learned(combat, log_start, report))
     came_round, mortal = come_round(simulation, combat, conditions, ended, scene.rolls) if ended else ([], [])
     let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
     worn_off = quickened.leave(simulation, combat, over=combat.get("active") is not True)
@@ -521,7 +540,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         used = report["weakness"]
         entries.append(f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its weakness.")
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
-                *([quickened.WEARS_OFF] if worn_off else []), *came_round, *won,
+                *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
                 *practice_lines, *taken_lines]
     entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else

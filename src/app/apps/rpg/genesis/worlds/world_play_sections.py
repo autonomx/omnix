@@ -456,6 +456,8 @@ class BestiaryPlay(BaseModel):
     # names none strikes once a turn (action-points.md, 6).
     points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)
     attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+    # The type of shots it carries and may leave a few of (ammunition.md, 6); one that shoots by its nature has none.
+    ammunition: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":
@@ -859,7 +861,7 @@ def _error_code(error: ValidationError) -> str:
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks")
+                  "signature", "entrance", "points", "attacks", "ammunition")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -1161,6 +1163,7 @@ class CreaturePlay(_Section):
     entrance: str = Field(default="", max_length=300)
     points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)  # its points and attacks (action-points.md, 6)
     attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+    ammunition: str = Field(default="", max_length=80)  # the shots it may leave (ammunition.md, 6)
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":

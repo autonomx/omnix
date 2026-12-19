@@ -100,6 +100,28 @@ For each creature: its **numbers** (level, health, defense, damage range, accura
 chance from 0 to 1, how many). A creature without numbers fights at the numbers its threat rating gives it, so a
 world whose creatures stop at a low level leaves a grown hero nothing to fear: give the deeper places stronger ones.
 
+A turn of a fight is paid for in **points**: 8 for most, and a creature may have 6 to 14. Give it **attacks** and it
+uses them in the order you write them, as often as its points pay for; give it none and it strikes once a turn by its
+numbers. What the attacks of one whole turn can do is checked against the creature's level as you publish. A creature
+that carries a bow may name its **shots** (`arrow`), and leaves a few of them; one that spits names none.
+
+### Weapons, things used up, and ammunition
+
+These are written on the item itself:
+
+- **`points`**, 2 to 8: what a blow with it, or a use of it, costs. A blow does its price's share of the damage, so a
+  cheap weapon strikes often and lightly, and a dear one seldom and hard, which is better against armour. 5, 6 and 7
+  leave points over for something else. A new world has to name a price for each weapon and each thing to use.
+- **`a_turn`**: at most so many uses a turn, for a potion or a bomb that would be too much. Most need none.
+- **`kind`**: `bow`, `crossbow`, `pistol`, `rifle` and `thrown` reach from afar. All but `thrown` use up shots.
+- **`ammunition`**: the type a weapon takes: `arrow`, `bolt`, `stone`, `light_round`, `heavy_round`, one of your
+  own, or `none` for a weapon that needs nothing. Without it the weapon's name or kind says. Your own types are
+  written with the world's gear words, and stalls sell whatever your weapons take.
+- **`holds`** and **`reload`**: how many shots it is loaded with (0 to 40; 0 is never loaded) and what loading it again
+  costs (2 to 8 points). Without them a pistol holds 6 and reloads for 3, and a rifle holds 4 and reloads for 4.
+
+Somebody in the world should sell a weapon that shoots, if any ability needs one.
+
 ### Quests
 
 What each quest takes, step by step (see Quests below): pick the quest, who gives it and an optional deadline, then

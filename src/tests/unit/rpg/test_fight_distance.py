@@ -18,6 +18,9 @@ TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 4
          "damage_max": 1, "accuracy_bonus": 0, "behaviour": "fearless"}
 BOW = {"item_id": "item:bow", "name": "Hunting Bow", "definition_id": "def:hunting_bow", "tags": ["weapon", "ranged"],
        "equipment": {"slot": "main_hand", "stats": {"damage_min": 1, "damage_max": 6, "accuracy_bonus": 1, "range": 4}}}
+# what a bow shoots, carried (ammunition.md): one for a fight or two
+ARROWS = {"item_id": "ammo:arrow", "name": "Arrows", "quantity": 20, "definition_id": "ammo:arrow",
+          "gear": {"definition_id": "ammo:arrow", "kind": "ammunition", "ammunition": "arrow"}}
 SPEAR = {"item_id": "item:spear", "name": "Ash Spear", "equipment": {"slot": "main_hand", "stats": {
     "damage_min": 1, "damage_max": 6, "range": 2}}, "gear": {"definition_id": "def:ash_spear", "kind": "polearm",
     "slot": "main_hand", "table": [{"from": 1, "to": 20, "stats": {"damage_min": 1, "damage_max": 6}}]}}
@@ -106,7 +109,7 @@ def test_falling_back_draws_parting_blows_only_from_foes_beside_the_party_and_en
 
 
 def test_a_ranged_blow_reaches_a_foe_far_off_and_is_less_true_while_a_foe_stands_beside_the_shooter() -> None:
-    document, _ = _turn(_document(items=(BOW,), wielding="item:bow"), "1", action="confront", target_ref="troll",
+    document, _ = _turn(_document(items=(BOW, ARROWS), wielding="item:bow"), "1", action="confront", target_ref="troll",
                         seen_first=True)
     document, shot = _turn(document, "2", action="attack")
     assert not shot.refused

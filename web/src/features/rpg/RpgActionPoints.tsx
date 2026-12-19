@@ -37,6 +37,11 @@ export function endTurnLabel(first: boolean, defence: number): string {
   return `${first ? 'Defend' : 'End turn'}${defence > 0 ? ` · +${defence} defence` : ''}`;
 }
 
+/** What the weapon in hand has left to shoot ("Arrows · 14"), marked when it is few (ammunition.md, 9). */
+export function RpgShotsLeft({ text, low }: { text: string; low: boolean }) {
+  return <span className={`rpg-shots-left${low ? ' is-low' : ''}`}>{text}{low ? <small> · running low</small> : null}</span>;
+}
+
 /** `from`: where they come from, in the game's words ("9 points: 8, and 1 from dexterity"). `quiet`: another bar on the
  * screen already reads the count out. */
 export function RpgActionPoints({ left, most, from = '', quiet = false }: { left: number; most: number; from?: string; quiet?: boolean }) {

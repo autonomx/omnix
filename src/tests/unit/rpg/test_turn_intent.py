@@ -37,6 +37,16 @@ def test_the_best_is_planned_two_close_ones_are_asked_between_and_none_is_a_free
     assert command_for(gift, SCENE) == "I give the Rope"
 
 
+def test_one_thing_put_away_for_another_is_one_act_and_a_way_to_fight_is_an_attack() -> None:
+    up = IntentCandidate(family="equip", target_id="item:pistol", target_kind="item", confidence=0.85)
+    away = IntentCandidate(family="unequip", target_id="item:bow", target_kind="item", confidence=0.9)
+    assert decide([away, up]).reading == up and decide([up, away]).reading == up
+    wolf = SceneView((SceneEntity("creature:wolf", "creature", ("Wolf",), here=True),))
+    [kept] = valid_readings([{"family": "fight_move", "target_id": "creature:wolf", "confidence": 0.9,
+                              "slots": {"fight_move": "step_clear"}}], wolf)
+    assert (kept.family, kept.slots.fight_move) == ("attack", "step_clear")
+
+
 def _gateway(monkeypatch, *replies: str) -> None:
     from app.apps.rpg.foundation import llm_app_gateway
 

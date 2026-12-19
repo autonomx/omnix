@@ -82,6 +82,8 @@ export interface RpgGridTactical {
   end_defence?: number;
   prices?: { blow: number; step_clear?: number; close_in?: number };
   shoots?: boolean;
+  /** What the weapon in hand has left to shoot; empty for one that uses nothing up (ammunition.md, 9). */
+  ammunition?: { text?: string; ready?: number; low?: boolean; uses?: string; reload?: number; can_reload?: boolean };
   /** The foes a blow gets to from where the hero stands. */
   targets?: string[];
   squares?: RpgGridSquare[];

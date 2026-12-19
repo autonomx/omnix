@@ -245,7 +245,7 @@ def _names_points(value: Any) -> bool:
     points = value.get("points")  # a whole number: a map's or a story's ``points`` are lists
     if isinstance(points, int) and not isinstance(points, bool):
         return True
-    if value.get("names_prices") is True or {"a_turn", "action_points", "ammunition"} & set(value):
+    if value.get("names_prices") is True or {"a_turn", "action_points", "ammunition", "holds", "reload"} & set(value):
         return True
     if str(value.get("item_id") or "").startswith("ammo:"):
         return True

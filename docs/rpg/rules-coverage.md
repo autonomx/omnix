@@ -194,7 +194,15 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `fight.foes_run` | A foe out of reach walks up and strikes if its points pay for both, else it runs | enforced | `world/tactical_field.py` | `unit/rpg/test_fight_on_the_grid.py::test_a_foe_walks_up_and_strikes_or_runs` |  |
 | `trade.ammunition` | Every provisions stall sells the shots the world's weapons and the hero's take, by the bundle; a count of shots is made up to whole bundles | enforced | `rules/economy/ammunition_trade.py` | `unit/rpg/test_ammunition.py::test_a_count_of_shots_is_made_up_to_whole_bundles` |  |
 | `gear.ammunition_type` | A weapon that shoots takes one type of ammunition: its own word's, its world's, else its kind's | enforced | `rules/interactions/ammunition.py` | `unit/rpg/test_ammunition.py::test_a_weapons_type_is_found_in_the_order_the_design_says` |  |
-| `fight.ammunition` | Shots use up ammunition | not built |  |  | ammunition.md |
+| `fight.ammunition` | Each blow with a weapon that shoots uses one shot, whether it hits or not | enforced | `rules/combat/shots.py` | `unit/rpg/test_shots.py::test_every_shot_uses_one_hit_or_miss` |  |
+| `fight.no_shots_left` | An empty weapon shoots no one, and strikes one beside the hero as bare hands do | enforced | `rules/combat/shots.py` | `unit/rpg/test_shots.py::test_an_empty_bow_shoots_no_one_afar_and_strikes_one_beside_as_bare_hands` |  |
+| `ability.needs_a_shot` | An ability that shoots needs a weapon that shoots in hand and a shot for it | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_shots.py::test_an_ability_that_shoots_needs_a_weapon_that_shoots_and_a_shot_for_it` | One paid from the power pool needs neither |
+| `fight.reload` | A pistol or rifle holds so many shots, and loading it again costs points | enforced | `rules/combat/shots.py` | `unit/rpg/test_shots.py::test_a_pistol_holds_so_many_and_is_reloaded_for_its_price` |  |
+| `fight.gather` | Half of what was shot is found again when the hero holds the field, and every weapon thrown | enforced | `rules/combat/spoils.py` | `unit/rpg/test_shots.py::test_half_of_what_was_shot_is_found_when_the_hero_holds_the_field` |  |
+| `fight.thrown_weapon` | A thrown weapon is its own shot, and strikes by hand beside the hero | enforced | `rules/combat/shots.py` | `unit/rpg/test_shots.py::test_a_thrown_weapon_is_its_own_shot_and_all_of_them_are_picked_up` |  |
+| `fight.bomb` | A bomb does its price's share of its own damage to one foe, and is gone whether it hits or not | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_shots.py::test_a_bomb_does_its_prices_share_doubled_and_is_gone_hit_or_miss` |  |
+| `fight.gear_costs_points` | Taking another weapon or a shield in hand costs points in a fight; the rest of the gear waits until it is over | enforced | `rules/interactions/items.py` | `unit/rpg/test_shots.py::test_what_is_in_hand_already_costs_nothing_and_the_rest_of_the_gear_waits` |  |
+| `loot.ammunition` | A creature whose author names its shots may leave a few of them | enforced | `rules/loot.py` | `unit/rpg/test_shots.py::test_a_creature_that_shoots_may_leave_a_few_of_its_shots_and_one_by_nature_none` |  |
 
 ## Not our rules
 

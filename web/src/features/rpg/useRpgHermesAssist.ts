@@ -52,6 +52,7 @@ export function useRpgHermesAssist({
       group: asked ? '' as const : row.group ?? '',
       ...(typeof row.price === 'number' ? { price: row.price } : {}),
       ...(row.refused ? { refused: row.refused } : {}),
+      ...(row.uses ? { uses: row.uses } : {}),
       ...(row.quest ? { quest: row.quest } : {}),
       ...(row.reply_to ? { replyTo: row.reply_to } : {}),
       ...(row.action && Object.keys(row.action).length ? { card: row.action } : {}),

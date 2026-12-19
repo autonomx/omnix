@@ -8,8 +8,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, offers, points, ways_out
-from app.apps.rpg.rules.combat.fighters import blow_price
+from app.apps.rpg.rules.combat import distance, hero_turn, offers, points, shots, ways_out
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -30,25 +29,32 @@ def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family: str, target_id: str = "",
-        **more: Any) -> Suggestion:
-    """A card with its price, and the fight's own words for why it can't be paid."""
+        *, uses: str = "", **more: Any) -> Suggestion:
+    """A card with its price, what it ``uses`` up, and the fight's own words for why it can't be paid."""
     from app.apps.rpg.session.turn.suggestions import card
 
     offered = card(label, command, family, target_id, **more)
     if not hero_turn.record(combat):
-        return offered
-    return offered.model_copy(update={"price": price, "refused": hero_turn.refusal(combat, price)})
+        return offered.model_copy(update={"uses": uses}) if uses else offered
+    return offered.model_copy(update={"uses": uses, "price": price, "refused": hero_turn.refusal(combat, price)})
 
 
 def _strikes(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]]) -> list[Suggestion]:
     """A blow at the first two foes, those in reach first; the rest of the turn at one of them; its weakness when the
     hero knows its kind; and the way to one who is out of reach."""
-    blow, left = blow_price(simulation), hero_turn.left(combat)
-    shoots = hero_acts.shoots(simulation)
+    (blow, shoots), left, held = offers.blow_now(simulation, combat), hero_turn.left(combat), shots.in_hand(simulation, combat)
     near = foes if shoots else [foe for foe in foes if distance.in_reach(combat, _s(foe.get("actor_id")))]
+
+    def uses(foe: Mapping[str, Any]) -> str:  # a thrown weapon strikes by hand at one beside the hero
+        by_hand = held.thrown and distance.in_reach(combat, _s(foe.get("actor_id")))
+        return "" if by_hand or held.thrown and not shots.counted(simulation) else shots.uses(held)
+
     offered = [_at(blow, combat, f"Attack the {_s(foe.get('name'))}", f"I attack the {_s(foe.get('name'))}.", "attack",
-                   _ref(foe)) for foe in near[:2]]
-    if near and left >= 2 * blow:
+                   _ref(foe), uses=uses(foe)) for foe in near[:2]]
+    if not shots.can_reload(held) and (held.unloaded or not near):
+        offered.append(_at(shots.reload_price(simulation, held), combat, f"Reload your {held.name}",
+                           f"I reload my {held.name}.", "attack", fight_move="reload"))
+    if near and left >= 2 * blow and not (shoots and held.takes is not None and held.left < 2):
         offered.append(_at(blow * (left // blow), combat, f"Keep striking the {_s(near[0].get('name'))}",
                            f"I keep striking the {_s(near[0].get('name'))}.", "attack", _ref(near[0]),
                            fight_move="keep_striking"))
@@ -64,7 +70,7 @@ def _strikes(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: lis
         name = _s(far.get("name"))
         offered.append(_at(points.CLOSE_IN, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack",
                            _ref(far), fight_move="close_in"))
-        if not hero_turn.acted(combat):
+        if not hero_turn.acted(combat) and not held.shoots:
             offered.append(_at(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
                                _ref(far), fight_move="charge"))
     return offered

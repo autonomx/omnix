@@ -5,7 +5,7 @@ every price, heroes of every number of points, strength against dexterity, two o
 drawn map, walking away, stepping clear, charging and shooting on the move. Everything is seeded, and nothing touches a
 database.
 
-    python scripts/rpg_points_sim.py [seeds] [table ...]      # tables: prices points build abilities drugs held stamina hindrance map ring order
+    python scripts/rpg_points_sim.py [seeds] [table ...]      # tables: prices points build abilities drugs held stamina hindrance bombs potions loading map ring order
 """
 from __future__ import annotations
 
@@ -23,14 +23,16 @@ for path in (ROOT / "src", ROOT / "scripts"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from rpg_fight_players import ARROWS  # noqa: E402
 from rpg_party_balance import KEEP_STRIKING, MATCHED, campaign, foes  # noqa: E402
 
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
-from app.apps.rpg.foundation.state.changes import EffectGained  # noqa: E402
+from app.apps.rpg.foundation.state.changes import EffectGained, HpChanged  # noqa: E402
 from app.apps.rpg.rules import ability_use  # noqa: E402
 from app.apps.rpg.rules.ability_use import FightEffect  # noqa: E402
-from app.apps.rpg.rules.combat import hero_turn, points, quickened  # noqa: E402
+from app.apps.rpg.rules.combat import hero_turn, points, quickened, shots  # noqa: E402
 from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
+from app.apps.rpg.rules.interactions import ammunition, gear_uses  # noqa: E402
 from tests.support.rpg_grid import GridFight  # noqa: E402
 
 MOST_ROUNDS = 60
@@ -57,7 +59,8 @@ def document(level: int, foe: Mapping[str, Any], held: Row, *, members: int = 0,
     made = campaign(level, members, grown=True)
     simulation = made["simulation_state"]
     player = simulation["player_state"]
-    player["inventory_state"]["items"] = [deepcopy(held), *player["inventory_state"]["items"][1:]]
+    player["inventory_state"]["items"] = [deepcopy(held), *player["inventory_state"]["items"][1:],
+                                          *([deepcopy(ARROWS)] if "ranged" in held.get("tags", ()) else [])]
     player["inventory_state"]["equipment"]["main_hand"] = held["item_id"]
     player["stats"].update(stats or {})
     if hp:
@@ -96,13 +99,24 @@ def hero_of(most: int) -> Iterator[None]:
 Plays = Callable[[Mapping[str, Any], int], Sequence[Row]]
 
 
-def text_fight(made: Row, seed: int, plays: Plays = lambda _combat, _turn: ()) -> Row:
-    """One fight to its end: each turn the commands a habit gives, then blows while the points last."""
+def _unloaded(made: Row) -> bool:
+    simulation = made["simulation_state"]
+    return shots.in_hand(simulation, simulation.get("combat_state")).unloaded
+
+
+RELOADING = ({"action": "reload"}, {"action": "keep_striking"}) * 3
+
+
+def text_fight(made: Row, seed: int, plays: Plays = lambda _combat, _turn: (), *, reloads: list[int] | None = None) -> Row:
+    """One fight to its end: each turn the commands a habit gives, then blows while the points last; ``reloads``: an
+    empty weapon is loaded again, and counted there."""
     last: FightTurn | None = None
     for count in range(MOST_ROUNDS):
         combat = made["simulation_state"].get("combat_state") or {}
-        for number, command in enumerate((*plays(combat, count), *KEEP_STRIKING)):
+        for number, command in enumerate((*plays(combat, count), *(RELOADING if reloads is not None else ()), *KEEP_STRIKING)):
             command = dict(command)
+            if command["action"] == "reload" and not _unloaded(made):
+                continue
             spent = command.pop("spent", ())  # what it used up or began before the fight's part of it, as the session does
             before, made = made, reduce(made, spent)[0] if spent else made
             turn = fight(made["simulation_state"], target_ref=FOE, turn_key=f"{seed}:{count}:{number}", **command)
@@ -112,6 +126,8 @@ def text_fight(made: Row, seed: int, plays: Plays = lambda _combat, _turn: ()) -
                 continue
             made, _ = reduce(made, turn.changes)
             last = turn
+            if reloads is not None and command["action"] == "reload":
+                reloads[0] += 1
             if not turn.open:
                 break
         if last is not None and last.ended:
@@ -338,6 +354,72 @@ def drug_row(asked: tuple[int, int, int, int, int]) -> Row:
     return {"amount": amount, "price": price or ("before" if amount else "none"), "every": every, "weapon": weapon_price, **summary(runs)}
 
 
+# -- things used up (ammunition.md, 8; action-points.md, 10) -------------------------------------------------------------
+def bomb_row(asked: tuple[int, int, int, int, int]) -> Row:
+    """A hero with so many bombs of a rarity and a price, thrown as fast as ``limit`` a turn lets them; and the share of
+    a foe's health one takes that hits."""
+    tier, price, have, limit, seeds = asked
+    low, high = (points.item_share(amount, price) for amount in gear_uses.THROW_DAMAGE[tier])
+    command = {"action": "throw", "harm": {"damage_min": low, "damage_max": high}, "thing": "Bomb", "cost": price}
+    runs, shares = [], []
+    for key, level, seed in _matched(seeds):
+        thrown = [0]
+
+        def plays(combat: Mapping[str, Any], _turn: int, thrown: list[int] = thrown) -> Sequence[Row]:
+            now = min(limit, have - thrown[0], (hero_turn.left(combat) or points.BASE) // price)
+            thrown[0] += now
+            return [command] * now
+
+        runs.append(text_fight(document(level, foe_like(key), weapon(4)), seed, plays))
+        shares.append((low + high) / 2 * points.FOE_HEALTH / max(1, int(foe_like(key)["hp"]) * points.FOE_HEALTH))
+    return {"rarity": tier, "price": price, "bombs": have, "a turn": limit, "share": round(statistics.mean(shares), 3),
+            **summary(runs)}
+
+
+def potion_row(asked: tuple[int, int, int, int]) -> Row:
+    """A hero with so many healing potions of a price, drunk below half health, as many in a turn as ``limit``."""
+    price, have, limit, seeds = asked
+    runs = []
+    for key, level, seed in _matched(seeds):
+        left = [have]
+
+        def plays(combat: Mapping[str, Any], _turn: int, left: list[int] = left) -> Sequence[Row]:
+            hero = combat.get("participants", {}).get("player", {})
+            hp, most = int(hero.get("hp") or 0), int(hero.get("max_hp") or 1)
+            heals, out = points.item_share(max(10, most * gear_uses.HEAL_SHARE[0] // 100), price), []
+            while combat.get("active") and left[0] and len(out) < limit and hp < most / 2:
+                left[0], hp = left[0] - 1, min(most, hp + heals)
+                out.append({"action": "pass", "cost": price, "thing": "item:Potion", "spent": (HpChanged(delta=heals),)})
+            return out
+
+        runs.append(text_fight(document(level, foe_like(key), weapon(4)), seed, plays))
+    return {"price": price, "potions": have, "a turn": limit, **summary(runs)}
+
+
+def loading_row(asked: tuple[str, int, int, int]) -> Row:
+    """A pistol or a rifle that holds so many shots, reloaded for so many points as it runs empty; 0: never loaded."""
+    kind, holds, price, seeds = asked
+    stats = {"damage_min": 2, "damage_max": 8, "range": 8}
+    held = {"item_id": "item:sim", "name": kind.title(), "qty": 1, "tags": ["ranged"], "definition_id": "def:sim",
+            "equipment": {"slot": "main_hand", "stats": stats}, "gear": {
+                "definition_id": "def:sim", "kind": kind, "slot": "main_hand", "points": points.KIND_PRICES[kind],
+                "handling": ["ranged"], "table": [{"from": 1, "to": 20, "stats": stats}]}}
+    runs, loads = [], 0
+    for key, level, seed in _matched(seeds):
+        made = document(level, foe_like(key), held)
+        type_id = ammunition.ENGINE["light_round" if kind == "pistol" else "heavy_round"].id
+        made["simulation_state"]["player_state"]["inventory_state"]["items"].append(
+            {**deepcopy(ARROWS), "item_id": f"ammo:{type_id}", "definition_id": f"ammo:{type_id}",
+             "gear": {"definition_id": f"ammo:{type_id}", "kind": "ammunition", "ammunition": type_id}})
+        world = made["simulation_state"].setdefault("world_model", {})
+        world["items"] = [*(world.get("items") or []), {"id": "def:sim", "name": kind.title(), "type": "weapon", "kind": kind,
+                                                        "holds": holds, "reload": price, "gear": held["gear"]}]
+        tally = [0]
+        runs.append(text_fight(made, seed, lambda _combat, _turn: (), reloads=tally))
+        loads += tally[0]
+    return {"weapon": kind, "holds": holds, "reload": price, "reloads a fight": round(loads / len(runs), 2), **summary(runs)}
+
+
 # -- over a map ----------------------------------------------------------------------------------------------------------
 OPEN = ["." * 40 for _ in range(21)]
 ROUGH = ["".join("~" if (x * 7 + y * 3) % 5 == 0 and (x, y) != (20, 10) else "." for x in range(40)) for y in range(21)]
@@ -509,6 +591,12 @@ def tables(seeds: int) -> dict[str, tuple[Callable[[Any], Row], list[tuple[Any, 
         "stamina": (stamina_row, [(how, have, stronger, members, seeds) for members in (0, 2) for stronger in (0, 30)
                                   for have in (8, 40, 90) for how in ("none", "when short", "whenever ready")]),
         "hindrance": (hindrance_row, [(how, many, seeds) for many in (1, 3, 5) for how in ("none", "today", "held")]),
+        "bombs": (bomb_row, [(0, 4, 0, 1, seeds), *((tier, price, 1, 1, seeds) for tier in (0, 2, 4) for price in (2, 4, 8)),
+                             *((0, price, 3, limit, seeds) for price in (2, 4, 8) for limit in (1, 2, 3))]),
+        "potions": (potion_row, [(4, 0, 1, seeds), *((price, have, limit, seeds) for price in (2, 4) for have in (1, 3)
+                                                     for limit in (1, 2))]),
+        "loading": (loading_row, [(kind, holds, price, seeds) for kind, full in (("pistol", (0, 4, 6, 8)), ("rifle", (0, 2, 4, 6)))
+                                  for holds in full for price in ((4,) if not holds else (2, 3, 4))]),
         "map": (map_row, [*((habit, kind, blows, most, False, seeds) for kind, most in (("plain", 8), ("slow", 12))
                             for blows in (1, 2, 3, 4) for habit in WALKS if "weakness" not in habit),
                           *((habit, "plain", blows, most, True, seeds) for most in (8, 12) for blows in (1, 3)

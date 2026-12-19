@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import ItemEquipped, ItemUnequipped, StateChange
 from app.apps.rpg.rules.combat import offers, quickened
 from app.apps.rpg.rules.combat.fight import FightTurn, fight
 
@@ -70,8 +70,9 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
     count = next_turn(session).turn_count
     ground = ground_of(document)
     turn = fight(_d(_sections.simulation_state_of(document)), action=action, turn_key=str(count),  # type: ignore[arg-type]
-                 costs=offers.others(document), field=ground[0] if ground else None, said=said,
-                 quickens=quickened.gains(spent), **asked)
+                 costs=offers.others(document), shot_costs=offers.shooting_prices(document), field=ground[0] if ground else None, said=said,
+                 quickens=quickened.gains(spent),
+                 rearms=any(isinstance(change, (ItemEquipped, ItemUnequipped)) for change in spent), **asked)
     if turn is None:
         return None
     if turn.refused:

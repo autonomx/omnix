@@ -45,8 +45,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "take": ("pick something up", frozenset({"item"})),
     "drop": ("put something carried down", frozenset({"item"})),
     "give": ("give something carried to someone here", frozenset({"item"})),
-    "use_item": ("use something carried", frozenset({"", "item"})),
-    "equip": ("wear or wield something carried", frozenset({"item"})),
+    "use_item": ("use something carried, or throw a bomb, a flask or a thrown weapon at a foe (aimed at what is thrown; "
+                 "second_target_id: the foe)", frozenset({"", "item"})),
+    "equip": ("wear or wield something carried; draw a weapon or take it in hand, in a fight too", frozenset({"item"})),
     "unequip": ("take off something worn", frozenset({"item"})),
     "rest": ("rest or sleep", frozenset({""})),
     "wait": ("let time pass", frozenset({""})),
@@ -119,16 +120,17 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "32",
+    "rpg.turn_intent.readings", "34",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
     "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
-    "archer\"). "
+    "archer\"); for something thrown, the foe it is thrown at. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
-    "slots hold only what the line says: quantity (a number), everything (true: all of them), wait_minutes, or "
+    "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
+    "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
@@ -146,7 +148,7 @@ _PROMPT = prompt_template(
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
     "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing, step_clear "
     "for the hero alone slipping out of their reach, keep_striking for striking or shooting as often as they can this "
-    "turn; leave it out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
+    "turn, reload for loading the weapon in hand again, aimed at nothing; leave it out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
     "hero's answer when two companions ask them to choose between them), and romance (ask or part, for a party "
     "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
@@ -348,6 +350,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
     kept: list[IntentCandidate] = []
     for row in rows:
         family, target = _s(row.get("family")), _s(row.get("target_id"))
+        if family not in FAMILIES and _s(_d(row.get("slots")).get("fight_move")):
+            family = "attack"  # a way to spend the turn, named by its slot ("fight_move") and not its family
         if family not in FAMILIES:
             continue
         kind = kinds.get(target, "") if target else ""
@@ -358,6 +362,9 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         # planner carries it): until the owed intent gate of 2026-12-17 every such typed line was dropped here.
         held_trip = family == "move" and not target and _s(_d(row.get("slots")).get("trip")) in {"go_on", "rejoin",
                                                                                                  "give_up"}
+        loading = family == "attack" and _s(_d(row.get("slots")).get("fight_move")) == "reload"
+        if loading:
+            target, kind = "", ""
         if (target and target not in kinds or kind not in FAMILIES[family][1]) and not (own_home or held_trip):
             continue  # (a home of the hero's own is the one party reading aimed at no one: family.md, 7)
         reason = "model_reading"
@@ -369,7 +376,7 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         elif family == "move" and _s(row.get("check")) == "sneak":  # going in unseen (crime-and-law.md, 6)
             reason = "check:sneak"
         second = _s(row.get("second_target_id"))
-        allowed = {"person", "creature"} if family in {"ability", "order"} else {"person"}
+        allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
         if second and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
@@ -412,6 +419,9 @@ def decide(readings: list[IntentCandidate]) -> ModelReading:
     first = trusted[0]
     second = next((reading for reading in trusted[1:]
                    if (reading.family, reading.target_id) != (first.family, first.target_id)), None)
+    if second is not None and {first.family, second.family} == {"equip", "unequip"}:
+        # "I put the bow away and take up the pistol" is one act: what is taken up takes the other's place.
+        return ModelReading(reading=first if first.family == "equip" else second)
     if second is not None and first.confidence - second.confidence < CLOSE:
         return ModelReading(between=(first, second))
     return ModelReading(reading=first)

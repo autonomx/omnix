@@ -6893,6 +6893,11 @@ export interface components {
          * @description How one of the world's creatures fights; a field left out is taken from its lore.
          */
         CreaturePlay: {
+            /**
+             * Ammunition
+             * @default
+             */
+            ammunition: string;
             /** Archetype */
             archetype?: ("brute" | "skirmisher" | "striker" | "guardian" | "ranged" | "swarm") | null;
             /**
@@ -19883,6 +19888,11 @@ export interface components {
              * @default
              */
             reply_to: string;
+            /**
+             * Uses
+             * @default
+             */
+            uses: string;
         };
         /**
          * TabooBroken

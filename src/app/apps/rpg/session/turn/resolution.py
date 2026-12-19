@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange, TimeAdvanced, TurnCounted
+from app.apps.rpg.foundation.state.changes import CheckResolved, ItemRemoved, StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.checks import check
@@ -20,9 +20,11 @@ from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions.items import (
+    best_of_its_name,
     drop_item,
     equip_item,
     give_item,
+    in_a_fight,
     inventory_items,
     pick_up,
     unequip_item,
@@ -129,11 +131,44 @@ def spent_in_a_fight(session: Mapping[str, Any], outcome: Any, *, use: Mapping[s
     its own price, else a weapon, a shield or a piece of gear taken in hand, put on or off."""
     from app.apps.rpg.rules.combat import offers, points
 
+    if not outcome.changes:  # what is in hand already: nothing changes, and nothing is paid
+        return Resolution([next_turn(session)], outcome.lines, refused=True, told=False)
     simulation = _d(_sections.simulation_state_of(session))
     after, _ = reduce(dict(session), outcome.changes)
-    done = fought(session, "pass", after=after, spent=outcome.changes, said=outcome.lines,
+    limit, name = offers.item_limit(use) if use is not None else (0, "")
+    done = fought(session, "pass", after=after, spent=outcome.changes, said=outcome.lines, a_turn=limit, thing=name,
                   cost=offers.item_price(simulation, use) if use is not None else points.TAKE_IN_HAND)
     assert done is not None  # a fight is on: there is no target to be unknown
+    return done[1]
+
+
+def thrown_at(session: Mapping[str, Any], item_id: str, target_ref: str = "") -> Resolution | None:
+    """Something carried, thrown at a foe (ammunition.md, 8): a bomb, which is gone; or the thrown weapon in hand, whose
+    blow from afar it is. ``None`` for what isn't thrown, and for no fight and no one aimed at."""
+    from app.apps.rpg.rules.combat import offers, shots
+    from app.apps.rpg.rules.combat.distance import hero_weapon
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+    from app.apps.rpg.rules.interactions.items import bomb_of
+
+    simulation = _d(_sections.simulation_state_of(session))
+    fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
+    item = next((row for row in inventory_items(simulation) if _s(row.get("item_id")) == item_id), {})
+    harm = bomb_of(simulation, item_id)
+    if harm is None and not (item and shots.is_thrown(item)) or not (fighting or target_ref):
+        return None
+    name = _s(item.get("name")) or item_id
+    if harm is None:
+        if _s(hero_weapon(simulation).get("item_id")) != item_id:
+            return Resolution([next_turn(session)], [f"Take your {name} in hand first."], refused=True, told=False)
+        done = fought(session, "attack", target_ref=target_ref)
+    else:
+        spent = [ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id_of(item))]
+        after, _ = reduce(dict(session), spent)
+        done = fought(session, "throw", after=after, spent=spent, target_ref=target_ref, thing=name, harm=harm,
+                      cost=offers.item_price(simulation, item), a_turn=offers.item_limit(item)[0])
+    if done is None:
+        return Resolution([next_turn(session)], [f"There is no one like that here to throw your {name} at."],
+                          refused=True, told=False)
     return done[1]
 
 
@@ -704,11 +739,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           refused=given.refused, told=not given.refused)
     if mechanic in {"use_item", "drop", "take", "equip", "unequip"}:
         counted: dict[str, Any] = {"quantity": slots.quantity, "everything": slots.everything}
+        if mechanic == "use_item":
+            threw = thrown_at(session, planned.target_id, planned.second_target_id)
+            if threw is not None:
+                return threw
+        if planned.reason == "in_fight" and (waits := in_a_fight(simulation, mechanic.removesuffix("_item"), planned.target_id)):
+            return Resolution([next_turn(session)], [waits], refused=True, told=False)
         turn_key = str(next_turn(session).turn_count)  # a seeded chance of sickness from spoiled food (needs.md)
         outcome = (use_item(simulation, planned.target_id, turn_key=turn_key) if mechanic == "use_item"
                    else drop_item(simulation, planned.target_id, **counted) if mechanic == "drop"
                    else pick_up(simulation, planned.target_id, **counted) if mechanic == "take"
-                   else equip_item(simulation, planned.target_id) if mechanic == "equip"
+                   else equip_item(simulation, best_of_its_name(simulation, planned.target_id)) if mechanic == "equip"
                    else unequip_item(simulation, planned.target_id))
         if mechanic == "take" and outcome.refused and planned.reason != "in_fight":
             from app.apps.rpg.rules.crime.steal import owned_floor_thing

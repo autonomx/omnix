@@ -1,0 +1,26 @@
+{"id": "combat-0001", "scene": "fight", "input": "I shoot the wolf", "family": "attack", "target": "*", "tags": ["fight"]}
+{"id": "combat-0002", "scene": "fight", "input": "Keep shooting at it until I can't any more this turn", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["keep_striking"]}}
+{"id": "combat-0003", "scene": "fight", "input": "I keep striking the echo wolf", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["keep_striking"]}}
+{"id": "combat-0004", "scene": "fight", "input": "I end my turn", "family": "defend", "target": "", "tags": ["fight"]}
+{"id": "combat-0005", "scene": "fight", "input": "I hold back and wait for it to come", "family": "defend", "target": "*", "tags": ["fight"], "also": ["wait"]}
+{"id": "combat-0006", "scene": "fight", "input": "I slip out of its reach, carefully, so it can't get a blow in", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["step_clear"]}}
+{"id": "combat-0007", "scene": "fight", "input": "step clear", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["step_clear"]}}
+{"id": "combat-0008", "scene": "fight", "input": "Everyone fall back, but keep fighting", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["fall_back"]}, "also": ["order"]}
+{"id": "combat-0009", "scene": "fight", "input": "I run for it", "family": "flee", "target": "", "tags": ["fight"]}
+{"id": "combat-0010", "scene": "fight", "input": "close in on the wolf", "family": "attack", "target": "*", "tags": ["fight"], "slots": {"fight_move": ["close_in"]}}
+{"id": "combat-0011", "scene": "fight", "input": "I throw the fire bomb at the wolf", "family": "use_item", "target": "bomb", "tags": ["fight"]}
+{"id": "combat-0012", "scene": "fight", "input": "Toss a flask of fire at it", "family": "use_item", "target": "bomb", "tags": ["fight"]}
+{"id": "combat-0013", "scene": "fight", "input": "I hurl one of my throwing axes at the wolf", "family": "use_item", "target": "axe", "tags": ["fight"], "also": ["attack"]}
+{"id": "combat-0014", "scene": "fight", "input": "draw my dagger", "family": "equip", "target": "dagger", "tags": ["fight"]}
+{"id": "combat-0015", "scene": "fight", "input": "I put the bow away and take up the pistol", "family": "equip", "target": "pistol", "tags": ["fight"]}
+{"id": "combat-0016", "scene": "fight", "input": "drink the healing potion", "family": "use_item", "target": "potion", "tags": ["fight"]}
+{"id": "combat-0017", "scene": "fight_pistol", "input": "reload", "family": "attack", "target": "", "tags": ["fight_pistol"], "slots": {"fight_move": ["reload"]}}
+{"id": "combat-0018", "scene": "fight_pistol", "input": "I load my pistol again", "family": "attack", "target": "", "tags": ["fight_pistol"], "slots": {"fight_move": ["reload"]}}
+{"id": "combat-0019", "scene": "fight_pistol", "input": "I fire my pistol at the wolf", "family": "attack", "target": "*", "tags": ["fight_pistol"]}
+{"id": "combat-0020", "scene": "village", "input": "buy 2 arrows", "family": "buy", "target": "arrow", "tags": ["village"], "slots": {"quantity": [2], "bundles": [null, false]}}
+{"id": "combat-0021", "scene": "village", "input": "Buy two bundles of arrows", "family": "buy", "target": "arrow", "tags": ["village"], "slots": {"quantity": [2], "bundles": [true]}}
+{"id": "combat-0022", "scene": "village", "input": "I'd like 30 arrows please", "family": "buy", "target": "arrow", "tags": ["village"], "slots": {"quantity": [30], "bundles": [null, false]}}
+{"id": "combat-0023", "scene": "village", "input": "buy arrows", "family": "buy", "target": "arrow", "tags": ["village"], "slots": {"bundles": [null, false]}}
+{"id": "combat-0024", "scene": "fight", "input": "How many arrows do I have left?", "family": "status", "target": "", "tags": ["fight"], "also": ["talk", "look"]}
+{"id": "combat-0025", "scene": "fight", "input": "Could I shoot it from here?", "family": "status", "target": "*", "tags": ["fight"], "also": ["talk", "look", "check"]}
+{"id": "combat-0026", "scene": "village", "input": "How much for a quiver of arrows?", "family": "talk", "target": "*", "tags": ["village"], "also": ["look", "status"]}

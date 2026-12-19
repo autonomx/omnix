@@ -427,7 +427,7 @@ describe('rpg UI state', () => {
                 actions: ['unequip', 'drop', 'sell'], worn: true },
               { id: 'bow', name: 'Ash Longbow', quantity: 1, category: 'weapon', actions: ['equip', 'drop', 'sell'], worn: false,
                 card: { kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'],
-                  full_level: 10, handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
+                  full_level: 10, price: '4 points a shot', ammunition: 'Arrows · 14', handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
                   compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
                     text: '+1 damage, -1 accuracy against your Iron Dagger' } } },
             ],
@@ -457,6 +457,7 @@ describe('rpg UI state', () => {
     // Its card as the rules make it (gear-and-items.md section 9).
     expect(state.inventoryItems[2].card).toEqual({
       kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'], fullLevel: 10,
+      price: '4 points a shot', ammunition: 'Arrows · 14',
       handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
       compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
         text: '+1 damage, -1 accuracy against your Iron Dagger' },
