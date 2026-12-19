@@ -318,12 +318,24 @@ _SERVICE_EFFECTS: dict[str, dict[str, Any]] = {
 }
 
 
+def _shots(canon: Mapping[str, Any], item_id: str, item: Mapping[str, Any]) -> Any:
+    """The type of shots an offer's item is: the engine's own row for a type (``ammo:arrow``), or a thing of the world's
+    that is one; None for anything else."""
+    from app.apps.rpg.rules.interactions import ammunition, gear_items
+
+    world = {"gear_words": _mapping(canon.get("gear_words"))}
+    type_id = (item_id.removeprefix(ammunition.PREFIX) if item_id.startswith(ammunition.PREFIX) else
+               clean_text(gear_items.derived(world, item).get("ammunition")) if item else "")
+    return ammunition.types_of(world).get(type_id)
+
+
 def _authored_offer(canon: Mapping[str, Any], provider: Mapping[str, Any], offer: ShopOffer) -> dict[str, Any]:
     effects: dict[str, Any] = dict(_SERVICE_EFFECTS.get(offer.service, {}))
     if offer.service == "shop_goods":
         item = next((row for row in lore_rows(canon, "items") if clean_text(row.get("id")) == offer.item_id), {})
-        effects = {"items_added": [{"item_id": offer.item_id, "name": offer.name, "quantity": 1,
-                                    "type": clean_text(item.get("type")).casefold() or "goods",
+        shots = _shots(canon, offer.item_id, item)  # sold by the bundle, wherever they are sold (ammunition.md, 5)
+        effects = {"items_added": [{"item_id": offer.item_id, "name": offer.name, "quantity": shots.bundle if shots else 1,
+                                    "type": "ammunition" if shots else clean_text(item.get("type")).casefold() or "goods",
                                     "description": clean_text(item.get("effect") or item.get("description")),
                                     **({"equipment": dict(_mapping(item.get("equipment")))}
                                        if _mapping(item.get("equipment")) else {})}]}
@@ -552,6 +564,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3)
              **{key: item[key] for key in ("points", "a_turn")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
+             # what a weapon shoots, and which type shots are (ammunition.md, 2)
+             **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
              # what using it does, where its author says so (gear-and-items.md section 8)
              **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
                 if clean_text(_mapping(item.get("use")).get("effect")) else {}),
@@ -563,7 +577,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # The world's own words for its items (gear-and-items.md section 2 and 5): type words, name words, rarity
         # words, property words and materials, as its bundle writes them.
         **({"gear_words": {key: value for key, value in _mapping(canon.get("gear_words")).items()
-                           if key in {"item_types", "item_words", "item_rarities", "property_words", "item_materials"}}}
+                           if key in {"item_types", "item_words", "item_rarities", "property_words", "item_materials",
+                                      "ammunition"}}}
            if _mapping(canon.get("gear_words")) else {}),
         # The world's groups (its factions, unions, networks), by what the world says of them, for a question about
         # one ("what is the union?": the intent gate found none named in a world written as lore).

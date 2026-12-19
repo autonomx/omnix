@@ -5045,6 +5045,11 @@ export interface components {
             /** Augment Id */
             augment_id: string;
             /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -16157,7 +16162,8 @@ export interface components {
         };
         /**
          * RpgPlaySectionsReferences
-         * @description What a section may name: the world's people, places, items, creatures, regions and quests.
+         * @description What a section may name: the world's people, places, items, creatures, regions and quests, and the types of
+         *     shots a seller may sell.
          */
         RpgPlaySectionsReferences: {
             /** Creatures */
@@ -16172,6 +16178,8 @@ export interface components {
             quests: components["schemas"]["RpgPlaySectionsReference"][];
             /** Regions */
             regions: components["schemas"]["RpgPlaySectionsReference"][];
+            /** Shots */
+            shots: components["schemas"]["RpgPlaySectionsReference"][];
         };
         /**
          * RpgPlaySectionsResponse

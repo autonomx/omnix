@@ -127,7 +127,7 @@ const OFFER: PlayRows = {
       ['shop_goods', 'Goods'], ['lodging', 'Lodging'], ['meal', 'Meal'], ['drink', 'Drink'], ['repair', 'Repair'],
       ['paid_information', 'Information'], ['upgrade', 'Upgrade (improves gear)'],
     ] },
-    { key: 'item_id', label: 'Item sold (goods)', kind: 'ref', refs: ['items'], optional: 'None' },
+    { key: 'item_id', label: 'Item sold (goods)', kind: 'ref', refs: ['items', 'shots'], optional: 'None' },
     { key: 'price', label: 'Price', kind: 'price' },
     { key: 'stock', label: 'Stock (blank: never runs out)', kind: 'number', min: 0, nullable: true },
     { key: 'restock_per_day', label: 'Restocks per day', kind: 'number', min: 0 },
@@ -550,6 +550,11 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_no_price: 'has a weapon or a thing to use that names no price in points',
     play_section_bad_price: 'has a price in points outside 2 to 8',
     play_section_turn_over_band: 'has a creature whose worst whole turn does more than its level allows',
+    play_section_bad_ammunition: 'has a type of ammunition whose details are wrong',
+    play_section_unknown_ammunition: 'has a weapon or shots of a type of ammunition the world does not have',
+    play_section_unknown_reward: 'gives a reward the world does not have',
+    play_section_shoots_by_name: 'has a weapon that shoots by its name only, so it uses no ammunition (a note: it can be published)',
+    play_section_no_one_sells_a_shooter: 'has an ability that needs a weapon that shoots, which no one sells; stalls sell a plain bow (a note: it can be published)',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';

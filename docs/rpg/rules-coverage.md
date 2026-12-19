@@ -192,6 +192,8 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `fight.foes_worst_turn` | No published creature's attacks do more in a whole turn than its level's band holds | enforced | `genesis/worlds/play_section_checks.py` | `unit/rpg/test_points_in_worlds.py::test_a_creatures_worst_whole_turn_is_held_to_its_levels_band` | Asked as a world is published, of creatures that name attacks |
 | `fight.foes_attacks` | A creature strikes as often as its attacks and points allow | enforced | `rules/combat/others.py` | `unit/rpg/test_action_points.py::test_a_creature_strikes_as_often_as_its_attacks_and_points_allow` |  |
 | `fight.foes_run` | A foe out of reach walks up and strikes if its points pay for both, else it runs | enforced | `world/tactical_field.py` | `unit/rpg/test_fight_on_the_grid.py::test_a_foe_walks_up_and_strikes_or_runs` |  |
+| `trade.ammunition` | Every provisions stall sells the shots the world's weapons and the hero's take, by the bundle; a count of shots is made up to whole bundles | enforced | `rules/economy/ammunition_trade.py` | `unit/rpg/test_ammunition.py::test_a_count_of_shots_is_made_up_to_whole_bundles` |  |
+| `gear.ammunition_type` | A weapon that shoots takes one type of ammunition: its own word's, its world's, else its kind's | enforced | `rules/interactions/ammunition.py` | `unit/rpg/test_ammunition.py::test_a_weapons_type_is_found_in_the_order_the_design_says` |  |
 | `fight.ammunition` | Shots use up ammunition | not built |  |  | ammunition.md |
 
 ## Not our rules

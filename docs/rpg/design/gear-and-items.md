@@ -199,9 +199,9 @@ it sits (its offset) and how low its least damage is (its ratio):
 share of the numbers in section 4, so the knife and heavy columns there change too. The knife's +1 and the heavy
 weapon's −1 accuracy go ([action-points.md](action-points.md), section 3).
 
-Kinds are mechanical roles. A sling is a `pistol`: one-handed, ranged 3, not used up. There is no ammunition yet: a bow
-needs no arrows. (The owner decided on 2026-12-18 that there will be, Q-640: [ammunition.md](ammunition.md).) The
-catalog bow's `requires_ammo_tag` goes, and an "Arrow Bundle" is a `curio`.
+Kinds are mechanical roles. A sling is a `pistol`: one-handed, ranged 3, not used up. Weapons that shoot take
+ammunition, each its own type, and an "Arrow Bundle" is 20 arrows (Q-640, [ammunition.md](ammunition.md)). The catalog
+bow's `requires_ammo_tag` goes.
 
 **Handling** is a closed list. Combat reads it:
 
@@ -297,7 +297,8 @@ In this order, stopping at the first answer:
    | quest, credential, key | `quest`, with no word step |
    | material | `material` |
    | trophy | `trophy` |
-   | goods, container, currency, camp, ammunition | `curio`, with no word step |
+   | goods, container, currency, camp | `curio`, with no word step |
+   | ammunition | `ammunition`, of the type it names or its name does; with neither, `curio` |
    | anything else | `curio`, with a World Forge warning |
 
    `goods` is what a made seller's plain goods are (`rules/population.py`). They stay things with "no stats and no

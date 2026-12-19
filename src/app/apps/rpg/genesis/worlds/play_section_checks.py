@@ -25,12 +25,15 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
     """An item's authored property its kind may not carry, and a unique one a shop offers (gear-and-items.md
     section 5), and, in a world that says its things name their prices, a weapon or a thing to use without one: each
     keeps the world from publishing."""
+    from app.apps.rpg.rules.interactions import ammunition
     from app.apps.rpg.rules.interactions.gear_items import derived, price_problem
     from app.apps.rpg.rules.interactions.gear_uses import known
 
     world = {"gear_words": _mapping(canon.get("gear_words"))}
     owed = canon.get(NAMES_PRICES) is True  # its things name their prices in points (action-points.md, 3)
-    found: list[str] = []
+    found: list[str] = [f"play_section_bad_ammunition:{_mapping(row).get('id') or 'unnamed'}"  # its own types (ammunition.md, 2)
+                        for row in _rows(world["gear_words"].get("ammunition")) if ammunition.problem(row)]
+    shots = {*ammunition.types_of(world), ammunition.NONE}
     unique: set[str] = set()
     for item in lore_rows(canon, "items"):
         item_id = str(_mapping(item).get("id") or "").strip()
@@ -45,11 +48,48 @@ def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list
         effect = str(_mapping(item.get("use")).get("effect") or "").strip().casefold()
         if effect and not known(effect):  # what using it does, in words no rule reads
             found.append(f"play_section_unknown_use:items:{item_id}")
+        named = str(_mapping(item).get("ammunition") or "").strip().casefold()
+        if named and named not in shots:
+            found.append(f"play_section_unknown_ammunition:items:{item_id}")
         if gear.get("unique"):
             unique.add(item_id)
     for provider in sections.providers:
         found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
                   if offer.item_id in unique]
+    defined = {str(_mapping(item).get("id") or "").strip() for item in lore_rows(canon, "items")}
+    for quest in lore_rows(canon, "quests"):  # a reward given as an id is one of the world's things (ammunition.md, 5)
+        rewards = _mapping(quest).get("rewards")
+        found += [f"play_section_unknown_reward:quests:{_mapping(quest).get('id') or ''}"
+                  for reward in (rewards if isinstance(rewards, (list, tuple)) else ())
+                  if str(reward).strip().startswith("item:") and str(reward).strip() not in defined]
+    return found
+
+
+AMMUNITION_NOTES = ("play_section_shoots_by_name", "play_section_no_one_sells_a_shooter")  # they refuse nothing
+
+
+def ammunition_notes(canon: Mapping[str, Any], sections: WorldPlaySections, abilities: Any) -> list[str]:
+    """What an author should know of the world's weapons without being refused (ammunition.md, 2 and 5): one that shoots
+    only by its name or a tag, so it uses no ammunition; and an ability that needs a shooting weapon where no one sells
+    one, so the stalls sell a plain bow."""
+    from app.apps.rpg.rules.ability_use import needs_a_shooter
+    from app.apps.rpg.rules.combat.distance import ranged_item
+    from app.apps.rpg.rules.interactions import ammunition
+    from app.apps.rpg.rules.interactions.gear import KINDS, WEAPON
+    from app.apps.rpg.rules.interactions.gear_items import derived
+
+    world = {"gear_words": _mapping(canon.get("gear_words"))}
+    found: list[str] = []
+    shooters: set[str] = set()
+    for item in map(_mapping, lore_rows(canon, "items")):
+        kind = str(derived(world, item).get("kind") or "")
+        if kind in ammunition.SHOOTING:
+            shooters.add(str(item.get("id") or ""))
+        elif kind in KINDS and KINDS[kind].family == WEAPON and kind != "thrown" and ranged_item(item):
+            found.append(f"play_section_shoots_by_name:items:{item.get('id') or ''}")
+    if not any(offer.item_id in shooters for provider in sections.providers for offer in provider.sells):
+        found += [f"play_section_no_one_sells_a_shooter:progression:{_mapping(row).get('name') or ''}"
+                  for row in abilities if needs_a_shooter(_mapping(row))]
     return found
 
 
@@ -269,5 +309,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+__all__ = ["AMMUNITION_NOTES", "ammunition_notes", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
            "people_findings"]

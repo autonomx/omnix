@@ -14,6 +14,7 @@ from .world_forge_planning import planning_contract_metadata
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
 from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.interactions.ammunition import ENGINE as _SHOTS
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
 
 _PIPELINE_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
@@ -145,6 +146,13 @@ _ITEM_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
                         "light handgun, 3 a pistol or a throwing knife, 4 a sword, a bow or a potion, 5 a rifle, 8 a "
                         "great weapon or a crossbow; quick things cost less and heavy ones more. 4 for anything that "
                         "is neither a weapon nor used up.",
+        ),
+        # What a weapon that shoots takes (ammunition.md, 2), where it isn't what its kind takes.
+        FieldDefinition(
+            field_id="ammunition", value_type="enum", semantic_role="gear_ammunition",
+            enum_values=("usual", *_SHOTS, "none"),
+            description="Only for a bow, crossbow, pistol or rifle: usual for what its kind shoots, none for one that "
+                        "needs no ammunition (a bow of light), or the type it takes instead.",
         ),
     ),
 }

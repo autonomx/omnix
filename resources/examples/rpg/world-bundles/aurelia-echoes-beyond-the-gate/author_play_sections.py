@@ -161,10 +161,14 @@ def published_world_json(sections: dict) -> dict:
         read_play_sections,
         save_play_sections,
     )
+    from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES
     from app.apps.rpg.genesis.worlds.world_bundle_export import export_world_bundle
     from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
     from app.apps.rpg.genesis.worlds.world_bundle_import import import_world_bundle
     from tests.rehearsal.rpg import worlds
+
+    def refused(view: dict) -> list[str]:  # what keeps it from publishing, the notes to its author left out
+        return [found for found in view.get("findings") or () if found.split(":")[0] not in AMMUNITION_NOTES]
 
     materialize = _materializer()
     world_id = materialize.WORLD_ID
@@ -172,19 +176,22 @@ def published_world_json(sections: dict) -> dict:
     adopt_shared_world(world_id, bundle_sha256=imported["bundle_sha256"])  # a shared world is adopted to be edited
     current = read_play_sections(world_id)
     named = {str(row.get("id")) for row in sections.get("quests") or ()}
-    if named - {str(row.get("id")) for row in (current.get("document") or {}).get("quests") or ()}:
-        # A quest the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
+    sold = {str(offer.get("item_id")) for seller in sections["economy"]["providers"] for offer in seller["sells"]
+            if str(offer.get("item_id") or "").startswith("item:")}
+    if (named - {str(row.get("id")) for row in (current.get("document") or {}).get("quests") or ()}
+            or sold - {row["id"] for row in current["references"]["items"]}):
+        # A quest or a thing for sale the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
         # first, so the sections may name it.
         first = publish_play_sections(world_id)
-        if first.get("findings"):
-            raise SystemExit(f"publication findings: {first['findings']}")
+        if refused(first):
+            raise SystemExit(f"publication findings: {refused(first)}")
         current = read_play_sections(world_id)
     saved = save_play_sections(world_id, expected_content_hash=current["content_hash"], document=sections)
-    if saved.get("findings"):
-        raise SystemExit(f"the sections name what Aurelia lacks: {saved['findings']}")
+    if refused(saved):
+        raise SystemExit(f"the sections name what Aurelia lacks: {refused(saved)}")
     published = publish_play_sections(world_id)
-    if published.get("findings"):
-        raise SystemExit(f"publication findings: {published['findings']}")
+    if refused(published):
+        raise SystemExit(f"publication findings: {refused(published)}")
     exported = export_world_bundle(world_id)
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         payload = json.loads(archive.read("world.json"))

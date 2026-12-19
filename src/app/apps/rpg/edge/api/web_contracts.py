@@ -862,7 +862,8 @@ class RpgPlaySectionsReference(TypedDict):
 
 
 class RpgPlaySectionsReferences(TypedDict):
-    """What a section may name: the world's people, places, items, creatures, regions and quests."""
+    """What a section may name: the world's people, places, items, creatures, regions and quests, and the types of
+    shots a seller may sell."""
 
     people: list[RpgPlaySectionsReference]
     places: list[RpgPlaySectionsReference]
@@ -870,6 +871,7 @@ class RpgPlaySectionsReferences(TypedDict):
     creatures: list[RpgPlaySectionsReference]
     regions: list[RpgPlaySectionsReference]
     quests: list[RpgPlaySectionsReference]
+    shots: list[RpgPlaySectionsReference]
 
 
 class RpgPlaySectionsResponse(TypedDict):

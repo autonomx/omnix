@@ -32,6 +32,23 @@
         ]
       },
       {
+        "provider_id": "ent:actors:oren-pike",
+        "location_id": "ent:places:saint-voltage-market",
+        "sells": [
+          {"offer_key": "pocket-revolver", "service": "shop_goods", "name": "Pocket Revolver", "item_id": "ent:equipment_vehicles:pocket-revolver",
+           "description": "No chip, no licence, no questions.", "price": {"silver": 9}, "stock": 2, "restock_per_day": 1},
+          {"offer_key": "smartpistol", "service": "shop_goods", "name": "Kestrel M-12 Smartpistol", "item_id": "ent:equipment_vehicles:kestrel-m12",
+           "description": "A service pistol with its owner burned out of it.", "price": {"silver": 14}, "stock": 1, "restock_per_day": 1},
+          {"offer_key": "coil-rifle", "service": "shop_goods", "name": "Seawall Coil Rifle", "item_id": "ent:equipment_vehicles:seawall-coil-rifle",
+           "description": "A dock guard's rifle, sold in two pieces.", "price": {"silver": 18}, "stock": 1, "restock_per_day": 1},
+          {"offer_key": "pistol-rounds", "service": "shop_goods", "name": "Bundle of 40 pistol rounds", "item_id": "ammo:light_round",
+           "description": "Caseless, untagged.", "price": {"copper": 6}},
+          {"offer_key": "rifle-rounds", "service": "shop_goods", "name": "Bundle of 20 rifle rounds", "item_id": "ammo:heavy_round",
+           "description": "Long and heavy, in a strip.", "price": {"copper": 6}}
+        ],
+        "buys": {"item_types": ["weapon"], "price_fraction": 0.5}
+      },
+      {
         "provider_id": "ent:actors:tamsin-rho",
         "location_id": "ent:places:null-chapel",
         "sells": [

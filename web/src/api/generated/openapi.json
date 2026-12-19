@@ -5877,6 +5877,13 @@
             "title": "Augment Id",
             "type": "string"
           },
+          "points": {
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Points",
+            "type": "integer"
+          },
           "type": {
             "const": "augment_installed",
             "default": "augment_installed",
@@ -5886,7 +5893,8 @@
         },
         "required": [
           "augment_id",
-          "type"
+          "type",
+          "points"
         ],
         "title": "AugmentInstalled",
         "type": "object"
@@ -67631,7 +67639,7 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions and quests.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions and quests, and the types of\nshots a seller may sell.",
         "properties": {
           "creatures": {
             "items": {
@@ -67674,6 +67682,13 @@
             },
             "title": "Regions",
             "type": "array"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Shots",
+            "type": "array"
           }
         },
         "required": [
@@ -67682,7 +67697,8 @@
           "items",
           "creatures",
           "regions",
-          "quests"
+          "quests",
+          "shots"
         ],
         "title": "RpgPlaySectionsReferences",
         "type": "object"

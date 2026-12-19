@@ -569,7 +569,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           paced=True)
     if mechanic == "trade":
         trade = resolve_trade(session, planned.target_id, planned.second_target_id, selling=planned.reason == "sell",
-                              quantity=slots.quantity)
+                              quantity=slots.quantity, bundles=slots.bundles)
         if trade is None:
             return None
         return Resolution(trade.changes, trade.lines, minutes=trade.minutes, refused=trade.refused, paced=True)

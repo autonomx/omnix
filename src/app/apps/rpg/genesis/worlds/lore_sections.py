@@ -165,6 +165,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"kind": clean_text(entity.get("item_kind"))} if clean_text(entity.get("item_kind")) in GEAR_KINDS else {}),
             # Its price in points (action-points.md, 3): the author's own, else the one World Forge chose for it.
             **({"points": points} if (points := _points(entity)) else {}),
+            # What a weapon shoots, where it isn't what its kind shoots (ammunition.md, 2).
+            **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

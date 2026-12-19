@@ -1,7 +1,7 @@
 """The balance simulation (RQ-5.3's exit; docs/rpg/design/README.md, "Balance bands").
 
 A deterministic reasonable player plays 500 turns of each world on the pipeline's rules (``scripts/rpg_balance_sim``),
-seven campaigns from the same start, and the median of each measure stays inside the bands (one campaign's are chance: a
+fourteen campaigns from the same start, and the median of each measure stays inside the bands (one campaign's are chance: a
 single die moves all of them): since the world's pressures raise side quests that pay (RQ-5.4), creatures act like
 themselves (RQ-5.6), and the economy restocks and prices move (RQ-5.5), every one of Aurelia's (its author wrote its
 creatures' numbers: the deeper the place, the stronger what lives there), and since heroes grow by points

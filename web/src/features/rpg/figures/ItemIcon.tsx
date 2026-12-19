@@ -70,6 +70,17 @@ function gun(k: Ink, long: boolean): Node {
     h('path', { d: long ? 'M40 49q4 8 10 4' : 'M50 49q2 8 8 4', fill: 'none', strokeWidth: 2 }),
     k.colour !== k.main ? h('rect', { x: long ? 56 : 58, y: 41, width: 10, height: 3, rx: 1.4, fill: k.colour, stroke: 'none' }) : null);
 }
+/** Shots: rounds in a city of guns, arrows elsewhere. */
+function shots(k: Ink): Node {
+  if (k.style === 'cyber') {
+    return g({ stroke: k.line, ...S(2) }, ...[24, 43, 62].map((x) => g(null,
+      h('path', { d: `M${x} 46Q${x + 7} 16 ${x + 14} 46Z`, fill: k.light }), h('rect', { x, y: 46, width: 14, height: 34, rx: 2, fill: '#c08a2e' }),
+      h('rect', { x: x - 1, y: 78, width: 16, height: 6, rx: 2, fill: k.main }))));
+  }
+  return g({ stroke: k.line, ...S(2) }, ...[-16, 0, 16].map((angle) => g({ transform: `rotate(${angle + 35} 50 56)` },
+    h('rect', { x: 48, y: 22, width: 4, height: 62, rx: 1.5, fill: k.wood }), h('path', { d: 'M50 8L57 24L43 24Z', fill: k.main }),
+    h('path', { d: 'M48 70L41 78L41 90L50 84L59 90L59 78L52 70Z', fill: k.colour }))));
+}
 function thrown(k: Ink): Node {
   return g(null, ...[-18, 0, 18].map((angle) => g({ transform: `rotate(${angle + 35} 50 60)`, stroke: k.line, ...S(2) },
     h('path', { d: 'M50 16L55 26L55 52L45 52L45 26Z', fill: k.main }), h('rect', { x: 46, y: 52, width: 8, height: 16, rx: 2, fill: '#5a3a22' }))));
@@ -186,6 +197,7 @@ function draw(kind: string, k: Ink): Node {
     case 'pistol': return gun(k, false);
     case 'rifle': return gun(k, true);
     case 'thrown': return thrown(k);
+    case 'ammunition': return shots(k);
     case 'light_armour': case 'medium_armour': case 'heavy_armour': return armour(k, kind);
     case 'shield': return shield(k);
     case 'helm': return helm(k);

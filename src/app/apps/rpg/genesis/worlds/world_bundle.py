@@ -230,7 +230,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 4 when it names a price in points,
-    a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3); 3 when it uses the
+    a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
+    ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
@@ -244,7 +245,9 @@ def _names_points(value: Any) -> bool:
     points = value.get("points")  # a whole number: a map's or a story's ``points`` are lists
     if isinstance(points, int) and not isinstance(points, bool):
         return True
-    if value.get("names_prices") is True or {"a_turn", "action_points"} & set(value):
+    if value.get("names_prices") is True or {"a_turn", "action_points", "ammunition"} & set(value):
+        return True
+    if str(value.get("item_id") or "").startswith("ammo:"):
         return True
     properties = value.get("properties")  # a piece that gives points, or a drug or an ability that does
     if (isinstance(properties, list) and "points" in properties or value.get("effect") == "boost:points"

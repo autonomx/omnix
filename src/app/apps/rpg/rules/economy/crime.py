@@ -102,8 +102,12 @@ def fences_here(simulation: Mapping[str, Any]) -> list[str]:
 
 def _worth(simulation: Mapping[str, Any], item: Mapping[str, Any], units: int) -> int:
     """What a fence or the watch counts an item at: a trade good's base price, else its own worth."""
+    from app.apps.rpg.rules.interactions import ammunition
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of, value_of
 
+    shots = ammunition.type_of(simulation, item)
+    if shots is not None:
+        return ammunition.worth(simulation, shots, units)
     good = _d(_d(market_trade.model_of(simulation).get("goods")).get(definition_id_of(item)))
     return (_int(good.get("base")) or 1) * units if good else max(1, value_of(simulation, item)) * units
 
@@ -136,7 +140,10 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     units = max(1, min(quantity or held, held))
     account = market_trade.household_of_person(simulation, fence, "")
     cash = _book.cash_of(market_trade.book_of(simulation), account) if account else 0
-    paid = min(cash, max(1, F.share(_worth(simulation, item, units), F.FENCE_K)))
+    worth = _worth(simulation, item, units)
+    if not F.share(worth, F.FENCE_K) and _d(item.get("gear")).get("ammunition"):  # a few shots (ammunition.md, 5)
+        return TradeOutcome(lines=[f"{fence_name} won't be troubled for so few."], refused=True, kind="refused")
+    paid = min(cash, max(1, F.share(worth, F.FENCE_K)))
     if paid <= 0:
         return TradeOutcome(lines=[f"{fence_name} has no coin to buy it just now."], refused=True, kind="refused")
     what = name if units == 1 else f"{units} × {name}"

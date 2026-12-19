@@ -1005,6 +1005,9 @@ def play_section_findings(
     canon = _mapping(canon)
     npc_ids = _ids(canon, "characters")
     item_ids = _ids(canon, "items")
+    from app.apps.rpg.rules.interactions import ammunition
+
+    wares = item_ids | set(ammunition.definitions({"gear_words": _mapping(canon.get("gear_words"))}))  # and shots, by type
     unknown: list[str] = []
 
     def place(section: str, location_id: str) -> None:
@@ -1016,7 +1019,7 @@ def play_section_findings(
             unknown.append(f"play_section_unknown_person:economy:{provider.provider_id}")
         place("economy", provider.location_id)
         for offer in provider.sells:
-            if offer.item_id and offer.item_id not in item_ids:
+            if offer.item_id and offer.item_id not in wares:
                 unknown.append(f"play_section_unknown_item:economy:{offer.item_id}")
     for routine in sections.routines:
         if routine.npc_id not in npc_ids:

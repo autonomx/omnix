@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:6fb9cb25870a7137fe2650674386cbb9b698d796e09a5c2a3153bb5c6e2cd7ce",
+    "document_hash": "sha256:d947f8f9d1765904e7289509cca95e6b04c901d6ca9d134240b141f8175df2ad",
     "facts": {
       "combat": {
         "active": false,
@@ -12,10 +12,12 @@
       ],
       "hp": 100,
       "inventory": {
+        "Arrows": 20,
         "Gateborn Compass": 1,
         "Iron Dagger": 1,
         "Lantern Bread": 2,
         "Travel Cloak": 1,
+        "Watch Hunting Bow": 1,
         "Waterskin": 1
       },
       "location_id": "location:aurelia:arrival-grove",
@@ -89,7 +91,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:969f095d766d8184286238a9234773fb6ee30ba02ddf34d0ea9e27d1d6533355",
+      "document_hash": "sha256:ac1d9422ffeee333ffa048783ce6933c1d521ef02d8796b8c0176e1633b973d0",
       "facts": {
         "combat": {
           "active": false,
@@ -101,10 +103,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -242,7 +246,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:0cc83a73ad60163dfd2e87e58f2d6a0f7ad1c45dece6de5ed29dbe3ba027a9f6",
+      "document_hash": "sha256:f2f9bce3462bf443664c43748f4604e803fb72060b8225c2926b86d10cda18d8",
       "facts": {
         "combat": {
           "active": false,
@@ -254,10 +258,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -409,7 +415,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:d935e475f4bbdb88c320f41b88c6036b7d89ce5aa44e6472588b0f074a1b22a0",
+      "document_hash": "sha256:7bf7f430feb1266252a292669176fa25252726444d2d054bcdb0b868bcf1f6e7",
       "facts": {
         "combat": {
           "active": false,
@@ -421,10 +427,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -562,7 +570,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:4dce5da26bffe60b417c685786877e3656a9466ece128f07d8591cd40daa95a3",
+      "document_hash": "sha256:70a713edd31a953025a0f2dfce66de2e6ae579740a070444844ffe4ba41fa017",
       "facts": {
         "combat": {
           "active": false,
@@ -574,10 +582,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -708,7 +718,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:7e6d91012b01e4d438a74097e4b1e78342884d7ff1dbb10cb732e1c83d723b21",
+      "document_hash": "sha256:d058c950df8423fc1f1370e51048c4889145ed74c11541935ca88dc4a133a37f",
       "facts": {
         "combat": {
           "active": false,
@@ -720,10 +730,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -891,7 +903,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:8260ee71b97a0f7196e9b8dd54da2bc0009438245c50ad6825bf86bc89f4bfac",
+      "document_hash": "sha256:79126600a69ed9c174aa35e8704e1c41d4247b7a50e8e2c468c7f938949fc913",
       "facts": {
         "combat": {
           "active": false,
@@ -903,10 +915,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1091,7 +1105,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:a99dc40db1e9e49706c52d7e8688c09421afe00a1d4f985898f215b2b9eaaff3",
+      "document_hash": "sha256:4b2a61ce86828a8ef06c3ef0e3b5eb4137b76185f736083d67cce438d560e5eb",
       "facts": {
         "combat": {
           "active": false,
@@ -1103,10 +1117,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1260,7 +1276,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:112725e9d2faaf38e327ee9590a1e7a56ac3b1808cdfc7edeef72615cc985eb8",
+      "document_hash": "sha256:4b7ee25f423738edd238d5ad572f2b7e334324375ade9ecef987fb40abbeefd0",
       "facts": {
         "combat": {
           "active": false,
@@ -1272,10 +1288,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1428,7 +1446,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:a4f1973f9a728f7f9cf01b1ec6fcca23c9545612196362dd75bc54027307cc4c",
+      "document_hash": "sha256:6cf1065b57f028e3c81b0f8a688aca9f8de39a314905c596e3ab2333fb1c6919",
       "facts": {
         "combat": {
           "active": false,
@@ -1440,10 +1458,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1590,7 +1610,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:2d2afaf8c8f97fe03d6edb6b570920ab0f465edd9eeacc9705cc3979f5925334",
+      "document_hash": "sha256:2742960a23378ef05dd81d2b3805b5ae3404d0b858d85cd73ecba9168ffeea7e",
       "facts": {
         "combat": {
           "active": false,
@@ -1602,11 +1622,13 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1760,7 +1782,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:66b13b3eaf5b9445f4d37ca383608275927a75531eb5a3b947ba1bc7044b77c4",
+      "document_hash": "sha256:43c4470414856e5105421547d98488007fe84b67abaf4adfbf35fae668c1f709",
       "facts": {
         "combat": {
           "active": false,
@@ -1771,10 +1793,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -1915,7 +1939,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:4051552e83e916a8528b7f9a7ca0b178d5dd49c0b2b78fae44d5580c99b2ed6c",
+      "document_hash": "sha256:bbd021c7be69c49f0a7d6847d493d27bee91b744b7186e57f76f0e3f5b64f7ae",
       "facts": {
         "combat": {
           "active": false,
@@ -1926,10 +1950,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -2075,7 +2101,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f11e0110e787480655b282717319a776ddf890a03dfa084714d1eed826a4a4d8",
+      "document_hash": "sha256:b2ffdbd947582a2500a68f3c43b2e8ff1674ca2fcf5bf7cd384bc40b0e7e166f",
       "facts": {
         "combat": {
           "active": false,
@@ -2086,10 +2112,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:wayfarer-guild",
@@ -2267,7 +2295,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:7460b51002527ebd79836c5180e1d9fc24814c040c3c234b0fbe3f8a3f15219a",
+      "document_hash": "sha256:f73d05d311e025414a75683651e458dde993866150713cbaab0ecbbfe8538071",
       "facts": {
         "combat": {
           "active": false,
@@ -2278,10 +2306,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:wayfarer-guild",
@@ -2434,7 +2464,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:e5ccc2d559a81f4c4699864d4dbf888debf74da655959687a3cabf17fa2216b9",
+      "document_hash": "sha256:dc76c77fd5ce2a4087e46ea97c22af914d1e844536edcf0aef32168303db1af3",
       "facts": {
         "combat": {
           "active": false,
@@ -2445,10 +2475,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -2617,7 +2649,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:3593671560ec6c317f7fcd7105e56225cc3ed91cc1532cf5aa1d566ae7090f76",
+      "document_hash": "sha256:4f47a6c158cc2c0481c91b337b7ef1345c6a00bae6f12751b423128113be8b26",
       "facts": {
         "combat": {
           "active": false,
@@ -2628,10 +2660,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -2765,7 +2799,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:afdf52f82be8415a95e6618806d7c69024c94121bfcc09c3f825246cfd6fba51",
+      "document_hash": "sha256:6829b22da9d4d1f6357ee23128d450ded8f33173517550ec130426eaf871827f",
       "facts": {
         "combat": {
           "active": false,
@@ -2776,10 +2810,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -2928,7 +2964,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:cf395d6f8133981728a5e6afef9059fa1ddba48fc31dc04e851cb7be306946c3",
+      "document_hash": "sha256:54758838baf3e012b42283ba51f94181c223526337e3936a00b6a92be76f32aa",
       "facts": {
         "combat": {
           "active": false,
@@ -2939,10 +2975,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -3097,7 +3135,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:eceb4717e9d483fc95248efd8127b8af0a9de72026b8e404c4239dedf5586b74",
+      "document_hash": "sha256:1223962b714666b66139d9a32c3c412448d898a00bfabbaa277dfc30cc72284b",
       "facts": {
         "combat": {
           "active": false,
@@ -3108,10 +3146,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -3271,7 +3311,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:453b86c63cf79b43103ee250e1c089f2b9fc11bfab2c3b1077d1003408333b3f",
+      "document_hash": "sha256:5663fdeb15b2fc9f6fc4ea729545fadf2e21e7ee5c8b6a49d836aab3eb51a7c6",
       "facts": {
         "combat": {
           "active": false,
@@ -3282,10 +3322,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -3443,7 +3485,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:577886e15484b5f5aa593ce9fae5750b9f780e2e6d860c73a67558cab5da8f8b",
+      "document_hash": "sha256:530421d4d132439631ff44f0c3b3c5bb1140503f63a17ff89b7571f723d5971f",
       "facts": {
         "combat": {
           "active": true,
@@ -3458,10 +3500,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -3653,7 +3697,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:91aefe584eaa6473705c7b3e6ca2123438ee15c99f5dd0f64769e42849d6cd5a",
+      "document_hash": "sha256:d938789646258478c8e1d3220b389016779ccc92f421ee0e01941d7b6e7c9d42",
       "facts": {
         "combat": {
           "active": true,
@@ -3668,10 +3712,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -3796,7 +3842,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:3cb4498561e5b27ab76c30ccdbb20040270bd2f221685e9abdc3383fcccc1b7e",
+      "document_hash": "sha256:75ed7b14b100647e1cbf5cf8320285329e8b159ed50c891265dfd2d75111f263",
       "facts": {
         "combat": {
           "active": true,
@@ -3811,10 +3857,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -3916,7 +3964,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:721f6f6523c7297b86f0f6445d142560da425163df5bc2fbce2c39e79081ba91",
+      "document_hash": "sha256:911c95aa8e178f57013628f633ddd0f7af54677a7a80fa0e585547187beb8596",
       "facts": {
         "combat": {
           "active": true,
@@ -3931,10 +3979,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4048,7 +4098,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:ffe1f629fe79bf4c5507ac0914767cd4b4f466c37b7ae59cad8716c0f0978197",
+      "document_hash": "sha256:28bd94e8760a1b249ee92326e36850629e35b8c132bbb02ba8c4a12c2bec0b63",
       "facts": {
         "combat": {
           "active": true,
@@ -4063,10 +4113,12 @@
         ],
         "hp": 100,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4189,7 +4241,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:21cf23c7011d658d64307425ec5b0d3b3f1e3757c677c3b78f56f845f19d7803",
+      "document_hash": "sha256:af40d5f18fc05e4acb0d8caec9238bb6a8f982950c250bfa6b9d6121d9a0b2ad",
       "facts": {
         "combat": {
           "active": true,
@@ -4204,10 +4256,12 @@
         ],
         "hp": 98,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4350,7 +4404,7 @@
           }
         }
       },
-      "document_hash": "sha256:a04a67ce854d6fc68549e4c86c20724fc237146b56926616a6514e21736c2d1c",
+      "document_hash": "sha256:b65326269f05755cbe76503970fab08870639a9ebf7bd9ee9b437151f74423ac",
       "facts": {
         "combat": {
           "active": true,
@@ -4365,10 +4419,12 @@
         ],
         "hp": 98,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4485,7 +4541,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:7038c8101ee18b70fba975bbacb051d32df1ad3bb4a30d2e34f99053453d1652",
+      "document_hash": "sha256:312bc650655754c47e2851b871243a04a40147289104b46105c41d48e444461a",
       "facts": {
         "combat": {
           "active": true,
@@ -4500,10 +4556,12 @@
         ],
         "hp": 98,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4632,7 +4690,7 @@
           }
         }
       },
-      "document_hash": "sha256:b843a4fc2ab8ea2a94bf93db31ed277ac4490f6dbfd524e0884bb20f0f4fc623",
+      "document_hash": "sha256:2ea871c01b7ceaece3ebd25b995e0023de95ee818088b2392160791f41cadf81",
       "facts": {
         "combat": {
           "active": true,
@@ -4647,10 +4705,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4798,7 +4858,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:a5a350ebe877eaf79b24b2e1789e48bfb22186c53730e64adeee76e2c31dbb02",
+      "document_hash": "sha256:497242e9fe16bbac3174dace4630480ca1bfcd73b7d198cf742e848167b288f0",
       "facts": {
         "combat": {
           "active": false,
@@ -4813,10 +4873,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -4954,7 +5016,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:2cd40b3e4e1cb525fdee9e21799da93b095bf5e2550b7d505b4124261c205f20",
+      "document_hash": "sha256:cdf72a01f147cbfab5f2212cc0535b55497c9f7fdd1dcacc618d2035fe72a622",
       "facts": {
         "combat": {
           "active": false,
@@ -4969,10 +5031,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
@@ -5107,7 +5171,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:accf19ca737c7f2dd0e7910f5ed6d57b1427941cae5b9f80b97de83155339c7d",
+      "document_hash": "sha256:c48d8f5155e0d17e6647858a5c951ab874124044588968fd0ffc9111d2305481",
       "facts": {
         "combat": {
           "active": false,
@@ -5122,10 +5186,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
@@ -5308,7 +5374,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:2c5b6fbeaa5322e98bced800d64f1fd6e772dc790848e77367f5835eb0c7e82d",
+      "document_hash": "sha256:a643c434a9701cb3ec3d8352295337a13ccdb5b64abbdb6876590b553cdd5aca",
       "facts": {
         "combat": {
           "active": false,
@@ -5323,10 +5389,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
@@ -5497,7 +5565,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:7ab92f74a926efe5cc77c902e98a375f3f541ace50a71df134f3a5dd927312db",
+      "document_hash": "sha256:d73ff42ad0c1ac7cb558549dd45a61ef944902fcdd16540b86b76c722bc91902",
       "facts": {
         "combat": {
           "active": false,
@@ -5512,10 +5580,12 @@
         ],
         "hp": 94,
         "inventory": {
+          "Arrows": 20,
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
           "Travel Cloak": 1,
+          "Watch Hunting Bow": 1,
           "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",

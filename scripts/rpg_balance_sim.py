@@ -737,7 +737,7 @@ def _one_of(asked: tuple[dict[str, Any], int, int]) -> dict[int, dict]:
                     turns=turns, checkpoints=(100, turns))
 
 
-def typical(session: Mapping[str, Any], *, campaigns: int = 7, turns: int = 500, jobs: int = 4) -> dict[int, dict]:
+def typical(session: Mapping[str, Any], *, campaigns: int = 14, turns: int = 500, jobs: int = 4) -> dict[int, dict]:
     """The median of each measure over several campaigns from the same start. One campaign says little: a hero who loses
     an early fight is poorer and weaker for hundreds of turns, so a change of one die moves every measure
     (action-points.md, 10: ten campaigns on the same rules won from 0.33 to 0.73 of their fights)."""

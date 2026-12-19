@@ -169,6 +169,54 @@
             },
             "stock": 2,
             "restock_per_day": 1
+          },
+          {
+            "offer_key": "hunting-bow",
+            "service": "shop_goods",
+            "name": "Watch Hunting Bow",
+            "item_id": "item:watch-hunting-bow",
+            "price": {
+              "silver": 10,
+              "copper": 0
+            },
+            "description": "A grovewood bow, for a Wayfarer who would rather not stand close.",
+            "stock": 2,
+            "restock_per_day": 1
+          },
+          {
+            "offer_key": "crossbow",
+            "service": "shop_goods",
+            "name": "Skybridge Crossbow",
+            "item_id": "item:skybridge-crossbow",
+            "price": {
+              "silver": 16,
+              "copper": 0
+            },
+            "description": "A bridge guard's crossbow, retired with its owner.",
+            "stock": 1,
+            "restock_per_day": 1
+          },
+          {
+            "offer_key": "arrows",
+            "service": "shop_goods",
+            "name": "Bundle of 20 arrows",
+            "item_id": "ammo:arrow",
+            "price": {
+              "silver": 0,
+              "copper": 8
+            },
+            "description": "Fletched by the watch on quiet nights."
+          },
+          {
+            "offer_key": "bolts",
+            "service": "shop_goods",
+            "name": "Bundle of 20 bolts",
+            "item_id": "ammo:bolt",
+            "price": {
+              "silver": 0,
+              "copper": 8
+            },
+            "description": "Short, steel-tipped, all of one weight."
           }
         ],
         "buys": {

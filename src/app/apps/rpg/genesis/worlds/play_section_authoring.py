@@ -22,6 +22,7 @@ from .contracts import WorldRevisionDocument
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows
+from .play_section_checks import ammunition_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
@@ -78,11 +79,27 @@ def _published(revision: WorldRevisionDocument | None) -> dict[str, Any]:
     return play_sections_document(revision.canon if revision is not None else {})
 
 
+def _abilities(world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the world's heroes can learn: its own adopted tree's abilities, else the generic tree's."""
+    from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
+    from app.apps.rpg.rules.player.tree import abilities
+
+    return list(abilities(dict(world.get("metadata") or {}).get(TREE_KEY) or generic_tree()).values())
+
+
+def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
+    """The types of shots a seller may sell, by the bundle (ammunition.md, 5)."""
+    from app.apps.rpg.rules.interactions import ammunition
+
+    return [{"id": ammunition.definition_id(kind.id), "name": kind.bundle_words}
+            for kind in ammunition.types_of({"gear_words": canon.get("gear_words") or {}}).values()]
+
+
 def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[str, str]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
     quests as launch reads them."""
     if revision is None:
-        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests")}
+        return {key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots")}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -100,6 +117,7 @@ def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[s
         "creatures": named(lore_rows(canon, "bestiary")),
         "regions": named(lore_rows(canon, "regions")),
         "quests": named(lore_rows(canon, "quests")),
+        "shots": named(_shots(canon)),
     }
 
 
@@ -116,7 +134,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
         [*unknown_creatures(revision.canon, draft),
          *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon})),
          # what a release reports without refusing (belief-and-culture.md, 13): a creed with no observance place
-         *belief_release_notes(revision.model_copy(update={"canon": drafted_canon}))]
+         *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
+         *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world))]
         if revision is not None else []
     )
     return {

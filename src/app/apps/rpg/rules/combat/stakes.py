@@ -118,12 +118,21 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
                    and safe_str(safe_dict(item.get("gear")).get("kind")) != "quest"
                    and "quest" not in {safe_str(tag).casefold() for tag in safe_list(item.get("tags"))}]
         if losable:
-            # The most valuable: its snapshot's value (gear-and-items.md section 4), else what the row says.
-            pick = max(losable, key=lambda item: (int(safe_dict(item.get("gear")).get("value") or 0) or (
-                int(item.get("value") or item.get("price") or 0) if not isinstance(item.get("value"), dict) else 0),
-                safe_str(item.get("name"))))
+            # The most valuable: its snapshot's value (gear-and-items.md section 4), else what the row says; of shots, a
+            # bundle of them is the thing (ammunition.md, 5).
+            from app.apps.rpg.rules.interactions import ammunition
+
+            def lot(item: dict[str, Any]) -> tuple[int, int]:
+                kind = ammunition.type_of(simulation, item)
+                if kind is not None:
+                    shots = min(kind.bundle, ammunition.quantity(item))
+                    return ammunition.worth(simulation, kind, shots), max(1, shots)
+                return int(safe_dict(item.get("gear")).get("value") or 0) or (
+                    int(item.get("value") or item.get("price") or 0) if not isinstance(item.get("value"), dict) else 0), 1
+
+            pick = max(losable, key=lambda item: (lot(item)[0], safe_str(item.get("name"))))
             item_id = safe_str(pick.get("item_id") or pick.get("id"))
-            changes.append(ItemRemoved(item_id=item_id, quantity=1))
+            changes.append(ItemRemoved(item_id=item_id, quantity=lot(pick)[1]))
             item_lost = {"item_id": item_id, "name": safe_str(pick.get("name")) or item_id}
     world = safe_dict(_sections.world_model_of(simulation))
     places = safe_dict(world.get("locations"))

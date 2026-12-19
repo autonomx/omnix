@@ -100,6 +100,8 @@ _KINDS: tuple[Kind, ...] = (
     Kind("bomb", USED_UP, words=("bomb", "grenade", "flask of oil")),
     # No mechanics.
     Kind("quest", PLAIN), Kind("material", PLAIN), Kind("trophy", PLAIN), Kind("curio", PLAIN),
+    # Shots (ammunition.md): their type is the definition's, their count the stack's.
+    Kind("ammunition", PLAIN),
     # Trade goods (world-economy.md): reserved, only by an authored kind; no numbers. A made seller's plain goods (the
     # type ``goods``) stay curios (Q-29). A definition may carry ``goods_group``, kept as written.
     Kind("goods", PLAIN),
@@ -134,8 +136,8 @@ _TYPES: dict[str, _Family] = {
     "meal": _Family((), "food", False),
     **{kind: _Family((), "quest", False) for kind in ("quest", "credential", "key")},
     "material": _Family((), "material", False), "trophy": _Family((), "trophy", False),
-    **{kind: _Family((), "curio", False) for kind in ("goods", "container", "currency", "camp", "ammunition",
-                                                      "augment")},
+    **{kind: _Family((), "curio", False) for kind in ("goods", "container", "currency", "camp", "augment")},
+    "ammunition": _Family((), "ammunition", False),
     # A row with no type, or a loose one (a legacy row, a starter label the kit does not know): its name says what
     # it is, things used up included, as the item rule read such rows before (a "Healing Draught" is drunk).
     **{kind: _Family(_EVERYTHING, "curio", False) for kind in ("", "misc", "consumable", "item", "trinket", "other")},
@@ -529,6 +531,7 @@ class Made:
     use: str = ""  # a used-up thing's effect (section 8)
     points: int = 0  # what one blow, shot or use of it costs in a fight, as its author wrote it (action-points.md, 3)
     a_turn: int = 0  # how often a turn holds it, as its author wrote it
+    ammunition: str = ""  # shots' type (ammunition.md, 2)
 
 
 def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
@@ -536,7 +539,8 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
     kind = kind_of(made.kind)
     if made.refillable or kind.family == PLAIN:
         return {"definition_id": made.definition_id, "kind": kind.name,  # a plain unique says so: it is made once
-                **({"refillable": True} if made.refillable else {}), **({"unique": True} if made.unique else {})}
+                **({"refillable": True} if made.refillable else {}), **({"unique": True} if made.unique else {}),
+                **({"ammunition": made.ammunition} if made.ammunition else {})}
     place = position(made.rarity, made.plus, made.tiers)
     out: dict[str, Any] = {"definition_id": made.definition_id, "kind": kind.name, "rarity": made.rarity}
     if kind.family == USED_UP:

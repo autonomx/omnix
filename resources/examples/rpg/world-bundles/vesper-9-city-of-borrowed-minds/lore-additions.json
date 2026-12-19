@@ -150,6 +150,32 @@
           "rarity": "uncommon",
           "image_prompt": "Cyberpunk RPG item art of a Clean Licence Frame: a thin translucent identity card blank with an unburned gold circuit lattice, held in a fixer's grey anti-static sleeve on a market booth counter under magenta neon at Saint Voltage Night Market.",
           "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:pocket-revolver",
+          "kind": "equipment",
+          "item_type": "weapon",
+          "item_kind": "pistol",
+          "name": "Pocket Revolver",
+          "points": 2,
+          "short_summary": "A palm-sized revolver with nothing in it that a network could switch off.",
+          "description": "A palm-sized revolver with nothing in it that a network could switch off.\n\nCouriers carry one because it never asks who is holding it. It hits lightly and fires as fast as a thumb can move, and the rounds are sold by the handful.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Pocket Revolver: a palm-sized snub revolver of worn blued steel with a taped grip, lying on an oil-stained cloth on a market booth counter under magenta neon at Saint Voltage Night Market. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:seawall-coil-rifle",
+          "kind": "equipment",
+          "item_type": "weapon",
+          "item_kind": "rifle",
+          "name": "Seawall Coil Rifle",
+          "points": 5,
+          "short_summary": "A long dock guard's rifle that throws a heavy round with magnets instead of powder.",
+          "description": "A long dock guard's rifle that throws a heavy round with magnets instead of powder.\n\nThe harbour companies bought them to keep salvagers off the seawall. The strikers kept the ones they took, and the rest come apart into two pieces that fit under a raincoat.",
+          "rarity": "uncommon",
+          "image_prompt": "Cyberpunk RPG item art of a Seawall Coil Rifle: a long two-piece rifle with exposed copper coils along a carbon barrel, salt-stained and patched with marine tape, leaning against a crane cab window in rain at Tidebreak Docks. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
         }
       ]
     },
@@ -784,6 +810,17 @@
               }
             }
           }
+        }
+      ]
+    },
+    "equipment_vehicles": {
+      "entities": [
+        {
+          "id": "ent:equipment_vehicles:kestrel-m12",
+          "item_type": "weapon",
+          "item_kind": "pistol",
+          "rarity": "uncommon",
+          "points": 3
         }
       ]
     }

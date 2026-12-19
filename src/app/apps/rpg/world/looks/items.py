@@ -22,7 +22,7 @@ _KIND_MATERIAL: Mapping[str, str] = {
     "lockpicks": "iron", "rope": "cloth", "spyglass": "bronze", "book": "paper", "focus": "crystal",
     "compass": "bronze", "light": "bronze", "healer_kit": "cloth", "instrument": "wood", "potion": "glass",
     "food": "herb", "drink": "glass", "herb": "herb", "bomb": "glass", "quest": "paper", "material": "stone",
-    "trophy": "bone", "curio": "bronze", "goods": "cloth",
+    "trophy": "bone", "curio": "bronze", "goods": "cloth", "ammunition": "iron",
 }
 _CYBER_MATERIAL: Mapping[str, str] = {"pistol": "polymer", "rifle": "carbon", "blade": "chrome",
                                       "light_armour": "polymer", "medium_armour": "carbon", "heavy_armour": "chrome"}

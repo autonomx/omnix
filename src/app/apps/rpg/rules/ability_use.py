@@ -206,10 +206,21 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                        restores=restores)
 
 
+def powered(ability: Mapping[str, Any]) -> bool:
+    """Paid for from the power pool: nothing leaves a weapon for it (ammunition.md, 4)."""
+    return int(_d(ability.get("resource_cost")).get("mana") or 0) > 0
+
+
+def needs_a_shooter(ability: Mapping[str, Any]) -> bool:
+    """Whether it strikes from afar with the hero's own weapon, and so needs one that shoots in hand."""
+    effect = in_fight(ability)
+    return effect.strikes and effect.reach == "ranged" and not powered(ability)
+
+
 def price(ability: Mapping[str, Any], weapon: int) -> int:
     """What using it in a fight costs in points (action-points.md, 3), with a ``weapon`` whose blow costs so many."""
     return points.ability_price(ability.get("points"), strikes=in_fight(ability).strikes, weapon=weapon,
-                                powered=int(_d(ability.get("resource_cost")).get("mana") or 0) > 0)
+                                powered=powered(ability))
 
 
 # Said of an ability with an effect no rule keeps (Q-631): the narrator may show it, and claims no result of it.
@@ -306,6 +317,7 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     return effect.strikes or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
 
 
-__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known", "not_ready",
-           "out_of_fight", "price", "restored", "restored_words",
+__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known",
+           "needs_a_shooter", "not_ready",
+           "out_of_fight", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

@@ -568,6 +568,24 @@
      "type": "quest",
      "rarity": "legendary",
      "effect": "cold to the touch, and humming"
+    },
+    {
+     "id": "item:hunting-bow",
+     "name": "Hunting Bow",
+     "type": "weapon",
+     "kind": "bow",
+     "rarity": "common",
+     "effect": "a plain ash bow, the kind every farm on the road keeps by the door",
+     "points": 4
+    },
+    {
+     "id": "item:drovers-crossbow",
+     "name": "Drover's Crossbow",
+     "type": "weapon",
+     "kind": "crossbow",
+     "rarity": "uncommon",
+     "effect": "squat and heavy, made to stop a wolf at the edge of the firelight; slow to load",
+     "points": 8
     }
    ],
    "economy": {
@@ -691,6 +709,53 @@
         "item_id": "item:rope",
         "stock": 2,
         "restock_per_day": 1
+       },
+       {
+        "offer_key": "hunting-bow",
+        "service": "shop_goods",
+        "name": "Hunting Bow",
+        "description": "A plain ash bow, restrung.",
+        "price": {
+         "gold": 1
+        },
+        "item_id": "item:hunting-bow",
+        "stock": 2,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "drovers-crossbow",
+        "service": "shop_goods",
+        "name": "Drover's Crossbow",
+        "description": "A caravan guard's crossbow, sold when the caravans stopped.",
+        "price": {
+         "gold": 1,
+         "silver": 6
+        },
+        "item_id": "item:drovers-crossbow",
+        "stock": 1,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "arrows",
+        "service": "shop_goods",
+        "name": "Bundle of 20 arrows",
+        "description": "Goose-feathered, tied with twine.",
+        "price": {
+         "silver": 1,
+         "copper": 5
+        },
+        "item_id": "ammo:arrow"
+       },
+       {
+        "offer_key": "bolts",
+        "service": "shop_goods",
+        "name": "Bundle of 20 bolts",
+        "description": "Short iron-tipped bolts.",
+        "price": {
+         "silver": 1,
+         "copper": 5
+        },
+        "item_id": "ammo:bolt"
        },
        {
         "offer_key": "market-information",

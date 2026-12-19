@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 59
+CURRENT_SCHEMA_VERSION = 60
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -737,6 +737,14 @@ def _to_v59_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_combat_turns(document)
 
 
+def _to_v60_ammunition(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 60 (docs/rpg/design/ammunition.md, 9): shots in the pack and at the stalls
+    (``session/upgrades/ammunition.py``)."""
+    from app.apps.rpg.session.upgrades.ammunition import upgrade_ammunition
+
+    return merge_inventories(upgrade_ammunition(document))[0]  # the sheet lists what the store now holds
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -795,6 +803,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (57, _to_v57_pacing),
     (58, _to_v58_played_turns),
     (59, _to_v59_combat_turns),
+    (60, _to_v60_ammunition),
 )
 
 

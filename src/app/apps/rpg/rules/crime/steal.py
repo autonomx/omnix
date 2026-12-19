@@ -410,7 +410,11 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
         marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
         changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=here, new_item_id=new_id,
                                     marks=marks))
-        value = max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count
+        from app.apps.rpg.rules.interactions import ammunition
+
+        shots = ammunition.type_of(simulation, row)
+        value = (ammunition.worth(simulation, shots, count) if shots is not None else
+                 max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count)
         taken.append({"item_id": new_id, "quantity": count, "source": "floor", "target": here, "place_id": here,
                       "name": name})
         lines.append(f"You take the {name}" + (" while nobody is looking." if not who.awake else "."))

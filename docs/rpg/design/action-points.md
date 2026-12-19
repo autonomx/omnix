@@ -974,7 +974,7 @@ half of it would have let a hero strike and walk off unharmed:
   Aurelia (0.73 before, over a third as many fights). Both are inside the bands.
 - **One campaign is no measure.** A single lost fight early makes a poorer, weaker hero for hundreds of turns: ten
   campaigns on the same rules won from 0.33 to 0.73 of their fights. The playthrough's bands are now read from the
-  median of seven (`rpg_balance_sim.typical`).
+  median of fourteen (`rpg_balance_sim.typical`).
 - **Breaking away, and all that takes the whole turn, is refused once something has been done.** The line says so and
   offers the smaller thing.
 

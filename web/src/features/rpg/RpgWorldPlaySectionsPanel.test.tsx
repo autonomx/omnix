@@ -37,7 +37,7 @@ function view(overrides: Record<string, unknown> = {}) {
     references: {
       people: [{ id: 'npc:mara', name: 'Mara Vey' }],
       places: [{ id: 'loc:inn', name: 'The Inn' }],
-      items: [], creatures: [], regions: [], quests: [],
+      items: [], creatures: [], regions: [], quests: [], shots: [],
     },
     ...overrides,
   };

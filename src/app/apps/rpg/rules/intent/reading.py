@@ -67,6 +67,7 @@ class ReadingSlots(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     quantity: int | None = Field(default=None, ge=1, le=99)
+    bundles: bool = False  # the quantity counts bundles of shots, not shots ("two bundles of arrows"; ammunition.md, 5)
     everything: bool = False  # all of them ("drop all my bread")
     wait_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
     until_hour: int | None = Field(default=None, ge=0, le=23)  # the hour of the day to wait until

@@ -353,7 +353,7 @@ def _apply_published_opening_state(
     from app.apps.rpg.rules.survival import graded_items
 
     world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
-    from app.apps.rpg.genesis.worlds.gear_kit import starting_pack, starting_uniques, with_definitions
+    from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, starting_uniques, with_definitions
 
     world_model = with_definitions(world_model)  # each item's kind; the kit and staples beside them (gear-and-items.md)
     locations = _record(world_model.get("locations"))
@@ -397,6 +397,13 @@ def _apply_published_opening_state(
         kit = {**kit, "inventory": pack}
     # The starting pack as instances, made at the kit's level (gear-and-items.md section 3).
     world_model, pack = starting_pack(world_model, kit["inventory"])
+    # What the hero's abilities and weapons shoot, and the stalls that sell it (ammunition.md, 4 and 5).
+    from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
+    from app.apps.rpg.rules.player.tree import abilities
+
+    pack = [*pack, *outfitted(world_model, pack, ability_use.known(session), level=max(1, int(player.get("level") or 1)))]
+    world_model = with_ammunition(world_model, pack=pack, abilities=abilities(_record(state.get("ability_tree"))).values())
     kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]

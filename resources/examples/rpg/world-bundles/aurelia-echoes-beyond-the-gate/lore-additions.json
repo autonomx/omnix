@@ -358,6 +358,28 @@
           "giver_id": "npc:liora-fen"
         }
       ]
+    },
+    "economy": {
+      "items": [
+        {
+          "id": "item:watch-hunting-bow",
+          "name": "Watch Hunting Bow",
+          "type": "weapon",
+          "kind": "bow",
+          "rarity": "common",
+          "effect": "a grovewood bow the watch lends to anyone walking the March alone",
+          "points": 4
+        },
+        {
+          "id": "item:skybridge-crossbow",
+          "name": "Skybridge Crossbow",
+          "type": "weapon",
+          "kind": "crossbow",
+          "rarity": "uncommon",
+          "effect": "a bridge guard's crossbow, its string waxed against the cloud; slow to load and hard to argue with",
+          "points": 8
+        }
+      ]
     }
   },
   "amend": {

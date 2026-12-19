@@ -2572,6 +2572,11 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             seller = str(play["offer"].get("provider_id") or "")
             offers = [dict(row) for row in writer.get(_WORLD + ("offers", seller)) or () if isinstance(row, dict)]
             writer.set(_WORLD + ("offers", seller), [*offers, dict(play["offer"])])
+        for offer in play.get("stall_offers") or ():  # its shots, at every stall (ammunition.md, 5)
+            seller = str(offer.get("provider_id") or "")
+            offers = [dict(row) for row in writer.get(_WORLD + ("offers", seller)) or () if isinstance(row, dict)]
+            if offers and offer.get("offer_key") not in {row.get("offer_key") for row in offers}:
+                writer.set(_WORLD + ("offers", seller), [*offers, dict(offer)])
     elif change.family == "creature":
         writer.set(("simulation_state", "campaign_mechanics", "creatures", entry_id), dict(play.get("combat") or {}))
         if isinstance(play.get("item_definitions"), dict) and play["item_definitions"]:  # its drops (enemies.md, 11)

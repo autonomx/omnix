@@ -27,6 +27,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import currency, market_trade
 from app.apps.rpg.rules.economy import figures as _figures
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
+from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.rules.survival import WATERSKIN
@@ -271,9 +272,10 @@ def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str,
 
 
 def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
-        quantity: int | None = None, item_id: str = "") -> TradeOutcome | None:
+        quantity: int | None = None, item_id: str = "", *, bundles: bool = False) -> TradeOutcome | None:
     """Buying what the reading names (an offer, or a thing on offer, by id) from someone here who sells it (the
-    seller it names, else any here); a seller's offers when it names none of them."""
+    seller it names, else any here); a seller's offers when it names none of them. A ``quantity`` of shots is made up to
+    whole bundles, unless it counts ``bundles``."""
     if not _d(_d(_sections.world_model_of(simulation)).get("offers")):
         return None
     sellers = [provider for provider in _providers_here(simulation) if _offers(simulation, provider)]
@@ -327,6 +329,9 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                             refused=True, kind="refused")
     effects = _d(offer.get("effects"))
     # Goods by the count asked, as many as are left and the purse covers; a room, a meal or a drink is one.
+    from app.apps.rpg.rules.economy.ammunition_trade import bundles_asked
+
+    quantity = bundles_asked(simulation, offer, quantity, bundles=bundles)
     asked = max(1, min(MOST_AT_ONCE, quantity or 1)) if kind in {"shop_goods", "staples"} else 1
     count = min(asked, left if left is not None else asked, purse // price if price else asked)
     what = label if count == 1 else f"{count} × {label}"
@@ -577,14 +582,22 @@ def full_skins(simulation: Mapping[str, Any], bought: int) -> list[StateChange]:
     return [WaterskinChanged(draughts=held, quality=skin["quality"] if kept else "clean")]
 
 
-def _deals_in(simulation: Mapping[str, Any], shop: Mapping[str, Any], name: str) -> bool:
-    return any(_s(offer.get("label")).casefold() == name.casefold() for offer in _offers(simulation, shop))
+def _deals_in(simulation: Mapping[str, Any], shop: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.economy.ammunition_trade import deals_in
+
+    shots, name = ammunition.type_of(simulation, item), _s(item.get("name")).casefold()
+    if shots is not None:
+        return bool(deals_in(simulation, _offers(simulation, shop), shots))
+    return any(_s(offer.get("label")).casefold() == name for offer in _offers(simulation, shop))
 
 
 def _buys(simulation: Mapping[str, Any], shop: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
-    """A shop buys back what it sells, and the kinds of things its buy-back names; anything, where it names none."""
+    """A shop buys back what it sells, and the kinds of things its buy-back names; anything, where it names none. Shots
+    go to whoever buys weapons, or sells shots of that type (ammunition.md, 5)."""
     kinds = {_s(kind).casefold() for kind in _l(_d(shop.get("buys")).get("item_types")) if _s(kind)}
-    return (not kinds or _deals_in(simulation, shop, _s(item.get("name")))
+    if ammunition.type_of(simulation, item) is not None:
+        return not kinds or bool(kinds & {"weapon", ammunition.KIND}) or _deals_in(simulation, shop, item)
+    return (not kinds or _deals_in(simulation, shop, item)
             or _s(item.get("category") or item.get("type")).casefold() in kinds)
 
 
@@ -685,11 +698,25 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
         f"{name} works on your {item_name} for {coins(price, simulation)}: it is tier {tier + 1} now ({gains})."])
 
 
-def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", quantity: int | None = None
-         ) -> TradeOutcome | None:
+def paid_by(simulation: Mapping[str, Any], shop: Mapping[str, Any]) -> str:
+    """The account a buyer's coin comes from."""
+    return _paid_to(simulation, shop, "mint:sale")
+
+
+def in_hand(simulation: Mapping[str, Any], account: str, wanted: int) -> int:
+    """What a buyer can pay of ``wanted``: sellers buy with their cash, where the world has an economy (Q-231)."""
+    if not market_trade.active(simulation) or account.startswith("mint:"):
+        return wanted
+    from app.apps.rpg.foundation.state.coin_book import cash_of
+
+    return min(wanted, cash_of(market_trade.book_of(simulation), account))
+
+
+def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", quantity: int | None = None, *,
+         bundles: bool = False) -> TradeOutcome | None:
     """Selling one of something the hero carries (by id) to a shopkeeper here (the buyer the reading names, else the
     one here who deals in it): half the price of goods they sell themselves, a token for other goods, and nothing
-    for what a quest gave."""
+    for what a quest gave. Shots go by the bundle (``ammunition_trade.sold``)."""
     world = _d(_sections.world_model_of(simulation))
     if not _d(world.get("providers")):
         return None
@@ -736,7 +763,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
                             kind="refused")
     shops = [shop for shop in shops if _buys(simulation, shop, item)]
     # Unnamed, the one shop here that deals in it (Brindle buys back his shards; the guard captain does not).
-    dealing = [shop for shop in shops if _deals_in(simulation, shop, name)]
+    dealing = [shop for shop in shops if _deals_in(simulation, shop, item)]
     shops = named or (dealing if len(dealing) == 1 else shops)
     if len(shops) > 1:
         buyers = " or ".join(_s(shop.get("provider_name")) for shop in shops)
@@ -756,6 +783,11 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     if item_id in rewards or definition_id in rewards:  # a reward made at the quest's level is still its reward
         return TradeOutcome(lines=[f"{buyer} will not buy the {name}: it was earned, not bought."], refused=True,
                             kind="refused")
+    shots = ammunition.type_of(simulation, item)
+    if shots is not None:
+        from app.apps.rpg.rules.economy.ammunition_trade import sold
+
+        return sold(simulation, item, shots, shop, quantity=quantity, bundles=bundles)
     # A share of the shop's own price for it, else of what it is worth (economy.md, gear-and-items.md section 4); never
     # more than that share of the cheapest any seller of the world asks, so no trade loop pays.
     own = next((offer for offer in _offers(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
@@ -765,14 +797,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     cheapest = None if _s(_d(item.get("gear")).get("kind")) == "goods" else cheapest_offer(simulation, definition_id)
     if cheapest is not None:
         paid = max(1, min(paid, int(cheapest * fraction)))
-    account = _paid_to(simulation, shop, "mint:sale")
-    if market_trade.active(simulation) and not account.startswith("mint:"):  # sellers buy with their cash (Q-231)
-        from app.apps.rpg.foundation.state.coin_book import cash_of
-
-        paid = min(paid, cash_of(market_trade.book_of(simulation), account))
-        if paid <= 0:
-            return TradeOutcome(lines=[f"{buyer} has no coin to buy the {name} just now."], refused=True,
-                                kind="refused")
+    account = paid_by(simulation, shop)
+    paid = in_hand(simulation, account, paid)
+    if paid <= 0:
+        return TradeOutcome(lines=[f"{buyer} has no coin to buy the {name} just now."], refused=True, kind="refused")
     from app.apps.rpg.rules.interactions.items import pools_after_leaving
 
     debt: list[StateChange] = []

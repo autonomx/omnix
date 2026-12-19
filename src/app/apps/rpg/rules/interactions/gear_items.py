@@ -57,6 +57,12 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     found = gear.classify(_s(row.get("name")), type_word=_s(row.get("type") or row.get("category")),
                           authored_kind=_s(row.get("kind")) if _s(row.get("kind")) in gear.KINDS else "",
                           slot=_s(equipment.get("slot")), world_types=words["types"], world_words=words["words"])
+    if found.kind == "ammunition":  # shots of a type the world or the engine has; of none, nothing a rule reads
+        from app.apps.rpg.rules.interactions.ammunition import named_type
+
+        shots = named_type(world, row)
+        return {"kind": "ammunition" if shots else "curio", "rarity": "common", "level": 1,
+                **({"ammunition": shots} if shots else {})}
     rarity, unique, _ = gear.rarity_of(_s(row.get("rarity")), words["rarities"])
     unique = unique or "unique" in {_s(word).casefold() for word in _l(row.get("properties"))}
     authored_level = row.get("level")
@@ -142,6 +148,10 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
         from app.apps.rpg.rules.economy.staples import staple_definitions
 
         row = staple_definitions().get(definition_id)
+    if row is None and definition_id.startswith("ammo:"):  # a type's shots, likewise
+        from app.apps.rpg.rules.interactions.ammunition import definitions
+
+        row = definitions(world).get(definition_id)
     if row is None and fallback:
         row = {**_d(fallback), "id": definition_id}
     if row is None:
@@ -179,7 +189,8 @@ def made_from(row: Mapping[str, Any], *, level: int = 0, paid: int = 0, tiers: i
         floor=dict(floor or {}), refillable=row.get("refillable") is True, table=tuple(table),
         properties=properties_of(derived_row), material=_s(derived_row.get("material")),
         use=_s(_d(derived_row.get("use")).get("effect")), points=authored_points(row) or 0,
-        a_turn=max(0, int(row["a_turn"])) if isinstance(row.get("a_turn"), int) else 0)
+        a_turn=max(0, int(row["a_turn"])) if isinstance(row.get("a_turn"), int) else 0,
+        ammunition=_s(derived_row.get("ammunition")))
 
 
 def instance_row(holder: Mapping[str, Any], row: Mapping[str, Any], *, quantity: int = 1, level: int = 0,
