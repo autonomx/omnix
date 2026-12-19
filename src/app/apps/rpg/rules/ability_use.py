@@ -4,7 +4,8 @@ An ability is the hero's own (``state.ability_tree``), used once it is unlocked 
 (its cooldown, counted in the hero's turns, is over), paid for (its stamina or the world's power, less what the
 hero's ranks in its skill take off) and, when it needs an augment, with that augment installed (ability-trees.md).
 In a fight its effect operations say what it does there: a blow made sharper and harder (``resource_delta`` on the target's health, with an
-attack check's bonus), a heal of the hero, or a target hindered (a negative check on an enemy, for its turns). Out
+attack check's bonus), a heal of the hero, or a target hindered (a negative check on an enemy, for its turns); which
+check names count on what is ``tree.EFFECT_CHECKS``. Out
 of a fight it is paid for and begins its cooldown the same way, and its heal heals; what else it does there no rule of
 the game keeps, so the story tells it. The hotbar holds the hero's active abilities, one to a slot (1 to 10).
 """
@@ -95,7 +96,7 @@ def _augment_missing(document: Mapping[str, Any], ability: Mapping[str, Any]) ->
 
 
 def _turn(document: Mapping[str, Any]) -> int:
-    return _sections.turn_count_of(document) + 1  # the turn being played
+    return _sections.played_turns_of(document) + 1  # the turn being played (action-points.md, 7)
 
 
 def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
@@ -152,9 +153,10 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                 strikes, damage = True, damage + math.ceil(-amount / DAMAGE_PER_BONUS)
             elif amount > 0:
                 heal += amount
-        elif kind == "modify_next_check" and "attack" in check and amount > 0:
+        counts_on = growth_tree.counts_on(check) if kind == "modify_next_check" else ()
+        if amount > 0 and {growth_tree.MELEE_BLOW, growth_tree.RANGED_BLOW}.intersection(counts_on):
             accuracy += amount
-        elif kind == "modify_next_check" and check.startswith("enemy") and amount < 0:
+        elif amount < 0 and growth_tree.FOE_BLOW in counts_on:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
                        hinder_turns=turns, reveals=reveals, reach=reach)

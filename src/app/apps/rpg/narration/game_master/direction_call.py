@@ -120,7 +120,7 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.routines import companions, hero_location, present_now
 
     simulation = _d(_sections.simulation_state_of(document))
-    turns = _sections.turn_count_of(document)
+    turns = _sections.played_turns_of(document)
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     return {
         # Who the hero is (their name, pronouns and the player's own backstory, Q-61), and where they stand now.

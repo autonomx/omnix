@@ -39,6 +39,27 @@ CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", 
 # A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
 # is under the stealth skill).
 CHECK_COVERED_BY = {"steal": "sneak"}
+# What an ability's ``modify_next_check`` counts on, by the name its author writes (edge-reactions-and-sustain.md, 4.2):
+# the kinds of checks, or the blows below. An author's tree may hold no other name; one already installed plays on
+# (``counts_on``).
+FOE_BLOW, MELEE_BLOW, RANGED_BLOW = "foe_blow", "melee_blow", "ranged_blow"
+EFFECT_CHECKS: dict[str, tuple[str, ...]] = {
+    "enemy_attack": (FOE_BLOW,),  # the blows of the foe it is aimed at: its amount is negative, every other's positive
+    "melee_attack": (MELEE_BLOW,), "ranged_attack": (RANGED_BLOW,), "attack": (MELEE_BLOW, RANGED_BLOW),
+    **{kind: (kind,) for kind in CHECK_KINDS},
+    "sneak": ("sneak", "steal"), "stealth": ("sneak", "steal"),  # as the stealth skill covers stealing (Q-257)
+    "check": CHECK_KINDS,
+}
+
+
+def counts_on(check: str) -> tuple[str, ...]:
+    """What ``modify_next_check`` on this name counts on at play. A tree installed before the names were a closed set
+    keeps what its words did then: any ``enemy...`` the foe's blows, any other ``...attack...`` the hero's."""
+    if check in EFFECT_CHECKS:
+        return EFFECT_CHECKS[check]
+    return (FOE_BLOW,) if check.startswith("enemy") else (MELEE_BLOW, RANGED_BLOW) if "attack" in check else ()
+
+
 # A rank's effects: each amount within (least, most) at one rank, and the most all five ranks may add up to.
 RANK_EFFECTS: dict[str, tuple[int, int, int]] = {
     "hit": (1, 2, 5),        # to hit with the skill's weapons
@@ -339,8 +360,31 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
         errors.append(f"{where}: cooldown_turns from 0 to 6")
 
 
+def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
+    """What an author may not write because no rule would keep it: effects on a passive ability, and in
+    ``modify_next_check`` a name no rule reads or an amount that works against the hero. A world installed with one plays on (``playable_errors``): the effect is only told."""
+    errors: list[str] = []
+    for row in abilities(tree).values():
+        if _s(row.get("kind")) not in ("", "active") and _l(row.get("effect_ops")):
+            errors.append(f"ability {row.get('ability_id')}: only an active ability has effect_ops; no rule applies a "
+                          "passive one's (give it hooks or influence_tags, or make it active)")
+        for op in (_d(item) for item in _l(row.get("effect_ops")) if _s(_d(item).get("op")) == "modify_next_check"):
+            where, name, amount = f"ability {row.get('ability_id')}", _s(op.get("check")), _number(op.get("amount"))
+            if name not in EFFECT_CHECKS:
+                errors.append(f"{where}: modify_next_check's check must be one of {', '.join(EFFECT_CHECKS)}")
+            elif amount and (amount < 0) != (FOE_BLOW in EFFECT_CHECKS[name]):
+                errors.append(f"{where}: a modify_next_check amount on {name} is "
+                              + ("negative (it hinders the foe)" if amount > 0 else "positive (it helps the hero)"))
+    return errors
+
+
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
-    """What is wrong with a growth tree, in words a writer can repair; empty when it is valid."""
+    """What is wrong with a tree an author wants to adopt, in words a writer can repair; empty when it is valid."""
+    return [*playable_errors(tree), *effect_check_errors(tree)]
+
+
+def playable_errors(tree: Mapping[str, Any]) -> list[str]:
+    """What keeps a growth tree from being played at all; empty when a campaign can start on it."""
     errors: list[str] = []
     pools = _d(tree.get("pools"))
     if not _s(_d(pools.get("stamina")).get("label")):
@@ -493,10 +537,12 @@ def checked_tree(raw: Mapping[str, Any], *, source: str, power_source: str = "mu
 
 __all__ = [
     "ABILITIES_PER_PATH", "ATTRIBUTES", "BASE_AUGMENT_CAPACITY", "CAPABILITIES", "CAPSTONE_TIER", "CHECK_COVERED_BY", "CHECK_KINDS",
-    "COST_RESOURCES", "DIMENSIONS", "EFFECT_OPS", "INSTALL_PRICE_SHARE", "KINDS", "PATHS_ALLOWED", "POINTS_PER_LEVEL",
+    "COST_RESOURCES", "DIMENSIONS", "EFFECT_CHECKS", "EFFECT_OPS", "FOE_BLOW", "INSTALL_PRICE_SHARE", "KINDS", "MELEE_BLOW", "PATHS_ALLOWED",
+    "POINTS_PER_LEVEL", "RANGED_BLOW",
     "POINT_COST", "POWER_SOURCES", "PURPOSES", "RANK_EFFECTS", "RANK_MAX", "RESPEC_PRICE", "SKILLS_PER_PATH",
-    "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree",
-    "hero_effects", "hero_rank", "is_capstone", "is_growth_tree", "normalized_tree", "paths", "pool_label",
+    "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree", "counts_on",
+    "effect_check_errors",
+    "hero_effects", "hero_rank", "is_capstone", "is_growth_tree", "normalized_tree", "paths", "playable_errors", "pool_label",
     "practice_needed", "rank_effects", "rank_summary", "skills", "slug", "total_effect", "validate_tree",
     "weapon_skill",
 ]

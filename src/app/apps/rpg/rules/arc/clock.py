@@ -242,7 +242,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if payload.get("failed") is True or not rumour or not _story._LOCAL_FACT.match(name):
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])
-    if breathing(simulation, _sections.turn_count_of(document) + 1):
+    if breathing(simulation, _sections.played_turns_of(document) + 1):
         # Held, not failed: the thread still waits for its move, and asks for it again a campaign day on (_reasked).
         return refused(BREATH)
     try:

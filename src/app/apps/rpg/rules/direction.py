@@ -137,15 +137,16 @@ def peak(applied: Iterable[StateChange]) -> str:
 
 
 def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: str, refused: bool,
-                 applied: Iterable[StateChange]) -> list[StateChange]:
+                 applied: Iterable[StateChange], open_turn: bool = False) -> list[StateChange]:
     """What one of the hero's turns did to the story's pace, refused, asked back and housekeeping turns too: its
     meaningful event (``tracked``), the run of idle turns it adds to, ends or leaves, and its peak. Nothing when it
-    changes none of them."""
+    changes none of them. ``turn_count`` is the turns played (``played_turns``). A command in a fight that leaves the
+    hero's turn open (``open_turn``) leaves the run as it is (action-points.md, 7)."""
     applied = list(applied)
     held = direction(simulation)
     event = bool(tracked(simulation, applied, turn_count))
     kind = peak(applied)
-    activity = "idle" if refused else ACTIVITY.get(mechanic, "busy")
+    activity = "open" if open_turn else "idle" if refused else ACTIVITY.get(mechanic, "busy")
     run = int(held.get("idle_run") or 0)
     after = 0 if event or activity == "busy" else run + 1 if activity == "idle" else run
     if not event and not kind and after == run:
@@ -184,7 +185,7 @@ def pacing(document: Mapping[str, Any], reason: str) -> dict[str, Any]:
     last peak and its breath, and what the moment leans to (``wants``: pressure on the quests the hero has ``on``, or
     an opportunity when they have none)."""
     simulation = _d(_sections.simulation_state_of(document))
-    held, turns = direction(simulation), _sections.turn_count_of(document)
+    held, turns = direction(simulation), _sections.played_turns_of(document)
     last = held.get("last_peak_turn")
     active = [_s(row.get("quest_id") or row.get("id"))
               for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
@@ -386,7 +387,7 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     held = next(row for row in standing(simulation) if _s(row.get("id")) == direction_id)
     if _s(payload.get("text")) and _s(payload.get("text")) != _s(held.get("text")):  # one given again after a rewind
         return refused("the direction it answers is no longer the one standing")
-    turn = int(_sections.turn_count_of(document)) + 1  # the turn folding it in
+    turn = int(_sections.played_turns_of(document)) + 1  # the turn folding it in, counted as the peak is
     answered_by = {_s(value) for value in _l(payload.get("answered_by"))}
     folded = {_s(value) for value in _l(payload.get("folded"))}
     if answered_by & folded:

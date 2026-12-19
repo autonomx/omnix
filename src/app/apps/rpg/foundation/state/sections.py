@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.apps.rpg.foundation.state.access import turn_count_of
+from app.apps.rpg.foundation.state.access import played_turns_of, turn_count_of
 
 Path = tuple[str, ...]
 
@@ -250,10 +250,11 @@ class TimeSection(Section):
     """The turn counter, the simulation tick, and the in-game calendar."""
 
     PATHS = (("simulation_state", "tick"), ("manifest", "turn_count"), ("manifest", "current_turn"),
-             ("runtime_state", "campaign_calendar"), ("runtime_state", "day_turned"))
+             ("state", "played_turns"), ("runtime_state", "campaign_calendar"), ("runtime_state", "day_turned"))
 
     tick: int = 0
     turn_count: int = 0
+    played_turns: int = 0
     calendar: dict[str, Any] = Field(default_factory=dict)
 
     @classmethod
@@ -262,6 +263,7 @@ class TimeSection(Section):
         return cls(
             tick=_int(read_path(document, ("simulation_state", "tick"))),
             turn_count=turn_count_of(document),
+            played_turns=played_turns_of(document),
             calendar=_mapping(calendar.get("current")),
             extensions=_split(calendar, {"current"}),
         )

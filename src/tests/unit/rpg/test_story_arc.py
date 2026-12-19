@@ -1049,7 +1049,7 @@ def test_a_force_move_waits_out_the_breath_after_a_peak_and_is_asked_for_again_a
     assert _reasked(_main(document), MINUTES_PER_DAY - 1, 9) == []
     again = [change for change in _reasked(_main(document), MINUTES_PER_DAY, 9) if change.job == "move"]
     assert [(change.act, change.revision) for change in again] == [(3, 9)]
-    document["state"]["turn_count"] = turns + direction.BREATH_TURNS  # folded in on P+4
+    document["state"]["played_turns"] = turns + direction.BREATH_TURNS  # folded in on P+4
     # The day's limit of the game master's events is not the story threads': a full day holds no move.
     document["simulation_state"]["direction"]["events"] = {str(day): 99 for day in range(40)}
     assert not fold_move(document, payload).refused

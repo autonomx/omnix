@@ -49,6 +49,18 @@ def test_the_turn_count_has_one_reader_with_one_precedence() -> None:
     assert timed_changes(opened, [], 0) == [TurnCounted(turn_count=8)]
 
 
+def test_the_turns_played_are_the_turns_counted_until_they_are_kept_apart() -> None:
+    from app.apps.rpg.foundation.state.access import played_turns_of
+    from app.apps.rpg.session.upgrades.played_turns import upgrade_played_turns
+
+    assert played_turns_of({"state": {"turn_count": 7}}) == 7
+    assert played_turns_of({"state": {"turn_count": 7, "played_turns": 0}}) == 0
+    document = upgrade_played_turns({"state": {"turn_count": 7}})
+    assert document["state"]["played_turns"] == 7
+    document["state"]["turn_count"] = 9  # upgraded twice: what it counts stands
+    assert upgrade_played_turns(document)["state"] == {"turn_count": 9, "played_turns": 7}
+
+
 def test_no_rule_reads_the_turn_count_by_its_key() -> None:
     """The turn path reads the count through ``turn_count_of``; a second reader would bring back its own
     precedence (the sheet's or the manifest's, ``turn_count`` or ``current_turn``)."""

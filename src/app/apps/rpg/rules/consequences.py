@@ -381,7 +381,7 @@ def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -
         return refused("a complication needs a line, and names no secret")
     answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
     limit = allows(simulation, "complication", scene=scene, answering=answering,
-                   turn=_sections.turn_count_of(document) + 1)
+                   turn=_sections.played_turns_of(document) + 1)
     if limit:
         return refused(limit)
     fact_id = f"complication:{_s(payload.get('id')) or len(world_facts(simulation)) + 1}"

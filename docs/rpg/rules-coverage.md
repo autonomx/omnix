@@ -1,0 +1,181 @@
+# Which rules the code keeps
+
+One row for each rule a player would expect to count, saying whether it does (edge-reactions-and-sustain.md, section 5).
+Written by hand; [`test_rpg_rules_coverage.py`](../../src/tests/scripts/test_rpg_rules_coverage.py) fails when
+something in the code's own lists has no row, when a row's file or test is not there, and when a bundled world's
+ability sells an effect no rule keeps. The reason for each rule is in its [design note](design/README.md).
+
+| State | Meaning |
+|---|---|
+| **enforced** | Code works it out and applies it |
+| **partly** | Some of it. The note says which part works, which does not, and when |
+| **narrated** | Description only, and meant to stay so. It never stands for anything the campaign would keep |
+| **not built** | Something promises it, and no rule keeps it. The note names the plan, or says it is Story only |
+
+`Where` is under `src/app/apps/rpg/`; `Test` is under `src/tests/` (`playthrough/` is `src/tests/rpg/playthrough/`).
+`none yet` means no test was found that proves the row; the number of those may only fall. The test checks that a
+named test exists, not that it proves the rule: whoever adds a row says so in review.
+
+## Turns: one row for each mechanic
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `mechanic.look` | Looking around tells what is here and takes a moment | enforced | `session/turn/resolvers.py` | `playthrough/test_turn_outcome.py::test_look_and_wait_run_on_the_turn_pipeline` |  |
+| `mechanic.wait` | Waiting passes time, and needs rise with it | enforced | `session/turn/resolvers.py` | `playthrough/test_world_and_time.py::test_waiting_passes_time_on_needs` |  |
+| `mechanic.clarify` | An unclear command asks one question and changes nothing | enforced | `session/turn/resolvers.py` | `playthrough/test_turn_handling.py::test_an_ambiguous_command_asks_one_question` |  |
+| `mechanic.travel` | Travel takes its road's time and stops where the road is barred | enforced | `session/turn/travel.py` | `playthrough/test_world_and_time.py::test_a_place_further_off_is_one_journey_stopping_where_the_road_is_barred` |  |
+| `mechanic.trade` | Buying and selling moves exact coin and goods | enforced | `rules/economy/trade.py` | `playthrough/test_trade_and_inventory.py::test_trade_round_trip_keeps_the_purse_exact` |  |
+| `mechanic.use_item` | A carried item used does what its data says | enforced | `rules/interactions/items.py` | `playthrough/test_turn_handling.py::test_using_a_carried_item_by_text` |  |
+| `mechanic.drop` | A thing dropped lies where it fell | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_inventory_round_trip_drop_leave_return_pick_up` |  |
+| `mechanic.take` | A thing picked up rejoins its stack | enforced | `rules/interactions/items.py` | `playthrough/test_fixed_bugs.py::test_dropped_things_lie_where_they_fell_and_rejoin_their_stack` |  |
+| `mechanic.give` | A gift changes hands and is no sale | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_a_gift_to_the_merchant_is_no_sale` |  |
+| `mechanic.equip` | Gear worn counts and stays worn | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_equip_through_loadout_survives_story_turns` |  |
+| `mechanic.unequip` | Gear taken off stops counting | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_equip_through_loadout_survives_story_turns` |  |
+| `mechanic.rest` | A night's rest heals and passes its hours | enforced | `rules/rest.py` | `playthrough/test_world_and_time.py::test_a_night_camped_in_the_wild_is_a_rest` |  |
+| `mechanic.quest` | A quest is offered, taken, done by its steps and rewarded | enforced | `rules/player/requests.py` | `playthrough/test_party_and_quests.py::test_quest_from_offer_to_reward` |  |
+| `mechanic.practice` | Practice fills a rank that a point then buys | enforced | `rules/player/requests.py` | `playthrough/test_world_and_time.py::test_skill_practice_fills_a_rank_that_a_point_buys` |  |
+| `mechanic.status` | Asked how they are, the hero is told their state and the points waiting | enforced | `rules/player/requests.py` | `unit/rpg/test_suggestions.py::test_points_waiting_are_offered_first_and_said_by_status` |  |
+| `mechanic.party` | Someone joins the party, and follows | enforced | `rules/party/join.py` | `playthrough/test_party_and_quests.py::test_companion_joins_and_follows` |  |
+| `mechanic.order` | A companion's order holds in the fight | enforced | `rules/party/orders.py` | `playthrough/test_combat_depth.py::test_a_companion_ordered_to_guard_stands_guard_in_the_fight` |  |
+| `mechanic.romance` | Courting, and ending it | enforced | `rules/party/romance.py` | `playthrough/test_romance.py::test_liora_courts_the_hero_becomes_a_couple_at_camp_and_stays_when_it_ends` |  |
+| `mechanic.talk` | Someone here answers; someone away does not | enforced | `rules/dialogue/plan.py` | `playthrough/test_fixed_bugs.py::test_a_question_to_someone_present_is_answered_by_them` |  |
+| `mechanic.fight` | A fight is fought blow by blow, won or lost | enforced | `rules/combat/fight.py` | `playthrough/test_combat.py::test_fight_to_victory` |  |
+| `mechanic.ability` | An ability used is paid for, cools down and acts | enforced | `rules/ability_use.py` | `playthrough/test_combat.py::test_abilities_in_a_fight_cost_cool_down_and_act` |  |
+| `mechanic.hotbar` | The hotbar holds the hero's own active abilities | enforced | `rules/ability_use.py` | `playthrough/test_abilities.py::test_the_hotbar_holds_the_heros_active_abilities` |  |
+| `mechanic.check` | A check is a visible roll whose band decides what follows | enforced | `rules/checks.py` | `playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
+| `mechanic.grow` | Points buy abilities and ranks | enforced | `rules/player/progression.py` | `playthrough/test_abilities.py::test_points_buy_an_ability_and_a_skills_rank_once_its_practice_is_full` |  |
+| `mechanic.rewind` | Undo restores the game as a new revision | enforced | `session/turn/rewind.py` | `playthrough/test_rewind.py::test_undo_restores_the_game_as_a_new_revision_and_twice_goes_two_turns_back` |  |
+| `mechanic.growth_service` | An augment is installed, or a hero retrained, for money and time | enforced | `rules/player/services.py` | `unit/rpg/test_ability_trees.py::test_an_augment_is_installed_by_the_worlds_installer_for_money_and_an_hour` |  |
+| `mechanic.note_preference` | A wish told to the game master is kept once confirmed | enforced | `rules/direction.py` | `playthrough/test_game_master.py::test_a_wish_offered_is_a_card_the_player_confirms` |  |
+| `mechanic.explore` | Searching finds hidden places by a seeded check | enforced | `rules/exploration.py` | `playthrough/test_areas.py::test_a_site_from_finding_it_to_its_reward` |  |
+| `mechanic.provision` | Foraging, filling and boiling | enforced | `rules/survival.py` | `unit/rpg/test_needs_over_time.py::test_a_wood_is_foraged_twice_a_day_then_searched_out` |  |
+| `mechanic.ride` | A ride is parked, stored, taken back and kept up | enforced | `rules/ride_acts.py` | `unit/rpg/test_travel_modes_means.py::test_unpaid_storage_is_owed_and_taking_the_ride_back_pays_it` |  |
+| `mechanic.settings` | The campaign's settings, followed by the rules | enforced | `rules/settings.py` | `playthrough/test_settings.py::test_the_wizards_choices_start_the_settings_and_a_change_is_a_turn_that_rules_follow` |  |
+| `mechanic.wayside` | What bars the way is answered by the hero's choice | enforced | `rules/wayside.py` | `playthrough/test_encounters.py::test_on_a_dangerous_road_something_bars_the_way_and_can_be_slipped_past` |  |
+| `mechanic.story_arc` | A stalled story is tried again or let go | enforced | `rules/arc/choices.py` | `unit/rpg/test_story_arc.py::test_a_stalled_thread_retries_each_day_and_after_three_failed_days_offers_retry_and_let_go` |  |
+| `mechanic.work` | Work for an employer here pays the market's wage | enforced | `rules/economy/livelihood.py` | `unit/rpg/test_world_economy_livelihood.py::test_the_hero_works_for_an_employer_here_at_the_markets_wage` |  |
+| `mechanic.craft` | Making a thing from trade goods | enforced | `rules/economy/crafting.py` | `unit/rpg/test_world_economy_livelihood.py::test_a_strong_craft_makes_the_piece_finer_and_a_unique_is_never_made` |  |
+| `mechanic.lend` | A loan bears interest each week | enforced | `rules/economy/credit.py` | `unit/rpg/test_world_economy_property.py::test_a_moneylender_lends_at_their_rate_and_interest_is_added_each_week_exactly` |  |
+| `mechanic.own` | Property, business and stakes | enforced | `rules/economy/property.py` | none yet |  |
+| `mechanic.steal` | A pocket picked unseen gives coin, and once a day | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_a_pocket_unseen_gives_coin_and_a_second_try_that_day_is_refused` |  |
+| `mechanic.law` | Fines, bribes, turning oneself in and the cells | enforced | `rules/crime/dealings.py` | `unit/rpg/test_crime_reach.py::test_a_bribe_drops_one_offence_or_adds_bribery` |  |
+| `mechanic.broker` | Paid work taken and reported through a broker | enforced | `rules/brokers/dealings.py` | `unit/rpg/test_brokers.py::test_a_workers_wage_rises_with_their_grade` |  |
+| `mechanic.politics` | Petitions, favours, backing and government | enforced | `rules/politics/acts.py` | none yet |  |
+| `mechanic.kin` | Weddings, homes and children | enforced | `rules/family/acts.py` | `unit/rpg/test_family_home.py::test_a_couple_weds_and_the_marriage_can_end` |  |
+| `mechanic.word` | Deeds are told, and reach a town with their witnesses | enforced | `rules/word/tales.py` | `playthrough/test_word.py::test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town` |  |
+| `mechanic.rite` | Acts of faith count for their creed | enforced | `rules/belief/acts.py` | `unit/rpg/test_belief_rites.py::test_an_offering_moves_coin_to_the_places_holder_and_counts_for_its_creed` |  |
+| `mechanic.act` | Anything else the hero tries | narrated | `session/turn/resolution.py` |  | Told as an attempt, with what is here; nothing it claims is kept |
+
+## Checks: one row for each kind
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `check.persuade` | Persuading someone is a roll with four results | enforced | `rules/checks.py` | `playthrough/test_checks.py::test_a_check_is_a_visible_roll_whose_band_decides_what_follows` |  |
+| `check.intimidate` | Frightening someone is a roll; failing outright can set them off | enforced | `rules/checks.py` | `unit/rpg/test_real_people.py::test_only_an_intimidate_that_fails_outright_on_a_person_here_sets_it_off` |  |
+| `check.deceive` | Deceiving someone is a roll with four results | enforced | `rules/checks.py` | none yet |  |
+| `check.haggle` | A haggle won takes a tenth off for the day | enforced | `rules/checks.py` | `playthrough/test_trade_and_inventory.py::test_a_haggle_won_takes_a_tenth_off_for_the_day` |  |
+| `check.sneak` | Going unseen is a roll; armour, load and cover count | enforced | `rules/checks.py` | `unit/rpg/test_rolls.py::test_a_load_weighs_on_the_bodys_checks_and_armour_on_sneaking_only` |  |
+| `check.climb` | Climbing is a roll; a load weighs on it | enforced | `rules/checks.py` | `unit/rpg/test_rolls.py::test_a_load_weighs_on_the_bodys_checks_and_armour_on_sneaking_only` |  |
+| `check.pick_lock` | A lock picked is a break-in, and stands open until the owner comes | enforced | `rules/crime/places.py` | `unit/rpg/test_crime_places.py::test_picking_a_lock_is_a_break_in_and_opens_it_until_the_owner_comes` |  |
+| `check.recall_lore` | Recalling something is a roll with four results | enforced | `rules/checks.py` | none yet |  |
+| `check.search` | A hidden place is found by a seeded search | enforced | `rules/exploration.py` | `unit/rpg/test_areas_and_exploration.py::test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads` |  |
+| `check.notice` | Noticing something is a roll with four results | enforced | `rules/checks.py` | none yet |  |
+| `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
+
+## What a skill's rank gives: one row for each effect
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `rank.hit` | To hit with the skill's weapons | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.damage` | Damage with them | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.critical` | A natural 19 is a critical too | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_trees.py::test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most` |  |
+| `rank.defense` | The hero's defence | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight` |  |
+| `rank.check` | The skill's checks | enforced | `rules/checks.py` | `unit/rpg/test_ability_trees.py::test_a_check_counts_the_skill_that_covers_it` |  |
+| `rank.pool` | The skill's pool's maximum | enforced | `rules/player/progression.py` | none yet |  |
+| `rank.cost` | Its abilities cost less | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_trees.py::test_an_ability_needing_an_augment_waits_for_it_and_its_skill_makes_it_cheaper` |  |
+| `rank.cooldown` | Its abilities cool down sooner | enforced | `rules/ability_use.py` | none yet |  |
+| `rank.action` | An action the rank opens, in the world's words | narrated |  |  | Told to the narrator; it changes no number |
+
+## What an ability does: one row for each operation, and for each parameter a bundled world uses
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `op.resource_delta:target.hp` | An ability's blow does more damage | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
+| `op.resource_delta:self.hp` | An ability heals the hero | enforced | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
+| `op.resource_delta:self.stamina` | An ability gives stamina back | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: outside a fight. Does not: in one (D8, Q-639) |
+| `op.resource_delta` | Any other change of health, stamina or power | partly | `rules/ability_use.py` | none yet | Works: the hero's own pools outside a fight. Does not: a foe's stamina or power, which foes don't have |
+| `op.modify_next_check:enemy_attack` | An ability hinders a foe's blows for its turns | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` |  |
+| `op.modify_next_check:melee_attack` | An ability sharpens the hero's melee blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
+| `op.modify_next_check:ranged_attack` | An ability sharpens the hero's ranged blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
+| `op.modify_next_check:attack` | An ability sharpens the hero's own blows | partly | `rules/ability_use.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | Works: the ability's own blow. Does not: the hero's later blows (D5) |
+| `op.modify_next_check:check` | An ability helps the hero's next check of any kind | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:persuade` | An ability helps the hero's next persuasion | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:intimidate` | An ability helps the hero's next threat | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:haggle` | An ability helps the hero's next haggle | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:sneak` | An ability helps the hero's next sneaking or stealing | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:stealth` | An ability helps the hero's next sneaking or stealing | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:pick_lock` | An ability helps the hero's next lock | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check:search` | An ability helps the hero's next search | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.modify_next_check` | Any other check an ability names | not built |  |  | edge-reactions-and-sustain.md, section 4 (D4) |
+| `op.reveal_clue:weakness` | An ability reveals a foe's weakness | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | In a fight |
+| `op.reveal_clue:hidden_context` | An ability reveals what lies behind something | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:hidden_route` | An ability reveals a hidden way | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:hidden_threat` | An ability reveals a hidden danger | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:local_rumor` | An ability reveals what is said here | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:local_tracks` | An ability reveals tracks | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:social_leverage` | An ability reveals a hold on someone | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue` | Any other clue an ability reveals | not built |  |  | Story only (Q-631) |
+| `op.modify_relationship` | An ability warms a relationship | not built |  |  | Story only (Q-631) |
+| `op.unlock_scene_affordance` | An ability opens something in the scene | not built |  |  | Story only (Q-631) |
+| `op.apply_status` | An ability puts a condition on someone | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.clear_status` | An ability takes a condition off | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_dialogue_option` | An ability opens something to say | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_travel_option` | An ability opens a way to go | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.modify_reputation` | An ability changes a reputation | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.modify_faction_alert` | An ability changes a group's alarm | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.modify_price_modifier` | An ability changes prices | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.apply_scene_status` | An ability changes the scene | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.create_hazard` | An ability makes a hazard | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.clear_hazard` | An ability clears a hazard | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.change_location_state` | An ability changes a place | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.add_world_rumor` | An ability starts a rumour | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.advance_quest_signal` | An ability moves a quest on | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.complete_objective` | An ability completes an objective | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.grant_temp_affordance` | An ability opens an action for a while | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `ability.passive` | A passive ability's effects | not built |  |  | A new tree may not hold one; in a world installed with one they are Story only |
+
+## Conditions in a fight
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `condition.stunned` | Someone stunned loses their turn | partly | `rules/combat/runtime_turns.py` | none yet | Works: the turn lost, for a foe or a companion. Does not: the hero's, and nothing in play stuns anyone (edge-reactions-and-sustain.md, 2.4) |
+| `condition.bleeding` | Someone bleeding loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
+| `condition.burning` | Someone burning loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
+| `condition.poisoned` | Someone poisoned loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
+| `condition.prone` | Someone knocked down | not built |  |  | Creatures name it; no rule reads it |
+
+## The two dice of advantage and disadvantage: one row for each cause
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `edge.parting_blow` | A parting blow keeps the lower of two dice | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_breaking_away_costs_a_parting_blow_at_disadvantage` |  |
+
+## A fight, beyond its mechanic
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `fight.defend` | Defending raises the hero's defence until their next turn | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight.py::test_defending_raises_the_heros_guard_until_their_next_turn` |  |
+| `fight.weakness` | Striking a foe's weakness costs it its next turn | partly | `rules/combat/fight.py` | `unit/rpg/test_fight_depth.py::test_a_weakness_used_stuns_the_foe_and_is_told` | Works: for a lone hero. Does not: when a companion acts first (D7) |
+| `fight.resistance` | What a foe resists blunts a weapon of that material | enforced | `rules/combat/fight.py` | `unit/rpg/test_fight_depth.py::test_what_a_foe_resists_blunts_a_weapon_of_that_material` |  |
+| `fight.guard` | One of the party takes the blows aimed at another | enforced | `rules/combat/tactics.py` | `unit/rpg/test_fight_depth.py::test_one_of_the_party_guards_another_and_takes_the_blows_aimed_at_them` |  |
+| `fight.nerve` | A foe that loses its nerve flees or surrenders | enforced | `rules/combat/nerve.py` | `unit/rpg/test_fight_nerve.py::test_a_bandit_holds_when_hurt_then_breaks_when_its_leader_falls_and_surrenders` |  |
+| `fight.distance` | Who is beside whom decides who can be struck | enforced | `rules/combat/distance.py` | `unit/rpg/test_fight_distance.py::test_a_party_that_saw_the_foe_first_starts_clear_and_a_sword_cannot_reach_it_without_a_turn` |  |
+| `reaction.leave_reach` | Walking away from a foe draws its blow | not built |  |  | edge-reactions-and-sustain.md, section 3; today it does nothing on the grid (D3) |
+| `reaction.foe_flees` | A foe that flees draws the hero's blow | not built |  |  | edge-reactions-and-sustain.md, section 3 |
+| `fight.action_points` | A turn is paid for in points | not built |  |  | action-points.md |
+| `fight.ammunition` | Shots use up ammunition | not built |  |  | ammunition.md |
+
+## Not our rules
+
+Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency
+bonuses, saving throws, long and short rests as resources, and one action with one bonus action a turn.

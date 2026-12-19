@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 import re
+import sys
 from typing import Callable
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -133,6 +134,8 @@ class PythonBindings(ast.NodeVisitor):
         self.origins: dict[ast.AST, Value] = {}
         self.classes: dict[str, Frame] = {}
         self.metaclasses: dict[str, Value] = {}
+        # The campaign's change types are one union of some 350 names, a tree as deep as it is long.
+        sys.setrecursionlimit(max(sys.getrecursionlimit(), 10_000))
         self.functions: dict[str, tuple[ast.AST, Frame]] = {}
         self.deferred: list[tuple[ast.AST, Frame, Value | None, Frame]] = []
         self.visit(tree)

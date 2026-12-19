@@ -48,7 +48,8 @@ class Play:
 
     def turn(self, mechanic: str = "look", *applied: c.StateChange, refused: bool = False, counts: bool = True) -> str:
         if counts:
-            self.document, _ = reduce(self.document, [c.TurnCounted(turn_count=self.turns + 1)])
+            self.document, _ = reduce(self.document, [c.TurnCounted(turn_count=self.turns + 1),
+                                                       c.TurnPlayed(played_turns=self.turns + 1)])
         paced = direction.pace_tracked(self.simulation, turn_count=self.turns, mechanic=mechanic, refused=refused,
                                        applied=list(applied))
         assert len(paced) <= 1

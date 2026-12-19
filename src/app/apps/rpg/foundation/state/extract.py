@@ -36,6 +36,7 @@ from .changes import (
     StateChange,
     TimeAdvanced,
     TurnCounted,
+    TurnPlayed,
 )
 from .sections import InventoryStack
 from .view import CampaignStateView
@@ -124,6 +125,8 @@ def changes_between(before_document: Mapping[str, Any], after_document: Mapping[
     changes: list[StateChange] = []
     if after.time.turn_count != before.time.turn_count:
         changes.append(TurnCounted(turn_count=after.time.turn_count))
+    if after.time.played_turns != before.time.played_turns:
+        changes.append(TurnPlayed(played_turns=after.time.played_turns))
     if after.time.tick > before.time.tick:
         changes.append(TimeAdvanced(ticks=after.time.tick - before.time.tick))
     if after.location.location_id and after.location.location_id != before.location.location_id:
@@ -179,7 +182,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "item_dropped": "inventory", "item_picked_up": "inventory", "item_equipped": "inventory",
     "item_unequipped": "inventory", "hp_changed": "player", "experience_gained": "player",
     "skill_progressed": "player", "location_changed": "location", "presence_changed": "npcs",
-    "time_advanced": "time", "turn_counted": "time", "day_began": "time", "needs_changed": "survival",
+    "time_advanced": "time", "turn_counted": "time", "turn_played": "time", "day_began": "time", "needs_changed": "survival",
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
     "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",

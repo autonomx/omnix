@@ -14,7 +14,7 @@ import logging
 from typing import Any, Iterator, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
+from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules.ability_use import known as known_abilities
@@ -292,6 +292,15 @@ def _paced(session: Mapping[str, Any], resolution: Resolution) -> Resolution:
                    changes=[timed if isinstance(change, TimeAdvanced) else change for change in resolution.changes])
 
 
+def turn_still_open(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Whether a fight was on and the hero's turn in it goes on (action-points.md, 7): the same fight, in the same
+    round, is still the hero's. A step on the grid, or a command the fight refuses, ends no turn."""
+    was, now = (_d(_sections.combat_state_of(_d(_sections.simulation_state_of(doc)))) for doc in (before, after))
+    return (was.get("active") is True and now.get("active") is True
+            and _s(was.get("encounter_id")) == _s(now.get("encounter_id"))
+            and int(was.get("round") or 1) == int(now.get("round") or 1))
+
+
 def run_planned_turn(
     session: dict[str, Any],
     *,
@@ -301,11 +310,18 @@ def run_planned_turn(
     resolution: Resolution,
 ) -> dict[str, Any]:
     """Apply one resolved turn to the turn-start campaign and let the world tick; the result for the commit."""
+    from dataclasses import replace
+
     from app.apps.rpg.session.turn.proposals import take_folded
 
     folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
     resolution = _paced(session, resolution)
     document, _ = reduce(session, resolution.changes)
+    open_turn = turn_still_open(session, document)
+    if not open_turn and any(isinstance(change, TurnCounted) for change in resolution.changes):
+        resolution = replace(resolution, changes=[*resolution.changes, TurnPlayed(
+            played_turns=_sections.played_turns_of(session) + 1)])
+        document, _ = reduce(document, resolution.changes[-1:])
     simulation = _d(_sections.simulation_state_of(document))
     tick = int(simulation.get("tick") or 0)
     turn_index = _sections.turn_count_of(document)
@@ -358,8 +374,8 @@ def run_planned_turn(
     # that asked back, is play standing still too.
     from app.apps.rpg.rules.direction import pace_tracked
 
-    paced = pace_tracked(_d(_sections.simulation_state_of(document)), turn_count=_sections.turn_count_of(document),
-                         mechanic=planned.mechanic, refused=resolution.refused, applied=applied)
+    paced = pace_tracked(_d(_sections.simulation_state_of(document)), turn_count=_sections.played_turns_of(document),
+                         mechanic=planned.mechanic, refused=resolution.refused, applied=applied, open_turn=open_turn)
     if paced:
         document, _ = reduce(document, paced)
         applied += paced
@@ -1109,7 +1125,7 @@ def _direction_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -
     simulation = _d(_sections.simulation_state_of(session))
     withdrawn = _s(action.get("withdraw"))
     noted = (withdraw_direction(simulation, withdrawn) if withdrawn
-             else give_direction(simulation, _s(action.get("text")), turn=_sections.turn_count_of(session) + 1))
+             else give_direction(simulation, _s(action.get("text")), turn=_sections.played_turns_of(session) + 1))
     if noted.refused:
         return {"ok": False, "error": "direction_refused", "status_code": 409, "detail": " ".join(noted.lines)}
     resolution = Resolution(noted.changes, noted.lines, told=False,

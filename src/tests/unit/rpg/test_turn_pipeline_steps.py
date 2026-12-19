@@ -110,7 +110,7 @@ def test_a_planned_turn_is_its_changes_reduced_onto_the_turn_start_campaign() ->
     assert document["simulation_state"]["survival"]["hunger"] == 11
     assert document["simulation_state"]["environment"]["absolute_minutes"] == 9 * 60 + 30
     assert [change["type"] for change in result["turn_pipeline"]["changes"]] == [
-        "turn_counted", "time_advanced", "needs_changed", "body_clocked", "attributes_worn", "maximums_changed",
+        "turn_counted", "time_advanced", "turn_played", "needs_changed", "body_clocked", "attributes_worn", "maximums_changed",
         "whereabouts_changed", "world_ticked", "entry_met", "entry_met", "direction_tracked", "journal_written"]  # thirst 99: going without  # the place the hero stands in and the person there (EV-1)
     assert document["simulation_state"]["npc_index"]["npc:wren"]["location_id"] == "loc:gate"  # in the scene: here
     # Thirst at 99 wears the hero down at once (needs.md): the narrator is told the body's new state in words.
@@ -126,6 +126,21 @@ def test_a_bare_attack_in_a_fight_strikes_the_foe_in_front_of_the_hero() -> None
         "fight", "attack")  # the foe in front of the hero (combat.md)
 
 
+def test_a_command_that_leaves_the_heros_turn_open_is_counted_but_not_played() -> None:
+    """action-points.md, 7 (D9): in a fight only the end of the hero's turn cools an ability or feeds a stall."""
+    from app.apps.rpg.session.turn.run import turn_still_open
+
+    def fight(round_no: int, *, active: bool = True, encounter: str = "e1") -> dict:
+        return {"simulation_state": {"combat_state": {"active": active, "encounter_id": encounter, "round": round_no}}}
+
+    assert turn_still_open(fight(2), fight(2))  # a step on the grid, a command refused
+    assert not turn_still_open(fight(2), fight(3))  # the foes have answered
+    assert not turn_still_open(fight(2), fight(2, active=False))  # the fight is over
+    assert not turn_still_open(fight(1, active=False), fight(1))  # it begins
+    assert not turn_still_open(fight(2), fight(2, encounter="e2"))
+    assert not turn_still_open({"simulation_state": {}}, {"simulation_state": {}})
+
+
 def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     campaign = _campaign()
     reading = IntentCandidate("clarify", reason="no_reading")
@@ -133,7 +148,7 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     result = run_planned_turn(campaign, request=TurnRequest(kind="player_text", session_id="rpg_test",
                                                             text="I talk to him."),
                               planned=planned, reading=reading, resolution=resolve_turn(planned, campaign, ""))
-    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == ["turn_counted", "direction_tracked"]
+    assert [change["type"] for change in result["turn_pipeline"]["changes"]] == ["turn_counted", "turn_played", "direction_tracked"]
     assert result["session"]["simulation_state"]["direction"]["idle_run"] == 1  # play stood still
     assert result["clarification"] == "Who are you speaking to?"
     canonical = result["canonical_narrative_response"]

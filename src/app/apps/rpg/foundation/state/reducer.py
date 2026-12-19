@@ -264,6 +264,7 @@ from .changes import (
     TradeRemembered,
     MemoryNoted,
     TurnCounted,
+    TurnPlayed,
     AbilityUsed,
     CheckResolved,
     HotbarChanged,
@@ -1457,8 +1458,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         for counter in (("manifest", "turn_count"), ("manifest", "current_turn"), ("state", "turn_count"),
                         ("state", "current_turn")):
             writer.set(counter, change.turn_count)
+    elif isinstance(change, TurnPlayed):
+        writer.set(("state", "played_turns"), change.played_turns)
         if writer.get(("state", "ability_state", "ready_at")):
-            _show_cooldowns(writer)  # each counted turn brings the hero's abilities nearer to ready
+            _show_cooldowns(writer)  # each turn played brings the hero's abilities nearer to ready
     elif isinstance(change, WorldTicked):
         for key, value in change.simulation.items():
             writer.set(("simulation_state", key), value)
@@ -2836,7 +2839,8 @@ def _show_standing(writer: _Writer) -> None:
 
 def _show_cooldowns(writer: _Writer) -> None:
     """The play screen's cooldowns: the hero's turns left before each ability is ready again."""
-    turn = int(writer.get(("state", "turn_count")) or 0)
+    played = writer.get(("state", "played_turns"))
+    turn = int((writer.get(("state", "turn_count")) if played is None else played) or 0)
     ready = writer.get(("state", "ability_state", "ready_at")) or {}
     writer.set(("state", "ability_state", "cooldowns"),
                {str(ability_id): int(at) - turn - 1 for ability_id, at in ready.items() if int(at) - turn - 1 > 0})

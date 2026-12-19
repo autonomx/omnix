@@ -187,10 +187,10 @@ def queue_top_ups(session_id: str, document: Mapping[str, Any], revision: int, *
     region, keyed by the region and the stretch of ``TOP_UP_TURNS`` turns, so at most one a region every stretch;
     a wish the player just gave is asked for at once, keyed by the wish."""
     try:
-        from app.apps.rpg.foundation.state.access import turn_count_of
+        from app.apps.rpg.foundation.state.access import played_turns_of
         from app.apps.rpg.narration.game_master.creature_call import TOP_UP_TURNS, regions_wanting
 
-        stretch = turn_count_of(document) // TOP_UP_TURNS
+        stretch = played_turns_of(document) // TOP_UP_TURNS
         for region in regions_wanting(document):
             enqueue_game_master(session_id, revision, f"topup:{region}",
                                 key=f"{JOB_TYPE}:topup:{session_id}:{region}:{f'wish:{wish}' if wish else stretch}",

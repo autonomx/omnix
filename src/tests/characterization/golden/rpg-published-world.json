@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:b52b8c42e1c33aa28cc37368994d26b80d4473e9a9cff068dddd8f1eedcbd23a",
+    "document_hash": "sha256:d62e9c7b09a84468955365b486b46321bce35c65e9f5d73cf52be76285bb580a",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:0a5f1664cf30412aa61a2148f37996006c6c4b6ebf22da9a03cb6b5af1727af0",
+      "document_hash": "sha256:df9048802b4e00e9ca7df7ca90f125c4f74e626bc641728be7c362d790777572",
       "facts": {
         "combat": {
           "active": false,
@@ -196,6 +196,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -241,7 +242,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:cf7a11919b192c5821351318c1b0829c345e94c794203f0ea73e8457972eb84a",
+      "document_hash": "sha256:167cfbbf4d0185d83699ccda68811982408aea1b91497b98e3c3dff7632dc072",
       "facts": {
         "combat": {
           "active": false,
@@ -351,6 +352,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -407,7 +409,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:22fd9656c9404762c4bc06c9423ff8351cd2d1bd03bdc0c849fa4d42dc52faf3",
+      "document_hash": "sha256:821058422add63e42c84306390ed625e925854a950ad4f6c05772b9e93ca9598",
       "facts": {
         "combat": {
           "active": false,
@@ -519,6 +521,7 @@
         "simulation_state/tick",
         "state/current_turn",
         "state/party",
+        "state/played_turns",
         "state/relationships",
         "state/turn_count",
         "state/world"
@@ -559,7 +562,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:792fb5a21a5fb4f29339cc0eeae249182feaaf57b9c9523c40a35cf0863ca27b",
+      "document_hash": "sha256:8eb9d28fe422e155c70cfc649545338aba84728c8514f3b2112dfd9b7f5ecfad",
       "facts": {
         "combat": {
           "active": false,
@@ -662,6 +665,7 @@
         "runtime_state/state_revision",
         "simulation_state/direction",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count"
       ],
       "response": {
@@ -704,7 +708,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:567df5d9817174b1b8a4ce4cc9484f15577950aebf6f454671aadfc99d25d950",
+      "document_hash": "sha256:a525127cc7b5972a8a8b36195f0f479217762e7d385db98986ca55e3b2b19bd1",
       "facts": {
         "combat": {
           "active": false,
@@ -826,6 +830,7 @@
         "simulation_state/travel_state",
         "simulation_state/world_event_state",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -886,7 +891,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:ac0670b5ab84294667d30419c6c8e78d2ad0cba0be50d7d8dc7583dd4a9e9305",
+      "document_hash": "sha256:f64a653e5cc75024d80b50bff984ee060c4af6739bbfe4db6dad32a2c3294d86",
       "facts": {
         "combat": {
           "active": false,
@@ -1023,6 +1028,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/quests",
         "state/scene",
@@ -1085,7 +1091,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f509ac4abcda183459778d339e10a47fc300b7dd1f6ea60727f701bd3eb9c31b",
+      "document_hash": "sha256:dbc3e9e5cd1fbb7b32cd9afd5b8d711d2905902a09e5a16b14afe63e26cec2aa",
       "facts": {
         "combat": {
           "active": false,
@@ -1208,6 +1214,7 @@
         "simulation_state/travel_state",
         "simulation_state/world_event_state",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -1253,7 +1260,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:e065109345a09185b7ef144c090bba79427652ae184cf6c742365242ff6601db",
+      "document_hash": "sha256:664a921b52ab124b0ac6c13e19bfec21e1cfccc28734b1fa98bf49e4ce29b494",
       "facts": {
         "combat": {
           "active": false,
@@ -1369,6 +1376,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -1420,7 +1428,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:845596901d09da1fbf1e497dc86b1c6a7aef84b16d7b14a070211848d3400ab7",
+      "document_hash": "sha256:03efec110dbdcd8e31ba83be4468e8d666ee47243ab197fad30946a96184ecbf",
       "facts": {
         "combat": {
           "active": false,
@@ -1535,6 +1543,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -1581,7 +1590,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:2a5dbace742a7bb4bfe1a897d386ef9680de5a72410339026176431f68f1627d",
+      "document_hash": "sha256:e9bbc2e248b26a30420a5d6f5915910339f3aeb5e42cc1da549cd5f2258ba6fc",
       "facts": {
         "combat": {
           "active": false,
@@ -1697,6 +1706,7 @@
         "simulation_state/trade",
         "simulation_state/world_economy",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -1750,7 +1760,7 @@
         },
         "purse_copper": 40
       },
-      "document_hash": "sha256:9abf6eed70935869076df8c3d86d2a948dd61a4c5ae71e3f41737bd357398a38",
+      "document_hash": "sha256:caf45b4f6ea146276c236bb445a02ae71e6e367627450752d1f94052d5186ee9",
       "facts": {
         "combat": {
           "active": false,
@@ -1862,6 +1872,7 @@
         "simulation_state/trade",
         "simulation_state/world_economy",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -1904,7 +1915,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:b40cdd757de0ed3a2153c7c72c67bd7fbbe32fd2c7c754048ccd52cebd275aed",
+      "document_hash": "sha256:1afa039ce4e536c0c7239c9c8e6a1ff6e3561ee89e03c3c99b9ece531f6476e5",
       "facts": {
         "combat": {
           "active": false,
@@ -2013,6 +2024,7 @@
         "simulation_state/player_state",
         "simulation_state/world_items",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count"
       ],
@@ -2063,7 +2075,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:74fef069e94b68a1c10129e535221a82c93b316ae59e69213256f4892aa0b1f8",
+      "document_hash": "sha256:54ca23698c3358e729b0e3346b8ff9c3449168889ecc2b12607b20f023c96008",
       "facts": {
         "combat": {
           "active": false,
@@ -2196,6 +2208,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/scene",
         "state/title",
@@ -2254,7 +2267,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:0d6ce24ef4fe58f23696f9804de152c440aab1e2d03459eed6f37a42080eef38",
+      "document_hash": "sha256:ac87d334a146d46cc74994387c14c6041a65a4b300e670dc4baf12d579006484",
       "facts": {
         "combat": {
           "active": false,
@@ -2364,6 +2377,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -2420,7 +2434,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:01cff846240226e174e9d39e29b2eb19f6dbc9f39ee48f9d974a88b033ffcd6f",
+      "document_hash": "sha256:baef67478b8951522fcae73bcd3097054e388dff349833f98cd1b991d7a00a1b",
       "facts": {
         "combat": {
           "active": false,
@@ -2550,6 +2564,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/scene",
         "state/title",
@@ -2602,7 +2617,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:6bf9f339a3529a168fd08aed25729ed840de76c37bcd0354eb4160ea2d463d02",
+      "document_hash": "sha256:2a96b6cf8d5672c4fe760b7b4d26faae048909462522502055da284a7f8dbe3c",
       "facts": {
         "combat": {
           "active": false,
@@ -2711,6 +2726,7 @@
         "simulation_state/player_state",
         "simulation_state/world_items",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count"
       ],
@@ -2749,7 +2765,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:ef84fe87af1d301717bed589273456e9d9287dfc320d9e510cfb49debef2f66f",
+      "document_hash": "sha256:c2ece74ebca775646a3c70d8713e84576fd531e10aecea41f5c8a57dec75a920",
       "facts": {
         "combat": {
           "active": false,
@@ -2871,6 +2887,7 @@
         "simulation_state/world_economy",
         "simulation_state/world_event_state",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -2911,7 +2928,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:f8e614bde11bc9a4b6b6b090b6a68112d68da3dcd400009180f9d70f7f921e2a",
+      "document_hash": "sha256:b04e12fe8ef83714b050078caef69555a205f2d456e7c4ec54e8a6db2b4cbfed",
       "facts": {
         "combat": {
           "active": false,
@@ -3024,6 +3041,7 @@
         "simulation_state/trade",
         "simulation_state/world_facts",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/what_has_changed",
         "state/world"
@@ -3079,7 +3097,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:3268c7886bfea983b718c4ecccc75f2d58ff60e9ebcb03449684b64f181c4954",
+      "document_hash": "sha256:a842eaed8742735a092e9987b41c643fb78a9f9ad2381e3ed1378579ddc39d3a",
       "facts": {
         "combat": {
           "active": false,
@@ -3203,6 +3221,7 @@
         "simulation_state/travel_state",
         "simulation_state/world_event_state",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -3252,7 +3271,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:dcbb93a2693ccefb2f734935cf7ebdac54e6a9d136b5f04a1cecf536933092f2",
+      "document_hash": "sha256:07c1844ec651ac26392a68351b675eae2e6103bd5da5e383a2eae52d851f8dce",
       "facts": {
         "combat": {
           "active": false,
@@ -3361,6 +3380,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -3423,7 +3443,7 @@
           "thirst": 19
         }
       },
-      "document_hash": "sha256:9edc417c11016613951c92ce738d57c982580894993230d3d6d89c2fde87c7cb",
+      "document_hash": "sha256:e9501b573cb2da4b553a2bade9dec81d94e9a7ceeaf562d83b7da2012d0ba139",
       "facts": {
         "combat": {
           "active": true,
@@ -3573,6 +3593,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/scene",
         "state/title",
@@ -3641,7 +3662,7 @@
         },
         "hp": -2
       },
-      "document_hash": "sha256:eba5bedee75cdb14810b35d7547d5b71a933b0f6215f339bd67ed96c68d83f1d",
+      "document_hash": "sha256:b5f3aa7a85bcccefb243e5733dd122a2b1b03d694522b982eefe2231c08b3c27",
       "facts": {
         "combat": {
           "active": true,
@@ -3755,6 +3776,7 @@
         "simulation_state/tick",
         "state/current_turn",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -3799,7 +3821,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:a814de29ebf9ea82488de870bb67acefdac923d4412c0c1ac870e72a8ea0f530",
+      "document_hash": "sha256:4d971e509011622973ad667ba552ade6e1c663c570e764277801b36df2bae49f",
       "facts": {
         "combat": {
           "active": true,
@@ -3936,7 +3958,7 @@
           }
         }
       },
-      "document_hash": "sha256:8f03202eb3dccbbb39e3da4c8abded061e760f0d5865395ab91b523216c12467",
+      "document_hash": "sha256:0750eec25ad71823ed8046c4c6b4dce8bb5b2a9549d0da5232e7ce2eab2bab57",
       "facts": {
         "combat": {
           "active": true,
@@ -4048,6 +4070,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -4106,7 +4129,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:3faa16a2ad712b0b41369af097eb922fbe1c3de509b2fd69b8eca5137d9a7031",
+      "document_hash": "sha256:47df11e6b53a47522f58e96d748312e7fcb44c8ccbe2bc1c42cabe8b55563e6d",
       "facts": {
         "combat": {
           "active": true,
@@ -4218,6 +4241,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -4262,7 +4286,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:b85b64f5520905ca35761339fb78e702ac7b76ca4d765c1467cbcd7045349895",
+      "document_hash": "sha256:5f2ee7fa07d006af35113a593533e00b0d5e04f6f9039b351c5ab7e2d371fcbc",
       "facts": {
         "combat": {
           "active": false,
@@ -4374,6 +4398,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],
@@ -4418,7 +4443,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:493a2632967b99404c9465856d7533e56e143c18021e26e2df581d1c6e5605fa",
+      "document_hash": "sha256:fe7a497fb406a10a1ab0bd50656dec8ebcb92e7b31666456db3bffbd0624cf7f",
       "facts": {
         "combat": {
           "active": false,
@@ -4527,6 +4552,7 @@
         "simulation_state/player_state",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/player",
         "state/turn_count",
         "state/world"
@@ -4565,7 +4591,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8975f5890f08cf172ed39fda505de67c77e066c2786539f272062d5263438d03",
+      "document_hash": "sha256:417e84edd97bf14af5086eabd3bc314b81dec0619ef0b10586ae3fc54d832729",
       "facts": {
         "combat": {
           "active": false,
@@ -4670,6 +4696,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count"
       ],
       "response": {
@@ -4716,7 +4743,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:659c69a906a2889ed80e6307166042933313c4d1c01d34d009a845d273951a5a",
+      "document_hash": "sha256:a8bee1c6fa4fe5125802a8bab2fe2e439fee9c12e1e7f5fbcb1974c70be0531f",
       "facts": {
         "combat": {
           "active": false,
@@ -4855,6 +4882,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/scene",
         "state/title",
@@ -4915,7 +4943,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:6bb3c9404d030c85d82abcd19bbb009c7dbfa39a1589b2a3e3ce38d2382ac15c",
+      "document_hash": "sha256:b3392b44d3c403f732314b875507711b9147bf3363302b5678aa7ff2328a464d",
       "facts": {
         "combat": {
           "active": false,
@@ -5052,6 +5080,7 @@
         "state/current_turn",
         "state/location",
         "state/map_state",
+        "state/played_turns",
         "state/player",
         "state/scene",
         "state/title",
@@ -5102,7 +5131,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:825dc81b214847cfa5eb8a4cdbcae84a788c9e30329ca398f8b257a5aca8d1a6",
+      "document_hash": "sha256:6b67888037d3ca37f0722b6dc2fc56e78605e5da2ed374c9cf89fb44be1c7e7f",
       "facts": {
         "combat": {
           "active": false,
@@ -5212,6 +5241,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
+        "state/played_turns",
         "state/turn_count",
         "state/world"
       ],

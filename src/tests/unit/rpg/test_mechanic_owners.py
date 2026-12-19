@@ -377,7 +377,7 @@ def _examples(doc: dict) -> list:
         (c.SkillProgressed(skill_id="swordsmanship", level=1, xp=5, xp_to_next=100), doc),
         (c.LocationChanged(location_id="location:aurelia:starfall-village", location_name="Starfall Village"), doc),
         (c.PresenceChanged(location_id=here, present_npc_ids=(npc,)), doc), (c.TimeAdvanced(ticks=1, minutes=10), doc),
-        (c.TurnCounted(turn_count=9), doc), (c.DayBegan(day=doc["runtime_state"]["day_turned"] + 1), doc), (c.NeedsChanged(hunger=1), doc),
+        (c.TurnCounted(turn_count=9), doc), (c.TurnPlayed(played_turns=9), doc), (c.DayBegan(day=doc["runtime_state"]["day_turned"] + 1), doc), (c.NeedsChanged(hunger=1), doc),
         (c.NeedsSet(hunger_at_most=0), doc), (c.BodyClocked(awake_minutes=60), doc),
         (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
         (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),

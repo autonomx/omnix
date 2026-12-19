@@ -204,7 +204,7 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     npcs = _record(world_model.get("npcs"))
     turn = int(resources.get("turn") or 0)
     if turn:  # the sheet's count, which the next turn counts on from (not the campaign's revision, which is 0)
-        state["current_turn"] = state["turn_count"] = turn
+        state["current_turn"] = state["turn_count"] = state["played_turns"] = turn
     journal = [_record(entry) for entry in resources.get("journal") or () if _record(entry).get("title")]
     if journal:
         timeline = [*journal, *[_record(entry) for entry in state.get("timeline") or ()]]

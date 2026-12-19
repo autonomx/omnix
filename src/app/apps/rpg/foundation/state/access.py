@@ -328,6 +328,14 @@ def turn_count_of(document: Any) -> int:
     return int(_kept(_kept(document, "state"), "turn_count") or _kept(_kept(document, "manifest"), "turn_count") or 0)
 
 
+def played_turns_of(document: Any) -> int:
+    """The hero's turns played, which cooldowns, the story's pace and encounters count (action-points.md, 7). Outside a
+    fight every counted command is one; in a fight only the end of the hero's turn is (``TurnPlayed``). A document
+    without the counter has every counted turn as played."""
+    played = _kept(_kept(document, "state"), "played_turns")
+    return turn_count_of(document) if played is None else int(played)
+
+
 def hero_of(document: Any) -> dict[str, str]:
     """Who the player plays, as their sheet names them: their name, pronouns and the backstory in the player's own
     words (Q-61), each one the sheet holds; what a model is told of the hero."""
@@ -359,7 +367,7 @@ __all__ = [
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "family_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "passage_of", "memory_state_of", "needs_of",
-    "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
+    "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "played_turns_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
     "word_of", "world_facts_of", "world_model_of",

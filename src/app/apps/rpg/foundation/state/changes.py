@@ -155,6 +155,14 @@ class TurnCounted(_Change):
     turn_count: int = Field(ge=0)
 
 
+class TurnPlayed(_Change):
+    """One of the hero's turns is over (action-points.md, 7): what cooldowns, the story's pace and encounters count. In a
+    fight a command that leaves the hero's turn open, a step on the grid or one the fight refuses, plays none."""
+
+    type: Literal["turn_played"] = "turn_played"
+    played_turns: int = Field(ge=0)
+
+
 class DayBegan(_Change):
     """The world's day ``day`` begins (politics.md, section 10): the changes after it, up to the next, are that day's.
     It guards the day's turn-over: ``runtime_state.day_turned`` is set to ``day``, refused unless it is the next."""
@@ -3529,7 +3537,7 @@ class FuneralRemembered(_Change):
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
-    | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
+    | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered

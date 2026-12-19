@@ -85,6 +85,7 @@ Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/archi
   (`src/tests/unit/rpg/test_mechanic_owners.py`).
 - Model output is a proposal. Deterministic code decides what a reading means and what happened; the narrator
   only phrases the committed outcome, and its claims are checked against it.
+- A change to a rule updates its row in `docs/rpg/rules-coverage.md` (`src/tests/scripts/test_rpg_rules_coverage.py`).
 - A state section's keys are named once (`foundation/state/sections.py`, `foundation/state/access.py`); no
   string-key reads of `simulation_state` or `runtime_state` (AL020).
 - No world's names or content in `rules`, `world`, `session` or `narration` (AL021). Worlds are bundles

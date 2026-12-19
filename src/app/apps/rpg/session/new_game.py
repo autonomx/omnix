@@ -496,6 +496,7 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
         "summary": story_setup["summary"],
         "current_turn": 0,
         "turn_count": 0,
+        "played_turns": 0,
         "updated_at": now,
         "metadata": {
             "kind": "new_game",

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.apps.rpg.foundation.state import reduce
-from app.apps.rpg.foundation.state.changes import TurnCounted
+from app.apps.rpg.foundation.state.changes import TurnPlayed
 from app.apps.rpg.rules import ability_use
 
 AIMED = {"ability_id": "a:aimed", "name": "Aimed Shot", "resource_cost": {"stamina": 10}, "cooldown_turns": 1,
@@ -34,12 +34,12 @@ def test_an_ability_is_found_by_name_slot_or_id_and_only_when_unlocked() -> None
 def test_using_one_pays_its_cost_and_cools_it_down_for_its_turns() -> None:
     document = _document()
     spent = ability_use.spend(document, AIMED)
-    document, _ = reduce(document, [TurnCounted(turn_count=5), *spent])  # used in turn 5
+    document, _ = reduce(document, [TurnPlayed(played_turns=5), *spent])  # used in turn 5
     assert document["state"]["player"]["resources"]["stamina"]["current"] == 90
     assert document["state"]["ability_state"]["cooldowns"] == {"a:aimed": 1}
-    document["state"]["turn_count"] = 5  # the turn it was used in is over
+    document["state"]["played_turns"] = 5  # the turn it was used in is over
     assert ability_use.not_ready(document, AIMED) == "Aimed Shot is not ready yet (1 more turn)."
-    document["state"]["turn_count"] = 6
+    document["state"]["played_turns"] = 6
     assert ability_use.not_ready(document, AIMED) == ""
     assert ability_use.not_ready(_document(mana=4), MEND) == "Mend needs 5 mana; you have 4."
 

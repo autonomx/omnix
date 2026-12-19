@@ -151,15 +151,18 @@ def test_the_fight_stands_on_the_local_map(launch) -> None:
     if not play.combat().get("active"):
         return  # one blow felled it, or it fled
     hero, foe, cell = _hero_and_foe(play)
+    counted, played = play.turn_count(), play.stored()["state"]["played_turns"]
     squares = sorted({(hero[0] + dx, hero[1] + dy) for dx in range(-3, 4) for dy in range(-3, 4)}, key=lambda point: point[::-1])
     away = next(target for index, target in enumerate(squares)  # the first open square at least two from the foe
                 if _apart(list(target), cell) >= 2
                 and play.tactical_move(target, submission_id=f"move-{index}").status_code == 200)
     assert _hero_and_foe(play)[2] == cell  # the foe has not acted yet: it stands where it was
     assert _apart(list(away), cell) >= 2
+    assert play.turn_count() > counted and play.stored()["state"]["played_turns"] == played  # D9: no turn is over
     refused = play.tactical_attack(foe, submission_id="attack-2")
     assert refused.status_code == 409 and "out_of_reach" in refused.text, refused.text[:300]
     play.turn("I defend myself.")
+    assert play.stored()["state"]["played_turns"] == played + 1
     if play.combat().get("active"):
         hero, _, cell = _hero_and_foe(play)
         assert _apart(hero, cell) == 1  # it closed in on its turn

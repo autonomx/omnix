@@ -257,9 +257,10 @@ def path_name(tree: Mapping[str, Any], path_id: str) -> str:
 
 # -- the campaign at its birth ---------------------------------------------------------------------------------------------
 def world_tree(world: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The world's adopted tree (its metadata), when it holds a valid one."""
+    """The world's adopted tree (its metadata), when it holds one a campaign can start on. A check name no rule reads
+    is refused when a tree is adopted, not here: a world installed with one keeps its own tree."""
     stored = _d(_d(world.get("metadata")).get(TREE_KEY))
-    if not _tree.is_growth_tree(stored) or _tree.validate_tree(stored):
+    if not _tree.is_growth_tree(stored) or _tree.playable_errors(stored):
         return None
     return dict(stored)
 
