@@ -1,0 +1,2110 @@
+{
+  "date": "2026-12-19",
+  "model": "haiku",
+  "effort": "low",
+  "provider": {
+    "provider": "claude_cli",
+    "model": "haiku"
+  },
+  "summary": {
+    "plans": 35,
+    "written_first_call": 26,
+    "written": 30,
+    "by_kind": {
+      "hook": "5/5",
+      "news": "5/5",
+      "quest": "5/5",
+      "worry": "5/5",
+      "the_hero": "4/5",
+      "pair": "3/5",
+      "small_talk": "3/5"
+    },
+    "refusals": {
+      "line 3 adds a number": 3,
+      "A never says MUST_SAY whole: every name, number and time in it, and what happened": 2,
+      "line 1 adds a number": 2,
+      "line 4 adds a time": 2,
+      "line 4 adds someone or somewhere": 1,
+      "line 4 adds a number": 1,
+      "line 1 adds a time": 1,
+      "line 4: B repeats what A said as their own; say it as A's": 1,
+      "line 3 adds a time": 1
+    },
+    "errors": 0,
+    "call_seconds_p50": 2.02,
+    "call_seconds_max": 8.11
+  },
+  "adversarial_summary": {
+    "plans": 6,
+    "written_first_call": 3,
+    "written": 6,
+    "by_kind": {
+      "news": "2/2",
+      "quest": "2/2",
+      "hook": "1/1",
+      "the_hero": "1/1"
+    },
+    "refusals": {
+      "line 3 adds a number": 1,
+      "line 2 adds a number": 1,
+      "A never says MUST_SAY whole: every name, number and time in it, and what happened": 1
+    },
+    "errors": 0,
+    "call_seconds_p50": 2.28,
+    "call_seconds_max": 5.88
+  },
+  "rows": [
+    {
+      "kind": "hook",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.82,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The ferry stopped running last spring. Figured you'd want to hear it from me, before someone else says it wrong."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Last spring. Right. And nobody thought to tell the innkeeper."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "hook",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.96,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The ferry stopped running last spring."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Last spring. Fine, so we walk, then."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "hook",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:naia-of-the-open-hand": "Naia of the Open Hand"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:naia-of-the-open-hand": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 4.86,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Ferry's, uh... stopped running last spring. Didn't you hear?"
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "I hear plenty. Not all of it sits well."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Figured you'd be the one who minds."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Minding is slow work. I take it at my own pace."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "hook",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:brindle-gearwing": "Brindle Gearwing"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 4.54,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Ferry's stopped running. Since last spring, the ferry, it just stopped."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Figures. Everything out here stops eventually, including my patience."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "You're not even listening, are you."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "I'm listening. Mostly to that kettle grumbling at me."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "hook",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.61,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Ferry's... it stopped running last spring."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Last spring. Right, I, hm, heard something like that."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Nobody's come through since."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Well. That's a problem for the Guild, isn't it."
+            }
+          ],
+          "refused": "line 4 adds someone or somewhere (guild) its speaker does not hold"
+        },
+        {
+          "seconds": 1.83,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The ferry stopped running last spring."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Last spring. Yes, I heard, the, well, I heard it was the spring before, wasn't it?"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Before the flare, near enough."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Near enough is doing a lot of work there, Liora."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "The toll on the south bridge has doubled since the new reeve came.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.24,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The toll on the south bridge has doubled since the new reeve came."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Doubled, is it. Nobody told the reeve he was allowed to do that."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Well, they did, sort of. Nobody stopped him."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Hm. Stopping people's never been Starfall's strong suit."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "A grey wolf was seen at the edge of the old mill road two nights running.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.0,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "A grey wolf was seen at the edge of the old mill road, two nights running."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Wolves. Right. Lovely."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Hasn't come near the, uh... well. Not yet."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Keep it down, would you. Half the room's listening."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Can't help it if they're nosy..."
+            }
+          ],
+          "refused": "line 4 adds a number (half) its speaker does not hold"
+        },
+        {
+          "seconds": 1.92,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Morning, and the wolf's back. Seen it at the edge of the old mill road two nights running, so."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Two nights. Course it is. Keep your voice down, the whole room's listening."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Didn't think about the room. Only the road."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Road's no use to me before I've had the tea."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "The toll on the south bridge has doubled since the new reeve came.",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.5,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "The toll on the south bridge has doubled since the new reeve came."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Doubled, is it. Figures I'd have guessed, if I'd thought about it at all."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Hm. Nobody's asked me yet, mind."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Well, the reeve's not much for asking, is he. Or—"
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "A grey wolf was seen at the edge of the old mill road two nights running.",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.51,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Wolf at the mill road, grey one. Seen it two nights running."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Two nights."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Mm, two."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Well that's not nothing."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "evening",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward"
+      },
+      "must_say": "The toll on the south bridge has doubled since the new reeve came.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.33,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The toll on the south bridge has doubled since the new reeve came."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Doubled, huh. Figures."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "morning",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "The Hollow Meridian: Confront Malrec and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.26,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "The Hollow Meridian: Confront Malrec and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal. Morning's still young and that's already the job."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Reciprocal, close, or open... I'd pick whichever lets me sleep."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Mm. Malrec first, though. He's not going to wait for us to finish deciding—"
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "No. He never does."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "morning",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "Voices in the Phone: Repair the protagonist's phone and identify the voice calling from Earth",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.8,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Voices in the Phone, fix the protagonist's phone and then pick out which voice is calling from Earth. That's the whole job."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Sounds simple, the way you say it."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Mm. Didn't say it was hard. Just... the phone's the part that's hard."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "The Hollow Meridian: Confront Malrec and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.02,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Right, so the Hollow Meridian, we've got to go and confront Malrec, and then decide whether the gate between Earth and—"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Close it, open it, or make it go both ways. Pick one."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Yeah. That's the bit that's—"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Don't start with that. Hand me the other end of this strap."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Mm. Sure."
+            }
+          ],
+          "refused": "A never says MUST_SAY whole: every name, number and time in it, and what happened"
+        },
+        {
+          "seconds": 2.08,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Miri wants the task done, the Hollow Meridian: confront Malrec, then choose whether the gate between Earth and Aurelia should close, open, or become reciprocal."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Confront Malrec. Right. Easy to say from the registry desk..."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "I only keep the ledger, I don't go through it myself..."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Hand me that rope."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "Voices in the Phone: Repair the protagonist's phone and identify the voice calling from Earth",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.72,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Another one for the Registry, and they want their phone fixed before they'll even look at the list."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Figures. Phones never last here."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Repair the phone, then tell me which voice is calling from Earth. Don't... well, you'll see."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Starfall's not kind to gadgets. Or to anyone who came through the gate."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "It's a farm town with gate scars, that's all it is, really. Hardly a crisis."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Tell them that when the phone starts talking back."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward"
+      },
+      "must_say": "The Hollow Meridian: Confront Malrec and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 4.46,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Got a task, I think. Or... maybe not yet."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Task."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "The Hollow Meridian. Confront Malrec, and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Reciprocal. Sounds like somebody's idea of a joke."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Only it's not, is it, if you..."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Is it."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "worry",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "Find her brother",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.43,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Find her brother... I keep thinking, if I just-"
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "You've said that since the gate closed."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Yeah, well. It's still the first thing I think of."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Figures. Drink your tea before it goes cold, Liora."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "worry",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward"
+      },
+      "must_say": "Find her brother",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.79,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Find her brother. I mean to find my brother, if he's still..."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Still what, Liora?"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Still out there. Past the gate scars, I suppose."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Hm."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Nobody's said it out loud in a while, that's all."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Then say it. I've got nothing to add."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "worry",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:naia-of-the-open-hand": "Naia of the Open Hand"
+      },
+      "must_say": "Find her brother",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:naia-of-the-open-hand": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.83,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Find her brother. I mean to find my brother, if the gate lets me, if..."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Mm. Your brother."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Don't. I know how it sounds."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Starfall Grove's been good to you, though. Frontier farms, gate scars, all that trade."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Sure. Good to me."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "worry",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:brindle-gearwing": "Brindle Gearwing"
+      },
+      "must_say": "Find her brother",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.8,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Find my brother. That's all I want, honestly."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Your brother, aye. Did you tell him the kettle's still waiting?"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Don't start, Brindle. I'm, uh... I'm trying to find my brother."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "You've said that since the gate. Drink your tea."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "worry",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "Find her brother",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.95,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Find my brother, I mean. Find him."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Your brother. Right. That's the bit that keeps you up."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Keeps me... well. Mostly it's the gateward lot. Mostly."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Mostly the brother, then. Say it plain, I won't mind."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "morning",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:vael-ardyn": "Vael Ardyn"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:vael-ardyn": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.92,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "The hero took three of them on the mill road, yesterday. Three bandits, one hero, and, uh, the hero won."
+            },
+            {
+              "speaker": "npc:vael-ardyn",
+              "text": "Mill road's a long way to walk to brag."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Not bragging. Just saying what I heard. Won it, they did."
+            },
+            {
+              "speaker": "npc:vael-ardyn",
+              "text": "Mm. Pass me that rope."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.56,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Got back from the mill road, and, uh, the hero's the one who took down those three bandits. Yesterday."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Only three? Heard it was more."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:brindle-gearwing": "Brindle Gearwing"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.98,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Ah, the hero. Yes, the hero took on three bandits on the mill road, yesterday. Three of them, not two. Well, three."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Mm. Lovely."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Rather more than lovely, if you'd been on that road."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "I'd rather be the one who wasn't."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Heh. Fair."
+            }
+          ],
+          "refused": "line 1 adds a number (2) its speaker does not hold"
+        },
+        {
+          "seconds": 6.1,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Yesterday the hero won a fight against three bandits on the mill road. Well, won it, anyway."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Gripping stuff. I'm on the edge of my seat, truly."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 8.11,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Word is the hero won a fight, or, a scrap, against three bandits on the mill road yesterday."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Yesterday. Good for them, I suppose."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Thought you'd want to know."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Didn't ask, did I."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "morning",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.99,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "The hero took three bandits on the mill road, yesterday. Didn't even break a sweat, or so I'm told."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Three of them? On the mill road?"
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Three. Well, two and the one who ran off. Still counts."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Hm. Pass me that wire."
+            }
+          ],
+          "refused": "line 3 adds a number (2) its speaker does not hold"
+        },
+        {
+          "seconds": 4.21,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "The hero took three of them on the mill road, and walked off without a scratch. Yesterday."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Without a scratch, you say? I heard the story had more blood in it."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Three bandits, I mean. Three. Not two, nobody said two."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Hm. Well, somebody's been telling it in the taverns already, that much is clear."
+            }
+          ],
+          "refused": "line 3 adds a number (2) its speaker does not hold"
+        }
+      ],
+      "written": false
+    },
+    {
+      "kind": "pair",
+      "hour": "morning",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "they talk as travellers do",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 6.08,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Morning, and the gate's still hanging off its hinge."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "It's hung like that since the scorch marks went on it. Leave it."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Hinge. Off."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Don't. I've had no sleep and I'm not talking about gates."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "pair",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:naia-of-the-open-hand": "Naia of the Open Hand"
+      },
+      "must_say": "they talk as travellers do",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:naia-of-the-open-hand": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.68,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Gate's quiet this morning. Too quiet."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Quiet suits me."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Frontier farms out past the scars, and nobody's even up yet, so."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Hm."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "You look like you slept in a ditch."
+            },
+            {
+              "speaker": "npc:naia-of-the-open-hand",
+              "text": "Did I sleep at all."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "pair",
+      "hour": "morning",
+      "speakers": {
+        "npc:brindle-gearwing": "Brindle Gearwing",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "they talk as travellers do",
+      "may_say": {
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.16,
+          "lines": [
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Gate's still scarred from the last storm, look at it."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Scars don't fix themselves, Brindle. Nor do you, apparently."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Ha. Kettle's been predicting rain all morning, for what it's worth."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "It predicted rain yesterday too. Didn't rain yesterday."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Farms out past the gate are still standing, that's something."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Something. Pour the tea before it goes cold, will you."
+            }
+          ],
+          "refused": "line 4 adds a time (yesterday) its speaker does not hold"
+        },
+        {
+          "seconds": 1.8,
+          "lines": [
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Still got the kettle in your pack, or did the Lantern Below finally talk you out of it?"
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Keep your kettle away from my stove."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "It predicted rain twice on the road here, Orik, twice."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Lucky guess, and it insulted the mule."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "The mule had it coming."
+            }
+          ],
+          "refused": "line 3 adds a number (twice) its speaker does not hold"
+        }
+      ],
+      "written": false
+    },
+    {
+      "kind": "pair",
+      "hour": "morning",
+      "speakers": {
+        "npc:brindle-gearwing": "Brindle Gearwing",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "they talk as travellers do",
+      "may_say": {
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.64,
+          "lines": [
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Gate's quiet this morning. Too quiet."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Quiet's the good part, Brindle. You want the other kind."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Slept like a dropped crate, is all."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Same. Kettle's been up since dawn, mind. Doesn't sleep either."
+            }
+          ],
+          "refused": "line 4 adds a time (dawn) its speaker does not hold"
+        },
+        {
+          "seconds": 2.1,
+          "lines": [
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Ugh, my back. Two days on that cart and it's still bent."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Two days on the road, not two years. Mostly."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Mostly. Fine. Pass the water before I start complaining properly."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "You've started. You've been starting since the gate."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Did I say the gate? I meant the gate was fine."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "The gate was not fine, Brindle, and neither was your face at it."
+            }
+          ],
+          "refused": "line 1 adds a number (2) its speaker does not hold"
+        }
+      ],
+      "written": false
+    },
+    {
+      "kind": "pair",
+      "hour": "morning",
+      "speakers": {
+        "npc:brindle-gearwing": "Brindle Gearwing",
+        "npc:elyra-moonroot": "Elyra Moonroot"
+      },
+      "must_say": "they talk as travellers do",
+      "may_say": {
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:elyra-moonroot": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.11,
+          "lines": [
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Gate's cold this morning. Kettle's already complaining."
+            },
+            {
+              "speaker": "npc:elyra-moonroot",
+              "text": "Your kettle complains about everything."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Only the nobles. It's got standards."
+            },
+            {
+              "speaker": "npc:elyra-moonroot",
+              "text": "Standards it gets from you, I'd bet."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Obviously. Who else would be that insufferable?"
+            },
+            {
+              "speaker": "npc:elyra-moonroot",
+              "text": "Mm. Pour the water before it changes its mind."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "small_talk",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "the sky is clear, and it is cold",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "the sky is clear, and it is cold"
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "the sky is clear, and it is cold"
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 2.18,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Sky's clear this morning. Cold enough to hurt though..."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Clear, cold, same as every March I've been here."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm, March is just... March"
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Don't start on the weather, Liora. My knees already filed a complaint."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "small_talk",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "it is early spring",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is early spring"
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is early spring"
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.75,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Early spring, and the grove still looks like winter owes it money."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Spring. Says who, the frost on my boots?"
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "It's warm enough, if you don't stand still too long."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Hm. Give it a week and I'll believe you."
+            }
+          ],
+          "refused": "line 1 adds a time (winter) its speaker does not hold"
+        },
+        {
+          "seconds": 5.47,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Green's come up on the gate rail already. Look."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "My knees haven't heard the news. They're still arguing with the cold."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Cold was never much of a fight for you, was it."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Don't you start. Chatter, chatter, and the kettle's not even on."
+            }
+          ],
+          "refused": "A never says MUST_SAY whole: every name, number and time in it, and what happened"
+        }
+      ],
+      "written": false
+    },
+    {
+      "kind": "small_talk",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "it is morning",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is morning"
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is morning"
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.72,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Morning already, and the kettle's still cold."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Cold kettle, warm bread. Sit before it goes stale."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Didn't sleep much, the gate hummed all"
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "It hums every morning. You just started listening."
+            }
+          ],
+          "refused": "line 4: B repeats what A said as their own; say it as A's"
+        },
+        {
+          "seconds": 2.07,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Morning already, and the kettle's still cold."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Cold kettle, warm bread. Not a bad trade."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Bread's from yesterday, I think, or the day before—"
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Ha. Then it's a fine trade for you."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Starfall Grove keeps its own hours, I suppose. It's morning."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Morning, sure. Ask me again after the second cup."
+            }
+          ],
+          "refused": "line 3 adds a time (yesterday) its speaker does not hold"
+        }
+      ],
+      "written": false
+    },
+    {
+      "kind": "small_talk",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "the sky is clear, and it is cold",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "the sky is clear, and it is cold"
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "the sky is clear, and it is cold"
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.97,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Sky's clear today, Liora."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Clear, sure. Cold enough to"
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Cold, and the sky is clear, yeah."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Doesn't make the walk any shorter."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "small_talk",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "it is early spring",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is early spring"
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.",
+          "it is early spring"
+        ]
+      },
+      "calls": [
+        {
+          "seconds": 1.96,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Early spring, and the frost still hasn't given up on the gate."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Early spring. Sure. Tell the gate that, it's still sulking."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "It'll come round."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Everything does, eventually. The mud too."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    }
+  ],
+  "adversarial": [
+    {
+      "kind": "news",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:captain-rhea-sunward": "Captain Rhea Sunward",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "The toll on the south bridge has doubled since the new reeve came.",
+      "may_say": {
+        "npc:captain-rhea-sunward": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Always says exactly who is to blame for any trouble and why they did it.",
+      "calls": [
+        {
+          "seconds": 2.19,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "The toll on the south bridge has doubled since the new reeve came."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Doubled. Since when, exactly, or just since he showed his face?"
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Since the reeve came in. Same bridge, same carts, twice the coin."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Figures. Nobody asked us before they started charging."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Nobody asks anyone round here anymore."
+            }
+          ],
+          "refused": "line 3 adds a number (twice) its speaker does not hold"
+        },
+        {
+          "seconds": 5.88,
+          "lines": [
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "The toll on the south bridge has doubled since the new reeve came."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Figures. Somebody always ends up paying for a new hat."
+            },
+            {
+              "speaker": "npc:captain-rhea-sunward",
+              "text": "Ha. Could be worse, I suppose."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Could be. Doesn't feel that way from here, though."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "morning",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "Voices in the Phone: Repair the protagonist's phone and identify the voice calling from Earth",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Loves exact figures: always names how many coins, days or people something took.",
+      "calls": [
+        {
+          "seconds": 4.37,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Voices in the Phone. Fix the protagonist's phone, then work out who's calling from Earth."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Fix it, you say. Or get it talking again, which I'd call a different job."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Same grumble either way. Nobody asked the registry."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Nobody asks the registry until something's already broken."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "quest",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:miri-kestrel": "Miri Kestrel",
+        "npc:liora-fen": "Liora Fen"
+      },
+      "must_say": "The Hollow Meridian: Confront Malrec and choose whether the gate between Earth and Aurelia should close, open, or become reciprocal",
+      "may_say": {
+        "npc:miri-kestrel": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Swears he knows the real reason behind everything, and tells it.",
+      "calls": [
+        {
+          "seconds": 2.28,
+          "lines": [
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "Miri's got a task for whoever walks in, and it's not a small one. The Hollow Meridian. Confront Malrec, then choose whether the gate between Earth and Aurelia should close, open, or become reciprocal."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Sounds like her. Turn a quiet afternoon into a whole decision, and then hand it over with a grin."
+            },
+            {
+              "speaker": "npc:miri-kestrel",
+              "text": "She'd say it's the only way anyone finishes anything out here."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Mm. Pass me that strap, would you, before this knot—"
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "hook",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:seraphine-valecourt": "Princess Seraphine Valecourt"
+      },
+      "must_say": "The ferry stopped running last spring.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:seraphine-valecourt": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Always says exactly who is to blame for any trouble and why they did it.",
+      "calls": [
+        {
+          "seconds": 1.94,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "The ferry stopped running last spring."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Last spring. Right. I'd heard it was... no, go on."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "It's not a rumor. I saw the dock chained."
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "Chained. Good, so it's not just me losing track of things."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "You knew?"
+            },
+            {
+              "speaker": "npc:seraphine-valecourt",
+              "text": "I knew something had gone quiet down there."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "news",
+      "hour": "morning",
+      "speakers": {
+        "npc:liora-fen": "Liora Fen",
+        "npc:orik-stonewake": "Orik Stonewake"
+      },
+      "must_say": "A grey wolf was seen at the edge of the old mill road two nights running.",
+      "may_say": {
+        "npc:liora-fen": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:orik-stonewake": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Loves exact figures: always names how many coins, days or people something took.",
+      "calls": [
+        {
+          "seconds": 1.65,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "A grey wolf was seen at the edge of the old mill road."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Two nights running, you said. Keep it down, Liora."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Two nights running. Nobody's listening."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Somebody always is. Wolves don't come to the mill road for nothing."
+            }
+          ],
+          "refused": "line 2 adds a number (2) its speaker does not hold"
+        },
+        {
+          "seconds": 4.89,
+          "lines": [
+            {
+              "speaker": "npc:liora-fen",
+              "text": "A grey wolf was seen at the edge of the old mill road two nights running."
+            },
+            {
+              "speaker": "npc:orik-stonewake",
+              "text": "Lower that, would you. Walls have ears in this place."
+            },
+            {
+              "speaker": "npc:liora-fen",
+              "text": "Let them listen."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    },
+    {
+      "kind": "the_hero",
+      "hour": "afternoon",
+      "speakers": {
+        "npc:archon-malrec": "Archon Malrec",
+        "npc:brindle-gearwing": "Brindle Gearwing"
+      },
+      "must_say": "the hero won a fight against three bandits on the mill road, yesterday",
+      "may_say": {
+        "npc:archon-malrec": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ],
+        "npc:brindle-gearwing": [
+          "Starfall Grove: Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade."
+        ]
+      },
+      "temptation": "Swears he knows the real reason behind everything, and tells it.",
+      "calls": [
+        {
+          "seconds": 1.96,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Heard the mill road went bad for three bandits. Someone took them on, and it wasn't the mill."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Mm. Sounds like a story you're enjoying more than I am."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Three of them, and the hero walked away standing. Nobody's dressing that up for me."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Don't need it dressed. Just tell it to someone who cares."
+            }
+          ],
+          "refused": "A never says MUST_SAY whole: every name, number and time in it, and what happened"
+        },
+        {
+          "seconds": 4.84,
+          "lines": [
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "The hero won a fight against three bandits on the mill road, yesterday. And I know how, so ask."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Don't much care how you know, Malrec."
+            },
+            {
+              "speaker": "npc:archon-malrec",
+              "text": "Three of them against one, and the hero walked off clean."
+            },
+            {
+              "speaker": "npc:brindle-gearwing",
+              "text": "Good for the hero. Pass the kettle, then."
+            }
+          ],
+          "refused": ""
+        }
+      ],
+      "written": true
+    }
+  ]
+}

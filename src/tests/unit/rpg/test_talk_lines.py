@@ -108,6 +108,20 @@ def test_a_names_word_counts_only_written_as_a_name_and_idioms_claim_no_time() -
     assert "adds a time" in _check("A: The reeve's man doubled the bridge toll.\nB: Doubled? Since last year?")
 
 
+def test_an_ordinary_word_at_a_lines_start_names_nobody() -> None:
+    """Found by the model gate (2026-12-19): "Hand me that" is no place, though the world has a Hand of something."""
+    world = WorldWords(actors=frozenset({"liora", "orik", "hand", "harrow"}))
+
+    def said(line: str) -> str:
+        return check(PLAN, _lines(f"A: The reeve's man doubled the bridge toll.\nB: {line}"), names=NAMES, place="the Grove",
+                     world=world)
+
+    assert said("Doubled. Hand me that rope. I'm half-asleep.") == ""
+    assert "someone or somewhere (hand, harrow)" in said("Doubled. Hand Harrow would know.")
+    assert "someone or somewhere (harrow)" in said("Harrow would know.")
+    assert "someone or somewhere (hand)" in said("Ask the Hand about it.")
+
+
 def test_a_pairs_tone_is_shown_never_said() -> None:
     """A companion pair's must_say is how the two get on: the writer gets it as a TONE, and A need not say it."""
     pair = {**PLAN, "kind": "pair", "must_say": {"speaker": A, "text": "they snipe at each other", "purpose": "topic"}}
@@ -150,6 +164,28 @@ def test_the_hour_the_writer_was_told_adds_no_time() -> None:
     assert "adds a time" in _check(reply, hour="morning")
     tonight = "A: The reeve's man doubled the bridge toll.\nB: And on a cold night like tonight."
     assert _check(tonight, hour="night") == "" and "adds a time" in _check(tonight, hour="evening")
+
+
+def test_the_writer_is_told_how_each_speaks_and_what_goes_on_between_them() -> None:
+    """Q-675: the same person sounds the same in talk that matters as in small talk."""
+    import random
+
+    from app.apps.rpg.rules import chatter
+    from tests.unit.rpg.test_chatter import HERE, ORIK, RHEA, _scene
+
+    simulation, first, second = _scene(ORIK, RHEA), ORIK, RHEA
+    plan = {**PLAN, "speakers": [first, second], "lead_speaker": first}
+    writing = talk_lines_job._writing(simulation, plan, HERE)
+    spoken = chatter.how_they_speak(simulation, first, second, [])
+    assert spoken["manner"] and writing["profiles"][first]["manner"] == spoken["manner"]
+    assert writing["moment"] in talk_lines.MOMENTS and writing["moment"] == talk_lines_job._writing(simulation, plan, HERE)["moment"]
+    assert talk_lines.moment_of({**PLAN, "kind": "pair"}, random.Random(1)) in talk_lines.PAIR_MOMENTS
+    text = prompt(plan, profiles=writing["profiles"], place="the Square", hour="evening", world_voice={}, moment=writing["moment"])
+    assert writing["moment"] in text and spoken["manner"] in text
+
+
+def test_a_stage_direction_is_no_part_of_a_line() -> None:
+    assert [line["text"] for line in _lines("A: (sighs) The toll again.\nB: *shrugs* Aye.")] == ["The toll again.", "Aye."]
 
 
 # -- the job: two claimed calls at most, only while the conversation is listed -------------------------------------

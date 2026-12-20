@@ -648,8 +648,12 @@
     "version": "1"
   },
   "rpg.talk_lines": {
-    "sha256": "72394ecce38be93f8aa9fb089d5dd36d4f6e4dfc5e286b4e1846eedfbbe48f03",
-    "version": "3"
+    "sha256": "f16e7c7d0eb63638a89967ff75d9fb421bafd392559e2191ccfbd33b732baffa",
+    "version": "4"
+  },
+  "rpg.talk_lines_voice": {
+    "sha256": "5712e6f001912641bcf131b220f8d002ff19fdc7c6d5aab0a446e420fa42c9b4",
+    "version": "4"
   },
   "rpg.turn_intent.readings": {
     "sha256": "150c6e66850432e297da5a5b94a779589d2a5cc819bbde81fdd4204809a2543f",

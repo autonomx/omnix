@@ -723,6 +723,8 @@ of its own outside the document (a table by campaign and conversation id, writte
 
 **The lines** are not in the document. They are written by a **job type of their own, `rpg.talk_lines`**, after
 the turn commits, and kept outside the document as a deferred narration is: no change, no revision.
+(Since 2026-12-19 their writer, prompt version 4, is told how each speaker speaks and what goes on between them, as
+small talk's is: Q-675, [npc-chatter.md](npc-chatter.md), section 15, step 6. The check is the same.)
 
 - **Registered** as a `JobHandlerSpec` in the RPG's `feature.py` with `max_attempts=2` (the job row takes it from the
   spec); the test that lists the RPG's job types (`test_rpg_turn_foreground_job.py`) gains it.

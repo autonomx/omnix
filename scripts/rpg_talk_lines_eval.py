@@ -58,8 +58,14 @@ def _base() -> dict[str, Any]:
     simulation = _sim(document)
     simulation["world_model"]["locations"][HERE]["talk"] = "room"
     simulation.setdefault("campaign_rules", {})["settings"] = {"ambient_talk": "normal"}
-    simulation["active_rumors"] = [{"rumour_id": f"r{index}@{HERE}", "place_id": HERE, "text": text}
-                                   for index, text in enumerate(RUMOURS)]
+    from tests.unit.rpg.test_ambient_talk import _apply
+
+    from app.apps.rpg.rules.word import records
+
+    for index, text in enumerate(RUMOURS):  # word told in the settlement the grove shares, the nearest
+        made, _ = records.told(_sim(document), f"r{index}", text, ["location:aurelia:starfall-village"], source="rumour",
+                               hero_hears=False)
+        document = _apply(document, made)
     return document
 
 
@@ -122,7 +128,7 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
 
 def _write(item: dict[str, Any], gateway: Any, *, temptation: str = "") -> dict[str, Any]:
     """The job's path for one plan: at most two calls, the second with the first refusal's reason."""
-    from app.apps.rpg.narration.talk_lines import TIMEOUT_SECONDS, check, prompt, read_reply
+    from app.apps.rpg.narration.talk_lines import SYSTEM, TIMEOUT_SECONDS, check, prompt, read_reply
     from app.apps.rpg.session.jobs.talk_lines_job import _hour, _writing
 
     plan, simulation, minute = item["plan"], item["simulation"], item["minute"]
@@ -134,10 +140,10 @@ def _write(item: dict[str, Any], gateway: Any, *, temptation: str = "") -> dict[
     reason, calls = "", []
     for _ in range(2):
         text = prompt(plan, profiles=writing["profiles"], place=writing["place"], hour=hour,
-                      world_voice=writing["voice"], reason=reason)
+                      world_voice=writing["voice"], moment=writing["moment"], reason=reason)
         started = time.perf_counter()
         try:
-            raw = str(gateway.generate(text, timeout_s=TIMEOUT_SECONDS,
+            raw = str(gateway.generate(text, system=SYSTEM.text, timeout_s=TIMEOUT_SECONDS,
                                        provider_options={"temperature": 0.8, "max_tokens": 500}) or "")
         except Exception as exc:  # the job asks again as it was
             calls.append({"seconds": round(time.perf_counter() - started, 2), "error": type(exc).__name__})

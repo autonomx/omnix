@@ -250,6 +250,17 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     return {key: value for key, value in found.items() if value}
 
 
+def how_they_speak(simulation: Mapping[str, Any], npc_id: str, other: str, secrets: Iterable[str]) -> dict[str, Any]:
+    """How a speaker of the talk that matters sounds (ambient-talk.md; Q-675): their manner or one habit of speech, their
+    temperament, what the other is to them, and how they are just now. The same person sounds the same in both kinds."""
+    from app.apps.rpg.rules.secrets import sayable
+
+    held = [*secrets, *withheld(simulation)]
+    told = _person_told(simulation, npc_id, other, names=talk.names_of(simulation), clean=lambda text: sayable(text, held),
+                        secrets=held, minor=any(K.is_minor(simulation, npc) for npc in (npc_id, other)))
+    return {key: told[key] for key in ("manner", "temperament", "the_other_is", "now") if told.get(key)}
+
+
 def _trade(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     return {word for word in _WORD.findall(_s(talk.person_of(simulation, npc_id).get("role")).casefold())
             if len(word) > 3 and word not in _TRADE_STOP}

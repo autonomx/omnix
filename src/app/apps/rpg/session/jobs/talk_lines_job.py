@@ -113,7 +113,9 @@ def _hour(minute: int) -> str:
 def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     """What the writer and the check read of the campaign: public profiles, the place, the secrets, the coins."""
     from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.narration.talk_lines import world_words
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.narration.talk_lines import moment_of, world_words
+    from app.apps.rpg.rules.chatter import how_they_speak
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.economy import currency
@@ -122,16 +124,19 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
     world = _d(sections.world_model_of(simulation))
     secrets = [secret for secret in secrets_held(world.get("npcs")) if secret]
     profiles: dict[str, Any] = {}
-    for npc_id in map(_s, _l(plan.get("speakers"))):
+    speakers = [_s(npc_id) for npc_id in _l(plan.get("speakers"))]
+    for npc_id in speakers:
         person = _d(_d(world.get("npcs")).get(npc_id))
         profile = profile_of(simulation, npc_id)
         public = {"role": person.get("role"), "description": person.get("description"), "bio": profile.bio,
-                  "manner": profile.manner, "values": list(profile.values), "interests": list(profile.interests),
-                  "wants": profile.wants}
+                  "values": list(profile.values), "interests": list(profile.interests), "wants": profile.wants,
+                  **how_they_speak(simulation, npc_id, next((npc for npc in speakers if npc != npc_id), ""), secrets)}
         profiles[npc_id] = for_the_model({key: value for key, value in public.items() if value}, secrets)
     place = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or place_id
     return {"profiles": profiles, "place": place, "secrets": secrets, "coins": tuple(currency.units(world)),
             "words": world_words(world),
+            "moment": moment_of(plan, rng_for(int(sections.rng_seed_of(simulation) or 0) % 2**64, 0, "talk_lines:moment",
+                                              stable_sub_index("|".join([place_id, _s(plan.get("about")), *speakers])))),
             "voice": for_the_model({"genre": world.get("genre"), "tone": world.get("tone")}, secrets)}
 
 
@@ -139,7 +144,7 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
 def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
     """Claim, call, check and store, at most twice; what happened (``written``, or why not)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.narration.talk_lines import TIMEOUT_SECONDS as CALL_SECONDS, check, prompt, read_reply
+    from app.apps.rpg.narration.talk_lines import SYSTEM, TIMEOUT_SECONDS as CALL_SECONDS, check, prompt, read_reply
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -159,10 +164,11 @@ def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
             work.commit()  # the claim is durable before the call
         writing = _writing(simulation, plan, request.place_id)
         text = prompt(plan, profiles=writing["profiles"], place=writing["place"],
-                      hour=_hour(request.minute), world_voice=writing["voice"], reason=reason)
+                      hour=_hour(request.minute), world_voice=writing["voice"],
+                      moment=_s(writing.get("moment")), reason=reason)
         try:
-            raw = gateway.generate(text, timeout_s=CALL_SECONDS, provider_options={"temperature": 0.8,
-                                                                                    "max_tokens": 500})
+            raw = gateway.generate(text, system=SYSTEM.text, timeout_s=CALL_SECONDS,
+                                   provider_options={"temperature": 0.8, "max_tokens": 500})
         except Exception as exc:
             logger.warning("rpg_talk_lines_call_failed conversation=%s", request.conversation_id, exc_info=True)
             reason, failure = "", f"the call failed ({type(exc).__name__})"  # asked again as it was

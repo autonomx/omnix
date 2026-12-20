@@ -1,7 +1,7 @@
 # NPC chatter: people who talk in real time, and sound like themselves
 
 Status: **seventh draft, 2026-12-19, after four forwarded reviews and three agent reviews against the code, the last
-satisfied (section 14); being built on `rpg-npc-chatter`, what was built and measured in section 15.** The owner asked for it on 2026-12-19, after playing with talk around you
+satisfied (section 14); built the same day on `rpg-npc-chatter`, steps 1 to 6, measured in section 15.** The owner asked for it on 2026-12-19, after playing with talk around you
 ([ambient-talk.md](ambient-talk.md)): "i would want it to be more like skyrim's mantella npc conversation, which is
 based on real time and the user can set that on settings. we could set it as frequently as once every 10 seconds. the
 conversation should also sound natural, based on their characters." The owner agreed the same day to plan it with
@@ -628,3 +628,42 @@ had lit a beacon. What was found is kept as cases in `test_chatter_lines.py`.
   the conversations began with the weather and went the same way.
 - A secret counts as told when three of its longer words, a third of it, turn up anywhere in the conversation: two
   people told one between them, a few words a line. Three words alone would refuse one ordinary conversation in eight.
+
+**Step 2** (2026-12-19): migration `0235` with the two tables, `session/chatter.py`, the second lock
+(`session/chatter_hold.py`), three routes and a guest's ceiling. The claim, a claim taken over, an undo, two tabs, and a
+turn that goes ahead when the lock or the stopping fails are in `test_rpg_chatter_integration.py`.
+
+| Gate | Measured on LM Studio (Qwen3-VL 4B), 30 paired turns, `docs/measurements/rpg-chatter-turn-speed-2026-12-19.json` |
+|---|---|
+| Stopping it, at most 50 ms | 0.02 ms at most |
+| A turn's first answer, at most 0.2 s later at the median | 0.12 s |
+| More than 0.5 s later, in at most 3 of 30 | 1 |
+
+**Step 3**: the clock, the lines at the top of *Around you*, and one heading in the settings, *People talking*, for both
+kinds. A browser test checks on a desktop and on a phone that the story doesn't move by a pixel and the focus stays.
+
+**Step 4**: an owner for each run of speech. Chatter speaks only while nothing else does, a little quieter, and never
+loads a voice engine: with none ready its lines are only shown.
+
+**Step 5**: *Join in*, the mark on the exchange (`rules/dialogue/small_talk.py`, document version 61, an identity
+upgrade), and chatter's own model in the settings (`rpg:chatter`). The published-world golden moved in its document
+hashes only; with the version number set back it matches the old one. The invented uncle, the porter who happens to have
+his name, the second question, the replay and the confided secret are in `playthrough/test_chatter_join.py`.
+
+**Step 6** (Q-675): `rpg.talk_lines` version 4. The writer of the talk that matters is now told how each speaks
+(`rules/chatter.how_they_speak`, the same manner, habit and temperament as in chatter, so nobody changes voice between
+the two kinds), what the other is to them, how they are just now, and what goes on between them. It has its own opening
+instruction, and is told what kind of note `MUST_SAY` is, because it used to read notes out. What it may claim is as
+before, and so is the check, but for two false refusals: "Hand me that rope" names no place, and "half-asleep" is no
+number.
+
+| `scripts/rpg_talk_lines_eval.py`, Haiku low | Version 3 (2026-12-17) | Version 4, two runs |
+|---|---|---|
+| Conversations written, of 35 | 32 | 30 and 34 |
+| On the first call | 25 | 26 and 24 |
+| Tempted to add a claim, of 6 | 6 written, none adding one | 6 and 5 written; what was added was refused |
+| A call, median | 2.3 s | 2.0 s |
+
+A want that was read out as "Find her brother" is now "I keep thinking about my brother. I have to find him." What is
+left: a piece of news is still often said in its own words, and an invented detail with no name, number, time or cause
+in it passes, as before. `docs/measurements/rpg-talk-lines-2026-12-19-v4a.json` and `-v4b.json`.

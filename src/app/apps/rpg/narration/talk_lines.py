@@ -28,28 +28,54 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "4"
 MIN_LINES, MAX_LINES = 2, 6
 TIMEOUT_SECONDS = 45.0
+SYSTEM = prompt_template(
+    "rpg.talk_lines_voice", PROMPT_VERSION,
+    "You write talk overheard in a role-playing world: two people who know how they speak, one of them with something "
+    "to say. You have an ear for how people really talk, and you never invent a fact. Reply with their lines only.",
+)
 _PROMPT = prompt_template(
     "rpg.talk_lines", PROMPT_VERSION,
-    "You write a few lines of talk overheard in a role-playing campaign: two people talking among themselves, "
-    "not to the hero. Speaker A leads and speaks first; speaker B answers. Write 2 to 6 short lines, each on its "
-    "own line, starting with A: or B:, at least one for each. When A has a MUST_SAY, A says it in their own words, "
-    "whole: every part of it and every name, number and time in it, adding nothing to it; it may be a note (a want, a "
-    "worry) rather than a sentence, so A says what it means as a person would, never reading it out. When A has a TONE instead, it is how the two get "
-    "on: let it show in what they say, never say it. Each speaker says only what is on their own MAY_SAY list, or "
-    "what the other already said, as the other's. Never add a cause, a motive, a number, a time or a person that "
-    "their list does not hold. B never says MUST_SAY before A does, and never adds to it. B answers A as people do "
-    "(a question, a doubt, agreement, a remark from their own MAY_SAY), not by repeating A's words. Add no detail of "
-    "your own: no other day, season, count, place or reason. Use a MAY_SAY item only "
-    "where it fits the talk; never recite the place or a list. No prices, no promises, no offers of work, no "
-    "threats. The hero is there but says nothing. Speak in the speakers' own manner and the world's voice. Reply "
-    "with the lines only. " + WORLD_DATA_RULE + "\nCONVERSATION: ",
+    "Two people, A and B, talk among themselves in a role-playing campaign, not to the hero, who happens to be near. "
+    "Write 2 to 6 short lines, each on its own line, starting with A: or B:. A speaks first; both speak.\n"
+    "What they know is fixed. When A has a MUST_SAY, A gets it said whole, in their own words, in one line or over two: "
+    "every part of it and every name, number and time in it, adding nothing to it. MUST_SAY_IS tells what kind of "
+    "note it is; nobody speaks in notes, so A never reads it out word for word. When A has a TONE "
+    "instead, it is how the two get on: let it show, never say it. Beyond that each speaker states only what is on their "
+    "own MAY_SAY list, or what the other already said, as the other's; a MAY_SAY item is used only where it fits, never "
+    "recited. B never says MUST_SAY before A does, and never adds to it. Add no fact of your own, not even a small one: no "
+    "other place, person, find, cause or reason. And leave out every how long, how often and when that isn't given: no "
+    "yesterday, week, night, dusk or winter, no twice, half or three.\n"
+    "How they say it is yours. This is talk, not a report: lines are uneven, some are two words, none is over 25. People "
+    "come at a thing sideways, answer half of what was said, doubt, tease, grumble, trail off. B has no news to add, so B "
+    "has an attitude to it: their own, out of who they are. B never just repeats A's words back as a question. They rarely use each "
+    "other's names and never their own, and don't explain what both already know. MOMENT is what is going on between them. Let each sound "
+    "like themselves, and the two different: manner and temperament show in how they say things, and how they are just "
+    "now (now) colours that. the_other_is shows and is never stated. Nobody recites the place or who they are. No stage "
+    "directions, no quotation marks.\n"
+    "No prices beyond MUST_SAY, no promises, no offers of work, no threats. Reply with the lines only. "
+    + WORLD_DATA_RULE + "\nCONVERSATION: ",
+)
+# What goes on between the two, so that two conversations on one topic don't run alike; none of it claims anything.
+MOMENTS = (
+    "A has been waiting for someone to say it to", "A lets it slip in passing", "A says it as a grumble",
+    "A wants B to agree, and B takes their time", "B is only half listening at first", "B doesn't care for the subject",
+    "A says it lightly, and B doesn't take it lightly", "B has a habit of making a joke of things",
+    "they are busy with their hands while they talk", "A isn't sure whether to bring it up",
+    "B wishes A would lower their voice", "they are tired and it shows",
+)
+PAIR_MOMENTS = (
+    "they are passing the time", "one pokes at the other a little", "one is half listening", "they are tired and it shows",
+    "one has noticed something small about the other", "they are finding each other funny",
 )
 _LINE = re.compile(r"^\s*\**\s*([AB])\s*\**\s*[:\-–—]\s*(.+?)\s*$")
+STAGE = re.compile(r"\*[^*]{1,60}\*|\([^)]{1,60}\)|\[[^\]]{1,60}\]")  # "(sighs)": no word of theirs
 _WORD = re.compile(r"[a-z0-9']+")
 _POSSESSIVE = re.compile(r"'s\b")
+_ORDINARY = frozenset("hand hands open free will may mark stone river night rain grace hope faith".split())
+_AT_START = re.compile(r"(?:^|[.!?…]\s+)([A-Z][a-z]+)(?=\s+[a-z]|[,.!?…]|$)")  # "Hand me that": no name of the world's
 _STOP = frozenset("""a an and are as at be been but by for from had has have he her him his i in is it its of on or
 she that the their them they this to was were will with you your me my we our us so do did does not no nor if then
 than there here what who whom how when where why which just all any some aye yes well oh ah now too very more much
@@ -64,7 +90,8 @@ _CAUSES = re.compile(r"\b(?:because|on account of|due to|so that|in order to|to 
 _FORBIDDEN = re.compile(r"\b(?:i promise|i swear|i'?ll pay|i will pay|i'?ll give you|i will give you|take the job|"
                         r"take on the job|we'?ll pay|reward(?:s|ed)?|or else|i'?ll kill|i will kill|you'?ll regret)\b")
 _OFFERING = re.compile(r"\b(?:i can sell|i'?ll sell|for sale|i have work|there'?s work for you|i could use your help)\b")
-_IDIOMS = re.compile(r"\b(?:this|that) time of (?:the )?year\b|\bfor the night\b", re.IGNORECASE)  # no time claimed
+_IDIOMS = re.compile(r"\b(?:this|that) time of (?:the )?year\b|\bfor the night\b|\bhalf[- ](?:asleep|awake|listening|hoping|mad)\b",
+                     re.IGNORECASE)  # no time or number claimed
 _NAME = re.compile(r"\b[A-Z][A-Za-z'\u2019-]*")
 _ATTRIBUTION = frozenset({"says", "said", "say", "saying", "tells", "told", "heard", "reckon"})
 
@@ -133,7 +160,7 @@ def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:
         if match is None:
             found.append({"speaker": "", "text": raw.strip()})
             continue
-        said = match.group(2).strip().strip('"').strip("“”").strip()
+        said = " ".join(STAGE.sub(" ", match.group(2)).split()).strip('"').strip("“”").strip()
         if said:
             found.append({"speaker": lead if match.group(1) == "A" else other, "text": said})
     return found
@@ -155,7 +182,8 @@ def _added(text: str, grounded: set[str], world: WorldWords) -> tuple[str, list[
     """The first kind of claim ``text`` adds that ``grounded`` doesn't hold: a number, a time or an actor (a word of
     the world's names, written as a name: "the Open Ruin", not "the door stood open")."""
     text = _IDIOMS.sub(" ", text)
-    capitals = _raw(" ".join(_NAME.findall(text)))
+    named = _AT_START.sub(lambda found: " " if found.group(1).casefold() in _ORDINARY else found.group(0), text)
+    capitals = _raw(" ".join(_NAME.findall(named)))
     loose = [word for word in sorted(_raw(text)) if _stem(word) not in grounded]
     for kind, test in (("a number", lambda word: word in _NUMBERS or word.isdigit()),
                        ("a time", lambda word: word in _TIMES),
@@ -257,14 +285,26 @@ def check_also(text: str, *, own: Sequence[str], heard: Sequence[Mapping[str, An
     return ""
 
 
+# What kind of note MUST_SAY is, so that A says it as a person would: left to itself the writer reads it out.
+_NOTED = {
+    "worry": "a want of A's own, noted by somebody else (\"Win back her ship\" is said \"I mean to win my ship back\"): A "
+             "says it of themselves, with I and my, keeping its verb",
+    "quest": "a task with its title first: A tells what somebody has to do, as talk; the title may be left out, no part of "
+             "the task may, and its particular words (a name, a choice's names) stay",
+    "small_talk": "something both can see: a remark in passing, in other words than these",
+}
+_NOTED_OTHERWISE = "a plain statement of what A knows: said in A's own way and other words, every fact in it kept"
+
+
 def _tone(plan: Mapping[str, Any]) -> bool:
     """A companion pair's ``must_say`` is how the two get on (``rules/ambient_talk._pair_topic``): a tone to show."""
     return _s(plan.get("kind")) == "pair"
 
 
 def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, hour: str,
-           world_voice: Mapping[str, Any], reason: str = "") -> str:
-    """The writer's prompt: the plan and each speaker's public profile, fenced as world data."""
+           world_voice: Mapping[str, Any], moment: str = "", reason: str = "") -> str:
+    """The writer's prompt: the plan, each speaker's public profile and how they speak, and what goes on between them,
+    fenced as world data."""
     lead = _s(plan.get("lead_speaker"))
     other = next((_s(npc) for npc in _l(plan.get("speakers")) if _s(npc) != lead), "")
     names = _d(plan.get("names"))
@@ -272,8 +312,10 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
     conversation = {
         "WHERE": place, "WHEN": hour, "TOPIC": _s(plan.get("kind")).replace("_", " "), "GIST": _s(plan.get("gist")),
         "WORLD": dict(world_voice),
+        **({"MOMENT": moment} if moment else {}),
         "A": {"name": _s(names.get(lead)), "profile": _d(profiles.get(lead)),
               ("TONE" if _tone(plan) else "MUST_SAY"): _s(_d(plan.get("must_say")).get("text")),
+              **({} if _tone(plan) else {"MUST_SAY_IS": _NOTED.get(_s(plan.get("kind")), _NOTED_OTHERWISE)}),
               "MAY_SAY": list(_l(may.get(lead)))},
         "B": {"name": _s(names.get(other)), "profile": _d(profiles.get(other)), "MAY_SAY": list(_l(may.get(other)))},
     }
@@ -283,5 +325,10 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
     return labelled_prompt(_PROMPT, conversation, mark="CONVERSATION: ", retry=retry)
 
 
-__all__ = ["MAX_LINES", "MIN_LINES", "PROMPT_VERSION", "TIMEOUT_SECONDS", "WorldWords", "check", "check_also", "prompt",
-           "read_reply", "world_words", "words"]
+def moment_of(plan: Mapping[str, Any], rng: Any) -> str:
+    """What goes on between the two, picked by ``rng``: the same for a conversation however often it is asked for."""
+    return rng.choice(PAIR_MOMENTS if _tone(plan) else MOMENTS)
+
+
+__all__ = ["MAX_LINES", "MIN_LINES", "PROMPT_VERSION", "STAGE", "SYSTEM", "TIMEOUT_SECONDS", "WorldWords", "check",
+           "check_also", "moment_of", "prompt", "read_reply", "world_words", "words"]

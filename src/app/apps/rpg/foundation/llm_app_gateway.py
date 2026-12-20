@@ -63,13 +63,14 @@ class AppLLMGateway:
         prompt: str,
         *,
         context: Optional[Dict[str, Any]] = None,
+        system: str = "",
     ) -> List[ChatMessage]:
         logger.debug(
             "[RPG GATEWAY] Building messages, prompt length: %d, context keys: %s",
             len(prompt),
             list(context.keys()) if context else [],
         )
-        system_text = (
+        system_text = system or (  # talk overheard has its own: a narration engine can't get two people talking
             "You are a deterministic RPG narration engine. "
             "Your only task is to generate structured RPG narration responses. "
             "Return only the requested content in the exact format specified. "
@@ -100,6 +101,7 @@ class AppLLMGateway:
         context: Optional[Dict[str, Any]] = None,
         timeout_s: Optional[float] = None,
         provider_options: Optional[Dict[str, Any]] = None,
+        system: str = "",
     ) -> str:
         t0 = time.monotonic()
         timing = _current_llm_timing_context()
@@ -120,7 +122,7 @@ class AppLLMGateway:
             timing.get("request_id", ""),
             timing.get("stage", ""),
         )
-        messages = self._build_messages(prompt, context=context)
+        messages = self._build_messages(prompt, context=context, system=system)
         options = dict(provider_options or {})
         if timeout_s is not None:  # the call kind's own limit (RQ-8.8): a slow provider is a failed call
             options.setdefault("request_timeout_seconds", float(timeout_s))
