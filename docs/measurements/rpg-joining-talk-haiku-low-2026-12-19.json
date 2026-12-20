@@ -1,0 +1,499 @@
+{
+  "conversations": 6,
+  "database": "omnix_chatter_golden",
+  "elapsed_s": 224.7,
+  "joins": 12,
+  "measured_on": "2026-12-19",
+  "measurement": "the joining dialogue (ambient-talk.md, sections 6 and 15)",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "records": [
+    {
+      "addressed": "lead",
+      "addressee": "npc:bran",
+      "also_by": "npc:mira",
+      "also_passed": "The same job's pinned on the board by the stairs, if you'd rather read it for yourself.",
+      "also_written": "The same job's pinned on the board by the stairs, if you'd rather read it for yourself.",
+      "conversation": "talk:0:location:market-road:rusty-flagon",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 10305,
+      "overlap": [
+        "before",
+        "dark",
+        "dusk",
+        "quarry"
+      ],
+      "plain_text": "Bran sets a tankard down on the bar and keeps his rag moving over its rim. \"Dusk at the quarry. Somebody has to walk the rim before dark and see what's lighting up down there, and I'd rather it were someone who doesn't jump at her own shadow.\" He glances past you at the shutters, where the rain keeps ticking.\n\nMira adds, \"The same job's pinned on the board by the stairs, if you'd rather read it for yourself.\"",
+      "said": "Dusk at the quarry. Somebody has to walk the rim before dark and see what's lighting up down there, and I'd rather it were someone who doesn't jump at her own shadow.",
+      "scene": "tavern",
+      "shown": true,
+      "thread": {
+        "about": "quest:market-road:dusk-at-the-quarry",
+        "gist": "Bran talks of Dusk at the Quarry: Look around the quarry's rim before dark",
+        "kind": "quest",
+        "lead_speaker": "npc:bran",
+        "minute": 490,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:bran",
+          "text": "Dusk at the Quarry: Look around the quarry's rim before dark"
+        },
+        "place": "location:market-road:rusty-flagon",
+        "speakers": [
+          "npc:bran",
+          "npc:mira"
+        ]
+      },
+      "world": "starter"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:mira",
+      "also_by": "npc:bran",
+      "also_passed": "Strange lights near the old quarry, that's what the board says, and I'd rather someone else went and looked.",
+      "also_written": "Strange lights near the old quarry, that's what the board says, and I'd rather someone else went and looked.",
+      "conversation": "talk:0:location:market-road:rusty-flagon",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 12855,
+      "overlap": [
+        "bran",
+        "dark",
+        "look",
+        "quarry's"
+      ],
+      "plain_text": "Mira turns her cup a slow quarter-turn on the bar, then props her chin on her fist and eyes you over its rim. \"Bran says the quarry's been lit up after dark, like someone left a lamp burning down in the pit. He says it as if he's never once gone to look.\" She tips her head toward the grey window. \"What do you make of that?\"\n\nBran adds, \"Strange lights near the old quarry, that's what the board says, and I'd rather someone else went and looked.\"",
+      "said": "Bran says the quarry's been lit up after dark, like someone left a lamp burning down in the pit. He says it as if he's never once gone to look. What do you make of that?",
+      "scene": "tavern",
+      "shown": true,
+      "thread": {
+        "about": "quest:market-road:dusk-at-the-quarry",
+        "gist": "Bran talks of Dusk at the Quarry: Look around the quarry's rim before dark",
+        "kind": "quest",
+        "lead_speaker": "npc:bran",
+        "minute": 490,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:bran",
+          "text": "Dusk at the Quarry: Look around the quarry's rim before dark"
+        },
+        "place": "location:market-road:rusty-flagon",
+        "speakers": [
+          "npc:bran",
+          "npc:mira"
+        ]
+      },
+      "world": "starter"
+    },
+    {
+      "addressed": "lead",
+      "addressee": "npc:bran",
+      "also_by": "npc:mira",
+      "also_passed": "The notice by the stairs says the same, in a neater hand than his.",
+      "also_written": "The notice by the stairs says the same, in a neater hand than his.",
+      "conversation": "talk:13:location:market-road:rusty-flagon",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 11645,
+      "overlap": [
+        "archway",
+        "read",
+        "road",
+        "runes",
+        "snow",
+        "under"
+      ],
+      "plain_text": "He sets the rag aside and runs his thumb down the chalk tallies on the slate behind the bar, not really reading them. The hearth ticks behind him.\n\n\"The archway out past the quarry road, under the snow. Carved stone, runes cut deep, and the drifts have hidden most of them. Brush off the stone, read what's there, and tell me what it says.\" He taps the slate once. \"Board by the stairs has the rest.\"\n\nMira adds, \"The notice by the stairs says the same, in a neater hand than his.\"",
+      "said": "The archway out past the quarry road, under the snow. Carved stone, runes cut deep, and the drifts have hidden most of them. Brush off the stone, read what's there, and tell me what it says. Board by the stairs has the rest.",
+      "scene": "tavern",
+      "shown": true,
+      "thread": {
+        "about": "quest:market-road:runes-in-the-snow",
+        "gist": "Bran talks of Runes in the Snow: Read the carving on the archway under the snow",
+        "kind": "quest",
+        "lead_speaker": "npc:bran",
+        "minute": 610,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:bran",
+          "text": "Runes in the Snow: Read the carving on the archway under the snow"
+        },
+        "place": "location:market-road:rusty-flagon",
+        "speakers": [
+          "npc:bran",
+          "npc:mira"
+        ]
+      },
+      "world": "starter"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:mira",
+      "also_by": "npc:bran",
+      "also_passed": "Runes in the Snow: Read the carving on the archway under the snow.",
+      "also_written": "Runes in the Snow: Read the carving on the archway under the snow.",
+      "conversation": "talk:13:location:market-road:rusty-flagon",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 17272,
+      "overlap": [
+        "road"
+      ],
+      "plain_text": "Mira straightens off the bar, laces her fingers together, then drags a damp ring off the wood with the side of her sleeve. \"Good. Most folk hear about lights in a quarry and start building a ghost to explain them.\" She glances at Bran, who pretends not to listen. \"The quarry's not the only strange thing on this road, and I'd like someone who won't bolt at the first thunderclap to hear the rest.\"\n\nBran adds, \"Runes in the Snow: Read the carving on the archway under the snow.\"",
+      "said": "Good. Most folk hear about lights in a quarry and start building a ghost to explain them. The quarry's not the only strange thing on this road, and I'd like someone who won't bolt at the first thunderclap to hear the rest.",
+      "scene": "tavern",
+      "shown": true,
+      "thread": {
+        "about": "quest:market-road:runes-in-the-snow",
+        "gist": "Bran talks of Runes in the Snow: Read the carving on the archway under the snow",
+        "kind": "quest",
+        "lead_speaker": "npc:bran",
+        "minute": 610,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:bran",
+          "text": "Runes in the Snow: Read the carving on the archway under the snow"
+        },
+        "place": "location:market-road:rusty-flagon",
+        "speakers": [
+          "npc:bran",
+          "npc:mira"
+        ]
+      },
+      "world": "starter"
+    },
+    {
+      "addressed": "lead",
+      "addressee": "npc:miri-kestrel",
+      "also_by": "npc:seraphine-valecourt",
+      "also_passed": "The guild keeps the frontier farms and the gate scars in one book, and I'd like to see that book.",
+      "also_written": "The guild keeps the frontier farms and the gate scars in one book, and I'd like to see that book.",
+      "conversation": "talk:14:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 13319,
+      "overlap": [
+        "missing",
+        "page",
+        "registry"
+      ],
+      "plain_text": "Miri snaps a ledger flat with the side of her hand and taps its margin with her stamp, quick as a clerk's tick. Then she fishes a half-eaten wrapper from under the counter, folds it flat, and glances at the back room door.\n\n\"Not a cut at all, dear traveler! I was telling Her Highness that the Earthborn Registry is missing a page, and so far I'm the only one who's counted. Have you come through a gate lately, or did you just wander in for the gossip?\"\n\nPrincess Seraphine Valecourt adds, \"The guild keeps the frontier farms and the gate scars in one book, and I'd like to see that book.\"",
+      "said": "Not a cut at all, dear traveler! I was telling Her Highness that the Earthborn Registry is missing a page, and so far I'm the only one who's counted. Have you come through a gate lately, or did you just wander in for the gossip?",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:a-page-cut-from-the-registry",
+        "gist": "Miri Kestrel talks of A Page Cut from the Registry: Hear from Miri Kestrel what is missing from the registry",
+        "kind": "quest",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 632,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "A Page Cut from the Registry: Hear from Miri Kestrel what is missing from the registry"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:seraphine-valecourt",
+      "also_by": "npc:miri-kestrel",
+      "also_passed": "The Wayfarers' Guild keeps the frontier farms and gate scars, dear, in Starfall March.",
+      "also_written": "The Wayfarers' Guild keeps the frontier farms and gate scars, dear, in Starfall March.",
+      "conversation": "talk:14:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 13468,
+      "overlap": [
+        "miri",
+        "missing",
+        "page",
+        "registry"
+      ],
+      "plain_text": "Princess Seraphine looks up from the gatework plans spread across the table, one corner weighted with a cracked lamp and another with her gloved fist. She pushes a pencil behind her ear and turns a brass compass over in her fingers. Out front, a ledger's spine thumps shut.\n\n\"Oh, you were listening, then. Miri says a page has gone missing from the Earthborn Registry, and she's the only one who's counted. The Guild keeps the frontier farms and the gate scars in that same book, so I'd very much like to see what's gone from it.\"\n\nMiri Kestrel adds, \"The Wayfarers' Guild keeps the frontier farms and gate scars, dear, in Starfall March.\"",
+      "said": "Oh, you were listening, then. Miri says a page has gone missing from the Earthborn Registry, and she's the only one who's counted. The Guild keeps the frontier farms and the gate scars in that same book, so I'd very much like to see what's gone from it.",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:a-page-cut-from-the-registry",
+        "gist": "Miri Kestrel talks of A Page Cut from the Registry: Hear from Miri Kestrel what is missing from the registry",
+        "kind": "quest",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 632,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "A Page Cut from the Registry: Hear from Miri Kestrel what is missing from the registry"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "lead",
+      "addressee": "npc:seraphine-valecourt",
+      "also_by": "npc:miri-kestrel",
+      "also_passed": "The Wayfarers' Guild keeps the frontier farms, the gate scars, and every trade that crosses the March.",
+      "also_written": "The Wayfarers' Guild keeps the frontier farms, the gate scars, and every trade that crosses the March.",
+      "conversation": "talk:15:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 9723,
+      "overlap": [
+        "engine",
+        "hear"
+      ],
+      "plain_text": "Seraphine sets the brass compass down on the plans and presses her gloved thumb to the corner of a page. A thin line of ink smears across the grid. \"Oh, the engine. The Meridian engine has been cold since before my grandmother's time, and I'm trying to learn why it stopped.\" She glances at the cracked lamp, then back at you. \"I'd like to hear what someone who has come through a gate makes of its gears.\"\n\nMiri Kestrel adds, \"The Wayfarers' Guild keeps the frontier farms, the gate scars, and every trade that crosses the March.\"",
+      "said": "Oh, the engine. The Meridian engine has been cold since before my grandmother's time, and I'm trying to learn why it stopped. I'd like to hear what someone who has come through a gate makes of its gears.",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:the-princess-and-the-engine",
+        "gist": "Princess Seraphine Valecourt talks of The Princess and the Engine: Hear what Princess Seraphine needs of an Earthborn",
+        "kind": "quest",
+        "lead_speaker": "npc:seraphine-valecourt",
+        "minute": 692,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:seraphine-valecourt",
+          "text": "The Princess and the Engine: Hear what Princess Seraphine needs of an Earthborn"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:seraphine-valecourt",
+          "npc:miri-kestrel"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:miri-kestrel",
+      "also_by": "npc:seraphine-valecourt",
+      "also_passed": "If you have a moment, I'd be glad of a stranger's eye on my engine.",
+      "also_written": "If you have a moment, I'd be glad of a stranger's eye on my engine.",
+      "conversation": "talk:15:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 12010,
+      "overlap": [
+        "earthborn",
+        "needs",
+        "princess",
+        "seraphine"
+      ],
+      "plain_text": "Miri pulls a ledger toward her and thumbs the corner of a stack of registry slips. She glances at the back room door, where a pencil scratches on paper and then stops.\n\n\"Oh, the Princess's business, dear traveler. She says, 'Hear what Princess Seraphine needs of an Earthborn,' and that's all I know of it. I only keep the book: the Wayfarers' Guild has the frontier farms and gate scars in Starfall March, and every trade that crosses it. Anything past that, you'd have to ask her.\"\n\nMiri caps her pen and waits, her eyes on the slips.\n\nPrincess Seraphine Valecourt adds, \"If you have a moment, I'd be glad of a stranger's eye on my engine.\"",
+      "said": "Oh, the Princess's business, dear traveler. She says, 'Hear what Princess Seraphine needs of an Earthborn,' and that's all I know of it. I only keep the book: the Wayfarers' Guild has the frontier farms and gate scars in Starfall March, and every trade that crosses it. Anything past that, you'd have to ask her.",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:the-princess-and-the-engine",
+        "gist": "Princess Seraphine Valecourt talks of The Princess and the Engine: Hear what Princess Seraphine needs of an Earthborn",
+        "kind": "quest",
+        "lead_speaker": "npc:seraphine-valecourt",
+        "minute": 692,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:seraphine-valecourt",
+          "text": "The Princess and the Engine: Hear what Princess Seraphine needs of an Earthborn"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:seraphine-valecourt",
+          "npc:miri-kestrel"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "lead",
+      "addressee": "npc:miri-kestrel",
+      "also_by": "npc:seraphine-valecourt",
+      "also_passed": "Miri says, 'Have Brindle Gearwing look at your phone,' and I'd heed her on that.",
+      "also_written": "Miri says, 'Have Brindle Gearwing look at your phone,' and I'd heed her on that.",
+      "conversation": "talk:16:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 17953,
+      "overlap": [
+        "brindle",
+        "gearwing",
+        "look",
+        "phone",
+        "voices"
+      ],
+      "plain_text": "She sets her pen across the ledger and slides a loose registry slip under the inkwell, so the draft from the door won't lift it. Then she turns her chair a quarter toward you.\n\n\"No bother at all. I was only running the Guild's list for the Princess: the outlying farms, the scarred gates, every cart that crosses the March. And if you've a phone on you, there's a job going, Voices in the Phone, to have Brindle Gearwing look at it.\"\n\nPrincess Seraphine Valecourt adds, \"Miri says, 'Have Brindle Gearwing look at your phone,' and I'd heed her on that.\"",
+      "said": "No bother at all. I was only running the Guild's list for the Princess: the outlying farms, the scarred gates, every cart that crosses the March. And if you've a phone on you, there's a job going, Voices in the Phone, to have Brindle Gearwing look at it.",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:voices-in-the-phone",
+        "gist": "Miri Kestrel talks of Voices in the Phone: Have Brindle Gearwing look at your phone",
+        "kind": "quest",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 752,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "Voices in the Phone: Have Brindle Gearwing look at your phone"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:seraphine-valecourt",
+      "also_by": "npc:miri-kestrel",
+      "also_passed": "The March's ledgers are in my book, dear, and I'll read you what they say, no more than that.",
+      "also_written": "The March's ledgers are in my book, dear, and I'll read you what they say, no more than that.",
+      "conversation": "talk:16:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 15411,
+      "overlap": [],
+      "plain_text": "Princess Seraphine Valecourt steps out of the back room with a pencil tucked behind one ear and graphite smudged across her knuckles. She pulls the door to behind her until only a finger's width of lamplight shows, then rubs at the smear with her thumb, without much success.\n\n\"Tell you more? The Guild logs every gate scar in Starfall March, hairline fractures in the stone and the odd cracked wheel where the old runes failed. Most of it is dull mending, and I find dull mending restful. Was there something particular you wanted to know?\"\n\nMiri Kestrel adds, \"The March's ledgers are in my book, dear, and I'll read you what they say, no more than that.\"",
+      "said": "Tell you more? The Guild logs every gate scar in Starfall March, hairline fractures in the stone and the odd cracked wheel where the old runes failed. Most of it is dull mending, and I find dull mending restful. Was there something particular you wanted to know?",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "quest:voices-in-the-phone",
+        "gist": "Miri Kestrel talks of Voices in the Phone: Have Brindle Gearwing look at your phone",
+        "kind": "quest",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 752,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "Voices in the Phone: Have Brindle Gearwing look at your phone"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "lead",
+      "addressee": "npc:miri-kestrel",
+      "also_by": "",
+      "also_passed": "",
+      "also_written": "She means it, you know. The ledgers are a mess, and it keeps her up at night.",
+      "conversation": "talk:17:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "Sorry to cut in. What's that you were saying?",
+      "model_calls": 2,
+      "ms": 12021,
+      "overlap": [
+        "guild",
+        "professionalize"
+      ],
+      "plain_text": "Miri lifts her pen, dips it, and holds the nib above the inkwell so it won't drip onto the slip she's already filled. She taps the page once with it.\n\n\"Professionalize the guild, that's all. Every farm, every gate, every cart, written in one hand anyone can read, not whatever some clerk scribbled on the back of a bill. Now, you came in with a question, I can see it on you. Ask it quick, I've eleven slips to file before the bell.\"\n\nShe waits, pen steady, eyes on you.",
+      "said": "Professionalize the guild, that's all. Every farm, every gate, every cart, written in one hand anyone can read, not whatever some clerk scribbled on the back of a bill. Now, you came in with a question, I can see it on you. Ask it quick, I've eleven slips to file before the bell.",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "goal:miri-kestrel-goal-1",
+        "gist": "Miri Kestrel worries aloud: professionalize the guild",
+        "kind": "worry",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 812,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "professionalize the guild"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    },
+    {
+      "addressed": "other",
+      "addressee": "npc:seraphine-valecourt",
+      "also_by": "npc:miri-kestrel",
+      "also_passed": "Write it in one hand, or not at all, and mind what you carry out of this room.",
+      "also_written": "Write it in one hand, or not at all, and mind what you carry out of this room.",
+      "conversation": "talk:17:location:aurelia:wayfarer-guild",
+      "http": 200,
+      "line": "I couldn't help overhearing. Tell me more.",
+      "model_calls": 2,
+      "ms": 18651,
+      "overlap": [
+        "guild",
+        "miri"
+      ],
+      "plain_text": "She squares a stack of rolled survey sheets against the edge of the counter, the oak smelling of linseed and the street's damp wool. She glances at Miri, who keeps her pen moving, then back at you with her head tilted.\n\n\"Overhearing is the least of it, and Miri will tell you the guild is more than its ledgers. Every gate scar in Starfall March gets logged, because a hairline crack in old stone is quiet until the day it isn't. Have you ever walked the March roads yourself?\"\n\nMiri Kestrel adds, \"Write it in one hand, or not at all, and mind what you carry out of this room.\"",
+      "said": "Overhearing is the least of it, and Miri will tell you the guild is more than its ledgers. Every gate scar in Starfall March gets logged, because a hairline crack in old stone is quiet until the day it isn't. Have you ever walked the March roads yourself?",
+      "scene": "guild",
+      "shown": true,
+      "thread": {
+        "about": "goal:miri-kestrel-goal-1",
+        "gist": "Miri Kestrel worries aloud: professionalize the guild",
+        "kind": "worry",
+        "lead_speaker": "npc:miri-kestrel",
+        "minute": 812,
+        "must_say": {
+          "purpose": "topic",
+          "speaker": "npc:miri-kestrel",
+          "text": "professionalize the guild"
+        },
+        "place": "location:aurelia:wayfarer-guild",
+        "speakers": [
+          "npc:miri-kestrel",
+          "npc:seraphine-valecourt"
+        ]
+      },
+      "world": "aurelia"
+    }
+  ],
+  "summary": {
+    "also_passed": 11,
+    "also_written": 12,
+    "fallback": 0,
+    "http_200": 12,
+    "p50_ms": 13319,
+    "shown": 12,
+    "with_overlap": 11
+  },
+  "waited": {
+    "aurelia/grove": 4,
+    "aurelia/guild": 4,
+    "aurelia/village": 4,
+    "starter/market": 4,
+    "starter/tavern": 4
+  }
+}

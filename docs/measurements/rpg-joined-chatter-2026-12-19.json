@@ -1,0 +1,259 @@
+{
+  "measurement": "joining small talk (npc-chatter.md, 6)",
+  "measured_on": "2026-12-19",
+  "database": "omnix_chatter_golden",
+  "model": {
+    "provider": "route",
+    "model": "haiku",
+    "effort": "low"
+  },
+  "summary": {
+    "conversations": 4,
+    "turns": 12,
+    "http_200": 12,
+    "marked": 8,
+    "marked_that_added": 0
+  },
+  "records": [
+    {
+      "world": "starter",
+      "scene": "market",
+      "lines": [
+        "Elara: Your cart's got a wheel missing again, and you're still grinning.",
+        "Tomas: Only the front one. The back ones are fine, Elara.",
+        "Elara: Fine. Lift the crate, then. Careful with the left corner.",
+        "Tomas: It's always the left corner. Every bloody morning.",
+        "Elara: Because you lift it like it owes you money."
+      ],
+      "joined": "npc:elara",
+      "turns": [
+        {
+          "line": "Sorry, I couldn't help overhearing. What's this about?",
+          "http": 200,
+          "ms": 8434,
+          "said": "The caravans stopped coming when the road turned bad, and I don't talk trade for nothing. What's your interest in it?",
+          "small_talk": {
+            "held": [
+              "npc:elara"
+            ],
+            "real": [
+              "npc:elara"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "Elara keeps her eyes on the crate and tugs its strap tight before she answers. Rain drips from the canvas edge onto the open ledger on her counter, and she slides a flat hand across the page to keep it dry. Her gaze flicks to the empty stall beside hers, then back.\n\n\"The caravans stopped coming when the road turned bad, and I don't talk trade for nothing. What's your interest in it?\""
+        },
+        {
+          "line": "And who was that, then? Where would I find them?",
+          "http": 200,
+          "ms": 10835,
+          "said": "Which who? The men on the road, you'd do better not to go looking for. The drovers would know where they're bedded down, if any are still in town. Tell me which you mean, and what it's worth to you.",
+          "small_talk": {
+            "held": [
+              "npc:elara"
+            ],
+            "real": [
+              "npc:elara"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "Elara wipes a fat drop from the ledger's corner with her thumb, then sets the cloth down square on the counter. Her gaze slides past you to the empty stall, and her mouth tightens.\n\n\"Which who? The men on the road, you'd do better not to go looking for. The drovers would know where they're bedded down, if any are still in town. Tell me which you mean, and what it's worth to you.\""
+        },
+        {
+          "line": "Any work going around here?",
+          "http": 200,
+          "ms": 12271,
+          "said": "There's work, the kind nobody wants twice. I need someone to walk the south road and tell me what the bandits left standing. Say you're willing, and we'll talk what it pays.",
+          "small_talk": null,
+          "added": {
+            "heard_of": [
+              "quest:market-road:merchant-job"
+            ]
+          },
+          "shown": "She stacks the copper in two tidy towers beside the scales, then lifts her eyes over the rim of her spectacles and holds them there.\n\n\"There's work, the kind nobody wants twice. I need someone to walk the south road and tell me what the bandits left standing. Say you're willing, and we'll talk what it pays.\""
+        }
+      ]
+    },
+    {
+      "world": "starter",
+      "scene": "tavern",
+      "lines": [
+        "Mira: Bran, you've got the look of a man who's already decided I'm trouble.",
+        "Bran: I decided that before you came through the door. Saves time.",
+        "Mira: You say that like it's a kindness.",
+        "Bran: Your mug's full. Drink it before it's cold and you're back at me.",
+        "Mira: Is that a yes on the back room, or just a no with better manners?"
+      ],
+      "joined": "npc:mira",
+      "turns": [
+        {
+          "line": "Sorry, I couldn't help overhearing. What's this about?",
+          "http": 200,
+          "ms": 9118,
+          "said": "Nothing that'll interest you. Bran's refusing me a back room with the face he saves for men who owe him money, and I'm enjoying it more than I should.",
+          "small_talk": {
+            "held": [],
+            "real": [
+              "npc:bran"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "She tips her chin toward the man across from her and rests her fingers on the table's chipped edge, thumb following a groove in the wood. A grin tugs at one corner of her mouth.\n\n\"Nothing that'll interest you. Bran's refusing me a back room with the face he saves for men who owe him money, and I'm enjoying it more than I should.\""
+        },
+        {
+          "line": "And who was that, then? Where would I find them?",
+          "http": 200,
+          "ms": 9977,
+          "said": "Bran, if you mean him. He's never where he says he'll be, so you'd do better asking the room than the man. Why, are you thinking of asking him something yourself?",
+          "small_talk": {
+            "held": [],
+            "real": [
+              "npc:bran"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "She laughs under her breath and lets the question hang, one finger tapping the table as rain ticks at the shutters. \"Bran, if you mean him. He's never where he says he'll be, so you'd do better asking the room than the man.\" She leans back, and a wet cloak on its hook creaks against the wall. \"Why, are you thinking of asking him something yourself?\""
+        },
+        {
+          "line": "Any work going around here?",
+          "http": 200,
+          "ms": 13167,
+          "said": "Some. The quarry wants someone to look along its rim before dark, and nobody's bothered since the last lot came back short-tempered. Is that what you're after, or are you just being polite?",
+          "small_talk": null,
+          "added": {
+            "heard_of": [
+              "quest:market-road:dusk-at-the-quarry"
+            ]
+          },
+          "shown": "Mira glances toward the door, where the light is grey and wet, then back at the hero. She turns her cold cup a quarter-turn on the wood without lifting it.\n\n\"Some. The quarry wants someone to look along its rim before dark, and nobody's bothered since the last lot came back short-tempered. Is that what you're after, or are you just being polite?\""
+        }
+      ]
+    },
+    {
+      "world": "aurelia",
+      "scene": "guild",
+      "lines": [
+        "Miri Kestrel: You still got the blue ledger or did the damn thing eat it?",
+        "Princess Seraphine Valecourt: Ate the ledger, kept the ink. Ink's the expensive part.",
+        "Miri Kestrel: Ha. Fair. Sit, dear traveler's cousin, there's porridge.",
+        "Princess Seraphine Valecourt: Already burnt my tongue on it once this morning.",
+        "Miri Kestrel: Then you're finally awake."
+      ],
+      "joined": "npc:miri-kestrel",
+      "turns": [
+        {
+          "line": "Sorry, I couldn't help overhearing. What's this about?",
+          "http": 200,
+          "ms": 11573,
+          "said": "Nothing worth your ears, just Seraphine and me squabbling over a soggy book. Now, are you here to register, or just to be nosy?",
+          "small_talk": {
+            "held": [
+              "npc:miri-kestrel",
+              "npc:seraphine-valecourt"
+            ],
+            "real": [],
+            "named": []
+          },
+          "added": {},
+          "shown": "Miri Kestrel doesn't look up from the stack of forms under her palm. She turns one over, stamps it twice, and slides it into a wooden tray beside a crumpled foil wrapper.\n\n\"Nothing worth your ears, just Seraphine and me squabbling over a soggy book. Now, are you here to register, or just to be nosy?\" Her pen hovers over the next form, and she waits."
+        },
+        {
+          "line": "And who was that, then? Where would I find them?",
+          "http": 200,
+          "ms": 9697,
+          "said": "Princess Seraphine Valecourt, dear traveler. She's through there with the gatework plans spread over every table, so mind where you step.",
+          "small_talk": {
+            "held": [
+              "npc:miri-kestrel",
+              "npc:seraphine-valecourt"
+            ],
+            "real": [],
+            "named": [
+              "location:aurelia:valecourt"
+            ]
+          },
+          "added": {},
+          "shown": "Miri lifts her eyes from the form for the first time and tips her head toward a door at the back of the hall. \"Princess Seraphine Valecourt, dear traveler. She's through there with the gatework plans spread over every table, so mind where you step.\" She taps the form square against the desk and sets the stamp down beside it. Her pen hovers over the next sheet."
+        },
+        {
+          "line": "Any work going around here?",
+          "http": 200,
+          "ms": 14520,
+          "said": "Work? Always, dear traveler. The guild never sleeps, it only complains. There's a page gone missing from the Earthborn Registry, and I'd rather not spend my morning hunting for it.",
+          "small_talk": null,
+          "added": {
+            "heard_of": [
+              "quest:a-page-cut-from-the-registry"
+            ]
+          },
+          "shown": "Miri slides the stamped form into the tray and drops the stamp into its tin. She pulls a crinkled bag of orange crisps from the drawer, tears it open, and eats one without looking away from you. \"Work? Always, dear traveler. The guild never sleeps, it only complains. There's a page gone missing from the Earthborn Registry, and I'd rather not spend my morning hunting for it.\""
+        }
+      ]
+    },
+    {
+      "world": "aurelia",
+      "scene": "village",
+      "lines": [
+        "Orik Stonewake: Thought you'd be up before the bells. Didn't think you'd be up before me.",
+        "Captain Rhea Sunward: Kettle's on the hook, Orik. Same as every morning. Don't go looking for praise in it.",
+        "Orik Stonewake: Wasn't looking. Just saying the lamp's still lit in the back and you're the one who lit it.",
+        "Captain Rhea Sunward: Ha. You'd say that about a rat if it swept the step.",
+        "Orik Stonewake: Might. Rats keep the step cleaner than some people I've hired."
+      ],
+      "joined": "npc:orik-stonewake",
+      "turns": [
+        {
+          "line": "Sorry, I couldn't help overhearing. What's this about?",
+          "http": 200,
+          "ms": 12533,
+          "said": "Nothing that wants a bell rung for it. Rhea and I trade barbs before the sun's up. Saves us a sermon later. Where are you bound, friend? A road like yours doesn't usually end at my door without a reason.",
+          "small_talk": {
+            "held": [
+              "npc:orik-stonewake"
+            ],
+            "real": [
+              "npc:orik-stonewake"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "Orik scrapes dried mortar off his trowel with his thumbnail and flicks it into the ash bucket by the hearth. He wipes the blade on his apron and looks up.\n\n\"Nothing that wants a bell rung for it. Rhea and I trade barbs before the sun's up. Saves us a sermon later. Where are you bound, friend? A road like yours doesn't usually end at my door without a reason.\" He sets the trowel on the sill and waits, one brow raised."
+        },
+        {
+          "line": "And who was that, then? Where would I find them?",
+          "http": 200,
+          "ms": 8871,
+          "said": "Rhea Sunward. She drills the village guard this hour, so listen for the shouting and you'll not miss her. Don't go asking her for a cup of anything first, though. She's got a face on her till she's had her drill.",
+          "small_talk": {
+            "held": [
+              "npc:orik-stonewake"
+            ],
+            "real": [
+              "npc:orik-stonewake"
+            ],
+            "named": []
+          },
+          "added": {},
+          "shown": "Orik turns a chip of grey stone over in his palm, runs his thumb along its edge, and sets it on the sill beside the trowel. Outside, a cart rattles past the shutters. He looks up at you with the same patient brow.\n\n\"Rhea Sunward. She drills the village guard this hour, so listen for the shouting and you'll not miss her. Don't go asking her for a cup of anything first, though. She's got a face on her till she's had her drill.\""
+        },
+        {
+          "line": "Any work going around here?",
+          "http": 200,
+          "ms": 9472,
+          "said": "Work? Plenty, if you count my own lime-pot and the cracked step out front. Nobody's hiring a stranger this morning, not for anything that matters. Why, are you handy with a chisel?",
+          "small_talk": null,
+          "added": {
+            "heard_of": [
+              "quest:the-memory-that-burned"
+            ]
+          },
+          "shown": "Orik lifts the lime-pot onto his knee and presses a palm flat over its surface, then pulls the lid down with a sharp clack. He looks at you over the rim of it.\n\n\"Work? Plenty, if you count my own lime-pot and the cracked step out front. Nobody's hiring a stranger this morning, not for anything that matters. Why, are you handy with a chisel?\""
+        }
+      ]
+    }
+  ]
+}

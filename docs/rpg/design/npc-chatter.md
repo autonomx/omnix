@@ -650,6 +650,13 @@ upgrade), and chatter's own model in the settings (`rpg:chatter`). The published
 hashes only; with the version number set back it matches the old one. The invented uncle, the porter who happens to have
 his name, the second question, the replay and the confided secret are in `playthrough/test_chatter_join.py`.
 
+With a real model (`scripts/rpg_joined_chatter_gate.py`, Haiku low, four conversations joined, each with "What's this
+about?", "And who was that, then?" and "Any work going around here?"): 12 of 12 answered, the marked talk added nothing
+to the campaign in any of three runs, and asking for work was ordinary talk each time it was answered by that person.
+Read by hand, three of the four went on from what was said in each run, and one drifted to the speaker's own affairs
+(`docs/measurements/rpg-joined-chatter-2026-12-19.json`). Joining the talk that matters, run again because the dialogue
+prompt changed: 12 of 12 shown, 11 of 12 *ALSO* lines passed (`rpg-joining-talk-haiku-low-2026-12-19.json`).
+
 **Step 6** (Q-675): `rpg.talk_lines` version 4. The writer of the talk that matters is now told how each speaks
 (`rules/chatter.how_they_speak`, the same manner, habit and temperament as in chatter, so nobody changes voice between
 the two kinds), what the other is to them, how they are just now, and what goes on between them. It has its own opening
