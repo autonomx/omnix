@@ -13,6 +13,7 @@ them as a story recruit; a quest ended sends its story recruits home unless they
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -43,7 +44,9 @@ NOT_YOU_BELOW = -15  # their bond would start in ``leaving`` (party.md, 2)
 FREE_GREED_MOST = 3  # greed 3 or less comes free; 4 or more asks a wage
 GREEDIEST_STEP = 2  # a willing greed-5 person's wage is waived at +2 difficulty
 SHIELDED_DAYS = 30  # an attack on someone they shield, seen, closes asking them for this long (party.md, 6)
-GUARD_WORDS = ("guard", "watch", "sentry", "warden")  # a guard on duty: their role or their day's activity
+# A guard on duty, by their role or their day's activity, as whole words: a bodyguard is for hire, and somebody
+# "watching the common room" stands no watch.
+ON_GUARD = re.compile(r"\b(?:guard(?:s|ing|ian|sman|swoman)?|watch(?:man|woman)?|sentry|warden)\b")
 _ENDED = frozenset({"completed", "failed", "abandoned", "expired"})
 REFUSALS = {  # why they won't, for the narrator and the line writer (they say it in their own words)
     "after_this_is_done": "a quest of yours still needs them here",
@@ -94,7 +97,7 @@ def ties(simulation: Mapping[str, Any], npc_id: str) -> int:
 
     found = 1 if sells(simulation, npc_id) else 0
     duty = f"{_s(person(simulation, npc_id).get('role'))} {_routine_place(simulation, npc_id)[1]}".casefold()
-    found += 1 if any(word in duty for word in GUARD_WORDS) else 0
+    found += 1 if ON_GUARD.search(duty) else 0
     place = home(simulation, npc_id)
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     shielded_here = [row for row in shields_of(simulation, npc_id, profile_of(simulation, npc_id).shields)

@@ -209,6 +209,17 @@ def test_a_full_party_refuses_with_no_turn_and_the_reducer_holds_to_the_joins_li
     assert len(document["simulation_state"]["player_state"]["party_state"]["companions"]) == 4
 
 
+@pytest.mark.parametrize(("role", "tied"), [
+    ("town guard", 1), ("captain of the town watch", 1), ("gate sentry", 1), ("prison warden", 1),
+    ("freelance guide and bodyguard", 0), ("innkeeper, watching the common room", 0),
+])
+def test_only_a_guard_on_duty_is_tied_to_a_post(role: str, tied: int) -> None:
+    """Found by the playthrough (2026-12-19): Ines, a guide and bodyguard for hire, was held to be on guard duty."""
+    simulation = _simulation()
+    simulation["world_model"]["npcs"][GUIDE]["role"] = role
+    assert joining.ties(simulation, GUIDE) == tied
+
+
 def test_ties_cost_three_each_and_at_most_four() -> None:
     simulation = _simulation(profiles={SELLER: {**_profile(), "shields": [KIN]}})
     assert joining.ties(simulation, SELLER) == 2  # the stall, and the household shielded here

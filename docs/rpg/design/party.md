@@ -158,7 +158,7 @@ manner today), then these, from the campaign alone:
 
 | Factor | Points |
 |---|---|
-| A **tie** keeps them in place: a seller at their stall, a guard on duty in their routine, someone with a household they shield at this place | −3 each, at most −4 |
+| A **tie** keeps them in place: a seller at their stall, a guard on duty by their role or routine (a bodyguard for hire is none), someone with a household they shield at this place | −3 each, at most −4 |
 | The current step of one of the hero's running quests needs them here (a way through talking to them or giving to them). Giving a quest alone doesn't tie them: the hero who took it up can take its giver along (built in step 1, so that Liora, who gives the opening quest, can join) | refuse, `after_this_is_done` |
 | The hero **helped** them: a gift memory (`ItemRemoved(to_npc)`, `people_memory`) or a quest done for them | +2, once |
 | The hero has **attacked someone they shield**, or threatened them (a `saw_an_attack` or threat memory) | refuse, `not_after_that` |
