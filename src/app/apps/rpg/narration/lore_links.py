@@ -252,9 +252,11 @@ def visible_links(visible: Mapping[str, Any], simulation: Mapping[str, Any],
                          for message in _l(visible.get("messages"))]}
 
 
-def _only(links: Mapping[str, Any], allowed: Collection[str]) -> dict[str, Any]:
-    return {"narration": [span for span in _l(links.get("narration")) if span["entry_id"] in allowed],
-            "messages": [[span for span in row if span["entry_id"] in allowed] for row in _l(links.get("messages"))]}
+def _only(links: Mapping[str, Any], allowed: Collection[str] | None, never: Collection[str] = ()) -> dict[str, Any]:
+    def kept(row: Any) -> list[dict[str, Any]]:
+        return [span for span in _l(row) if (allowed is None or span["entry_id"] in allowed) and span["entry_id"] not in never]
+
+    return {"narration": kept(links.get("narration")), "messages": [kept(row) for row in _l(links.get("messages"))]}
 
 
 def linked_entries(links: Mapping[str, Any]) -> list[str]:
@@ -270,9 +272,10 @@ def links_to(entry_ids: Iterable[str]) -> dict[str, Any]:
 
 
 def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None, *,
-               only: Collection[str] | None = None) -> dict[str, Any]:
+               only: Collection[str] | None = None, never: Collection[str] = ()) -> dict[str, Any]:
     """``visible`` with its links (``links``), worked out on its final text against the campaign ``document``. ``only``:
-    the entries it may link, for another take of a turn; any other it names stays plain text."""
+    the entries it may link, for another take of a turn; any other it names stays plain text, as do those in ``never``
+    (names that are only small talk's, npc-chatter.md, 6)."""
     if not isinstance(document, Mapping):
         return dict(visible)
     simulation = _d(_sections.simulation_state_of(document))
@@ -285,7 +288,7 @@ def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None, *
     found = [] if held else voices(_s(visible.get("narration")), simulation, noted)
     merged = {(span.get("start"), span.get("end")): span for span in [*held, *found]}
     links = visible_links(visible, simulation, taken())
-    return {**dict(visible), "links": links if only is None else _only(links, only),
+    return {**dict(visible), "links": _only(links, only, never),
             "voices": {"narration": sorted(merged.values(), key=lambda span: int(span.get("start") or 0))}}
 
 

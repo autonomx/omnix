@@ -64,6 +64,28 @@ describe('chatter on the play screen', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('is joined as far as it was shown, said to the one who spoke last, and waits while the player types', async () => {
+    const onJoinChatter = vi.fn();
+    const joined = (scene: RpgChatterScene) => <RpgAroundYou onJoinChatter={onJoinChatter} scene={scene} sessionId="c1" />;
+    client.make.mockResolvedValue({ ok: true, conversation: talk(3, 'You snored again.', 'I never do.', 'Nightly.'), reason: '' });
+    const { rerender } = renderWithProviders(joined(SCENE));
+    expect(screen.queryByRole('button', { name: 'Join in' })).toBeNull();  // nothing to join yet
+    await pass(ARRIVING_MS + 200);
+    while (!document.querySelector('.rpg-chatter-now')?.textContent?.includes('I never do.')) await pass(500);
+    fireEvent.click(screen.getByRole('button', { name: 'Join in' }));
+    expect(onJoinChatter).toHaveBeenCalledWith('npc:orik', { id: 3, lines: 2 });
+
+    rerender(joined({ ...SCENE, joining: true }));
+    await pass(120_000);
+    expect(document.querySelector('.rpg-chatter-now')).toHaveTextContent('I never do.');  // the third line never came
+    expect(client.make).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Join in' })).toBeNull();
+
+    rerender(joined({ ...SCENE, moment: 't2' }));  // the hero spoke: what was said before can't be joined any more
+    await pass(100);
+    expect(screen.queryByRole('button', { name: 'Join in' })).toBeNull();
+  });
+
   it('is off for a guest until they choose, and off when the player says so', async () => {
     client.view.mockResolvedValue({ ...VIEW, ceiling: { limit: 60, used: 0 } });
     renderWithProviders(card());

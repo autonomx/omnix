@@ -26,16 +26,20 @@ from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_pro
 from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
                                               line_names_the_wares, plan_changes)
 from app.apps.rpg.rules.dialogue.names import hears_hero_name, unnamed
-from app.apps.rpg.rules.dialogue.scene import scene_context
+from app.apps.rpg.rules.dialogue.scene import SMALL_TALK, scene_context
+from app.apps.rpg.rules.dialogue.small_talk import forgets, own_topics, shown_to
+from app.apps.rpg.rules.dialogue.small_talk import mark as mark_small_talk
 from app.apps.rpg.rules.dialogue.offers import holdings, offered_beyond, read_offers
 from app.apps.rpg.rules.dialogue.replies import offered_replies, read_replies
 from app.apps.rpg.rules.contracts import read_memories, remembered
+from app.apps.rpg.rules.hero_knowledge import heard_of
+from app.apps.rpg.session.chatter_join import overheard
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "28",
+    "rpg.ai_compact_dialogue.plan", "29",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -116,6 +120,10 @@ _LINE_PROMPT = prompt_template(
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
     "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
     "or saying of theirs again. "
+    "What is marked small talk there was said idly, and nothing in it is established: go along with it and add to it as "
+    "people do, and make nothing of it: no task, errand, offer, promise, danger or news. When small_talk_joined is set, "
+    "the hero has just joined small talk the speaker was having with its with: said is what the hero heard of it, "
+    "oldest first. They answer as one in the middle of it, who does not mind the company. "
     "When joining_talk is set, the hero has just joined a conversation the speaker was having with joining_talk's "
     "with, about talking_of: what their_own holds they may say as their own; what heard_here holds was said by "
     "another, and they only react to it, repeat it as that person's (\"as she says\"), point to them, or say they "
@@ -476,7 +484,8 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128)."""
     from app.apps.rpg.session.scene_telling import scene_so_far
 
-    scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id)
+    scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id),
+             **_small_talk_joined(plan.speaker_id)}
     # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
     # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
     told = scene_so_far(session, "")
@@ -484,6 +493,15 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
         scene = {**scene, "scene_so_far": told}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") else unnamed(scene, name)
+
+
+def _small_talk_joined(speaker_id: str) -> dict[str, Any]:
+    """The lines of the small talk this turn joins, as the player was shown them (npc-chatter.md, 6)."""
+    talk = overheard()
+    others = [_s(person.get("name")) for person in _l(talk.get("speakers")) if person.get("npc_id") != speaker_id]
+    said = [{"by": "them" if line["npc_id"] == speaker_id else line["name"], "words": line["text"]}
+            for line in _l(talk.get("lines"))]
+    return {"small_talk_joined": {"note": SMALL_TALK, "with": " and ".join(others), "said": said}} if said else {}
 
 
 def _held_context(plan: DialoguePlan) -> dict[str, Any]:
@@ -610,6 +628,11 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     speaker_id = speaker_for(simulation, _d(_sections.runtime_state_of(session)), target_id)
     hero = _sections.hero_of(session)
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
+    # Small talk the hero joined, and what is only its own (npc-chatter.md, 6): an uncle called as a porter is, whom the
+    # hero has never heard of, is no question about the porter.
+    talk = shown_to(simulation, _d(_sections.runtime_state_of(session)), speaker_id, overheard=overheard())
+    topics, only_talk = own_topics(talk, topics)
+    idle = talk.joins or bool(only_talk) or (talk.goes_on and not topics and not step and not _JOINING.get())
     plan = _joined(build_plan(simulation, speaker_id, text, topics=_joined_topics(speaker_id, topics),
                               step=accepted_step(simulation, speaker_id, step), hero=hero, revision=revision,
                               manner=manner) if speaker_id else None)
@@ -648,14 +671,21 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         return DialogueResolution([*plan_changes(plan), *([heard] if heard else []), *joined],
                                   [*told, plan.fallback_beat()], speaker_id, plan.speaker_name, "",
                                   written_by_model=False)
+    told_of = json.dumps(plan.context(), ensure_ascii=False, default=str)
+    marked = mark_small_talk(simulation, talk, answer=f"{scene_text}\n{line}", told=told_of, taken=only_talk)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
                                                       npc_line=line, step=plan.step,
-                                                      manner=manner if manner in MANNERS else ""),
+                                                      manner=manner if manner in MANNERS else "",
+                                                      small_talk=marked if idle else None),
                *([heard] if heard else []), *joined]
+    if not idle:  # the plan itself told of someone small talk had only happened to name: the hero has heard of them now
+        for entry_id in sorted(talk.named & set(marked.held)):
+            changes += heard_of(session, {"entry_id": entry_id, "source": "dialogue"}).changes
     # What the speaker will remember of the exchange, as the writer proposed it and the rules decide (memory.md).
     changes += remembered(simulation, speaker_id, proposed, about=plan.memory_subjects, secrets=plan.secrets,
-                          said=text[:500],
-                          revision=revision)
+                          said=text[:500], revision=revision,
+                          forgets=forgets(simulation, talk, idle=idle, speaker_id=speaker_id, said=text[:500], answer=line,
+                                          told=told_of, hero_name=_s(hero.get("name"))))
     return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, scene=scene_text,
                               replies=shown.replies if keeps else (), also=also)
 

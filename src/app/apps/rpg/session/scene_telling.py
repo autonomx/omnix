@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +33,8 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[s
     told: list[str] = []
     for row in rows[-SO_FAR:]:
         text = _shown(_visible(session, row))
-        if text:
-            told.append(text[:SO_FAR_CHARS])
+        if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
+            told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
     return told
 
 

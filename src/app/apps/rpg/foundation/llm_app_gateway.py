@@ -337,14 +337,14 @@ class AppLLMGateway:
         raise ValueError(f"Unsupported AppLLMGateway method: {method}")
 
 
-def build_app_llm_gateway() -> Optional[AppLLMGateway]:
-    """Build an RPG gateway from the application's centralized provider layer."""
+def build_app_llm_gateway(task: str = "turn") -> Optional[AppLLMGateway]:
+    """Build an RPG gateway from the application's centralized provider layer, for ``task``'s model."""
 
     try:
         from app.apps.rpg.foundation.provider_access import routed_provider
         from app.providers import service as provider_service
 
-        provider = routed_provider()
+        provider = routed_provider(task=task)
         if not provider:
             logger.debug(
                 "RPG LLM gateway unavailable: app.provider_service.get_provider() returned no provider"

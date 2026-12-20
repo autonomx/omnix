@@ -21084,6 +21084,16 @@
             "title": "Player Line",
             "type": "string"
           },
+          "small_talk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmallTalkMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "step": {
             "default": "",
             "title": "Step",
@@ -61101,6 +61111,16 @@
             ],
             "title": "Card"
           },
+          "chatter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgJoinedChatter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "command": {
             "anyOf": [
               {
@@ -64406,6 +64426,28 @@
           "pending"
         ],
         "title": "RpgItemDescriptionResponse",
+        "type": "object"
+      },
+      "RpgJoinedChatter": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minimum": 1,
+            "title": "Id",
+            "type": "integer"
+          },
+          "lines": {
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "lines"
+        ],
+        "title": "RpgJoinedChatter",
         "type": "object"
       },
       "RpgLaunchResponse": {
@@ -78469,6 +78511,43 @@
           "type"
         ],
         "title": "SkillProgressed",
+        "type": "object"
+      },
+      "SmallTalkMark": {
+        "additionalProperties": false,
+        "description": "That an exchange was small talk the hero joined, nothing in it established (npc-chatter.md, 6): the world's\nentries the answer named by chance, those the overheard lines truly spoke of, and those its plan held.",
+        "properties": {
+          "held": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Held",
+            "type": "array"
+          },
+          "named": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Named",
+            "type": "array"
+          },
+          "real": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Real",
+            "type": "array"
+          }
+        },
+        "required": [
+          "named",
+          "real",
+          "held"
+        ],
+        "title": "SmallTalkMark",
         "type": "object"
       },
       "Snapshot": {

@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 60
+CURRENT_SCHEMA_VERSION = 61
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -745,6 +745,13 @@ def _to_v60_ammunition(document: dict[str, Any]) -> dict[str, Any]:
     return merge_inventories(upgrade_ammunition(document))[0]  # the sheet lists what the store now holds
 
 
+def _to_v61_small_talk(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 61 (docs/rpg/design/npc-chatter.md, 6): an exchange, and its interaction, may be marked as small talk the
+    hero joined. Nothing to give an older document, whose every exchange was ordinary talk: the version alone keeps an
+    older Omnix from reading marked talk as established."""
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -804,6 +811,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (58, _to_v58_played_turns),
     (59, _to_v59_combat_turns),
     (60, _to_v60_ammunition),
+    (61, _to_v61_small_talk),
 )
 
 

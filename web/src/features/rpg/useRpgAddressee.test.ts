@@ -52,4 +52,15 @@ describe('useRpgAddressee', () => {
     act(() => result.current.pick('npc:static'));  // another pick: the join is let go
     expect(result.current.joining).toBe('');
   });
+
+  it('joining small talk goes to the one who spoke last, with what was shown, for one line', () => {
+    const { result } = renderHook(({ scene }) => useRpgAddressee(scene, 'session-1'), {
+      initialProps: { scene: here('npc:static') },
+    });
+    act(() => result.current.joinChatter?.('npc:nadi', { id: 4, lines: 2 }));
+    expect(result.current).toMatchObject({ addressee: 'npc:nadi', chatter: { id: 4, lines: 2 }, joining: '' });
+    act(() => result.current.spendJoining?.());
+    expect(result.current.addressee).toBe('npc:nadi');
+    expect(result.current.chatter).toBeUndefined();
+  });
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { RpgChatterConversation } from './api/rpgChatterClient';
 import type { RpgChatterShown } from './rpgChatterPlayer';
 import { Initial, tints } from './RpgTalkFaces';
+import type { RpgJoinedChatter } from './useRpgAddressee';
 import './RpgChatter.css';
 
 function names(conversation: RpgChatterConversation): string {
@@ -25,7 +26,12 @@ function Line({ conversation, index }: { conversation: RpgChatterConversation; i
  * height so nothing under it moves. A screen reader isn't read the lines; it can be told once that a conversation has
  * begun. On a phone it is one line with the latest words, which opens on a tap.
  */
-export function RpgChatterNow({ shown, announce }: { shown: RpgChatterShown | null; announce: boolean }) {
+export function RpgChatterNow({ shown, announce, onJoin }: {
+  shown: RpgChatterShown | null;
+  announce: boolean;
+  /** Join in: said to the one who spoke last, with as much of it as was shown. None when it can't be joined. */
+  onJoin?: (addressee: string, chatter: RpgJoinedChatter) => void;
+}) {
   const [open, setOpen] = useState(false);
   const line = shown?.conversation.lines[shown.lines - 1];
   return (
@@ -36,7 +42,13 @@ export function RpgChatterNow({ shown, announce }: { shown: RpgChatterShown | nu
       <div className="rpg-chatter-now">
         {shown && line ? (
           <>
-            <p className="rpg-talk-when">{names(shown.conversation)}</p>
+            <p className="rpg-talk-when rpg-chatter-who">
+              <span>{names(shown.conversation)}</span>
+              {onJoin ? (
+                <button className="rpg-chatter-join" title={`Say something to ${line.name}`} type="button"
+                  onClick={() => onJoin(line.npc_id, { id: shown.conversation.id, lines: shown.lines })}>Join in</button>
+              ) : null}
+            </p>
             <p className="rpg-talk-line motion-live-in" key={`${shown.conversation.id}:${shown.lines}`}>
               <Line conversation={shown.conversation} index={shown.lines - 1} />
             </p>

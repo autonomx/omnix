@@ -18,12 +18,16 @@ export interface RpgChatterScene {
   moment: string;
   /** A turn is on its way, or a fight is on. */
   busy: boolean;
+  /** The player is about to join what was said (npc-chatter.md, 6): the two wait for them. */
+  joining?: boolean;
 }
 
 export interface RpgChatter {
   /** The choice that holds here. */
   every: RpgChatterEvery;
   shown: RpgChatterShown | null;
+  /** Nothing has happened since it was shown: it can still be joined. */
+  joinable: boolean;
   /** The last conversations here, newest first, as far as this tab showed them; not the one on screen. */
   earlier: RpgChatterConversation[];
   announce: boolean;
@@ -45,6 +49,8 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
   const writing = entries.some((entry) => entry.status === 'pending' || entry.status === 'optimistic');
   const rollOffered = entries.some((entry) => entry.status === 'offered');
   const [shown, setShown] = useState<RpgChatterShown | null>(null);
+  const [since, setSince] = useState('');  // the newest turn when what is on screen was said
+  const moment = useRef(scene.moment);
   const cutShort = useRef(new Map<number, number>());  // the lines shown of each conversation here: the rest was dropped
   const player = useRef<RpgChatterPlayer | null>(null);
   const read = useCallback(() => {
@@ -59,6 +65,7 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
       hush: () => stopSpeaking('chatter'),
       onChange: (next) => {
         if (next) cutShort.current.set(next.conversation.id, next.lines);
+        if (next?.live) setSince(moment.current);
         setShown(next);
       },
       onOver: read,
@@ -76,13 +83,14 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
   }, [read, sessionId]);
 
   const turn = scene.busy || writing;
-  const first = turn || callOpen || (speaking !== null && speaking.owner !== 'chatter');
+  const first = turn || Boolean(scene.joining) || callOpen || (speaking !== null && speaking.owner !== 'chatter');
   const waits = hidden || idle || rollOffered || talkComing || (typing && Boolean(view?.model.local));
   useEffect(() => {
     if (turn) tellRpgTabs({ first: 'turn', sessionId });
   }, [sessionId, turn]);
   useEffect(read, [read, scene.moment, scene.place]);  // the conversations of the place the hero is at
   useEffect(() => {
+    moment.current = scene.moment;
     player.current?.update({
       sessionId, placeId: scene.place, moment: scene.moment, everyMs: every === 'off' ? 0 : Number(every) * 1000,
       first, waits, aloud: settings.aloud,
@@ -95,5 +103,6 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
       ...conversation, lines: conversation.lines.slice(0, cutShort.current.get(conversation.id) ?? conversation.lines.length),
     }))
     .reverse();
-  return { every, shown, earlier, announce: settings.announce };
+  const joinable = shown !== null && !turn && !scene.joining && since === scene.moment;
+  return { every, shown, joinable, earlier, announce: settings.announce };
 }

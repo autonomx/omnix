@@ -204,6 +204,14 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `fight.gear_costs_points` | Taking another weapon or a shield in hand costs points in a fight; the rest of the gear waits until it is over | enforced | `rules/interactions/items.py` | `unit/rpg/test_shots.py::test_what_is_in_hand_already_costs_nothing_and_the_rest_of_the_gear_waits` |  |
 | `loot.ammunition` | A creature whose author names its shots may leave a few of them | enforced | `rules/loot.py` | `unit/rpg/test_shots.py::test_a_creature_that_shoots_may_leave_a_few_of_its_shots_and_one_by_nature_none` |  |
 
+## Small talk nearby
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `chatter.talk` | Two people near the hero make small talk, in real time | narrated | `rules/chatter.py` | `persistence/test_rpg_chatter_integration.py::test_a_conversation_is_written_kept_and_changes_nothing` | Nothing said in it is kept by the campaign, and no time passes ([npc-chatter.md](design/npc-chatter.md)) |
+| `chatter.joined` | The hero joins small talk, and nothing said in it becomes true | enforced | `rules/dialogue/small_talk.py` | `playthrough/test_chatter_join.py::test_an_invented_uncle_leaves_nothing_behind_whoever_is_asked` |  |
+| `chatter.confided` | What the hero confides while joining small talk is remembered | enforced | `rules/dialogue/small_talk.py` | `playthrough/test_chatter_join.py::test_asking_for_work_right_after_is_ordinary_talk_and_what_is_confided_is_kept` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

@@ -273,14 +273,16 @@ def persist_foreground_turn(
 
 def _command_marks(result: dict[str, Any]) -> dict[str, Any]:
     """What the turn row records of the turn's kind beside the player's words: a world tick, a rewind and the
-    revision it restored (an undo walks these back, rewind.md)."""
+    revision it restored (an undo walks these back, rewind.md), and what was overheard when the hero joined small talk."""
     pipeline = raw_turn_pipeline if isinstance(raw_turn_pipeline := result.get("turn_pipeline"), dict) else {}
     answer = raw_action_result if isinstance(raw_action_result := pipeline.get("action_result"), dict) else {}
     if answer.get("kind") == "rewind":
         return {"turn_kind": "rewind", "restored_revision": int(answer.get("restored_revision") or 0)}
     if answer.get("kind") == "hotbar":
         return {"turn_kind": "arrangement"}  # the play screen's hotbar: no turn of the hero's to undo
-    return {"turn_kind": str(pipeline["kind"])} if pipeline.get("kind") else {}
+    joined = result.get("small_talk_joined")  # the lines of small talk the hero joined (npc-chatter.md, 6)
+    return {**({"turn_kind": str(pipeline["kind"])} if pipeline.get("kind") else {}),
+            **({"chatter": dict(joined)} if isinstance(joined, dict) and joined else {})}
 
 
 def _canonical_narrative_response(

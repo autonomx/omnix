@@ -119,6 +119,7 @@ class _Began:
 def make_conversation(session_id: str) -> dict[str, Any]:
     """One conversation, or why there is none (``REASONS``)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
+    from app.apps.rpg.foundation.provider_access import CHATTER
     from app.persistence.runtime import uses_postgresql_runtime
 
     if not uses_postgresql_runtime():
@@ -126,7 +127,7 @@ def make_conversation(session_id: str) -> dict[str, Any]:
     with writing(session_id) as cancel:  # from here on a turn in this process stops it
         if _held(session_id):
             return _none("held")
-        gateway = build_app_llm_gateway()
+        gateway = build_app_llm_gateway(CHATTER)
         if gateway is None:
             return _none("no_model")
         if not can_be_stopped(gateway.provider):
@@ -325,10 +326,25 @@ def chatter_now(session_id: str) -> dict[str, Any]:
         return {"held": not chatter_may_run(work.connection, context.workspace_id, session_id), "revision": revision}
 
 
+def kept_conversation(session_id: str, number: int) -> dict[str, Any]:
+    """One kept conversation as the play screen was shown it, whole; {} when it isn't kept."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.ambient_talk import names_of
+    from app.persistence.runtime import uses_postgresql_runtime
+
+    if not uses_postgresql_runtime():
+        return {}
+    with _work() as (work, context):
+        row = next((row for row in work.rpg_chatter.recent(context, session_id) if row["id"] == number), None)
+        campaign = work.rpg.get_campaign(context, session_id, read_only=True) if row else None
+        return _view(row, names_of(_d(sections.simulation_state_of(_d(campaign.get("state")))))) if row and campaign else {}
+
+
 def chatter_view(session_id: str) -> dict[str, Any]:
     """For the card and the settings: the last conversations here, what the last hour used, a guest's ceiling, a pause
     and why, and whether the model may be used."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
+    from app.apps.rpg.foundation.provider_access import CHATTER
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.ambient_talk import names_of
@@ -347,7 +363,7 @@ def chatter_view(session_id: str) -> dict[str, Any]:
         most = ceiling(context)
         used = work.rpg_chatter.calls_by_user(context) if most is not None else 0
     names = names_of(simulation)
-    gateway = build_app_llm_gateway()
+    gateway = build_app_llm_gateway(CHATTER)
     provider = gateway.provider if gateway is not None else None
     return {"recent": [_view(row, names) for row in rows], "hour": hour,
             "ceiling": {"limit": most, "used": used} if most is not None else None,
@@ -356,4 +372,5 @@ def chatter_view(session_id: str) -> dict[str, Any]:
                       "cannot_stop": provider is not None and not can_be_stopped(provider)}}
 
 
-__all__ = ["NoSuchCampaign", "REASONS", "can_be_stopped", "ceiling", "chatter_now", "chatter_view", "make_conversation"]
+__all__ = ["NoSuchCampaign", "REASONS", "can_be_stopped", "ceiling", "chatter_now", "chatter_view",
+           "kept_conversation", "make_conversation"]

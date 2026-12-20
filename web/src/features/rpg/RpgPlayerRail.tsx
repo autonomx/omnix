@@ -5,6 +5,7 @@ import { usePicture } from './figures/pictures';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgTalkThread } from './api/rpgTalkClient';
+import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
@@ -33,6 +34,7 @@ interface RpgPlayerRailProps {
   /** Where the hero is and whether a turn is on, for the people talking in passing (npc-chatter.md). */
   scene?: RpgChatterScene;
   onJoinTalk?: (thread: RpgTalkThread, addressee: string) => void;
+  onJoinChatter?: (addressee: string, chatter: RpgJoinedChatter) => void;
   onPlayTalk?: (thread: RpgTalkThread) => void;
   survival: RpgSurvivalPreview;
 }
@@ -74,6 +76,7 @@ export function RpgPlayerRail({
   scene,
   sessionId,
   onJoinTalk,
+  onJoinChatter,
   onPlayTalk,
   survival,
 }: RpgPlayerRailProps) {
@@ -122,7 +125,7 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
+      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 

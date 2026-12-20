@@ -35,6 +35,22 @@ def test_the_route_names_the_providers_own_model(monkeypatch, provider_id, model
     assert provider_access.rpg_llm_route() == expected
 
 
+def test_small_talk_has_a_model_of_its_own_where_the_settings_name_one(monkeypatch) -> None:
+    import app.settings.access as access
+    import app.settings.profile_repository as profiles
+    from app.settings.profile_models import SettingsProfile
+
+    profile = SettingsProfile()
+    profile.global_settings.providers.llm = "claude_cli"
+    profile.global_settings.models.chat = "llm:claude_cli:sonnet"
+    monkeypatch.setattr(access, "load_settings", lambda: {})
+    monkeypatch.setattr(profiles, "load_settings_profile", lambda _settings: profile)
+    assert provider_access.rpg_llm_route(provider_access.CHATTER) == provider_access.rpg_llm_route() == ("claude_cli", "sonnet")
+    profile.global_settings.routing.task_overrides = {"rpg:chatter": {"providerId": "openrouter", "modelId": "small/one"}}
+    assert provider_access.rpg_llm_route(provider_access.CHATTER) == ("openrouter", "small/one")
+    assert provider_access.rpg_llm_route() == ("claude_cli", "sonnet")
+
+
 def test_without_an_override_the_writer_uses_the_route(monkeypatch) -> None:
     for name in ("OMNIX_RPG_NARRATIVE_PROVIDER", "OMNIX_LLM_PROVIDER", "OMNIX_RPG_NARRATIVE_MODEL"):
         monkeypatch.delenv(name, raising=False)

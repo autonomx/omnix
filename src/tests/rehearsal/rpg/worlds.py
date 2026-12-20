@@ -283,7 +283,7 @@ def install_counting_provider(route: tuple[str, str] | None = LIVE_RPG_ROUTE, *,
     if route is not None and model:
         route = (route[0], model)
     if route is not None:
-        setattr(provider_access, "rpg_llm_route", lambda: route)
+        setattr(provider_access, "rpg_llm_route", lambda *_: route)
     inner = provider_access.routed_provider(counted=False)  # the game counts its calls itself (model_calls): once
     if inner is None:
         raise SystemExit("RPG's route names no provider")

@@ -519,6 +519,17 @@ class CompanionReturned(_Change):
     limit: int = Field(ge=1)
 
 
+class SmallTalkMark(BaseModel):
+    """That an exchange was small talk the hero joined, nothing in it established (npc-chatter.md, 6): the world's
+    entries the answer named by chance, those the overheard lines truly spoke of, and those its plan held."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    named: tuple[str, ...] = ()
+    real: tuple[str, ...] = ()
+    held: tuple[str, ...] = ()
+
+
 class DialogueExchanged(_Change):
     """What was said between the hero and someone, kept for the conversation's continuity; they are now the one the
     hero is talking to."""
@@ -530,6 +541,11 @@ class DialogueExchanged(_Change):
     npc_line: str = ""
     step: str = ""  # the quest step the line answers, as the reading proposed and the plan accepted (EV-3)
     manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
+    small_talk: SmallTalkMark | None = None
+
+    def reported(self) -> "DialogueExchanged":
+        """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of."""
+        return self if self.small_talk is None else self.model_copy(update={"small_talk": SmallTalkMark()})
 
 
 class ResourcesChanged(_Change):

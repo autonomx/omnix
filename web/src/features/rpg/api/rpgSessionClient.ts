@@ -328,6 +328,7 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
   const card = asRecord(requestRecord.input_payload).card;
   const addressee = stringValue(asRecord(requestRecord.input_payload).addressee);
   const joining = stringValue(asRecord(requestRecord.input_payload).joining);
+  const chatter = asRecord(requestRecord.input_payload).chatter as { id: number; lines: number } | undefined;
   if (!sessionId || !command) {
     return { applied: false, job: null };
   }
@@ -338,7 +339,7 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
       // A card clicked plays the reading it carries (EV-9); its command is what the log shows. A typed line goes to
       // the person the player picked, when they picked one.
       body: card && typeof card === 'object' ? { command, card: card as Record<string, unknown> }
-        : addressee ? { command, addressee, ...(joining ? { joining } : {}) } : { command },
+        : addressee ? { command, addressee, ...(joining ? { joining } : {}), ...(chatter ? { chatter } : {}) } : { command },
     })) as RpgTurnResponse;
   } catch (error) {
     if (isNotFound(error)) {

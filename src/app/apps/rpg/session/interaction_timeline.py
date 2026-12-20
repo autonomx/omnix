@@ -72,6 +72,7 @@ def commit_turn_interaction(
             "narration": stripped_text(visible.get("narration")),
             "action_type": _first_text(sources, "action_type", "semantic_action_type"),
             "semantic_family": _first_text(sources, "semantic_family"),
+            "small_talk": _dict(result.get("small_talk")),
             "created_at": utc_now().isoformat(),
         }
     )

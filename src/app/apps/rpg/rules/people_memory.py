@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -180,13 +180,15 @@ def _importance(value: Any) -> int:
 
 
 def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequence[Mapping[str, Any]], *,
-               about: Mapping[str, str], secrets: Iterable[str], said: str, revision: int) -> list[StateChange]:
+               about: Mapping[str, str], secrets: Iterable[str], said: str, revision: int,
+               forgets: Callable[[str, str], bool] | None = None) -> list[StateChange]:
     """The memories the writer proposed that ``speaker_id`` keeps (memory.md, "Decision"): a known kind, a subject of
     ``about`` (``subjects``), one sentence of at most 160 characters that names none of ``secrets`` and shares a word
     of meaning with what the hero ``said`` (every kind is of the hero's words or deeds: a memory is of this exchange,
     never of something the turn did not have, nor of what only the speaker said). A new promise is open; a promise
     proposed as ``kept`` or ``broken`` settles the open promise the speaker keeps on its subject, its words and day
-    as they were, and is dropped when they keep none (a quest of theirs ending settles one too: ``witnessed``)."""
+    as they were, and is dropped when they keep none (a quest of theirs ending settles one too: ``witnessed``).
+    ``forgets``: whether a memory, by its kind and words, is only of small talk (``dialogue/small_talk.forgets``)."""
     secrets = tuple(secrets)
     spoken = meaning_words(said)
     keep = memory_per_person(simulation)
@@ -197,7 +199,8 @@ def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequen
         kind, subject = _s(row.get("kind")).strip(), _s(row.get("subject")).strip()
         text = " ".join(_s(row.get("text")).split())
         if (kind not in KINDS or subject not in about or not text or len(text) > MAX_TEXT
-                or names_a_secret(text, secrets) or not meaning_words(text) & spoken):
+                or names_a_secret(text, secrets) or not meaning_words(text) & spoken
+                or (forgets is not None and forgets(kind, text))):
             continue
         settled = _s(row.get("status")).strip().casefold() if kind == "promised" else ""
         settled = settled if settled in _SETTLED else ""

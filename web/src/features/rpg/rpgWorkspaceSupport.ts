@@ -2,6 +2,7 @@ import type { CreateJobRequest, JobRecord } from '../../api/client';
 import type { HermesRpgSuggestion } from './api/hermesClient';
 import { rpgTurnOutputText } from './rpgStoryState';
 import type { RpgQuickActionPreview, RpgStoryMessagePreview } from './rpgUiTypes';
+import type { RpgJoinedChatter } from './useRpgAddressee';
 
 export interface RpgFormValues {
   sessionId: string;
@@ -12,6 +13,8 @@ export interface RpgFormValues {
   addressee?: string;
   /** An overheard conversation the line joins (ambient-talk.md, 6), said to ``addressee``. */
   joining?: string;
+  /** Small talk the line joins (npc-chatter.md, 6), as far as it was shown. */
+  chatter?: RpgJoinedChatter;
 }
 
 export interface PendingRpgTurnSubmission {
@@ -238,6 +241,7 @@ export function rpgTurnJobRequest(sessionId: string | null, values: RpgFormValue
       ...(values.card ? { card: values.card } : {}),
       ...(values.addressee && !values.card ? { addressee: values.addressee } : {}),
       ...(values.addressee && values.joining && !values.card ? { joining: values.joining } : {}),
+      ...(values.addressee && values.chatter && !values.card ? { chatter: values.chatter } : {}),
       determinism_policy: 'replay_preserving',
     },
     stages: [

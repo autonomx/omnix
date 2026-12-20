@@ -99,6 +99,11 @@ describe('rpgSessionClient.submitTurnJob', () => {
     await rpgSessionClient.submitTurnJob(said);
 
     expect(bodies[0]).toEqual({ command: 'the ferry?', addressee: 'npc:liora', joining: 'talk:7:loc:grove' });
+
+    const idle = { ...turnRequest, input_payload: { command: 'Nightly?', addressee: 'npc:orik',
+      chatter: { id: 4, lines: 2 } } } as unknown as CreateJobRequest;
+    await rpgSessionClient.submitTurnJob(idle);
+    expect(bodies[1]).toEqual({ command: 'Nightly?', addressee: 'npc:orik', chatter: { id: 4, lines: 2 } });
   });
 
   it('does not queue an applied turn again when the gateway returns no job', async () => {

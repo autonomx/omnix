@@ -512,10 +512,12 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             sessionId={selectedLiveSessionId ?? undefined}
             scene={{
               place: selectedSessionSummary.location, moment: visibleStoryMessages.at(-1)?.interactionId ?? '',
+              joining: Boolean(talk.chatter),
               busy: Boolean(fight) || createJobMutation.isPending || isReconcilingTimedOutTurn || loadoutActionMutation.isPending
                 || Boolean(submittedTurnJob && isJobActive(submittedTurnJob.status)),
             }}
             onJoinTalk={(thread, addressee) => talk.join?.(addressee, thread.id)}
+            onJoinChatter={talk.joinChatter}
             onPlayTalk={(thread) => void speakTalk(selectedLiveSessionId ?? '', thread)}
             survival={survival}
           />
@@ -575,7 +577,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
                 ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
                 : selectCommand(action.command))}
               onSubmit={handleSubmit((values) => {
-                createJobMutation.mutate({ ...values, addressee: talk.addressee, joining: talk.joining }, {
+                createJobMutation.mutate({ ...values, addressee: talk.addressee, joining: talk.joining, chatter: talk.chatter }, {
                   onError: (error) => {  // the conversation ended, or the hero moved: the strip shows it as it stands
                     if (error instanceof ApiError && error.status === 409 && error.body.includes('rpg_talk_not_joinable')) {
                       void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'around-you'] });

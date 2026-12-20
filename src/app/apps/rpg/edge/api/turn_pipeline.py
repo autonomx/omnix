@@ -541,13 +541,17 @@ def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision
     the hero did not know, proposed as heard of for the next turn (EV-11). ``kept``: a resubmitted turn's, the entries
     its first telling linked: they alone are linked and proposed, whichever telling it shows. Never fails the turn."""
     from app.apps.rpg.narration.lore_links import links_to, propose_heard_of, taken, with_links
+    from app.apps.rpg.rules.dialogue.small_talk import LinksOf, links_of
 
     try:
         if not (visible.get("narration") or visible.get("messages")):
             return visible
-        linked = with_links(visible, document, only=kept)
-        propose_heard_of(session_id, document, linked.get("links") or {} if kept is None else links_to(kept),
-                         revision=int(revision or 0))
+        # Small talk the hero joined makes nothing true (npc-chatter.md, 6): it links what its plan held, no more.
+        idle = links_of(document, int(revision or 0)) if isinstance(document, Mapping) else LinksOf()
+        linked = with_links(visible, document, only=idle.only if kept is None else kept, never=idle.never)
+        if idle.hears:
+            propose_heard_of(session_id, document, linked.get("links") or {} if kept is None else links_to(kept),
+                             revision=int(revision or 0))
         return linked
     except Exception:
         logger.warning("rpg_lore_links_failed session=%s", session_id, exc_info=True)

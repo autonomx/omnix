@@ -68,6 +68,10 @@ class _TypedRequestModel(_TypedRequestBaseModel):
 class RpgNewGameRequestBody(RpgNewGameRequest):
     genesis: dict[str, Any] | None = None
 
+class RpgJoinedChatter(_TypedRequestModel):
+    id: int = Field(ge=1)
+    lines: int = Field(ge=1, le=20)
+
 class RpgApplyTurnRequestBody(_TypedRequestModel):
     command: str | dict[str, Any] | None = None
     # A card the player clicked (evolution roadmap EV-9): the reading it carries, played with no model call.
@@ -87,6 +91,8 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     addressee: str | None = Field(default=None, max_length=200)
     # An overheard conversation the line joins (ambient-talk.md, 6): its id; the addressee is one of its speakers.
     joining: str | None = Field(default=None, max_length=200)
+    # Small talk the line joins (npc-chatter.md, 6): which conversation, and how many of its lines were shown.
+    chatter: RpgJoinedChatter | None = None
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -587,6 +593,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         story = raw_payload.pop("story", None)
         addressee = str(raw_payload.pop("addressee", None) or "").strip()
         joining = str(raw_payload.pop("joining", None) or "").strip()
+        chatter = raw_payload.pop("chatter", None)
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -616,7 +623,9 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             session_id=session_id,
             command=command,
             request=http_request,
-            action=({"turn_kind": "player_text", "addressee": addressee, **({"joining": joining} if joining else {})}
+            action=({"turn_kind": "player_text", "chatter": {"id": int(chatter["id"]), "shown": int(chatter["lines"])}}
+                    if isinstance(chatter, dict) and chatter else
+                    {"turn_kind": "player_text", "addressee": addressee, **({"joining": joining} if joining else {})}
                     if addressee else None),
         )
 

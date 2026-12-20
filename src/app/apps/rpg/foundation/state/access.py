@@ -187,7 +187,8 @@ def active_rumors_of(simulation: Any) -> Any:
 
 def dialogue_of(simulation: Any) -> Any:
     """What was said with the world's people: ``{"exchanges": {npc id: [{"player", "npc", "tick"}]}, "known_facts":
-    {npc id: [fact id]}, "knows_hero_name": [npc id]}``; the last, who has heard the hero's name (Q-128)."""
+    {npc id: [fact id]}, "knows_hero_name": [npc id]}``; the last, who has heard the hero's name (Q-128). An exchange of
+    small talk has a ``small_talk`` mark (npc-chatter.md, 6)."""
     return _kept(simulation, "dialogue")
 
 

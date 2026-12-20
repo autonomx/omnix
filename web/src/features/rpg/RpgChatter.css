@@ -43,6 +43,26 @@
     margin: 0;
   }
 
+  .rpg-chatter-who {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    min-height: 1.6rem;
+  }
+
+  .rpg-chatter-join {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    padding: 0.15rem 0.7rem;
+    white-space: nowrap;
+  }
+
   .rpg-chatter-strip {
     display: none;
   }

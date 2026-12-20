@@ -14,7 +14,7 @@ import logging
 from typing import Any, Iterator, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
+from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
@@ -91,7 +91,7 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
 
 def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
     """As the outcome reports them: a world tick's summary, not the sections it replaced (the patch has those)."""
-    return [(change.reported() if isinstance(change, (WorldTicked, PressuresMoved, EconomyAdvanced)) else change).model_dump(mode="json")
+    return [(change.reported() if isinstance(change, (DialogueExchanged, WorldTicked, PressuresMoved, EconomyAdvanced)) else change).model_dump(mode="json")
             for change in changes]
 
 
@@ -448,6 +448,9 @@ def run_planned_turn(
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
         **_chronicled(session, document, applied, seen_taken=seen_taken),
+        # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
+        **next(({"small_talk": {"with": change.npc_id}} for change in applied
+                if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.
@@ -994,11 +997,17 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         ctx.result.setdefault("trace_id", ctx.trace_id)
         ctx.resolved = True
         return ctx
+    from app.apps.rpg.session.chatter_join import join, let_go, overheard
     from app.apps.rpg.session.turn.dialogue import end_joining, hold_reply, settle_held_reply, start_joining
 
     text = _s(ctx.player_input)
+    # Small talk the hero joins (npc-chatter.md, 6): its shown lines, read before anything else, whom it is said to too.
+    unheard, speaker = join(session, _s(ctx.session_id), _d(_d(ctx.action).get("chatter")))
+    if unheard:
+        return _refused(ctx, "rpg_chatter_not_joinable", 409, unheard)
+    small_talk = overheard()
     # The person the player picked to say the line to (the play screen's names), if one is here.
-    addressee = present_addressee(session, _s(_d(ctx.action).get("addressee")))
+    addressee = present_addressee(session, speaker or _s(_d(ctx.action).get("addressee")))
     # Joining a conversation overheard (ambient-talk.md, 6): checked now, not when the button was shown.
     # The joining context is set for this turn alone: let go however the turn ends, a failure here included.
     try:
@@ -1007,9 +1016,11 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
             hold_reply(session, text, addressee=addressee)  # a conversation under way: written beside the intent call (EV-9)
     except BaseException:
         end_joining()
+        let_go()
         raise
     if refused:
         end_joining()
+        let_go()
         return _refused(ctx, "rpg_talk_not_joinable", 409, refused)
     try:
         planned, reading = plan_player_text(session, text, addressee=addressee)
@@ -1017,6 +1028,7 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
     finally:
         held = settle_held_reply()
         end_joining()
+        let_go()
     if resolution is None:  # the rule found nothing to do here: the attempt is told, and changes nothing
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
     offer = roll_offer(session, resolution, offer_card(planned, reading))
@@ -1026,6 +1038,8 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         return ctx
     request = TurnRequest(kind="player_text", session_id=ctx.session_id, text=text)
     ctx.result = run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+    if small_talk:  # recorded with the turn's command, so a replay has the lines without the table
+        ctx.result["small_talk_joined"] = small_talk
     if held:  # how the reply written beside the intent call went: used, or discarded and counted apart (F3)
         ctx.result["turn_pipeline"]["parallel_reply"] = held
     ctx.result.setdefault("trace_id", ctx.trace_id)

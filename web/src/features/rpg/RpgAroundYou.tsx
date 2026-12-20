@@ -5,6 +5,7 @@ import { rpgTalkClient, type RpgAroundYouState, type RpgTalkThread } from './api
 import { RpgChatterEarlier, RpgChatterNow } from './RpgChatter';
 import { Initial, tints } from './RpgTalkFaces';
 import { isUnread, markRead } from './rpgTalkRead';
+import type { RpgJoinedChatter } from './useRpgAddressee';
 import { useRpgChatter, type RpgChatterScene } from './useRpgChatter';
 import './RpgAroundYou.css';
 
@@ -96,6 +97,8 @@ interface RpgAroundYouProps {
   scene?: RpgChatterScene;
   /** Join in (ambient-talk.md, 6): a talk turn to the thread's lead, or to the other speaker. */
   onJoin?: (thread: RpgTalkThread, addressee: string) => void;
+  /** Join in (npc-chatter.md, 6): a talk turn to the one who spoke last, who knows what was shown of it. */
+  onJoinChatter?: (addressee: string, chatter: RpgJoinedChatter) => void;
   /** Plays a thread's written lines in its speakers' voices (Q-442); only when the player presses it. */
   onPlay?: (thread: RpgTalkThread) => void;
 }
@@ -107,7 +110,7 @@ const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
  * card, or that it is quiet. At its top is who talks in passing just now (npc-chatter.md, 6), which gives the hero
  * nothing. It never opens on its own and never takes focus; reading a thread changes nothing in the campaign.
  */
-export function RpgAroundYou({ sessionId, onJoin, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
+export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
   const state = useQuery({
     queryKey: aroundYouQueryKey(sessionId),
     queryFn: () => rpgTalkClient.aroundYou(sessionId),
@@ -143,7 +146,7 @@ export function RpgAroundYou({ sessionId, onJoin, onPlay, scene = NO_SCENE }: Rp
           </details>
         ) : null}
       </header>
-      {chats ? <RpgChatterNow announce={chatter.announce} shown={chatter.shown} /> : null}
+      {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined} shown={chatter.shown} /> : null}
       {quiet && !chats ? (
         <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
       ) : null}

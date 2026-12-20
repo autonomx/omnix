@@ -9,6 +9,14 @@ interface RpgAddresseePick {
   id: string;
   /** An overheard conversation the next line joins (ambient-talk.md, 6); sent once, then spent. */
   joining?: string;
+  /** Small talk the next line joins (npc-chatter.md, 6), as far as it was shown; sent once, then spent. */
+  chatter?: RpgJoinedChatter;
+}
+
+/** Small talk the hero joins: which conversation, and how many of its lines the player was shown. */
+export interface RpgJoinedChatter {
+  id: number;
+  lines: number;
 }
 
 /** The people a typed line can be said to, the one it goes to ('' for none), and how to pick another. */
@@ -20,6 +28,9 @@ export interface RpgTalkTo {
   joining?: string;
   /** Join in (ambient-talk.md, 6): the next line goes to one of a conversation's speakers, and joins it. */
   join?: (id: string, conversationId: string) => void;
+  /** The small talk the next line joins, said to ``addressee``: the one who spoke last. */
+  chatter?: RpgJoinedChatter;
+  joinChatter?: (id: string, chatter: RpgJoinedChatter) => void;
   /** The line that joined was sent: the next one is ordinary talk with the addressee. */
   spendJoining?: () => void;
 }
@@ -47,8 +58,13 @@ export function useRpgAddressee(here: RpgHerePreview, sessionId: string, onPicke
     onPicked?.();
   };
   const joining = current && picked?.joining && picked.id === addressee ? picked.joining : '';
-  const spendJoining = () => {
-    if (picked?.joining) setPicked({ ...picked, joining: '' });
+  const joinChatter = (id: string, chatter: RpgJoinedChatter) => {
+    setPicked({ sessionId, focus, id, chatter });
+    onPicked?.();
   };
-  return { addressee, people, pick, joining, join, spendJoining };
+  const chatter = current && picked?.chatter && picked.id === addressee ? picked.chatter : undefined;
+  const spendJoining = () => {
+    if (picked?.joining || picked?.chatter) setPicked({ ...picked, joining: '', chatter: undefined });
+  };
+  return { addressee, people, pick, joining, join, chatter, joinChatter, spendJoining };
 }

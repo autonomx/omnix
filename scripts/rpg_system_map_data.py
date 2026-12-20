@@ -267,9 +267,10 @@ NODES = [
          "Small talk two people near the hero have in real time (docs/rpg/design/npc-chatter.md): a pure planner picks "
          "who, about what and what the writer is told; one short call that can be stopped in the middle writes it; a "
          "check refuses a secret, unheard news, an event of consequence, a deal, a name nobody handed it and invented "
-         "close family, and a refused conversation is a silence.",
-         [A + "session/chatter.py", A + "session/chatter_hold.py", A + "rules/chatter.py", A + "narration/chatter_lines.py",
-          A + "foundation/stoppable_call.py", A + "foundation/persistence/rpg_chatter_repository.py",
+         "close family, and a refused conversation is a silence. Joining in (chatter_join.py) is an ordinary turn with "
+         "the lines that were shown, recorded with it; rules/dialogue/small_talk.py marks the exchange.",
+         [A + "session/chatter.py", A + "session/chatter_hold.py", A + "session/chatter_join.py", A + "rules/chatter.py",
+          A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py", A + "foundation/persistence/rpg_chatter_repository.py",
           A + "edge/api/feature_routes/rpg_chatter_routes.py", A + "edge/api/web_contracts_chatter.py"],
          key_files=[A + "session/chatter.py", A + "session/chatter_hold.py", A + "rules/chatter.py",
                     A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
@@ -277,9 +278,12 @@ NODES = [
                      "It makes way: a turn stops it first and never waits for it, and it begins only while the turn lock "
                      "and the second lock (persistence/turn_order.py) are both free.",
                      "One at a time is the claim's promise, and a conversation is stored only at the revision it began at.",
-                     "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check."],
+                     "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check.",
+                     "Joining makes nothing true: what was made up is remembered by nobody, links to nobody and reaches the "
+                     "other writers only under the small talk heading."],
          tests=["src/tests/unit/rpg/test_chatter.py", "src/tests/unit/rpg/test_chatter_lines.py",
-                "src/tests/unit/rpg/test_stoppable_call.py", "src/tests/persistence/test_rpg_chatter_integration.py"],
+                "src/tests/unit/rpg/test_stoppable_call.py", "src/tests/persistence/test_rpg_chatter_integration.py",
+                "src/tests/unit/rpg/test_small_talk.py", "src/tests/rpg/playthrough/test_chatter_join.py"],
          docs=["docs/rpg/design/npc-chatter.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "

@@ -12,8 +12,12 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-def rpg_llm_route() -> tuple[str, str] | None:
-    """RPG's provider and model from the settings' model roles (``effective_llm_route``).
+CHATTER = "chatter"  # the task small talk runs as: the settings may give it a model of its own (``rpg:chatter``, Q-671)
+
+
+def rpg_llm_route(task: str = "turn") -> tuple[str, str] | None:
+    """RPG's provider and model from the settings' model roles (``effective_llm_route``), or those of its ``task``
+    where the settings give it one of its own.
 
     The model is the provider's own name for it (``llm:claude_cli:haiku`` is
     ``haiku``); a model of another provider is not used. None when the
@@ -26,7 +30,7 @@ def rpg_llm_route() -> tuple[str, str] | None:
 
         from app.providers.model_route import ModelRoute
 
-        route = ModelRoute.parse(*effective_llm_route(load_settings_profile(load_settings()), "rpg", "turn"))
+        route = ModelRoute.parse(*effective_llm_route(load_settings_profile(load_settings()), "rpg", task))
     except Exception:
         # Unreadable settings leave RPG on the provider's own default route.
         logger.debug("rpg_llm_route_unavailable", exc_info=True)
@@ -35,10 +39,10 @@ def rpg_llm_route() -> tuple[str, str] | None:
 
 
 def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | None = None,
-                 counted: bool = True) -> Any:
+                 counted: bool = True, task: str = "turn") -> Any:
     """The one way RPG acquires a model provider (takes-inspector-pacing-settings.md, part 2; AL023).
 
-    No ``provider_id``: RPG's settings route, or the app default. A ``provider_id``: the process's provider of that
+    No ``provider_id``: RPG's settings route for ``task``, or the app default. A ``provider_id``: the process's provider of that
     name. A ``config`` as well: a provider of that name built from it (the World Forge's and the narrator's own
     settings). The provider comes wrapped in ``ModelBoundary``, so every call is recorded, and counted for the turn
     making it when ``counted`` (the narrative writer counts its own). None when there is no such provider.
@@ -53,7 +57,7 @@ def provider_for(provider_id: str | None = None, *, config: dict[str, Any] | Non
     elif provider_id:
         provider = service.get_provider(provider_id)
     else:
-        route = rpg_llm_route()
+        route = rpg_llm_route(task)
         provider = service.get_provider() if route is None else service.get_routed_provider(*route)
     if provider is None or isinstance(provider, ModelBoundary):
         return provider
@@ -71,9 +75,9 @@ def _inspected() -> None:
         logger.warning("rpg_prompt_inspector_not_installed", exc_info=True)
 
 
-def routed_provider(*, counted: bool = True) -> Any:
-    """The provider RPG's model calls use: its settings route, or the app default."""
-    return provider_for(counted=counted)
+def routed_provider(*, counted: bool = True, task: str = "turn") -> Any:
+    """The provider RPG's model calls use: its settings route (``task``'s own, where it has one), or the app default."""
+    return provider_for(counted=counted, task=task)
 
 
 def get_provider() -> Any:

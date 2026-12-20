@@ -7243,6 +7243,7 @@ export interface components {
              * @default
              */
             player_line: string;
+            small_talk?: components["schemas"]["SmallTalkMark"] | null;
             /**
              * Step
              * @default
@@ -13420,6 +13421,7 @@ export interface components {
             card?: {
                 [key: string]: unknown;
             } | null;
+            chatter?: components["schemas"]["RpgJoinedChatter"] | null;
             /** Command */
             command?: string | {
                 [key: string]: unknown;
@@ -14884,6 +14886,15 @@ export interface components {
             pending: boolean;
             /** Session Id */
             session_id: string;
+        };
+        /** RpgJoinedChatter */
+        RpgJoinedChatter: {
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: number;
+        } & {
+            [key: string]: unknown;
         };
         /** RpgLaunchResponse */
         RpgLaunchResponse: {
@@ -19777,6 +19788,28 @@ export interface components {
             xp: number;
             /** Xp To Next */
             xp_to_next: number;
+        };
+        /**
+         * SmallTalkMark
+         * @description That an exchange was small talk the hero joined, nothing in it established (npc-chatter.md, 6): the world's
+         *     entries the answer named by chance, those the overheard lines truly spoke of, and those its plan held.
+         */
+        SmallTalkMark: {
+            /**
+             * Held
+             * @default []
+             */
+            held: string[];
+            /**
+             * Named
+             * @default []
+             */
+            named: string[];
+            /**
+             * Real
+             * @default []
+             */
+            real: string[];
         };
         /** SpeechModelListResponse */
         SpeechModelListResponse: core["schemas"]["SpeechModelListResponse"];
