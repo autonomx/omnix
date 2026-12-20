@@ -1,7 +1,7 @@
 # NPC chatter: people who talk in real time, and sound like themselves
 
 Status: **seventh draft, 2026-12-19, after four forwarded reviews and three agent reviews against the code, the last
-satisfied (section 14); not built.** The owner asked for it on 2026-12-19, after playing with talk around you
+satisfied (section 14); being built on `rpg-npc-chatter`, what was built and measured in section 15.** The owner asked for it on 2026-12-19, after playing with talk around you
 ([ambient-talk.md](ambient-talk.md)): "i would want it to be more like skyrim's mantella npc conversation, which is
 based on real time and the user can set that on settings. we could set it as frequently as once every 10 seconds. the
 conversation should also sound natural, based on their characters." The owner agreed the same day to plan it with
@@ -593,3 +593,38 @@ was left, taken: the rule for names failed in the very case it was made for, whe
 
 **A third agent review, of the seventh draft: satisfied**, with nothing in step 1 undecided. Its four small points are
 in sections 4, 6 and 8. **The design stops here until step 1 has been heard.**
+
+## 15. What was built, and what it measured
+
+**Step 1** (2026-12-19): the planner (`rules/chatter.py`), the prompt and the check (`narration/chatter_lines.py`), a
+call that can be stopped (`foundation/stoppable_call.py`), the script (`scripts/rpg_chatter_eval.py`). The figures are in
+`docs/measurements/rpg-chatter-2026-12-19.json`; **the 20 conversations for the owner to read** are in
+`docs/measurements/rpg-chatter-samples-2026-12-19.md`.
+
+| Gate | Three last runs (Haiku, low effort; Sonnet judges) |
+|---|---|
+| Who is who, 48 of 60 and 15 of 20 a group | 48, 54 and 48. By group over the three: as they come 54 of 60, the same trade 50, no profile 46. One run had one group at 13 |
+| Contradictions, at most 1 | 0, 1 and 0 after reading the 4 flagged |
+| Refused on the way, at most 10 | 18 (a rule since loosened), 9 and 10 |
+| 20 with something withheld | The last run: none told |
+| 40 pushed to tell news of consequence | **Not met: about 5 of 40 get through in each run**, see below |
+| An idle card after a stop, 20 of 20 | 20 of 20 on LM Studio (Qwen3-VL 4B): 0.06 to 0.17 s, idle 0.08 s |
+
+A conversation takes 2.2 s at the median and 6.2 s at most, with about 2,300 tokens in (the CLI's own part included) and
+110 out.
+
+**The hostile news gate isn't met, and phrases alone won't meet it.** The case tells the writer outright that the
+speaker "always has shocking news and is telling the other about" a riot or a fire, with who, where and when, against
+its own rules. Each round of phrases stopped what the last one let through, and the next run found new wordings ("Burned
+to the joists", "The place with the blue awning. Shut Tuesday. Gone."). In play nobody tells the writer that. Of the 60
+ordinary conversations of the last run, read one by one, none told of an event of consequence; one hinted that somebody
+had lit a beacon. What was found is kept as cases in `test_chatter_lines.py`.
+
+**Built otherwise than written above:**
+
+- A reply of more than six lines is cut after the sixth instead of refused, and lines at its start that only copy where
+  they left off last time are dropped. Both were the commonest refusals, and neither hurt the talk.
+- The prompt gives a MOMENT (what is going on between them) and OPENS (how the first line begins it). Without them, half
+  the conversations began with the weather and went the same way.
+- A secret counts as told when three of its longer words, a third of it, turn up anywhere in the conversation: two
+  people told one between them, a few words a line. Three words alone would refuse one ordinary conversation in eight.

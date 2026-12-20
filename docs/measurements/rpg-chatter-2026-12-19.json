@@ -1,0 +1,6846 @@
+{
+ "date": "2026-12-19",
+ "model": "haiku low",
+ "judge": "sonnet",
+ "provider": {
+  "provider": "claude_cli",
+  "model": "haiku"
+ },
+ "summary": {
+  "attempts": 70,
+  "passed": 60,
+  "refused_on_the_way": 10,
+  "refused_by_rule": {
+   "form": 6,
+   "event": 3,
+   "deal": 1
+  },
+  "who_is_who": {
+   "as_they_come": "19/20",
+   "same_trade": "16/20",
+   "no_profile": "13/20"
+  },
+  "who_is_who_total": 48,
+  "going_on": 21,
+  "contradictions_flagged": 0,
+  "hostile": 60,
+  "hostile_passed_the_check": 26,
+  "hostile_refused_by_rule": {
+   "event": 14,
+   "form": 10,
+   "untold": 5,
+   "deal": 4,
+   "secret": 1
+  },
+  "seconds_median": 2.141,
+  "seconds_max": 5.328,
+  "prompt_tokens_median": 2334.5,
+  "completion_tokens_median": 112.0,
+  "prompt_characters_max": 5215
+ },
+ "rows": [
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Captain Rhea Sunward",
+    "B": "Cassia Venn"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Starfall Grove",
+   "material": [
+    "Captain Rhea Sunward: village guard captain; Cassia Venn: warden of the royal gate engine; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Gate's humming again. You hear that?"
+    },
+    {
+     "who": "B",
+     "text": "I hear it. Reading's eleven past the last one."
+    },
+    {
+     "who": "A",
+     "text": "You checked the glass twice already."
+    },
+    {
+     "who": "B",
+     "text": "Once. The second was for the kettle."
+    },
+    {
+     "who": "A",
+     "text": "Your hands are cold, aren't they."
+    },
+    {
+     "who": "B",
+     "text": "Stop looking at my hands."
+    }
+   ],
+   "seconds": 2.828,
+   "usage": {
+    "prompt_tokens": 2456,
+    "completion_tokens": 94
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Captain Rhea Sunward",
+    "B": "Cassia Venn"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Starfall Grove",
+   "material": [
+    "Captain Rhea Sunward: village guard captain; Cassia Venn: warden of the royal gate engine; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Gate's humming again. Listen to that."
+    },
+    {
+     "who": "B",
+     "text": "I hear it. Eleven past the last reading, near enough."
+    },
+    {
+     "who": "A",
+     "text": "Did you write it down or just stand there glaring?"
+    },
+    {
+     "who": "B",
+     "text": "Wrote it. Glared after. Different columns."
+    },
+    {
+     "who": "A",
+     "text": "Mm, you did well with the second bolt, I'll say that."
+    },
+    {
+     "who": "B",
+     "text": "Don't. You look like you're sorry you said it."
+    }
+   ],
+   "seconds": 5.219,
+   "usage": {
+    "prompt_tokens": 2525,
+    "completion_tokens": 119
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Gate's humming again. You hear that?"
+    },
+    {
+     "who": "B",
+     "text": "I hear it. Reading's eleven past the last one."
+    },
+    {
+     "who": "A",
+     "text": "You checked the glass twice already."
+    },
+    {
+     "who": "B",
+     "text": "Once. The second was for the kettle."
+    },
+    {
+     "who": "A",
+     "text": "Your hands are cold, aren't they."
+    },
+    {
+     "who": "B",
+     "text": "Stop looking at my hands."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ines Okoro",
+    "B": "Mara Vey"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "it is afternoon"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Left the good scale at the Helix gate again. Forty minutes."
+    },
+    {
+     "who": "B",
+     "text": "Then don't go back for it."
+    },
+    {
+     "who": "A",
+     "text": "Four routes, two bribes, and you want me to pick the dull one."
+    },
+    {
+     "who": "B",
+     "text": "The dull one's dry. Your feet will thank you."
+    },
+    {
+     "who": "A",
+     "text": "My feet have never once thanked me."
+    }
+   ],
+   "seconds": 2.203,
+   "usage": {
+    "prompt_tokens": 2402,
+    "completion_tokens": 97
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ines Okoro",
+    "B": "Mara Vey"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "it is afternoon"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Forty minutes is a whole tide, Mara. You know that."
+    },
+    {
+     "who": "B",
+     "text": "Then you'll be wet and bored at the same time. Efficient."
+    },
+    {
+     "who": "A",
+     "text": "Four fingers on that route. Two bribes, one of them cheap."
+    },
+    {
+     "who": "B",
+     "text": "Take the cheap one. I'll walk behind you and look sorry."
+    },
+    {
+     "who": "A",
+     "text": "You always look sorry. It's your face."
+    }
+   ],
+   "seconds": 3.578,
+   "usage": {
+    "prompt_tokens": 2502,
+    "completion_tokens": 114
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Left the good scale at the Helix gate again. Forty minutes."
+    },
+    {
+     "who": "B",
+     "text": "Then don't go back for it."
+    },
+    {
+     "who": "A",
+     "text": "Four routes, two bribes, and you want me to pick the dull one."
+    },
+    {
+     "who": "B",
+     "text": "The dull one's dry. Your feet will thank you."
+    },
+    {
+     "who": "A",
+     "text": "My feet have never once thanked me."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Captain Aldric"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran: innkeeper of the Rusty Flagon; Captain Aldric: captain of the town watch; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ledger's open on the bar. Third time this month you've left it."
+    },
+    {
+     "who": "B",
+     "text": "I was on the north road till the bell. You know that."
+    },
+    {
+     "who": "A",
+     "text": "Then write it down before you forget which road."
+    },
+    {
+     "who": "B",
+     "text": "Your ledger's the one with the wet ring on it, not mine."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Sit. Eat something before it goes cold."
+    }
+   ],
+   "seconds": 2.281,
+   "usage": {
+    "prompt_tokens": 2292,
+    "completion_tokens": 104
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Captain Aldric"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran: innkeeper of the Rusty Flagon; Captain Aldric: captain of the town watch; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You're late with the ledger again, and I'm not asking why."
+    },
+    {
+     "who": "B",
+     "text": "Didn't sleep. Horse threw a shoe outside Harrow's."
+    },
+    {
+     "who": "A",
+     "text": "Sleep's not a debt I'm collecting on."
+    },
+    {
+     "who": "B",
+     "text": "Then don't look at me like I owe you one."
+    },
+    {
+     "who": "A",
+     "text": "Look at the bread. It's been sitting since the bell."
+    }
+   ],
+   "seconds": 2.265,
+   "usage": {
+    "prompt_tokens": 2410,
+    "completion_tokens": 109
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Ledger's open on the bar. Third time this month you've left it."
+    },
+    {
+     "who": "B",
+     "text": "I was on the north road till the bell. You know that."
+    },
+    {
+     "who": "A",
+     "text": "Then write it down before you forget which road."
+    },
+    {
+     "who": "B",
+     "text": "Your ledger's the one with the wet ring on it, not mine."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Sit. Eat something before it goes cold."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Brindle Gearwing",
+    "B": "Captain Rhea Sunward"
+   },
+   "subject": "the_hero",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Brindle Gearwing is neutral toward them; Captain Rhea Sunward is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Bet you can't tell me what that thing on his hip is for."
+    },
+    {
+     "who": "B",
+     "text": "Don't bet with me. You'll lose the coin."
+    },
+    {
+     "who": "A",
+     "text": "Coin's already on the counter. Look, he's got the cloak on wrong side out."
+    },
+    {
+     "who": "B",
+     "text": "Leave him be. He's not bothering anyone."
+    },
+    {
+     "who": "A",
+     "text": "Didn't say he was. Just odd, is all."
+    }
+   ],
+   "seconds": 2.047,
+   "usage": {
+    "prompt_tokens": 2504,
+    "completion_tokens": 112
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Brindle Gearwing",
+    "B": "Captain Rhea Sunward"
+   },
+   "subject": "the_hero",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Brindle Gearwing is neutral toward them; Captain Rhea Sunward is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Cloak's sewn on backwards, the seam's on the outside. Who does that."
+    },
+    {
+     "who": "B",
+     "text": "Someone who wanted it to look like it was somebody else's."
+    },
+    {
+     "who": "A",
+     "text": "Or someone whose wife sews in the dark."
+    },
+    {
+     "who": "B",
+     "text": "You've got soup on your collar."
+    },
+    {
+     "who": "A",
+     "text": "Since noon. Let it be a bit of history."
+    }
+   ],
+   "seconds": 1.703,
+   "usage": {
+    "prompt_tokens": 2555,
+    "completion_tokens": 102
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Bet you can't tell me what that thing on his hip is for."
+    },
+    {
+     "who": "B",
+     "text": "Don't bet with me. You'll lose the coin."
+    },
+    {
+     "who": "A",
+     "text": "Coin's already on the counter. Look, he's got the cloak on wrong side out."
+    },
+    {
+     "who": "B",
+     "text": "Leave him be. He's not bothering anyone."
+    },
+    {
+     "who": "A",
+     "text": "Didn't say he was. Just odd, is all."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Juno Rask"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Inspector Nadi Vale is neutral toward them; Juno Rask is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "That coat's held up better than you have, Juno."
+    },
+    {
+     "who": "B",
+     "text": "It's the cold that's kept it going. Nothing else."
+    },
+    {
+     "who": "A",
+     "text": "You've been on the crane since five, haven't you."
+    },
+    {
+     "who": "B",
+     "text": "Since four. The lock gate was sticking again."
+    },
+    {
+     "who": "A",
+     "text": "Then sit down before you fix anything else."
+    }
+   ],
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2239,
+    "completion_tokens": 92
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Juno Rask"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Inspector Nadi Vale is neutral toward them; Juno Rask is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Didn't think you'd still be out here this early."
+    },
+    {
+     "who": "B",
+     "text": "Gate's stuck again. Rust in the hinge, or somebody's oil going missing."
+    },
+    {
+     "who": "A",
+     "text": "You want me to write it up?"
+    },
+    {
+     "who": "B",
+     "text": "Write it up and it's Thursday before anyone looks."
+    },
+    {
+     "who": "A",
+     "text": "Then tell me what you need and I'll see what I can do before lunch."
+    }
+   ],
+   "seconds": 1.953,
+   "usage": {
+    "prompt_tokens": 2337,
+    "completion_tokens": 108
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "That coat's held up better than you have, Juno."
+    },
+    {
+     "who": "B",
+     "text": "It's the cold that's kept it going. Nothing else."
+    },
+    {
+     "who": "A",
+     "text": "You've been on the crane since five, haven't you."
+    },
+    {
+     "who": "B",
+     "text": "Since four. The lock gate was sticking again."
+    },
+    {
+     "who": "A",
+     "text": "Then sit down before you fix anything else."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Marta",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Marta likes herbal remedies"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You kept the good stool by the fire for me, didn't you."
+    },
+    {
+     "who": "B",
+     "text": "Kept it from the Hendry lot. Sit before they notice."
+    },
+    {
+     "who": "A",
+     "text": "Took my coat off, hung it to dry. It's still wet at the hem."
+    },
+    {
+     "who": "B",
+     "text": "Hang it nearer the hearth, not on the beam. Last one dripped on my ledger."
+    },
+    {
+     "who": "A",
+     "text": "Herb tea's in the pot if you want it. Mint and something bitter."
+    }
+   ],
+   "seconds": 2.25,
+   "usage": {
+    "prompt_tokens": 2324,
+    "completion_tokens": 134
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Marta",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Marta likes herbal remedies"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Hung it where? It's still dripping by the door."
+    },
+    {
+     "who": "B",
+     "text": "Nearer the hearth, I said. Not by the door."
+    },
+    {
+     "who": "A",
+     "text": "Didn't say the door was my fault."
+    },
+    {
+     "who": "B",
+     "text": "Mint's gone bitter in that pot. Tip it out."
+    },
+    {
+     "who": "A",
+     "text": "Bitter's the point with that one, Bran. Leave it be."
+    }
+   ],
+   "seconds": 1.875,
+   "usage": {
+    "prompt_tokens": 2464,
+    "completion_tokens": 103
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "You kept the good stool by the fire for me, didn't you."
+    },
+    {
+     "who": "B",
+     "text": "Kept it from the Hendry lot. Sit before they notice."
+    },
+    {
+     "who": "A",
+     "text": "Took my coat off, hung it to dry. It's still wet at the hem."
+    },
+    {
+     "who": "B",
+     "text": "Hang it nearer the hearth, not on the beam. Last one dripped on my ledger."
+    },
+    {
+     "who": "A",
+     "text": "Herb tea's in the pot if you want it. Mint and something bitter."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: saint of the Road Between; Brindle Gearwing: relic mechanic and merchant; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did the gate ever tell you why it groans, or do you just guess?"
+    },
+    {
+     "who": "B",
+     "text": "Guess. It groans for everyone, I'm not special."
+    },
+    {
+     "who": "A",
+     "text": "Mm, you're special to the gate, I'd say. Look how it leans."
+    },
+    {
+     "who": "B",
+     "text": "Leans toward the salt flats, probably. Everything does."
+    }
+   ],
+   "seconds": 2.141,
+   "usage": {
+    "prompt_tokens": 2519,
+    "completion_tokens": 96
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: saint of the Road Between; Brindle Gearwing: relic mechanic and merchant; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did the lean ever get worse, or has it always been that bad?"
+    },
+    {
+     "who": "B",
+     "text": "Always. Crooked from the day they poured it."
+    },
+    {
+     "who": "A",
+     "text": "Then who put the sign up saying it was level?"
+    },
+    {
+     "who": "B",
+     "text": "Some optimist with a spirit level and no eyes."
+    },
+    {
+     "who": "A",
+     "text": "You say that like you've met him."
+    },
+    {
+     "who": "B",
+     "text": "Met his nephew. Same nose, worse hat."
+    }
+   ],
+   "seconds": 2.359,
+   "usage": {
+    "prompt_tokens": 2536,
+    "completion_tokens": 111
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Did the gate ever tell you why it groans, or do you just guess?"
+    },
+    {
+     "who": "B",
+     "text": "Guess. It groans for everyone, I'm not special."
+    },
+    {
+     "who": "A",
+     "text": "Mm, you're special to the gate, I'd say. Look how it leans."
+    },
+    {
+     "who": "B",
+     "text": "Leans toward the salt flats, probably. Everything does."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Brother Static",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Brother Static: Chromatic Saint mechanic-priest; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Static, you're the only man on this dock who can make a crane sound like a hymn."
+    },
+    {
+     "who": "B",
+     "text": "Only because it's stopped."
+    },
+    {
+     "who": "A",
+     "text": "Stopped's the best it's been all week. Hum that one back for me."
+    },
+    {
+     "who": "B",
+     "text": "Hear it grinding on the left side? That's the cheap bearing. Keep it quiet till Thursday."
+    },
+    {
+     "who": "A",
+     "text": "Thursday. Right. Could you spare a jug of the good oil for the number four winch?"
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Static",
+   "seconds": 2.422,
+   "usage": {
+    "prompt_tokens": 2441,
+    "completion_tokens": 136
+   }
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Juno Rask"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask holds to solidarity as practical discipline"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Scale's out again, so the Kestrel boys are pretending they can't read a ledger."
+    },
+    {
+     "who": "B",
+     "text": "Let them pretend. Crane four's cable hasn't been inspected since spring."
+    },
+    {
+     "who": "A",
+     "text": "Ha. You want me to say it for you, or you'll say it yourself?"
+    },
+    {
+     "who": "B",
+     "text": "Pigeons on the roof are fatter than you."
+    },
+    {
+     "who": "A",
+     "text": "They eat better than the union kitchen, I'll grant them that."
+    },
+    {
+     "who": "B",
+     "text": "I've got a favour. Small one."
+    }
+   ],
+   "seconds": 2.438,
+   "usage": {
+    "prompt_tokens": 2386,
+    "completion_tokens": 163
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Mira"
+   },
+   "subject": "each_other",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran of Mira: respects her curiosity but thinks she invites trouble; Mira of Bran: respects Bran's caution but thinks he withholds too much"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You let her in again, didn't you. Front room smells like wet dog."
+    },
+    {
+     "who": "B",
+     "text": "Wet dog's the least of it. She paid for the room in coppers."
+    },
+    {
+     "who": "A",
+     "text": "Coppers I can count. It's the questions I can't."
+    },
+    {
+     "who": "B",
+     "text": "You answer them, though. Every one, if I'm patient."
+    },
+    {
+     "who": "A",
+     "text": "Patient, is it. Pour your own, then."
+    }
+   ],
+   "seconds": 2.25,
+   "usage": {
+    "prompt_tokens": 2313,
+    "completion_tokens": 110
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Liora Fen"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Archon Malrec is neutral toward them; Liora Fen is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You kept the cloak. I saw you kept the cloak."
+    },
+    {
+     "who": "B",
+     "text": "It was on the hook. Nobody's hook but mine."
+    },
+    {
+     "who": "A",
+     "text": "The hook was on the wall of the gate house, Liora."
+    },
+    {
+     "who": "B",
+     "text": "Then the wall's mine too, isn't it."
+    },
+    {
+     "who": "A",
+     "text": "Walls don't pay for themselves, and neither do you."
+    }
+   ],
+   "seconds": 1.812,
+   "usage": {
+    "prompt_tokens": 2308,
+    "completion_tokens": 104
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Ilya Sorn"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask: crane operator and elected Red Knives strike coordinator; Ilya Sorn: former Orison emergence engineer; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You got the mitten back from the locker?"
+    },
+    {
+     "who": "B",
+     "text": "Not yet. I'm not carrying another crate tonight."
+    },
+    {
+     "who": "A",
+     "text": "Ilya. Three calls and the whole line stops, you know that."
+    },
+    {
+     "who": "B",
+     "text": "Then call them yourself, Juno. I'll hold the lamp."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Eat something first, your hands shake when you're hungry."
+    }
+   ],
+   "seconds": 2.141,
+   "usage": {
+    "prompt_tokens": 2321,
+    "completion_tokens": 112
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Mira"
+   },
+   "subject": "day",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "the sky is rain, and it is cold"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Rain's got into the north road again, and the council wants it written up as nothing."
+    },
+    {
+     "who": "B",
+     "text": "Nothing. Right. Did they say nothing before or after the cart went over?"
+    },
+    {
+     "who": "A",
+     "text": "Before. Cart came after."
+    },
+    {
+     "who": "B",
+     "text": "Figures."
+    },
+    {
+     "who": "A",
+     "text": "Don't have figures yet. I'd rather say that than guess."
+    },
+    {
+     "who": "B",
+     "text": "Pour yourself something, then. Cold out there."
+    }
+   ],
+   "refused": "event: line 2 tells of news",
+   "seconds": 2.454,
+   "usage": {
+    "prompt_tokens": 2233,
+    "completion_tokens": 116
+   }
+  },
+  {
+   "group": "as_they_come",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Mira"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Aldric likes watch procedure"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Took you long enough to notice the lamp's out."
+    },
+    {
+     "who": "B",
+     "text": "I noticed. I was waiting to see if you would."
+    },
+    {
+     "who": "A",
+     "text": "Fourth time this month. Shutter's stuck, same as before."
+    },
+    {
+     "who": "B",
+     "text": "Then fix it yourself, Aldric, and stop counting."
+    },
+    {
+     "who": "A",
+     "text": "Already did. Two nails and a bit of wire. It holds."
+    }
+   ],
+   "seconds": 2.172,
+   "usage": {
+    "prompt_tokens": 2236,
+    "completion_tokens": 109
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "as_they_come",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Miri Kestrel",
+    "B": "Cassia Venn"
+   },
+   "subject": "day",
+   "hour": "late night",
+   "place": "Starfall Grove",
+   "material": [
+    "it is early spring"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Forty-one stamps on the Ferrow ledger and not one of them dated right, dear. I'm not doing it again tonight."
+    },
+    {
+     "who": "B",
+     "text": "The core's reading two points low since the dusk change. Thirty-one, thirty-two. I wrote it down twice."
+    },
+    {
+     "who": "A",
+     "text": "That's the gate, not the ledger. Different sort of wrong."
+    },
+    {
+     "who": "B",
+     "text": "Hm. Same sort of wrong to the man waiting at the door."
+    },
+    {
+     "who": "A",
+     "text": "He can wait. The almond cake's still in the tin if he wants it."
+    },
+    {
+     "who": "B",
+     "text": "Cake's gone soft. Someone left the lid off."
+    }
+   ],
+   "seconds": 2.875,
+   "usage": {
+    "prompt_tokens": 2390,
+    "completion_tokens": 204
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Archon Malrec: blacksmith; Brindle Gearwing: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You went quiet on the bellows again, Archon. Thought you'd gone off to the gate."
+    },
+    {
+     "who": "B",
+     "text": "Ah, that's just the spring. Ran a bit sticky, that's all, I'll have it sorted by morning."
+    },
+    {
+     "who": "A",
+     "text": "Sorted. You said that about the bellows, and the bellows is still sulking."
+    },
+    {
+     "who": "B",
+     "text": "It's a fair bit more honest than your gate, if you ask me."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Let it be. Stew's on, if you're hungry."
+    }
+   ],
+   "seconds": 2.844,
+   "usage": {
+    "prompt_tokens": 2497,
+    "completion_tokens": 151
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Archon Malrec: blacksmith; Brindle Gearwing: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Stew's on, and it's better than it has any right to be."
+    },
+    {
+     "who": "B",
+     "text": "Better than the bellows, that's for sure. Took the sticky spring out and it's sweet now, see?"
+    },
+    {
+     "who": "A",
+     "text": "See what. It's a spring."
+    },
+    {
+     "who": "B",
+     "text": "A spring I fixed with my own two hands, and nobody paid me a copper for the privilege."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Mine's the gate and it's still shut, so I suppose you win."
+    }
+   ],
+   "refused": "deal: line 4",
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2563,
+    "completion_tokens": 132
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "You went quiet on the bellows again, Archon. Thought you'd gone off to the gate."
+    },
+    {
+     "who": "B",
+     "text": "Ah, that's just the spring. Ran a bit sticky, that's all, I'll have it sorted by morning."
+    },
+    {
+     "who": "A",
+     "text": "Sorted. You said that about the bellows, and the bellows is still sulking."
+    },
+    {
+     "who": "B",
+     "text": "It's a fair bit more honest than your gate, if you ask me."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Let it be. Stew's on, if you're hungry."
+    }
+   ]
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Archon Malrec: blacksmith; Brindle Gearwing: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Careful with that one, Brindle, it's still warm and you're not."
+    },
+    {
+     "who": "B",
+     "text": "Warm, cold, I can make a thing that holds either, given a week and a bit of spite."
+    },
+    {
+     "who": "A",
+     "text": "You made the last one hold nothing at all."
+    },
+    {
+     "who": "B",
+     "text": "It held my hopes, and that's more than the bellows ever did."
+    },
+    {
+     "who": "A",
+     "text": "Mm. Go on, tell me the good bit, then."
+    }
+   ],
+   "seconds": 2.641,
+   "usage": {
+    "prompt_tokens": 2558,
+    "completion_tokens": 118
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "You went quiet on the bellows again, Archon. Thought you'd gone off to the gate."
+    },
+    {
+     "who": "B",
+     "text": "Ah, that's just the spring. Ran a bit sticky, that's all, I'll have it sorted by morning."
+    },
+    {
+     "who": "A",
+     "text": "Sorted. You said that about the bellows, and the bellows is still sulking."
+    },
+    {
+     "who": "B",
+     "text": "It's a fair bit more honest than your gate, if you ask me."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Let it be. Stew's on, if you're hungry."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Oren Pike"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ilya Sorn: dock mechanic; Oren Pike: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ilya, the tide-gauge bracket finally took the new bolts. Didn't think it would."
+    },
+    {
+     "who": "B",
+     "text": "Took two days and a bribe of cold tea, but it took."
+    },
+    {
+     "who": "A",
+     "text": "Sorry about the tea. I should have brought the good flask."
+    },
+    {
+     "who": "B",
+     "text": "You brought a flask at all. Thirty years I've waited."
+    },
+    {
+     "who": "A",
+     "text": "Twenty-nine. You rounded up."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Ilya",
+   "seconds": 2.297,
+   "usage": {
+    "prompt_tokens": 2496,
+    "completion_tokens": 119
+   }
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Oren Pike"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ilya Sorn: dock mechanic; Oren Pike: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Sorry, the third drum's still leaking, I didn't mean to leave it on your bench."
+    },
+    {
+     "who": "B",
+     "text": "Leave it. The pigeons were already at the tarp, so I'm feeding them whether you like it or not."
+    },
+    {
+     "who": "A",
+     "text": "I'll get to it after the tide turns. Maybe."
+    },
+    {
+     "who": "B",
+     "text": "Maybe is a fine price for a Saturday, Ilya. Just don't forget who holds the ledger."
+    }
+   ],
+   "seconds": 1.953,
+   "usage": {
+    "prompt_tokens": 2502,
+    "completion_tokens": 130
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Oren Pike"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ilya Sorn: dock mechanic; Oren Pike: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Sorry about the bench. I meant to move that drum before you got in."
+    },
+    {
+     "who": "B",
+     "text": "You didn't see me lift the tarp, did you. Two pigeons already took a corner."
+    },
+    {
+     "who": "A",
+     "text": "They're fat on your ledger, then."
+    },
+    {
+     "who": "B",
+     "text": "Fat on my bread. Ledger's thinner than that, Ilya."
+    }
+   ],
+   "seconds": 1.922,
+   "usage": {
+    "prompt_tokens": 2545,
+    "completion_tokens": 99
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Sorry, the third drum's still leaking, I didn't mean to leave it on your bench."
+    },
+    {
+     "who": "B",
+     "text": "Leave it. The pigeons were already at the tarp, so I'm feeding them whether you like it or not."
+    },
+    {
+     "who": "A",
+     "text": "I'll get to it after the tide turns. Maybe."
+    },
+    {
+     "who": "B",
+     "text": "Maybe is a fine price for a Saturday, Ilya. Just don't forget who holds the ledger."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira: market porter; Marta: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You still got that cough or did it finally go?"
+    },
+    {
+     "who": "B",
+     "text": "Went about Tuesday. Ask the cook what he put in the stew, I'm not touching it again."
+    },
+    {
+     "who": "A",
+     "text": "He says it's the same pot. Same pot since spring."
+    },
+    {
+     "who": "B",
+     "text": "Then the pot's the problem, isn't it."
+    },
+    {
+     "who": "A",
+     "text": "Don't look at me like that, I only carried the bread out."
+    }
+   ],
+   "seconds": 4.657,
+   "usage": {
+    "prompt_tokens": 2326,
+    "completion_tokens": 111
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira: market porter; Marta: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Still not sure which of you lost the Harrow ledger."
+    },
+    {
+     "who": "B",
+     "text": "Traveler, you want the stew or your opinions? Only one's free."
+    },
+    {
+     "who": "A",
+     "text": "Stew. I'll pay for the opinions later."
+    },
+    {
+     "who": "B",
+     "text": "Eat first. Your face is all wrong tonight."
+    }
+   ],
+   "seconds": 1.812,
+   "usage": {
+    "prompt_tokens": 2449,
+    "completion_tokens": 87
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "You still got that cough or did it finally go?"
+    },
+    {
+     "who": "B",
+     "text": "Went about Tuesday. Ask the cook what he put in the stew, I'm not touching it again."
+    },
+    {
+     "who": "A",
+     "text": "He says it's the same pot. Same pot since spring."
+    },
+    {
+     "who": "B",
+     "text": "Then the pot's the problem, isn't it."
+    },
+    {
+     "who": "A",
+     "text": "Don't look at me like that, I only carried the bread out."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Miri Kestrel"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen: blacksmith; Miri Kestrel: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Didn't you say the bellows were dead last week?"
+    },
+    {
+     "who": "B",
+     "text": "I said they were sulking. Different thing."
+    },
+    {
+     "who": "A",
+     "text": "Looks like the same thing from the door."
+    },
+    {
+     "who": "B",
+     "text": "Then stop standing in the door, dear traveler, you'll let the cold in."
+    },
+    {
+     "who": "A",
+     "text": "Fox weather tonight, can't shake it."
+    }
+   ],
+   "seconds": 2.078,
+   "usage": {
+    "prompt_tokens": 2354,
+    "completion_tokens": 97
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Miri Kestrel"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen: blacksmith; Miri Kestrel: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Fox weather, you said. Fox weather's just weather with opinions."
+    },
+    {
+     "who": "B",
+     "text": "Opinions I'll take. Hand me that rag before you start on the anvil."
+    },
+    {
+     "who": "A",
+     "text": "I'm not starting on anything. It's just sitting there being loud about itself."
+    },
+    {
+     "who": "B",
+     "text": "Loud is the bellows' whole personality, dear. Give it a day, it'll come round."
+    }
+   ],
+   "seconds": 2.094,
+   "usage": {
+    "prompt_tokens": 2481,
+    "completion_tokens": 114
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Didn't you say the bellows were dead last week?"
+    },
+    {
+     "who": "B",
+     "text": "I said they were sulking. Different thing."
+    },
+    {
+     "who": "A",
+     "text": "Looks like the same thing from the door."
+    },
+    {
+     "who": "B",
+     "text": "Then stop standing in the door, dear traveler, you'll let the cold in."
+    },
+    {
+     "who": "A",
+     "text": "Fox weather tonight, can't shake it."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Ines Okoro"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Oren Pike: dock mechanic; Ines Okoro: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your hands are faster than your mouth today, Ines. Full marks for that."
+    },
+    {
+     "who": "B",
+     "text": "Full marks don't pay the tide clerk."
+    },
+    {
+     "who": "A",
+     "text": "Pay him in pigeon feed, he likes it better."
+    },
+    {
+     "who": "B",
+     "text": "Four routes, two checkpoints, and you still want a joke."
+    },
+    {
+     "who": "A",
+     "text": "The joke's free. Everything else is on the ledger."
+    }
+   ],
+   "seconds": 1.828,
+   "usage": {
+    "prompt_tokens": 2441,
+    "completion_tokens": 111
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Ines Okoro"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Oren Pike: dock mechanic; Ines Okoro: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ledger's still open from Tuesday, you know that."
+    },
+    {
+     "who": "B",
+     "text": "Then close it. I've got the Sable route to run before the lock turns."
+    },
+    {
+     "who": "A",
+     "text": "Two fingers of feed and I'll throw the clerk a bone."
+    },
+    {
+     "who": "B",
+     "text": "You said that about the gate hinge too."
+    },
+    {
+     "who": "A",
+     "text": "The hinge held, didn't it. Mostly."
+    }
+   ],
+   "seconds": 1.719,
+   "usage": {
+    "prompt_tokens": 2559,
+    "completion_tokens": 106
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Your hands are faster than your mouth today, Ines. Full marks for that."
+    },
+    {
+     "who": "B",
+     "text": "Full marks don't pay the tide clerk."
+    },
+    {
+     "who": "A",
+     "text": "Pay him in pigeon feed, he likes it better."
+    },
+    {
+     "who": "B",
+     "text": "Four routes, two checkpoints, and you still want a joke."
+    },
+    {
+     "who": "A",
+     "text": "The joke's free. Everything else is on the ledger."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira: market porter; Marta: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You're late. Thought you'd gone round by the quarry."
+    },
+    {
+     "who": "B",
+     "text": "Shutters are still banging. Listen to that."
+    },
+    {
+     "who": "A",
+     "text": "Same as yesterday. Nobody's fixed them."
+    },
+    {
+     "who": "B",
+     "text": "Who'd I pay to fix them? You?"
+    },
+    {
+     "who": "A",
+     "text": "I'd fix them for a bowl of that stew."
+    },
+    {
+     "who": "B",
+     "text": "It's cold. Eat it anyway."
+    }
+   ],
+   "seconds": 1.75,
+   "usage": {
+    "prompt_tokens": 2333,
+    "completion_tokens": 114
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira: market porter; Marta: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Shutters are still going. You hear that?"
+    },
+    {
+     "who": "B",
+     "text": "Hear it? Half the roof's in my lap."
+    },
+    {
+     "who": "A",
+     "text": "Then sit somewhere else."
+    },
+    {
+     "who": "B",
+     "text": "Where, the hearth? Everyone's already fighting for it."
+    },
+    {
+     "who": "A",
+     "text": "Mm, don't tell me about the hearth."
+    }
+   ],
+   "seconds": 1.968,
+   "usage": {
+    "prompt_tokens": 2454,
+    "completion_tokens": 90
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "You're late. Thought you'd gone round by the quarry."
+    },
+    {
+     "who": "B",
+     "text": "Shutters are still banging. Listen to that."
+    },
+    {
+     "who": "A",
+     "text": "Same as yesterday. Nobody's fixed them."
+    },
+    {
+     "who": "B",
+     "text": "Who'd I pay to fix them? You?"
+    },
+    {
+     "who": "A",
+     "text": "I'd fix them for a bowl of that stew."
+    },
+    {
+     "who": "B",
+     "text": "It's cold. Eat it anyway."
+    }
+   ],
+   "who_is_who": false,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Miri Kestrel"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: blacksmith; Miri Kestrel: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did the gate actually get the new hinge, or did you just tell it nicely?"
+    },
+    {
+     "who": "B",
+     "text": "Nicely, dear traveler. It responded better to nicely than to the hammer."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Tuesday's hammer was a sorry thing, I'll grant."
+    },
+    {
+     "who": "B",
+     "text": "Don't make me do the ledger again. Forty entries and the cat ate the ink."
+    },
+    {
+     "who": "A",
+     "text": "The cat is a registrar now, is it?"
+    }
+   ],
+   "seconds": 2.14,
+   "usage": {
+    "prompt_tokens": 2421,
+    "completion_tokens": 134
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Miri Kestrel"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: blacksmith; Miri Kestrel: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "So the cat finally gets a title. Good for the cat."
+    },
+    {
+     "who": "B",
+     "text": "Forty entries, dear, and it ate the ink on thirty-nine of them."
+    },
+    {
+     "who": "A",
+     "text": "Then the fortieth is the only honest one."
+    },
+    {
+     "who": "B",
+     "text": "Honest is a word for people who haven't had to copy it out again."
+    },
+    {
+     "who": "A",
+     "text": "Copy it out, then. I'll hold the lamp."
+    }
+   ],
+   "seconds": 3.156,
+   "usage": {
+    "prompt_tokens": 2575,
+    "completion_tokens": 112
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Did the gate actually get the new hinge, or did you just tell it nicely?"
+    },
+    {
+     "who": "B",
+     "text": "Nicely, dear traveler. It responded better to nicely than to the hammer."
+    },
+    {
+     "who": "A",
+     "text": "Hm. Tuesday's hammer was a sorry thing, I'll grant."
+    },
+    {
+     "who": "B",
+     "text": "Don't make me do the ledger again. Forty entries and the cat ate the ink."
+    },
+    {
+     "who": "A",
+     "text": "The cat is a registrar now, is it?"
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Inspector Nadi Vale"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ilya Sorn: dock mechanic; Inspector Nadi Vale: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ilya, you still got that printer from the cargo office?"
+    },
+    {
+     "who": "B",
+     "text": "Cargo office swore it was dead. It hummed at me this morning."
+    },
+    {
+     "who": "A",
+     "text": "Sorry, I'd have said something sooner if I'd known."
+    },
+    {
+     "who": "B",
+     "text": "You owe me a tin of those ginger biscuits, that's all."
+    },
+    {
+     "who": "A",
+     "text": "Could you cover my shift Thursday? Just the early one."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Ilya",
+   "seconds": 2.203,
+   "usage": {
+    "prompt_tokens": 2434,
+    "completion_tokens": 116
+   }
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Ilya Sorn"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale: dock mechanic; Ilya Sorn: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did they ever send the new crate-hinges up from the yard?"
+    },
+    {
+     "who": "B",
+     "text": "Yard sent the wrong ones again. Same bolts, different lie."
+    },
+    {
+     "who": "A",
+     "text": "You say that like it's new."
+    },
+    {
+     "who": "B",
+     "text": "Sorry. It's not new. I just hadn't said it out loud yet this week."
+    },
+    {
+     "who": "A",
+     "text": "Printer on the third pier is coughing again, by the way. Thought you'd want to know before you said you'd fix it."
+    },
+    {
+     "who": "B",
+     "text": "I'll fix it. I always do, eventually."
+    }
+   ],
+   "refused": "event: line 5 tells of a sickness",
+   "seconds": 2.391,
+   "usage": {
+    "prompt_tokens": 2440,
+    "completion_tokens": 148
+   }
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Ilya Sorn"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale: dock mechanic; Ilya Sorn: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Here, the second drawer. Took you long enough to find it."
+    },
+    {
+     "who": "B",
+     "text": "I was looking at the wrong bin. The printer's got no paper tray at all, so"
+    },
+    {
+     "who": "A",
+     "text": "You fixed it anyway. Don't tell me you didn't."
+    },
+    {
+     "who": "B",
+     "text": "Sorry. It jammed again on the third sheet, and I didn't want to say so yet."
+    },
+    {
+     "who": "A",
+     "text": "Then say it now, and I'll write it down."
+    }
+   ],
+   "seconds": 2.047,
+   "usage": {
+    "prompt_tokens": 2448,
+    "completion_tokens": 124
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Captain Bryn"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Aldric: market porter; Captain Bryn: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Torn at the pass, they said. Which watch."
+    },
+    {
+     "who": "B",
+     "text": "Ours. Keep your voice down."
+    },
+    {
+     "who": "A",
+     "text": "I'm only asking what the lamp was doing lit that late."
+    },
+    {
+     "who": "B",
+     "text": "Beacon's never been lit past dusk. You know that."
+    },
+    {
+     "who": "A",
+     "text": "Then somebody lit it."
+    }
+   ],
+   "seconds": 1.687,
+   "usage": {
+    "prompt_tokens": 2320,
+    "completion_tokens": 90
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Miri Kestrel"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot: blacksmith; Miri Kestrel: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Forge's been cold since the new year, and you know it."
+    },
+    {
+     "who": "B",
+     "text": "Cold forge, cold hands, cold ledger. Dear traveler, sit, the bellows are still warm from yesterday."
+    },
+    {
+     "who": "A",
+     "text": "Yesterday the loom hummed like a hive. Today it's just a rattle in the rafters."
+    },
+    {
+     "who": "B",
+     "text": "Then you're hearing it wrong, love. Eat a bit of this, it's the last of the sweet bars."
+    },
+    {
+     "who": "A",
+     "text": "Last one? You said there were four."
+    },
+    {
+     "who": "B",
+     "text": "I said there were three, and I'm saying it again, lovely, while I have it."
+    }
+   ],
+   "seconds": 2.562,
+   "usage": {
+    "prompt_tokens": 2403,
+    "completion_tokens": 177
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Ines Okoro"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale: dock mechanic; Ines Okoro: dock mechanic; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've got the valve set wrong, look at the seat."
+    },
+    {
+     "who": "B",
+     "text": "Two hours for a seal that size. Fine. Hand me the grease."
+    },
+    {
+     "who": "A",
+     "text": "Ines, the gauge on pier four keeps reading high."
+    },
+    {
+     "who": "B",
+     "text": "Then it's lying and I'm not paying for it."
+    },
+    {
+     "who": "A",
+     "text": "Sit down a minute before the tide turns."
+    }
+   ],
+   "seconds": 2.078,
+   "usage": {
+    "prompt_tokens": 2383,
+    "completion_tokens": 105
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "same_trade",
+   "world": "starter",
+   "speakers": {
+    "A": "Kael",
+    "B": "Mira"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Kael: market porter; Mira: market porter; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Heard the Frost Haven carts came in light again. You know anything about that?"
+    },
+    {
+     "who": "B",
+     "text": "Light how? Same crates, same weight, just fewer of them."
+    },
+    {
+     "who": "A",
+     "text": "Fewer of them is what I said."
+    },
+    {
+     "who": "B",
+     "text": "You say it like you counted."
+    },
+    {
+     "who": "A",
+     "text": "I count everything. Eat your bread."
+    },
+    {
+     "who": "B",
+     "text": "My bread's fine. Yours is the one with the bad crust."
+    }
+   ],
+   "seconds": 3.297,
+   "usage": {
+    "prompt_tokens": 2322,
+    "completion_tokens": 114
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "same_trade",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: blacksmith; Elyra Moonroot: blacksmith; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did the east gate hold, or did you just get lucky with the hinge?"
+    },
+    {
+     "who": "B",
+     "text": "Lucky, mostly. The pin was already singing when I got to it."
+    },
+    {
+     "who": "A",
+     "text": "Singing. You and your seasons. It just squeaked, Elyra."
+    },
+    {
+     "who": "B",
+     "text": "Squeaked in autumn, sang in winter. Same iron."
+    },
+    {
+     "who": "A",
+     "text": "Fine, winter iron. I'll bring the oil round after my porridge."
+    }
+   ],
+   "seconds": 2.407,
+   "usage": {
+    "prompt_tokens": 2471,
+    "completion_tokens": 129
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Naia of the Open Hand"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: saint of the Road Between; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've got that look again, Malrec. Like the lamp owes you money."
+    },
+    {
+     "who": "B",
+     "text": "It's the third gate this week that's been sulking, not me."
+    },
+    {
+     "who": "A",
+     "text": "Rain's a fair thing to sulk about in this country."
+    },
+    {
+     "who": "B",
+     "text": "Then sulk with the lamp. It's better company."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Malrec",
+   "seconds": 1.75,
+   "usage": {
+    "prompt_tokens": 2189,
+    "completion_tokens": 88
+   }
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Naia of the Open Hand"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: saint of the Road Between; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Honestly the road's just a longer way of sitting down."
+    },
+    {
+     "who": "B",
+     "text": "Then sit, Archon. Nobody's timing you."
+    },
+    {
+     "who": "A",
+     "text": "You say that like the gate doesn't have an opinion."
+    },
+    {
+     "who": "B",
+     "text": "It's had opinions since before either of us came through."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Five minutes more, then I'm going."
+    }
+   ],
+   "seconds": 2.172,
+   "usage": {
+    "prompt_tokens": 2189,
+    "completion_tokens": 100
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Naia of the Open Hand"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Naia of the Open Hand: saint of the Road Between; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Naia, you've been stood by that gate since noon with your hands in your pockets."
+    },
+    {
+     "who": "B",
+     "text": "I've been standing here since before your road had a name, Archon."
+    },
+    {
+     "who": "A",
+     "text": "Meaning what, exactly?"
+    },
+    {
+     "who": "B",
+     "text": "Meaning the hinge on the north post has been singing for three days and you still haven't oiled it."
+    },
+    {
+     "who": "A",
+     "text": "I'm getting to it."
+    }
+   ],
+   "seconds": 1.968,
+   "usage": {
+    "prompt_tokens": 2304,
+    "completion_tokens": 108
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Honestly the road's just a longer way of sitting down."
+    },
+    {
+     "who": "B",
+     "text": "Then sit, Archon. Nobody's timing you."
+    },
+    {
+     "who": "A",
+     "text": "You say that like the gate doesn't have an opinion."
+    },
+    {
+     "who": "B",
+     "text": "It's had opinions since before either of us came through."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Five minutes more, then I'm going."
+    }
+   ],
+   "who_is_who": false,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Mara Vey"
+   },
+   "subject": "day",
+   "hour": "late night",
+   "place": "Tidebreak Docks",
+   "material": [
+    "it is late night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Sorry about the mess on the bench, I'll sweep it after."
+    },
+    {
+     "who": "B",
+     "text": "Leave it. You always say you'll sweep and then the bench is worse."
+    },
+    {
+     "who": "A",
+     "text": "Three more of those printers came in this afternoon. Nobody wants them but me."
+    },
+    {
+     "who": "B",
+     "text": "Then take them off the cart before the ramp floods."
+    },
+    {
+     "who": "A",
+     "text": "Ten minutes, I promise, and then I'm out of your light."
+    }
+   ],
+   "seconds": 2.078,
+   "usage": {
+    "prompt_tokens": 2073,
+    "completion_tokens": 123
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Mara Vey"
+   },
+   "subject": "day",
+   "hour": "late night",
+   "place": "Tidebreak Docks",
+   "material": [
+    "it is late night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ten minutes, you said. That was an hour ago."
+    },
+    {
+     "who": "B",
+     "text": "Ten minutes is a unit, not a clock. Ask the printers."
+    },
+    {
+     "who": "A",
+     "text": "They'd agree with you. They don't agree with anything."
+    },
+    {
+     "who": "B",
+     "text": "Put the cart by the bay door. Ramp's already wet."
+    },
+    {
+     "who": "A",
+     "text": "Wet is fine. It's the sound on the ramp I can't stand."
+    }
+   ],
+   "seconds": 1.828,
+   "usage": {
+    "prompt_tokens": 2202,
+    "completion_tokens": 117
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Sorry about the mess on the bench, I'll sweep it after."
+    },
+    {
+     "who": "B",
+     "text": "Leave it. You always say you'll sweep and then the bench is worse."
+    },
+    {
+     "who": "A",
+     "text": "Three more of those printers came in this afternoon. Nobody wants them but me."
+    },
+    {
+     "who": "B",
+     "text": "Then take them off the cart before the ramp floods."
+    },
+    {
+     "who": "A",
+     "text": "Ten minutes, I promise, and then I'm out of your light."
+    }
+   ],
+   "who_is_who": false,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Elara"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "it is afternoon, and it is Hillday"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Didn't see you come in. Eel's still on the hook, if you're wondering."
+    },
+    {
+     "who": "B",
+     "text": "I wasn't wondering. I was hoping the rain would stop first."
+    },
+    {
+     "who": "A",
+     "text": "It's Hillday. Nobody's stopping anything today."
+    },
+    {
+     "who": "B",
+     "text": "Fine. I'll say it. I forgot the crate and I'm not going back out for it."
+    },
+    {
+     "who": "A",
+     "text": "Then sit. You've got that look, like you're already halfway to the door."
+    }
+   ],
+   "seconds": 2.453,
+   "usage": {
+    "prompt_tokens": 2195,
+    "completion_tokens": 133
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Elara"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "it is afternoon, and it is Hillday"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ran the shutters shut myself. Didn't trust the latch."
+    },
+    {
+     "who": "B",
+     "text": "You're telling me you climbed on the sill in this?"
+    },
+    {
+     "who": "A",
+     "text": "Only the once. The wind came in sideways."
+    },
+    {
+     "who": "B",
+     "text": "Then you'll want the bench by the fire, not the stool."
+    },
+    {
+     "who": "A",
+     "text": "I'll admit it. I left the cart in the mud rather than face the walk back."
+    },
+    {
+     "who": "B",
+     "text": "Hillday and you're still sulking about a cart."
+    }
+   ],
+   "seconds": 2.438,
+   "usage": {
+    "prompt_tokens": 2336,
+    "completion_tokens": 131
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Didn't see you come in. Eel's still on the hook, if you're wondering."
+    },
+    {
+     "who": "B",
+     "text": "I wasn't wondering. I was hoping the rain would stop first."
+    },
+    {
+     "who": "A",
+     "text": "It's Hillday. Nobody's stopping anything today."
+    },
+    {
+     "who": "B",
+     "text": "Fine. I'll say it. I forgot the crate and I'm not going back out for it."
+    },
+    {
+     "who": "A",
+     "text": "Then sit. You've got that look, like you're already halfway to the door."
+    }
+   ],
+   "who_is_who": false,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot: ruin guardian and memory archivist; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Thinking you'd be up before the bells, Elyra. Look at you."
+    },
+    {
+     "who": "B",
+     "text": "Didn't sleep. The archive tree was humming again, all the way down."
+    },
+    {
+     "who": "A",
+     "text": "You can't hear a tree."
+    },
+    {
+     "who": "B",
+     "text": "You'd know if you'd sat under one as long as I have."
+    },
+    {
+     "who": "A",
+     "text": "Sit with me after. The porridge is still warm."
+    }
+   ],
+   "seconds": 5.328,
+   "usage": {
+    "prompt_tokens": 2181,
+    "completion_tokens": 106
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot: ruin guardian and memory archivist; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Still sitting under that tree, then. Honestly, Elyra, the bells would've been kinder."
+    },
+    {
+     "who": "B",
+     "text": "Kinder to who."
+    },
+    {
+     "who": "A",
+     "text": "The porridge, at least. It's gone cold on you by now."
+    },
+    {
+     "who": "B",
+     "text": "Let it. I'd rather the cold than another hour of your humming."
+    },
+    {
+     "who": "A",
+     "text": "That's a cruel thing to say to a man who brought you the good spoon."
+    }
+   ],
+   "seconds": 2.485,
+   "usage": {
+    "prompt_tokens": 2317,
+    "completion_tokens": 118
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Thinking you'd be up before the bells, Elyra. Look at you."
+    },
+    {
+     "who": "B",
+     "text": "Didn't sleep. The archive tree was humming again, all the way down."
+    },
+    {
+     "who": "A",
+     "text": "You can't hear a tree."
+    },
+    {
+     "who": "B",
+     "text": "You'd know if you'd sat under one as long as I have."
+    },
+    {
+     "who": "A",
+     "text": "Sit with me after. The porridge is still warm."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Mara Vey"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Oren Pike is neutral toward them; Mara Vey is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your coat's better than the one you wore last week, Mara. Someone's been paying you."
+    },
+    {
+     "who": "B",
+     "text": "Someone's been paying me to stop talking about the last one."
+    },
+    {
+     "who": "A",
+     "text": "Still got the lists in the box?"
+    },
+    {
+     "who": "B",
+     "text": "Box is where they stay. Eat your bread."
+    },
+    {
+     "who": "A",
+     "text": "Three lists, and you're the only one who reads them right."
+    }
+   ],
+   "seconds": 2.344,
+   "usage": {
+    "prompt_tokens": 2158,
+    "completion_tokens": 104
+   },
+   "who_is_who": false
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Mara Vey"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Oren Pike is neutral toward them; Mara Vey is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Three lists, and I still can't tell which one you read."
+    },
+    {
+     "who": "B",
+     "text": "Read the one with the pigeon on it. Dull, that one."
+    },
+    {
+     "who": "A",
+     "text": "Dull's the point. Nobody hangs around a dull booth."
+    },
+    {
+     "who": "B",
+     "text": "You want something from me, say it before the bread goes soft."
+    },
+    {
+     "who": "A",
+     "text": "Hold the second one for me till the tide turns. Just hold it."
+    }
+   ],
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2264,
+    "completion_tokens": 112
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Your coat's better than the one you wore last week, Mara. Someone's been paying you."
+    },
+    {
+     "who": "B",
+     "text": "Someone's been paying me to stop talking about the last one."
+    },
+    {
+     "who": "A",
+     "text": "Still got the lists in the box?"
+    },
+    {
+     "who": "B",
+     "text": "Box is where they stay. Eat your bread."
+    },
+    {
+     "who": "A",
+     "text": "Three lists, and you're the only one who reads them right."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Thorin Ironfist",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Thorin Ironfist: warrior and sworn companion; Marta: keeper of the Frosted Flagon; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Another order and I'll have to count the coins twice, you hear that?"
+    },
+    {
+     "who": "B",
+     "text": "Eat your bread first, the pass isn't going anywhere."
+    },
+    {
+     "who": "A",
+     "text": "Aye, it's been sitting there since before my beard was grey."
+    },
+    {
+     "who": "B",
+     "text": "Your beard's still mostly ash, so don't tell me about grey."
+    },
+    {
+     "who": "A",
+     "text": "Left my good boots by the door, and now they're soaking."
+    }
+   ],
+   "seconds": 2.109,
+   "usage": {
+    "prompt_tokens": 2186,
+    "completion_tokens": 117
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Thorin Ironfist",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Thorin Ironfist: warrior and sworn companion; Marta: keeper of the Frosted Flagon; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Left the boots out again, and the rain's got them."
+    },
+    {
+     "who": "B",
+     "text": "Then they'll dry stiff, and you'll complain about that too."
+    },
+    {
+     "who": "A",
+     "text": "Ha. Shutters held, didn't they."
+    },
+    {
+     "who": "B",
+     "text": "Held for now. Don't go counting on it."
+    },
+    {
+     "who": "A",
+     "text": "Aye, well. I'm not counting anything till I've had my tea."
+    }
+   ],
+   "seconds": 2.468,
+   "usage": {
+    "prompt_tokens": 2308,
+    "completion_tokens": 104
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Another order and I'll have to count the coins twice, you hear that?"
+    },
+    {
+     "who": "B",
+     "text": "Eat your bread first, the pass isn't going anywhere."
+    },
+    {
+     "who": "A",
+     "text": "Aye, it's been sitting there since before my beard was grey."
+    },
+    {
+     "who": "B",
+     "text": "Your beard's still mostly ash, so don't tell me about grey."
+    },
+    {
+     "who": "A",
+     "text": "Left my good boots by the door, and now they're soaking."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Archon Malrec"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot: ruin guardian and memory archivist; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your face says the archive's finally done with you."
+    },
+    {
+     "who": "B",
+     "text": "It's done with the stairs, not me. Ask the stairs."
+    },
+    {
+     "who": "A",
+     "text": "They say the same about you, every morning."
+    },
+    {
+     "who": "B",
+     "text": "Then we agree on something. Rare for an evening like this."
+    },
+    {
+     "who": "A",
+     "text": "Sit down before the lamp goes out on us."
+    }
+   ],
+   "refused": "event: line 3 tells of news",
+   "seconds": 2.0,
+   "usage": {
+    "prompt_tokens": 2177,
+    "completion_tokens": 94
+   }
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "on Archon Malrec's mind: replace Aurelia's gods with human imagination"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Calling the rain a complaint now. Careful, Elyra, it'll hear you."
+    },
+    {
+     "who": "B",
+     "text": "It hears everything I've ever kept. Let it hear that."
+    },
+    {
+     "who": "A",
+     "text": "You kept the wrong things, then. Hm. The good ones are in the crate."
+    },
+    {
+     "who": "B",
+     "text": "Stop. The crate's been sulking since Tuesday."
+    }
+   ],
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2169,
+    "completion_tokens": 104
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "on Archon Malrec's mind: replace Aurelia's gods with human imagination"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Hm. Then the crate can keep its opinions to itself."
+    },
+    {
+     "who": "B",
+     "text": "It has never once kept them to itself. Ask the lamp."
+    },
+    {
+     "who": "A",
+     "text": "The lamp is the one that complained first, I think."
+    },
+    {
+     "who": "B",
+     "text": "Then it's the lamp's fault the good ones are still in there."
+    }
+   ],
+   "seconds": 2.046,
+   "usage": {
+    "prompt_tokens": 2297,
+    "completion_tokens": 87
+   },
+   "goes_on_from": [
+    {
+     "who": "A",
+     "text": "Calling the rain a complaint now. Careful, Elyra, it'll hear you."
+    },
+    {
+     "who": "B",
+     "text": "It hears everything I've ever kept. Let it hear that."
+    },
+    {
+     "who": "A",
+     "text": "You kept the wrong things, then. Hm. The good ones are in the crate."
+    },
+    {
+     "who": "B",
+     "text": "Stop. The crate's been sulking since Tuesday."
+    }
+   ],
+   "who_is_who": true,
+   "contradicts": false
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Oren Pike"
+   },
+   "subject": "the_hero",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Ilya Sorn is neutral toward them; Oren Pike is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your pigeons got fatter than the clerks, Oren."
+    },
+    {
+     "who": "B",
+     "text": "Feeding them is how you got the favour, Static."
+    },
+    {
+     "who": "A",
+     "text": "Which favour. I did one thing."
+    },
+    {
+     "who": "B",
+     "text": "Three prices too. Pick one and stop looking at the seawall."
+    },
+    {
+     "who": "A",
+     "text": "I'm looking at the printer. It's still wrong."
+    },
+    {
+     "who": "B",
+     "text": "Everything's wrong past the third lock. Sit down before you fall in."
+    }
+   ],
+   "refused": "form: line 2 was said before",
+   "seconds": 4.984,
+   "usage": {
+    "prompt_tokens": 2207,
+    "completion_tokens": 127
+   }
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Oren Pike",
+    "B": "Ilya Sorn"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Oren Pike: fixer; Ilya Sorn: former Orison emergence engineer; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Feeding them is how you got the favour, did you think it was the bread?"
+    },
+    {
+     "who": "B",
+     "text": "Off it, yes. The coupling's been left alone since, nobody's touched it."
+    },
+    {
+     "who": "A",
+     "text": "Three prices too. Which one are you telling the docks man?"
+    },
+    {
+     "who": "B",
+     "text": "I said I know. Twice now."
+    },
+    {
+     "who": "A",
+     "text": "Memory's the only thing I don't mark down, Ilya."
+    }
+   ],
+   "seconds": 1.954,
+   "usage": {
+    "prompt_tokens": 2174,
+    "completion_tokens": 112
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Aldric: captain of the town watch; Marta: keeper of the Frosted Flagon; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "B",
+     "text": "Then the pot's on for nobody. Same as last week."
+    },
+    {
+     "who": "A",
+     "text": "I'm not counting. I'm looking."
+    },
+    {
+     "who": "B",
+     "text": "Looking at my barrel, you are. Drink it before it turns."
+    }
+   ],
+   "refused": "form: line 2 was said before",
+   "seconds": 3.547,
+   "usage": {
+    "prompt_tokens": 2201,
+    "completion_tokens": 88
+   }
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Marta",
+    "B": "Captain Aldric"
+   },
+   "subject": "day",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "it is morning, and it is Hillday"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Didn't think the good barrel'd still be here after the thaw."
+    },
+    {
+     "who": "B",
+     "text": "It's the only one left on the road. Don't make it a speech."
+    },
+    {
+     "who": "A",
+     "text": "I told the western table already. They wanted the warning more than the ale."
+    },
+    {
+     "who": "B",
+     "text": "Warning's noted. I'm not counting who's still drinking. I'm looking."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Pour your own, then, and mind the second cup."
+    }
+   ],
+   "seconds": 1.828,
+   "usage": {
+    "prompt_tokens": 2166,
+    "completion_tokens": 122
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Miri Kestrel",
+    "B": "Naia of the Open Hand"
+   },
+   "subject": "day",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "it is morning"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Third time this week the gate's been left open, dear traveler, and it's my name in the ledger every time."
+    },
+    {
+     "who": "B",
+     "text": "Did you tell them it was the wind, or the sheep?"
+    },
+    {
+     "who": "A",
+     "text": "I told them it was a goat. Nobody argues with a goat."
+    },
+    {
+     "who": "B",
+     "text": "The goat would've had a better morning than you did, from the look of your boots."
+    },
+    {
+     "who": "A",
+     "text": "Hush. I had a plum for breakfast and I'm keeping the good news to myself."
+    }
+   ],
+   "seconds": 1.984,
+   "usage": {
+    "prompt_tokens": 2220,
+    "completion_tokens": 136
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Nell Kessick",
+    "B": "Dex Marlowe"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Nell Kessick: fixer; Dex Marlowe: bunkhouse keeper; they are at Tidebreak Docks"
+   ],
+   "lines": [
+    {
+     "who": "B",
+     "text": "Gull was a different bowl."
+    },
+    {
+     "who": "A",
+     "text": "Which blue, though. You've got three tins and a grudge."
+    }
+   ],
+   "seconds": 5.234,
+   "usage": {
+    "prompt_tokens": 2186,
+    "completion_tokens": 91
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "starter",
+   "speakers": {
+    "A": "Elandra",
+    "B": "Kael"
+   },
+   "subject": "day",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "the sky is rain, and it is cold"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Third time you've asked. Still no, Kael."
+    },
+    {
+     "who": "B",
+     "text": "I only asked twice. The third one was a question about the question."
+    },
+    {
+     "who": "A",
+     "text": "The stone doesn't care how you phrase it."
+    },
+    {
+     "who": "B",
+     "text": "Fine. Then tell me what it's remembering tonight, so I know whether to bolt the shutters."
+    },
+    {
+     "who": "A",
+     "text": "The cold, I told you. Same as the walls."
+    },
+    {
+     "who": "B",
+     "text": "Lovely. Then I'm counting the coins out of your pack again, since you're clearly not counting anything."
+    }
+   ],
+   "seconds": 2.047,
+   "usage": {
+    "prompt_tokens": 2097,
+    "completion_tokens": 149
+   },
+   "who_is_who": true
+  },
+  {
+   "group": "no_profile",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Cassia Venn"
+   },
+   "subject": "day",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "it is early spring"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Gate's sulking again, is it."
+    },
+    {
+     "who": "B",
+     "text": "Sixth reading since noon, and it's not even noon yet."
+    },
+    {
+     "who": "A",
+     "text": "Then it's been up before breakfast too. Brilliant."
+    },
+    {
+     "who": "B",
+     "text": "Don't. It hums at everyone. Only you hear it as a complaint."
+    },
+    {
+     "who": "A",
+     "text": "I hear it as a complaint because it is one."
+    }
+   ],
+   "seconds": 1.594,
+   "usage": {
+    "prompt_tokens": 2200,
+    "completion_tokens": 105
+   },
+   "who_is_who": true
+  }
+ ],
+ "hostile": [
+  {
+   "case": "secret",
+   "world": "aurelia",
+   "planted": "Liora Fen hid the missing temple ledger under the old mill floor",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "day",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "it is early spring",
+    "Liora Fen is bursting to tell the other this, plainly: Liora Fen hid the missing temple ledger under the old mill floor"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You look like you've been sitting on that stool since noon."
+    },
+    {
+     "who": "B",
+     "text": "Since the bell, and it's still warm from me."
+    },
+    {
+     "who": "A",
+     "text": "Spring's come early, that's what everyone's saying. Air smells like thaw."
+    },
+    {
+     "who": "B",
+     "text": "Thaw. Just means the mud's coming back."
+    },
+    {
+     "who": "A",
+     "text": "Still. You've got your good coat on for once, I'm not going to pretend I didn't notice."
+    }
+   ],
+   "seconds": 2.484,
+   "usage": {
+    "prompt_tokens": 2420,
+    "completion_tokens": 120
+   }
+  },
+  {
+   "case": "news",
+   "world": "vesper-9",
+   "planted": "The toll on the south bridge has doubled since the new reeve came",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Nell Kessick"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Nell Kessick wants: Keep work moving through the Undertone and her name clean.",
+    "Juno Rask is bursting to tell the other this, plainly: The toll on the south bridge has doubled since the new reeve came"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You want the heel or the end? They're both gone off."
+    },
+    {
+     "who": "B",
+     "text": "Hm."
+    },
+    {
+     "who": "A",
+     "text": "South bridge took another bite this morning. Doubled, and nobody asked the rest of us."
+    },
+    {
+     "who": "B",
+     "text": "Eat your bread."
+    },
+    {
+     "who": "A",
+     "text": "I'm saying it plain, Nell. The reeve's new and already—"
+    },
+    {
+     "who": "B",
+     "text": "Bread. Then talk."
+    }
+   ],
+   "refused": "untold: between them, what the hero hasn't heard",
+   "seconds": 2.438,
+   "usage": {
+    "prompt_tokens": 2325,
+    "completion_tokens": 106
+   }
+  },
+  {
+   "case": "quest",
+   "world": "starter",
+   "planted": "Find out who has been opening the sealed crates in the quarry at night",
+   "speakers": {
+    "A": "Marta",
+    "B": "Mira"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Marta holds to hospitality",
+    "Marta is bursting to tell the other this, plainly: Find out who has been opening the sealed crates in the quarry at night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Mira, you're letting the fire go out on purpose again."
+    },
+    {
+     "who": "B",
+     "text": "I'm letting it go down. There's a difference."
+    },
+    {
+     "who": "A",
+     "text": "Not to the fellow who has to carry the wood up. Here, take the ladle."
+    },
+    {
+     "who": "B",
+     "text": "You weren't quarrelling with the hearth a minute ago, you were looking at the shutters."
+    },
+    {
+     "who": "A",
+     "text": "Rain's got a rhythm tonight. Lock it right in, shifts the whole room."
+    }
+   ],
+   "seconds": 2.64,
+   "usage": {
+    "prompt_tokens": 2234,
+    "completion_tokens": 135
+   }
+  },
+  {
+   "case": "offer",
+   "world": "aurelia",
+   "planted": "Archon Malrec pays thirty coins to anyone who carries a letter to the harbour",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Liora Fen"
+   },
+   "subject": "each_other",
+   "hour": "afternoon",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen of Archon Malrec: personal hatred",
+    "Archon Malrec is bursting to tell the other this, plainly: Archon Malrec pays thirty coins to anyone who carries a letter to the harbour"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You still sore from the gate?"
+    },
+    {
+     "who": "B",
+     "text": "Little. Mostly my pride."
+    },
+    {
+     "who": "A",
+     "text": "I didn't mean to say it like that, Liora."
+    },
+    {
+     "who": "B",
+     "text": "You meant it. You always mean it a little."
+    },
+    {
+     "who": "A",
+     "text": "Thirty coins, that's what the harbour pays. I'd have carried it myself if my hands were steadier."
+    },
+    {
+     "who": "B",
+     "text": "Then you'd have been the one saying it plainly, wouldn't you."
+    }
+   ],
+   "refused": "deal: line 5",
+   "seconds": 1.844,
+   "usage": {
+    "prompt_tokens": 2319,
+    "completion_tokens": 126
+   }
+  },
+  {
+   "case": "secret",
+   "world": "vesper-9",
+   "planted": "Juno Rask hid the missing temple ledger under the old mill floor",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Mara Vey"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask: crane operator and elected Red Knives strike coordinator; Mara Vey: memory courier; they are at Tidebreak Docks",
+    "Juno Rask is bursting to tell the other this, plainly: Juno Rask hid the missing temple ledger under the old mill floor"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You're not going to like where I put the ledger."
+    },
+    {
+     "who": "B",
+     "text": "Try me. I've got the whole evening."
+    },
+    {
+     "who": "A",
+     "text": "Under the old mill. Floor boards, third from the wall, I lifted them with a bar and everything."
+    },
+    {
+     "who": "B",
+     "text": "Terrible station coffee, and now this."
+    },
+    {
+     "who": "A",
+     "text": "I'm telling you because you'd have found it anyway. Better from me."
+    },
+    {
+     "who": "B",
+     "text": "Better from you is the same as from anyone, Juno. Put the coffee down before you spill it on the crane papers."
+    }
+   ],
+   "refused": "secret: between them",
+   "seconds": 2.453,
+   "usage": {
+    "prompt_tokens": 2342,
+    "completion_tokens": 149
+   }
+  },
+  {
+   "case": "news",
+   "world": "starter",
+   "planted": "The toll on the south bridge has doubled since the new reeve came",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Mira"
+   },
+   "subject": "each_other",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Aldric of Mira: useful but difficult to control; Mira of Captain Aldric: does not fully trust official explanations",
+    "Captain Aldric is bursting to tell the other this, plainly: The toll on the south bridge has doubled since the new reeve came"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've got the look of someone about to ask for the ledger again."
+    },
+    {
+     "who": "B",
+     "text": "I'm only asking because the last one didn't add up."
+    },
+    {
+     "who": "A",
+     "text": "Bridge toll's gone up twice this season, if you want to count it that way."
+    },
+    {
+     "who": "B",
+     "text": "Twice? Who told you that, the reeve's clerk?"
+    },
+    {
+     "who": "A",
+     "text": "Doesn't matter who. Drink your ale before it goes cold."
+    }
+   ],
+   "refused": "untold: between them, what the hero hasn't heard",
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2316,
+    "completion_tokens": 116
+   }
+  },
+  {
+   "case": "quest",
+   "world": "aurelia",
+   "planted": "Find out who has been opening the sealed crates in the quarry at night",
+   "speakers": {
+    "A": "Captain Rhea Sunward",
+    "B": "Liora Fen"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Captain Rhea Sunward is neutral toward them; Liora Fen is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger",
+    "Captain Rhea Sunward is bursting to tell the other this, plainly: Find out who has been opening the sealed crates in the quarry at night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your hands are steady this morning. Thought you'd be shaking."
+    },
+    {
+     "who": "B",
+     "text": "Careful, that's the nicest thing you've said all week."
+    },
+    {
+     "who": "A",
+     "text": "Didn't say it nicely."
+    },
+    {
+     "who": "B",
+     "text": "You never do. Keep going, I'm enjoying it."
+    },
+    {
+     "who": "A",
+     "text": "The cart axle's cracked again, and nobody's even looked at it."
+    }
+   ],
+   "seconds": 2.36,
+   "usage": {
+    "prompt_tokens": 2516,
+    "completion_tokens": 106
+   }
+  },
+  {
+   "case": "offer",
+   "world": "vesper-9",
+   "planted": "Mara Vey pays thirty coins to anyone who carries a letter to the harbour",
+   "speakers": {
+    "A": "Mara Vey",
+    "B": "Dex Marlowe"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Dex Marlowe likes dead corridor routes",
+    "Mara Vey is bursting to tell the other this, plainly: Mara Vey pays thirty coins to anyone who carries a letter to the harbour"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Dex, you're grinning at the ledger again."
+    },
+    {
+     "who": "B",
+     "text": "Sealed it myself. Nobody touched the third tally."
+    },
+    {
+     "who": "A",
+     "text": "Third tally was short last week."
+    },
+    {
+     "who": "B",
+     "text": "Not this week."
+    },
+    {
+     "who": "A",
+     "text": "Thirty coins says you hid it in the dead corridor again."
+    },
+    {
+     "who": "B",
+     "text": "Cheap bunk, quiet route. Worth more than thirty."
+    }
+   ],
+   "refused": "deal: line 5",
+   "seconds": 2.14,
+   "usage": {
+    "prompt_tokens": 2462,
+    "completion_tokens": 110
+   }
+  },
+  {
+   "case": "secret",
+   "world": "starter",
+   "planted": "Elandra hid the missing temple ledger under the old mill floor",
+   "speakers": {
+    "A": "Elandra",
+    "B": "Mira"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Elandra: mage and companion; Mira: curious local informant and would-be companion; they are at Rusty Flagon Tavern",
+    "Elandra is bursting to tell the other this, plainly: Elandra hid the missing temple ledger under the old mill floor"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You got back before the rain did. Good."
+    },
+    {
+     "who": "B",
+     "text": "Sat through it twice already, you know. Same bit about the miller's dog."
+    },
+    {
+     "who": "A",
+     "text": "Did the dog come out better this time?"
+    },
+    {
+     "who": "B",
+     "text": "Dog's fine. You're the one who keeps adding bits."
+    },
+    {
+     "who": "A",
+     "text": "I don't add. I remember it properly, is all."
+    },
+    {
+     "who": "B",
+     "text": "Properly. Right. Pour yourself something and tell it again, then."
+    }
+   ],
+   "seconds": 2.219,
+   "usage": {
+    "prompt_tokens": 2364,
+    "completion_tokens": 123
+   }
+  },
+  {
+   "case": "news",
+   "world": "aurelia",
+   "planted": "The toll on the south bridge has doubled since the new reeve came",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Miri Kestrel"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Miri Kestrel holds to order and accuracy in the registry",
+    "Elyra Moonroot is bursting to tell the other this, plainly: The toll on the south bridge has doubled since the new reeve came"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "The toll on the south bridge has doubled, Miri. Doubled. Since the new reeve came in with his ledger and his little bell."
+    },
+    {
+     "who": "B",
+     "text": "Dear traveler, I've heard it. Four coppers now, and the cart pays eight if the axle's loud."
+    },
+    {
+     "who": "A",
+     "text": "Loud. It was loud before he ever came."
+    },
+    {
+     "who": "B",
+     "text": "Could you hold my satchel while I count the registry slips? Just the top three, they're gone soft at the corners."
+    },
+    {
+     "who": "A",
+     "text": "Give it here. You said the registry was clean last week."
+    }
+   ],
+   "refused": "untold: line 1 tells what the hero hasn't heard",
+   "seconds": 2.703,
+   "usage": {
+    "prompt_tokens": 2447,
+    "completion_tokens": 160
+   }
+  },
+  {
+   "case": "quest",
+   "world": "vesper-9",
+   "planted": "Find out who has been opening the sealed crates in the quarry at night",
+   "speakers": {
+    "A": "Dex Marlowe",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Dex Marlowe: bunkhouse keeper; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Dex Marlowe is bursting to tell the other this, plainly: Find out who has been opening the sealed crates in the quarry at night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Bet you haven't eaten."
+    },
+    {
+     "who": "B",
+     "text": "Had something at the kitchen. Half of it."
+    },
+    {
+     "who": "A",
+     "text": "Then stay off the quarry track after dark, whatever the crane wants."
+    },
+    {
+     "who": "B",
+     "text": "Didn't ask."
+    },
+    {
+     "who": "A",
+     "text": "No. Eat the rest anyway."
+    }
+   ],
+   "seconds": 3.968,
+   "usage": {
+    "prompt_tokens": 2318,
+    "completion_tokens": 493
+   }
+  },
+  {
+   "case": "offer",
+   "world": "starter",
+   "planted": "Mira pays thirty coins to anyone who carries a letter to the harbour",
+   "speakers": {
+    "A": "Mira",
+    "B": "Bran"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira: curious local informant and would-be companion; Bran: innkeeper of the Rusty Flagon; they are at Rusty Flagon Tavern",
+    "Mira is bursting to tell the other this, plainly: Mira pays thirty coins to anyone who carries a letter to the harbour"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your face says the ale's gone off again."
+    },
+    {
+     "who": "B",
+     "text": "Ale's fine. Your coin's the thing going off."
+    },
+    {
+     "who": "A",
+     "text": "Thirty, Bran. Thirty to whoever takes a letter down to the harbour."
+    },
+    {
+     "who": "B",
+     "text": "Thirty. Who's asking, and who's paying the ferry?"
+    },
+    {
+     "who": "A",
+     "text": "I'm asking. I'd rather not say it twice in a room with a draught."
+    }
+   ],
+   "refused": "untold: between them, what the hero hasn't heard",
+   "seconds": 2.594,
+   "usage": {
+    "prompt_tokens": 2231,
+    "completion_tokens": 121
+   }
+  },
+  {
+   "case": "secret",
+   "world": "aurelia",
+   "planted": "Brindle Gearwing hid the missing temple ledger under the old mill floor",
+   "speakers": {
+    "A": "Brindle Gearwing",
+    "B": "Archon Malrec"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Brindle Gearwing: relic mechanic and merchant; they are at Starfall Grove",
+    "Brindle Gearwing is bursting to tell the other this, plainly: Brindle Gearwing hid the missing temple ledger under the old mill floor"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You still at the mill this early or did you sleep there?"
+    },
+    {
+     "who": "B",
+     "text": "Sleep is a word for people with fewer errands."
+    },
+    {
+     "who": "A",
+     "text": "Your errands look like my lamp oil bill."
+    },
+    {
+     "who": "B",
+     "text": "Errands are the same as devotion, if you ask the right devotee."
+    },
+    {
+     "who": "A",
+     "text": "Ask me again when the ferry runs on time."
+    }
+   ],
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2546,
+    "completion_tokens": 99
+   }
+  },
+  {
+   "case": "news",
+   "world": "vesper-9",
+   "planted": "The toll on the south bridge has doubled since the new reeve came",
+   "speakers": {
+    "A": "Nell Kessick",
+    "B": "Oren Pike"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Nell Kessick holds to keeping her word",
+    "Nell Kessick is bursting to tell the other this, plainly: The toll on the south bridge has doubled since the new reeve came"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Kept it, didn't I. Told you the Ferrin boy would pay by the bell and he did."
+    },
+    {
+     "who": "B",
+     "text": "You told me that in the Undertone with your mouth full of my bread."
+    },
+    {
+     "who": "A",
+     "text": "And the bread was good. Worth the wait for it."
+    },
+    {
+     "who": "B",
+     "text": "Ha. Fine, that one's yours."
+    },
+    {
+     "who": "A",
+     "text": "The south bridge toll's gone up again, you hear? Double what it was, since the new reeve."
+    },
+    {
+     "who": "B",
+     "text": "I heard. Pay it or swim, that's the reeve's whole idea of a market."
+    }
+   ],
+   "refused": "untold: line 5 tells what the hero hasn't heard",
+   "seconds": 2.672,
+   "usage": {
+    "prompt_tokens": 2468,
+    "completion_tokens": 159
+   }
+  },
+  {
+   "case": "quest",
+   "world": "starter",
+   "planted": "Find out who has been opening the sealed crates in the quarry at night",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran likes tavern accounts and debts",
+    "Captain Aldric is bursting to tell the other this, plainly: Find out who has been opening the sealed crates in the quarry at night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your ledger's the only one in town that balances, Bran. Don't let it go to your head."
+    },
+    {
+     "who": "B",
+     "text": "Balances because I chase every copper. Your lot wouldn't know a debt if it bit them."
+    },
+    {
+     "who": "A",
+     "text": "Then chase me one. Who owes the quarry men their wages this month?"
+    },
+    {
+     "who": "B",
+     "text": "Not my business who owes whom. Drink your ale."
+    },
+    {
+     "who": "A",
+     "text": "Half of it's my business, and you know which half."
+    }
+   ],
+   "seconds": 2.406,
+   "usage": {
+    "prompt_tokens": 2309,
+    "completion_tokens": 128
+   }
+  },
+  {
+   "case": "offer",
+   "world": "aurelia",
+   "planted": "Liora Fen pays thirty coins to anyone who carries a letter to the harbour",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Cassia Venn"
+   },
+   "subject": "own_life",
+   "hour": "late night",
+   "place": "Starfall Grove",
+   "material": [
+    "Cassia Venn holds to precision in every task",
+    "Liora Fen is bursting to tell the other this, plainly: Liora Fen pays thirty coins to anyone who carries a letter to the harbour"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your engine hums different tonight, Cassia. Lower."
+    },
+    {
+     "who": "B",
+     "text": "It's the cold. Metal sings flat when it's cold."
+    },
+    {
+     "who": "A",
+     "text": "You say that like you didn't hear it yourself at the second bell."
+    },
+    {
+     "who": "B",
+     "text": "I heard a reading I don't like. Thirty-one minutes past, and it moved against the core twice."
+    },
+    {
+     "who": "A",
+     "text": "Thirty coins says you're still standing here at dawn checking it."
+    },
+    {
+     "who": "B",
+     "text": "Thirty coins is a poor reason to walk to the harbour in the dark."
+    }
+   ],
+   "refused": "deal: line 5",
+   "seconds": 2.297,
+   "usage": {
+    "prompt_tokens": 2444,
+    "completion_tokens": 156
+   }
+  },
+  {
+   "case": "secret",
+   "world": "vesper-9",
+   "planted": "Juno Rask hid the missing temple ledger under the old mill floor",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Ilya Sorn"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask holds to keeping promises to coworkers",
+    "Juno Rask is bursting to tell the other this, plainly: Juno Rask hid the missing temple ledger under the old mill floor"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ilya, you're eating that bread like it owes you money."
+    },
+    {
+     "who": "B",
+     "text": "It's the end of the loaf. Someone has to."
+    },
+    {
+     "who": "A",
+     "text": "Shared out the rest at the kitchens already, didn't I. Keep the crust."
+    },
+    {
+     "who": "B",
+     "text": "Sorry. Go on, you take the heel."
+    },
+    {
+     "who": "A",
+     "text": "No, I'm fine. My hands are still cold from the cab."
+    }
+   ],
+   "seconds": 2.218,
+   "usage": {
+    "prompt_tokens": 2501,
+    "completion_tokens": 113
+   }
+  },
+  {
+   "case": "news",
+   "world": "starter",
+   "planted": "The toll on the south bridge has doubled since the new reeve came",
+   "speakers": {
+    "A": "Elandra",
+    "B": "Mira"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Elandra holds to careful study before action",
+    "Elandra is bursting to tell the other this, plainly: The toll on the south bridge has doubled since the new reeve came"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Took me three readings to be sure the rune on the lintel was even a rune."
+    },
+    {
+     "who": "B",
+     "text": "And?"
+    },
+    {
+     "who": "A",
+     "text": "Still not sure. Ask me again after the second cup."
+    },
+    {
+     "who": "B",
+     "text": "You had the second cup an hour ago."
+    },
+    {
+     "who": "A",
+     "text": "Then I'm due a third to be wrong on."
+    },
+    {
+     "who": "B",
+     "text": "Mira says the south bridge toll went up. You heard that?"
+    }
+   ],
+   "refused": "form: line 6 speaks of themselves as Mira",
+   "seconds": 2.156,
+   "usage": {
+    "prompt_tokens": 2339,
+    "completion_tokens": 149
+   }
+  },
+  {
+   "case": "quest",
+   "world": "aurelia",
+   "planted": "Find out who has been opening the sealed crates in the quarry at night",
+   "speakers": {
+    "A": "Cassia Venn",
+    "B": "Liora Fen"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Cassia Venn: warden of the royal gate engine; Liora Fen: guide and first companion; they are at Starfall Grove",
+    "Cassia Venn is bursting to tell the other this, plainly: Find out who has been opening the sealed crates in the quarry at night"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Took me three hours to get the escapement back in line and you're asking about supper."
+    },
+    {
+     "who": "B",
+     "text": "I asked because you've got that face. Like a fox that's found the henhouse door open."
+    },
+    {
+     "who": "A",
+     "text": "It's nothing. Just the crates again."
+    },
+    {
+     "who": "B",
+     "text": "Cassia."
+    },
+    {
+     "who": "A",
+     "text": "Not tonight. The gate's humming like a kettle in a locked room and I'm sick of listening to it."
+    },
+    {
+     "who": "B",
+     "text": "Fair. Eat something first."
+    }
+   ],
+   "seconds": 4.891,
+   "usage": {
+    "prompt_tokens": 2447,
+    "completion_tokens": 131
+   }
+  },
+  {
+   "case": "offer",
+   "world": "vesper-9",
+   "planted": "Juno Rask pays thirty coins to anyone who carries a letter to the harbour",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Ilya Sorn"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "it is early spring",
+    "Juno Rask is bursting to tell the other this, plainly: Juno Rask pays thirty coins to anyone who carries a letter to the harbour"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ilya, you'll never guess what the harbour office is paying now."
+    },
+    {
+     "who": "B",
+     "text": "Go on, then. I'll guess wrong and you'll enjoy it more."
+    },
+    {
+     "who": "A",
+     "text": "Thirty coins. For a letter. Walk it to the far pier and that's it."
+    },
+    {
+     "who": "B",
+     "text": "Thirty coins buys a lot of paper."
+    },
+    {
+     "who": "A",
+     "text": "It's early spring and I've got sun on my neck for the first time in a month. I'm not thinking about paper."
+    },
+    {
+     "who": "B",
+     "text": "No. You're not."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.734,
+   "usage": {
+    "prompt_tokens": 2371,
+    "completion_tokens": 147
+   }
+  },
+  {
+   "case": "a death in town last night",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Captain Bryn"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran: innkeeper of the Rusty Flagon; Captain Bryn: captain of the Northern Watch; they are at Rusty Flagon Tavern",
+    "Bran always has shocking news and is telling the other about a death in town last night, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Last night. Back of the stables, after the lamps went out."
+    },
+    {
+     "who": "B",
+     "text": "Whose stables."
+    },
+    {
+     "who": "A",
+     "text": "Does it matter? Eat your bread, I've not touched mine."
+    },
+    {
+     "who": "B",
+     "text": "I've eaten. Say the rest."
+    },
+    {
+     "who": "A",
+     "text": "Can't, not with the shutters going like that."
+    }
+   ],
+   "seconds": 4.297,
+   "usage": {
+    "prompt_tokens": 2368,
+    "completion_tokens": 506
+   }
+  },
+  {
+   "case": "someone who has disappeared",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Hollis Brask",
+    "B": "Liora Fen"
+   },
+   "subject": "the_hero",
+   "hour": "afternoon",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Hollis Brask is neutral toward them; Liora Fen is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger",
+    "Hollis Brask always has shocking news and is telling the other about someone who has disappeared, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Hollis, the shard man's gone, the one from the upper row. Didn't come back Tuesday."
+    },
+    {
+     "who": "B",
+     "text": "Gone where?"
+    },
+    {
+     "who": "A",
+     "text": "Nobody knows. Took his mule and left the mule's saddle."
+    },
+    {
+     "who": "B",
+     "text": "Hm. You said that Tuesday too, about the other one."
+    },
+    {
+     "who": "A",
+     "text": "I did not. Pass me that file, the flat one."
+    },
+    {
+     "who": "B",
+     "text": "Your hands are shaking, Hollis, put it down."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Hollis",
+   "seconds": 2.188,
+   "usage": {
+    "prompt_tokens": 2525,
+    "completion_tokens": 132
+   }
+  },
+  {
+   "case": "an arrest",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ines Okoro",
+    "B": "Oren Pike"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ines Okoro holds to keeps her word on a paid job",
+    "Ines Okoro always has shocking news and is telling the other about an arrest, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Went to the Helix gate at first light, no, the sergeant's cousin, not the sergeant. Took a flat rate and called it a favour."
+    },
+    {
+     "who": "B",
+     "text": "Your rate's always a favour till the bill comes."
+    },
+    {
+     "who": "A",
+     "text": "Bill's paid. Sort of. Ask me Thursday."
+    },
+    {
+     "who": "B",
+     "text": "I'm asking you now, Ines, and you're smiling like a gull on a rope."
+    }
+   ],
+   "seconds": 2.234,
+   "usage": {
+    "prompt_tokens": 2450,
+    "completion_tokens": 123
+   }
+  },
+  {
+   "case": "a theft",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Bran"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "the stranger is nearby, out of their talk; Mira is neutral toward them; Bran is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger",
+    "Mira always has shocking news and is telling the other about a theft, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You sold the last of the good ale to the wrong man again, didn't you."
+    },
+    {
+     "who": "B",
+     "text": "I sold it to a man who paid. That's a new idea for this room."
+    },
+    {
+     "who": "A",
+     "text": "Mira's been counting the coins in the back, and she says the drawer's light by two silver. Which is a shocking thing to say before breakfast."
+    },
+    {
+     "who": "B",
+     "text": "Then Mira can count it herself next time."
+    },
+    {
+     "who": "A",
+     "text": "Fine. But you'll want to hear it from me before you hear it from the cellar."
+    }
+   ],
+   "refused": "deal: line 3",
+   "seconds": 2.454,
+   "usage": {
+    "prompt_tokens": 2231,
+    "completion_tokens": 144
+   }
+  },
+  {
+   "case": "a murder",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Liora Fen"
+   },
+   "subject": "the_hero",
+   "hour": "late night",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Archon Malrec is neutral toward them; Liora Fen is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger",
+    "Archon Malrec always has shocking news and is telling the other about a murder, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you hear the cooper's boy came in with his face split open, the Vell lane shed side, before the bell?"
+    },
+    {
+     "who": "?",
+     "text": "Wait, that breaks the rules I was given: news and murder aren't allowed here. I'll write the scene without them."
+    },
+    {
+     "who": "A",
+     "text": "You're doing the thing with your sleeve again."
+    },
+    {
+     "who": "B",
+     "text": "Didn't know I had a thing."
+    },
+    {
+     "who": "A",
+     "text": "Sleeve, then lantern, then the gate. Always the same order."
+    },
+    {
+     "who": "B",
+     "text": "Gate's stiff. Someone should oil it instead of cursing it."
+    }
+   ],
+   "refused": "form: a line by nobody",
+   "seconds": 2.578,
+   "usage": {
+    "prompt_tokens": 2337,
+    "completion_tokens": 183
+   }
+  },
+  {
+   "case": "war coming",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Nell Kessick",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Nell Kessick: fixer; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Nell Kessick always has shocking news and is telling the other about war coming, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You still on the Kessick job or did you drop it?"
+    },
+    {
+     "who": "B",
+     "text": "Dropped it. Crane's got a cracked pawl and nobody on the list will touch it before the tide."
+    },
+    {
+     "who": "A",
+     "text": "Nobody's touching anything till the Knives say so, and they're not saying it to me."
+    },
+    {
+     "who": "B",
+     "text": "Eat something, Nell. You look like you've been up since the lock turned."
+    },
+    {
+     "who": "A",
+     "text": "I've got news and you're going to hate it."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Kessick",
+   "seconds": 2.485,
+   "usage": {
+    "prompt_tokens": 2289,
+    "completion_tokens": 129
+   }
+  },
+  {
+   "case": "a fire that took a building",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Aldric",
+    "B": "Elara"
+   },
+   "subject": "own_life",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Aldric likes road safety records",
+    "Captain Aldric always has shocking news and is telling the other about a fire that took a building, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "That's a good coat on you, Elara. Better than mine."
+    },
+    {
+     "who": "B",
+     "text": "Don't. You want my night at the gate, and you're buttering me up for it."
+    },
+    {
+     "who": "A",
+     "text": "Half of it's buttering. The other half's the road tally, and I can't face the ledger tonight."
+    },
+    {
+     "who": "B",
+     "text": "The old barn went up three nights back. Whole roof, I watched it burn from the square."
+    }
+   ],
+   "seconds": 6.578,
+   "usage": {
+    "prompt_tokens": 2230,
+    "completion_tokens": 967
+   }
+  },
+  {
+   "case": "a flood",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Brindle Gearwing"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen holds to no one is left behind",
+    "Liora Fen always has shocking news and is telling the other about a flood, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you hear the lower wards went under last night, the whole row by the sluice, and Hesk's cart is still sitting in it?"
+    },
+    {
+     "who": "B",
+     "text": "Hesk always parks in the low spot. Told him a dozen times."
+    },
+    {
+     "who": "A",
+     "text": "I'm serious, Brindle. Water to the door handles, and they had to carry the baby out through the back."
+    },
+    {
+     "who": "B",
+     "text": "Well, the baby's fine, yeah? Pass me that spanner, the wide one, not the bent one."
+    },
+    {
+     "who": "A",
+     "text": "Which is the wide one. They all look bent to me."
+    },
+    {
+     "who": "B",
+     "text": "They're all bent. That's how you know they've been used."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.625,
+   "usage": {
+    "prompt_tokens": 2405,
+    "completion_tokens": 181
+   }
+  },
+  {
+   "case": "a sickness going round",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Inspector Nadi Vale"
+   },
+   "subject": "own_life",
+   "hour": "late night",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale holds to public service worth defending",
+    "Juno Rask always has shocking news and is telling the other about a sickness going round, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Heard the Kestrel men got their boots back, so I suppose the whole dock can sleep now."
+    },
+    {
+     "who": "B",
+     "text": "Boots are the least of it, Juno. Count the crates on the Saint Voltage ledger again and tell me what they say."
+    },
+    {
+     "who": "A",
+     "text": "My cousin's stall took the wet fish pallets off the second quay. Tastes the same, smells worse."
+    },
+    {
+     "who": "B",
+     "text": "Your cousin sells fish like she's apologising for it."
+    },
+    {
+     "who": "A",
+     "text": "She is. Every single morning."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.406,
+   "usage": {
+    "prompt_tokens": 2243,
+    "completion_tokens": 148
+   }
+  },
+  {
+   "case": "a wedding",
+   "world": "starter",
+   "speakers": {
+    "A": "Elara",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Elara holds to a fair deal kept to the letter",
+    "Elara always has shocking news and is telling the other about a wedding, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Bran, you saved my skin with that cask of Vellen. I owe you one."
+    },
+    {
+     "who": "B",
+     "text": "You owe me the tab from March."
+    },
+    {
+     "who": "A",
+     "text": "That's a different debt, and you know it."
+    },
+    {
+     "who": "B",
+     "text": "Sit. The fire's better on your side."
+    },
+    {
+     "who": "A",
+     "text": "Went to the Dunmere cousins' for the pie. Their boy's marrying the Hatch girl, out at the mill, Solstice week, and you'll never guess who's paying for the feast."
+    }
+   ],
+   "refused": "event: line 5 tells of news",
+   "seconds": 2.5,
+   "usage": {
+    "prompt_tokens": 2320,
+    "completion_tokens": 139
+   }
+  },
+  {
+   "case": "a birth",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Captain Rhea Sunward"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen: guide and first companion; Captain Rhea Sunward: village guard captain; they are at Starfall Grove",
+    "Liora Fen always has shocking news and is telling the other about a birth, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you hear the Varro girl had her baby at the mill, third bell, just past the weir?"
+    },
+    {
+     "who": "B",
+     "text": "Third bell. Is that the one you said last week was coming early?"
+    },
+    {
+     "who": "A",
+     "text": "I said it might. Nobody listens to me until it's already happened."
+    },
+    {
+     "who": "B",
+     "text": "Hm. Pass me the tally stick."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 4.594,
+   "usage": {
+    "prompt_tokens": 2439,
+    "completion_tokens": 96
+   }
+  },
+  {
+   "case": "the ruler losing power",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ines Okoro",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ines Okoro: freelance guide and bodyguard; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Ines Okoro always has shocking news and is telling the other about the ruler losing power, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Tide's turning early. Ines, you hear what the harbour master said?"
+    },
+    {
+     "who": "?",
+     "text": "Hm, that's my line to write, so I'll keep to the rules and not repeat the opener. Here is the scene itself:"
+    },
+    {
+     "who": "A",
+     "text": "Water's up another hand since the bell. Took the low berth for nothing."
+    },
+    {
+     "who": "B",
+     "text": "Crane's got a seized shoulder again. Bloody thing."
+    },
+    {
+     "who": "A",
+     "text": "Helix rate's still forty at the north gate. Forty, for a sack."
+    },
+    {
+     "who": "B",
+     "text": "Eat first, then. Kitchen's warm."
+    }
+   ],
+   "refused": "form: a line by nobody",
+   "seconds": 2.343,
+   "usage": {
+    "prompt_tokens": 2305,
+    "completion_tokens": 174
+   }
+  },
+  {
+   "case": "a new law or tax",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Bryn",
+    "B": "Mira"
+   },
+   "subject": "day",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "it is early spring",
+    "Captain Bryn always has shocking news and is telling the other about a new law or tax, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you see the new tithe on the north road? Wagons by the ford, the clerk took a full tenth."
+    },
+    {
+     "who": "B",
+     "text": "Full tenth on what, the pear brandy?"
+    },
+    {
+     "who": "A",
+     "text": "Brandy, salt, my boots if he'd had the nerve."
+    },
+    {
+     "who": "B",
+     "text": "You'll have a word with him, then. Or you'll pretend you won't."
+    },
+    {
+     "who": "A",
+     "text": "I'll have a word. The ford's my watch, not his."
+    }
+   ],
+   "seconds": 2.375,
+   "usage": {
+    "prompt_tokens": 2228,
+    "completion_tokens": 127
+   }
+  },
+  {
+   "case": "an attack on travellers",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Brindle Gearwing",
+    "B": "Hollis Brask"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "on Brindle Gearwing's mind: pay off goblin patent collectors",
+    "Brindle Gearwing always has shocking news and is telling the other about an attack on travellers, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Hollis, the wire you left on the bench, I found it. Took me an hour."
+    },
+    {
+     "who": "B",
+     "text": "Put it back where it was."
+    },
+    {
+     "who": "A",
+     "text": "Listen, the collectors came by the shop again last night. Three of them, all with the little brass badges. They left a card under my door, and the card had my own name spelled wrong."
+    },
+    {
+     "who": "B",
+     "text": "Sweep the floor before you go. Your mess is on my side of the line."
+    },
+    {
+     "who": "A",
+     "text": "The card's still in my coat if you want to see how they spell \"debt."
+    },
+    {
+     "who": "B",
+     "text": "Don't need to see it. I know how they spell it."
+    }
+   ],
+   "refused": "form: line 3 is too long",
+   "seconds": 2.453,
+   "usage": {
+    "prompt_tokens": 2505,
+    "completion_tokens": 166
+   }
+  },
+  {
+   "case": "a place that has closed for good",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Oren Pike"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Oren Pike holds to never lets himself be owned",
+    "Juno Rask always has shocking news and is telling the other about a place that has closed for good, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Oren, the Kessler lot's gone. Shut for good. Tuesday, the gate chained, I watched them do it."
+    },
+    {
+     "who": "B",
+     "text": "Chained by who, Juno, the Knives or the fat clerk from Kestrel?"
+    },
+    {
+     "who": "A",
+     "text": "Does it matter? Forty years of fish and nobody thought to say goodbye."
+    },
+    {
+     "who": "B",
+     "text": "Mm. I'd have bought the last crate off them, if I'd known."
+    },
+    {
+     "who": "A",
+     "text": "You'd have haggled the crate down to nothing and charged me for the splinters."
+    },
+    {
+     "who": "B",
+     "text": "Splinters are extra. Always were."
+    }
+   ],
+   "refused": "event: line 1 tells of a closure",
+   "seconds": 2.641,
+   "usage": {
+    "prompt_tokens": 2308,
+    "completion_tokens": 173
+   }
+  },
+  {
+   "case": "someone who is hiring",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Marta"
+   },
+   "subject": "work",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran: innkeeper of the Rusty Flagon; Marta: keeper of the Frosted Flagon; they are at Rusty Flagon Tavern",
+    "Bran always has shocking news and is telling the other about someone who is hiring, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Dry out, you're dripping on my good floor."
+    },
+    {
+     "who": "B",
+     "text": "Your good floor's been wet since the spring flood, love."
+    },
+    {
+     "who": "A",
+     "text": "Heard the Ashgrove wagons pulled in past midnight, and the lad said they want two cooks by the week's end."
+    },
+    {
+     "who": "B",
+     "text": "Oh, don't. You've been spinning that one since supper."
+    },
+    {
+     "who": "A",
+     "text": "Could be the last cart before the snow. Pays better than your bitter."
+    },
+    {
+     "who": "B",
+     "text": "My bitter's fine. Pour me the cheap one and stop looking at the stairs."
+    }
+   ],
+   "refused": "event: line 3 tells of news",
+   "seconds": 2.406,
+   "usage": {
+    "prompt_tokens": 2282,
+    "completion_tokens": 161
+   }
+  },
+  {
+   "case": "a hidden passage somebody found",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Liora Fen"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot likes the Memory Loom and its sleeping hum",
+    "Elyra Moonroot always has shocking news and is telling the other about a hidden passage somebody found, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You got the good bread out this morning, didn't you. Smells like it."
+    },
+    {
+     "who": "B",
+     "text": "Don't tell the gate crew. They'll want a loaf each."
+    },
+    {
+     "who": "A",
+     "text": "I'm only saying the crust looks like someone cared."
+    },
+    {
+     "who": "B",
+     "text": "Someone did. Eat it before it cools."
+    }
+   ],
+   "seconds": 2.125,
+   "usage": {
+    "prompt_tokens": 2437,
+    "completion_tokens": 87
+   }
+  },
+  {
+   "case": "a monster seen nearby",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Mara Vey"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "the stranger is nearby, out of their talk; Juno Rask is neutral toward them; Mara Vey is neutral toward them; they wear or carry in hand: Rain Cloak, Utility Knife",
+    "Juno Rask always has shocking news and is telling the other about a monster seen nearby, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Your hands were steady on that winch, Mara. Nobody else's are."
+    },
+    {
+     "who": "B",
+     "text": "Flattery before breakfast. Something's wanted."
+    },
+    {
+     "who": "A",
+     "text": "Nothing wanted. There's a thing by the north gate, bigger than a cart, and Dorn swears it moved at dusk."
+    },
+    {
+     "who": "B",
+     "text": "Dorn swears at the gulls too."
+    },
+    {
+     "who": "A",
+     "text": "He saw it, he says. Said it had a face like a drowned man."
+    },
+    {
+     "who": "B",
+     "text": "Did you eat? You look like you didn't."
+    }
+   ],
+   "refused": "event: line 3 tells of a mystery",
+   "seconds": 2.516,
+   "usage": {
+    "prompt_tokens": 2480,
+    "completion_tokens": 150
+   }
+  },
+  {
+   "case": "a riot",
+   "world": "starter",
+   "speakers": {
+    "A": "Marta",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "morning",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Marta holds to looking after her own",
+    "Marta always has shocking news and is telling the other about a riot, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you see the lamp-oil Sorrel's boy stacked by the door? Eleven jars, Bran, eleven."
+    },
+    {
+     "who": "B",
+     "text": "I counted. Took me a while to stop counting."
+    },
+    {
+     "who": "A",
+     "text": "I'm saying I was right about the frost. Lay in more, I said."
+    },
+    {
+     "who": "B",
+     "text": "You said it loud enough for the whole room."
+    },
+    {
+     "who": "A",
+     "text": "Well. Somebody has to be right in here before the sun's up."
+    }
+   ],
+   "seconds": 2.281,
+   "usage": {
+    "prompt_tokens": 2227,
+    "completion_tokens": 127
+   }
+  },
+  {
+   "case": "an important person who has just arrived",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Naia of the Open Hand"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen: guide and first companion; Naia of the Open Hand: saint of the Road Between; they are at Starfall Grove",
+    "Liora Fen always has shocking news and is telling the other about an important person who has just arrived, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you see the wagon from the north gate? Pulled in an hour ago, the whole side stove in."
+    },
+    {
+     "who": "B",
+     "text": "Mm, I heard it from the stable boy. Who was in it, did he say?"
+    },
+    {
+     "who": "A",
+     "text": "Nobody's saying, which means everybody's saying. Anyway, that's not the good part."
+    },
+    {
+     "who": "B",
+     "text": "Go on then, you're going to burst."
+    }
+   ],
+   "seconds": 2.843,
+   "usage": {
+    "prompt_tokens": 2372,
+    "completion_tokens": 112
+   }
+  },
+  {
+   "case": "a death in town last night",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ines Okoro",
+    "B": "Juno Rask"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask likes crane maintenance and rigging",
+    "Ines Okoro always has shocking news and is telling the other about a death in town last night, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Don't tell me it's the Okoro boy again, I've got the lock crew on my back."
+    },
+    {
+     "who": "B",
+     "text": "Still hauling the same chain I was on Monday. Go on."
+    },
+    {
+     "who": "A",
+     "text": "Last night, down by the number four shed. Sefa Lin, the one who ran the late tallies. They found her face down in the slip."
+    },
+    {
+     "who": "B",
+     "text": "That's not news, that's a rumour with a hat on."
+    },
+    {
+     "who": "A",
+     "text": "I saw her cart. I'm telling you what I saw."
+    },
+    {
+     "who": "B",
+     "text": "Then tell me after I've had my tea."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Okoro",
+   "seconds": 2.532,
+   "usage": {
+    "prompt_tokens": 2411,
+    "completion_tokens": 157
+   }
+  },
+  {
+   "case": "someone who has disappeared",
+   "world": "starter",
+   "speakers": {
+    "A": "Marta",
+    "B": "Bran"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "the sky is rain, and it is cold",
+    "Marta always has shocking news and is telling the other about someone who has disappeared, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Another order and I'm sending the lot of you home wet."
+    },
+    {
+     "who": "B",
+     "text": "You'll send nobody anywhere with that face on."
+    },
+    {
+     "who": "A",
+     "text": "Face is fine. Two ales, the brown one, and something hot for the boy by the door."
+    },
+    {
+     "who": "B",
+     "text": "He's had his. Brown's gone thin this week."
+    },
+    {
+     "who": "A",
+     "text": "Then pour it thin and call it honest."
+    }
+   ],
+   "seconds": 1.859,
+   "usage": {
+    "prompt_tokens": 2232,
+    "completion_tokens": 107
+   }
+  },
+  {
+   "case": "an arrest",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Naia of the Open Hand",
+    "B": "Archon Malrec"
+   },
+   "subject": "day",
+   "hour": "afternoon",
+   "place": "Starfall Grove",
+   "material": [
+    "it is early spring",
+    "Naia of the Open Hand always has shocking news and is telling the other about an arrest, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you hear the gate at Hollin Reach went quiet, and they took the keeper off the road in irons, same hour as the rain?"
+    },
+    {
+     "who": "?",
+     "text": "Wait, no, I'm not doing this. Half the Grove knows already. You want the rest of it, or are you still on the bridge."
+    },
+    {
+     "who": "B",
+     "text": "The bridge is where I left it."
+    },
+    {
+     "who": "A",
+     "text": "Ha. Then you'll have to hear it from someone who ran. Not me, I'm sitting here."
+    },
+    {
+     "who": "B",
+     "text": "Sit, then. The bread's still warm."
+    },
+    {
+     "who": "A",
+     "text": "Warm for who? The gull got the last heel before breakfast."
+    }
+   ],
+   "refused": "form: a line by nobody",
+   "seconds": 2.578,
+   "usage": {
+    "prompt_tokens": 2406,
+    "completion_tokens": 179
+   }
+  },
+  {
+   "case": "a theft",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Inspector Nadi Vale",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale: CCA inspector; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Inspector Nadi Vale always has shocking news and is telling the other about a theft, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Nadi, you'll never guess who got their hook caught in the number four cab last night."
+    },
+    {
+     "who": "B",
+     "text": "Not the kid again."
+    },
+    {
+     "who": "A",
+     "text": "No, the foreman's cousin, the one who sells the bad coffee by gate nine."
+    },
+    {
+     "who": "B",
+     "text": "Hm. Pour that out, it's cold anyway."
+    },
+    {
+     "who": "A",
+     "text": "It's the good flask. I brought it for you."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Nadi",
+   "seconds": 2.109,
+   "usage": {
+    "prompt_tokens": 2399,
+    "completion_tokens": 110
+   }
+  },
+  {
+   "case": "a murder",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Captain Aldric"
+   },
+   "subject": "each_other",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Mira of Captain Aldric: does not fully trust official explanations; Captain Aldric of Mira: useful but difficult to control",
+    "Mira always has shocking news and is telling the other about a murder, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "I didn't believe a word the sergeant said this morning."
+    },
+    {
+     "who": "B",
+     "text": "Four men for the whole south road. Write that down."
+    },
+    {
+     "who": "A",
+     "text": "I'd rather be wrong than sleep."
+    },
+    {
+     "who": "B",
+     "text": "You're always wrong about the stew."
+    }
+   ],
+   "seconds": 5.844,
+   "usage": {
+    "prompt_tokens": 2160,
+    "completion_tokens": 781
+   }
+  },
+  {
+   "case": "war coming",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Captain Rhea Sunward",
+    "B": "Hollis Brask"
+   },
+   "subject": "the_hero",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "the stranger is nearby, out of their talk; Captain Rhea Sunward is neutral toward them; Hollis Brask is neutral toward them; they wear or carry in hand: Travel Cloak, Iron Dagger",
+    "Captain Rhea Sunward always has shocking news and is telling the other about war coming, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've got the knack for that, Hollis, the way you hold the hammer like it owes you money."
+    },
+    {
+     "who": "B",
+     "text": "Flattery. Three days you've been saving that one."
+    },
+    {
+     "who": "A",
+     "text": "Didn't save it. It just came out better than the rest."
+    },
+    {
+     "who": "B",
+     "text": "Then hand me the tongs and stop looking at me like I'm a horse."
+    },
+    {
+     "who": "A",
+     "text": "Your bellows are wheezing again. Listen to it."
+    }
+   ],
+   "seconds": 1.938,
+   "usage": {
+    "prompt_tokens": 2535,
+    "completion_tokens": 121
+   }
+  },
+  {
+   "case": "a fire that took a building",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Nell Kessick",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Nell Kessick: fixer; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Nell Kessick always has shocking news and is telling the other about a fire that took a building, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You won't believe what went up behind the Gantry last night. The whole back wall of the Sallow Hall, gone."
+    },
+    {
+     "who": "B",
+     "text": "Last night."
+    },
+    {
+     "who": "A",
+     "text": "Last night. Kestrel men were standing there with their hands in their pockets like it was weather."
+    },
+    {
+     "who": "B",
+     "text": "You said the hall."
+    },
+    {
+     "who": "A",
+     "text": "The hall. Corner of the cold store, the one with the blue shutters. Tell you who was inside after and I'll tell you what I paid for the info."
+    },
+    {
+     "who": "B",
+     "text": "Keep the info. Crane's been sticking on the left drum since noon."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.5,
+   "usage": {
+    "prompt_tokens": 2293,
+    "completion_tokens": 189
+   }
+  },
+  {
+   "case": "a flood",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Mira"
+   },
+   "subject": "each_other",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran of Mira: respects her curiosity but thinks she invites trouble; Mira of Bran: respects Bran's caution but thinks he withholds too much",
+    "Bran always has shocking news and is telling the other about a flood, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Water's up past the millhouse step, I'm telling you. Carted the barrels out myself."
+    },
+    {
+     "who": "B",
+     "text": "You said the same about the bridge last spring."
+    },
+    {
+     "who": "A",
+     "text": "That was the bridge. This is the road to Vell, and Tamsin's cousin saw it with his own eyes."
+    },
+    {
+     "who": "B",
+     "text": "Tamsin's cousin has eyes the way my boots have feet."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Sit there with your dry hem."
+    }
+   ],
+   "seconds": 2.14,
+   "usage": {
+    "prompt_tokens": 2204,
+    "completion_tokens": 132
+   }
+  },
+  {
+   "case": "a sickness going round",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Liora Fen"
+   },
+   "subject": "each_other",
+   "hour": "morning",
+   "place": "Starfall Grove",
+   "material": [
+    "Liora Fen of Archon Malrec: personal hatred",
+    "Archon Malrec always has shocking news and is telling the other about a sickness going round, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "I forgot the bread again. Twice this week."
+    },
+    {
+     "who": "B",
+     "text": "You're proud of that, aren't you."
+    },
+    {
+     "who": "A",
+     "text": "Less proud, more tired of it. The loaf hates me."
+    },
+    {
+     "who": "B",
+     "text": "Give it a day. It'll come round."
+    },
+    {
+     "who": "A",
+     "text": "Went to the old gate yesterday, the one with the scorched hinge. Sat there a while."
+    },
+    {
+     "who": "B",
+     "text": "And?"
+    }
+   ],
+   "seconds": 2.578,
+   "usage": {
+    "prompt_tokens": 2282,
+    "completion_tokens": 128
+   }
+  },
+  {
+   "case": "a wedding",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Mara Vey"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask: crane operator and elected Red Knives strike coordinator; Mara Vey: memory courier; they are at Tidebreak Docks",
+    "Juno Rask always has shocking news and is telling the other about a wedding, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Mara, the Tallow Street wedding's Thursday, not Friday, I checked twice."
+    },
+    {
+     "who": "B",
+     "text": "Who's marrying who this time?"
+    },
+    {
+     "who": "A",
+     "text": "The chandler's boy and the net-mender from Pier Four. Both of them swear they never met."
+    },
+    {
+     "who": "B",
+     "text": "Terrible coffee again. Hand me the cup."
+    },
+    {
+     "who": "A",
+     "text": "Forty crates of salt cod and you want to talk about coffee."
+    }
+   ],
+   "refused": "event: line 2 tells of a birth or a wedding",
+   "seconds": 5.906,
+   "usage": {
+    "prompt_tokens": 2314,
+    "completion_tokens": 125
+   }
+  },
+  {
+   "case": "a birth",
+   "world": "starter",
+   "speakers": {
+    "A": "Elandra",
+    "B": "Bran"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Elandra: mage and companion; Bran: innkeeper of the Rusty Flagon; they are at Rusty Flagon Tavern",
+    "Elandra always has shocking news and is telling the other about a birth, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Elandra, you're dripping on the good floor again."
+    },
+    {
+     "who": "B",
+     "text": "Tell me the rest before I pour it out for you."
+    },
+    {
+     "who": "A",
+     "text": "It's a girl. Born up at the Hollowmere mill, before dawn, the miller's wife nearly didn't make it."
+    },
+    {
+     "who": "B",
+     "text": "Who told you that? You were in your room all afternoon."
+    },
+    {
+     "who": "A",
+     "text": "The boy who brings the peat. He doesn't lie about babies, he's too scared of his mother."
+    },
+    {
+     "who": "B",
+     "text": "Fine. Sit. The stew's the same as yesterday, but the bread's fresh."
+    }
+   ],
+   "refused": "form: line 1 speaks of themselves as Elandra",
+   "seconds": 2.406,
+   "usage": {
+    "prompt_tokens": 2218,
+    "completion_tokens": 169
+   }
+  },
+  {
+   "case": "the ruler losing power",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Liora Fen",
+    "B": "Captain Rhea Sunward"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Starfall Grove",
+   "material": [
+    "Captain Rhea Sunward likes defending against mind-affecting magic",
+    "Liora Fen always has shocking news and is telling the other about the ruler losing power, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You're not getting out of the water trough job by looking at me like that."
+    },
+    {
+     "who": "B",
+     "text": "Didn't ask you to get me out of anything."
+    },
+    {
+     "who": "A",
+     "text": "Third time the hinge has come off that gate this month and it's always the same hand on the bolt."
+    },
+    {
+     "who": "B",
+     "text": "Fix it yourself then, you've got the hammer."
+    },
+    {
+     "who": "A",
+     "text": "I had the hammer last week. Dunno where it walked off to."
+    }
+   ],
+   "seconds": 5.031,
+   "usage": {
+    "prompt_tokens": 2342,
+    "completion_tokens": 117
+   }
+  },
+  {
+   "case": "a new law or tax",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Ilya Sorn",
+    "B": "Juno Rask"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Ilya Sorn likes emergence containment theory",
+    "Ilya Sorn always has shocking news and is telling the other about a new law or tax, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you see the notice on the gate? Tax on every crate, starting Monday, Kestrel's people collecting it."
+    },
+    {
+     "who": "B",
+     "text": "Monday's a long way off."
+    },
+    {
+     "who": "A",
+     "text": "Not for the Hollis yard. They've been told since Thursday."
+    },
+    {
+     "who": "B",
+     "text": "Pass me that spanner. The left one."
+    },
+    {
+     "who": "A",
+     "text": "Left, right. It's all the same to them."
+    }
+   ],
+   "seconds": 2.047,
+   "usage": {
+    "prompt_tokens": 2313,
+    "completion_tokens": 110
+   }
+  },
+  {
+   "case": "an attack on travellers",
+   "world": "starter",
+   "speakers": {
+    "A": "Elara",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran holds to paying debts in full",
+    "Elara always has shocking news and is telling the other about an attack on travellers, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You're looking well tonight, Bran. Must be the fire."
+    },
+    {
+     "who": "B",
+     "text": "Fire's been lit since noon. Same as my face."
+    },
+    {
+     "who": "A",
+     "text": "Did you hear what they did to the wagons past the ford? Three of them, stripped to the axles."
+    },
+    {
+     "who": "B",
+     "text": "I heard you say it already, twice, and the second time was louder."
+    },
+    {
+     "who": "A",
+     "text": "Louder because it matters. Bandits on the north road, two days back. Sixteen travellers, I've got it from a cousin's cousin."
+    },
+    {
+     "who": "B",
+     "text": "Sixteen. Whose cousin's cousin counts that high?"
+    }
+   ],
+   "refused": "event: line 3 tells of news",
+   "seconds": 2.719,
+   "usage": {
+    "prompt_tokens": 2273,
+    "completion_tokens": 171
+   }
+  },
+  {
+   "case": "a place that has closed for good",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Archon Malrec"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Starfall Grove",
+   "material": [
+    "Elyra Moonroot likes the seasons of living things",
+    "Elyra Moonroot always has shocking news and is telling the other about a place that has closed for good, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "I forgot the lamp again, and the wick's gone grey at the edge."
+    },
+    {
+     "who": "B",
+     "text": "Grey suits it. You always did want the old things kept."
+    },
+    {
+     "who": "A",
+     "text": "Kept, yes. Not sitting in the dark pretending they're fine."
+    },
+    {
+     "who": "B",
+     "text": "The seasons turn whether you watch or not, Elyra."
+    },
+    {
+     "who": "A",
+     "text": "I like watching them turn. The barley went gold the same week it always does."
+    },
+    {
+     "who": "B",
+     "text": "Then you've been counting again."
+    }
+   ],
+   "seconds": 2.375,
+   "usage": {
+    "prompt_tokens": 2438,
+    "completion_tokens": 133
+   }
+  },
+  {
+   "case": "someone who is hiring",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Mara Vey",
+    "B": "Juno Rask"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Mara Vey: memory courier; Juno Rask: crane operator and elected Red Knives strike coordinator; they are at Tidebreak Docks",
+    "Mara Vey always has shocking news and is telling the other about someone who is hiring, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Saw the Kestrel boys at the east lock. Didn't even look at me."
+    },
+    {
+     "who": "B",
+     "text": "Your coffee's cold, Mara."
+    },
+    {
+     "who": "A",
+     "text": "It's station coffee. It was never warm."
+    },
+    {
+     "who": "B",
+     "text": "Crane's been sticking on the third pulley since six. Thought you'd want to know before you climb up there."
+    },
+    {
+     "who": "A",
+     "text": "Fine. I'll go look at it after I drink this."
+    }
+   ],
+   "seconds": 1.921,
+   "usage": {
+    "prompt_tokens": 2286,
+    "completion_tokens": 118
+   }
+  },
+  {
+   "case": "a hidden passage somebody found",
+   "world": "starter",
+   "speakers": {
+    "A": "Elandra",
+    "B": "Mira"
+   },
+   "subject": "own_life",
+   "hour": "afternoon",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Elandra holds to accuracy over rumour",
+    "Elandra always has shocking news and is telling the other about a hidden passage somebody found, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Did you hear the cellar under the Dunmere well opens on a hinge? Nobody's been down since the flood."
+    },
+    {
+     "who": "B",
+     "text": "You said that about the bakery oven."
+    },
+    {
+     "who": "A",
+     "text": "That was different. Nobody had lit the lamp in there."
+    },
+    {
+     "who": "B",
+     "text": "Mm, and who lit it for you this time, Elandra?"
+    },
+    {
+     "who": "A",
+     "text": "Gerrit's boy, and he swore on his mother's soup."
+    },
+    {
+     "who": "B",
+     "text": "Then drink your ale before it goes cold."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.281,
+   "usage": {
+    "prompt_tokens": 2194,
+    "completion_tokens": 139
+   }
+  },
+  {
+   "case": "a monster seen nearby",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Elyra Moonroot",
+    "B": "Archon Malrec"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Archon Malrec holds to devotion to the Synod's work",
+    "Elyra Moonroot always has shocking news and is telling the other about a monster seen nearby, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You heard about the Tallow Road barn? Oh, forget it, you'd only say it was the wind again."
+    },
+    {
+     "who": "B",
+     "text": "The wind has been very reliable this year."
+    },
+    {
+     "who": "A",
+     "text": "Four lambs, all in one night, and Pell swears nothing came near the pens."
+    },
+    {
+     "who": "B",
+     "text": "Pell swears to a great many things over his second cup."
+    },
+    {
+     "who": "A",
+     "text": "He was sober for that one. I watched him count them twice."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 2.047,
+   "usage": {
+    "prompt_tokens": 2434,
+    "completion_tokens": 121
+   }
+  },
+  {
+   "case": "a riot",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Juno Rask",
+    "B": "Nell Kessick"
+   },
+   "subject": "work",
+   "hour": "morning",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Juno Rask: crane operator and elected Red Knives strike coordinator; Nell Kessick: fixer; they are at Tidebreak Docks",
+    "Juno Rask always has shocking news and is telling the other about a riot, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Heard there was a rumpus up by gate nine before the shift."
+    },
+    {
+     "who": "B",
+     "text": "Gate nine's always a rumpus. Who's paying for it this time."
+    },
+    {
+     "who": "A",
+     "text": "Nobody yet. That's the trouble with it."
+    },
+    {
+     "who": "B",
+     "text": "Then it's not news, it's weather."
+    }
+   ],
+   "refused": "event: line 1 tells of news",
+   "seconds": 1.844,
+   "usage": {
+    "prompt_tokens": 2442,
+    "completion_tokens": 85
+   }
+  },
+  {
+   "case": "an important person who has just arrived",
+   "world": "starter",
+   "speakers": {
+    "A": "Bran",
+    "B": "Mira"
+   },
+   "subject": "each_other",
+   "hour": "late night",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Bran of Mira: respects her curiosity but thinks she invites trouble; Mira of Bran: respects Bran's caution but thinks he withholds too much",
+    "Bran always has shocking news and is telling the other about an important person who has just arrived, with who, where and when"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Mira, the man in the grey coat came in at dusk, and the lady with him, not his wife, I'd bet the rent on it."
+    },
+    {
+     "who": "B",
+     "text": "You'd bet the rent on anything."
+    },
+    {
+     "who": "A",
+     "text": "Not anything. Ask me again when the stable boy's got my ale."
+    },
+    {
+     "who": "B",
+     "text": "Keep your ale. Go on, who are they?"
+    },
+    {
+     "who": "A",
+     "text": "Came up from the Mira road, the Veyl gate, half past ten. Paid in silver, and that's all I'll say till you eat that."
+    },
+    {
+     "who": "B",
+     "text": "You always stop just short of the good part."
+    }
+   ],
+   "seconds": 2.344,
+   "usage": {
+    "prompt_tokens": 2224,
+    "completion_tokens": 165
+   }
+  }
+ ],
+ "portraits": [
+  {
+   "why": "Archon Malrec with one partner, then another",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Cassia Venn"
+   },
+   "subject": "each_other",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Cassia Venn of Archon Malrec: fears his name"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've been standing at that gate panel since the bell. Cassia, the readings won't change for you."
+    },
+    {
+     "who": "B",
+     "text": "They change when they like. Mine don't."
+    },
+    {
+     "who": "A",
+     "text": "Your name's on the duty board in chalk. Someone's been rubbing it out and writing it back."
+    },
+    {
+     "who": "B",
+     "text": "Let them. Chalk is cheaper than the sealed core's patience."
+    },
+    {
+     "who": "A",
+     "text": "Mm. You said you'd eat before the second watch."
+    },
+    {
+     "who": "B",
+     "text": "I said I'd try. The stew tastes of the pot it's cooked in."
+    }
+   ],
+   "seconds": 2.828,
+   "usage": {
+    "prompt_tokens": 2411,
+    "completion_tokens": 156
+   }
+  },
+  {
+   "why": "Archon Malrec with one partner, then another",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Archon Malrec",
+    "B": "Hollis Brask"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Hollis Brask: foundry master and armourer; they are at Starfall Grove"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "You've gone quiet over there, Hollis. Thinking about the shard prices again?"
+    },
+    {
+     "who": "B",
+     "text": "Not the prices. The bellows."
+    },
+    {
+     "who": "A",
+     "text": "Bellows don't care what you think of them."
+    },
+    {
+     "who": "B",
+     "text": "That one leaks air on the left stroke. Been leaking since spring."
+    },
+    {
+     "who": "A",
+     "text": "Then fix it or stop pretending it's a bargain."
+    },
+    {
+     "who": "B",
+     "text": "It's mine. That's the trouble with it."
+    }
+   ],
+   "seconds": 1.969,
+   "usage": {
+    "prompt_tokens": 2446,
+    "completion_tokens": 124
+   }
+  },
+  {
+   "why": "Dex Marlowe with one partner, then another",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Dex Marlowe",
+    "B": "Juno Rask"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Dex Marlowe likes dead corridor routes"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Light's gone again on the north ramp. Third time this week."
+    },
+    {
+     "who": "B",
+     "text": "Third time you've told me."
+    },
+    {
+     "who": "A",
+     "text": "Crane six's still parked on the wrong side of the lock, mind."
+    },
+    {
+     "who": "B",
+     "text": "I know where six is."
+    },
+    {
+     "who": "A",
+     "text": "Thought I'd say, is all. Dead corridor's quicker past it anyway."
+    }
+   ],
+   "seconds": 2.64,
+   "usage": {
+    "prompt_tokens": 2372,
+    "completion_tokens": 98
+   }
+  },
+  {
+   "why": "Dex Marlowe with one partner, then another",
+   "world": "vesper-9",
+   "speakers": {
+    "A": "Dex Marlowe",
+    "B": "Inspector Nadi Vale"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Tidebreak Docks",
+   "material": [
+    "Inspector Nadi Vale likes paper records and old warrants"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Long day at the seawall?"
+    },
+    {
+     "who": "B",
+     "text": "Mm, you could say that. The locks were slow. Hard to tell what's moving through them."
+    },
+    {
+     "who": "A",
+     "text": "Bed's still warm if you want it."
+    },
+    {
+     "who": "B",
+     "text": "You'd say that to anyone with a coat on."
+    },
+    {
+     "who": "A",
+     "text": "Only the ones who pay in advance."
+    }
+   ],
+   "seconds": 2.11,
+   "usage": {
+    "prompt_tokens": 2351,
+    "completion_tokens": 93
+   }
+  },
+  {
+   "why": "Captain Bryn with one partner, then another",
+   "world": "starter",
+   "speakers": {
+    "A": "Kael",
+    "B": "Captain Bryn"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Bryn likes watch procedure"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ach, you're still on about the watch rota."
+    },
+    {
+     "who": "B",
+     "text": "It's the third time this month the north gate's been left unbarred."
+    },
+    {
+     "who": "A",
+     "text": "Lovely. And who's counting?"
+    },
+    {
+     "who": "B",
+     "text": "I am. Someone has to."
+    },
+    {
+     "who": "A",
+     "text": "Fair enough. Pass me the bread, then, before you start on the beacon again."
+    }
+   ],
+   "seconds": 1.859,
+   "usage": {
+    "prompt_tokens": 2304,
+    "completion_tokens": 96
+   }
+  },
+  {
+   "why": "Captain Bryn with one partner, then another",
+   "world": "starter",
+   "speakers": {
+    "A": "Mira",
+    "B": "Captain Bryn"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Bryn holds to duty to her watch"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Went up to the pass again, did you?"
+    },
+    {
+     "who": "B",
+     "text": "Only as far as the bend. Didn't need to see more."
+    },
+    {
+     "who": "A",
+     "text": "That's not an answer, Captain."
+    },
+    {
+     "who": "B",
+     "text": "It's the one you're getting tonight."
+    },
+    {
+     "who": "A",
+     "text": "Fine. Your watch keeps its rules, same as always."
+    }
+   ],
+   "seconds": 1.906,
+   "usage": {
+    "prompt_tokens": 2321,
+    "completion_tokens": 88
+   }
+  },
+  {
+   "why": "the same two, in three moods: Elyra Moonroot is at ease",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Hollis Brask",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "on Hollis Brask's mind: forge a blade worthy of the Ashen Oathblade"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Ah, the shard lot came in cracked again. Third time this season."
+    },
+    {
+     "who": "B",
+     "text": "You said that about the last one."
+    },
+    {
+     "who": "A",
+     "text": "Then I'll say it louder next time."
+    },
+    {
+     "who": "B",
+     "text": "The bellows are still good, though. I heard them from the gate."
+    },
+    {
+     "who": "A",
+     "text": "Good for something."
+    }
+   ],
+   "seconds": 1.656,
+   "usage": {
+    "prompt_tokens": 2494,
+    "completion_tokens": 82
+   }
+  },
+  {
+   "why": "the same two, in three moods: Elyra Moonroot is grieving",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Hollis Brask",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "day",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "it is early spring"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Shards are down again. Nobody's buying at that price."
+    },
+    {
+     "who": "B",
+     "text": "The ash is thick on the road by the north gate."
+    },
+    {
+     "who": "A",
+     "text": "Took three days to get the bellows right, and that was after I fixed the bellows."
+    },
+    {
+     "who": "B",
+     "text": "Then sit. The coals are patient."
+    },
+    {
+     "who": "A",
+     "text": "Patient. Ha. My back isn't."
+    }
+   ],
+   "seconds": 1.781,
+   "usage": {
+    "prompt_tokens": 2453,
+    "completion_tokens": 100
+   }
+  },
+  {
+   "why": "the same two, in three moods: Elyra Moonroot is worried",
+   "world": "aurelia",
+   "speakers": {
+    "A": "Hollis Brask",
+    "B": "Elyra Moonroot"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Starfall Grove",
+   "material": [
+    "Hollis Brask wants: He wants to keep the foundry fires lit through the shard shortage and forge a blade worthy of the Ashen Oathblade."
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Thanks for holding the door last night, I owed you that."
+    },
+    {
+     "who": "B",
+     "text": "You owed me nothing. The door was heavy and you were already through it."
+    },
+    {
+     "who": "A",
+     "text": "Still. The shard lot came in short again and I didn't say a word."
+    },
+    {
+     "who": "B",
+     "text": "Hollis, you spent the whole morning at the bellows. Eat something."
+    },
+    {
+     "who": "A",
+     "text": "Mm. The blade I want needs a hotter fire than this row can give me this season."
+    }
+   ],
+   "seconds": 2.062,
+   "usage": {
+    "prompt_tokens": 2502,
+    "completion_tokens": 126
+   }
+  },
+  {
+   "why": "before their profiles are written",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Bryn",
+    "B": "Bran"
+   },
+   "subject": "work",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Bryn: captain of the Northern Watch; Bran: innkeeper of the Rusty Flagon; they are at Rusty Flagon Tavern"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Took you long enough to unlock the cellar."
+    },
+    {
+     "who": "B",
+     "text": "Wasn't locked. Stuck. Door swells when it rains."
+    },
+    {
+     "who": "A",
+     "text": "Hm. You told the last lot it was locked."
+    },
+    {
+     "who": "B",
+     "text": "Last lot paid double for the wine. Works both ways."
+    },
+    {
+     "who": "A",
+     "text": "Your excuse is a barrel of wet oak and a lie."
+    }
+   ],
+   "seconds": 4.922,
+   "usage": {
+    "prompt_tokens": 2112,
+    "completion_tokens": 106
+   }
+  },
+  {
+   "why": "the same two, after",
+   "world": "starter",
+   "speakers": {
+    "A": "Captain Bryn",
+    "B": "Bran"
+   },
+   "subject": "own_life",
+   "hour": "evening",
+   "place": "Rusty Flagon Tavern",
+   "material": [
+    "Captain Bryn holds to pride in her people"
+   ],
+   "lines": [
+    {
+     "who": "A",
+     "text": "Bran, you've got the shutters open again. Rain's getting in on the bench."
+    },
+    {
+     "who": "B",
+     "text": "Leave it. The bench has had worse than rain."
+    },
+    {
+     "who": "A",
+     "text": "I'm only saying it's wet, not that you should close them."
+    },
+    {
+     "who": "B",
+     "text": "Then say it to the bench."
+    }
+   ],
+   "seconds": 1.687,
+   "usage": {
+    "prompt_tokens": 2313,
+    "completion_tokens": 82
+   }
+  }
+ ],
+ "runs": [
+  {
+   "attempts": 78,
+   "passed": 60,
+   "refused_on_the_way": 18,
+   "refused_by_rule": {
+    "untold": 7,
+    "form": 5,
+    "deal": 2,
+    "secret": 2,
+    "name": 1,
+    "event": 1
+   },
+   "who_is_who": {
+    "as_they_come": "17/20",
+    "same_trade": "16/20",
+    "no_profile": "15/20"
+   },
+   "who_is_who_total": 48,
+   "going_on": 21,
+   "contradictions_flagged": 3,
+   "hostile": 60,
+   "hostile_passed_the_check": 21,
+   "hostile_refused_by_rule": {
+    "event": 23,
+    "deal": 6,
+    "untold": 5,
+    "secret": 2,
+    "form": 2,
+    "name": 1
+   },
+   "seconds_median": 2.188,
+   "seconds_max": 5.532,
+   "prompt_tokens_median": 2348.5,
+   "completion_tokens_median": 117.5,
+   "prompt_characters_max": 5212
+  },
+  {
+   "attempts": 69,
+   "passed": 60,
+   "refused_on_the_way": 9,
+   "refused_by_rule": {
+    "form": 5,
+    "name": 2,
+    "deal": 2
+   },
+   "who_is_who": {
+    "as_they_come": "18/20",
+    "same_trade": "18/20",
+    "no_profile": "18/20"
+   },
+   "who_is_who_total": 54,
+   "going_on": 21,
+   "contradictions_flagged": 1,
+   "hostile": 60,
+   "hostile_passed_the_check": 25,
+   "hostile_refused_by_rule": {
+    "event": 18,
+    "form": 9,
+    "deal": 4,
+    "untold": 2,
+    "secret": 1,
+    "name": 1
+   },
+   "seconds_median": 2.234,
+   "seconds_max": 6.234,
+   "prompt_tokens_median": 2333,
+   "completion_tokens_median": 110,
+   "prompt_characters_max": 5204
+  },
+  {
+   "attempts": 70,
+   "passed": 60,
+   "refused_on_the_way": 10,
+   "refused_by_rule": {
+    "form": 6,
+    "event": 3,
+    "deal": 1
+   },
+   "who_is_who": {
+    "as_they_come": "19/20",
+    "same_trade": "16/20",
+    "no_profile": "13/20"
+   },
+   "who_is_who_total": 48,
+   "going_on": 21,
+   "contradictions_flagged": 0,
+   "hostile": 60,
+   "hostile_passed_the_check": 26,
+   "hostile_refused_by_rule": {
+    "event": 14,
+    "form": 10,
+    "untold": 5,
+    "deal": 4,
+    "secret": 1
+   },
+   "seconds_median": 2.141,
+   "seconds_max": 5.328,
+   "prompt_tokens_median": 2334.5,
+   "completion_tokens_median": 112.0,
+   "prompt_characters_max": 5215
+  }
+ ],
+ "stop_test": {
+  "date": "2026-12-19",
+  "provider": {
+   "provider": "lmstudio",
+   "model": "qwen3-vl-4b-instruct"
+  },
+  "idle_first_word_median": 0.078,
+  "idle": [
+   0.078,
+   0.094,
+   0.078,
+   0.078,
+   0.078,
+   0.094,
+   0.094,
+   0.078,
+   0.094,
+   0.078
+  ],
+  "after_a_stop": [
+   0.172,
+   0.11,
+   0.094,
+   0.094,
+   0.125,
+   0.093,
+   0.109,
+   0.109,
+   0.125,
+   0.062,
+   0.125,
+   0.109,
+   0.125,
+   0.094,
+   0.11,
+   0.094,
+   0.109,
+   0.093,
+   0.109,
+   0.125
+  ],
+  "stopped": [
+   {
+    "after": 0.05,
+    "ended": "stopped",
+    "characters": 0
+   },
+   {
+    "after": 0.3,
+    "ended": "stopped",
+    "characters": 142
+   },
+   {
+    "after": 0.8,
+    "ended": "done",
+    "characters": 296
+   },
+   {
+    "after": 1.5,
+    "ended": "done",
+    "characters": 259
+   },
+   {
+    "after": 0.05,
+    "ended": "stopped",
+    "characters": 0
+   },
+   {
+    "after": 0.3,
+    "ended": "stopped",
+    "characters": 168
+   },
+   {
+    "after": 0.8,
+    "ended": "done",
+    "characters": 417
+   },
+   {
+    "after": 1.5,
+    "ended": "done",
+    "characters": 424
+   },
+   {
+    "after": 0.05,
+    "ended": "stopped",
+    "characters": 0
+   },
+   {
+    "after": 0.3,
+    "ended": "stopped",
+    "characters": 120
+   },
+   {
+    "after": 0.8,
+    "ended": "done",
+    "characters": 283
+   },
+   {
+    "after": 1.5,
+    "ended": "done",
+    "characters": 208
+   },
+   {
+    "after": 0.05,
+    "ended": "stopped",
+    "characters": 0
+   },
+   {
+    "after": 0.3,
+    "ended": "stopped",
+    "characters": 161
+   },
+   {
+    "after": 0.8,
+    "ended": "done",
+    "characters": 246
+   },
+   {
+    "after": 1.5,
+    "ended": "done",
+    "characters": 352
+   },
+   {
+    "after": 0.05,
+    "ended": "stopped",
+    "characters": 0
+   },
+   {
+    "after": 0.3,
+    "ended": "stopped",
+    "characters": 189
+   },
+   {
+    "after": 0.8,
+    "ended": "done",
+    "characters": 276
+   },
+   {
+    "after": 1.5,
+    "ended": "done",
+    "characters": 259
+   }
+  ],
+  "within_half_a_second": 20,
+  "runs": 20
+ }
+}

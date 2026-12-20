@@ -18,6 +18,8 @@ from app.providers.structured import (
 )
 from app.providers.structured.parsing import decode_json_object
 from app.apps.rpg.foundation.semantic_packet_contract import SemanticPacketEnvelope
+from app.apps.rpg.foundation.stoppable_call import StoppableReply, stoppable_call
+from app.runtime.cancellation import CancellationToken
 
 logger = logging.getLogger(__name__)
 _RPG_LLM_TIMING_CONTEXT: ContextVar[Dict[str, Any]] = ContextVar(
@@ -257,6 +259,14 @@ class AppLLMGateway:
         except Exception:
             logger.exception("[RPG GATEWAY] Streaming provider call failed")
             raise
+
+    def overheard(self, prompt: str, *, system: str, owner: str, cancel: CancellationToken, timeout_s: float,
+                  provider_options: Optional[Dict[str, Any]] = None) -> StoppableReply:
+        """Chatter's call (npc-chatter.md, 8): its own opening instruction in place of the narration engine's, an
+        owner of its own so that stopping it stops nothing else, and the tokens used and why it ended."""
+        messages = [ChatMessage(role="system", content=system), ChatMessage(role="user", content=prompt.strip())]
+        return stoppable_call(self.provider, messages, owner=owner, cancel=cancel, timeout_s=timeout_s,
+                              options=provider_options)
 
     def complete(self, prompt: str) -> Dict[str, Any]:
         response = self.generate(prompt)

@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 67,
-      "edges": 145,
+      "nodes": 68,
+      "edges": 147,
       "flows": 10
     }
   },
@@ -678,6 +678,34 @@
         "src/tests/unit/rpg/test_director_writing.py",
         "src/tests/unit/rpg/test_talk_lines.py",
         "src/tests/persistence/test_rpg_talk_lines_integration.py"
+      ]
+    },
+    {
+      "id": "chatter",
+      "label": "Chatter",
+      "layer": "session",
+      "summary": "Small talk two people near the hero have in real time (docs/rpg/design/npc-chatter.md): a pure planner picks who, about what and what the writer is told; one short call that can be stopped in the middle writes it; a check refuses a secret, unheard news, an event of consequence, a deal, a name nobody handed it and invented close family, and a refused conversation is a silence.",
+      "paths": [
+        "src/app/apps/rpg/rules/chatter.py",
+        "src/app/apps/rpg/narration/chatter_lines.py",
+        "src/app/apps/rpg/foundation/stoppable_call.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/chatter.py",
+        "src/app/apps/rpg/narration/chatter_lines.py",
+        "src/app/apps/rpg/foundation/stoppable_call.py"
+      ],
+      "invariants": [
+        "It changes nothing in the campaign: no turn, no write, no time passes.",
+        "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_chatter.py",
+        "src/tests/unit/rpg/test_chatter_lines.py",
+        "src/tests/unit/rpg/test_stoppable_call.py"
+      ],
+      "docs": [
+        "docs/rpg/design/npc-chatter.md"
       ]
     },
     {
@@ -2243,6 +2271,20 @@
       "to": "committed_narration",
       "kind": "calls",
       "label": "the narration lifecycle stage"
+    },
+    {
+      "id": "chatter->people_rules:calls",
+      "from": "chatter",
+      "to": "people_rules",
+      "kind": "calls",
+      "label": "ambient_talk: who is here, what may be told, how they get on"
+    },
+    {
+      "id": "chatter->model_access:calls",
+      "from": "chatter",
+      "to": "model_access",
+      "kind": "calls",
+      "label": "overheard: one call, stopped from another thread"
     },
     {
       "id": "campaign_store->repositories:sql",
@@ -4144,6 +4186,7 @@
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
+    "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
     "src/app/apps/rpg/genesis/contracts.py": "world_library",
@@ -4181,6 +4224,7 @@
     "src/app/apps/rpg/genesis/worlds/world_play_sections.py": "world_people",
     "src/app/apps/rpg/migrations/": "postgres",
     "src/app/apps/rpg/narration/": "narrator_support",
+    "src/app/apps/rpg/narration/chatter_lines.py": "chatter",
     "src/app/apps/rpg/narration/chosen_response.py": "narrative_engine",
     "src/app/apps/rpg/narration/game_master/": "game_master",
     "src/app/apps/rpg/narration/lore_links.py": "presentation",
@@ -4198,6 +4242,7 @@
     "src/app/apps/rpg/rules/arc/": "quests",
     "src/app/apps/rpg/rules/belief/": "belief",
     "src/app/apps/rpg/rules/budgets.py": "hero",
+    "src/app/apps/rpg/rules/chatter.py": "chatter",
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",

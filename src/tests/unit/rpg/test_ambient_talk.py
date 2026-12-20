@@ -506,7 +506,7 @@ def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
     village = "location:aurelia:starfall-village"
     document = _room()
     simulation = _sim(document)
-    here = talk._Here(place=HERE, minute=540, pool=[LIORA, ORIK], present={LIORA, ORIK}, locals=[LIORA, ORIK],
+    here = talk.PeopleHere(place=HERE, minute=540, pool=[LIORA, ORIK], present={LIORA, ORIK}, locals=[LIORA, ORIK],
                       companions=[])
     assert talk._reputation(simulation, here) == []  # no one has heard of them yet
     row = R.word_row(word_id="fight:rep", act="defeated", day=0, minute=500, source="seen", actor=S.HERO,

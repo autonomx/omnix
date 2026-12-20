@@ -443,6 +443,14 @@
     "sha256": "77c445a42e96d5a7fa53654b1eb727c2a1bcbf9efead050c6947b44b9c0dad40",
     "version": "1"
   },
+  "rpg.chatter": {
+    "sha256": "df846363ee1eef9a4cc15a4cdce1a673044c49c0123411d279ce767c3258fd20",
+    "version": "1"
+  },
+  "rpg.chatter_voice": {
+    "sha256": "96ef240cdd45a6f94035271b1f7b10235cb378fd80e9ab31b5e87ed3d73d13fa",
+    "version": "1"
+  },
   "rpg.game_master.arc_act": {
     "sha256": "707ace26a254822a350ca16ff1ded2b5a21dd6dc636124f77481bb81eee9d69f",
     "version": "6"

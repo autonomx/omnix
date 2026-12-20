@@ -251,6 +251,18 @@ NODES = [
          invariants=["Off the turn's path: no latency, no turn's model calls; one job per committed revision and purpose (idempotency key)."],
          tests=["src/tests/unit/rpg/test_game_master.py", "src/tests/unit/rpg/test_director_writing.py",
                 "src/tests/unit/rpg/test_talk_lines.py", "src/tests/persistence/test_rpg_talk_lines_integration.py"]),
+    node("chatter", "Chatter", "session",
+         "Small talk two people near the hero have in real time (docs/rpg/design/npc-chatter.md): a pure planner picks "
+         "who, about what and what the writer is told; one short call that can be stopped in the middle writes it; a "
+         "check refuses a secret, unheard news, an event of consequence, a deal, a name nobody handed it and invented "
+         "close family, and a refused conversation is a silence.",
+         [A + "rules/chatter.py", A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
+         key_files=[A + "rules/chatter.py", A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
+         invariants=["It changes nothing in the campaign: no turn, no write, no time passes.",
+                     "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check."],
+         tests=["src/tests/unit/rpg/test_chatter.py", "src/tests/unit/rpg/test_chatter_lines.py",
+                "src/tests/unit/rpg/test_stoppable_call.py"],
+         docs=["docs/rpg/design/npc-chatter.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
          "seeded tie-break), the player's choices, and a world's designed voices. Presentation, kept outside the document.",
@@ -841,6 +853,8 @@ EDGE_ROWS = [
     ("commit", "postgres", "sql", "persist_foreground_turn: one unit of work"),
     ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"),
     ("commit", "committed_narration", "calls", "the narration lifecycle stage"),
+    ("chatter", "people_rules", "calls", "ambient_talk: who is here, what may be told, how they get on"),
+    ("chatter", "model_access", "calls", "overheard: one call, stopped from another thread"),
     ("campaign_store", "repositories", "sql", "session_records: load and save documents"),
     ("campaign_store", "state", "uses", "typed sections; upcasters"),
     ("committed_narration", "narrative_engine", "calls", "present_authoritative_turn, delivery, replay"),

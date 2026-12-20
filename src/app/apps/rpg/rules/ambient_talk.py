@@ -103,13 +103,13 @@ def earshot(simulation: Mapping[str, Any], place_id: str) -> str:
     return "party"
 
 
-def _names(simulation: Mapping[str, Any]) -> dict[str, str]:
+def names_of(simulation: Mapping[str, Any]) -> dict[str, str]:
     world = _d(_sections.world_model_of(simulation))
     people = {**_d(_sections.npc_index_of(simulation)), **_d(world.get("npcs"))}
     return {npc_id: _s(_d(row).get("name")) for npc_id, row in people.items() if _s(_d(row).get("name"))}
 
 
-def _person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+def person_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     world = _d(_sections.world_model_of(simulation))
     return {**_d(_d(_sections.npc_index_of(simulation)).get(npc_id)), **_d(_d(world.get("npcs")).get(npc_id))}
 
@@ -133,7 +133,7 @@ def _roll(simulation: Mapping[str, Any], minute: int, purpose: str, place: str):
 
 
 @dataclass
-class _Here:
+class PeopleHere:
     """Who can be overheard at the hero's place at the turn's end."""
 
     place: str
@@ -144,7 +144,7 @@ class _Here:
     companions: list[str]  # the eligible companions
 
 
-def _here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: str, addressee: str) -> _Here:
+def people_here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: str, addressee: str) -> PeopleHere:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
     from app.apps.rpg.rules.hero_knowledge import world_entries
@@ -156,7 +156,7 @@ def _here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: st
     party = routines.with_hero(simulation)
     escorted = _s(_d(_d(_sections.law_of(simulation)).get(_law.ESCORT)).get("npc_id"))  # taken in: held, if walking
     present = {npc_id for npc_id, where in found.items() if where.location_id == place} | set(party)
-    names = _names(simulation)
+    names = names_of(simulation)
     entries = world_entries(simulation)
     candidates = sorted(party) if hearing == "party" else sorted(present)
     pool = []
@@ -164,13 +164,13 @@ def _here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: st
         entry = _d(entries.get(npc_id))
         where = found.get(npc_id)
         if (npc_id == addressee or npc_id == escorted or not names.get(npc_id) or entry.get("hidden") is True or entry.get("secret") is True
-                or _person(simulation, npc_id).get("dead") is True or (where is not None and where.activity == "held")
+                or person_of(simulation, npc_id).get("dead") is True or (where is not None and where.activity == "held")
                 or asleep(world, npc_id, minute) or _foe(simulation, npc_id)
                 or K.stage_of(simulation, npc_id) == "infant"):  # a babe in arms makes no talk
             continue
         pool.append(npc_id)
     members = set(routines.companions(simulation))
-    return _Here(place=place, minute=minute, pool=pool, present=present,
+    return PeopleHere(place=place, minute=minute, pool=pool, present=present,
                  locals=[npc for npc in pool if npc not in members], companions=[npc for npc in pool if npc in members])
 
 
@@ -201,7 +201,7 @@ def _people_named(world: Mapping[str, Any], values: Sequence[Any]) -> frozenset[
     return frozenset(_s(value) for value in values if _s(value) in people)
 
 
-def _hooks(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.consequences import names_a_secret_here
 
     world = _d(_sections.world_model_of(simulation))
@@ -223,7 +223,7 @@ def _hooks(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     return sorted(found, key=lambda topic: topic.about)
 
 
-def _news(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _news(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.rumours import news_here
     from app.apps.rpg.rules.word import records as R
 
@@ -258,7 +258,7 @@ def offerable_ids(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 
     world = _d(_sections.world_model_of(simulation))
     found = []
-    for quest in offerable(simulation, world, _person(simulation, npc_id), npc_id):
+    for quest in offerable(simulation, world, person_of(simulation, npc_id), npc_id):
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
         if quest_id and not _s(_log_row(simulation, quest_id).get("offered_by")):
             found.append(quest_id)
@@ -270,7 +270,7 @@ def pointer_live(simulation: Mapping[str, Any], npc_id: str, quest_id: str) -> b
     return bool(quest_id) and quest_id in offerable_ids(simulation, npc_id)
 
 
-def _quests(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.dialogue.plan import names_an_amount, offerable
     from app.apps.rpg.rules.economy import currency
 
@@ -279,7 +279,7 @@ def _quests(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     found: dict[str, _Topic] = {}
     for npc_id in here.pool:
         live = set(offerable_ids(simulation, npc_id))
-        for quest in offerable(simulation, world, _person(simulation, npc_id), npc_id):
+        for quest in offerable(simulation, world, person_of(simulation, npc_id), npc_id):
             quest_id = _s(quest.get("quest_id") or quest.get("id"))
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
             title, objective = _s(quest.get("title")), _s(quest.get("objective"))
@@ -304,7 +304,7 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
     return ""
 
 
-def _worries(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.party.members import member
     from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
 
@@ -329,7 +329,7 @@ def _worries(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     return found
 
 
-def _deed(row: Mapping[str, Any]) -> str:
+def deed_words(row: Mapping[str, Any]) -> str:
     """A tellable memory's deed in code's phrase for its kind (section 3), from the memory's own record."""
     text = _s(row.get("text")).rstrip(".")
     event = _s(row.get("event"))
@@ -347,10 +347,10 @@ def tellable(row: Mapping[str, Any]) -> bool:
     """A witnessed memory a person would tell in company: a fight won (never an assault crime charged), a quest done,
     a gift; never what was said to them, a crime's, or a threat, a death or a romance."""
     return (_s(row.get("kind")) == "saw" and _s(row.get("event")) in TELLABLE and row.get("assault") is not True
-            and bool(_deed(row)))
+            and bool(deed_words(row)))
 
 
-def _memories(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+def tellable_memories(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if tellable(_d(row))]
 
 
@@ -367,12 +367,12 @@ def _named_in(world: Mapping[str, Any], text: str) -> frozenset[str]:
                      if (name := _s(_d(row).get("name"))) and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
 
 
-def _the_hero(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _the_hero(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     world = _d(_sections.world_model_of(simulation))
     found = []
     for npc_id in here.pool:
-        for row in _memories(simulation, npc_id):
-            deed = _deed(row)
+        for row in tellable_memories(simulation, npc_id):
+            deed = deed_words(row)
             # The one beaten is never talked of in their hearing, as any other subject (section 3).
             # Keyed by the deed, not the witness's memory: a fight seen by many is talked of once a week here.
             found.append(_Topic(kind="the_hero", key=f"deed:{_s(row.get('event'))}:{int(row.get('day') or 0)}:{deed}",
@@ -382,7 +382,7 @@ def _the_hero(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     return [*found, *_reputation(simulation, here)]
 
 
-def _reputation(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     """What is said of the hero where a local of the place lives (news-and-reputation.md, 7): one topic a settlement
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
@@ -437,12 +437,12 @@ def _pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> _Topi
     split = _split(simulation, pair_key)
     held = regard(simulation, first, second)
     said = (f"the {split.replace('_', ' ')} still sits between them" if split and held < 0
-            else _tone(held))
+            else tone_of(held))
     return _Topic(kind="pair", key=f"pair:{pair_key}:{split if held < 0 else ''}", about=f"{pair_key}|{split}",
                   must_say=said, pair=(first, second), row={"split": split if held < 0 else "", "regard": held})
 
 
-def _tone(held: int) -> str:
+def tone_of(held: int) -> str:
     from app.apps.rpg.rules.party.pairs import SNIPING
     from app.apps.rpg.rules.party.voice import WARM
 
@@ -450,7 +450,7 @@ def _tone(held: int) -> str:
             else "they talk as travellers do")
 
 
-def _pairs(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _pairs(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.party.pairs import key, regard
 
     members = sorted(here.companions)
@@ -459,7 +459,7 @@ def _pairs(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     return [_pair_topic(simulation, *pair) for pair in pairs[:1]]
 
 
-def _small_statement(simulation: Mapping[str, Any], subject: str, place: str, minute: int) -> str:
+def small_statement(simulation: Mapping[str, Any], subject: str, place: str, minute: int) -> str:
     from app.apps.rpg.rules import weather
     from app.apps.rpg.rules.dialogue.scene import part_of_day
     from app.apps.rpg.rules.environment.calendar import season_label
@@ -482,12 +482,12 @@ def _small_statement(simulation: Mapping[str, Any], subject: str, place: str, mi
     return f"it is {part_of_day(minute)}" + (f", and it is {' and '.join(kept)}" if kept else "")
 
 
-def _small_talk(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
+def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     names = {"weather": "the weather", "season": "the season", "trade": "the place's trade", "day": "the day"}
     found = []
     for subject in _SMALL_SUBJECTS:
         try:
-            said = _small_statement(simulation, subject, here.place, here.minute)
+            said = small_statement(simulation, subject, here.place, here.minute)
         except Exception:  # noqa: BLE001 - a world without a calendar or a sky has nothing to say of it
             said = ""
         if said:
@@ -496,7 +496,7 @@ def _small_talk(simulation: Mapping[str, Any], here: _Here) -> list[_Topic]:
     return found
 
 
-_READERS = {"hook": _hooks, "news": _news, "quest": _quests, "worry": _worries, "the_hero": _the_hero,
+_READERS = {"hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
             "pair": _pairs, "small_talk": _small_talk}
 
 
@@ -516,7 +516,7 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
     return found
 
 
-def _lead_and_other(simulation: Mapping[str, Any], here: _Here, topic: _Topic) -> tuple[str, str] | None:
+def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Topic) -> tuple[str, str] | None:
     """The lead speaker and the other (section 3): the holder leads; a local tells news; small talk is led by a
     local before a companion; the other is a local before a companion, by a seeded pick."""
     if topic.kind == "pair":
@@ -567,11 +567,11 @@ def _lists(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str) 
             if person_settlement(simulation, speaker) == _s(topic.row.get("settlement")):
                 own = [*own, _s(topic.row.get("standing"))]  # they have heard the same talk
         elif topic.kind == "the_hero" and speaker != lead:
-            same = next((row for row in _memories(simulation, speaker)
+            same = next((row for row in tellable_memories(simulation, speaker)
                          if _s(row.get("event")) == _s(topic.row.get("event"))
                          and int(row.get("day") or 0) == int(topic.row.get("day") or 0)), None)
             if same is not None:
-                own = [*own, _deed(same)]
+                own = [*own, deed_words(same)]
         elif topic.kind == "small_talk":
             own = [*own, topic.must_say]
         lists[speaker] = list(dict.fromkeys(own))
@@ -608,7 +608,7 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
 
 
 def _plan(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str, *, lead_id: str = "") -> dict[str, Any]:
-    names = _names(simulation)
+    names = names_of(simulation)
     learns = topic.learns if topic.kind in LEARN_KINDS else []
     return {
         "speakers": [lead, other], "lead_speaker": lead, "names": {npc: names.get(npc, npc) for npc in (lead, other)},
@@ -655,7 +655,7 @@ def _banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], here:
     if talk is None:
         return []
     topic = _pair_topic(simulation, talk.npc_id, talk.with_id)
-    here_now = _Here(place=here, minute=minute, pool=[talk.npc_id, talk.with_id], present=set(),
+    here_now = PeopleHere(place=here, minute=minute, pool=[talk.npc_id, talk.with_id], present=set(),
                      locals=[], companions=[talk.npc_id, talk.with_id])
     speakers = _lead_and_other(simulation, here_now, topic)
     if speakers is None:
@@ -738,7 +738,7 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     if any(isinstance(change, ConversationJoined) for change in changes):
         return closed, []  # the hero is in a conversation this turn: no other begins around them
     addressee = next((change.npc_id for change in reversed(changes) if isinstance(change, DialogueExchanged)), "")
-    people = _here(simulation, here, minute, hearing=hearing, addressee=addressee)
+    people = people_here(simulation, here, minute, hearing=hearing, addressee=addressee)
     if len(people.pool) < 2:
         return closed, []
     # A child speaks only in small talk, and no topic is about one (Q-434): the other kinds read the grown alone.
@@ -805,7 +805,7 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
         return "They are not part of that conversation."
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return "Not in the middle of a fight."
-    pool = _here(simulation, place, routines.clock(simulation), hearing="room", addressee="").pool
+    pool = people_here(simulation, place, routines.clock(simulation), hearing="room", addressee="").pool
     if any(npc not in pool for npc in speakers):
         return "One of them is no longer there to talk to."
     return ""
@@ -858,7 +858,7 @@ def joining(simulation: Mapping[str, Any], conversation_id: str, addressee: str,
     row = open_threads(simulation).get(conversation_id)
     if row is None:
         return {}
-    names = _names(simulation)
+    names = names_of(simulation)
     other = next((_s(npc) for npc in _l(row.get("speakers")) if _s(npc) != addressee), "")
     return {
         "conversation_id": conversation_id, "about": _s(row.get("about")), "kind": _s(row.get("kind")),
@@ -890,7 +890,7 @@ def marks(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str,
 def view(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str, Any]:
     """A conversation as the rail and the journal show it: who, where, when, the gist and its marks; never its lists
     (what each speaker may say), which only the writer and joining read."""
-    names = _names(simulation)
+    names = names_of(simulation)
     world = _d(_sections.world_model_of(simulation))
     place = _s(record.get("place"))
     speakers = [_s(npc) for npc in _l(record.get("speakers"))]

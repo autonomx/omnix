@@ -97,7 +97,7 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
         for minute in MINUTES:
             document = _present(base, pair, minute)
             simulation = _sim(document)
-            people = talk._here(simulation, HERE, minute, hearing="room", addressee="")
+            people = talk.people_here(simulation, HERE, minute, hearing="room", addressee="")
             if len(people.pool) < 2:
                 continue
             topics = [topic for kind in talk.KINDS if kind != "pair" for topic in talk._READERS[kind](simulation, people)]
