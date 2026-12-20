@@ -31,6 +31,7 @@ CEILING_ENV = "OMNIX_RPG_CHATTER_PER_HOUR"
 DEFAULT_CEILING = 60  # a guest's conversations an hour (Q-676); never the owner's, and never counted as turns
 WATCH_SECONDS = 0.25
 SHOWN_HERE = 10
+UNPLANNED_SECONDS = 600  # a plan that raised would raise again: the browser's clock rests as after many failures
 REASONS = ("held", "no_one", "resting", "busy", "too_soon", "stale", "stopped", "refused", "failed", "no_model",
            "cannot_stop", "ceiling")
 _LIMIT = re.compile(r"limit|quota|credit|\b429\b|\b402\b", re.I)
@@ -132,7 +133,13 @@ def make_conversation(session_id: str) -> dict[str, Any]:
             return _none("no_model")
         if not can_be_stopped(gateway.provider):
             return _none("cannot_stop")
-        began = _begin(session_id)
+        try:
+            began = _begin(session_id)
+        except NoSuchCampaign:
+            raise
+        except Exception:  # a campaign it can't be planned from: silence, and not asked for again at once
+            logger.warning("rpg_chatter_not_planned session=%s", session_id, exc_info=True)
+            return _none("failed", retry_after_seconds=UNPLANNED_SECONDS, why="unplanned")
         if not isinstance(began, _Began):
             return began
         return _made(session_id, began, gateway, cancel)
@@ -153,7 +160,7 @@ def _begin(session_id: str) -> _Began | dict[str, Any]:
         if state["pause"]:
             return _none("failed", retry_after_seconds=state["pause"], why=state["failure"])
         most = ceiling(context)
-        if most is not None and work.rpg_chatter.calls_by_user(context) >= most:
+        if most is not None and work.rpg_chatter.calls_by_user(context, lock=True) >= most:
             return _none("ceiling", limit=most)
         simulation = _d(sections.simulation_state_of(_d(campaign.get("state"))))
         if not simulation or campaign_ended(simulation):
@@ -326,6 +333,20 @@ def chatter_now(session_id: str) -> dict[str, Any]:
         return {"held": not chatter_may_run(work.connection, context.workspace_id, session_id), "revision": revision}
 
 
+def stop_conversation(session_id: str) -> dict[str, Any]:
+    """Nobody waits for the conversation being written any more: the model stops and nothing of it is kept. One that
+    another process writes ends by itself, within ``CALL_SECONDS``."""
+    from app.apps.rpg.session.chatter_hold import stop_chatter
+    from app.persistence.runtime import uses_postgresql_runtime
+
+    if uses_postgresql_runtime():
+        with _work() as (work, context):
+            if work.rpg_chatter.revision(context, session_id) is None:  # nor anybody else's campaign
+                raise NoSuchCampaign(session_id)
+        stop_chatter(session_id)
+    return {}
+
+
 def kept_conversation(session_id: str, number: int) -> dict[str, Any]:
     """One kept conversation as the play screen was shown it, whole; {} when it isn't kept."""
     from app.apps.rpg.foundation.state import access as sections
@@ -373,4 +394,4 @@ def chatter_view(session_id: str) -> dict[str, Any]:
 
 
 __all__ = ["NoSuchCampaign", "REASONS", "can_be_stopped", "ceiling", "chatter_now", "chatter_view",
-           "kept_conversation", "make_conversation"]
+           "kept_conversation", "make_conversation", "stop_conversation"]

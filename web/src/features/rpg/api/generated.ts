@@ -1403,6 +1403,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/chatter/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Chatter Stop
+         * @description The browser gave up on the one being written (a call, a voice, the page left): the model stops too.
+         */
+        post: operations["rpg_chatter_stop_api_rpg_sessions__session_id__chatter_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/chronicle": {
         parameters: {
             query?: never;
@@ -14218,6 +14238,11 @@ export interface components {
             /** Npc Id */
             npc_id: string;
         };
+        /** RpgChatterStopResponse */
+        RpgChatterStopResponse: {
+            /** Ok */
+            ok: boolean;
+        };
         /**
          * RpgChatterViewResponse
          * @description The card's last conversations here, and what the settings show.
@@ -23873,6 +23898,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgChatterNowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_stop_api_rpg_sessions__session_id__chatter_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterStopResponse"];
                 };
             };
             /** @description Validation Error */

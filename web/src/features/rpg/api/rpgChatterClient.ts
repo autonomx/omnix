@@ -13,7 +13,15 @@ const at = (sessionId: string) => ({ params: { path: { session_id: sessionId } }
 export const rpgChatterClient = {
   /** One conversation, or why there is none. */
   async make(sessionId: string, signal?: AbortSignal): Promise<RpgChatterAnswer> {
-    return await unwrap(api.POST('/api/rpg/sessions/{session_id}/chatter', { ...at(sessionId), signal })) as RpgChatterAnswer;
+    // Dropping the request doesn't reach the server: it is told, so the model stops writing for nobody.
+    const stop = () => void api.POST('/api/rpg/sessions/{session_id}/chatter/stop', { ...at(sessionId), keepalive: true })
+      .catch(() => undefined);
+    signal?.addEventListener('abort', stop, { once: true });
+    try {
+      return await unwrap(api.POST('/api/rpg/sessions/{session_id}/chatter', { ...at(sessionId), signal })) as RpgChatterAnswer;
+    } finally {
+      signal?.removeEventListener('abort', stop);
+    }
   },
   /** Read before each line: whether something came first, and the campaign's revision. */
   async now(sessionId: string, signal?: AbortSignal): Promise<RpgChatterNow> {

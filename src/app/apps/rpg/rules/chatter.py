@@ -197,8 +197,13 @@ def _age(simulation: Mapping[str, Any], npc_id: str) -> str:
 _KIN_LINE = {"partner": "their partner", "parent": "their parent", "child": "their child", "sibling": "their sibling"}
 
 
-def _kin(simulation: Mapping[str, Any], npc_id: str, names: Mapping[str, str]) -> dict[str, str]:
-    return {other: word for other, word in K.close_kin(simulation, npc_id).items() if names.get(other)}
+def _kin(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
+    """Their close family, without anyone the world keeps from the hero: neither who nor that there is one."""
+    from app.apps.rpg.rules.hero_knowledge import world_entries
+
+    entries = world_entries(simulation)
+    return {other: word for other, word in K.close_kin(simulation, npc_id).items()
+            if not any(_d(entries.get(other)).get(kept) is True for kept in ("hidden", "secret"))}
 
 
 def to_each_other(simulation: Mapping[str, Any], person: str, other: str, clean: Any, *, minor: bool) -> str:
@@ -230,7 +235,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     person = talk.person_of(simulation, npc_id)
     profile = told(simulation, npc_id, list(secrets))
     traits = [_s(trait) for trait in _l(person.get("personality")) if _s(trait)]
-    family = [f"{names[kin]} ({word})" for kin, word in _kin(simulation, npc_id, names).items() if kin != other]
+    family = [f"{names[kin]} ({word})" for kin, word in _kin(simulation, npc_id).items() if kin != other and names.get(kin)]
     found: dict[str, Any] = {
         "name": names.get(npc_id, npc_id), "role": clean(_s(person.get("role"))), "age": _age(simulation, npc_id),
         "manner": clean(_s(profile.get("manner")) or _s(person.get("speech_style")))
@@ -496,7 +501,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         people=people, last_time=before, old_news=tuple(text for _, text in old[-2:]) if kind != "old_news" else (),
         moment=rng.choice(_YOUNG_MOMENTS if minor else MOMENTS),
         opens_with=rng.choice(OPENINGS), hero_names=hero_names,
-        family={npc: frozenset(K.close_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
+        family={npc: frozenset(_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
         withheld=held, coins=tuple(currency.units(world)))
 
 

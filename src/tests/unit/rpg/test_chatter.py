@@ -209,6 +209,20 @@ def test_with_a_child_there_only_everyday_things_and_a_cut_down_adult() -> None:
     assert subjects <= {"everyday", "each_other", "day"}
 
 
+def test_a_relative_the_world_hides_is_neither_named_nor_hinted_at() -> None:
+    simulation = _scene(ORIK, RHEA)
+    people = simulation["world_model"]["npcs"]
+    people[MIRI]["location_id"] = "location:aurelia:starfall-village"
+    people[ORIK]["kin"] = [{"id": "kin:orik-miri", "tie": "sibling", "with": MIRI}]
+
+    def told() -> chatter.ChatterPlan:
+        return next(plan for number in range(1, 40) if ORIK in (plan := _choose(simulation, number).plan).speakers)
+
+    assert "sibling" in told().family[ORIK] and "Miri" in chatter_lines.prompt(told())
+    people[MIRI]["hidden"] = True
+    assert told().family[ORIK] == frozenset() and "Miri" not in chatter_lines.prompt(told())
+
+
 def test_someone_without_a_profile_keeps_one_habit_of_speech_and_the_authors_words_come_first() -> None:
     simulation = _scene(LIORA, ORIK)
     for npc in (LIORA, ORIK):

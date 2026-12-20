@@ -246,6 +246,80 @@ def test_it_waits_for_a_question_to_the_game_master(play, monkeypatch) -> None:
     assert answers[0].status_code == 200 and _chat(play)["conversation"]
 
 
+def test_it_waits_for_another_take_of_the_story(play) -> None:
+    from app.apps.rpg.session.narration_takes import ask_for_take
+
+    headers = {"x-omnix-rpg-submission-id": "told-first", "x-omnix-rpg-turn-stream": "1"}
+    turn = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={"command": "I look around the room."},
+                            headers=headers).json()
+
+    def until_free() -> None:
+        deadline = time.monotonic() + 10
+        while _now(play)["held"] and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+    until_free()
+    play.model.story_held.clear()
+    ask_for_take(play.session_id, turn["interaction_id"])
+    assert _now(play)["held"] is True and _chat(play)["reason"] == "held"
+    play.model.story_held.set()
+    until_free()
+    assert _chat(play)["conversation"]
+
+
+def test_the_browser_gives_up_on_one_and_the_model_stops(play) -> None:
+    play.model.held.clear()
+    talking, answers = _in_background(lambda: _chat(play))
+    assert play.model.asked.wait(10)
+    assert play.client.post(f"{_path(play)}/stop").json() == {"ok": True}
+    talking.join(5)
+    assert answers[0]["reason"] == "stopped" and _view(play)["recent"] == [] and _view(play)["pause"] is None
+
+
+def test_a_campaign_it_cannot_be_planned_from_is_a_silence_and_not_asked_again_at_once(play, monkeypatch) -> None:
+    from app.apps.rpg.session import chatter
+
+    monkeypatch.setattr(chatter, "choose", lambda *args, **kwargs: (_ for _ in ()).throw(KeyError("odd")))
+    answer = _chat(play)
+    assert answer["reason"] == "failed" and answer["retry_after_seconds"] >= 60 and play.model.chatter_calls == 0
+
+
+def test_another_workspace_reads_stops_and_joins_nothing(play) -> None:
+    from dataclasses import replace
+
+    from app.apps.rpg.session import chatter
+    from app.runtime import tenant_context
+
+    number = _chat(play)["conversation"]["id"]
+    assert chatter.kept_conversation(play.session_id, number)
+    elsewhere = tenant_context._CURRENT_TENANT.set(replace(current_tenant(), workspace_id="workspace:elsewhere"))
+    try:
+        assert chatter.kept_conversation(play.session_id, number) == {}
+        for ask in (chatter.chatter_view, chatter.chatter_now, chatter.stop_conversation, chatter.make_conversation):
+            with pytest.raises(chatter.NoSuchCampaign):
+                ask(play.session_id)
+    finally:
+        tenant_context._CURRENT_TENANT.reset(elsewhere)
+
+
+def test_a_guest_asking_in_two_campaigns_at_once_is_counted_once_each(play, monkeypatch) -> None:
+    """The second claim waits for the first to be counted."""
+    with unit_of_work() as first:
+        before = first.rpg_chatter.calls_by_user(current_tenant(), lock=True)
+
+        def second() -> int:
+            with unit_of_work() as work:
+                return work.rpg_chatter.calls_by_user(current_tenant(), lock=True)
+
+        counting, counted = _in_background(second)
+        time.sleep(0.3)
+        assert counted == []
+        assert first.rpg_chatter.claim(current_tenant(), play.session_id, after=0, pairs={}, revision=1, plan={}) == 1
+        first.commit()
+    counting.join(10)
+    assert counted == [before + 1]
+
+
 def test_several_hold_it_and_the_last_lets_go(play) -> None:
     from app.apps.rpg.session.chatter_hold import keep_chatter_away
 
@@ -370,5 +444,5 @@ def test_only_the_last_forty_with_lines_are_kept(play) -> None:
 
 def test_a_campaign_that_is_not_there_is_not_found(play) -> None:
     for answer in (play.client.post("/api/rpg/sessions/nobody/chatter"), play.client.get("/api/rpg/sessions/nobody/chatter"),
-                   play.client.get("/api/rpg/sessions/nobody/chatter/now")):
+                   play.client.get("/api/rpg/sessions/nobody/chatter/now"), play.client.post("/api/rpg/sessions/nobody/chatter/stop")):
         assert answer.status_code == 404

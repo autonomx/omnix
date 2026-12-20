@@ -63099,6 +63099,19 @@
         "title": "RpgChatterSpeaker",
         "type": "object"
       },
+      "RpgChatterStopResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "RpgChatterStopResponse",
+        "type": "object"
+      },
       "RpgChatterViewResponse": {
         "description": "The card's last conversations here, and what the settings show.",
         "properties": {
@@ -117867,6 +117880,52 @@
           }
         },
         "summary": "Rpg Chatter Now",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/chatter/stop": {
+      "post": {
+        "description": "The browser gave up on the one being written (a call, a voice, the page left): the model stops too.",
+        "operationId": "rpg_chatter_stop_api_rpg_sessions__session_id__chatter_stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgChatterStopResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Chatter Stop Api Rpg Sessions  Session Id  Chatter Stop Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Chatter Stop",
         "tags": [
           "rpg-session"
         ]

@@ -230,7 +230,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const selectedLiveSessionId = selectedSessionSummary.source === 'live' ? selectedSessionSummary.id : null;
   const tableTheme = useRpgTableTheme(Boolean(selectedLiveSessionId), selectedSessionQuery.data?.table);
   const showsPrompts = useRpgPromptInspector(Boolean(selectedLiveSessionId));
-  const talk = useRpgAddressee(here, selectedLiveSessionId ?? '', () => setFocus('command'));
+  const talk = useRpgAddressee(here, selectedLiveSessionId ?? '', () => setFocus('command'), storyMessages.at(-1)?.interactionId);
   const selectedLiveSessionIsIndexed = Boolean(
     selectedLiveSessionId && sessionSummaries.some((session) => session.source === 'live' && session.id === selectedLiveSessionId),
   );

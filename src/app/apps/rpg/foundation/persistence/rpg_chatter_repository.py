@@ -164,8 +164,12 @@ class PostgresRpgChatterRepository:
             (context.workspace_id, campaign_id, HOUR_SECONDS)).fetchone()
         return {"calls": int(row[0]), "tokens": int(row[1]), "estimated": bool(row[2])}
 
-    def calls_by_user(self, context: TenantContext) -> int:
-        """The caller's chatter calls of the last hour, over all their campaigns: a guest's ceiling counts these."""
+    def calls_by_user(self, context: TenantContext, *, lock: bool = False) -> int:
+        """The caller's chatter calls of the last hour, over all their campaigns: a guest's ceiling counts these. With
+        ``lock`` their other campaigns' claims wait until this transaction ends, so that each sees the last one's."""
+        if lock:
+            self.connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                                    (f"rpg-chatter-calls:{context.workspace_id}:{context.user_id or ''}",))
         row = self.connection.execute(
             "SELECT COUNT(*) FROM omnix_rpg_chatter WHERE workspace_id = %s AND user_id = %s"
             " AND called_at > clock_timestamp() - make_interval(secs => %s)",

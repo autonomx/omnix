@@ -417,6 +417,7 @@
     "GET /api/rpg/sessions/{session_id}/chatter": "rpg",
     "POST /api/rpg/sessions/{session_id}/chatter": "rpg",
     "GET /api/rpg/sessions/{session_id}/chatter/now": "rpg",
+    "POST /api/rpg/sessions/{session_id}/chatter/stop": "rpg",
     "GET /api/rpg/sessions/{session_id}/chronicle": "rpg",
     "POST /api/rpg/sessions/{session_id}/continue": "rpg",
     "POST /api/rpg/sessions/{session_id}/delete": "rpg",

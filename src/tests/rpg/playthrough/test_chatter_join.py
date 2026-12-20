@@ -182,6 +182,7 @@ def test_the_game_master_the_director_and_a_profile_never_see_it(play) -> None:
     """What they are given of the campaign holds no word anyone said in it, chatter's or the joined answer's."""
     from app.apps.rpg.genesis.worlds.person_profile_authoring import person_digest
     from app.apps.rpg.narration.game_master.direction_call import _palette, _state
+    from app.apps.rpg.narration.game_master.panel import known_view
     from app.apps.rpg.narration.game_master.story_call import _context
 
     talk = _overhear(play)
@@ -189,7 +190,7 @@ def test_the_game_master_the_director_and_a_profile_never_see_it(play) -> None:
     document = play.stored()
     simulation = document["simulation_state"]
     assert "Zebulant" in json.dumps(simulation["dialogue"])  # kept, as the conversation it was
-    given = [_palette(simulation), _state(document), _context(document),
+    given = [_palette(simulation), _state(document), _context(document), known_view(document),
              *(person_digest(simulation, speaker["npc_id"]) for speaker in talk["speakers"])]
     for word in ("Zebulant", "tinker", "burnt", "uncle"):
         assert word not in json.dumps(given, default=str, ensure_ascii=False), word

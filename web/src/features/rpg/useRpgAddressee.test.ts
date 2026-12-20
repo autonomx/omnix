@@ -63,4 +63,15 @@ describe('useRpgAddressee', () => {
     expect(result.current.addressee).toBe('npc:nadi');
     expect(result.current.chatter).toBeUndefined();
   });
+
+  it('small talk can only be joined until the next turn, whatever turn that is', () => {
+    const { result, rerender } = renderHook(({ turn }) => useRpgAddressee(here('npc:static'), 'session-1', undefined, turn), {
+      initialProps: { turn: 'turn:6' },
+    });
+    act(() => result.current.joinChatter?.('npc:nadi', { id: 4, lines: 2 }));
+    expect(result.current.chatter).toEqual({ id: 4, lines: 2 });
+    rerender({ turn: 'turn:7' });  // an offered action was played instead of typing
+    expect(result.current.chatter).toBeUndefined();
+    expect(result.current.addressee).toBe('npc:nadi');  // still whom the next line is for
+  });
 });

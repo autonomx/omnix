@@ -38,6 +38,10 @@ class RpgChatterResponse(TypedDict, total=False):
     limit: int
 
 
+class RpgChatterStopResponse(TypedDict, total=True):
+    ok: bool
+
+
 class RpgChatterNowResponse(TypedDict, total=True):
     """Read before each line: whether something the player waits for is running, and the campaign's revision."""
 

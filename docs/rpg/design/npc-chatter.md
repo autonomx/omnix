@@ -433,6 +433,7 @@ does. "Talk around you" is easily mistaken for chatter, so its text begins "What
 | Making one | `session/chatter.py`, new | Reads the campaign read-only, plans, claims, calls the model once, watches, checks, stores, answers. Not a durable job: a conversation nobody waits for any more is worth nothing |
 | Holding it off | `session/persistence/turn_order.py`, `edge/api/turn_pipeline.py`, `session/narration_takes.py`, the Game Master's route | The second lock, and stopping chatter at the start (section 8). None of it is in the turn's own code (`session/turn`), which reads no clock |
 | Routes | `POST /api/rpg/sessions/{id}/chatter` | One conversation, or why there is none (`held`, `no_one`, `resting`, `busy`, `too_soon`, `stale`, `stopped`, `refused`, `failed`, `no_model`, `cannot_stop`, `ceiling`) |
+| | `POST …/chatter/stop` | The browser gave up on the one being written (a live call, Play, the page left): the model stops and nothing of it is kept |
 | | `GET …/chatter/now` | Held or not, and the revision: the small read before each line |
 | | `GET …/chatter` | For the card and the settings: the last ten here, the last hour's calls and tokens, the ceiling, a pause and its reason, and whether the model is local or can't be used |
 | Store | Two tables, by a forward migration in the RPG's folder (the next free number when it merges) | `omnix_rpg_chatter`: one row for each attempt (speakers, place, subject, outcome, lines, revision, when the model was called, tokens and whether they are estimated). The last 40 with lines are kept, the others for an hour. `omnix_rpg_chatter_state`: one row for each campaign (the claim and its number, who is resting, failures in a row). Workspace-scoped with row-level security; both go with the campaign |
@@ -674,3 +675,9 @@ number.
 A want that was read out as "Find her brother" is now "I keep thinking about my brother. I have to find him." What is
 left: a piece of news is still often said in its own words, and an invented detail with no name, number, time or cause
 in it passes, as before. `docs/measurements/rpg-talk-lines-2026-12-19-v4a.json` and `-v4b.json`.
+
+**The reviews of the code.** The first (2026-12-19): satisfied, no high or medium finding. Its six small ones were
+taken: the browser now tells the server to stop a conversation it no longer waits for; *Join in* lasts until the next
+turn, whatever turn that is; a relative the world hides is neither named nor hinted at; a guest's claims in several
+campaigns are counted one after another; a campaign that can't be planned from is a silence and not asked again at once;
+and tests for another take, another workspace and the Game Master's own view.
