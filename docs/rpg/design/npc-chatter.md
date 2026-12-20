@@ -90,6 +90,10 @@ matters already allows (`ambient_talk._here`): awake, not held, not hidden, not 
 hero is speaking to (here: the one they talked with in their last turn; a talk three turns ago holds nobody back). That
 reader becomes public and both use it.
 
+Where that leaves fewer than two, the one the hero spoke to is free after all: by the time a conversation is due the
+hero has been quiet for a while, and a room of two would otherwise stay silent until the next turn (found in play,
+2026-12-20, at the Undertone).
+
 - **Two people**, never the hero. Three can come later (section 13).
 - **Outdoors too** (Q-668). Today strangers are overheard only inside a building or a camp; on a street the hero hears
   only companions. That limit exists because overhearing teaches. Chatter teaches nothing, so any two people at the
@@ -264,6 +268,10 @@ and a second call would double the cost. There is never a ready-made line in its
   when it next reads the card, and never plays it again as new.
 - The last ten conversations here stay folded under "Earlier". They aren't in the Journal.
 - **When a turn brings talk that matters, it goes first** and chatter waits for it to be shown.
+- **The whole conversation at a press.** "Show the whole conversation" keeps every line said so far on the card, one under
+  the other, and grows as they talk; it is remembered on this device. Owner's wish, 2026-12-20.
+- **While nobody talks the card says why**, when there is a reason: no two people here are free to talk, they have
+  talked themselves out, or what the settings say (no model, the hour used up, a pause). Added 2026-12-20.
 - It never takes focus, never opens anything and never scrolls the story. With reduced motion a line simply appears.
 - A screen reader is never read the lines as they come; they are there to be read. A switch beside chatter's settings,
   off at first, announces once, politely, that a conversation has begun ("Two people are talking nearby").

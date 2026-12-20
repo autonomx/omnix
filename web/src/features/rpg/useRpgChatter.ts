@@ -4,11 +4,17 @@ import { useLiveCallOpen } from '../assistant';
 import { rpgChatterClient, type RpgChatterConversation } from './api/rpgChatterClient';
 import { createRpgChatterPlayer, type RpgChatterPlayer, type RpgChatterShown } from './rpgChatterPlayer';
 import { chatterEvery, useRpgChatterSettings, type RpgChatterEvery } from './rpgChatterSettings';
-import { chatterQueryKey, useRpgChatterView } from './rpgChatterView';
+import { chatterQueryKey, chatterTrouble, useRpgChatterView } from './rpgChatterView';
 import { useRpgPresence } from './rpgPresence';
 import { onRpgTab, tellRpgTabs } from './rpgTabs';
 import { useRpgTurnUiEntries } from './rpgTurnUiStore';
 import { speakChatter, stopSpeaking, useRpgSpeaking } from './rpgVoices';
+
+/** Why it is quiet, when the people here are the reason. */
+const QUIET: Record<string, string> = {
+  no_one: 'No two people here are free to talk just now.',
+  resting: 'The people near you have talked themselves out for now.',
+};
 
 /** What the play screen knows that the card doesn't. */
 export interface RpgChatterScene {
@@ -31,6 +37,8 @@ export interface RpgChatter {
   /** The last conversations here, newest first, as far as this tab showed them; not the one on screen. */
   earlier: RpgChatterConversation[];
   announce: boolean;
+  /** What the card says while nobody talks: why, when something keeps them from it. */
+  quiet: string;
 }
 
 /**
@@ -50,6 +58,7 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
   const rollOffered = entries.some((entry) => entry.status === 'offered');
   const [shown, setShown] = useState<RpgChatterShown | null>(null);
   const [since, setSince] = useState('');  // the newest turn when what is on screen was said
+  const [none, setNone] = useState({ reason: '', moment: '' });  // why the last one asked for didn't come
   const moment = useRef(scene.moment);
   const cutShort = useRef(new Map<number, number>());  // the lines shown of each conversation here: the rest was dropped
   const player = useRef<RpgChatterPlayer | null>(null);
@@ -68,7 +77,10 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
         if (next?.live) setSince(moment.current);
         setShown(next);
       },
-      onOver: read,
+      onOver: (reason) => {
+        setNone({ reason, moment: moment.current });
+        read();
+      },
     });
     player.current = made;
     const letGo = onRpgTab((message) => {
@@ -108,5 +120,6 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
     }))
     .reverse();
   const joinable = shown !== null && !turn && !scene.joining && since === scene.moment;
-  return { every, shown, joinable, earlier, announce: settings.announce };
+  const quiet = chatterTrouble(view) || (none.moment === scene.moment && QUIET[none.reason]) || 'No one near you is talking just now.';
+  return { every, shown, joinable, earlier, announce: settings.announce, quiet };
 }

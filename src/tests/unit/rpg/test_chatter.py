@@ -73,6 +73,15 @@ def test_never_the_one_the_hero_just_spoke_to() -> None:
     assert any(LIORA in _choose(simulation, number).plan.speakers for number in range(1, 20))
 
 
+def test_in_a_room_of_two_the_one_the_hero_spoke_to_turns_to_the_other() -> None:
+    """Found in play (2026-12-20): at the Undertone, once the hero had talked with one of the two there, neither
+    said another word until the next turn."""
+    simulation = _scene(LIORA, ORIK)
+    simulation["tick"] = 9
+    simulation.setdefault("dialogue", {})["exchanges"] = {LIORA: [{"player": "Hi", "npc": "Hm", "tick": 9}]}
+    assert set(_choose(simulation).plan.speakers) == {LIORA, ORIK}
+
+
 @pytest.mark.parametrize("change", [
     lambda sim: sim.setdefault("people_memory", {}).update({LIORA: [{"memory_id": "m", "kind": "saw", "event": "attacked"}]}),
     lambda sim: sim["world_model"]["npcs"][LIORA].update({"hidden": True}),

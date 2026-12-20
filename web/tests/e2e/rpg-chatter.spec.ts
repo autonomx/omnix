@@ -64,3 +64,22 @@ test('on a phone a tap opens the line to who is speaking, and closes it', async 
   await strip.click();
   await expect(card.locator('.rpg-chatter-now')).toBeHidden();
 });
+
+for (const [name, width, height] of [['a desktop', 1600, 900], ['a phone', 390, 844]] as const) {
+  test(`on ${name} the whole conversation can be shown, and the story stays where it is`, async ({ page }) => {
+    await openWithChatter(page, width, height);
+    await page.clock.runFor(11_500);
+    const card = page.getByRole('region', { name: 'Around you' });
+    if (width < 1000) await card.locator('.rpg-chatter-strip').click();
+    await card.getByRole('button', { name: 'Show the whole conversation' }).click();
+    const before = await story(page);
+    await page.clock.runFor(16_000);
+    const lines = card.locator('.rpg-chatter-now').getByRole('listitem');
+    await expect(lines).toHaveCount(3);
+    await expect(lines.first()).toContainText('You snored again');
+    await expect(lines.last()).toContainText('The wall shook');
+    expect(await story(page)).toEqual(before);
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+    await card.screenshot({ path: test.info().outputPath('whole.png') });
+  });
+}

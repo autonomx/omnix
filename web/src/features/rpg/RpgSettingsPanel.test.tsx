@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { RpgSettingsPanel } from './RpgSettingsPanel';
 
-vi.mock('./rpgChatterView', () => ({ useRpgChatterView: () => undefined }));
+vi.mock('./rpgChatterView', async (original) => ({ ...await original<typeof import('./rpgChatterView')>(), useRpgChatterView: () => undefined }));
 
 const NEED = (key: string, label: string, value = 'normal') => ({
   key, label, description: `How fast ${label.toLowerCase()} rises as you play.`, value, default: 'normal', harder: 1,

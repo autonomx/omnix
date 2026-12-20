@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 const EVERY_KEY = 'omnix:rpg:chatter-every';
 const ALOUD_KEY = 'omnix:rpg:chatter-aloud';
 const ANNOUNCE_KEY = 'omnix:rpg:chatter-announce';
+const WHOLE_KEY = 'omnix:rpg:chatter-whole';
 
 export type RpgChatterEvery = 'off' | '10' | '30' | '60' | '180';
 
@@ -15,6 +16,8 @@ export interface RpgChatterSettings {
   every: RpgChatterEvery | null;
   aloud: boolean;
   announce: boolean;
+  /** The card shows all that was said so far, not the latest line alone. */
+  whole: boolean;
 }
 
 /** The choices, and about how many model calls an hour each makes for a player who never stops. */
@@ -47,6 +50,7 @@ export function rpgChatterSettings(): RpgChatterSettings {
       every: CHATTER_CHOICES.find((choice) => choice.value === every)?.value ?? null,
       aloud: stored(ALOUD_KEY) === 'on',
       announce: stored(ANNOUNCE_KEY) === 'on',
+      whole: stored(WHOLE_KEY) === 'on',
     };
   }
   return current;
@@ -73,6 +77,10 @@ export function setRpgChatterAloud(on: boolean): void {
 
 export function setRpgChatterAnnounce(on: boolean): void {
   keep(ANNOUNCE_KEY, on ? 'on' : 'off');
+}
+
+export function setRpgChatterWhole(on: boolean): void {
+  keep(WHOLE_KEY, on ? 'on' : 'off');
 }
 
 /** The choice that holds: the player's own, else a minute, and off for a guest. */

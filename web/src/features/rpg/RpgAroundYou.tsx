@@ -146,7 +146,8 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene =
           </details>
         ) : null}
       </header>
-      {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined} shown={chatter.shown} /> : null}
+      {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined}
+        quiet={chatter.quiet} shown={chatter.shown} /> : null}
       {quiet && !chats ? (
         <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
       ) : null}

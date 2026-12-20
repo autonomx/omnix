@@ -398,8 +398,12 @@ def choose(simulation: Mapping[str, Any], *, recent: Sequence[Mapping[str, Any]]
     left = rested(resting)
     if not place or not hearing(simulation, place) or _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Chosen(None, "no_one", left)
-    here = talk.people_here(simulation, place, minute, hearing="room", addressee=spoken_to(simulation))
+    partner = spoken_to(simulation)
+    here = talk.people_here(simulation, place, minute, hearing="room", addressee=partner)
     pairs = _pairs(here)
+    if partner and not pairs:  # a room of two: the hero has fallen quiet, so the one they spoke to turns to the other
+        here = talk.people_here(simulation, place, minute, hearing="room", addressee="")
+        pairs = _pairs(here)
     if pair:
         pairs = [tuple(sorted(pair))] if set(pair) <= set(here.pool) else []
     if not pairs:

@@ -7,7 +7,8 @@ import { resetRpgChatterSettingsForTests, setRpgChatterAnnounce, setRpgChatterEv
 import { ARRIVING_MS } from './rpgChatterPlayer';
 import { IDLE_MS, TYPING_MS } from './rpgPresence';
 import { receiveFromRpgTab } from './rpgTabs';
-import { chatterCost, ChatterSettings, chatterTrouble, chatterUsed } from './RpgTalkSettings';
+import { chatterCost, ChatterSettings, chatterUsed } from './RpgTalkSettings';
+import { chatterTrouble } from './rpgChatterView';
 import { beginRpgTurnUiSubmission, completeRpgTurnUiSubmission, resetRpgTurnUiStoreForTests } from './rpgTurnUiStore';
 import type { RpgChatterScene } from './useRpgChatter';
 
@@ -175,6 +176,39 @@ describe('chatter on the play screen', () => {
     expect(container.querySelector('.rpg-chatter[data-live]')).not.toBeNull();
     act(() => receiveFromRpgTab({ first: 'turn', sessionId: 'c1' }));
     expect(container.querySelector('.rpg-chatter[data-live]')).toBeNull();
+  });
+
+  it('shows the whole conversation so far when asked, as it goes on, and remembers it', async () => {
+    const { container, unmount } = renderWithProviders(card());
+    await pass(ARRIVING_MS + 500);
+    const now = () => container.querySelector('.rpg-chatter-now') as HTMLElement;
+    fireEvent.click(within(now()).getByRole('button', { name: 'Show the whole conversation' }));
+    expect(within(now()).getAllByRole('listitem')).toHaveLength(1);  // nothing is shown before it is said
+    await pass(5000);
+    expect(within(now()).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('You snored again.'), expect.stringContaining('I never do.')]);
+    unmount();
+    resetRpgChatterSettingsForTests();  // a reload
+    const again = renderWithProviders(card());
+    await pass(ARRIVING_MS + 3000);
+    fireEvent.click(again.getByRole('button', { name: 'Show only the last line' }));
+    expect(again.container.querySelector('.rpg-chatter-now ol')).toBeNull();
+  });
+
+  it('says why it is quiet', async () => {
+    client.make.mockResolvedValue({ ok: true, conversation: null, reason: 'no_one' });
+    const { container, rerender } = renderWithProviders(card());
+    await pass(1000);
+    const now = container.querySelector('.rpg-chatter-now') as HTMLElement;
+    expect(now).toHaveTextContent('No one near you is talking just now.');
+    await pass(ARRIVING_MS);
+    expect(now).toHaveTextContent('No two people here are free to talk just now.');
+    rerender(card({ ...SCENE, moment: 't2' }));  // somebody may have come
+    expect(now).toHaveTextContent('No one near you is talking just now.');
+    client.view.mockResolvedValue({ ...VIEW, model: { ...VIEW.model, ready: false } });
+    rerender(card({ ...SCENE, moment: 't3' }));
+    await pass(1000);
+    expect(now).toHaveTextContent('Nobody chats yet: no language model is set up.');
   });
 
   it('a tab that is closed or reloaded stops it', async () => {

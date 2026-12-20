@@ -36,7 +36,7 @@
     align-content: start;
     display: grid;
     gap: 0.35rem;
-    min-height: 6.2rem;
+    min-height: 7.8rem;
   }
 
   .rpg-chatter-now .rpg-talk-line {
@@ -63,11 +63,24 @@
     white-space: nowrap;
   }
 
+  .rpg-chatter-whole {
+    background: none;
+    border: 0;
+    color: var(--fg-slate-730);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    justify-self: start;
+    padding: 0.1rem 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
   .rpg-chatter-strip {
     display: none;
   }
 
-  .rpg-chatter:not([data-live]) .rpg-chatter-now .rpg-talk-line {
+  .rpg-chatter:not([data-live]) .rpg-chatter-now > .rpg-talk-line {
     opacity: 0.7;
   }
 
@@ -111,8 +124,12 @@
 
   :where([data-layout="sheet"]) .rpg-chatter[data-open] .rpg-chatter-now {
     display: grid;
-    height: 6.2rem;
+    height: 7.8rem;
     overflow-y: auto;
+  }
+
+  :where([data-layout="sheet"]) .rpg-chatter[data-open] .rpg-chatter-now:has(.rpg-talk-lines) {
+    height: 15rem;
   }
 
   :where([data-layout="sheet"]) .rpg-around-you[data-chatter]:has(.rpg-chatter[data-open]) .rpg-chatter-earlier {

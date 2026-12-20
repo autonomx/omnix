@@ -4,12 +4,9 @@ import {
   type RpgChatterEvery,
 } from './rpgChatterSettings';
 import { ChoiceRow } from './RpgSettingsRow';
-import { useRpgChatterView } from './rpgChatterView';
+import { chatterTrouble, useRpgChatterView } from './rpgChatterView';
 
 const ON_OFF = [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }];
-const PAUSED: Record<string, string> = {
-  limit: 'the model’s limit was reached', slow: 'the model took too long', unanswered: 'the model didn’t answer',
-};
 
 /** What a choice costs, in words, and where a guest's hour ends. */
 export function chatterCost(every: RpgChatterEvery, view: RpgChatterView | undefined): string {
@@ -25,18 +22,6 @@ export function chatterUsed(view: RpgChatterView | undefined): string {
   if (!view?.hour.calls) return '';
   const { calls, tokens, estimated } = view.hour;
   return `In the last hour: ${calls} ${calls === 1 ? 'request' : 'requests'}, ${estimated ? 'about ' : ''}${tokens.toLocaleString('en')} tokens.`;
-}
-
-/** Why nobody talks though it is on; nothing when all is well. */
-export function chatterTrouble(view: RpgChatterView | undefined): string {
-  if (!view) return '';
-  if (!view.model.ready) return 'Nobody chats yet: no language model is set up.';
-  if (view.model.cannot_stop) {
-    return 'Off with this model: it runs on your own computer and can’t be stopped in the middle, so your turns would wait for it.';
-  }
-  if (view.ceiling && view.ceiling.used >= view.ceiling.limit) return `Resting: your ${view.ceiling.limit} for this hour are used up.`;
-  if (view.pause) return `Paused: ${PAUSED[view.pause.why] ?? PAUSED.unanswered}.`;
-  return '';
 }
 
 /**

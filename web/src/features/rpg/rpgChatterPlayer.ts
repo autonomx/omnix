@@ -55,8 +55,8 @@ export interface RpgChatterPlayerOptions {
   say?: (sessionId: string, line: { speaker: string; text: string }, begun: () => void) => Promise<RpgSaid>;
   hush?: () => void;
   onChange: (shown: RpgChatterShown | null) => void;
-  /** One was asked for, and is over: shown to its end, cut short, or none came. */
-  onOver?: () => void;
+  /** One was asked for, and is over: shown to its end, cut short, or none came (``reason``: the server's). */
+  onOver?: (reason: string) => void;
   random?: () => number;
   timers?: RpgChatterTimers;
 }
@@ -202,9 +202,11 @@ export function createRpgChatterPlayer(options: RpgChatterPlayerOptions): RpgCha
   const converse = async () => {
     const run = new AbortController();
     running = run;
+    let reason = '';
     try {
       const answer = await make(here.sessionId, run.signal);
       if (running !== run) return;
+      reason = answer.reason;
       failures = 0;
       if (answer.conversation?.lines.length) await tell(answer.conversation, run);
       else unanswered(answer);
@@ -214,7 +216,7 @@ export function createRpgChatterPlayer(options: RpgChatterPlayerOptions): RpgCha
       failures += 1;
     } finally {
       if (running === run) running = null;
-      onOver?.();
+      onOver?.(reason);
       wait();
     }
   };
