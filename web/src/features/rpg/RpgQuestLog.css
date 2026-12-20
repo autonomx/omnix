@@ -57,6 +57,16 @@
     text-align: center;
   }
 
+  /* The parts of the Quests tab: stories, work for hire, quests. */
+  .rpg-quest-section {
+    color: var(--fg-slate-730);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
   /* A quest: a card whose left edge carries its state's colour. */
   .rpg-quest-card {
     background: color-mix(in srgb, var(--bg-slate-130) 48%, transparent);
@@ -225,6 +235,12 @@
     font: inherit;
     font-size: 0.8rem;
     padding: 0.28rem 0.7rem;
+  }
+
+  .rpg-quest-action[data-main] {
+    background: color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 60%, transparent);
+    font-weight: 600;
   }
 
   .rpg-quest-action:hover {

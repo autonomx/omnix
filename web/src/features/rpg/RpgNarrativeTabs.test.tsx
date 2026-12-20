@@ -35,6 +35,23 @@ describe('RpgNarrativeTabs journal', () => {
     expect(within(panel).getByRole('button', { name: /Day 999/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('keeps the day being read open as the campaign is read again, with that day\'s facts', () => {
+    const detail = { ...journalDetail, bullets: ['When: Day 2 • 14:35', 'Where: The Undertone', 'Turn 28'] };
+    const read = (now: string): RpgJournalEntryPreview[] => [
+      { time: `Day 2 • ${now}`, title: 'Second', detail: 'Today.' }, { time: 'Day 1 • 23:40', title: 'First', detail: 'Yesterday.' }];
+    const shown = (now: string) => <RpgNarrativeTabs journalDetail={detail} journalEntries={read(now)} logEntries={[]} recentEvents={[]} />;
+    const { rerender } = renderWithProviders(shown('14:35'));
+    expect(screen.getByText('Turn 28')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Day 1/ }));
+    rerender(shown('14:50'));
+    expect(screen.getByRole('heading', { name: 'First' })).toBeInTheDocument();
+    expect(screen.getByText('When: Day 1 • 23:40')).toBeInTheDocument();
+    expect(screen.queryByText('Turn 28')).not.toBeInTheDocument();
+    // The newest day, opened again, stays the newest when another begins.
+    fireEvent.click(screen.getByRole('button', { name: /Day 2/ }));
+    expect(screen.getByRole('heading', { name: 'Second' })).toBeInTheDocument();
+  });
+
   it('renders every entry of a short journal', () => {
     renderWithProviders(<RpgNarrativeTabs journalDetail={journalDetail} journalEntries={days(12)} logEntries={[]} recentEvents={[]} />);
     expect(within(screen.getByRole('tabpanel')).getAllByRole('button')).toHaveLength(12);
@@ -56,7 +73,7 @@ describe('RpgNarrativeTabs what has changed', () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole('tab', { name: 'What has changed' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Changes' }));
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getByText('The royal engine in Valecourt runs again, the crown keeps it.')).toBeInTheDocument();
     expect(within(panel).getByText('The Meridian Crown')).toBeInTheDocument();
@@ -66,7 +83,7 @@ describe('RpgNarrativeTabs what has changed', () => {
 
   it('says so when nothing has changed yet', () => {
     renderWithProviders(<RpgNarrativeTabs journalDetail={journalDetail} journalEntries={days(1)} logEntries={[]} recentEvents={[]} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'What has changed' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Changes' }));
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Nothing you have done has changed the world yet.');
   });
 });

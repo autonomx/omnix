@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
 import { RpgBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
@@ -39,7 +39,7 @@ interface RpgNarrativeTabsProps {
 const tabs: Array<{ id: RpgNarrativeTab; label: string }> = [
   { id: 'journal', label: 'Journal' },
   { id: 'quests', label: 'Quests' },
-  { id: 'changes', label: 'What has changed' },
+  { id: 'changes', label: 'Changes' },
   { id: 'history', label: 'History' },
   { id: 'overheard', label: 'Overheard' },
   { id: 'chronicle', label: 'Chronicle' },
@@ -75,15 +75,13 @@ export function RpgNarrativeTabs({
   recentEvents, sessionId, stories = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
-  const [selectedJournalIndex, setSelectedJournalIndex] = useState(0);
-
-  useEffect(() => {
-    setSelectedJournalIndex(0);
-  }, [journalEntries]);
+  // The day being read, by its name: the page reads the campaign again and again, and today's time moves with each turn,
+  // but the day the player opened stays open. None chosen: the newest.
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   return (
     <section className="rpg-card rpg-journal-card">
-      <div className="rpg-tabs" role="tablist" aria-label="Journal">
+      <div className="rpg-tabs rpg-tabs-many" role="tablist" aria-label="Journal">
         {tabs.map((tab) => (
           <button
             aria-controls={`rpg-${tab.id}-panel`}
@@ -103,14 +101,15 @@ export function RpgNarrativeTabs({
         <JournalPanel
           journalDetail={journalDetail}
           journalEntries={journalEntries}
-          onSelectedIndexChange={setSelectedJournalIndex}
-          selectedIndex={selectedJournalIndex}
+          onSelectDay={setSelectedDay}
+          selectedDay={selectedDay}
         />
       ) : null}
       {activeTab === 'quests' ? (
         <>
           <RpgStoryCards cards={stories} onChanged={onStoryChanged} sessionId={sessionId} />
           <RpgBrokerCards cards={brokers} onRequest={onQuestAction} />
+          {stories.length || brokers.length ? <h4 className="rpg-quest-section">Quests</h4> : null}
           <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} />
         </>
       ) : null}
@@ -183,19 +182,27 @@ function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; se
   );
 }
 
+/** An entry's day ("Day 2" of "Day 2 • 14:35"). */
+function dayOf(entry: RpgJournalEntryPreview): string {
+  return entry.time.split(' • ')[0];
+}
+
 function JournalPanel({
   journalEntries,
   journalDetail,
-  onSelectedIndexChange,
-  selectedIndex,
+  onSelectDay,
+  selectedDay,
 }: Pick<RpgNarrativeTabsProps, 'journalEntries' | 'journalDetail'> & {
-  onSelectedIndexChange: (index: number) => void;
-  selectedIndex: number;
+  onSelectDay: (day: string | null) => void;
+  selectedDay: string | null;
 }) {
-  const safeSelectedIndex = journalEntries[selectedIndex] ? selectedIndex : 0;
+  const safeSelectedIndex = Math.max(0, journalEntries.findIndex((entry) => dayOf(entry) === selectedDay));
+  const select = (index: number) => onSelectDay(index === 0 ? null : dayOf(journalEntries[index]));
   const selectedEntry = journalEntries[safeSelectedIndex];
   const detailTitle = selectedEntry?.title ?? journalDetail.title;
   const detailText = selectedEntry?.detail ?? journalDetail.detail;
+  // Where the hero is and the turn it is are the newest day's, not an earlier one's.
+  const bullets = safeSelectedIndex === 0 ? journalDetail.bullets : [`When: ${selectedEntry.time}`];
   // One entry per in-game day: a long campaign's journal renders only the rows in view (WP-9.9).
   const listRef = useRef<HTMLDivElement>(null);
   const indexedEntries = useMemo(() => journalEntries.map((entry, index) => ({ entry, index })), [journalEntries]);
@@ -212,11 +219,11 @@ function JournalPanel({
             <article
               aria-pressed={index === safeSelectedIndex}
               className={index === safeSelectedIndex ? 'active' : undefined}
-              onClick={() => onSelectedIndexChange(index)}
+              onClick={() => select(index)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  onSelectedIndexChange(index);
+                  select(index);
                 }
               }}
               role="button"
@@ -235,9 +242,9 @@ function JournalPanel({
         <h3>{detailTitle}</h3>
         <p>{detailText}</p>
         <ul>
-          {journalDetail.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
+          {bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
         </ul>
-        {journalDetail.tags.length ? (
+        {safeSelectedIndex === 0 && journalDetail.tags.length ? (
           <div className="rpg-chip-row">
             {journalDetail.tags.map((tag) => <span key={tag}>{tag}</span>)}
           </div>

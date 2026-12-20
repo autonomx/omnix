@@ -16,6 +16,8 @@ export type RpgTurnAnswer = { narration: string; says?: string } | { refused: st
 export interface RpgMockOptions {
   /** The world's look the session read sends (play-screen-look.md, 6.4). */
   table?: { genre: string; art_style: string };
+  /** More of the campaign read, over the demo's own (its ``brokers``, ``stories``). */
+  session?: Record<string, unknown>;
   /** Stored in the browser before the page loads, where nothing is stored yet. */
   storage?: Record<string, string>;
   onRequest?: (method: string, path: string) => void;
@@ -99,6 +101,7 @@ export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise
 export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
   const session: Session = structuredClone(demo.session);
   if (options.table) session.table = options.table;
+  Object.assign(session.session, options.session);
   const timeline = session.session.runtime_state.recent_interactions as Interaction[];
   for (const turn of options.history ?? []) timeline.push(interaction(timeline.length + 1, turn.player, turn.narration));
   await page.addInitScript((stored) => {

@@ -95,6 +95,11 @@ export function buildStoryCards(session: RpgSession | undefined): RpgStoryCard[]
   });
 }
 
+/** The quest cards' colours for where a story stands. */
+const TONES: Record<string, string> = {
+  resolved: 'done', lost: 'failed', merged: 'muted', faded: 'muted', stalled: 'waiting', waiting: 'waiting',
+};
+
 function statusLine(card: RpgStoryCard): string {
   switch (card.status) {
     case 'resolved': return 'Ended';
@@ -143,24 +148,26 @@ export function RpgStoryCards({ cards, onChanged, sessionId }: RpgStoryCardsProp
 
   return (
     <section className="rpg-story-cards" aria-label="Stories">
-      <h4>Stories</h4>
+      <h4 className="rpg-quest-section">Stories</h4>
       {error ? <p className="rpg-story-cards-error" role="alert">{error}</p> : null}
       {cards.map((card) => (
-        <article className="rpg-story-card" key={card.id} aria-label={card.title}>
-          <header>
-            <strong>{card.title}</strong>
-            {card.main ? <span className="rpg-story-card-tag">Main story</span> : null}
-            <span className="rpg-story-card-status">{statusLine(card)}</span>
+        <article className="rpg-thread-card rpg-quest-card" data-tone={TONES[card.status] ?? 'active'} key={card.id} aria-label={card.title}>
+          <header className="rpg-quest-card-head">
+            <h3>{card.title}</h3>
+            <span className="rpg-quest-badges">
+              {card.main ? <span className="rpg-quest-status">Main story</span> : null}
+              <span className="rpg-quest-status" data-tone={TONES[card.status] ?? 'active'}>{statusLine(card)}</span>
+            </span>
           </header>
           {card.titleHistory.length ? <small>Once known as {card.titleHistory.join(', ')}</small> : null}
           {card.link ? <p>{card.link}</p> : null}
           {card.premise ? <p>{card.premise}</p> : null}
-          {card.question ? <p className="rpg-story-card-question">{card.question}</p> : null}
-          {card.force ? <p className="rpg-story-card-force">{card.force.name}: {card.force.word}</p> : null}
-          {card.ending ? <p className="rpg-story-card-ending">{card.ending}</p> : null}
-          {card.offer ? <p className="rpg-story-card-offer">{card.offer}</p> : null}
+          {card.question ? <p className="rpg-thread-card-question">{card.question}</p> : null}
+          {card.force ? <p className="rpg-thread-card-force">{card.force.name}: {card.force.word}</p> : null}
+          {card.ending ? <p className="rpg-thread-card-ending">{card.ending}</p> : null}
+          {card.offer ? <p className="rpg-thread-card-offer">{card.offer}</p> : null}
           {card.record.length ? (
-            <ol className="rpg-story-card-record">
+            <ol className="rpg-thread-card-record">
               {card.record.map((entry, index) => (
                 <li key={`${entry.kind}-${index}`}>
                   {entry.title ? <strong>{entry.title}</strong> : null}
@@ -171,9 +178,9 @@ export function RpgStoryCards({ cards, onChanged, sessionId }: RpgStoryCardsProp
             </ol>
           ) : null}
           {card.choices.length && sessionId ? (
-            <div className="rpg-story-card-choices">
+            <div className="rpg-quest-actions">
               {card.choices.map((choice) => (
-                <button key={choice} type="button" disabled={busy} onClick={() => void choose(card, choice)}>
+                <button className="rpg-quest-action" key={choice} type="button" disabled={busy} onClick={() => void choose(card, choice)}>
                   {CHOICE_LABELS[choice]}
                 </button>
               ))}

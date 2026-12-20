@@ -488,11 +488,20 @@
     color: var(--fg-neutral-1000);
   }
 
+  /* A tray of small tabs: however many rows they take, each row is filled. */
   .rpg-tabs {
-    border-bottom: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    background: color-mix(in srgb, var(--bg-slate-130) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    border-radius: 0.75rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.2rem;
+    padding: 0.25rem;
+  }
+
+  /* Seven tabs: four and three, rather than five and a leftover two. */
+  .rpg-tabs-many button {
+    flex-basis: 22%;
   }
 
   .rpg-journal-grid {

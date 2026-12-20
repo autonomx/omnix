@@ -394,8 +394,7 @@
     .rpg-party-body,
     .rpg-party-waiting,
     .rpg-quest-entry small,
-    .rpg-story-card small,
-    .rpg-story-card-status
+    .rpg-thread-card small,
   ) {
     opacity: 1 !important;
   }
