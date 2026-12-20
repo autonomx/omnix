@@ -468,8 +468,15 @@ NODES = [
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
     node("crime", "Crime & law", "rules",
          "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, "
-         "bounties and hunters, wanted people, stolen goods, the law's tick.",
-         [A + "rules/crime/"], key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py"],
+         "bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: "
+         "the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the "
+         "market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's "
+         "roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the "
+         "cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in "
+         "law.others (foundation/state/others_book.py), apart from the hero's record.",
+         [A + "rules/crime/", A + "foundation/state/others_book.py"],
+         key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py",
+                    A + "rules/crime/others.py", A + "rules/crime/scene.py"],
          tests=["src/tests/unit/rpg/test_crime_law.py"], docs=["docs/rpg/design/crime-and-law.md"]),
     node("politics", "Politics", "rules",
          "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > "
@@ -709,7 +716,10 @@ NODES = [
          "day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), "
          "steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, "
          "meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that "
-         "the market's day runs (rules/economy/ventures.py). The report leaves all of it out (view.reported).",
+         "the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place "
+         "looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its "
+         "minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). "
+         "The report leaves all of it out (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py",

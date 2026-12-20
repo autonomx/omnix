@@ -9,7 +9,8 @@ itself. A turn's report is the other way round: it sends every change whole unle
 - **the world's time is one piece**: each piece of the scheduler reports its minutes, so a cut at two in the morning
   would show as two and four hours; the report has one ``WorldTicked`` with the turn's total;
 - **where people went** is reported only for people coming to or leaving the hero's place;
-- **coin moved to or from a pot** is left out.
+- **coin moved to or from a pot** is left out, and so is a strongbox filled or emptied because somebody else opened
+  it (``StrongboxRolled`` and ``StrongboxTaken`` marked ``others``).
 
 ``reported`` is what ``narration/presentation/turn_outcome.py`` sends, before ``quest/story.public_change``.
 """
@@ -23,10 +24,17 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     CharacterKept,
     MarketGoodsMoved,
+    MemberChanged,
+    OtherActCommitted,
+    OtherActMoved,
+    OtherDoerMoved,
+    PlanChanged,
     SettlementWoke,
     StateChange,
     StepPlanned,
     StepTaken,
+    StrongboxRolled,
+    StrongboxTaken,
     TroubleBegan,
     TroubleSettled,
     UndertakingBegan,
@@ -43,7 +51,9 @@ from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 # Every change this plan adds, and whether the report carries it: none of them yet. ``UndertakingLearned`` and
 # ``HeroPartChanged`` (steps 3 and 4) will be sent, as the hero has them. The payload test walks this.
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
-          UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged)
+          UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
+          MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved)
+OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = ()
 
 
@@ -70,7 +80,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     ticked: list[WorldTicked] = []
     tick_at = -1
     for change in changes:
-        if isinstance(change, HIDDEN):
+        if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others):
             continue
         if isinstance(change, WorldTicked):
             if tick_at < 0:
@@ -116,4 +126,4 @@ def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:
     return WorldTicked(simulation=simulation, runtime=runtime, summary=summary)
 
 
-__all__ = ["HIDDEN", "SENT", "reported"]
+__all__ = ["HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]

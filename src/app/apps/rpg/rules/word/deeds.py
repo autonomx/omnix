@@ -231,11 +231,14 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                            held=held if isinstance(held, dict) else None, incident=incident)
     if seen is not None:
         _belief_words(maker, changes)
-    from app.apps.rpg.rules.word.world import family_word, stall_word
+    from app.apps.rpg.rules.word.world import crime_word, family_word, stall_word
 
-    # family's events as word in the same step (section 10), whoever saw them; and a person's stall (undertakings.md)
+    # family's events as word in the same step (section 10), whoever saw them; a person's stall, and another person's
+    # crime with no doer until they are charged (undertakings.md, sections 5 and 7)
     family = family_word(simulation, changes, pending=maker.changes)
-    return [*maker.changes, *family, *stall_word(simulation, changes, pending=[*maker.changes, *family])], []
+    stalls = stall_word(simulation, changes, pending=[*maker.changes, *family])
+    crimes = crime_word(simulation, changes, pending=[*maker.changes, *family, *stalls])
+    return [*maker.changes, *family, *stalls, *crimes], []
 
 
 def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:

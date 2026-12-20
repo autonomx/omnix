@@ -38,15 +38,29 @@ def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(L.world_of(simulation).get("npcs"))
 
 
-def terms(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
-    """A person's ``wanted_by`` as the rules read it ({} for none or an unknown law): the law, the reward in meals
-    (1 to 500) and whether only alive will do."""
+def authored(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """A person's ``wanted_by`` as its author wrote it ({} for none or an unknown law): the law, the reward in meals
+    (1 to 500) and whether only alive will do. The world's own entry is never written to."""
     raw = _d(_d(_people(simulation).get(npc_id)).get("wanted_by"))
     law_id = _s(raw.get("law_id"))
     if not law_id or law_id not in L.watch_laws(L.world_of(simulation)):
         return {}
     reward = max(1, min(MOST_REWARD_MEALS, _int(raw.get("reward_meals")) or 1))
     return {"law_id": law_id, "reward_meals": reward, "alive_only": raw.get("alive_only") is not False}
+
+
+def terms(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """How the law wants someone: the author's ``wanted_by`` first, while they aren't delivered; else, when they are
+    sought for another person's act (undertakings.md, section 7), its entry in the same shape, always alive only and
+    with its ``act_id``. {} for no one wanted."""
+    from app.apps.rpg.rules.crime.others import wanted_terms
+
+    found = authored(simulation, npc_id)
+    if found and npc_id not in delivered(simulation):
+        return found
+    sought = wanted_terms(simulation, npc_id)
+    return sought if sought and sought["law_id"] in L.watch_laws(L.world_of(simulation)) else ({} if not found
+                                                                                                else found)
 
 
 def delivered(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -68,7 +82,7 @@ def wanted(simulation: Mapping[str, Any], law_id: str = "") -> list[str]:
     out = []
     for npc_id in sorted(_people(simulation)):
         found = terms(simulation, npc_id)
-        if not found or npc_id in done or (law_id and found["law_id"] != law_id):
+        if not found or (npc_id in done and not found.get("act_id")) or (law_id and found["law_id"] != law_id):
             continue
         if dead(simulation, npc_id) and found["alive_only"]:
             continue
@@ -163,7 +177,13 @@ def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]
     here = routines.hero_location(simulation)
     jail, _ = L.jail_for(L.world_of(simulation), law_id, here)
     at, present = routines.present_now(simulation)
-    return ([PersonDelivered(npc_id=npc_id, law_id=law_id, place_id=jail or here, alive=True), *paid[0],
+    act_id = _s(terms(simulation, npc_id).get("act_id"))
+    held = {}
+    if act_id:  # someone sought for another person's act: held their days, then home (undertakings.md, 7)
+        from app.apps.rpg.rules.crime.others import acts, stay_days
+
+        held = {"act_id": act_id, "until": L.today(simulation) + stay_days(_s(acts(simulation)[act_id].get("kind")))}
+    return ([PersonDelivered(npc_id=npc_id, law_id=law_id, place_id=jail or here, alive=True, **held), *paid[0],
              PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc != npc_id))],
             [f"You hand {_name(simulation, npc_id)} to the watch, who take them to the cells.", *paid[1]])
 
@@ -199,5 +219,5 @@ def wanted_at_all(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return npc_id in wanted(simulation)
 
 
-__all__ = ["MOST_REWARD_MEALS", "at_post", "board", "claim", "claimable", "deliver", "deliverable", "delivered",
+__all__ = ["MOST_REWARD_MEALS", "at_post", "authored", "board", "claim", "claimable", "deliver", "deliverable", "delivered",
            "escort", "lawful_target", "take_in", "takeable", "terms", "wanted", "wanted_at_all"]

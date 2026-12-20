@@ -56,6 +56,9 @@ def never_picked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     law = _d(_sections.law_of(simulation))
     found |= set(_d(law.get(_law.DELIVERED)))
     found |= set(wanted(simulation))
+    from app.apps.rpg.rules.crime.others import held_now
+
+    found |= set(held_now(simulation, int(routines.clock(simulation)) // routines.MINUTES_PER_DAY))
     found |= set(routines.moved_people(simulation)) | set(routines.beat_moves(simulation))
     for npc_id, row in K.people(simulation).items():
         row = _d(row)

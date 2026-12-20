@@ -225,6 +225,13 @@ SETTINGS: tuple[Setting, ...] = (
             "once. Off: nothing new begins, and what is under way ends.",
             (Option("off", "Off", 0), Option("quiet", "Quiet", 1), Option("standard", "Standard", 2),
              Option("busy", "Busy", 4)), default="standard", harder=0),
+    # undertakings.md, section 13: whether the world's people break the law among themselves. Off leaves only the
+    # lawful kinds; one already done keeps its act, and the law finishes with it. The hero's own crimes are untouched.
+    Setting("crime_among_people", "world", "Crime among the world's people",
+            "Whether the people of the world break the law on their own: someone deep in debt may rob a strongbox, and "
+            "the watch goes after them. Off: no one plans a crime from now on, and one not yet done is dropped. What "
+            "is already done runs its course. Your own crimes aren't affected.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     # belief-and-culture.md, section 16 (Q-481): how much a world's creeds and cultures ask of the hero. Relaxed
     # (``light``): customs shown and kept, acts of faith open, nothing costs regard; Normal (``usual``): everything;
     # Strict: harsher judging. A campaign made before it reads Relaxed; a new game starts at Normal (``preset``).
@@ -422,6 +429,11 @@ def undertakings(simulation: Mapping[str, Any]) -> str:
     return settings(simulation)["undertakings"]
 
 
+def crime_among_people(simulation: Mapping[str, Any]) -> bool:
+    """Whether the world's people plan crimes among themselves (undertakings.md, section 13)."""
+    return settings(simulation)["crime_among_people"] == "on"
+
+
 def events_per_day(simulation: Mapping[str, Any]) -> int:
     return EVENTS_PER_DAY.get(settings(simulation)["world_activity"], EVENTS_PER_DAY["standard"])
 
@@ -552,4 +564,4 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings", "undertakings"]
+           "settings", "undertakings", "crime_among_people"]

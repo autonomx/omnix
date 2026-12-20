@@ -40,7 +40,18 @@ MEETING_REACH = 30  # minutes by open road from where each comes and goes to
 SAME_SETTLEMENT_WAY = 10  # two places of one settlement with no road written between them
 ON_THE_ROAD = 10  # a way this long or longer is spent on the road, at no place
 
-__all__ = ["BENT_LEANINGS", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "MEETING_REACH",
+# A burglary (sections 6, 7 and 16).
+BURGLE_PARTNER_IN = 50  # half of burglaries look for a partner
+BURGLE_MOST = 2  # at most two people, the hero not counted
+WINDOW_DAYS = (3, 7)  # after it starts
+WINDOW_HOURS = (22, 23, 0, 1, 2, 3, 4)  # the hour fewest are awake there, ties to the earliest
+WINDOW_MINUTES = 120
+FOLLOWS_DAYS = 10  # a haul stays in the pot this long, where the watch can still find it
+PUT_OFF_MOST = 1  # a window missed is put off once, then dropped
+PUT_OFF_DAYS = 2
+
+__all__ = ["BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",
+           "WINDOW_DAYS", "WINDOW_HOURS", "WINDOW_MINUTES", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "MEETING_REACH",
            "NOTICED_IN", "NO_SCHEDULE_HOUR", "ON_THE_ROAD", "ORDINARY_IN", "ORDINARY_KINDS", "RAISE_DAYS",
            "RECENT_DAYS", "REST_DAYS", "SAME_SETTLEMENT_WAY", "SAVING_FLOOR_PARTS", "SAVING_SHARE", "START_IN",
            "STEP_MINUTES", "SUM_MEALS", "VENTURE_HOURS", "VENTURE_LOOK_DAYS", "VENTURE_MARGIN_K",

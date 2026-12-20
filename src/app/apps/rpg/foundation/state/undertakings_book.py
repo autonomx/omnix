@@ -25,6 +25,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 from .changes import (
     CharacterKept,
+    MemberChanged,
+    PlanChanged,
     SettlementWoke,
     StepPlanned,
     StepTaken,
@@ -236,6 +238,37 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         kept_row["members"] = [_s(_d(member).get("npc_id")) for member in _l(row.get("members"))]
         out[ENDED] = [*out[ENDED], {**kept_row, "ended": change.day}][-ENDED_KEPT:]
         out[RESTED] = {npc: day for npc, day in sorted(out[RESTED].items()) if change.day - day < REST_KEPT_DAYS}
+    elif isinstance(change, PlanChanged):
+        row = _live(out, change.undertaking_id)
+        if row.get("end"):
+            raise UndertakingsRefused(f"{change.undertaking_id} is settled: its plan is what it was")
+        window = dict(change.window)
+        if window and (not _s(window.get("at")) or int(window.get("to") or 0) <= int(window.get("from") or 0)):
+            raise UndertakingsRefused("a window has a place, and ends after it starts")
+        if window:
+            row["window"] = window
+        else:
+            row.pop("window", None)
+    elif isinstance(change, MemberChanged):
+        row = _live(out, change.undertaking_id)
+        members = [dict(_d(member)) for member in _l(row.get("members"))]
+        found = next((member for member in members if _s(member.get("npc_id")) == change.npc_id), None)
+        if change.joined:
+            if change.npc_id == "hero":
+                raise UndertakingsRefused("the hero's part is kept in ``hero``, never among the members")
+            busy = {_s(_d(member).get("npc_id")) for key, live in out[LIVE].items() if key != change.undertaking_id
+                    for member in _l(live.get("members")) if _d(member).get("in") is not False}
+            if change.npc_id in busy or (found and found.get("in") is not False):
+                raise UndertakingsRefused("one undertaking a person at a time")
+            if found:
+                found.update({"in": True, "role": change.role})
+            else:
+                members.append({"npc_id": change.npc_id, "role": change.role, "since": change.day, "in": True})
+        else:
+            if found is None or found.get("in") is False:
+                raise UndertakingsRefused(f"{change.npc_id} isn't in {change.undertaking_id}")
+            found["in"] = False
+        row["members"] = members
     elif isinstance(change, SettlementWoke):
         if change.settlement in out[PLACES]:
             raise UndertakingsRefused(f"{change.settlement} is already active")

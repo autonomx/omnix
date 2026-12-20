@@ -197,6 +197,13 @@ def clock(simulation: Mapping[str, Any]) -> int:
     return int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
 
 
+def _lent() -> frozenset[str]:
+    from app.apps.rpg.rules.crime.others import HELD, HIDING
+    from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
+
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, *INNOCENT})
+
+
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
                 hero_at: str = "") -> dict[str, Whereabouts]:
     """Where each of the world's people is at ``minute``, the clock having moved there from ``since`` (by default it
@@ -236,6 +243,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # An undertaking's step holds them (undertakings.md, section 3): below the scene, above a service and the day.
     reserved, reserved_since = reserved_at(simulation, minute), reserved_at(simulation, since)
+    from app.apps.rpg.rules.crime import others as _others
+
+    # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
+    cells, hiding = _others.held_now(simulation, minute // MINUTES_PER_DAY), _others.sought_now(simulation)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -244,6 +255,12 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             continue
         if delivered.get(npc_id, {}).get("alive") is True:  # in the law's cells from then on
             found[npc_id] = Whereabouts(_s(delivered[npc_id].get("place_id")), "held")
+            continue
+        if npc_id in cells:  # for another person's act, until their days are served
+            found[npc_id] = Whereabouts(cells[npc_id], _others.HELD)
+            continue
+        if npc_id in hiding:
+            found[npc_id] = Whereabouts(hiding[npc_id], _others.HIDING)
             continue
         if npc_id in left:  # told to wait (party.md, 3): where they were left, whatever their day says
             found[npc_id] = Whereabouts(left[npc_id], "waiting")
@@ -279,8 +296,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             at_home = place == HOME and HOME not in _d(world.get("locations"))
             found[npc_id] = Whereabouts("" if at_home else place, _s(step.get("activity")))
         else:
-            # No step: where they were last put, unless that was a service now over, which is no home to stay in.
-            kept = {} if _s(kept.get("activity")) == OBSERVANCE else kept
+            # No step: where they were last put, unless that place was only lent (a service now over, the cells, a
+            # hiding place, an undertaking's step), which is no home to stay in (undertakings.md, section 7).
+            kept = {} if _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
     return found

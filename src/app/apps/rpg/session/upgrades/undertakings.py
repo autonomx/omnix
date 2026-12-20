@@ -8,6 +8,9 @@ revision it began with, so a world launched before its days were marked plays on
 ``undertakings`` starts empty: no trouble, nobody up to anything, and no settlement active yet. The one the hero is in
 wakes on the next turn (``rules/undertakings/day.py``), others when the hero comes to them; no past is made up.
 
+Version 63 (section 7): the law section's ``others``, where other people's acts are kept apart from the hero's, empty;
+a campaign with no law section yet gains it with the rest of the section when its law is first written.
+
 Deterministic and idempotent: a simulation that has the parts is left alone.
 """
 from __future__ import annotations
@@ -29,4 +32,14 @@ def upgrade_undertakings(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
-__all__ = ["JOBS", "UNDERTAKINGS", "upgrade_undertakings"]
+def upgrade_others(document: dict[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import others_book
+
+    simulation = _sections.simulation_state_of(document)
+    law = _sections.law_of(simulation) if isinstance(simulation, dict) else None
+    if isinstance(law, dict) and not isinstance(law.get(others_book.OTHERS), dict):
+        law[others_book.OTHERS] = {others_book.ACTS: {}, others_book.PAST: {}}
+    return document
+
+
+__all__ = ["JOBS", "UNDERTAKINGS", "upgrade_others", "upgrade_undertakings"]

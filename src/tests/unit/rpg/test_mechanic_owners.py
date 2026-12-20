@@ -569,6 +569,28 @@ def _undertakings_examples(doc: dict, npc: str) -> list:
                          amount=5), raised),
         (c.VentureClosed(holder_id=npc, profile={**profile, "closed": True}), opened),
         (c.VentureClosed(holder_id=npc, final=True), closing),
+        *_burgle_examples(troubled, npc, market, trouble["id"]),
+    ]
+
+
+def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> list:
+    """Other people's crimes (undertakings.md, sections 7 and 14): a burglary's plan and member, its act, its case and
+    a doer of it."""
+    window = {"at": market, "from": 6000, "to": 6120, "ways": {}}
+    undertaking = {"id": "undertaking:3:1", "kind": "burgle", "settlement": market, "since": 3,
+                   "members": [{"npc_id": npc, "role": "leader"}], "why": {"trouble": trouble},
+                   "aim": {"place": market}, "steps": [], "window": window, "pot": "pot:undertaking:3:1"}
+    begun, _ = reduce(troubled, [c.UndertakingBegan(undertaking=undertaking)])
+    act = {"id": "act:undertaking:3:1", "kind": "theft", "law_id": "", "place_id": market, "coins": 0, "minute": 6000,
+           "day": 4, "undertaking": "undertaking:3:1", "doers": [npc], "seen": [], "state": "unknown"}
+    acted, _ = reduce(begun, [c.OtherActCommitted(act=act)])
+    return [
+        (c.PlanChanged(undertaking_id="undertaking:3:1", window={**window, "from": 8880, "to": 9000, "put_off": 1}),
+         begun),
+        (c.MemberChanged(undertaking_id="undertaking:3:1", npc_id="npc:orik-stonewake", day=4), begun),
+        (c.OtherActCommitted(act=act), begun),
+        (c.OtherActMoved(act_id=act["id"], state="reported", day=4), acted),
+        (c.OtherDoerMoved(act_id=act["id"], npc_id=npc, state="held", place_id=market, until=11, day=4), acted),
     ]
 
 
@@ -956,6 +978,8 @@ HARMLESS = frozenset({
     # trouble, a stall, a step and a kept character harm no one. ``burgle`` (step 2) is decided again there.
     "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
+    # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
+    "plan_changed", "other_act_moved",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

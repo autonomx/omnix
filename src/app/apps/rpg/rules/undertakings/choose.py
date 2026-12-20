@@ -18,9 +18,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
 from app.apps.rpg.rules.undertakings import figures as F
-from app.apps.rpg.rules.undertakings.kinds import venture
+from app.apps.rpg.rules.undertakings.kinds import burgle, venture
 
-KINDS = {venture.KIND: venture}
+KINDS = {burgle.KIND: burgle, venture.KIND: venture}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -33,9 +33,12 @@ def active(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def busy(simulation: Mapping[str, Any]) -> set[str]:
-    """Who is in an undertaking now."""
-    return {_s(_d(member).get("npc_id")) for row in _d(_section(simulation).get("live")).values()
-            for member in _l(_d(row).get("members")) if _d(member).get("in") is not False}
+    """Who is in an undertaking now, or asked into one (a meeting planned to recruit them)."""
+    rows = [_d(row) for row in _d(_section(simulation).get("live")).values()]
+    return ({_s(_d(member).get("npc_id")) for row in rows for member in _l(row.get("members"))
+             if _d(member).get("in") is not False}
+            | {_s(_d(step).get("with")) for row in rows for step in _l(row.get("steps"))
+               if _s(_d(step).get("with")) and _s(_d(step).get("state")) == "planned"})
 
 
 def hero_settlement(simulation: Mapping[str, Any]) -> str:
@@ -60,7 +63,8 @@ def _order(simulation: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]
 
 
 def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str], day: int, *, never: set[str],
-                recent: Mapping[str, int]) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
+                recent: Mapping[str, int], lawless_never: set[str] = frozenset()
+                ) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
     """Every fit person, trouble and kind here, with its weight, by person then trouble then kind."""
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.troubles import open_of, tried
@@ -76,6 +80,8 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                 continue
             for kind, module in sorted(KINDS.items()):
                 if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble):
+                    continue
+                if module.LAWLESS and npc_id in lawless_never:  # a quest on offer needs them too (section 4)
                     continue
                 trades = module.means(simulation, npc_id, settlement)
                 if not trades:
@@ -103,6 +109,7 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     if room <= 0 or not places:
         return []
     never = never_picked(simulation, lawless=False)
+    lawless_never = never_picked(simulation, lawless=True)
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     made = int(_section(simulation).get("made") or 0)
     out: list[StateChange] = []
@@ -123,7 +130,7 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
             continue
         recent = {_s(kind): int(when or 0) for kind, when in _d(places[settlement].get("ended")).items()}
         fit = _candidates(simulation, settlement, list(residents.get(settlement) or ()), day, never=never,
-                          recent=recent)
+                          recent=recent, lawless_never=lawless_never)
         if not fit:
             continue
         weight, npc_id, trouble, module, trades = rng.choices(fit, weights=[row[0] for row in fit])[0]

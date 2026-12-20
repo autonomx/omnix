@@ -281,6 +281,17 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
     """The section after a change that writes only the law section; the reducer handles the rest of a change that
     writes others too (the hero's place, the pack, the book)."""
     kind = change.type
+    if kind in ("other_act_committed", "other_act_moved", "other_doer_moved") or (
+            kind == "person_delivered" and getattr(change, "act_id", "")):
+        from app.apps.rpg.foundation.state import others_book  # other people's acts (undertakings.md, section 7)
+
+        try:
+            out = others_book.apply(section, change)
+        except others_book.OthersRefused as error:
+            raise LawRefused(str(error)) from error
+        if kind == "person_delivered" and _d(out.get(ESCORT)).get("npc_id") == change.npc_id:
+            out.pop(ESCORT, None)
+        return out
     if kind == "act_committed":
         return act_committed(section, change)
     if kind == "act_noticed":

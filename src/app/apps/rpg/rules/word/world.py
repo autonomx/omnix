@@ -257,7 +257,52 @@ def stall_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     return made
 
 
-__all__ = ["WAR_ACTS", "family_word", "politics_word", "stall_word"]
+def _robbed(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> str:
+    from app.apps.rpg.rules.crime import chest
+
+    if chest.is_chest(simulation, _s(act.get("place_id"))):
+        return chest.NAME
+    victim = _s(act.get("victim"))
+    return f"{_person(simulation, victim)}'s strongbox" if victim else "a strongbox"
+
+
+def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
+               pending: Sequence[StateChange] = ()) -> list[StateChange]:
+    """Word of another person's crime (undertakings.md, section 7): told where it was done once it is known, and with
+    **no doer in it until they are charged**; then who was taken, or who is wanted, by name."""
+    from app.apps.rpg.foundation.state.changes import OtherActCommitted, OtherActMoved, OtherDoerMoved
+    from app.apps.rpg.rules.crime.others import acts
+
+    kept = acts(simulation)
+    made: list[StateChange] = []
+    for change in changes:
+        if isinstance(change, (OtherActMoved, OtherActCommitted)):
+            act_id = change.act_id if isinstance(change, OtherActMoved) else _s(change.act.get("id"))
+            known = (change.state == "reported" if isinstance(change, OtherActMoved)
+                     else _s(change.act.get("state")) == "reported")
+            act = _d(kept.get(act_id))
+            if not known or not act:
+                continue
+            word_id, text, subjects = f"crime:known:{act_id}", f"Someone has robbed {_robbed(simulation, act)}.", []
+        elif isinstance(change, OtherDoerMoved) and change.state in ("held", "sought"):
+            act = _d(kept.get(change.act_id))
+            if not act:
+                continue
+            name = _person(simulation, change.npc_id)
+            word_id = f"crime:{change.state}:{change.act_id}:{change.npc_id}:{change.day}"
+            text = (f"{name} has been taken to the cells for robbing {_robbed(simulation, act)}."
+                    if change.state == "held" else
+                    f"{name} is wanted by the watch for robbing {_robbed(simulation, act)}.")
+            subjects = [change.npc_id]
+        else:
+            continue
+        word, _ = R.told(simulation, word_id, text, [_s(act.get("place_id"))], source="law", weight=1, act="told",
+                         subjects=subjects, pending=[*pending, *made], hero_hears=False)
+        made += word
+    return made
+
+
+__all__ = ["WAR_ACTS", "crime_word", "family_word", "politics_word", "stall_word"]
 
 
 # --- family's events (section 10: "family's events, when built"; family.md, sections 6 and 8) ---------------------------

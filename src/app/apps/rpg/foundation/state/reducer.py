@@ -77,6 +77,11 @@ from .changes import (
     CharacterKept,
     VentureOpened,
     VentureClosed,
+    PlanChanged,
+    MemberChanged,
+    OtherActCommitted,
+    OtherActMoved,
+    OtherDoerMoved,
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
@@ -1149,10 +1154,13 @@ HARMS = ("combat_advanced", "combat_started", "combatant_hp_changed", "person_fi
          "companion_joined", "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene",
          "feud_sworn",  # no child swears a feud: an avenger meets the hero in a fight
          "escort_changed",  # and no child is walked to the law as a wanted person (crime-and-law.md, 14)
-         "person_died")  # nor dies of age (living-world.md, 4)
+         "person_died",  # nor dies of age (living-world.md, 4)
+         # nothing of the world's people's crimes has a child as doer or victim (undertakings.md, section 7), and no
+         # child is in anyone's undertaking (section 4)
+         "other_act_committed", "other_doer_moved", "member_changed")
 _NAMED_BY_ID = ("person_finished", "person_delivered", "threat_answered", "pocket_tried", "companion_joined",
                 "companion_hp_changed", "companion_died", "romance_stage_changed", "romance_scene", "escort_changed",
-                "person_died")
+                "person_died", "other_doer_moved", "member_changed")
 
 
 def harmed(change: StateChange) -> list[str]:
@@ -1170,6 +1178,10 @@ def harmed(change: StateChange) -> list[str]:
         return [str(getattr(change, "npc_id", "") or "")]
     if change.type == "feud_sworn":
         return [str(getattr(change, "feud", {}).get("avenger") or "")]
+    if change.type == "other_act_committed":
+        act = getattr(change, "act", {}) or {}
+        doers = act.get("doers") or ()
+        return sorted({*(str(npc) for npc in doers), *([str(act["victim"])] if act.get("victim") else [])})
     if isinstance(change, WarMoved):
         return sorted(str(person) for person, row in change.captives.items() if row is not None)
     return []
@@ -1243,7 +1255,7 @@ def _work(writer: _Writer, change: WorkChanged) -> None:
 
 _UNDERTAKINGS = ("simulation_state", "undertakings")
 _UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
-                        UndertakingEnded, SettlementWoke, CharacterKept)
+                        UndertakingEnded, SettlementWoke, CharacterKept, PlanChanged, MemberChanged)
 
 
 def _undertakings(writer: _Writer, change: StateChange) -> None:
@@ -3405,7 +3417,8 @@ _LAW = ("simulation_state", "law")
 _LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, IncidentKnown, OffenceIdentified, FinePaid,
              FineRemitted, OffenceSettled, BribeTaken, CasesCompacted, WatchAlerted, WatchArrived, ArrestOpened,
              AlertClosed, StopMade, VisitChanged, WarnedOff, Released, EscortChanged, PersonDelivered, LockOpened,
-             PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken)
+             PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken,
+             OtherActCommitted, OtherActMoved, OtherDoerMoved)
 _LAW_CHANGES = (*_LAW_ONLY, Jailed, ItemsHeld, HeldReturned, ItemsReturned, BountyPosted, BountyPaid, BountyWithdrawn,
                 StrongboxRolled)
 

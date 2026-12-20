@@ -144,7 +144,7 @@ def take(simulation: Mapping[str, Any], place_id: str, *, act_id: str, name: str
 
 
 def label(simulation: Mapping[str, Any], place_id: str, name: str) -> str:
-    """How a strongbox is named in a line: "Elara's strongbox", or "the market chest"."""
+    """How a strongbox is named in a line: "the smith's strongbox", or "the market chest"."""
     from app.apps.rpg.rules.crime import chest
 
     return chest.NAME if chest.is_chest(simulation, place_id) else f"{name}'s strongbox"

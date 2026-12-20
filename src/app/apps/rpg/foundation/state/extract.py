@@ -240,6 +240,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "trouble_began": "undertakings", "trouble_settled": "undertakings", "undertaking_began": "undertakings",
     "step_planned": "undertakings", "step_taken": "undertakings", "undertaking_settled": "undertakings",
     "undertaking_ended": "undertakings", "settlement_woke": "undertakings", "character_kept": "undertakings",
+    "plan_changed": "undertakings", "member_changed": "undertakings",
+    "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",
     "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",

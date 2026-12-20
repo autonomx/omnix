@@ -2484,6 +2484,11 @@ class PersonDelivered(_Change):
     law_id: str = Field(min_length=1)
     place_id: str = ""
     alive: bool = True
+    # Someone sought for another person's act (undertakings.md, section 7): held until the day the rule worked out,
+    # all their acts answered for and their reward paid; ``law.delivered`` is neither read nor written, so they can be
+    # brought in again for a later crime. Without an act, held for good as before.
+    act_id: str = ""
+    until: int = Field(default=0, ge=0)
 
 
 class EscortChanged(_Change):
@@ -2555,17 +2560,58 @@ class StrongboxRolled(_Change):
     items: list[dict[str, Any]] = Field(default_factory=list)
     coins: int = Field(default=0, ge=0)
     owner_account: str = ""
+    others: bool = False  # filled because another person opened it: left out of a turn's report
 
 
 class StrongboxTaken(_Change):
     """What was taken from a strongbox, by the hero or another: its things by index, and its coin; for a market
-    chest emptied of coin, the day it may be filled again (undertakings.md, section 6)."""
+    chest emptied of coin, the day it may be filled again (undertakings.md, section 6). ``others``: another person
+    opened it, so a turn's report leaves it out (section 14)."""
 
     type: Literal["strongbox_taken"] = "strongbox_taken"
     place_id: str = Field(min_length=1)
     item_indexes: list[int] = Field(default_factory=list)
     coins: int = Field(default=0, ge=0)
     empty_until: int = Field(default=0, ge=0)
+    others: bool = False
+
+
+class OtherActCommitted(_Change):
+    """Another person's act (undertakings.md, section 7), into the law section's ``others``: the act (its id, law,
+    place, the account robbed, the coin taken, the minute), who noticed and what each decided, its doers. Never the
+    hero's record: the hero's count of the past is theirs alone. The coin moves into the undertaking's pot beside it
+    (``MarketGoodsMoved``)."""
+
+    type: Literal["other_act_committed"] = "other_act_committed"
+    act: dict[str, Any] = Field(default_factory=dict)
+
+
+class OtherActMoved(_Change):
+    """Another person's case moves (section 7): its ``state`` (``reported``, ``settled``, ``closed``), ``evidence``
+    found, noticers whose decision is carried out (``done``), a piece a corrupt watch ``lost``, the day it was looked
+    at."""
+
+    type: Literal["other_act_moved"] = "other_act_moved"
+    act_id: str = Field(min_length=1)
+    state: Literal["", "reported", "settled", "closed"] = ""
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    done: dict[str, str] = Field(default_factory=dict)
+    lost: bool = False
+    day: int = Field(default=0, ge=0)
+
+
+class OtherDoerMoved(_Change):
+    """One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where
+    they hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``."""
+
+    type: Literal["other_doer_moved"] = "other_doer_moved"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    state: Literal["free", "charged", "held", "sought", "dropped", "served", "dead"]
+    place_id: str = ""
+    until: int = Field(default=0, ge=0)
+    reward: int = Field(default=0, ge=0)
+    day: int = Field(default=0, ge=0)
 
 
 # Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, section 15): the ``brokers`` section's changes.
@@ -3668,6 +3714,27 @@ class UndertakingEnded(_Change):
     day: int = Field(ge=0)
 
 
+class PlanChanged(_Change):
+    """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
+    and whose idea it was (``by``: a member, the rules, later the hero). A window put off counts in ``put_off``."""
+
+    type: Literal["plan_changed"] = "plan_changed"
+    undertaking_id: str = Field(min_length=1)
+    window: dict[str, Any] = Field(default_factory=dict)
+    by: str = ""
+
+
+class MemberChanged(_Change):
+    """Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``."""
+
+    type: Literal["member_changed"] = "member_changed"
+    undertaking_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    role: Literal["leader", "partner", "hand"] = "partner"
+    joined: bool = True
+    day: int = Field(ge=0)
+
+
 class SettlementWoke(_Change):
     """A settlement has its days from now on (section 4): the hero has come to it."""
 
@@ -3760,7 +3827,8 @@ StateChange = Annotated[
     | WorkChanged
     # undertakings' changes, grouped like belief's (undertakings.md, section 14)
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
-       | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed)
+       | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
+       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

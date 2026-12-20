@@ -54,12 +54,24 @@ def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What has everything opens, what failed ends; and what follows one already done runs its days (a haul kept)."""
     out: list[StateChange] = []
     for row in S.live(simulation).values():
         module = C.KINDS.get(_s(row.get("kind")))
-        if module is not None and not row.get("end"):
+        if module is None:
+            continue
+        if not row.get("end"):
             out += module.settled(simulation, row, day)
+        elif hasattr(module, "follows"):
+            out += module.follows(simulation, row, day)
     return out
+
+
+def law_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The watch's day with other people's acts (``crime/others.watch_day``)."""
+    from app.apps.rpg.rules.crime.others import watch_day
+
+    return watch_day(simulation, day)
 
 
 def choose_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -76,4 +88,20 @@ def steps_due(simulation: Mapping[str, Any], *, before: int, after: int) -> list
     return out
 
 
-__all__ = ["choose_day", "raise_day", "settle_day", "steps_due", "troubles_day", "wake"]
+def window_due(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[int, str] | None:
+    """The first window whose minute falls in the piece, if any (``window.settle`` each, one at a time)."""
+    from app.apps.rpg.rules.undertakings.window import due
+
+    found = due(simulation, before, after)
+    return found[0] if found else None
+
+
+def others_due(simulation: Mapping[str, Any], *, before: int, after: int) -> list[StateChange]:
+    """Other people's acts in the piece: the reports and hushes their noticers decided, a box found robbed."""
+    from app.apps.rpg.rules.crime.others import tick
+
+    return tick(simulation, before, after)
+
+
+__all__ = ["choose_day", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
+           "window_due"]

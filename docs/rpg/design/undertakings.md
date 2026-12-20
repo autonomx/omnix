@@ -1086,6 +1086,17 @@ become cuts in step 2, where `burgle` brings the first windows (a venture has no
 a crime without its doer. Left to step 4: the hero's stake paid back when a stall closes. Until step 3 the hero hears
 of a new stall as word (`rules/word/world.stall_word`) and finds it at the market.
 
+**Step 2 as built (2026-12-20, branch `rpg-lives`).** The context first (`notice.Scene`; `hero_scene` for the hero,
+`crime/scene.other_scene` for anyone else), with a test holding the hero's notices and decisions to what they were;
+`rules/acquaintance.knows`; the market chest (`crime/chest.py`, its keeper named on the place by the world); `burgle`
+with its window (`rules/undertakings/window.py`), settled at its minute inside the world tick's segment rather than by a
+cut of its own, since nothing else in the segment reads that minute; `others` in the law section with its own count;
+the watch, the cells, the run, the board and `PersonDelivered` with `act_id` and `until`; word with no name until a
+charge (`rules/word/world.crime_word`); a quest that comes to need a member puts the window off; and the setting
+`crime_among_people`. Document version 63. Left to step 4: `told` evidence (the hero informing, a confession). Left
+to later: `attack` hurts nobody yet (the doer is driven off empty-handed and it is reported as `call`). In the
+shipped fixture a 400-day run brings three burglaries, every day's coin balanced, the slowest day 0.15 s.
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

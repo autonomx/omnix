@@ -155,16 +155,32 @@ def _turn_over(work: _Working, day: int) -> None:
 
 
 def _undertakings_day(work: _Working, day: int) -> None:
-    """What the world's people are up to, after the economy's day (undertakings.md, section 14): troubles, sums raised,
-    what opens or ends, the stalls' look, and who begins something."""
+    """What the world's people are up to, after the economy's day (undertakings.md, section 14): the watch's day with
+    other people's acts, troubles, sums raised, what opens or ends, the stalls' look, and who begins something."""
     from app.apps.rpg.rules.economy.ventures import look
     from app.apps.rpg.rules.undertakings import day as undertakings
 
+    work.fold(undertakings.law_day(work.simulation, day))
     work.fold(undertakings.troubles_day(work.simulation, day))
     work.fold(undertakings.raise_day(work.simulation, day))
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
     work.fold(undertakings.choose_day(work.simulation, day))
+
+
+def _windows(work: _Working, start: int, end: int) -> None:
+    """Each window in the piece at its own minute, one at a time on the world as the one before left it
+    (undertakings.md, section 11). A window waited on, or put off, moves; one settled leaves the list."""
+    from app.apps.rpg.rules.undertakings import day as undertakings
+    from app.apps.rpg.rules.undertakings.window import settle
+
+    seen: set[tuple[int, str]] = set()
+    while (found := undertakings.window_due(work.simulation, before=start, after=end)) is not None:
+        if found in seen:  # nothing moved it: never settle the same window twice
+            break
+        seen.add(found)
+        minute, undertaking_id = found
+        work.fold(settle(work.simulation, undertaking_id, minute, since=start))
 
 
 def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
@@ -244,6 +260,8 @@ def world_tick(
 
         work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
         work.fold(undertakings.steps_due(work.simulation, before=segment_start, after=segment_end))  # (section 11)
+        _windows(work, segment_start, segment_end)
+        work.fold(undertakings.others_due(work.simulation, before=segment_start, after=segment_end))  # others' law
         from app.apps.rpg.rules.belief.day import segment as belief_segment
 
         work.fold(*belief_segment(work.simulation, before=segment_start, after=segment_end))  # sanctuary, lapses (belief)

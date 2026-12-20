@@ -1238,14 +1238,17 @@
       "id": "crime",
       "label": "Crime & law",
       "layer": "rules",
-      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick.",
+      "summary": "Stealing, locks and strongboxes, trespass, who notices, the law's record and reach, arrest, bribes, cells, bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: the hero's where they stand, another's built by crime/scene.py at the act's own place and minute), the market chest (crime/chest.py), and other people's acts (crime/others.py, undertakings.md 7): a burglary's roll and haul, what those who saw it do, the box found robbed, the watch's one piece a day, a charge, the cells for their days or a run to a hideout and a place on the board, and bringing them in. They live in law.others (foundation/state/others_book.py), apart from the hero's record.",
       "paths": [
-        "src/app/apps/rpg/rules/crime/"
+        "src/app/apps/rpg/rules/crime/",
+        "src/app/apps/rpg/foundation/state/others_book.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/crime/steal.py",
         "src/app/apps/rpg/rules/crime/record.py",
-        "src/app/apps/rpg/rules/crime/tick.py"
+        "src/app/apps/rpg/rules/crime/tick.py",
+        "src/app/apps/rpg/rules/crime/others.py",
+        "src/app/apps/rpg/rules/crime/scene.py"
       ],
       "tests": [
         "src/tests/unit/rpg/test_crime_law.py"
@@ -1542,7 +1545,7 @@
       "id": "undertakings",
       "label": "What people are up to",
       "layer": "rules",
-      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py). The report leaves all of it out (view.reported).",
+      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). The report leaves all of it out (view.reported).",
       "paths": [
         "src/app/apps/rpg/rules/undertakings/",
         "src/app/apps/rpg/rules/meeting_places.py",
@@ -4363,6 +4366,7 @@
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
+    "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
