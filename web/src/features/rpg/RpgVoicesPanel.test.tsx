@@ -73,7 +73,7 @@ describe('RpgVoicesPanel', () => {
       if (method === 'GET') return new Response(JSON.stringify(withDesigns), { status: 200 });
       const url = decodeURIComponent((isRequest ? (input as Request).url : String(input)).replace(/^https?:\/\/[^/]+/, ''));
       const text = isRequest ? await (input as Request).clone().text() : String(init?.body ?? '');
-      sent.push({ method, url, body: JSON.parse(text) });
+      if (url.startsWith('/api/rpg/')) sent.push({ method, url, body: JSON.parse(text) }); // not the live call's diagnostics
       if (url.endsWith('/automatic')) {
         return new Response(JSON.stringify({ ...withDesigns, designs: { ...designs, automatic: false } }), { status: 200 });
       }
@@ -119,7 +119,7 @@ describe('RpgVoicesPanel', () => {
       if (method === 'GET') return new Response(JSON.stringify(withDesigns), { status: 200 });
       const url = decodeURIComponent((isRequest ? (input as Request).url : String(input)).replace(/^https?:\/\/[^/]+/, ''));
       const text = isRequest ? await (input as Request).clone().text() : String(init?.body ?? '');
-      sent.push({ url, body: JSON.parse(text) });
+      if (url.startsWith('/api/rpg/')) sent.push({ url, body: JSON.parse(text) });
       return new Response(JSON.stringify({ ...withDesigns, designs: { ...designs,
         designs: [{ ...designs.designs[0], can_go_back: false }] } }), { status: 200 });
     }));

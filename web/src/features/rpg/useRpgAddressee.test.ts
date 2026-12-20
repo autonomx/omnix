@@ -73,5 +73,7 @@ describe('useRpgAddressee', () => {
     rerender({ turn: 'turn:7' });  // an offered action was played instead of typing
     expect(result.current.chatter).toBeUndefined();
     expect(result.current.addressee).toBe('npc:nadi');  // still whom the next line is for
+    rerender({ turn: 'turn:6' });  // and undoing that turn doesn't bring the talk back
+    expect(result.current.chatter).toBeUndefined();
   });
 });

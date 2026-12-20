@@ -74,7 +74,11 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
     const letGo = onRpgTab((message) => {
       if (message.first === 'voice' || message.sessionId === sessionId) made.interrupt();
     });
+    // A tab closed or reloaded unmounts nothing: the one being written is stopped here. A page brought back goes on.
+    const leaving = () => made.interrupt();
+    window.addEventListener('pagehide', leaving);
     return () => {
+      window.removeEventListener('pagehide', leaving);
       letGo();
       made.close();
       player.current = null;

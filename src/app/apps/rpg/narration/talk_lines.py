@@ -71,7 +71,10 @@ PAIR_MOMENTS = (
     "one has noticed something small about the other", "they are finding each other funny",
 )
 _LINE = re.compile(r"^\s*\**\s*([AB])\s*\**\s*[:\-–—]\s*(.+?)\s*$")
-STAGE = re.compile(r"\*[^*]{1,60}\*|\([^)]{1,60}\)|\[[^\]]{1,60}\]")  # "(sighs)": no word of theirs
+_STARRED = re.compile(r"\*+([^*]{1,60})\*+")
+_BRACKETED = re.compile(r"\([^)]{1,60}\)|\[[^\]]{1,60}\]")
+_DOING = re.compile(r"\s*(?:\w+ly\s+)?\w+(?:s|ing)\b", re.I)  # "sighs", "leans in", "softly laughing"
+_DENIES = re.compile(r"\b(?:not|no|never|none|nobody|nothing|nowhere|neither|nor|without|hardly|barely|\w+n['\u2019]?t)\b", re.I)
 _WORD = re.compile(r"[a-z0-9']+")
 _POSSESSIVE = re.compile(r"'s\b")
 _ORDINARY = frozenset("hand hands open free will may mark stone river night rain grace hope faith".split())
@@ -131,9 +134,11 @@ def _raw(text: str) -> set[str]:
 
 @dataclass(frozen=True)
 class WorldWords:
-    """The world's people, places and groups as words: one of them named in a line is a claim (an actor)."""
+    """The world's people, places and groups as words: one of them named in a line is a claim (an actor). ``people``:
+    what its people are called by, as written: "Grace told them" names Grace, though "grace" is a word too."""
 
     actors: frozenset[str] = frozenset()
+    people: frozenset[str] = frozenset()
 
 
 NO_WORLD = WorldWords()
@@ -144,7 +149,23 @@ def world_words(world: Mapping[str, Any]) -> WorldWords:
     for key in ("npcs", "locations", "groups"):
         for row in _d(world.get(key)).values():
             found |= {word for word in words(_s(_d(row).get("name"))) if len(word) > 3}
-    return WorldWords(actors=frozenset(found))
+    people = {word for row in _d(world.get("npcs")).values()  # "Naia of the Open Hand" is called Naia, not Hand
+              for word in _raw(_s(_d(row).get("name")).partition(" of ")[0])}
+    return WorldWords(actors=frozenset(found), people=frozenset(people))
+
+
+def without_directions(text: str) -> str:
+    """``text`` without its stage directions ("(sighs)", "*leans in*"). A word starred for weight stays, without its
+    stars ("is *not* running"), and so does whatever denies something: a line never says the opposite for it."""
+    def starred(found: re.Match[str]) -> str:
+        before, after = text[: found.start()].rstrip(), text[found.end():].lstrip()
+        apart = (not before or before[-1] in ".!?\u2026\u2014") and (not after or not after[0].islower() and after[0] not in ",;:")
+        return " " if apart and _DOING.match(found.group(1)) and not _DENIES.search(found.group(1)) else found.group(1)
+
+    text = re.sub(r"^\*+\s+", "", text)  # the stars of the speaker's mark ("**A:** ...")
+    said = _STARRED.sub(starred, text).replace("*", "")
+    said = _BRACKETED.sub(lambda found: found.group(0) if _DENIES.search(found.group(0)) else " ", said)
+    return " ".join(said.split())
 
 
 def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -160,7 +181,7 @@ def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:
         if match is None:
             found.append({"speaker": "", "text": raw.strip()})
             continue
-        said = " ".join(STAGE.sub(" ", match.group(2)).split()).strip('"').strip("“”").strip()
+        said = without_directions(match.group(2)).strip('"').strip("“”").strip()
         if said:
             found.append({"speaker": lead if match.group(1) == "A" else other, "text": said})
     return found
@@ -182,7 +203,8 @@ def _added(text: str, grounded: set[str], world: WorldWords) -> tuple[str, list[
     """The first kind of claim ``text`` adds that ``grounded`` doesn't hold: a number, a time or an actor (a word of
     the world's names, written as a name: "the Open Ruin", not "the door stood open")."""
     text = _IDIOMS.sub(" ", text)
-    named = _AT_START.sub(lambda found: " " if found.group(1).casefold() in _ORDINARY else found.group(0), text)
+    ordinary = _ORDINARY - world.people
+    named = _AT_START.sub(lambda found: " " if found.group(1).casefold() in ordinary else found.group(0), text)
     capitals = _raw(" ".join(_NAME.findall(named)))
     loose = [word for word in sorted(_raw(text)) if _stem(word) not in grounded]
     for kind, test in (("a number", lambda word: word in _NUMBERS or word.isdigit()),
@@ -330,5 +352,5 @@ def moment_of(plan: Mapping[str, Any], rng: Any) -> str:
     return rng.choice(PAIR_MOMENTS if _tone(plan) else MOMENTS)
 
 
-__all__ = ["MAX_LINES", "MIN_LINES", "PROMPT_VERSION", "STAGE", "SYSTEM", "TIMEOUT_SECONDS", "WorldWords", "check",
-           "check_also", "moment_of", "prompt", "read_reply", "world_words", "words"]
+__all__ = ["MAX_LINES", "MIN_LINES", "PROMPT_VERSION", "SYSTEM", "TIMEOUT_SECONDS", "WorldWords", "check",
+           "check_also", "moment_of", "prompt", "read_reply", "without_directions", "world_words", "words"]

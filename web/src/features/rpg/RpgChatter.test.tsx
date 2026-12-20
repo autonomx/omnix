@@ -177,6 +177,14 @@ describe('chatter on the play screen', () => {
     expect(container.querySelector('.rpg-chatter[data-live]')).toBeNull();
   });
 
+  it('a tab that is closed or reloaded stops it', async () => {
+    const { container } = renderWithProviders(card());
+    await pass(ARRIVING_MS + 500);
+    expect(container.querySelector('.rpg-chatter[data-live]')).not.toBeNull();
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(container.querySelector('.rpg-chatter[data-live]')).toBeNull();
+  });
+
   it('a voice the player listens to in another tab keeps it quiet for as long as it is heard', async () => {
     renderWithProviders(card());
     for (let second = 0; second < 120; second += 2) {

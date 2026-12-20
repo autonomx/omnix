@@ -32,6 +32,7 @@ DEFAULT_CEILING = 60  # a guest's conversations an hour (Q-676); never the owner
 WATCH_SECONDS = 0.25
 SHOWN_HERE = 10
 UNPLANNED_SECONDS = 600  # a plan that raised would raise again: the browser's clock rests as after many failures
+UNREAD_SECONDS = 30  # the database was busy or away: it may be back soon
 REASONS = ("held", "no_one", "resting", "busy", "too_soon", "stale", "stopped", "refused", "failed", "no_model",
            "cannot_stop", "ceiling")
 _LIMIT = re.compile(r"limit|quota|credit|\b429\b|\b402\b", re.I)
@@ -39,6 +40,10 @@ _LIMIT = re.compile(r"limit|quota|credit|\b429\b|\b402\b", re.I)
 
 class NoSuchCampaign(LookupError):
     """The campaign isn't the caller's, or is gone."""
+
+
+class _Unplanned(RuntimeError):
+    """The planner can't read this campaign."""
 
 
 def _none(reason: str, **more: Any) -> dict[str, Any]:
@@ -137,9 +142,11 @@ def make_conversation(session_id: str) -> dict[str, Any]:
             began = _begin(session_id)
         except NoSuchCampaign:
             raise
-        except Exception:  # a campaign it can't be planned from: silence, and not asked for again at once
-            logger.warning("rpg_chatter_not_planned session=%s", session_id, exc_info=True)
-            return _none("failed", retry_after_seconds=UNPLANNED_SECONDS, why="unplanned")
+        except Exception as error:  # silence, and not asked for again at once
+            logger.warning("rpg_chatter_not_begun session=%s", session_id, exc_info=True)
+            if isinstance(error, _Unplanned):
+                return _none("failed", retry_after_seconds=UNPLANNED_SECONDS, why="unplanned")
+            return _none("failed", retry_after_seconds=UNREAD_SECONDS, why="error")
         if not isinstance(began, _Began):
             return began
         return _made(session_id, began, gateway, cancel)
@@ -166,8 +173,11 @@ def _begin(session_id: str) -> _Began | dict[str, Any]:
         if not simulation or campaign_ended(simulation):
             return _none("no_one")
         pairs = state["pairs"]
-        chosen = choose(simulation, recent=work.rpg_chatter.recent(context, session_id), number=state["claim"] + 1,
-                        resting=_d(pairs.get("resting")))
+        recent = work.rpg_chatter.recent(context, session_id)
+        try:
+            chosen = choose(simulation, recent=recent, number=state["claim"] + 1, resting=_d(pairs.get("resting")))
+        except Exception as error:
+            raise _Unplanned(session_id) from error
         run = _d(pairs.get("run"))
         if chosen.plan is None:
             work.rpg_chatter.rest(context, session_id, {"run": run, "resting": chosen.resting})

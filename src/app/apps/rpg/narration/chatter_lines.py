@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.narration.talk_lines import STAGE, words
+from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
 from app.prompts import prompt_template
@@ -129,7 +129,7 @@ def read_reply(text: str, plan: ChatterPlan) -> list[dict[str, str]]:
         if match is None:
             found.append({"speaker": "", "text": raw.strip()})
             continue
-        said = " ".join(STAGE.sub(" ", match.group(2)).split()).strip('"“”* ').strip()
+        said = without_directions(match.group(2)).strip('"“”* ').strip()
         if said:
             found.append({"speaker": plan.speakers[0 if match.group(1) == "A" else 1], "text": said})
     while found and _repeats(plan, found[0]["text"]):  # it copied where they left off before going on

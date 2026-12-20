@@ -281,7 +281,11 @@ def test_a_campaign_it_cannot_be_planned_from_is_a_silence_and_not_asked_again_a
 
     monkeypatch.setattr(chatter, "choose", lambda *args, **kwargs: (_ for _ in ()).throw(KeyError("odd")))
     answer = _chat(play)
-    assert answer["reason"] == "failed" and answer["retry_after_seconds"] >= 60 and play.model.chatter_calls == 0
+    assert answer["reason"] == "failed" and answer["retry_after_seconds"] == 600 and play.model.chatter_calls == 0
+    # the database away for a moment is asked again soon
+    monkeypatch.setattr(chatter, "_begin", lambda *args: (_ for _ in ()).throw(ConnectionError("gone")))
+    answer = _chat(play)
+    assert answer["reason"] == "failed" and answer["retry_after_seconds"] == 30 and play.model.chatter_calls == 0
 
 
 def test_another_workspace_reads_stops_and_joins_nothing(play) -> None:

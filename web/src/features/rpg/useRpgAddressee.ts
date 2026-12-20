@@ -48,6 +48,7 @@ export function useRpgAddressee(here: RpgHerePreview, sessionId: string, onPicke
   const focus = here.talkingWith ?? '';
   const current = Boolean(picked && picked.sessionId === sessionId && picked.focus === focus);
   if (picked && !current) setPicked(null); // the conversation moved on, or another campaign: the pick is spent
+  else if (picked?.chatter && picked.moment !== moment) setPicked({ ...picked, chatter: undefined }); // an undo doesn't bring it back
   const chosen = current && picked ? picked.id : focus;
   const people = here.talkTo ?? [];
   const addressee = people.some((person) => person.id === chosen) ? chosen : '';

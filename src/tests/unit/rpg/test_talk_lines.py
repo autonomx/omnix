@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.narration import talk_lines
-from app.apps.rpg.narration.talk_lines import WorldWords, check, prompt, read_reply
+from app.apps.rpg.narration.talk_lines import WorldWords, check, prompt, read_reply, without_directions, world_words
 from app.apps.rpg.session.jobs import talk_lines_job
 
 A, B = "npc:liora", "npc:orik"
@@ -35,6 +35,25 @@ def test_a_reply_is_read_by_its_speaker_marks() -> None:
     lines = _lines('A: "The reeve\'s man doubled the bridge toll."\n\n**B:** Doubled? That\'s steep.\nnobody: hm')
     assert [line["speaker"] for line in lines] == [A, B, ""]
     assert lines[0]["text"] == "The reeve's man doubled the bridge toll."
+
+
+@pytest.mark.parametrize(("written", "said"), [
+    ("The ferry is *not* running to the mill.", "The ferry is not running to the mill."),
+    ("I *never* liked it.", "I never liked it."),
+    ("*Nobody* came.", "Nobody came."),
+    ("It was *wolves*.", "It was wolves."),
+    ("**Three** of them.", "Three of them."),
+    ("*sighs* The toll again.", "The toll again."),
+    ("The toll again. *leans in closer*", "The toll again."),
+    ("*softly laughing* Aye.", "Aye."),
+    ("*shrugs*", ""),
+    ("** *sighs* Aye.", "Aye."),
+    ("(laughs) Aye.", "Aye."),
+    ("They came (not that I saw).", "They came (not that I saw)."),
+])
+def test_a_stage_direction_goes_and_a_word_said_with_weight_stays(written: str, said: str) -> None:
+    """The review of 2026-12-19: a starred "not" was taken out, and the line said the opposite."""
+    assert without_directions(written) == said
 
 
 def test_lines_that_keep_to_the_plan_pass() -> None:
@@ -120,6 +139,18 @@ def test_an_ordinary_word_at_a_lines_start_names_nobody() -> None:
     assert "someone or somewhere (hand, harrow)" in said("Doubled. Hand Harrow would know.")
     assert "someone or somewhere (harrow)" in said("Harrow would know.")
     assert "someone or somewhere (hand)" in said("Ask the Hand about it.")
+
+
+def test_a_person_called_by_an_ordinary_word_is_named_at_a_lines_start_too() -> None:
+    """The review of 2026-12-19: in a world with a Grace, "Grace told the reeve" names her."""
+    world = world_words({"npcs": {"npc:grace": {"name": "Grace Holloway"}, "npc:naia": {"name": "Naia of the Open Hand"}}})
+
+    def said(line: str) -> str:
+        return check(PLAN, _lines(f"A: The reeve's man doubled the bridge toll.\nB: {line}"), names=NAMES, place="the Grove",
+                     world=world)
+
+    assert "someone or somewhere (grace)" in said("Figures. Grace told the reeve to do it.")
+    assert said("Figures. Hand me that rope.") == ""
 
 
 def test_a_pairs_tone_is_shown_never_said() -> None:

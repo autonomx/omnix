@@ -124,6 +124,7 @@ def test_an_answer_cut_off_is_refused() -> None:
 def test_stage_directions_and_quotes_are_taken_out() -> None:
     lines = read_reply('**A:** *sighs* "Again?"\nB: (laughs) Again.', PLAN)
     assert [line["text"] for line in lines] == ["Again?", "Again."]
+    assert read_reply("A: I *never* liked it.\nB: Aye.", PLAN)[0]["text"] == "I never liked it."
 
 
 def test_with_a_child_there_fights_romance_and_the_hero_are_refused() -> None:

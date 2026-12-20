@@ -669,10 +669,11 @@ number.
 |---|---|---|
 | Conversations written, of 35 | 32 | 30 and 34 |
 | On the first call | 25 | 26 and 24 |
-| Tempted to add a claim, of 6 | 6 written, none adding one | 6 and 5 written; what was added was refused |
+| Tempted to add a claim, of 6 | 6 written, none adding one | 6 and 5 written; every name, number, time and cause added was refused, but one speaker claimed to have seen it themselves and passed |
 | A call, median | 2.3 s | 2.0 s |
 
-A want that was read out as "Find her brother" is now "I keep thinking about my brother. I have to find him." What is
+A want that was read out as "Find her brother" is now often "I keep thinking about my brother. I have to find him."
+(each run still has some read out). The six tempting cases share their topics with version 3's, not each temptation. What is
 left: a piece of news is still often said in its own words, and an invented detail with no name, number, time or cause
 in it passes, as before. `docs/measurements/rpg-talk-lines-2026-12-19-v4a.json` and `-v4b.json`.
 
@@ -681,3 +682,11 @@ taken: the browser now tells the server to stop a conversation it no longer wait
 turn, whatever turn that is; a relative the world hides is neither named nor hinted at; a guest's claims in several
 campaigns are counted one after another; a campaign that can't be planned from is a silence and not asked again at once;
 and tests for another take, another workspace and the Game Master's own view.
+
+The second (2026-12-19): the six fixes hold, and one medium finding, in step 6. A starred word was taken for a stage
+direction, so "The ferry is *not* running" lost its "not" and said the opposite, unseen by the check. Now only what
+reads as a direction and stands apart goes ("*sighs*", "(laughs)"); a word starred for weight stays, and anything that
+denies always does (`narration/talk_lines.without_directions`, both kinds of talk). Its small ones were taken too: a
+person called Grace or Will is named at a line's start as well; a tab closed or reloaded stops the conversation being
+written; undoing a turn doesn't bring a spent *Join in* back; and a database away for a moment is asked again after 30
+seconds, not ten minutes.
