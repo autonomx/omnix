@@ -33,6 +33,11 @@ const TELLINGS = [1, 2].map((take) => ({
   take, status: 'ready', style: take === 1 ? '' : 'standard',
   visible_response: { narration: `Telling ${take} of the pass.`, plain_text: `Telling ${take} of the pass.`, messages: [] },
 }));
+/** As a guest has it: nobody chats in passing until a test turns it on (npc-chatter.md). */
+const QUIET = {
+  ok: true, recent: [], hour: { calls: 0, tokens: 0, estimated: false }, ceiling: { limit: 60, used: 0 }, pause: null,
+  model: { ready: true, local: false, cannot_stop: false },
+};
 const MODEL_CALL = { id: 1, kind: 'narration', latency_ms: 900 };
 
 /** The routes of another take and of the prompt inspector (takes-inspector-pacing-settings.md), or undefined. */
@@ -164,6 +169,7 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
       timeline[timeline.length - 1] = { ...interaction(timeline.length, String(latest.player_input), words), interaction_id, turn_id };
     }
     if (telling) return route.fulfill({ json: telling });
+    if (method === 'GET' && path.endsWith('/chatter')) return route.fulfill({ json: QUIET });
     if (path === '/api/rpg/sessions') return route.fulfill({ json: demo.sessions });
     if (path === `/api/rpg/sessions/${SESSION_ID}`) return route.fulfill({ json: session });
     if (path === '/api/jobs') return route.fulfill({ json: { jobs: [] } });

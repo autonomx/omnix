@@ -5,6 +5,7 @@ import { usePicture } from './figures/pictures';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgTalkThread } from './api/rpgTalkClient';
+import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
@@ -29,6 +30,8 @@ interface RpgPlayerRailProps {
   partyMembers: RpgPartyMemberPreview[];
   /** The live campaign, for the "Around you" strip (ambient-talk.md, 5); none for a preview. */
   sessionId?: string;
+  /** Where the hero is and whether a turn is on, for the people talking in passing (npc-chatter.md). */
+  scene?: RpgChatterScene;
   onJoinTalk?: (thread: RpgTalkThread, addressee: string) => void;
   onPlayTalk?: (thread: RpgTalkThread) => void;
   survival: RpgSurvivalPreview;
@@ -68,6 +71,7 @@ export function RpgPlayerRail({
   onApplyLoadoutAction,
   onSelectCommand,
   partyMembers,
+  scene,
   sessionId,
   onJoinTalk,
   onPlayTalk,
@@ -118,7 +122,7 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onPlay={onPlayTalk} sessionId={sessionId} /> : null}
+      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 

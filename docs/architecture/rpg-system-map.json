@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 68,
-      "edges": 149,
+      "nodes": 69,
+      "edges": 150,
       "flows": 10
     }
   },
@@ -245,6 +245,42 @@
       ],
       "docs": [
         "docs/rpg/design/designed-voices.md"
+      ]
+    },
+    {
+      "id": "web_chatter",
+      "label": "Around you & chatter",
+      "layer": "client",
+      "summary": "Who talks near the hero. Talk that matters is read with the turn; chatter has a clock of its own here (rpgChatterPlayer.ts), which waits while the player has something else to attend to, asks for one conversation and shows it a line at a time, asking before each whether it still stands.",
+      "paths": [
+        "web/src/features/rpg/RpgAroundYou*",
+        "web/src/features/rpg/RpgTalkFaces.tsx",
+        "web/src/features/rpg/rpgTalkRead.ts",
+        "web/src/features/rpg/RpgChatter*",
+        "web/src/features/rpg/rpgChatter*",
+        "web/src/features/rpg/useRpgChatter.ts",
+        "web/src/features/rpg/RpgTalkSettings.tsx",
+        "web/src/features/rpg/rpgPresence.ts",
+        "web/src/features/rpg/rpgTabs.ts"
+      ],
+      "key_files": [
+        "web/src/features/rpg/rpgChatterPlayer.ts",
+        "web/src/features/rpg/useRpgChatter.ts",
+        "web/src/features/rpg/RpgAroundYou.tsx"
+      ],
+      "invariants": [
+        "It never moves the story, takes focus or opens anything, and no line is read to a screen reader.",
+        "A conversation is asked for by this clock alone; the server never starts one."
+      ],
+      "tests": [
+        "web/src/features/rpg/rpgChatterPlayer.test.ts",
+        "web/src/features/rpg/RpgChatter.test.tsx",
+        "web/src/features/rpg/RpgAroundYou.test.tsx",
+        "web/tests/e2e/rpg-chatter.spec.ts"
+      ],
+      "docs": [
+        "docs/rpg/design/npc-chatter.md",
+        "docs/rpg/design/ambient-talk.md"
       ]
     },
     {
@@ -2288,6 +2324,13 @@
       "to": "people_rules",
       "kind": "calls",
       "label": "ambient_talk: who is here, what may be told, how they get on"
+    },
+    {
+      "id": "web_chatter->chatter:http",
+      "from": "web_chatter",
+      "to": "chatter",
+      "kind": "http",
+      "label": "POST chatter: one conversation; GET chatter/now: may the next line be shown"
     },
     {
       "id": "turn_route->chatter:calls",
@@ -4382,7 +4425,9 @@
     "web/src/features/rpg/": "web_play",
     "web/src/features/rpg/HermesSequencePreview*": "web_gm",
     "web/src/features/rpg/RpgAddWorldEntity*": "web_forge",
+    "web/src/features/rpg/RpgAroundYou*": "web_chatter",
     "web/src/features/rpg/RpgCampaignCharacter*": "web_forge",
+    "web/src/features/rpg/RpgChatter*": "web_chatter",
     "web/src/features/rpg/RpgCommunityWorlds*": "web_forge",
     "web/src/features/rpg/RpgCreateCampaignWizard*": "web_forge",
     "web/src/features/rpg/RpgDirector*": "web_gm",
@@ -4399,6 +4444,8 @@
     "web/src/features/rpg/RpgStarterBubblePromotionPanel*": "web_forge",
     "web/src/features/rpg/RpgTacticalGrid*": "web_maps",
     "web/src/features/rpg/RpgTakes*": "web_turn",
+    "web/src/features/rpg/RpgTalkFaces.tsx": "web_chatter",
+    "web/src/features/rpg/RpgTalkSettings.tsx": "web_chatter",
     "web/src/features/rpg/RpgVoiceDesigns*": "web_voices",
     "web/src/features/rpg/RpgVoices*": "web_voices",
     "web/src/features/rpg/RpgWorld*": "web_forge",
@@ -4408,17 +4455,22 @@
     "web/src/features/rpg/hSeqPreviewModel.test.ts": "web_gm",
     "web/src/features/rpg/hermesSequence*": "web_gm",
     "web/src/features/rpg/mapArt/": "web_maps",
+    "web/src/features/rpg/rpgChatter*": "web_chatter",
     "web/src/features/rpg/rpgCreateCampaignState*": "web_forge",
     "web/src/features/rpg/rpgLocalMap.ts": "web_maps",
     "web/src/features/rpg/rpgMap*": "web_maps",
     "web/src/features/rpg/rpgPlaySectionFields.ts": "web_forge",
     "web/src/features/rpg/rpgPlayerMessage.ts": "web_turn",
+    "web/src/features/rpg/rpgPresence.ts": "web_chatter",
     "web/src/features/rpg/rpgSharedWorld.ts": "web_forge",
+    "web/src/features/rpg/rpgTabs.ts": "web_chatter",
     "web/src/features/rpg/rpgTacticalGrid*": "web_maps",
+    "web/src/features/rpg/rpgTalkRead.ts": "web_chatter",
     "web/src/features/rpg/rpgTurn*": "web_turn",
     "web/src/features/rpg/rpgVoices*": "web_voices",
     "web/src/features/rpg/rpgWizardDefaults*": "web_forge",
     "web/src/features/rpg/rpgWorld*": "web_forge",
+    "web/src/features/rpg/useRpgChatter.ts": "web_chatter",
     "web/src/features/rpg/useRpgHermesAssist.ts": "web_gm",
     "web/src/features/rpg/useRpgResumeAfterAway.ts": "web_turn",
     "web/src/features/rpg/useRpgTakes.ts": "web_turn"

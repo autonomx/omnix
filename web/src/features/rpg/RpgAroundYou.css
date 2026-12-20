@@ -94,7 +94,7 @@
   }
 
   /* A phone has no room to say that nothing is happening. */
-  :where([data-layout="sheet"]) .rpg-around-you-quiet {
+  :where([data-layout="sheet"]) .rpg-around-you-quiet:not([data-chatter]) {
     display: none;
   }
 

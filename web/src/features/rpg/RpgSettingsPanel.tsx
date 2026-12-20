@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
+import { ChatterSettings } from './RpgTalkSettings';
+import { ChoiceRow } from './RpgSettingsRow';
 import './RpgSettingsPanel.css';
 
 type Settings = components['schemas']['RpgSettingsResponse'];
@@ -65,38 +67,6 @@ function presetLabel(preset: Preset, values: Record<string, string>): string {
 
 function optionLabel(setting: Setting, value: string): string {
   return setting.options.find((option) => option.value === value)?.label ?? value;
-}
-
-interface Choice { value: string; label: string; locked?: string }
-
-/** One row of the panel: what it is about, what it was or usually is when that differs, and its choices as radio
- * buttons. */
-function ChoiceRow({ id, label, description, hint, note, changed, value, choices, pending, onChoose }: {
-  id: string; label: string; description: string; hint?: string; note?: string; changed?: boolean; value: string;
-  choices: Choice[]; pending: boolean; onChoose: (value: string) => void;
-}) {
-  return (
-    <div className="rpg-settings-row" role="radiogroup" aria-label={label} aria-describedby={`${id}-about`}>
-      <div className="rpg-settings-what">
-        <div className="rpg-settings-name">
-          <strong>{label}</strong>
-          {note ? <small data-changed={changed || undefined}>{note}</small> : null}
-        </div>
-        <span id={`${id}-about`}>{description}</span>
-      </div>
-      <div className="rpg-settings-options">
-        {choices.map((choice) => (
-          <label className="rpg-settings-option" key={choice.value}
-            title={choice.locked || undefined}>
-            <input checked={value === choice.value} disabled={pending || Boolean(choice.locked)} name={id}
-              onChange={() => onChoose(choice.value)} type="radio" value={choice.value} />
-            <span>{choice.label}</span>
-          </label>
-        ))}
-        {hint ? <small className="rpg-settings-hint">{hint}</small> : null}
-      </div>
-    </div>
-  );
 }
 
 /** One group of settings, folded or open; its heading says what it is set to either way. */
@@ -287,6 +257,7 @@ export function RpgSettingsPanel({ onApplied }: { onApplied?: () => void }) {
         return (
           <GroupFold key={group.id} label={group.label} now={now} onFold={(isOpen) => fold(group.id, isOpen)}
             open={open.includes(group.id)} waiting={group.settings.some((setting) => setting.key in changed)}>
+            {group.id === 'talk' ? <ChatterSettings sessionId={sessionId} /> : null}
             {group.presets.map((preset) => presetRows(group, preset))}
             {shown.filter((setting) => !setting.advanced).map(row)}
             {advanced.length ? (

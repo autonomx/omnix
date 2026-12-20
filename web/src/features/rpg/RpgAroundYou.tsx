@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../assistant';
 import { rpgTalkClient, type RpgAroundYouState, type RpgTalkThread } from './api/rpgTalkClient';
-import { sceneTint, SCENE_TINTS } from './RpgSceneText';
+import { RpgChatterEarlier, RpgChatterNow } from './RpgChatter';
+import { Initial, tints } from './RpgTalkFaces';
 import { isUnread, markRead } from './rpgTalkRead';
+import { useRpgChatter, type RpgChatterScene } from './useRpgChatter';
 import './RpgAroundYou.css';
 
 /** How often the strip reads again while a thread's lines are still being written. */
@@ -23,24 +25,6 @@ function clock(minute: number): string {
   return `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
 }
 
-/** The speakers' tints, as the story tints their quotes; the second of a pair whose tints are the same takes the next. */
-function tints(thread: RpgTalkThread): Record<string, number> {
-  const given: Record<string, number> = {};
-  for (const { id } of thread.speakers) {
-    const tint = sceneTint(id);
-    given[id] = Object.values(given).includes(tint) ? (tint + 1) % SCENE_TINTS : tint;
-  }
-  return given;
-}
-
-function Initial({ name, tint }: { name: string; tint?: number }) {
-  return (
-    <span aria-hidden="true" className="rpg-tinted rpg-talk-initial" data-tint={tint}>
-      {(Array.from(name)[0] ?? '?').toUpperCase()}
-    </span>
-  );
-}
-
 /** The gist without an opening that only says who talks to whom: their names stand over it. */
 export function gistUnderNames(thread: RpgTalkThread): string {
   const lead = thread.speakers.find((speaker) => speaker.id === thread.lead_speaker)?.name;
@@ -55,7 +39,7 @@ export function gistUnderNames(thread: RpgTalkThread): string {
 /** A thread's lines, each under its speaker's name, or its gist while they are written, or for good. */
 export function RpgTalkLines({ thread }: { thread: RpgTalkThread }) {
   const names = Object.fromEntries(thread.speakers.map((speaker) => [speaker.id, speaker.name]));
-  const tint = tints(thread);
+  const tint = tints(thread.speakers.map(({ id }) => id));
   if (thread.state === 'written' && thread.lines.length) {
     return (
       <ol className="rpg-talk-lines">
@@ -89,7 +73,7 @@ function Marks({ thread }: { thread: RpgTalkThread }) {
 function TalkRow({ thread, open, unread, onToggle }: {
   thread: RpgTalkThread; open: boolean; unread: boolean; onToggle: () => void;
 }) {
-  const tint = tints(thread);
+  const tint = tints(thread.speakers.map(({ id }) => id));
   return (
     <button aria-expanded={open} className="rpg-talk-row" onClick={onToggle} type="button">
       <span className="rpg-talk-faces">
@@ -108,18 +92,22 @@ function TalkRow({ thread, open, unread, onToggle }: {
 
 interface RpgAroundYouProps {
   sessionId: string;
+  /** What the play screen knows, for people talking in passing (npc-chatter.md): none without it. */
+  scene?: RpgChatterScene;
   /** Join in (ambient-talk.md, 6): a talk turn to the thread's lead, or to the other speaker. */
   onJoin?: (thread: RpgTalkThread, addressee: string) => void;
   /** Plays a thread's written lines in its speakers' voices (Q-442); only when the player presses it. */
   onPlay?: (thread: RpgTalkThread) => void;
 }
 
+const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
+
 /**
  * "Around you" (docs/rpg/design/ambient-talk.md, 5): the conversations going on where the hero is, under the hero's
- * card, or that it is quiet. It never opens on its own and never takes focus; reading a thread changes nothing in the
- * campaign.
+ * card, or that it is quiet. At its top is who talks in passing just now (npc-chatter.md, 6), which gives the hero
+ * nothing. It never opens on its own and never takes focus; reading a thread changes nothing in the campaign.
  */
-export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
+export function RpgAroundYou({ sessionId, onJoin, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
   const state = useQuery({
     queryKey: aroundYouQueryKey(sessionId),
     queryFn: () => rpgTalkClient.aroundYou(sessionId),
@@ -130,54 +118,67 @@ export function RpgAroundYou({ sessionId, onJoin, onPlay }: RpgAroundYouProps) {
   const [openId, setOpenId] = useState('');
   const [, setReadTick] = useState(0);  // a mark changed: draw the dots again
   const strip = state.data;
-  const threads = strip?.threads ?? [];
-  if (!strip?.shown) return null;
+  const threads = strip?.shown ? strip.threads ?? [] : [];
+  // Talk that matters goes first: none in passing while its lines are still being written.
+  const chatter = useRpgChatter(sessionId, scene, threads.some((thread) => thread.state === 'pending'));
+  const chats = chatter.every !== 'off';
+  if (!strip?.shown && !chats) return null;
   // Said, not left out: with no card at all, a quiet room looks the same as one where nothing works.
-  if (!threads.length) {
-    return (
-      <section className="rpg-card rpg-around-you rpg-around-you-quiet" aria-label="Around you">
-        <p className="eyebrow">Around you</p>
-        <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
-      </section>
-    );
-  }
+  const quiet = !threads.length && !chatter.shown;
   const toggle = (thread: RpgTalkThread) => {
     markRead(sessionId, thread.id, thread.lines.length);  // on closing too: lines that came while it was open are seen
     setReadTick((tick) => tick + 1);
     setOpenId(openId === thread.id ? '' : thread.id);
   };
   return (
-    <section className="rpg-card rpg-around-you" aria-label="Around you">
-      <p className="eyebrow">Around you</p>
-      <ul className="rpg-list-stack">
-        {threads.map((thread) => {
-          const open = openId === thread.id;
-          const unread = !open && isUnread(sessionId, thread.id, thread.lines.length);
-          const [lead, other] = [thread.speakers.find((speaker) => speaker.id === thread.lead_speaker),
-            thread.speakers.find((speaker) => speaker.id !== thread.lead_speaker)];
-          return (
-            <li className="rpg-talk-thread" key={thread.id}>
-              <TalkRow onToggle={() => toggle(thread)} open={open} thread={thread} unread={unread} />
-              {open ? (
-                <div className="rpg-talk-open">
-                  <p className="rpg-talk-when">{thread.place_name} · {clock(thread.minute)}</p>
-                  <RpgTalkLines thread={thread} />
-                  <div className="rpg-talk-actions">
-                    {onPlay && thread.state === 'written' && thread.lines.length ? (
-                      <button disabled={callOpen} onClick={() => onPlay(thread)}
-                        title={callOpen ? 'Not during a live call' : 'Hear it in their voices'} type="button">Play</button>
-                    ) : null}
-                    {onJoin && lead ? <button className="rpg-talk-join" onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
-                    {onJoin && other ? (
-                      <button onClick={() => onJoin(thread, other.id)} type="button">Speak to {other.name}</button>
-                    ) : null}
+    <section className={`rpg-card rpg-around-you${quiet ? ' rpg-around-you-quiet' : ''}`} aria-label="Around you"
+      data-chatter={chats ? 'on' : undefined}>
+      <header className="rpg-around-you-heading">
+        <p className="eyebrow">Around you</p>
+        {chats ? (
+          <details className="rpg-around-you-help">
+            <summary aria-label="What is shown here">?</summary>
+            <p>People chat in passing: it gives you nothing and changes nothing. A conversation in the list below is one
+              you learn from, and ⚑ marks one that may lead to work.</p>
+          </details>
+        ) : null}
+      </header>
+      {chats ? <RpgChatterNow announce={chatter.announce} shown={chatter.shown} /> : null}
+      {quiet && !chats ? (
+        <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
+      ) : null}
+      {threads.length ? (
+        <ul className="rpg-list-stack">
+          {threads.map((thread) => {
+            const open = openId === thread.id;
+            const unread = !open && isUnread(sessionId, thread.id, thread.lines.length);
+            const [lead, other] = [thread.speakers.find((speaker) => speaker.id === thread.lead_speaker),
+              thread.speakers.find((speaker) => speaker.id !== thread.lead_speaker)];
+            return (
+              <li className="rpg-talk-thread" key={thread.id}>
+                <TalkRow onToggle={() => toggle(thread)} open={open} thread={thread} unread={unread} />
+                {open ? (
+                  <div className="rpg-talk-open">
+                    <p className="rpg-talk-when">{thread.place_name} · {clock(thread.minute)}</p>
+                    <RpgTalkLines thread={thread} />
+                    <div className="rpg-talk-actions">
+                      {onPlay && thread.state === 'written' && thread.lines.length ? (
+                        <button disabled={callOpen} onClick={() => onPlay(thread)}
+                          title={callOpen ? 'Not during a live call' : 'Hear it in their voices'} type="button">Play</button>
+                      ) : null}
+                      {onJoin && lead ? <button className="rpg-talk-join" onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
+                      {onJoin && other ? (
+                        <button onClick={() => onJoin(thread, other.id)} type="button">Speak to {other.name}</button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {chats ? <RpgChatterEarlier conversations={chatter.earlier} /> : null}
     </section>
   );
 }

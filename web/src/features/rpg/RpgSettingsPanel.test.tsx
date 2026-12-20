@@ -1,6 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { RpgSettingsPanel } from './RpgSettingsPanel';
+
+vi.mock('./rpgChatterView', () => ({ useRpgChatterView: () => undefined }));
 
 const NEED = (key: string, label: string, value = 'normal') => ({
   key, label, description: `How fast ${label.toLowerCase()} rises as you play.`, value, default: 'normal', harder: 1,
@@ -26,6 +29,11 @@ const SETTINGS = (hardcore = false, thirst = 'normal', hunger = 'normal') => ({
       key: 'memory_per_person', label: 'How much each person remembers of you', description: 'How many things.',
       value: '50', default: '50', harder: 0, advanced: true, hint: 'memories a person', while_on: '',
       options: [{ value: '10', label: '10' }, { value: '50', label: '50' }],
+    }] },
+    { id: 'talk', label: 'People talking', presets: [], settings: [{
+      key: 'ambient_talk', label: 'Talk around you', description: 'What you overhear and learn from.', value: 'normal',
+      default: 'normal', harder: 0, advanced: false, hint: '', while_on: '',
+      options: [{ value: 'off', label: 'Off' }, { value: 'normal', label: 'Normal' }],
     }] },
     { id: 'party', label: 'Party', presets: [], settings: [{
       key: 'family', label: 'Family', description: 'Whether you can marry.', value: 'on', default: 'on', harder: 0,
@@ -91,6 +99,18 @@ describe('RpgSettingsPanel', () => {
     expect(posts).toEqual([{ command: 'Settings: Thirst Off, Experience Fast.', settings: { thirst: 'off', experience: 'fast' } }]);
     expect(applied).toHaveBeenCalledTimes(1);
     expect(within(screen.getByRole('radiogroup', { name: 'Thirst' })).getByRole('radio', { name: 'Off' })).toBeChecked();
+  });
+
+  it('keeps the three kinds of talk under one heading, chatter first', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    const posts = serve();
+    render(<RpgSettingsPanel />);
+    const talk = await screen.findByRole('group', { name: 'People talking' });
+    expect(within(talk).getAllByRole('radiogroup').map((row) => row.getAttribute('aria-label')))
+      .toEqual(['Chatter', 'Tell a screen reader when chatter begins', 'Talk around you']);
+    fireEvent.click(within(talk).getByRole('radio', { name: '30 seconds' }));
+    expect(screen.queryByRole('button', { name: 'Apply change' })).not.toBeInTheDocument();  // this device's, not a turn
+    expect(posts).toEqual([]);
   });
 
   it('folds each group, says what it is set to, and keeps open what the player opened', async () => {

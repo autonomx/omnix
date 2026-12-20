@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLiveCallOpen } from '../assistant';
+import { rpgChatterClient, type RpgChatterConversation } from './api/rpgChatterClient';
+import { createRpgChatterPlayer, type RpgChatterPlayer, type RpgChatterShown } from './rpgChatterPlayer';
+import { chatterEvery, useRpgChatterSettings, type RpgChatterEvery } from './rpgChatterSettings';
+import { chatterQueryKey, useRpgChatterView } from './rpgChatterView';
+import { useRpgPresence } from './rpgPresence';
+import { onRpgTab, tellRpgTabs } from './rpgTabs';
+import { useRpgTurnUiEntries } from './rpgTurnUiStore';
+import { useRpgSpeaking } from './rpgVoices';
+
+/** What the play screen knows that the card doesn't. */
+export interface RpgChatterScene {
+  /** Where the hero is: a new place is heard from soon. */
+  place: string;
+  /** The newest turn in the story. */
+  moment: string;
+  /** A turn is on its way, or a fight is on. */
+  busy: boolean;
+}
+
+export interface RpgChatter {
+  /** The choice that holds here. */
+  every: RpgChatterEvery;
+  shown: RpgChatterShown | null;
+  /** The last conversations here, newest first, as far as this tab showed them; not the one on screen. */
+  earlier: RpgChatterConversation[];
+  announce: boolean;
+}
+
+/**
+ * People near the hero talking in passing (docs/rpg/design/npc-chatter.md): when, and what is shown of it. It waits
+ * while the player has something else to attend to (section 2), and nothing it shows is the campaign's.
+ */
+export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkComing: boolean): RpgChatter {
+  const queryClient = useQueryClient();
+  const settings = useRpgChatterSettings();
+  const view = useRpgChatterView(sessionId);
+  const every = view ? chatterEvery(settings.every, view.ceiling !== null) : 'off';
+  const { hidden, idle, typing } = useRpgPresence();
+  const callOpen = useLiveCallOpen();
+  const speaking = useRpgSpeaking();
+  const entries = useRpgTurnUiEntries(sessionId);
+  const writing = entries.some((entry) => entry.status === 'pending' || entry.status === 'optimistic');
+  const rollOffered = entries.some((entry) => entry.status === 'offered');
+  const [shown, setShown] = useState<RpgChatterShown | null>(null);
+  const cutShort = useRef(new Map<number, number>());  // the lines shown of each conversation here: the rest was dropped
+  const player = useRef<RpgChatterPlayer | null>(null);
+  const read = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: chatterQueryKey(sessionId) });
+  }, [queryClient, sessionId]);
+
+  useEffect(() => {
+    const made = createRpgChatterPlayer({
+      make: rpgChatterClient.make,
+      now: rpgChatterClient.now,
+      onChange: (next) => {
+        if (next) cutShort.current.set(next.conversation.id, next.lines);
+        setShown(next);
+      },
+      onOver: read,
+    });
+    player.current = made;
+    const letGo = onRpgTab((message) => {
+      if (message.first === 'voice' || message.sessionId === sessionId) made.interrupt();
+    });
+    return () => {
+      letGo();
+      made.close();
+      player.current = null;
+      setShown(null);
+    };
+  }, [read, sessionId]);
+
+  const turn = scene.busy || writing;
+  const first = turn || callOpen || speaking !== null;
+  const waits = hidden || idle || rollOffered || talkComing || (typing && Boolean(view?.model.local));
+  useEffect(() => {
+    if (turn) tellRpgTabs({ first: 'turn', sessionId });
+  }, [sessionId, turn]);
+  useEffect(read, [read, scene.moment, scene.place]);  // the conversations of the place the hero is at
+  useEffect(() => {
+    player.current?.update({
+      sessionId, placeId: scene.place, moment: scene.moment, everyMs: every === 'off' ? 0 : Number(every) * 1000,
+      first, waits, aloud: settings.aloud,
+    });
+  }, [every, first, read, scene.moment, scene.place, sessionId, settings.aloud, waits]);
+
+  const earlier = (view?.recent ?? [])
+    .filter((conversation) => conversation.id !== shown?.conversation.id)
+    .map((conversation) => ({
+      ...conversation, lines: conversation.lines.slice(0, cutShort.current.get(conversation.id) ?? conversation.lines.length),
+    }))
+    .reverse();
+  return { every, shown, earlier, announce: settings.announce };
+}

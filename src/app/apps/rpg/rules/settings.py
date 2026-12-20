@@ -49,7 +49,7 @@ class Setting:
 
 GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("road", "On the road"),
                                        ("danger", "Danger"), ("fights", "Fights"),
-                                       ("economy", "Economy & growth"), ("world", "World"), ("party", "Party"))
+                                       ("economy", "Economy & growth"), ("world", "World"), ("talk", "People talking"), ("party", "Party"))
 
 
 # How often a kind of encounter comes (Q-89): a share of the game's own chance of it.
@@ -185,14 +185,14 @@ SETTINGS: tuple[Setting, ...] = (
     # party.md, 3 (Q-171): active members besides the hero. Smaller is harder. Lowered below the members travelling,
     # those who joined last wait where they stand (rules/party/waiting.py); nobody is dismissed.
     # party.md, 8: two companions talking among themselves, at a rest or at a journey's end.
-    Setting("banter", "party", "Companion talk",
+    Setting("banter", "talk", "Companion talk",
             "How often your companions talk among themselves when you rest or reach the end of a journey.",
             _FREQUENCY, harder=0),
     # Ambient-talk.md, section 10 (Q-440): the chance a turn at a place brings a conversation within the hero's
     # earshot. Not a difficulty. A campaign made before it reads Off; a new game starts at Normal (``preset``).
-    Setting("ambient_talk", "party", "Talk around you",
-            "How often the people around you talk among themselves where you can hear them, in the Around you strip. "
-            "What you overhear, you know. Off: you learn only by talking to people.",
+    Setting("ambient_talk", "talk", "Talk around you",
+            "What you overhear and learn from: how often the people around you say something worth hearing, in Around "
+            "you. What you overhear, you know. Off: you learn only by talking to people.",
             (Option("off", "Off", 0), Option("fewer", "Fewer", 25), Option("normal", "Normal", 50),
              Option("more", "More", 75)), default="off", harder=0),
     # party.md, 4 (Q-183): off by default; on, a member down when a fight ends may die of it. Locked on in hardcore.

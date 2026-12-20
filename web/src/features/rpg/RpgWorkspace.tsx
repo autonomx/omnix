@@ -510,6 +510,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
             sessionId={selectedLiveSessionId ?? undefined}
+            scene={{
+              place: selectedSessionSummary.location, moment: visibleStoryMessages.at(-1)?.interactionId ?? '',
+              busy: Boolean(fight) || createJobMutation.isPending || isReconcilingTimedOutTurn || loadoutActionMutation.isPending
+                || Boolean(submittedTurnJob && isJobActive(submittedTurnJob.status)),
+            }}
             onJoinTalk={(thread, addressee) => talk.join?.(addressee, thread.id)}
             onPlayTalk={(thread) => void speakTalk(selectedLiveSessionId ?? '', thread)}
             survival={survival}

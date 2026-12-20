@@ -83,6 +83,18 @@ NODES = [
          "sentence; the voices panel picks or designs a speaker's voice.",
          [W + "rpgVoices*", W + "RpgVoices*", W + "RpgVoiceDesigns*", W + "RpgSpeakButton*"],
          key_files=[W + "rpgVoices.ts"], tests=[W + "rpgVoices.test.ts"], docs=["docs/rpg/design/designed-voices.md"]),
+    node("web_chatter", "Around you & chatter", "client",
+         "Who talks near the hero. Talk that matters is read with the turn; chatter has a clock of its own here "
+         "(rpgChatterPlayer.ts), which waits while the player has something else to attend to, asks for one conversation "
+         "and shows it a line at a time, asking before each whether it still stands.",
+         [W + "RpgAroundYou*", W + "RpgTalkFaces.tsx", W + "rpgTalkRead.ts", W + "RpgChatter*", W + "rpgChatter*",
+          W + "useRpgChatter.ts", W + "RpgTalkSettings.tsx", W + "rpgPresence.ts", W + "rpgTabs.ts"],
+         key_files=[W + "rpgChatterPlayer.ts", W + "useRpgChatter.ts", W + "RpgAroundYou.tsx"],
+         tests=[W + "rpgChatterPlayer.test.ts", W + "RpgChatter.test.tsx", W + "RpgAroundYou.test.tsx",
+                "web/tests/e2e/rpg-chatter.spec.ts"],
+         docs=["docs/rpg/design/npc-chatter.md", "docs/rpg/design/ambient-talk.md"],
+         invariants=["It never moves the story, takes focus or opens anything, and no line is read to a screen reader.",
+                     "A conversation is asked for by this clock alone; the server never starts one."]),
     node("web_gm", "GM, director & Hermes", "client",
          "The game master panel (questions, directions), director quests and their drafts, the author's lore review, "
          "and the Hermes assist and sequence preview.",
@@ -860,6 +872,7 @@ EDGE_ROWS = [
     ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"),
     ("commit", "committed_narration", "calls", "the narration lifecycle stage"),
     ("chatter", "people_rules", "calls", "ambient_talk: who is here, what may be told, how they get on"),
+    ("web_chatter", "chatter", "http", "POST chatter: one conversation; GET chatter/now: may the next line be shown"),
     ("turn_route", "chatter", "calls", "chatter_hold: stopped as a turn's first act, held off while its story is told"),
     ("chatter", "postgres", "sql", "omnix_rpg_chatter: what was said; omnix_rpg_chatter_state: the claim"),
     ("chatter", "model_access", "calls", "overheard: one call, stopped from another thread"),
