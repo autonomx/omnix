@@ -694,4 +694,5 @@ seconds, not ten minutes.
 The third (2026-12-19): satisfied, no high or medium finding. Its three small ones were taken: a starred sentence and
 a bracketed aside are said, and more kinds of direction are known; "gatewarden" and "watchmen" are guards on duty.
 Outside chatter, the playthrough's one failure was a rule's: a bodyguard for hire was held to be a guard on duty
-(`rules/party/join.ON_GUARD`).
+(`rules/party/join.ON_GUARD`). On the final code the whole playthrough suite passes, the balance test with it (one
+part of it skipped), and the published-world and production-turn goldens are unchanged but for the version.
