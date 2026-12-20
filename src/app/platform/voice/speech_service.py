@@ -73,6 +73,22 @@ def sentence_key(text: str, voice: str) -> str:
                       model=runtime.tts.url if runtime.tts else "", parameters=SPEECH_GENERATION)
 
 
+def speech_ready() -> bool:
+    """Whether a sentence could be spoken now without loading or swapping an engine: for speech nobody asked for, which
+    may be left out (the RPG's chatter, Q-669). A hosted voice has nothing to load."""
+    from app.providers.catalog import LOCAL_DEVICE, provider_supports
+    from app.providers.service import selected_tts_provider_id
+    from app.providers.tts_http_client import tts_health
+
+    selected = selected_tts_provider_id()
+    if not provider_supports(selected, LOCAL_DEVICE, "tts"):
+        return True
+    health = tts_health(timeout=1.5)
+    swapping = (health.get("swap") or {}).get("fence") is not None
+    return bool(health.get("ok")) and health.get("provider") == selected and not swapping \
+        and health.get("model_loaded") is not False
+
+
 def _first_piece(text: str, voice: str, generation: dict[str, Any]) -> tuple[Any, bytes, int]:
     """The sentence's stream and its first piece, before the answer starts: a service down is a 503, not a silent
     stream; a device busy for a moment (live speech or an audiobook on it) is tried once more after it says."""
@@ -136,5 +152,5 @@ def speak_sentence(text: str, voice: str, key: str, cache: SpeechCache, *, label
 
 __all__ = [
     "CODEC_STEPS_PER_SECOND", "PCM16", "RUNAWAY_FRACTION", "SENTENCE_MAX_CHARS", "SPEECH_GENERATION", "SpeechCache",
-    "neutral_voice", "sentence_key", "speak_sentence", "speech_plan",
+    "neutral_voice", "sentence_key", "speak_sentence", "speech_plan", "speech_ready",
 ]

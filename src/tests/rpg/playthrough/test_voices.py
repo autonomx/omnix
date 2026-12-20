@@ -10,7 +10,7 @@ from tests.rpg.playthrough.scripted_model import Role
 pytestmark = POSTGRES
 
 
-def test_the_cast_is_castable_voices_only_and_the_players_choice_stands(launch) -> None:
+def test_the_cast_is_castable_voices_only_and_the_players_choice_stands(launch, monkeypatch) -> None:
     from app.platform.voice.voice_casting import castable_voices
 
     play = launch("aurelia")
@@ -33,6 +33,11 @@ def test_the_cast_is_castable_voices_only_and_the_players_choice_stands(launch) 
         {"speaker_id": "npc:liora-fen", "text": "Stay close. The grove is restless."}]}).json()
     assert planned["segments"] == [{"speaker_id": "npc:liora-fen", "voice_id": choice,
                                     "sentences": ["Stay close.", "The grove is restless."]}]
+    # Chatter's lines are spoken only if no engine has to be loaded for them (npc-chatter.md, 7).
+    monkeypatch.setattr("app.platform.voice.contracts.speech_ready", lambda: False, raising=False)
+    kept = play.client.post(f"/api/rpg/sessions/{play.session_id}/speech-plan", json={
+        "blocks": [{"speaker_id": "npc:liora-fen", "text": "Stay close."}], "only_if_ready": True}).json()
+    assert kept["ready"] is False and kept["segments"] == []
 
 
 def test_the_player_may_give_anyone_a_voice_of_their_library_and_it_stays(launch, monkeypatch) -> None:

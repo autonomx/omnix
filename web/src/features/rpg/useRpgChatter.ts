@@ -8,7 +8,7 @@ import { chatterQueryKey, useRpgChatterView } from './rpgChatterView';
 import { useRpgPresence } from './rpgPresence';
 import { onRpgTab, tellRpgTabs } from './rpgTabs';
 import { useRpgTurnUiEntries } from './rpgTurnUiStore';
-import { useRpgSpeaking } from './rpgVoices';
+import { speakChatter, stopSpeaking, useRpgSpeaking } from './rpgVoices';
 
 /** What the play screen knows that the card doesn't. */
 export interface RpgChatterScene {
@@ -55,6 +55,8 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
     const made = createRpgChatterPlayer({
       make: rpgChatterClient.make,
       now: rpgChatterClient.now,
+      say: speakChatter,
+      hush: () => stopSpeaking('chatter'),
       onChange: (next) => {
         if (next) cutShort.current.set(next.conversation.id, next.lines);
         setShown(next);
@@ -74,7 +76,7 @@ export function useRpgChatter(sessionId: string, scene: RpgChatterScene, talkCom
   }, [read, sessionId]);
 
   const turn = scene.busy || writing;
-  const first = turn || callOpen || speaking !== null;
+  const first = turn || callOpen || (speaking !== null && speaking.owner !== 'chatter');
   const waits = hidden || idle || rollOffered || talkComing || (typing && Boolean(view?.model.local));
   useEffect(() => {
     if (turn) tellRpgTabs({ first: 'turn', sessionId });

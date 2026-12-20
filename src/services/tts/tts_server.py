@@ -515,6 +515,8 @@ def health() -> Dict[str, Any]:
         "details": {key: status["details"][key] for key in
                     ("provider_class", "provider_name", "configured_model", "configured_device")
                     if key in status["details"]},
+        # False while the engine is chosen but its model isn't in memory: the first words would load it.
+        "model_loaded": (status["details"].get("runtime_status") or {}).get("model_loaded"),
         # What the swap controller reads: the engine actually loaded, any swap, VRAM and host memory.
         "swap": _swap_snapshot(),
         "gpu": _gpu_memory(),

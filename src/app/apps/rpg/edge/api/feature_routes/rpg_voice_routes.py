@@ -54,6 +54,8 @@ class RpgSpeechSentence(RpgSpeechBlock):
 class RpgSpeechPlanBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     blocks: list[RpgSpeechBlock] = Field(min_length=1, max_length=24)
+    # Chatter (npc-chatter.md, 7): no plan when speaking it would load or swap an engine.
+    only_if_ready: bool = False
 
 
 class RpgVoiceChoiceBody(BaseModel):
@@ -137,19 +139,23 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
     @router.post("/api/rpg/sessions/{session_id}/speech-plan", tags=["rpg-session"],
                  responses=documented(RpgSpeechPlanResponse))
     def rpg_speech_plan(session_id: str, request_body: RpgSpeechPlanBody) -> dict[str, Any]:
-        """How a final response is spoken: only its shown text, block by block in each speaker's cast voice."""
+        """How a final response is spoken: only its shown text, block by block in each speaker's cast voice. With
+        ``only_if_ready``, and no engine ready to speak, ``ready`` is false and there is no plan."""
         from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
         from app.apps.rpg.session.voice_cast import cast_for
         from app.persistence.unit_of_work import unit_of_work
+        from app.platform.voice.contracts import speech_ready
 
         document = load_session_from_postgres(session_id)
         if document is None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
+        if request_body.only_if_ready and not speech_ready():
+            return {"ok": True, "session_id": session_id, "ready": False, "segments": []}
         database = _database()
         with unit_of_work(database) as work:
             cast = cast_for(work, _context(database), session_id, document)
             work.commit()
-        return {"ok": True, "session_id": session_id, "segments": _speech_plan(cast, request_body.blocks)}
+        return {"ok": True, "session_id": session_id, "ready": True, "segments": _speech_plan(cast, request_body.blocks)}
 
     @router.post("/api/rpg/sessions/{session_id}/speech-audio", tags=["rpg-session"], response_class=Response)
     def rpg_speech_audio(session_id: str, request_body: RpgSpeechSentence) -> Response:

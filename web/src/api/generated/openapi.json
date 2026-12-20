@@ -69532,6 +69532,11 @@
             "minItems": 1,
             "title": "Blocks",
             "type": "array"
+          },
+          "only_if_ready": {
+            "default": false,
+            "title": "Only If Ready",
+            "type": "boolean"
           }
         },
         "required": [
@@ -69544,6 +69549,10 @@
         "properties": {
           "ok": {
             "title": "Ok",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
             "type": "boolean"
           },
           "segments": {
@@ -119723,7 +119732,7 @@
     },
     "/api/rpg/sessions/{session_id}/speech-plan": {
       "post": {
-        "description": "How a final response is spoken: only its shown text, block by block in each speaker's cast voice.",
+        "description": "How a final response is spoken: only its shown text, block by block in each speaker's cast voice. With\n``only_if_ready``, and no engine ready to speak, ``ready`` is false and there is no plan.",
         "operationId": "rpg_speech_plan_api_rpg_sessions__session_id__speech_plan_post",
         "parameters": [
           {

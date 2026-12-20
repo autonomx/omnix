@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { narrationBlocks, speakResponse, speakTalk, stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
+import { narrationBlocks, speakChatter, speakResponse, speakTalk, stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
 
 const sink = vi.hoisted(() => ({
   pushed: [] as number[][],
@@ -64,9 +64,9 @@ describe('speakResponse', () => {
       outcome = speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'The grove is quiet. The wind rises.' }],
         ['line:1']);
     });
-    expect(speaking.result.current).toEqual({ auto: false, keys: ['line:1'], phase: 'loading' });
+    expect(speaking.result.current).toEqual({ owner: 'player', keys: ['line:1'], phase: 'loading' });
     await vi.waitFor(() => expect(sink.ended).toBe(1));
-    await vi.waitFor(() => expect(speaking.result.current).toEqual({ auto: false, keys: ['line:1'], phase: 'playing' }));
+    await vi.waitFor(() => expect(speaking.result.current).toEqual({ owner: 'player', keys: ['line:1'], phase: 'playing' }));
     expect(sentences).toEqual(['The grove is quiet.', 'The wind rises.']);  // both asked for; nothing heard to its end yet
     expect(sink.pushed.flat()).toEqual([1, 2, 3, 4]);
     sink.heard?.();
@@ -109,6 +109,63 @@ describe('speakResponse', () => {
     sink.callListeners.forEach((listener) => listener());
     expect(await heard).toBe('stopped');
     expect(sink.callListeners.size).toBe(0);
+  });
+
+  it('chatter speaks softly, says when it is heard, and only when the voices are ready', async () => {
+    let ready = true;
+    const plans: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { url, body } = await asked(input, init);
+      if (url.endsWith('/speech-plan')) {
+        plans.push(body);
+        return new Response(JSON.stringify({ ready, segments: ready ? [{ speaker_id: 'npc:liora', sentences: ['Morning.'] }] : [] }),
+          { status: 200 });
+      }
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(pcm(1000, -1000));
+        controller.close();
+      } }), { status: 200, headers: { 'X-Omnix-Sample-Rate': '24000' } });
+    }));
+    const begun = vi.fn();
+    const line = { speaker: 'npc:liora', text: 'Morning.' };
+    const heard = speakChatter('campaign:test', line, begun);
+    await vi.waitFor(() => expect(sink.heard).not.toBeNull());
+    expect(begun).toHaveBeenCalledTimes(1);
+    expect(sink.pushed.flat()).toEqual([700, -700]);
+    expect(JSON.parse(plans[0])).toMatchObject({ only_if_ready: true });
+    expect(await speakChatter('campaign:test', line, begun)).toBe('silent');  // something is heard already
+    sink.heard?.();
+    expect(await heard).toBe('played');
+    ready = false;
+    expect(await speakChatter('campaign:test', line, begun)).toBe('silent');
+    ready = true;
+    sink.call = true;
+    expect(await speakChatter('campaign:test', line, begun)).toBe('silent');
+    expect(begun).toHaveBeenCalledTimes(1);
+  });
+
+  it('the story stops chatter at once, and stopping chatter never stops the story', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((await asked(input, init)).url.endsWith('/speech-plan')) {
+        return new Response(JSON.stringify({ ready: true, segments: [{ speaker_id: 'x', sentences: ['Morning.'] }] }), { status: 200 });
+      }
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(pcm(1));
+        controller.close();
+      } }), { status: 200, headers: { 'X-Omnix-Sample-Rate': '24000' } });
+    }));
+    const speaking = renderHook(() => useRpgSpeaking());
+    const chatter = speakChatter('campaign:test', { speaker: 'npc:liora', text: 'Morning.' }, () => undefined);
+    await vi.waitFor(() => expect(sink.heard).not.toBeNull());
+    sink.ended = 0;
+    let story: Promise<string> = Promise.resolve('');
+    act(() => { story = speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'Snow.' }], ['l'], { auto: true }); });
+    expect(await chatter).toBe('stopped');
+    await vi.waitFor(() => expect(sink.ended).toBe(1));
+    stopSpeaking('chatter');
+    expect(speaking.result.current).toMatchObject({ owner: 'story' });
+    sink.heard?.();
+    expect(await story).toBe('played');
   });
 
   it('is silent when the service cannot speak a sentence, and lets the sink go', async () => {

@@ -107,7 +107,7 @@ describe('RpgSettingsPanel', () => {
     render(<RpgSettingsPanel />);
     const talk = await screen.findByRole('group', { name: 'People talking' });
     expect(within(talk).getAllByRole('radiogroup').map((row) => row.getAttribute('aria-label')))
-      .toEqual(['Chatter', 'Tell a screen reader when chatter begins', 'Talk around you']);
+      .toEqual(['Chatter', 'Speak chatter aloud', 'Tell a screen reader when chatter begins', 'Talk around you']);
     fireEvent.click(within(talk).getByRole('radio', { name: '30 seconds' }));
     expect(screen.queryByRole('button', { name: 'Apply change' })).not.toBeInTheDocument();  // this device's, not a turn
     expect(posts).toEqual([]);

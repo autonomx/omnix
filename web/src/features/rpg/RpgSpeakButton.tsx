@@ -37,7 +37,7 @@ export function RpgAutoplaySwitch() {
   const speaking = useRpgSpeaking();
   return (
     <button aria-pressed={on} className="rpg-autoplay-switch" onClick={() => {
-      if (on && speaking?.auto) stopSpeaking();  // what it was reading stops; a line played by hand plays on
+      if (on && speaking?.owner === 'story') stopSpeaking();  // what it was reading stops; a line played by hand plays on
       setOn(!on);
     }} title={on ? 'New lines are read aloud as they arrive' : 'Read new lines aloud as they arrive'} type="button">
       <span aria-hidden="true" className="rpg-autoplay-track"><span /></span>

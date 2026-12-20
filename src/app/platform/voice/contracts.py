@@ -53,7 +53,7 @@ if TYPE_CHECKING:
     from .designed_voices import may_design as may_design_voices
     from .designed_voices import panel_designs as designed_voice_panel
     from .swap_controller import failure_words
-    from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan
+    from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan, speech_ready
     from .transcription import running_service_timed_transcript, transcribe_timed_audio
     from .transcripts import TranscriptDocument, export_transcript, speaker_sample_spans
     from .watermarking import mark as watermark_render
@@ -184,7 +184,7 @@ _CASTING = frozenset({
 })
 
 # Speaking tagged lines with a cast, sentence by sentence (ST-4.1: the RPG's and Storyteller's speech routes).
-_SPEECH = frozenset({"SpeechCache", "neutral_voice", "sentence_key", "speak_sentence", "speech_plan"})
+_SPEECH = frozenset({"SpeechCache", "neutral_voice", "sentence_key", "speak_sentence", "speech_plan", "speech_ready"})
 
 
 def __getattr__(name: str) -> Any:
@@ -230,6 +230,7 @@ __all__ = [
     "sentence_key",
     "speak_sentence",
     "speech_plan",
+    "speech_ready",
     "ASSEMBLY_VERSION",
     "NEUTRAL",
     "AssembledChapter",

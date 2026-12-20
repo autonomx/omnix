@@ -2067,7 +2067,8 @@ export interface paths {
         put?: never;
         /**
          * Rpg Speech Plan
-         * @description How a final response is spoken: only its shown text, block by block in each speaker's cast voice.
+         * @description How a final response is spoken: only its shown text, block by block in each speaker's cast voice. With
+         *     ``only_if_ready``, and no engine ready to speak, ``ready`` is false and there is no plan.
          */
         post: operations["rpg_speech_plan_api_rpg_sessions__session_id__speech_plan_post"];
         delete?: never;
@@ -17084,11 +17085,18 @@ export interface components {
         RpgSpeechPlanBody: {
             /** Blocks */
             blocks: components["schemas"]["RpgSpeechBlock"][];
+            /**
+             * Only If Ready
+             * @default false
+             */
+            only_if_ready?: boolean;
         };
         /** RpgSpeechPlanResponse */
         RpgSpeechPlanResponse: {
             /** Ok */
             ok: boolean;
+            /** Ready */
+            ready?: boolean;
             /** Segments */
             segments: components["schemas"]["RpgSpeechSegment"][];
             /** Session Id */

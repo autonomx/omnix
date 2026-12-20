@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
 import { liveCallOpen, onLiveCallChange, openPcmSink, type PcmSink } from '../assistant';
+import { tellRpgTabs } from './rpgTabs';
 
 const AUTOPLAY_KEY = 'omnix:rpg:voice-autoplay';
 
@@ -24,12 +25,15 @@ export interface RpgVoiceSpan {
 
 export type RpgSpeechOutcome = 'played' | 'silent' | 'stopped';
 
+/** Whose speech it is (npc-chatter.md, 7): the story as auto-play reads it, anything the player started by hand, or
+ * people chatting in passing, who speak only while nothing else does and make way at once. */
+export type RpgSpeechOwner = 'story' | 'player' | 'chatter';
+
 /** What is being spoken now: the story lines it reads (their keys), and whether their audio has begun. */
 export interface RpgSpeaking {
   keys: readonly string[];
   phase: 'loading' | 'playing';
-  /** Read by auto-play, not by the player's own press. */
-  auto: boolean;
+  owner: RpgSpeechOwner;
 }
 
 let speaking: RpgSpeaking | null = null;
@@ -45,8 +49,22 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** While the player listens to something, the other tabs are told, so their chatter keeps quiet; told again and again,
+ * since a tab may open or close meanwhile. */
+const STILL_HEARD_MS = 2000;
+let telling: ReturnType<typeof setInterval> | null = null;
+
 function setSpeaking(next: RpgSpeaking | null): void {
   speaking = next;
+  const heard = next !== null && next.owner !== 'chatter';
+  if (heard && telling === null) {
+    const tell = () => tellRpgTabs({ first: 'voice', sessionId: '' });
+    tell();
+    telling = setInterval(tell, STILL_HEARD_MS);
+  } else if (!heard && telling !== null) {
+    clearInterval(telling);
+    telling = null;
+  }
   changed();
 }
 
@@ -102,7 +120,7 @@ let stopCurrent: (() => void) | null = null;  // the response being heard, let g
 
 /** One sentence's audio, pushed into ``sink`` as it arrives; false when the service could not speak it. */
 async function streamSentence(sessionId: string, sentence: { speakerId: string; text: string }, sink: PcmSink,
-  signal: AbortSignal): Promise<boolean> {
+  signal: AbortSignal, volume: number): Promise<boolean> {
   const { data, response } = await api.POST('/api/rpg/sessions/{session_id}/speech-audio', {
     params: { path: { session_id: sessionId } },
     body: { speaker_id: sentence.speakerId, text: sentence.text },
@@ -122,7 +140,9 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
     bytes.set(value, carry.length);
     const whole = bytes.length - (bytes.length % 2);
     carry = bytes.slice(whole);
-    if (whole) sink.push(new Int16Array(bytes.buffer.slice(0, whole)), rate);
+    if (!whole) continue;
+    const samples = new Int16Array(bytes.buffer.slice(0, whole));
+    sink.push(volume === 1 ? samples : samples.map((sample) => sample * volume), rate);
   }
 }
 
@@ -131,19 +151,34 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
  * ``keys`` name the story lines being read, so their play buttons show it (``useRpgSpeaking``). */
 export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[],
   keys: readonly string[] = [], { auto = false }: { auto?: boolean } = {}): Promise<RpgSpeechOutcome> {
+  return speak(sessionId, blocks, keys, { owner: auto ? 'story' : 'player' });
+}
+
+interface RunOptions {
+  owner: RpgSpeechOwner;
+  volume?: number;
+  /** Speak only if no engine would have to be loaded for it. */
+  onlyIfReady?: boolean;
+  /** Its first sound is on its way to the speakers. */
+  begun?: () => void;
+}
+
+async function speak(sessionId: string, blocks: RpgSpokenBlock[], keys: readonly string[],
+  options: RunOptions): Promise<RpgSpeechOutcome> {
   const spoken = blocks.filter((block) => block.text.trim());
   if (!sessionId || !spoken.length) return 'silent';
   const run = ++playing;
   stopCurrent?.();
-  setSpeaking({ auto, keys, phase: 'loading' });
+  setSpeaking({ owner: options.owner, keys, phase: 'loading' });
   try {
-    return await speakRun(sessionId, spoken, run);
+    return await speakRun(sessionId, spoken, run, options);
   } finally {
     if (run === playing) setSpeaking(null);
   }
 }
 
-async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number): Promise<RpgSpeechOutcome> {
+async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number,
+  { volume = 1, onlyIfReady, begun }: RunOptions): Promise<RpgSpeechOutcome> {
   const requests = new AbortController();
   let sink: PcmSink | null = null;
   stopCurrent = () => {
@@ -153,11 +188,15 @@ async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number
   try {
     const { data, error } = await api.POST('/api/rpg/sessions/{session_id}/speech-plan', {
       params: { path: { session_id: sessionId } },
-      body: { blocks: spoken.map((block) => ({ speaker_id: block.speakerId || 'narrator', text: block.text })) },
+      body: {
+        blocks: spoken.map((block) => ({ speaker_id: block.speakerId || 'narrator', text: block.text })),
+        only_if_ready: onlyIfReady ?? false,
+      },
       signal: requests.signal,
     });
-    const segments = (data as { segments?: Array<{ speaker_id: string; sentences: string[] }> } | undefined)?.segments;
-    if (error || !segments) return run === playing ? 'silent' : 'stopped';
+    const plan = data as { ready?: boolean; segments?: Array<{ speaker_id: string; sentences: string[] }> } | undefined;
+    const segments = plan?.segments;
+    if (error || !segments || plan?.ready === false) return run === playing ? 'silent' : 'stopped';
     const opened = await openPcmSink();
     if (run !== playing) {
       opened?.stop();
@@ -166,11 +205,21 @@ async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number
     if (!opened) return 'silent';
     sink = opened;
     setSpeaking(speaking && { ...speaking, phase: 'playing' });
+    let told = false;
+    const sounding: PcmSink = !begun ? opened : {
+      ...opened,
+      push: (samples, rate) => {
+        opened.push(samples, rate);
+        if (!told) begun();
+        told = true;
+      },
+    };
     // Each sentence is asked for when the one before has arrived, not when it has been heard: the service speaks
     // faster than real time, so the stream stays ahead of what is heard.
     for (const segment of segments) {
       for (const text of segment.sentences) {
-        if (!await streamSentence(sessionId, { speakerId: segment.speaker_id, text }, opened, requests.signal)) {
+        if (!await streamSentence(sessionId, { speakerId: segment.speaker_id, text }, sounding,
+          requests.signal, volume)) {
           opened.stop();
           return run === playing ? 'silent' : 'stopped';
         }
@@ -184,7 +233,9 @@ async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number
   }
 }
 
-export function stopSpeaking(): void {
+/** Stop what is being spoken; with an ``owner``, only a run of theirs. */
+export function stopSpeaking(owner?: RpgSpeechOwner): void {
+  if (owner && speaking?.owner !== owner) return;
   playing += 1;
   stopCurrent?.();
   stopCurrent = null;
@@ -203,4 +254,16 @@ export function speakTalk(sessionId: string, thread: { id: string; lines: { spea
   });
   return speakResponse(sessionId, thread.lines.map((line) => ({ speakerId: line.speaker, text: line.text })), [key])
     .finally(letGo);
+}
+
+/** Chatter is a little quieter than the story. */
+const CHATTER_VOLUME = 0.7;
+
+/** One line of people chatting in passing (npc-chatter.md, 7), in its speaker's voice: only while nothing else is
+ * heard, never during a live call, and only if the voices are ready. ``begun`` when it is first heard. */
+export function speakChatter(sessionId: string, line: { speaker: string; text: string }, begun: () => void):
+  Promise<RpgSpeechOutcome> {
+  if (speaking || liveCallOpen()) return Promise.resolve('silent');
+  return speak(sessionId, [{ speakerId: line.speaker, text: line.text }], [],
+    { owner: 'chatter', volume: CHATTER_VOLUME, onlyIfReady: true, begun });
 }

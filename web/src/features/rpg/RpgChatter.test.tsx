@@ -155,6 +155,17 @@ describe('chatter on the play screen', () => {
     expect(container.querySelector('.rpg-chatter[data-live]')).toBeNull();
   });
 
+  it('a voice the player listens to in another tab keeps it quiet for as long as it is heard', async () => {
+    renderWithProviders(card());
+    for (let second = 0; second < 120; second += 2) {
+      act(() => receiveFromRpgTab({ first: 'voice', sessionId: '' }));
+      await pass(2000);
+    }
+    expect(client.make).not.toHaveBeenCalled();
+    await pass(90_000);
+    expect(client.make).toHaveBeenCalled();
+  });
+
   it('never reads the lines to a screen reader, and says once that people are talking if asked to', async () => {
     const { container } = renderWithProviders(card());
     await pass(ARRIVING_MS + 500);

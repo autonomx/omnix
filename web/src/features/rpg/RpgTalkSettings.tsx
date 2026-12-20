@@ -1,6 +1,6 @@
 import type { RpgChatterView } from './api/rpgChatterClient';
 import {
-  CHATTER_CHOICES, chatterEvery, setRpgChatterAnnounce, setRpgChatterEvery, useRpgChatterSettings,
+  CHATTER_CHOICES, chatterEvery, setRpgChatterAloud, setRpgChatterAnnounce, setRpgChatterEvery, useRpgChatterSettings,
   type RpgChatterEvery,
 } from './rpgChatterSettings';
 import { ChoiceRow } from './RpgSettingsRow';
@@ -54,6 +54,11 @@ export function ChatterSettings({ sessionId }: { sessionId: string }) {
         description="Small talk between the people near you, in passing. It gives you nothing and changes nothing. This is how long they are quiet between two conversations. Kept on this device."
         hint={told || undefined} id="rpg-chatter-every" label="Chatter" onChoose={(value) => setRpgChatterEvery(value as RpgChatterEvery)}
         pending={false} value={every} />
+      {every === 'off' ? null : (
+        <ChoiceRow choices={ON_OFF} description="Each speaks in the voice they have in this campaign, a little quieter than the story, and only while the voices are ready and nothing else is heard. Otherwise the lines are only shown."
+          id="rpg-chatter-aloud" label="Speak chatter aloud" onChoose={(value) => setRpgChatterAloud(value === 'on')}
+          pending={false} value={settings.aloud ? 'on' : 'off'} />
+      )}
       {every === 'off' ? null : (
         <ChoiceRow choices={ON_OFF} description="A screen reader says once that two people are talking nearby. Their lines are there to be read."
           id="rpg-chatter-announce" label="Tell a screen reader when chatter begins"

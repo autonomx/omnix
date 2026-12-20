@@ -65,4 +65,5 @@ class RpgSpeechSegment(TypedDict):
 class RpgSpeechPlanResponse(TypedDict, total=False):
     ok: Required[bool]
     session_id: Required[str]
+    ready: bool
     segments: Required[list[RpgSpeechSegment]]
