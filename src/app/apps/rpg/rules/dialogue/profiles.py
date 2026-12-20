@@ -162,11 +162,27 @@ def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
     if _d(raw.get("temperament")):  # an extension's fields, for those the profile has none of (or none valid)
         raw = {**raw, **{key: held[key] for key in EXTENDED if not _valid(key, raw.get(key)) and key in held}}
     profile = _profile_from(raw) if _d(raw.get("temperament")) else Profile()
+    if not authored_profile(simulation, npc_id):  # an author's profile always comes first (Q-695)
+        profile = _with_bent(simulation, npc_id, profile)
     if not profile.wants:
         wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)
         if wanted:
             profile = Profile(**{**profile.__dict__, "wants": wanted})
     return profile
+
+
+def _with_bent(simulation: Mapping[str, Any], npc_id: str, profile: Profile) -> Profile:
+    """Someone whose bent has decided something that happened (undertakings.md, section 4): its five numbers where they
+    would have read 3 or a profile was written since, its leaning first. Nobody in ``bents``: as it was."""
+    from app.apps.rpg.rules.undertakings.bent import bent_of, kept
+
+    if npc_id not in kept(simulation):
+        return profile
+    bent = bent_of(simulation, npc_id)
+    leanings = profile.leanings
+    if bent.leaning:
+        leanings = (bent.leaning, *(row for row in leanings if row[0] != bent.leaning[0]))[:LISTED_MOST]
+    return Profile(**{**profile.__dict__, "temperament": dict(bent.temperament), "leanings": leanings})
 
 
 def has_profile(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -316,7 +332,9 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
         return refused(f"{npc_id} has a profile")
     # A profile is written once for the world and read by each of its campaigns: whom it shields or the favour it
     # wants, when this campaign has no such id (another campaign's invention), is left out, never the whole profile.
-    raw = _d(payload.get("profile"))
+    from app.apps.rpg.rules.undertakings.bent import folded
+
+    raw = folded(simulation, npc_id, _d(payload.get("profile")))  # a kept bent's numbers, here (Q-695)
     known = {*_d(world.get("npcs")), *_d(world.get("groups")), *_d(world.get("locations"))}
     items = {_s(_d(row).get("id")) for row in _l(world.get("items"))}
     raw = {**raw, "shields": [_s(row) for row in _l(raw.get("shields")) if _s(row) in known],

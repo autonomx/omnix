@@ -170,6 +170,10 @@ CHANGE_WRITES = {
     "items_returned": {"law", "inventory", "economy", "world"},
     "bounty_posted": {"law", "economy"}, "bounty_paid": {"law", "economy"}, "bounty_withdrawn": {"law", "economy"},
     "strongbox_rolled": {"law", "economy"},
+    # an undertaking's pot is the coin book's (undertakings.md, section 6); a person's stall is a provider of the world
+    "undertaking_began": {"undertakings", "economy"}, "step_taken": {"undertakings", "economy"},
+    "undertaking_ended": {"undertakings", "economy"}, "venture_opened": {"economy", "world"},
+    "venture_closed": {"economy", "world"},
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
@@ -517,6 +521,54 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3}), doc),
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
+        *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+    ]
+
+
+def _undertakings_examples(doc: dict, npc: str) -> list:
+    """What the world's people are up to (undertakings.md, section 14): a trouble, a venture through its steps, its
+    stall opened and closed, a settlement woken and a character kept."""
+    from app.apps.rpg.foundation.state import coin_book as book
+
+    market = next(iter(doc["simulation_state"]["world_economy"]["households"])).removeprefix(book.HOUSEHOLDS_PREFIX)
+    trouble = {"id": "trouble:3:x:0", "who": npc, "kind": "short", "sum": 40, "cause": {"from": "ordinary"},
+               "since": 3}
+    troubled, _ = reduce(doc, [c.TroubleBegan(trouble=trouble)])
+    step = {"step": "s1", "does": "find_place", "who": npc, "at": market, "from": 5000, "to": 5060}
+    raising = {"step": "s2", "does": "raise_sum", "who": npc, "from": 4320, "to": 30000, "state": "under_way"}
+    undertaking = {"id": "undertaking:3:0", "kind": "venture", "settlement": market, "since": 3,
+                   "members": [{"npc_id": npc, "role": "leader"}], "why": {"trouble": trouble["id"]},
+                   "aim": {"trade": "food", "market": market, "sum": 40}, "steps": [step, raising],
+                   "pot": "pot:undertaking:3:0"}
+    begun, _ = reduce(troubled, [c.UndertakingBegan(undertaking=undertaking)])
+    raised, _ = reduce(begun, [c.StepTaken(undertaking_id="undertaking:3:0", step_id="s2", state="under_way",
+                                           minute=4320, coins=5, from_account=book.households_of(market))])
+    settled, _ = reduce(begun, [c.UndertakingSettled(undertaking_id="undertaking:3:0", result="failed",
+                                                     cause={"step": "s1"}, day=4)])
+    profile = {"kind": "retail", "settlement": market, "owner": book.households_of(market), "deals": [],
+               "share": {}, "margin_k": 140, "working": 5, "venture": "undertaking:3:0", "keeper": npc}
+    provider = {"provider_id": npc, "provider_name": "Liora's stall", "location_id": market,
+                "service_kinds": ["market_goods"]}
+    opened, _ = reduce(raised, [c.VentureOpened(undertaking_id="undertaking:3:0", holder_id=npc, profile=profile,
+                                                provider=provider, amount=5)])
+    closing, _ = reduce(opened, [c.VentureClosed(holder_id=npc, profile={**profile, "closed": True})])
+    return [
+        (c.TroubleBegan(trouble=trouble), doc),
+        (c.TroubleSettled(trouble_id=trouble["id"], how="lapsed", day=63), troubled),
+        (c.UndertakingBegan(undertaking=undertaking), troubled),
+        (c.StepPlanned(undertaking_id="undertaking:3:0", step={**step, "from": 6440, "to": 6500, "tries": 2}), begun),
+        (c.StepTaken(undertaking_id="undertaking:3:0", step_id="s1", state="done", minute=5059,
+                     gave={"finding": "pitch", "id": market}), begun),
+        (c.StepTaken(undertaking_id="undertaking:3:0", step_id="s2", state="under_way", minute=4320,
+                                coins=5, from_account=book.households_of(market)), begun),
+        (c.UndertakingSettled(undertaking_id="undertaking:3:0", result="failed", cause={"step": "s1"}, day=4), begun),
+        (c.UndertakingEnded(undertaking_id="undertaking:3:0", day=4), settled),
+        (c.SettlementWoke(settlement=market, day=0), doc),
+        (c.CharacterKept(npc_ids=(npc,)), doc),
+        (c.VentureOpened(undertaking_id="undertaking:3:0", holder_id=npc, profile=profile, provider=provider,
+                         amount=5), raised),
+        (c.VentureClosed(holder_id=npc, profile={**profile, "closed": True}), opened),
+        (c.VentureClosed(holder_id=npc, final=True), closing),
     ]
 
 
@@ -900,6 +952,10 @@ HARMLESS = frozenset({
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
     "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",
     "work_changed",  # a grown person's work: no rule gives a child a job (undertakings.md, section 4)
+    # what the world's people are up to (undertakings.md, section 4): no minor is ever picked or troubled, and a
+    # trouble, a stall, a step and a kept character harm no one. ``burgle`` (step 2) is decided again there.
+    "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
+    "venture_closed",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

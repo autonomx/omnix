@@ -156,6 +156,11 @@ def build_turn_outcome(
         changes = parse_changes(planned["changes"])
     else:
         changes = changes_between(before, after) if before is not None and after is not None else []
+    from app.apps.rpg.rules.undertakings.view import reported
+
+    # What leaves the server (undertakings.md, section 14): the world's people's doings out, the world's time once,
+    # and only the comings and goings where the hero is.
+    shown = reported(changes, before=before, after=after)
     canonical = _mapping(root.get("canonical_narrative_response"))
     speakers = tuple(dict.fromkeys(
         str(block.get("speaker_id")) for block in canonical.get("blocks") or ()
@@ -183,7 +188,7 @@ def build_turn_outcome(
         ),
         planned_action=str(planned["mechanic"]) if planned.get("mechanic") else None,
         # A game master's story's private changes are reported by type and ids only (dynamic-quests.md, 4).
-        applied_changes=tuple(public_change(change) for change in changes),
+        applied_changes=tuple(public_change(change) for change in shown),
         action_result=dict(planned["action_result"]) if isinstance(planned.get("action_result"), Mapping) else None,
         world_events=tuple(dict(event) for event in events[:12]),
         narration=NarrationReference(
@@ -192,7 +197,7 @@ def build_turn_outcome(
             speaker_ids=speakers,
         ),
         presentation=PresentationHints(
-            changed_sections=tuple(dict.fromkeys(CHANGE_SECTIONS[change.type] for change in changes)),
+            changed_sections=tuple(dict.fromkeys(CHANGE_SECTIONS[change.type] for change in shown)),
             location_name=str(_mapping(after_doc.get("state")).get("current_location_name") or ""),
             refused=outcome in {"failure", "refused", "blocked"} or root.get("ok") is False,
             facts=outcome_facts(changes, after_doc),

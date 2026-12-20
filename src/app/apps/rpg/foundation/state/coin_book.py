@@ -42,8 +42,11 @@ STRONGBOXES = "strongboxes"  # a strongbox's coin, ``strongbox:<place>`` (crime-
 # A broker's reserve, ``reserve:<broker id>`` (guilds-and-fixers.md, 10): its cuts and joining fees, never a faction's
 # treasury, so ``factions_spend`` and the markets' days never reach it.
 BROKER_RESERVES = "broker_reserves"
+POTS = "pots"  # an undertaking's coin, ``pot:<id>`` (undertakings.md, section 6)
+POT_PREFIX = "pot:"
 RESERVE_PREFIX = "reserve:"
-ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS, BOUNTY_RESERVES, STRONGBOXES, BROKER_RESERVES)
+ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS, BOUNTY_RESERVES, STRONGBOXES, BROKER_RESERVES,
+                 POTS)
 BOUNTY_PREFIX = "bounty:"
 STRONGBOX_PREFIX = "strongbox:"
 HOUSEHOLDS_PREFIX = "households:"
@@ -224,7 +227,7 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
 
 __all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "BROKER_RESERVES", "RESERVE_PREFIX", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "DUES", "DUES_OWED", "DUES_PREFIX", "ACCRUED_DUES", "MARKET_TAX", "OBLIGATIONS", "POLITY",
            "TAX_TODAY", "WORLD_START", "dues_of",
-           "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
+           "EVENTS", "HERO", "POTS", "POT_PREFIX", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
            "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
            "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of", "closed", "opened",
            "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record", "transfer", "treasury_of",

@@ -217,6 +217,14 @@ SETTINGS: tuple[Setting, ...] = (
             "and die of age by the world's own rules. Nobody the story needs, travels with you or is courted by you is "
             "ever taken. Off: nothing new begins, and a child already on the way is still born.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
+    # undertakings.md, section 13: how much the world's people get up to on their own, whether the hero is there or
+    # not. Off starts no more and lets those under way end; a setting stops what hasn't happened and undoes nothing.
+    Setting("undertakings", "world", "What people are up to",
+            "Whether the people of the world take things in hand on their own: someone short of coin raises it and "
+            "opens a stall, whether or not you are there to see it. Quiet, Standard and Busy say how much goes on at "
+            "once. Off: nothing new begins, and what is under way ends.",
+            (Option("off", "Off", 0), Option("quiet", "Quiet", 1), Option("standard", "Standard", 2),
+             Option("busy", "Busy", 4)), default="standard", harder=0),
     # belief-and-culture.md, section 16 (Q-481): how much a world's creeds and cultures ask of the hero. Relaxed
     # (``light``): customs shown and kept, acts of faith open, nothing costs regard; Normal (``usual``): everything;
     # Strict: harsher judging. A campaign made before it reads Relaxed; a new game starts at Normal (``preset``).
@@ -409,6 +417,11 @@ def story_pace_days(simulation: Mapping[str, Any]) -> int:
     return amount(simulation, "story_pace")
 
 
+def undertakings(simulation: Mapping[str, Any]) -> str:
+    """What people are up to (undertakings.md, section 13): ``off``, ``quiet``, ``standard`` or ``busy``."""
+    return settings(simulation)["undertakings"]
+
+
 def events_per_day(simulation: Mapping[str, Any]) -> int:
     return EVENTS_PER_DAY.get(settings(simulation)["world_activity"], EVENTS_PER_DAY["standard"])
 
@@ -539,4 +552,4 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings"]
+           "settings", "undertakings"]

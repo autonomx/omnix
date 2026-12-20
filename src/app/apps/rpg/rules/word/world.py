@@ -226,7 +226,38 @@ def _fought(simulation: Mapping[str, Any], place: str, day: int, *, sides: set[s
     return [WordMade(word={**row, "transmissions": sent}, due=due)]
 
 
-__all__ = ["WAR_ACTS", "family_word", "politics_word"]
+def stall_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
+               pending: Sequence[StateChange] = ()) -> list[StateChange]:
+    """A person's stall opened or closed (undertakings.md, section 16, step 1), weight 1, told where it stands: until
+    the hero can overhear what people plan (step 3), this and finding it there is how they learn of it. It names the
+    keeper and the market, never what came before it."""
+    from app.apps.rpg.foundation.state.changes import VentureClosed, VentureOpened
+    from app.apps.rpg.rules.economy.ventures import stalls
+
+    made: list[StateChange] = []
+    for change in changes:
+        if isinstance(change, VentureOpened):
+            place, keeper = _s(change.provider.get("location_id")), change.holder_id
+            word_id, text = f"stall:opened:{keeper}:{R.day_of(simulation)}", f"{_person(simulation, keeper)} has " \
+                "opened a stall at the market."
+        elif isinstance(change, VentureClosed) and not change.final:
+            keeper = change.holder_id
+            place = _s(_d(_d(_d(T.world_of(simulation).get("providers")).get(keeper))).get("location_id"))
+            if not place or keeper not in stalls(simulation):
+                continue
+            word_id, text = f"stall:closed:{keeper}:{R.day_of(simulation)}", f"{_person(simulation, keeper)}'s " \
+                "stall at the market has closed."
+        else:
+            continue
+        if not place:
+            continue
+        word, _ = R.told(simulation, word_id, text, [place], source="economy", weight=1, act="told",
+                         subjects=[keeper], pending=[*pending, *made], hero_hears=False)
+        made += word
+    return made
+
+
+__all__ = ["WAR_ACTS", "family_word", "politics_word", "stall_word"]
 
 
 # --- family's events (section 10: "family's events, when built"; family.md, sections 6 and 8) ---------------------------

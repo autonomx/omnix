@@ -678,6 +678,11 @@ def _market_offer(holder: str, key: str, definitions: Mapping[str, Any], model: 
             "stock": None, "effects": {"items_added": [{"item_id": key, "name": name, "quantity": 1, "type": "goods"}]}}
 
 
+def market_offer(world_model: Mapping[str, Any], holder: str, key: str, model: Mapping[str, Any]) -> dict[str, Any]:
+    """A market good's offer from ``holder``, as a market stall's: a person's stall sells so (undertakings.md, 5)."""
+    return _market_offer(holder, key, _definitions(world_model), model)
+
+
 def carrier_definitions(world_model: Mapping[str, Any] | None = None) -> dict[str, dict[str, Any]]:
     """The rides' item definitions (travel-modes.md, section 9; world-economy.md, section 20): the hero's, never
     market goods. ``carry:<ride id>``, and its hired one beside it."""
@@ -850,5 +855,5 @@ __all__ = ["ANIMALS_PREFIX", "VEHICLES_PREFIX", "ride_catalogue", "HIRED", "ECON
            "good_name",
            "MAKER", "MAKER_PREFIX", "MARKET_KIND", "RETAIL", "SELLER", "STALL", "VERSION", "authored_goods",
            "carrier_definitions", "derive", "derived_good", "economy_of", "founded", "goods_definitions",
-           "is_made_seller", "market_providers", "open_lines", "open_seller",
+           "is_made_seller", "market_offer", "market_providers", "open_lines", "open_seller",
            "opening_book", "opening_for", "PERMITS_NAME", "PERMITS_PREFIX", "permit_definitions"]

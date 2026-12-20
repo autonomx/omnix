@@ -2,7 +2,7 @@
 
 ``/spatial-ticks`` lets the world go on for a few ticks: a ``world_tick`` turn through the turn route
 (``session/turn/run.py``), so people follow their day (``rules/routines.py``), the clock and the causal pressures move,
-and all of it commits with the campaign's revision. ``/spatial-state`` reads where everyone is from the campaign. The
+and all of it commits with the campaign's revision. ``/spatial-state`` reads who is where the hero is from the campaign (never everyone: undertakings.md, section 14). The
 routines are the world's own (``canon.routines``); the older spatial runtime, with its own clock, goals and routines
 in tables outside the campaign, is gone (its tables retire by a forward migration after a release).
 """
@@ -52,7 +52,8 @@ def _whereabouts(campaign_id: str) -> dict[str, Any]:
              "location_name": str(_d(places.get(where.location_id)).get("name") or where.location_id),
              "activity": where.activity}
             for npc_id, where in routines.whereabouts(simulation, minute).items()
-        ],
+            if where.location_id and where.location_id == routines.hero_location(simulation)
+        ],  # only those where the hero is: the rest of the world's doings stay the server's (undertakings.md, 14)
     }
 
 

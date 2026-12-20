@@ -5,6 +5,9 @@ are kept in, empty.
 what their day says (``rules/occupation.py``), guessed where their world marked nothing. A campaign keeps the world
 revision it began with, so a world launched before its days were marked plays on with the guess.
 
+``undertakings`` starts empty: no trouble, nobody up to anything, and no settlement active yet. The one the hero is in
+wakes on the next turn (``rules/undertakings/day.py``), others when the hero comes to them; no past is made up.
+
 Deterministic and idempotent: a simulation that has the parts is left alone.
 """
 from __future__ import annotations
@@ -14,13 +17,16 @@ from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
 
 JOBS = "jobs"
+UNDERTAKINGS = "undertakings"
 
 
 def upgrade_undertakings(document: dict[str, Any]) -> dict[str, Any]:
     simulation = _sections.simulation_state_of(document)
-    if isinstance(simulation, dict) and not isinstance(simulation.get(JOBS), dict):
-        simulation[JOBS] = {}
+    if isinstance(simulation, dict):
+        for part in (JOBS, UNDERTAKINGS):
+            if not isinstance(simulation.get(part), dict):
+                simulation[part] = {}
     return document
 
 
-__all__ = ["JOBS", "upgrade_undertakings"]
+__all__ = ["JOBS", "UNDERTAKINGS", "upgrade_undertakings"]

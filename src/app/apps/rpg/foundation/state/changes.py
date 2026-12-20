@@ -3596,6 +3596,114 @@ class WorkChanged(_Change):
     row: dict[str, Any] | None = None
 
 
+# -- undertakings: what the world's people are up to (undertakings.md, section 14) --------------------------------------
+# Every one of these is the server's: a turn's report leaves them out (``quest/story.public_change``).
+
+
+class TroubleBegan(_Change):
+    """Someone has a trouble (undertakings.md, section 4): its whole record, ``foundation/state/undertakings_book``."""
+
+    type: Literal["trouble_began"] = "trouble_began"
+    trouble: dict[str, Any] = Field(default_factory=dict)
+
+
+class TroubleSettled(_Change):
+    """A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4)."""
+
+    type: Literal["trouble_settled"] = "trouble_settled"
+    trouble_id: str = Field(min_length=1)
+    how: Literal["paid", "answered", "forgiven", "lapsed"]
+    day: int = Field(ge=0)
+
+
+class UndertakingBegan(_Change):
+    """Someone begins an undertaking (section 3): its whole record. Opens its pot when it names one (section 6)."""
+
+    type: Literal["undertaking_began"] = "undertaking_began"
+    undertaking: dict[str, Any] = Field(default_factory=dict)
+
+
+class StepPlanned(_Change):
+    """A step of an undertaking is planned, or planned once more (section 3): the whole step, by its ``step`` id."""
+
+    type: Literal["step_planned"] = "step_planned"
+    undertaking_id: str = Field(min_length=1)
+    step: dict[str, Any] = Field(default_factory=dict)
+
+
+class StepTaken(_Change):
+    """What became of a step at its minute (section 3): its state, what it gave, who noticed. ``coins`` move into the
+    undertaking's pot from ``from_account`` with it (a sum raised, section 6)."""
+
+    type: Literal["step_taken"] = "step_taken"
+    undertaking_id: str = Field(min_length=1)
+    step_id: str = Field(min_length=1)
+    state: Literal["under_way", "done", "failed", "missed", "spoiled"]
+    minute: int = Field(ge=0)
+    gave: dict[str, Any] = Field(default_factory=dict)
+    seen_by: tuple[str, ...] = ()
+    coins: int = Field(default=0, ge=0)
+    from_account: str = ""
+
+
+class UndertakingSettled(_Change):
+    """How it came out (section 3): ``worked``, ``partly``, ``failed``, ``stopped`` or ``dropped``, with its cause; the
+    stage of what follows begins."""
+
+    type: Literal["undertaking_settled"] = "undertaking_settled"
+    undertaking_id: str = Field(min_length=1)
+    result: Literal["worked", "partly", "failed", "stopped", "dropped"]
+    cause: dict[str, Any] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
+class UndertakingEnded(_Change):
+    """It is over (section 14): refused while its pot holds coin; the pot is closed, its members rest, the place keeps
+    the day its kind last ended, and a trouble it did not settle has the kind in ``tried``."""
+
+    type: Literal["undertaking_ended"] = "undertaking_ended"
+    undertaking_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class SettlementWoke(_Change):
+    """A settlement has its days from now on (section 4): the hero has come to it."""
+
+    type: Literal["settlement_woke"] = "settlement_woke"
+    settlement: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class CharacterKept(_Change):
+    """Their bent has decided something that happened, so it is who they are from now on (section 4): into ``bents``."""
+
+    type: Literal["character_kept"] = "character_kept"
+    npc_ids: tuple[str, ...] = Field(min_length=1)
+
+
+class VentureOpened(_Change):
+    """A person's stall opens (section 5): its holder with the pot's coin as its cash, the provider and its offers at the
+    market. ``WorkChanged`` comes with it for the keeper's hours."""
+
+    type: Literal["venture_opened"] = "venture_opened"
+    undertaking_id: str = Field(min_length=1)
+    holder_id: str = Field(min_length=1)
+    profile: dict[str, Any] = Field(default_factory=dict)
+    provider: dict[str, Any] = Field(default_factory=dict)
+    offers: list[dict[str, Any]] = Field(default_factory=list)
+    amount: int = Field(default=0, ge=0)
+
+
+class VentureClosed(_Change):
+    """A person's stall closes (section 5). First its share and pitch stop, and it sells off what it has (``profile``);
+    once its stock is gone, ``final`` removes the provider, its offers and the account, its last coin to its owner."""
+
+    type: Literal["venture_closed"] = "venture_closed"
+    holder_id: str = Field(min_length=1)
+    final: bool = False
+    profile: dict[str, Any] = Field(default_factory=dict)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -3648,6 +3756,9 @@ StateChange = Annotated[
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
     | WorkChanged
+    # undertakings' changes, grouped like belief's (undertakings.md, section 14)
+    | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
+       | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

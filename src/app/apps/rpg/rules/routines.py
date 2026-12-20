@@ -50,6 +50,12 @@ def _step(schedule: list[Any], minute: int) -> int | None:
     return next((index for index, step in enumerate(schedule) if _covers(_d(step), hour)), None)
 
 
+def step_at(schedule: list[Any], minute: int) -> dict[str, Any]:
+    """The step a day is in at ``minute`` of any day; {} for none."""
+    now = _step(schedule, minute)
+    return _d(schedule[now]) if now is not None else {}
+
+
 def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
     places = _d(world_model.get("locations"))
     # A made person's step at home keeps them in their town, in no place (population.md, 3: home is abstract).
@@ -226,6 +232,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     # A creed's day sends its observant believers to its place within its service hours (belief-and-culture.md, 8):
     # a day override read here, never a stored beat; nothing in a world with no creeds.
     services, services_since = _days.services_now(simulation, minute), _days.services_now(simulation, since)
+    from app.apps.rpg.rules.undertakings.steps import reserved_at
+
+    # An undertaking's step holds them (undertakings.md, section 3): below the scene, above a service and the day.
+    reserved, reserved_since = reserved_at(simulation, minute), reserved_at(simulation, since)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -252,10 +262,15 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         if services or services_since:  # going to the service, or coming from it, turns their day too
             turned = turned or service != (_days.at_service(simulation, npc_id, services_since) if services_since
                                            else "")
+        hold = reserved.get(npc_id)
+        if hold != reserved_since.get(npc_id):  # a reservation's start turns their day, and so does its end
+            turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
             found[npc_id] = Whereabouts(here, activity)
+        elif hold is not None:
+            found[npc_id] = Whereabouts(hold.location_id, hold.activity)
         elif service:
             found[npc_id] = Whereabouts(service, OBSERVANCE)
         elif step:
@@ -569,6 +584,6 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
 
 
 __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
-           "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "fold_beat", "fold_move", "goals",
+           "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "step_at", "fold_beat", "fold_move", "goals",
            "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "waiting", "whereabouts",
            "with_hero", "with_job", "written_days"]

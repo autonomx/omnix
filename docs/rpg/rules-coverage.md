@@ -222,6 +222,22 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `work.role` | What someone's work is, for the rules that ask, is a new job's name, else the world's role | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_role_of_answers_for_work_and_the_world_role_is_never_written` |  |
 | `work.days` | Every shipped person sleeps, works and has free hours, each step marked | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_every_shipped_person_has_a_real_marked_day` | Q-707 |
 
+## What the world's people are up to
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `undertaking.pot` | An undertaking's coin is a pot in the coin book; it ends only with its pot empty, and nothing is made or lost | enforced | `foundation/state/undertakings_book.py` | `unit/rpg/test_undertakings.py::test_an_undertaking_opens_its_pot_and_cannot_end_while_coin_is_in_it` | One undertaking a person at a time; never the hero among its members ([undertakings.md](design/undertakings.md), sections 3 and 6) |
+| `undertaking.trouble` | Ordinary life gives at most one trouble a week in an active settlement, beginning that day | enforced | `rules/undertakings/troubles.py` | `unit/rpg/test_undertakings.py::test_ordinary_life_gives_at_most_one_trouble_a_week_beginning_that_day` | Q-693 |
+| `undertaking.lapse` | A trouble nobody acts on lapses (60 days, a wrong 120), not while one answers it, and no coin moves | enforced | `rules/undertakings/troubles.py` | `unit/rpg/test_undertakings.py::test_a_debt_nobody_pays_lapses_after_sixty_days_and_no_coin_moves` |  |
+| `undertaking.bent` | Someone nobody has met has a seeded bent; once it decides something it is who they are, and a later profile takes its numbers | enforced | `rules/undertakings/bent.py` | `unit/rpg/test_undertakings.py::test_a_profile_that_comes_in_later_takes_the_kept_bents_numbers_and_leaning` | Q-695; an author's profile always comes first |
+| `undertaking.never` | Minors, companions, kin, the dead, the held, the cast, keepers, office, the watch, strangers and the settled are never picked | enforced | `rules/undertakings/people.py` | `unit/rpg/test_undertakings.py::test_who_is_never_picked` |  |
+| `undertaking.choice` | At most one begins a settlement a day, under the setting's cap, from an open trouble a kind can answer; nothing on the day a settlement wakes | enforced | `rules/undertakings/choose.py` | `unit/rpg/test_undertakings.py::test_an_active_settlement_has_no_past_made_up_for_it` | Off starts nothing |
+| `undertaking.step` | A step is planned in the first free hour after work and holds its person as a reservation with an innocent activity | enforced | `rules/undertakings/steps.py` | `unit/rpg/test_undertakings.py::test_a_step_falls_in_the_first_free_hour_after_work_and_holds_them_with_an_innocent_activity` | Below the hero's scene, above a service and the day |
+| `undertaking.missed` | What ranks above a reservation wins: the step is missed, planned once more, and fails on the second miss | enforced | `rules/undertakings/steps.py` | `unit/rpg/test_undertakings.py::test_a_reservation_ranks_below_the_cells_and_a_missed_step_is_planned_once_more` | Scenario 46 |
+| `undertaking.venture` | A venture with its sum raised opens as a person's stall the market's day runs; one short of its sum gives back what it raised | enforced | `rules/undertakings/kinds/venture.py` | `unit/rpg/test_undertakings.py::test_a_cook_opens_a_stall_nobody_scripted` | Saving is capped at a hundredth of the households' cash a day |
+| `undertaking.stall_close` | A stall that can't pay closes, sells off and its keeper has their old day back; then it is taken down | enforced | `rules/economy/ventures.py` | `unit/rpg/test_undertakings.py::test_a_stall_that_cannot_pay_closes_sells_off_and_its_keeper_has_their_old_day_back` | A hero's stake in it is not paid back yet (step 4) |
+| `undertaking.report` | A turn's report carries none of the world's people's doings, tells the world's time once, and where people went only around the hero | enforced | `rules/undertakings/view.py` | `unit/rpg/test_undertakings.py::test_a_turn_s_outcome_carries_no_undertaking_the_hero_knows_nothing_of` | The payload test; `/spatial-state` names only who is where the hero is |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

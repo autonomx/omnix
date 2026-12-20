@@ -1,0 +1,102 @@
+"""Troubles: who owes whom, who is short, who wants out of their work (docs/rpg/design/undertakings.md, section 4).
+Pure.
+
+Goals are written by the world, but nothing kept who owes whom; a trouble is that record, and it is one before anyone
+acts on it. They come from what happened, from what is already recorded, from the author and from ordinary life. This
+step builds the last (Q-693): a seeded roll, at most one a week in an active settlement, gives someone a small debt to a
+named neighbour, a sum they need, or enough of their work. It begins that day; nothing claims it had been going on.
+
+A trouble nobody acts on is settled by time: after ``LAPSE_DAYS`` a debt is written off, a sum no longer wanted,
+someone at peace with their work; after ``WRONG_DAYS`` a wrong is let go. A missing person never lapses. The days
+aren't counted while an undertaking answers it, and begin again when one ends without settling it.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.rules.undertakings import figures as F
+
+
+def section(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_sections.undertakings_of(simulation))
+
+
+def troubles(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {_s(key): _d(row) for key, row in _d(section(simulation).get("troubles")).items()}
+
+
+def open_of(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[str, Any]]:
+    """The open troubles (``npc_id``'s, when given), by id."""
+    return [row for key, row in sorted(troubles(simulation).items())
+            if row.get("state") == "open" and (not npc_id or _s(row.get("who")) == npc_id)]
+
+
+def _seed(simulation: Mapping[str, Any]) -> int:
+    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
+
+
+def _meal(simulation: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.crime.law import meal
+
+    return max(1, int(meal(simulation) or 1))
+
+
+def _week(simulation: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.economy.market_trade import week
+
+    return max(1, int(week(simulation) or 7))
+
+
+def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: list[str], *,
+             fit: set[str]) -> list[StateChange]:
+    """Ordinary life's trouble for ``settlement`` on ``day``: at most one a week, on the week's turn, by a roll seeded by
+    the campaign, the settlement and the week. ``fit`` are the adults it may fall to; a debt names another of them."""
+    if day % _week(simulation) or not fit:
+        return []
+    rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
+    if rng.randrange(100) >= F.ORDINARY_IN:
+        return []
+    kinds, weights = zip(*F.ORDINARY_KINDS)
+    kind = rng.choices(kinds, weights=weights)[0]
+    busy = {_s(row.get("who")) for row in open_of(simulation)}
+    candidates = sorted(npc for npc in people if npc in fit and npc not in busy)
+    if not candidates:
+        return []
+    who = rng.choice(candidates)
+    about = ""
+    if kind == "owes":
+        others = sorted(npc for npc in people if npc in fit and npc != who)
+        if not others:
+            kind = "short"
+        else:
+            about = rng.choice(others)
+    meals = rng.randint(*F.SUM_MEALS)
+    made = int(section(simulation).get("made") or 0)
+    trouble = {"id": f"trouble:{day}:{who}:{made}", "who": who, "kind": kind, "about": about,
+               "sum": meals * _meal(simulation) if kind in ("owes", "short") else 0,
+               "cause": {"from": "ordinary"}, "since": day}
+    return [TroubleBegan(trouble=trouble)]
+
+
+def lapses(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The open troubles time settles today, by id: none while an undertaking answers one, and no missing person."""
+    out: list[StateChange] = []
+    for row in open_of(simulation):
+        if _s(row.get("answering")) or row.get("kind") == "missing":
+            continue
+        days = F.WRONG_DAYS if row.get("kind") == "wronged" else F.LAPSE_DAYS
+        if day - int(row.get("counted_from") or row.get("since") or 0) >= days:
+            out.append(TroubleSettled(trouble_id=_s(row.get("id")), how="lapsed", day=day))
+    return out
+
+
+def tried(row: Mapping[str, Any]) -> set[str]:
+    return {_s(kind) for kind in _l(row.get("tried"))}
+
+
+__all__ = ["lapses", "open_of", "ordinary", "section", "tried", "troubles"]

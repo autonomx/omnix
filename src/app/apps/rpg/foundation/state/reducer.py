@@ -16,12 +16,14 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from . import coin_book as _book
 from . import broker_book as _broker_book
 from . import law_book as _law_book
 from . import family_book as _family_book
 from . import belief_book as _belief_book
 from . import jobs_book as _jobs_book
+from . import undertakings_book as _undertakings_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
 
@@ -64,6 +66,17 @@ from .changes import (
     WordsRefused,
     WorkersNamed,
     WorkChanged,
+    TroubleBegan,
+    TroubleSettled,
+    UndertakingBegan,
+    StepPlanned,
+    StepTaken,
+    UndertakingSettled,
+    UndertakingEnded,
+    SettlementWoke,
+    CharacterKept,
+    VentureOpened,
+    VentureClosed,
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
@@ -1228,6 +1241,92 @@ def _work(writer: _Writer, change: WorkChanged) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_UNDERTAKINGS = ("simulation_state", "undertakings")
+_UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
+                        UndertakingEnded, SettlementWoke, CharacterKept)
+
+
+def _undertakings(writer: _Writer, change: StateChange) -> None:
+    """What the world's people are up to (undertakings.md, section 14): the ``undertakings`` part's, opened when first
+    written, with a pot's coin moved in the coin book beside it (section 6)."""
+    before = writer.get(_UNDERTAKINGS) or {}
+    try:
+        after = _undertakings_book.apply(before, change)
+    except _undertakings_book.UndertakingsRefused as error:
+        raise ChangeRejected(str(error)) from error
+    if isinstance(change, CharacterKept):
+        people = writer.get(_WORLD + ("npcs",)) or {}
+        if any(npc_id not in people for npc_id in change.npc_ids):
+            raise ChangeRejected("only the world's people have a character kept")
+    if isinstance(change, UndertakingBegan) and _s(change.undertaking.get("pot")):
+        pot = _undertakings_book.pot_of(_s(change.undertaking.get("id")))
+        if _s(change.undertaking.get("pot")) != pot:
+            raise ChangeRejected(f"an undertaking's pot is {pot}")
+        if not isinstance(writer.get(_ECONOMY), dict):
+            raise ChangeRejected("an undertaking that handles coin needs a world whose economy is on")
+        _book_moved(writer, lambda book: _book.opened(book, _book.POTS, pot))
+    elif isinstance(change, StepTaken) and change.coins:
+        pot = _s(_d(_d(before.get(_undertakings_book.LIVE)).get(change.undertaking_id)).get("pot"))
+        if not pot or not change.from_account:
+            raise ChangeRejected("coin moves only into an undertaking's own pot, from an account")
+        _book_moved(writer, lambda book: _book.transfer(book, change.from_account, pot, change.coins))
+    elif isinstance(change, UndertakingEnded):
+        pot = _s(_d(_d(before.get(_undertakings_book.LIVE)).get(change.undertaking_id)).get("pot"))
+        if pot:  # refused while it holds coin: coin sent to an account the book doesn't know would be destroyed
+            _book_moved(writer, lambda book: _book.closed(book, pot))
+    writer.set(_UNDERTAKINGS, after)
+
+
+def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
+    """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
+    market; on its last close all three go, its last coin to its owner."""
+    holder = change.holder_id
+    if not isinstance(writer.get(_ECONOMY), dict):
+        raise ChangeRejected("a stall needs a world whose economy is on")
+    if isinstance(change, VentureOpened):
+        live = _d(_d(writer.get(_UNDERTAKINGS) or {}).get(_undertakings_book.LIVE)).get(change.undertaking_id)
+        if not isinstance(live, dict) or _s(live.get("kind")) != "venture":
+            raise ChangeRejected(f"no venture {change.undertaking_id} under way")
+        if writer.get(_WORLD + ("providers", holder)) is not None:
+            raise ChangeRejected(f"{holder} already sells")
+        pot = _s(live.get("pot"))
+
+        def opened(book: dict[str, Any]) -> dict[str, Any]:
+            if _book.part_of(book, holder):
+                raise ChangeRejected(f"{holder} already has an account")
+            book = _book.with_record(book, _book.HOLDERS, holder, {"profile": dict(change.profile), _book.CASH: 0})
+            return _book.transfer(book, pot, holder, change.amount) if change.amount else book
+
+        _book_moved(writer, opened)
+        writer.set(_WORLD + ("providers", holder), dict(change.provider))
+        writer.set(_WORLD + ("offers", holder), [dict(row) for row in change.offers])
+        return
+    if not change.final:
+        def closing(book: dict[str, Any]) -> dict[str, Any]:
+            row = _book.record(book, holder)
+            if not row.get("profile"):
+                raise ChangeRejected(f"{holder} is no person's stall")
+            return _book.with_record(book, _book.HOLDERS, holder, {**row, "profile": dict(change.profile)})
+
+        _book_moved(writer, closing)
+        return
+
+    def gone(book: dict[str, Any]) -> dict[str, Any]:
+        row = _book.record(book, holder)
+        owner = _s(_d(row.get("profile")).get("owner"))
+        if any(int(count or 0) > 0 for held in _d(row.get(_book.COUNTS)).values() for count in _d(held).values()):
+            raise ChangeRejected(f"{holder} still has stock to sell off")
+        cash = _book.cash_of(book, holder)
+        book = _book.transfer(book, holder, owner, cash) if cash and owner else book
+        return _book.closed(book, holder)
+
+    _book_moved(writer, gone)
+    for key in ("providers", "offers"):
+        rows = writer.get(_WORLD + (key,))
+        if isinstance(rows, dict) and holder in rows:
+            writer.set(_WORLD + (key,), {name: row for name, row in rows.items() if name != holder})
+
+
 def _belief(writer: _Writer, change: StateChange) -> None:
     """A belief change (belief-and-culture.md, section 15): the ``belief`` section's, opened when first written."""
     try:
@@ -1881,6 +1980,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _belief(writer, change)
     elif isinstance(change, WorkChanged):
         _work(writer, change)
+    elif isinstance(change, _UNDERTAKING_CHANGES):
+        _undertakings(writer, change)
+    elif isinstance(change, (VentureOpened, VentureClosed)):
+        _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
         _belief_politics(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):

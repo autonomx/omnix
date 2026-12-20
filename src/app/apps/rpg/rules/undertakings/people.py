@@ -1,0 +1,68 @@
+"""Who belongs where, and who is never picked (docs/rpg/design/undertakings.md, section 4). Pure.
+
+A settlement is a place's ``land.settlement``; a person, or a place outside any, belongs to the nearest one by road
+(``word/reputation.person_settlement``). Someone with no settlement in reach starts nothing.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import kinship as K
+
+
+def residents(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Each settlement's living people of the world, by id."""
+    from app.apps.rpg.rules.word.reputation import person_settlement
+
+    found: dict[str, list[str]] = {}
+    for npc_id, row in sorted(K.people(simulation).items()):
+        if not isinstance(row, Mapping) or row.get("dead") is True:
+            continue
+        settlement = person_settlement(simulation, _s(npc_id))
+        if settlement:
+            found.setdefault(settlement, []).append(_s(npc_id))
+    return dict(sorted(found.items()))
+
+
+def never_picked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
+    """Whom no undertaking ever has (section 4): minors; companions and the hero's partner or kin; the dead; those in
+    the cells or sought; the main story's cast; a broker's keeper; a person in office; the watch; wayside strangers and
+    roamers; anyone moved by a world fact, a beat or the game master; anyone a quest under way needs (for a lawless
+    kind, one on offer too); and anyone the author marks ``settled``."""
+    from app.apps.rpg.foundation.state import law_book as _law
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.rules.brokers import world as brokers
+    from app.apps.rpg.rules.crime.law import law_of_guard
+    from app.apps.rpg.rules.crime.wanted import wanted
+    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.party.romance import stage_of
+    from app.apps.rpg.rules.politics import state as politics
+
+    world = _d(_sections.world_model_of(simulation))
+    found = set(protected(simulation, offers=lawless)) | K.minors(simulation) | set(routines.with_hero(simulation))
+    for row in threads.threads(simulation):
+        found |= threads.cast_of(row)
+    for row in brokers.brokers(simulation):
+        found |= set(brokers.keepers(row))
+    for polity in politics.polities(simulation).values():
+        for office in _d(_d(polity).get("offices")).values():
+            found.add(politics.acting(_d(office)))
+    found |= set(K.close_kin(simulation, K.HERO))
+    found |= {K.other_end(tie, K.HERO) for tie in K.ties_of(simulation, K.HERO, include_ended=True)}
+    law = _d(_sections.law_of(simulation))
+    found |= set(_d(law.get(_law.DELIVERED)))
+    found |= set(wanted(simulation))
+    found |= set(routines.moved_people(simulation)) | set(routines.beat_moves(simulation))
+    for npc_id, row in K.people(simulation).items():
+        row = _d(row)
+        if (row.get("dead") is True or row.get("settled") is True or row.get("stranger") or row.get("roams")
+                or law_of_guard(world, _s(npc_id)) or stage_of(simulation, _s(npc_id)) not in ("", "none")):
+            found.add(_s(npc_id))
+    return found - {"", K.HERO}
+
+
+__all__ = ["never_picked", "residents"]

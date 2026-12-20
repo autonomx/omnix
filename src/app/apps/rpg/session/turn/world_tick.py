@@ -140,6 +140,7 @@ def _turn_over(work: _Working, day: int) -> None:
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
+    _undertakings_day(work, day)
     from app.apps.rpg.rules.brokers.board import brokers_day
 
     work.fold(*brokers_day(work.simulation, before=before, after=after))
@@ -151,6 +152,19 @@ def _turn_over(work: _Working, day: int) -> None:
     from app.apps.rpg.rules.word.day import daily as word_daily
 
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
+
+
+def _undertakings_day(work: _Working, day: int) -> None:
+    """What the world's people are up to, after the economy's day (undertakings.md, section 14): troubles, sums raised,
+    what opens or ends, the stalls' look, and who begins something."""
+    from app.apps.rpg.rules.economy.ventures import look
+    from app.apps.rpg.rules.undertakings import day as undertakings
+
+    work.fold(undertakings.troubles_day(work.simulation, day))
+    work.fold(undertakings.raise_day(work.simulation, day))
+    work.fold(undertakings.settle_day(work.simulation, day))
+    work.fold(look(work.simulation, day))
+    work.fold(undertakings.choose_day(work.simulation, day))
 
 
 def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
@@ -226,6 +240,10 @@ def world_tick(
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
                             turn=_sections.turn_count_of(document), pending=people))
+        from app.apps.rpg.rules.undertakings import day as undertakings
+
+        work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
+        work.fold(undertakings.steps_due(work.simulation, before=segment_start, after=segment_end))  # (section 11)
         from app.apps.rpg.rules.belief.day import segment as belief_segment
 
         work.fold(*belief_segment(work.simulation, before=segment_start, after=segment_end))  # sanctuary, lapses (belief)

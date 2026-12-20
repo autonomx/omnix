@@ -446,8 +446,8 @@ class _Day:
         ``upkeep_owed`` on its record) and paid first from later takings (section 19)."""
         for holder in self.by_market.get(market, []):
             row = self.profiles[holder]
-            if not _s(row.get("business")) or row.get("closed"):
-                continue
+            if not (_s(row.get("business")) or _s(row.get("venture"))) or row.get("closed"):
+                continue  # a hero's business, or a person's stall, which pays its pitch (undertakings.md, 5)
             record = self._row(holder)
             treasury = _book.treasury_of(market)
             payees = (("wage_owed", _book.households_of(market), _int(row.get("wage")) if holder in stocked else 0),

@@ -279,8 +279,9 @@ def test_the_worlds_people_keep_their_day(launch) -> None:
 
 def test_time_passing_on_its_own_is_a_world_tick_turn(launch) -> None:
     """RQ-2.7: ``/spatial-ticks`` lets the world go on with no player action, as a world_tick turn committed like the
-    rest; ``/spatial-state`` reads where everyone is from the campaign."""
+    rest; ``/spatial-state`` reads who is where the hero is, never everyone (undertakings.md, section 14)."""
     from app.apps.rpg.narration.presentation.turn_outcome import TurnOutcome
+    from app.apps.rpg.rules import routines
 
     play = launch("starter")
     revision, turns, rows, calls = play.revision(), play.turn_count(), len(play.turn_rows()), len(play.model.calls)
@@ -294,8 +295,11 @@ def test_time_passing_on_its_own_is_a_world_tick_turn(launch) -> None:
     assert state.status_code == 200, state.text[:300]
     body = state.json()
     assert body["absolute_minutes"] == 8 * 60 + 30 and body["present_npc_ids"] == ["npc:bran", "npc:mira"]
-    aldric = next(person for person in body["people"] if person["npc_id"] == "npc:aldric")
-    assert (aldric["location_name"], aldric["activity"]) == ("Northern Road", "patrolling the road")
+    assert {person["location_id"] for person in body["people"]} == {body["hero_location_id"]}
+    simulation = play.stored()["simulation_state"]  # where everyone else is, the campaign says
+    aldric = routines.whereabouts(simulation, routines.clock(simulation))["npc:aldric"]
+    places = simulation["world_model"]["locations"]
+    assert (places[aldric.location_id]["name"], aldric.activity) == ("Northern Road", "patrolling the road")
     assert play.client.post(f"/api/rpg/campaigns/{play.session_id}/spatial-ticks", json={"ticks": 13}).status_code == 422
 
 

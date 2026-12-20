@@ -1080,6 +1080,12 @@ The two first kinds go all the way through before the others begin. Each step is
 little short of its targets. Moves are read only where the hero knows of a live undertaking, which keeps them out of
 every other turn. If the gate still falls, the buttons carry the moves and fewer are read from typed words.
 
+**Step 1 as built (2026-12-20, branch `rpg-lives`).** Everything listed for it but the cuts: a window's start and end
+become cuts in step 2, where `burgle` brings the first windows (a venture has none; its steps need no cut, section
+11). Also left to step 2: a quest coming to need someone in one puts it off (section 3), the market chest, and word of
+a crime without its doer. Left to step 4: the hero's stake paid back when a stall closes. Until step 3 the hero hears
+of a new stall as word (`rules/word/world.stall_word`) and finds it at the market.
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

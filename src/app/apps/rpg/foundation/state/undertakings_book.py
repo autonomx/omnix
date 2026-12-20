@@ -1,0 +1,259 @@
+"""The ``undertakings`` part's reductions (docs/rpg/design/undertakings.md, sections 3, 4 and 14), called only by the
+reducer.
+
+The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made"}``:
+
+- ``troubles``: by id, each ``{"id", "who", "kind", "about", "sum", "cause", "since", "state", "counted_from",
+  "answering", "tried", "settled"}``; at most ``TROUBLES_OPEN`` open, and the last ``TROUBLES_SETTLED_KEPT`` settled
+  without their counting (``collect`` and talk read how one was settled);
+- ``live``: by id, each undertaking's record (section 3), at most ``LIVE_MOST``;
+- ``ended``: the last ``ENDED_KEPT``, oldest first, each only its ``ENDED_FIELDS`` and the day it ended;
+- ``rested``: each person's last day in one, for ``REST_KEPT_DAYS``;
+- ``bents``: whose bent is who they are (section 4), by id;
+- ``places``: each active settlement's ``{"since", "ended": {kind: day}}``;
+- ``made``: how many troubles and undertakings were ever made, so an id is never used twice.
+
+``apply`` takes the part and returns it after the change; what the part can't take raises ``UndertakingsRefused``,
+which the reducer turns into ``ChangeRejected``. The pot's coin is the coin book's, moved by the reducer beside it.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+
+from .changes import (
+    CharacterKept,
+    SettlementWoke,
+    StepPlanned,
+    StepTaken,
+    TroubleBegan,
+    TroubleSettled,
+    UndertakingBegan,
+    UndertakingEnded,
+    UndertakingSettled,
+)
+
+TROUBLES = "troubles"
+LIVE = "live"
+ENDED = "ended"
+RESTED = "rested"
+BENTS = "bents"
+PLACES = "places"
+MADE = "made"
+
+TROUBLES_OPEN = 60
+TROUBLES_SETTLED_KEPT = 10
+LIVE_MOST = 12
+ENDED_KEPT = 20
+BENTS_MOST = 200  # whose character is kept; then only the known or kept begin one (rules/undertakings/choose.py)
+REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figures.REST_DAYS``)
+ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
+
+TROUBLE_KINDS = ("owes", "short", "wronged", "missing", "quarrel", "wants_out")
+KINDS = ("venture", "burgle")  # the closed list as built so far; the rest of section 5 joins it a group at a time
+STAGES = ("idea", "getting_ready", "doing", "follows")
+ROLES = ("leader", "partner", "hand")
+DOES = ("recruit", "look_over", "get_tool", "get_paper", "raise_sum", "find_place", "ask_about", "bring_thing")
+STEP_STATES = ("planned", "under_way", "done", "failed", "missed", "spoiled")
+FINDINGS = ("hours", "lock", "way_in", "tool", "sum", "pitch", "goods", "person", "lead")
+
+
+class UndertakingsRefused(ValueError):
+    """A change the part can't take."""
+
+
+def _part(part: Mapping[str, Any]) -> dict[str, Any]:
+    raw = _d(part)
+    return {TROUBLES: {_s(key): dict(_d(row)) for key, row in _d(raw.get(TROUBLES)).items()},
+            LIVE: {_s(key): dict(_d(row)) for key, row in _d(raw.get(LIVE)).items()},
+            ENDED: [dict(_d(row)) for row in _l(raw.get(ENDED))],
+            RESTED: {_s(key): int(value or 0) for key, value in _d(raw.get(RESTED)).items()},
+            BENTS: [_s(npc) for npc in _l(raw.get(BENTS)) if _s(npc)],
+            PLACES: {_s(key): dict(_d(row)) for key, row in _d(raw.get(PLACES)).items()},
+            MADE: int(raw.get(MADE) or 0)}
+
+
+def _set(row: Mapping[str, Any], *keep: str) -> dict[str, Any]:
+    """A row with only what is set (and ``keep`` always): readers take a missing field as empty."""
+    return {key: value for key, value in row.items() if key in keep or value not in ("", [], {}, None)}
+
+
+def _open(part: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [row for row in _d(part.get(TROUBLES)).values() if _s(_d(row).get("state")) == "open"]
+
+
+def _trouble(raw: Mapping[str, Any]) -> dict[str, Any]:
+    if _s(raw.get("kind")) not in TROUBLE_KINDS:
+        raise UndertakingsRefused(f"no such trouble: {_s(raw.get('kind')) or '?'}")
+    if not _s(raw.get("id")) or not _s(raw.get("who")):
+        raise UndertakingsRefused("a trouble has an id and someone it is theirs")
+    if not _s(_d(raw.get("cause")).get("from")):
+        raise UndertakingsRefused("a trouble says what it came from")
+    since = int(raw.get("since") or 0)
+    return _set({"id": _s(raw.get("id")), "who": _s(raw.get("who")), "kind": _s(raw.get("kind")),
+                 "about": _s(raw.get("about")), "sum": max(0, int(raw.get("sum") or 0)),
+                 "cause": dict(_d(raw.get("cause"))), "since": since, "state": "open", "counted_from": since},
+                "since", "counted_from")
+
+
+def _pruned(troubles: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The open troubles and the last settled ones, in the order they were made."""
+    settled = sorted((row for row in troubles.values() if row.get("state") != "open"),
+                     key=lambda row: (int(_d(row.get("settled")).get("day") or 0), _s(row.get("id"))))
+    dropped = {_s(row.get("id")) for row in settled[:max(0, len(settled) - TROUBLES_SETTLED_KEPT)]}
+    return {key: row for key, row in troubles.items() if key not in dropped}
+
+
+def _undertaking(raw: Mapping[str, Any], day: int) -> dict[str, Any]:
+    if _s(raw.get("kind")) not in KINDS:
+        raise UndertakingsRefused(f"no such undertaking: {_s(raw.get('kind')) or '?'}")
+    members = [_d(row) for row in _l(raw.get("members"))]
+    if not _s(raw.get("id")) or not members or any(_s(row.get("role")) not in ROLES or not _s(row.get("npc_id"))
+                                                   for row in members):
+        raise UndertakingsRefused("an undertaking has an id and its members, each with a role")
+    if any(_s(row.get("npc_id")) == "hero" for row in members):
+        raise UndertakingsRefused("the hero's part is kept in ``hero``, never among the members")
+    why = _d(raw.get("why"))
+    if not (_s(why.get("trouble")) or _s(why.get("aspiration"))):
+        raise UndertakingsRefused("an undertaking says why it began")
+    steps = [_step(row) for row in _l(raw.get("steps"))]
+    return _set({"id": _s(raw.get("id")), "kind": _s(raw.get("kind")), "settlement": _s(raw.get("settlement")),
+            "members": [{"npc_id": _s(row.get("npc_id")), "role": _s(row.get("role")),
+                         "since": int(row.get("since") or day), "in": row.get("in") is not False} for row in members],
+            "affected": [_s(npc) for npc in _l(raw.get("affected")) if _s(npc)], "aim": dict(_d(raw.get("aim"))),
+            "why": dict(why), "steps": steps, "stage": _s(raw.get("stage")) or "getting_ready",
+            "since": int(raw.get("since") or day), "window": dict(_d(raw.get("window"))), "pot": _s(raw.get("pot")),
+            "chain": dict(_d(raw.get("chain")))}, "since")
+
+
+def _step(raw: Mapping[str, Any]) -> dict[str, Any]:
+    if not _s(raw.get("step")) or _s(raw.get("does")) not in DOES or not _s(raw.get("who")):
+        raise UndertakingsRefused("a step has an id, what it does and who does it")
+    if _s(raw.get("state") or "planned") not in STEP_STATES:
+        raise UndertakingsRefused(f"no such state of a step: {_s(raw.get('state'))}")
+    start, end = int(raw.get("from") or 0), int(raw.get("to") or 0)
+    if end < start:
+        raise UndertakingsRefused("a step ends after it starts")
+    tries = int(raw.get("tries") or 1)
+    return _set({"step": _s(raw.get("step")), "does": _s(raw.get("does")), "who": _s(raw.get("who")),
+                 "with": _s(raw.get("with")), "at": _s(raw.get("at")), "from": start, "to": end,
+                 "needs": dict(_d(raw.get("needs"))), "state": _s(raw.get("state")) or "planned",
+                 "gave": dict(_d(raw.get("gave"))), "seen_by": [_s(npc) for npc in _l(raw.get("seen_by")) if _s(npc)],
+                 "tries": tries if tries > 1 else None,
+                 "way": {key: int(value) for key, value in _d(raw.get("way")).items() if int(value or 0)}},
+                "from", "to")
+
+
+def _live(part: dict[str, Any], undertaking_id: str) -> dict[str, Any]:
+    row = part[LIVE].get(undertaking_id)
+    if row is None:
+        raise UndertakingsRefused(f"no undertaking {undertaking_id} under way")
+    return row
+
+
+def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    out = _part(part)
+    if isinstance(change, TroubleBegan):
+        row = _trouble(change.trouble)
+        if row["id"] in out[TROUBLES]:
+            raise UndertakingsRefused(f"trouble {row['id']} is already kept")
+        if len(_open(out)) >= TROUBLES_OPEN:
+            raise UndertakingsRefused("the record of troubles is full")
+        out[TROUBLES][row["id"]] = row
+        out[MADE] += 1
+    elif isinstance(change, TroubleSettled):
+        row = out[TROUBLES].get(change.trouble_id)
+        if row is None or row.get("state") != "open":
+            raise UndertakingsRefused(f"no open trouble {change.trouble_id}")
+        out[TROUBLES][change.trouble_id] = {**{key: value for key, value in row.items()
+                                               if key not in ("answering", "counted_from")},
+                                            "state": "settled", "settled": {"how": change.how, "day": change.day}}
+        out[TROUBLES] = _pruned(out[TROUBLES])
+    elif isinstance(change, UndertakingBegan):
+        day = int(change.undertaking.get("since") or 0)
+        row = _undertaking(change.undertaking, day)
+        if row["id"] in out[LIVE] or any(_s(old.get("id")) == row["id"] for old in out[ENDED]):
+            raise UndertakingsRefused(f"undertaking {row['id']} was already made")
+        if len(out[LIVE]) >= LIVE_MOST:
+            raise UndertakingsRefused("as many undertakings are under way as the world holds")
+        busy = {_s(member.get("npc_id")) for live in out[LIVE].values() for member in _l(live.get("members"))
+                if _d(member).get("in") is not False}
+        if any(member["npc_id"] in busy for member in row["members"]):
+            raise UndertakingsRefused("one undertaking a person at a time")
+        trouble = _s(row["why"].get("trouble"))
+        if trouble:
+            kept = out[TROUBLES].get(trouble)
+            if kept is None or kept.get("state") != "open" or _s(kept.get("answering")):
+                raise UndertakingsRefused(f"trouble {trouble} is not open to be answered")
+            out[TROUBLES][trouble] = {**kept, "answering": row["id"]}  # what answers it, while it does
+        out[LIVE][row["id"]] = row
+        out[MADE] += 1
+    elif isinstance(change, StepPlanned):
+        row = _live(out, change.undertaking_id)
+        step = _step(change.step)
+        steps = [old for old in _l(row.get("steps")) if _s(_d(old).get("step")) != step["step"]]
+        row["steps"] = sorted([*steps, step], key=lambda one: _s(one.get("step")))
+    elif isinstance(change, StepTaken):
+        row = _live(out, change.undertaking_id)
+        steps = [dict(_d(old)) for old in _l(row.get("steps"))]
+        found = next((old for old in steps if _s(old.get("step")) == change.step_id), None)
+        if found is None:
+            raise UndertakingsRefused(f"no step {change.step_id} in {change.undertaking_id}")
+        if found.get("state") in ("done", "failed", "spoiled"):
+            raise UndertakingsRefused(f"step {change.step_id} is already settled")
+        found.update({"state": change.state, "gave": {**_d(found.get("gave")), **dict(change.gave)},
+                      "seen_by": sorted({*_l(found.get("seen_by")), *change.seen_by}), "taken": change.minute})
+        row["steps"] = [_set(step, "from", "to") for step in steps]
+    elif isinstance(change, UndertakingSettled):
+        row = _live(out, change.undertaking_id)
+        if row.get("end"):
+            raise UndertakingsRefused(f"{change.undertaking_id} is already settled")
+        row.update({"stage": "follows", "end": {"result": change.result, "cause": dict(change.cause),
+                                               "day": change.day}})
+    elif isinstance(change, UndertakingEnded):
+        row = out[LIVE].pop(change.undertaking_id, None)
+        if row is None:
+            raise UndertakingsRefused(f"no undertaking {change.undertaking_id} under way")
+        if not row.get("end"):
+            raise UndertakingsRefused(f"{change.undertaking_id} ends only once it is settled, with its cause")
+        for member in _l(row.get("members")):
+            out[RESTED][_s(_d(member).get("npc_id"))] = change.day
+        place = _s(row.get("settlement"))
+        if place:
+            kept = out[PLACES].setdefault(place, {"since": change.day, "ended": {}})
+            kept["ended"] = {**_d(kept.get("ended")), _s(row.get("kind")): change.day}
+        trouble = _s(_d(row.get("why")).get("trouble"))
+        if trouble in out[TROUBLES] and out[TROUBLES][trouble].get("state") == "open":
+            kept = out[TROUBLES][trouble]
+            tried = sorted({*_l(kept.get("tried")), _s(row.get("kind"))})
+            # its days begin again, so it isn't gone before its person can try another way (section 4)
+            out[TROUBLES][trouble] = {**{key: value for key, value in kept.items() if key != "answering"},
+                                      "tried": tried, "counted_from": change.day}
+        # what an ended one leaves: who, what and how it came out, never its steps (section 14: under 60 KB)
+        kept_row = {key: row[key] for key in ENDED_FIELDS if key in row}
+        kept_row["members"] = [_s(_d(member).get("npc_id")) for member in _l(row.get("members"))]
+        out[ENDED] = [*out[ENDED], {**kept_row, "ended": change.day}][-ENDED_KEPT:]
+        out[RESTED] = {npc: day for npc, day in sorted(out[RESTED].items()) if change.day - day < REST_KEPT_DAYS}
+    elif isinstance(change, SettlementWoke):
+        if change.settlement in out[PLACES]:
+            raise UndertakingsRefused(f"{change.settlement} is already active")
+        out[PLACES][change.settlement] = {"since": change.day, "ended": {}}
+    elif isinstance(change, CharacterKept):
+        kept = sorted({*out[BENTS], *change.npc_ids})
+        if len(kept) > BENTS_MOST:
+            raise UndertakingsRefused("the record of characters kept is full")
+        out[BENTS] = kept
+    else:  # pragma: no cover - the reducer sends only these
+        raise UndertakingsRefused(f"not an undertaking's change: {getattr(change, 'type', change)}")
+    return out
+
+
+def pot_of(undertaking_id: str) -> str:
+    return f"pot:{undertaking_id}"
+
+
+__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FINDINGS", "KINDS", "LIVE", "LIVE_MOST", "MADE",
+           "PLACES", "REST_KEPT_DAYS", "RESTED", "ENDED_FIELDS", "ROLES", "STAGES", "STEP_STATES", "TROUBLES", "TROUBLES_OPEN", "TROUBLES_SETTLED_KEPT",
+           "TROUBLE_KINDS", "UndertakingsRefused", "apply", "pot_of"]

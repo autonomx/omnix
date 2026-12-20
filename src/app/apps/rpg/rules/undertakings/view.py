@@ -1,0 +1,119 @@
+"""What a turn's report may carry of the world's people's doings (docs/rpg/design/undertakings.md, section 14, "What
+leaves the server"). Pure.
+
+The save doesn't go to the browser, and the player's view sends only named parts, so the new section is hidden by
+itself. A turn's report is the other way round: it sends every change whole unless a rule trims it. So:
+
+- **every change of this plan is left out**, from the changes and from the changed sections (``HIDDEN``): even a
+  bare type would say someone had begun something;
+- **the world's time is one piece**: each piece of the scheduler reports its minutes, so a cut at two in the morning
+  would show as two and four hours; the report has one ``WorldTicked`` with the turn's total;
+- **where people went** is reported only for people coming to or leaving the hero's place;
+- **coin moved to or from a pot** is left out.
+
+``reported`` is what ``narration/presentation/turn_outcome.py`` sends, before ``quest/story.public_change``.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    CharacterKept,
+    MarketGoodsMoved,
+    SettlementWoke,
+    StateChange,
+    StepPlanned,
+    StepTaken,
+    TroubleBegan,
+    TroubleSettled,
+    UndertakingBegan,
+    UndertakingEnded,
+    UndertakingSettled,
+    VentureClosed,
+    VentureOpened,
+    WhereaboutsChanged,
+    WorkChanged,
+    WorldTicked,
+)
+from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
+
+# Every change this plan adds, and whether the report carries it: none of them yet. ``UndertakingLearned`` and
+# ``HeroPartChanged`` (steps 3 and 4) will be sent, as the hero has them. The payload test walks this.
+HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
+          UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged)
+SENT: tuple[type, ...] = ()
+
+
+def _here(document: Mapping[str, Any] | None) -> str:
+    from app.apps.rpg.rules import routines
+
+    return routines.hero_location(_d(_sections.simulation_state_of(_d(document)))) if document else ""
+
+
+def _was_at(document: Mapping[str, Any] | None, npc_id: str) -> str:
+    simulation = _d(_sections.simulation_state_of(_d(document)))
+    return _s(_d(_d(_sections.npc_index_of(simulation)).get(npc_id)).get("location_id"))
+
+
+def _pot(account: Any) -> bool:
+    return _s(account).startswith(POT_PREFIX)
+
+
+def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None,
+             after: Mapping[str, Any] | None) -> list[StateChange]:
+    """The turn's changes as its report may carry them, in order; the world's time once, where the first was."""
+    places = {place for place in (_here(before), _here(after)) if place}
+    out: list[StateChange] = []
+    ticked: list[WorldTicked] = []
+    tick_at = -1
+    for change in changes:
+        if isinstance(change, HIDDEN):
+            continue
+        if isinstance(change, WorldTicked):
+            if tick_at < 0:
+                tick_at = len(out)
+            ticked.append(change)
+            continue
+        if isinstance(change, WhereaboutsChanged):
+            people = tuple(row for row in change.people
+                           if row.location_id in places or _was_at(before, row.npc_id) in places)
+            if people:
+                out.append(change.model_copy(update={"people": people}))
+            continue
+        if isinstance(change, MarketGoodsMoved) and any(_pot(row.get("from")) or _pot(row.get("to"))
+                                                          for row in change.transfers):
+            transfers = [row for row in change.transfers if not (_pot(row.get("from")) or _pot(row.get("to")))]
+            if transfers or change.moves or change.keeps:
+                out.append(change.model_copy(update={"transfers": transfers}))
+            continue
+        out.append(change)
+    if ticked:
+        out.insert(tick_at, _one_tick(ticked))
+    return out
+
+
+def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:
+    """The world's time as one piece: the sections as the last left them, the turn's minutes and events together."""
+    simulation: dict[str, Any] = {}
+    runtime: dict[str, Any] = {}
+    minutes = 0
+    events: list[Any] = []
+    summary: dict[str, Any] = {}
+    clock = [change for change in ticked if "environment" in change.simulation]  # a piece's clock, once a piece
+    for change in ticked:
+        simulation.update(change.simulation)
+        runtime.update(change.runtime)
+        if change in clock or not clock:
+            minutes += int(_d(change.summary).get("minutes") or 0)
+        events += list(_d(change.summary).get("event_ids") or ())
+        summary.update({key: value for key, value in _d(change.summary).items() if key not in ("minutes", "event_ids")})
+    summary["minutes"] = minutes
+    if events:
+        summary["event_ids"] = events
+    return WorldTicked(simulation=simulation, runtime=runtime, summary=summary)
+
+
+__all__ = ["HIDDEN", "SENT", "reported"]

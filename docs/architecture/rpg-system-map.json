@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 70,
-      "edges": 152,
+      "nodes": 71,
+      "edges": 156,
       "flows": 10
     }
   },
@@ -1539,6 +1539,37 @@
       ]
     },
     {
+      "id": "undertakings",
+      "label": "What people are up to",
+      "layer": "rules",
+      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py). The report leaves all of it out (view.reported).",
+      "paths": [
+        "src/app/apps/rpg/rules/undertakings/",
+        "src/app/apps/rpg/rules/meeting_places.py",
+        "src/app/apps/rpg/rules/economy/ventures.py",
+        "src/app/apps/rpg/foundation/state/undertakings_book.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/undertakings/choose.py",
+        "src/app/apps/rpg/rules/undertakings/steps.py",
+        "src/app/apps/rpg/rules/undertakings/kinds/venture.py",
+        "src/app/apps/rpg/rules/economy/ventures.py",
+        "src/app/apps/rpg/foundation/state/undertakings_book.py",
+        "src/app/apps/rpg/rules/undertakings/view.py"
+      ],
+      "invariants": [
+        "No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",
+        "Nothing is made or lost: a pot's coin moves by transfers, and an undertaking ends only with its pot empty.",
+        "A reservation shows an innocent activity; every change of this plan is left out of a turn's report, and the world's time is reported once."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_undertakings.py"
+      ],
+      "docs": [
+        "docs/rpg/design/undertakings.md"
+      ]
+    },
+    {
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
@@ -2825,6 +2856,34 @@
       "to": "state",
       "kind": "uses",
       "label": "WorkChanged; the jobs part"
+    },
+    {
+      "id": "turn_pipeline->undertakings:calls",
+      "from": "turn_pipeline",
+      "to": "undertakings",
+      "kind": "calls",
+      "label": "the day's troubles, choice and stalls; steps in each piece"
+    },
+    {
+      "id": "undertakings->occupation:calls",
+      "from": "undertakings",
+      "to": "occupation",
+      "kind": "calls",
+      "label": "work_of and free hours for planning; WorkChanged for a stall's keeper"
+    },
+    {
+      "id": "undertakings->economy:calls",
+      "from": "undertakings",
+      "to": "economy",
+      "kind": "calls",
+      "label": "a pot in the coin book; a person's stall in the market's day"
+    },
+    {
+      "id": "undertakings->state:uses",
+      "from": "undertakings",
+      "to": "state",
+      "kind": "uses",
+      "label": "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."
     },
     {
       "id": "quests->state:uses",
@@ -4303,6 +4362,7 @@
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
+    "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
@@ -4369,12 +4429,14 @@
     "src/app/apps/rpg/rules/direction.py": "quests",
     "src/app/apps/rpg/rules/ecology.py": "combat",
     "src/app/apps/rpg/rules/economy/": "economy",
+    "src/app/apps/rpg/rules/economy/ventures.py": "undertakings",
     "src/app/apps/rpg/rules/environment/": "environment",
     "src/app/apps/rpg/rules/family/": "family",
     "src/app/apps/rpg/rules/groups.py": "combat",
     "src/app/apps/rpg/rules/interactions/": "hero",
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
+    "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
@@ -4389,6 +4451,7 @@
     "src/app/apps/rpg/rules/rumours.py": "people_rules",
     "src/app/apps/rpg/rules/secrets.py": "people_rules",
     "src/app/apps/rpg/rules/survival.py": "hero",
+    "src/app/apps/rpg/rules/undertakings/": "undertakings",
     "src/app/apps/rpg/rules/wayside.py": "combat",
     "src/app/apps/rpg/rules/weather.py": "environment",
     "src/app/apps/rpg/rules/word/": "word",

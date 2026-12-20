@@ -702,6 +702,26 @@ NODES = [
                      "through days_of."],
          tests=["src/tests/unit/rpg/test_occupation.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/npc-lives.md"]),
+    node("undertakings", "What people are up to", "rules",
+         "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of "
+         "their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met "
+         "(seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each "
+         "day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), "
+         "steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, "
+         "meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that "
+         "the market's day runs (rules/economy/ventures.py). The report leaves all of it out (view.reported).",
+         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/economy/ventures.py",
+          A + "foundation/state/undertakings_book.py"],
+         key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py",
+                    A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",
+                    A + "foundation/state/undertakings_book.py", A + "rules/undertakings/view.py"],
+         invariants=["No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",
+                     "Nothing is made or lost: a pot's coin moves by transfers, and an undertaking ends only with its "
+                     "pot empty.",
+                     "A reservation shows an innocent activity; every change of this plan is left out of a turn's "
+                     "report, and the world's time is reported once."],
+         tests=["src/tests/unit/rpg/test_undertakings.py"],
+         docs=["docs/rpg/design/undertakings.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
@@ -968,6 +988,10 @@ EDGE_ROWS = [
     ("people_rules", "state", "uses", "StateChange values"),
     ("people_rules", "occupation", "calls", "days_of reads the record of work; role_of answers what someone's work is"),
     ("occupation", "state", "uses", "WorkChanged; the jobs part"),
+    ("turn_pipeline", "undertakings", "calls", "the day's troubles, choice and stalls; steps in each piece"),
+    ("undertakings", "occupation", "calls", "work_of and free hours for planning; WorkChanged for a stall's keeper"),
+    ("undertakings", "economy", "calls", "a pot in the coin book; a person's stall in the market's day"),
+    ("undertakings", "state", "uses", "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),
