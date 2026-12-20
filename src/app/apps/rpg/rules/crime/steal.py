@@ -355,11 +355,11 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
 
     here = routines.hero_location(simulation)
     world = L.world_of(simulation)
-    if P.strongbox_place(target_id) != here or not P.has_strongbox(world, here):
+    if P.strongbox_place(target_id) != here or not P.has_strongbox_at(simulation, here):
         return _refused("There is no strongbox here.")
     if P.locked(simulation, target_id):
         return _refused("The strongbox is locked. You would have to pick its lock first.")
-    owner = P.owner_of(world, here)
+    owner = P.box_owner(simulation, here)
     who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key)
     act_id = act_id_for(turn_key, n)
     taken: list[dict[str, Any]] = []

@@ -1546,6 +1546,7 @@
       "paths": [
         "src/app/apps/rpg/rules/undertakings/",
         "src/app/apps/rpg/rules/meeting_places.py",
+        "src/app/apps/rpg/rules/acquaintance.py",
         "src/app/apps/rpg/rules/economy/ventures.py",
         "src/app/apps/rpg/foundation/state/undertakings_book.py"
       ],
@@ -4415,6 +4416,7 @@
     "src/app/apps/rpg/narration/world_data.py": "presentation",
     "src/app/apps/rpg/rules/": "rules_core",
     "src/app/apps/rpg/rules/ability_use.py": "combat",
+    "src/app/apps/rpg/rules/acquaintance.py": "undertakings",
     "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
     "src/app/apps/rpg/rules/belief/": "belief",

@@ -710,7 +710,7 @@ NODES = [
          "steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, "
          "meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that "
          "the market's day runs (rules/economy/ventures.py). The report leaves all of it out (view.reported).",
-         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/economy/ventures.py",
+         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py",
                     A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",

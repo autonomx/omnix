@@ -246,6 +246,8 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         owner = _s(_d(_d(world.get("npcs")).get(crime_places.owner_of(world, location_id))).get("name"))
         add(crime_places.strongbox_id(location_id), "strongbox",
             ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
+    elif location_id and crime_places.has_strongbox_at(state, location_id):  # a market chest (undertakings.md, 6)
+        add(crime_places.strongbox_id(location_id), "strongbox", ("market chest", "chest", "strongbox"), True)
     fought = _fought(state)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         if fought is not None and str(creature_id) not in fought:

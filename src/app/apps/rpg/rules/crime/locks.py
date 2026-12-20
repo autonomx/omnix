@@ -41,7 +41,7 @@ def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
     world = L.world_of(simulation)
     boxed = P.strongbox_place(target_id)
     if boxed:
-        return boxed if boxed == here and P.has_strongbox(world, boxed) else ""
+        return boxed if boxed == here and P.has_strongbox_at(simulation, boxed) else ""
     if target_id not in _d(world.get("locations")) or target_id == here:
         return ""
     near = any({_s(_d(route).get("from")), _s(_d(route).get("to"))} == {here, target_id}
@@ -51,8 +51,8 @@ def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
 
 def _until(simulation: Mapping[str, Any], place_id: str) -> int:
     """Until the owner's day next turns (their next routine step); ``OPEN_HOURS`` with no owner."""
-    world = L.world_of(simulation)
-    owner = P.owner_of(world, place_id)
+    owner = P.box_owner(simulation, place_id) if P.has_strongbox_at(simulation, place_id) else P.owner_of(
+        L.world_of(simulation), place_id)
     now = L.now(simulation)
     return N.next_step_minute(simulation, owner, now) if owner else now + OPEN_HOURS * 60
 
@@ -69,13 +69,15 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Pic
     if not P.locked(simulation, target_id):
         return Picked(lines=["It isn't locked."], refused=True)
     world = L.world_of(simulation)
-    owner = P.owner_of(world, place_id)
+    owner = (P.box_owner(simulation, place_id) if P.strongbox_place(target_id) else P.owner_of(world, place_id))
     present = routines.present_now(simulation)[1]
     who = N.present(simulation, owner if owner in present else "")
     rolled = check(simulation, "pick_lock", target_id, turn_key=turn_key)
     band = rolled.band
     changes: list[StateChange] = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
-    name = ("the strongbox" if P.strongbox_place(target_id)
+    from app.apps.rpg.rules.crime.chest import NAME as CHEST, is_chest
+
+    name = ((CHEST if is_chest(simulation, place_id) else "the strongbox") if P.strongbox_place(target_id)
             else _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or "the door")
     lines = [*rolled.lines[:1], *rolled.lines[2:]]
     done = band in N.DONE_BANDS

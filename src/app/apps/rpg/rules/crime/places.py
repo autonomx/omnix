@@ -184,6 +184,25 @@ def has_strongbox(world: Mapping[str, Any], place_id: str) -> bool:
     return access(world, place_id) in {"shop", "private"} and bool(owner_of(world, place_id))
 
 
+def has_strongbox_at(simulation: Mapping[str, Any], place_id: str) -> bool:
+    """A strongbox at the place: a private place's or a shop's, or a settlement's market chest at a public place
+    (undertakings.md, section 6)."""
+    from app.apps.rpg.rules.crime import chest
+
+    return has_strongbox(L.world_of(simulation), place_id) or chest.is_chest(simulation, place_id)
+
+
+def box_owner(simulation: Mapping[str, Any], place_id: str) -> str:
+    """Who is wronged when a place's strongbox is opened, and comes to find it: its owner, or a market chest's keeper
+    (none for a chest with no keeper; the stall whose coin it holds loses all the same)."""
+    from app.apps.rpg.rules.crime import chest
+
+    world = L.world_of(simulation)
+    if has_strongbox(world, place_id):
+        return owner_of(world, place_id)
+    return chest.keeper_of(simulation, place_id) if chest.is_chest(simulation, place_id) else ""
+
+
 def key_for(simulation: Mapping[str, Any], target_id: str) -> str:
     """A key the hero carries for the lock: an item whose ``opens`` names it (the place, or its strongbox)."""
     from app.apps.rpg.rules.interactions.items import inventory_items
@@ -291,6 +310,6 @@ def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     return {"access": kind, "shut": not may_be_in(simulation, place_id), "locked": locked(simulation, place_id)}
 
 
-__all__ = ["ACCESS", "access", "building", "days_now", "described", "group_of_place", "has_strongbox", "home_awake", "hours", "household",
+__all__ = ["ACCESS", "access", "building", "days_now", "described", "group_of_place", "box_owner", "has_strongbox", "has_strongbox_at", "home_awake", "hours", "household",
            "key_for", "let_in", "locked", "mark", "may_be_in", "open_at", "opened_until", "owner_of", "shut",
            "sleepers", "strongbox_id", "strongbox_place", "workers"]

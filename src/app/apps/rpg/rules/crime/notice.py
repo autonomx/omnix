@@ -38,12 +38,13 @@ def is_night(minute: int) -> bool:
 COVER_POINTS = 10  # "-2" on the d20 scale, as a percent chance (weather-and-seasons.md, 2.5)
 
 
-def cover(simulation: Mapping[str, Any]) -> int:
-    """The cover where the hero acts, 0 none to 3 full (weather-and-seasons.md, 2.5): the season's darkness, and the
-    weather's visibility outdoors by Settings → Weather. Night alone is deep cover, crime's night as it was."""
+def cover(simulation: Mapping[str, Any], place: str = "", minute: int | None = None) -> int:
+    """The cover at a place and minute (the hero's, now, by default), 0 none to 3 full (weather-and-seasons.md, 2.5):
+    the season's darkness, and the weather's visibility outdoors by Settings → Weather. Night alone is deep cover,
+    crime's night as it was."""
     from app.apps.rpg.rules import weather
 
-    return weather.level(simulation, weather.here(simulation, minute=L.now(simulation)))
+    return weather.level(simulation, weather.here(simulation, place, L.now(simulation) if minute is None else minute))
 
 
 def watched(chance: int, step: int) -> int:
@@ -135,15 +136,42 @@ def column(world: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id: str
     return "watch" if law_id and L.law_of_guard(world, npc_id) == law_id else "other"
 
 
-def notices(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, turn_key: str, law_id: str
-            ) -> list[str]:
+@dataclass(frozen=True)
+class Scene:
+    """The context of an act (undertakings.md, section 7), built once: the shared rules read nothing else about the
+    scene. For the hero (``hero_scene``) it is their place, the clock, the weather there and their companions'
+    absence, and ``regard`` None reads each one's trust in the hero; for another person (``rules/crime/others``) the
+    place and minute of the act, who ``routines.whereabouts`` puts there, and a regard for the doer passed in."""
+
+    doer: str = "hero"
+    place: str = ""
+    minute: int = 0
+    law_id: str = ""
+    cover: int = 0
+    present: Present = field(default_factory=Present)
+    regard: Mapping[str, int] | None = None
+
+    @property
+    def victim(self) -> str:
+        return self.present.victim
+
+
+def hero_scene(simulation: Mapping[str, Any], who: Present, *, law_id: str) -> Scene:
+    """The context of the hero's act, as the rules read it before there was a context: where they stand, now."""
+    from app.apps.rpg.rules import routines
+
+    return Scene(doer="hero", place=routines.hero_location(simulation), minute=L.now(simulation), law_id=law_id,
+                 cover=cover(simulation), present=who, regard=None)
+
+
+def notices_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str) -> list[str]:
     """Who noticed, in order: each person present for the roll rolls ``crime:notice:<turn>:<kind>:<npc>`` against the
     notice table at the action check's band, scaled by the Law setting and the row's strictness and lessened by cover
     (``watched``: night halves it) except for the victim; on a failure everyone notices, the sleepers too."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
     world = L.world_of(simulation)
-    step = cover(simulation)
+    who, law_id, step = scene.present, scene.law_id, scene.cover
     scale = L.scale(simulation, law_id)
     seen: list[str] = []
     for npc in who.awake:
@@ -162,22 +190,37 @@ def notices(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str
     return seen
 
 
+def notices(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, turn_key: str, law_id: str
+            ) -> list[str]:
+    """Who noticed the hero's act (``notices_in`` on the hero's context)."""
+    return notices_in(simulation, hero_scene(simulation, who, law_id=law_id), band=band, kind=kind, turn_key=turn_key)
+
+
 def _trait(simulation: Mapping[str, Any], npc_id: str, name: str) -> int:
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     return profile_of(simulation, npc_id).trait(name)
 
 
-def decide(simulation: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id: str, took: bool) -> str:
-    """One noticer's decision (section 7), from temperament and trust before the act; the first row that fits."""
+def _regard(simulation: Mapping[str, Any], scene: Scene, npc_id: str) -> int:
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+
+    if scene.regard is None:
+        return trust_of(simulation, npc_id)
+    return int(scene.regard.get(npc_id, 0))
+
+
+def decide_in(simulation: Mapping[str, Any], scene: Scene, npc_id: str, *, took: bool) -> str:
+    """One noticer's decision (section 7), from temperament and regard for the doer before the act; the first row
+    that fits."""
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.economy.crime import FENCES
 
     world = L.world_of(simulation)
+    law_id, victim_id = scene.law_id, scene.victim
     if law_id and L.law_of_guard(world, npc_id) == law_id:
         return "arrest"
-    trust = trust_of(simulation, npc_id)
+    trust = _regard(simulation, scene, npc_id)
     temper, caution = _trait(simulation, npc_id, "temper"), _trait(simulation, npc_id, "caution")
     if npc_id == victim_id:
         if trust >= TRUSTING:
@@ -198,18 +241,31 @@ def decide(simulation: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id
     return "quiet"
 
 
-def decisions(simulation: Mapping[str, Any], noticed: Sequence[str], *, victim_id: str, law_id: str, took: bool
-              ) -> list[dict[str, Any]]:
-    """Each noticer's decision, with the minute it falls due (a report at their next routine step; a hush at the end
-    of the day)."""
-    minute = L.now(simulation)
+def decide(simulation: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id: str, took: bool) -> str:
+    """One noticer's decision about the hero's act (``decide_in`` on the hero's context)."""
+    scene = Scene(minute=L.now(simulation), law_id=law_id, present=Present(victim=victim_id))  # cover unread
+    return decide_in(simulation, scene, npc_id, took=took)
+
+
+def decisions_in(simulation: Mapping[str, Any], scene: Scene, noticed: Sequence[str], *, took: bool
+                 ) -> list[dict[str, Any]]:
+    """Each noticer's decision, with the minute it falls due, counted from the act's minute (a report at their next
+    routine step; a hush at the end of the day)."""
+    minute = scene.minute
     out = []
     for npc in noticed:
-        decision = decide(simulation, npc, victim_id=victim_id, law_id=law_id, took=took)
+        decision = decide_in(simulation, scene, npc, took=took)
         due = (next_step_minute(simulation, npc, minute) if decision == "report_later"
                else (minute // L.MINUTES_PER_DAY + 1) * L.MINUTES_PER_DAY if decision == "hush" else minute)
         out.append({"npc_id": npc, "decision": decision, "due": due})
     return out
+
+
+def decisions(simulation: Mapping[str, Any], noticed: Sequence[str], *, victim_id: str, law_id: str, took: bool
+              ) -> list[dict[str, Any]]:
+    """Each noticer's decision about the hero's act (``decisions_in`` on the hero's context)."""
+    scene = Scene(minute=L.now(simulation), law_id=law_id, present=Present(victim=victim_id))  # cover unread
+    return decisions_in(simulation, scene, noticed, took=took)
 
 
 @dataclass(frozen=True)
@@ -220,12 +276,18 @@ class Seen:
     companions: tuple[str, ...] = ()
 
 
+def seen_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: str, turn_key: str, took: bool
+            ) -> tuple[tuple[str, ...], tuple[dict[str, Any], ...]]:
+    """Who noticed an act and what each decided, for any doer: the shared rules on one context."""
+    noticed = notices_in(simulation, scene, band=band, kind=kind, turn_key=turn_key)
+    return tuple(noticed), tuple(decisions_in(simulation, scene, noticed, took=took))
+
+
 def seen(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, turn_key: str, law_id: str,
          took: bool) -> Seen:
-    noticed = notices(simulation, who, band=band, kind=kind, turn_key=turn_key, law_id=law_id)
-    made = decisions(simulation, noticed, victim_id=who.victim, law_id=law_id, took=took)
-    return Seen(present=who, noticed=tuple(noticed), decisions=tuple(made),
-                companions=tuple(companions_at(simulation)))
+    noticed, made = seen_in(simulation, hero_scene(simulation, who, law_id=law_id), band=band, kind=kind,
+                            turn_key=turn_key, took=took)
+    return Seen(present=who, noticed=noticed, decisions=made, companions=tuple(companions_at(simulation)))
 
 
 def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
@@ -236,5 +298,6 @@ def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-__all__ = ["DECISIONS", "DONE_BANDS", "NOTICE", "Present", "Seen", "asleep", "column", "decide",
-           "cover", "decisions", "is_night", "named", "next_step_minute", "notices", "present", "seen"]
+__all__ = ["DECISIONS", "DONE_BANDS", "NOTICE", "Present", "Scene", "Seen", "asleep", "column", "cover", "decide",
+           "decide_in", "decisions", "decisions_in", "hero_scene", "is_night", "named", "next_step_minute", "notices",
+           "notices_in", "present", "seen", "seen_in"]

@@ -373,7 +373,8 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
     if kind == "strongbox_taken":
         haul = _d(_d(section.get(HAULS)).get(change.place_id))
         items = [dict(row) for index, row in enumerate(haul.get("items") or ()) if index not in set(change.item_indexes)]
-        return _with(section, HAULS, change.place_id, {**haul, "items": items})
+        emptied = {"empty_until": change.empty_until} if getattr(change, "empty_until", 0) else {}
+        return _with(section, HAULS, change.place_id, {**haul, "items": items, **emptied})
     raise LawRefused(f"{kind} is not a law change the section reduces alone")
 
 

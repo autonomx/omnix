@@ -2658,6 +2658,9 @@
      "id": "location:market-road:market-square",
      "name": "Market Square",
      "region_id": "region:market-road:town",
+     "strongbox": {
+      "keeper": "npc:elara"
+     },
      "map_id": "map:market-road:market-square",
      "environment": {
       "climate_profile_id": "temperate_hills",

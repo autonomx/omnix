@@ -67,24 +67,31 @@ def filled(simulation: Mapping[str, Any], place_id: str) -> list[StateChange]:
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.economy import market_trade
 
+    from app.apps.rpg.rules.crime import chest
+
     this_week = week(simulation)
     if haul(simulation, place_id).get("week") == this_week and haul(simulation, place_id):
         return []
+    settlement = chest.settlement_of(simulation, place_id)
+    if settlement and chest.empty_until(simulation, place_id) > L.today(simulation):
+        return []  # a market chest emptied stays empty its days, whatever the week (undertakings.md, section 6)
     world = L.world_of(simulation)
-    owner = P.owner_of(world, place_id)
+    owner = "" if settlement else P.owner_of(world, place_id)
     key = f"crime:haul:{place_id}:{this_week}"
     coins, owner_account = 0, ""
-    if market_trade.active(simulation) and owner:
+    if market_trade.active(simulation) and (owner or settlement):
         meal = L.meal(simulation)
         low, high = COIN_MEALS
         wanted = deterministic_roll(f"{key}:coin", low * meal, high * meal)
-        owner_account = market_trade.household_of_person(simulation, owner, "")
+        owner_account = (chest.stall_of(simulation, settlement) if settlement
+                         else market_trade.household_of_person(simulation, owner, ""))
         held = B.cash_of(market_trade.book_of(simulation), owner_account) if owner_account else 0
-        coins = max(0, min(wanted - coin_in(simulation, place_id), held))
+        coins = max(0, min(wanted - coin_in(simulation, place_id), held // chest.SHARE_PARTS if settlement else held))
         if not coins:
             owner_account = ""
     returned = [dict(row) for row in _l(haul(simulation, place_id).get("items")) if _d(row).get("returned")]
-    return [StrongboxRolled(place_id=place_id, week=this_week, items=[*_things(simulation, owner, key), *returned],
+    things = [] if settlement else _things(simulation, owner, key)  # a market chest holds coin only
+    return [StrongboxRolled(place_id=place_id, week=this_week, items=[*things, *returned],
                             coins=coins, owner_account=owner_account)]  # what was given back stays in the box
 
 
@@ -102,15 +109,18 @@ def take(simulation: Mapping[str, Any], place_id: str, *, act_id: str, name: str
     from app.apps.rpg.rules.crime.steal import stolen_id
     from app.apps.rpg.rules.economy.trade import coins as told
 
+    from app.apps.rpg.rules.crime import chest
+
     rolled = filled(simulation, place_id)
     things, coins = contents(simulation, place_id, rolled)
-    owner = P.owner_of(L.world_of(simulation), place_id)
+    owner = P.box_owner(simulation, place_id)
     changes: list[StateChange] = [*rolled, StrongboxTaken(place_id=place_id, item_indexes=list(range(len(things))),
-                                                          coins=coins)]
+                                                          coins=coins, empty_until=chest.emptied(simulation, place_id,
+                                                                                                coins))]
     taken: list[dict[str, Any]] = []
     value = 0
     if coins:
-        changes.append(PurseChanged(delta_copper=coins, reason=f"taken from {name}'s strongbox",
+        changes.append(PurseChanged(delta_copper=coins, reason=f"taken from {label(simulation, place_id, name)}",
                                     counterparty=account(place_id)))
         taken.append({"item_id": "coin", "quantity": coins, "source": "strongbox", "target": place_id,
                       "place_id": place_id, "value": coins})
@@ -128,9 +138,17 @@ def take(simulation: Mapping[str, Any], place_id: str, *, act_id: str, name: str
         names.append(added.name)
         value += worth
     said = [*([told(coins, simulation)] if coins else []), *names]
-    lines = [f"Inside the strongbox: {', '.join(said)}. You take it all."] if said else ["The strongbox is empty."]
+    box = "the market chest" if chest.is_chest(simulation, place_id) else "the strongbox"
+    lines = [f"Inside {box}: {', '.join(said)}. You take it all."] if said else [f"{box.capitalize()} is empty."]
     return changes, taken, value, lines
 
 
-__all__ = ["COIN_MEALS", "MOST_THINGS", "WEEK_DAYS", "account", "coin_in", "contents", "filled", "haul", "take",
-           "week"]
+def label(simulation: Mapping[str, Any], place_id: str, name: str) -> str:
+    """How a strongbox is named in a line: "Elara's strongbox", or "the market chest"."""
+    from app.apps.rpg.rules.crime import chest
+
+    return chest.NAME if chest.is_chest(simulation, place_id) else f"{name}'s strongbox"
+
+
+__all__ = ["COIN_MEALS", "MOST_THINGS", "WEEK_DAYS", "account", "coin_in", "contents", "filled", "haul", "label",
+           "take", "week"]

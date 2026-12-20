@@ -2558,12 +2558,14 @@ class StrongboxRolled(_Change):
 
 
 class StrongboxTaken(_Change):
-    """What the hero took from a strongbox: its things by index, and its coin."""
+    """What was taken from a strongbox, by the hero or another: its things by index, and its coin; for a market
+    chest emptied of coin, the day it may be filled again (undertakings.md, section 6)."""
 
     type: Literal["strongbox_taken"] = "strongbox_taken"
     place_id: str = Field(min_length=1)
     item_indexes: list[int] = Field(default_factory=list)
     coins: int = Field(default=0, ge=0)
+    empty_until: int = Field(default=0, ge=0)
 
 
 # Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, section 15): the ``brokers`` section's changes.
