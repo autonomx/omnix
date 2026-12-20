@@ -46,7 +46,7 @@ GREEDIEST_STEP = 2  # a willing greed-5 person's wage is waived at +2 difficulty
 SHIELDED_DAYS = 30  # an attack on someone they shield, seen, closes asking them for this long (party.md, 6)
 # A guard on duty, by their role or their day's activity, as whole words: a bodyguard is for hire, and somebody
 # "watching the common room" stands no watch.
-ON_GUARD = re.compile(r"\b(?:guard(?:s|ing|ian|sman|swoman)?|watch(?:man|woman)?|sentry|warden)\b")
+ON_GUARD = re.compile(r"\b(?:gate-?)?(?:guard(?:s|ing|ian|sman|swoman|smen)?|watch(?:man|woman|men|women)?|sentry|sentries|wardens?)\b")
 _ENDED = frozenset({"completed", "failed", "abandoned", "expired"})
 REFUSALS = {  # why they won't, for the narrator and the line writer (they say it in their own words)
     "after_this_is_done": "a quest of yours still needs them here",

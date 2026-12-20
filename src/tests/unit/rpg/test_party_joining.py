@@ -211,6 +211,7 @@ def test_a_full_party_refuses_with_no_turn_and_the_reducer_holds_to_the_joins_li
 
 @pytest.mark.parametrize(("role", "tied"), [
     ("town guard", 1), ("captain of the town watch", 1), ("gate sentry", 1), ("prison warden", 1),
+    ("gatewarden of the grove", 1), ("one of the town watchmen", 1),
     ("freelance guide and bodyguard", 0), ("innkeeper, watching the common room", 0),
 ])
 def test_only_a_guard_on_duty_is_tied_to_a_post(role: str, tied: int) -> None:

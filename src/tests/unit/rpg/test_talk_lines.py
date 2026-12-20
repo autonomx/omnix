@@ -50,6 +50,16 @@ def test_a_reply_is_read_by_its_speaker_marks() -> None:
     ("** *sighs* Aye.", "Aye."),
     ("(laughs) Aye.", "Aye."),
     ("They came (not that I saw).", "They came (not that I saw)."),
+    ("He'll come. *Unless he's dead.*", "He'll come. Unless he's dead."),
+    ("Who did it? *Bandits.*", "Who did it? Bandits."),
+    ("He paid (allegedly).", "He paid (allegedly)."),
+    ("They lost (two men).", "They lost (two men)."),
+    ("*never* liked it.", "never liked it."),
+    ("*quietly* Aye.", "Aye."),
+    ("*nods* yes, two.", "yes, two."),
+    ("*a long sigh* Aye.", "Aye."),
+    ("*without looking up* Aye.", "Aye."),
+    ("Aye (shrugs).", "Aye."),
 ])
 def test_a_stage_direction_goes_and_a_word_said_with_weight_stays(written: str, said: str) -> None:
     """The review of 2026-12-19: a starred "not" was taken out, and the line said the opposite."""

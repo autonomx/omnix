@@ -72,9 +72,9 @@ PAIR_MOMENTS = (
 )
 _LINE = re.compile(r"^\s*\**\s*([AB])\s*\**\s*[:\-–—]\s*(.+?)\s*$")
 _STARRED = re.compile(r"\*+([^*]{1,60})\*+")
-_BRACKETED = re.compile(r"\([^)]{1,60}\)|\[[^\]]{1,60}\]")
+_BRACKETED = re.compile(r"[(\[]([^)\]]{1,60})[)\]]")
 _DOING = re.compile(r"\s*(?:\w+ly\s+)?\w+(?:s|ing)\b", re.I)  # "sighs", "leans in", "softly laughing"
-_DENIES = re.compile(r"\b(?:not|no|never|none|nobody|nothing|nowhere|neither|nor|without|hardly|barely|\w+n['\u2019]?t)\b", re.I)
+_DENIES = re.compile(r"\b(?:not|no|never|none|nobody|nothing|nowhere|neither|nor|hardly|barely|\w+n['\u2019]?t)\b", re.I)
 _WORD = re.compile(r"[a-z0-9']+")
 _POSSESSIVE = re.compile(r"'s\b")
 _ORDINARY = frozenset("hand hands open free will may mark stone river night rain grace hope faith".split())
@@ -155,17 +155,24 @@ def world_words(world: Mapping[str, Any]) -> WorldWords:
 
 
 def without_directions(text: str) -> str:
-    """``text`` without its stage directions ("(sighs)", "*leans in*"). A word starred for weight stays, without its
-    stars ("is *not* running"), and so does whatever denies something: a line never says the opposite for it."""
-    def starred(found: re.Match[str]) -> str:
-        before, after = text[: found.start()].rstrip(), text[found.end():].lstrip()
-        apart = (not before or before[-1] in ".!?\u2026\u2014") and (not after or not after[0].islower() and after[0] not in ",;:")
-        return " " if apart and _DOING.match(found.group(1)) and not _DENIES.search(found.group(1)) else found.group(1)
+    """``text`` without its stage directions ("(sighs)", "*leans in*"). What is said with weight stays, without its
+    stars ("is *not* running", "*Unless he's dead.*"), and so does an aside ("He paid (allegedly)"): a line never says
+    the opposite for it."""
+    def direction(found: re.Match[str], text: str, *, starred: bool) -> bool:
+        before, after, span = text[: found.start()].rstrip(), text[found.end():].lstrip(), found.group(1).strip()
+        if _DENIES.match(span) or (starred and span[-1:] in (".", "!", "?")):  # a denial, or a sentence of its own
+            return False
+        doing = bool(_DOING.match(span)) and not _DENIES.search(span)
+        apart = (not before or before[-1] in ".!?\u2026\u2014") and after[:1] not in (",", ";", ":")
+        if not starred:
+            return doing or (apart and span[:1].islower())
+        return apart and (span[:1].islower() or (doing and not after[:1].islower()))
 
     text = re.sub(r"^\*+\s+", "", text)  # the stars of the speaker's mark ("**A:** ...")
-    said = _STARRED.sub(starred, text).replace("*", "")
-    said = _BRACKETED.sub(lambda found: found.group(0) if _DENIES.search(found.group(0)) else " ", said)
-    return " ".join(said.split())
+    said = _STARRED.sub(lambda found: " " if direction(found, text, starred=True) else found.group(1), text)
+    said = said.replace("*", "")
+    said = _BRACKETED.sub(lambda found: " " if direction(found, said, starred=False) else found.group(0), said)
+    return re.sub(r"\s+([,.!?;:])(?!\.)", r"\1", " ".join(said.split()))  # "Aye (shrugs)." leaves no gap
 
 
 def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:

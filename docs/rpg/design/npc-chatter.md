@@ -669,7 +669,7 @@ number.
 |---|---|---|
 | Conversations written, of 35 | 32 | 30 and 34 |
 | On the first call | 25 | 26 and 24 |
-| Tempted to add a claim, of 6 | 6 written, none adding one | 6 and 5 written; every name, number, time and cause added was refused, but one speaker claimed to have seen it themselves and passed |
+| Tempted to add a claim, of 6 | 6 written, none adding one | 6 and 5 written; every added name, number, time and cause the check knows was refused, but one speaker claimed to have seen it themselves and passed |
 | A call, median | 2.3 s | 2.0 s |
 
 A want that was read out as "Find her brother" is now often "I keep thinking about my brother. I have to find him."
@@ -690,3 +690,8 @@ denies always does (`narration/talk_lines.without_directions`, both kinds of tal
 person called Grace or Will is named at a line's start as well; a tab closed or reloaded stops the conversation being
 written; undoing a turn doesn't bring a spent *Join in* back; and a database away for a moment is asked again after 30
 seconds, not ten minutes.
+
+The third (2026-12-19): satisfied, no high or medium finding. Its three small ones were taken: a starred sentence and
+a bracketed aside are said, and more kinds of direction are known; "gatewarden" and "watchmen" are guards on duty.
+Outside chatter, the playthrough's one failure was a rule's: a bodyguard for hire was held to be a guard on duty
+(`rules/party/join.ON_GUARD`).
