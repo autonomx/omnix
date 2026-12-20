@@ -699,6 +699,19 @@ class BeliefSection(Section):
                    extensions=_split(held, {"creed", "rites"}))
 
 
+class JobsSection(Section):
+    """Work taken since the world was written (docs/rpg/design/undertakings.md, section 3): one row a person, written
+    by ``WorkChanged`` alone (``foundation/state/jobs_book.py``) and read through ``rules/occupation.py``."""
+
+    PATHS = (("simulation_state", "jobs"),)
+
+    jobs: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> JobsSection:
+        return cls(jobs=_mapping(read_path(document, ("simulation_state", "jobs"))))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -743,6 +756,7 @@ SECTIONS: dict[str, type[Section]] = {
     "ambient_talk": AmbientTalkSection,
     "word": WordSection,
     "belief": BeliefSection,
+    "jobs": JobsSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

@@ -119,7 +119,9 @@ def _client(simulation: Mapping[str, Any], settlement: str, pattern: Any) -> str
         person = _d(person)
         if person.get("dead") is True or W.settlement_of(world, _s(person.get("location_id"))) != settlement:
             continue
-        if pattern.search(_s(person.get("role"))):
+        from app.apps.rpg.rules.occupation import role_of
+
+        if pattern.search(role_of(simulation, str(npc_id))):  # their work as it is now (undertakings.md, 3)
             return str(npc_id)
     return ""
 

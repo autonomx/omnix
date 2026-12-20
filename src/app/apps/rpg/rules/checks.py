@@ -189,8 +189,11 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
             definition_id = _s(record.get("definition_id")) or target_id
             if target_kind == "creature" and definition_id:  # the bestiary learns it (enemies.md, 13b)
                 learned.append(EcologyAdvanced(bestiary={definition_id: {"learned": weak[0]}}))
-        if target_kind == "person" and _s(record.get("role")):
-            lines.append(f"{name} is known as {_s(record.get('role'))}.")
+        from app.apps.rpg.rules.occupation import role_of
+
+        known_as = role_of(simulation, target_id) if target_kind == "person" else ""  # their work now (3)
+        if known_as:
+            lines.append(f"{name} is known as {known_as}.")
         return learned, lines, 0
     # search, notice: what is here to be found
     here = routines.hero_location(simulation)

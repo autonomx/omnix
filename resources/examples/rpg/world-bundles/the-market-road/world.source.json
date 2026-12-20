@@ -867,13 +867,29 @@
        "from_hour": 0,
        "to_hour": 6,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "asleep upstairs"
+       "activity": "asleep upstairs",
+       "kind": "home"
       },
       {
        "from_hour": 6,
+       "to_hour": 14,
+       "location_id": "location:market-road:rusty-flagon",
+       "activity": "keeping the tavern",
+       "kind": "work"
+      },
+      {
+       "from_hour": 14,
+       "to_hour": 17,
+       "location_id": "location:market-road:rusty-flagon",
+       "activity": "taking his ease by the hearth",
+       "kind": "leisure"
+      },
+      {
+       "from_hour": 17,
        "to_hour": 24,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "keeping the tavern"
+       "activity": "keeping the tavern",
+       "kind": "work"
       }
      ],
      "goals": [
@@ -905,19 +921,22 @@
        "from_hour": 0,
        "to_hour": 8,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "asleep in a rented cot"
+       "activity": "asleep in a rented cot",
+       "kind": "home"
       },
       {
        "from_hour": 8,
        "to_hour": 16,
        "location_id": "location:market-road:market-square",
-       "activity": "listening to the stallholders"
+       "activity": "listening to the stallholders",
+       "kind": "leisure"
       },
       {
        "from_hour": 16,
        "to_hour": 24,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "watching the common room"
+       "activity": "watching the common room",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -940,25 +959,29 @@
        "from_hour": 0,
        "to_hour": 7,
        "location_id": "location:market-road:market-square",
-       "activity": "asleep above her stall"
+       "activity": "asleep above her stall",
+       "kind": "home"
       },
       {
        "from_hour": 7,
        "to_hour": 19,
        "location_id": "location:market-road:market-square",
-       "activity": "selling at her stall"
+       "activity": "selling at her stall",
+       "kind": "work"
       },
       {
        "from_hour": 19,
        "to_hour": 23,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "arguing prices over supper"
+       "activity": "arguing prices over supper",
+       "kind": "leisure"
       },
       {
        "from_hour": 23,
        "to_hour": 24,
        "location_id": "location:market-road:market-square",
-       "activity": "closing up"
+       "activity": "closing up",
+       "kind": "work"
       }
      ],
      "goals": [
@@ -982,25 +1005,36 @@
        "from_hour": 0,
        "to_hour": 8,
        "location_id": "location:market-road:market-square",
-       "activity": "asleep at the watch house"
+       "activity": "asleep at the watch house",
+       "kind": "home"
       },
       {
        "from_hour": 8,
        "to_hour": 14,
        "location_id": "location:market-road:northern-road",
-       "activity": "patrolling the road"
+       "activity": "patrolling the road",
+       "kind": "duty"
       },
       {
        "from_hour": 14,
        "to_hour": 20,
        "location_id": "location:market-road:market-square",
-       "activity": "keeping order in the square"
+       "activity": "keeping order in the square",
+       "kind": "duty"
       },
       {
        "from_hour": 20,
+       "to_hour": 22,
+       "location_id": "location:market-road:rusty-flagon",
+       "activity": "taking reports at the tavern",
+       "kind": "duty"
+      },
+      {
+       "from_hour": 22,
        "to_hour": 24,
        "location_id": "location:market-road:rusty-flagon",
-       "activity": "taking reports at the tavern"
+       "activity": "a quiet drink before bed",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -1019,30 +1053,35 @@
     },
     {
      "npc_id": "npc:tomas",
+     "job": {"for": "npc:tomas"},
      "schedule": [
       {
        "from_hour": 0,
        "to_hour": 6,
        "location_id": "location:market-road:market-square",
-       "activity": "asleep in the porters' loft"
+       "activity": "asleep in the porters' loft",
+       "kind": "home"
       },
       {
        "from_hour": 6,
        "to_hour": 18,
        "location_id": "location:market-road:market-square",
-       "activity": "hauling crates"
+       "activity": "hauling crates",
+       "kind": "work"
       },
       {
        "from_hour": 18,
        "to_hour": 22,
        "location_id": "location:market-road:northern-road",
-       "activity": "moving sealed crates after dusk"
+       "activity": "moving sealed crates after dusk",
+       "kind": "work"
       },
       {
        "from_hour": 22,
        "to_hour": 24,
        "location_id": "location:market-road:market-square",
-       "activity": "back in the loft"
+       "activity": "back in the loft",
+       "kind": "home"
       }
      ],
      "goals": [
@@ -1062,9 +1101,24 @@
      "schedule": [
       {
        "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "asleep in the camp, an axe across his knees",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 22,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "keeping watch with the party",
+       "kind": "duty"
+      },
+      {
+       "from_hour": 22,
        "to_hour": 24,
        "location_id": "location:market-road:glimmerdeep-pass",
-       "activity": "keeping watch with the party"
+       "activity": "sharpening his axe by the fire",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -1085,9 +1139,24 @@
      "schedule": [
       {
        "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "asleep in the camp",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 22,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "reading the archway's runes",
+       "kind": "work"
+      },
+      {
+       "from_hour": 22,
        "to_hour": 24,
        "location_id": "location:market-road:glimmerdeep-pass",
-       "activity": "reading the archway's runes"
+       "activity": "reading by the fire",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -1109,9 +1178,24 @@
      "schedule": [
       {
        "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "asleep in the camp",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 22,
+       "location_id": "location:market-road:glimmerdeep-pass",
+       "activity": "scouting the tracks",
+       "kind": "work"
+      },
+      {
+       "from_hour": 22,
        "to_hour": 24,
        "location_id": "location:market-road:glimmerdeep-pass",
-       "activity": "scouting the tracks"
+       "activity": "dicing by the fire",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -1133,9 +1217,24 @@
      "schedule": [
       {
        "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:frost-haven",
+       "activity": "asleep in the keep",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 20,
+       "location_id": "location:market-road:frost-haven",
+       "activity": "holding the keep",
+       "kind": "duty"
+      },
+      {
+       "from_hour": 20,
        "to_hour": 24,
        "location_id": "location:market-road:frost-haven",
-       "activity": "holding the keep"
+       "activity": "at the Frosted Flagon's fire",
+       "kind": "leisure"
       }
      ],
      "goals": [
@@ -1158,9 +1257,31 @@
      "schedule": [
       {
        "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:frost-haven",
+       "activity": "asleep above the Frosted Flagon",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 14,
+       "location_id": "location:market-road:frost-haven",
+       "activity": "keeping the Frosted Flagon",
+       "kind": "work"
+      },
+      {
+       "from_hour": 14,
+       "to_hour": 17,
+       "location_id": "location:market-road:frost-haven",
+       "activity": "taking a long dinner by the stove",
+       "kind": "leisure"
+      },
+      {
+       "from_hour": 17,
        "to_hour": 24,
        "location_id": "location:market-road:frost-haven",
-       "activity": "keeping the Frosted Flagon"
+       "activity": "keeping the Frosted Flagon",
+       "kind": "work"
       }
      ],
      "goals": [

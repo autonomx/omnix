@@ -380,9 +380,10 @@ def shortage_quest(simulation: Mapping[str, Any], asked: Mapping[str, Any], give
 
 def shortage_giver(simulation: Mapping[str, Any], group: str, present: list[str]) -> str:
     """The first of ``present`` whose work fits a shortage of ``group`` ("" for none)."""
-    people = _d(_world(simulation).get("npcs"))
+    from app.apps.rpg.rules.occupation import role_of
+
     fitting = re.compile(rf"\b({_GIVERS.get(group, _TRADERS)}|{_TRADERS})", re.I)
-    return next((npc for npc in present if fitting.search(_s(_d(people.get(npc)).get("role")))), "")
+    return next((npc for npc in present if fitting.search(role_of(simulation, npc))), "")  # their work now
 
 
 def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:

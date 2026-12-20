@@ -46,6 +46,13 @@ def _schedules(world: Mapping[str, Any]) -> dict[str, list[Any]]:
     return routines._schedules(world)
 
 
+def days_now(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Everyone's day as changed: a shop's hours follow its owner's new work (undertakings.md, section 3)."""
+    from app.apps.rpg.rules import routines
+
+    return routines.days_of(simulation)
+
+
 def sleepers(world: Mapping[str, Any], place_id: str) -> list[str]:
     """The named people whose day has them asleep at the place, in the routines' order."""
     people = _people(world)
@@ -117,9 +124,10 @@ def group_of_place(world: Mapping[str, Any], place_id: str) -> str:
     return _s(_place(world, place_id).get("group_id"))
 
 
-def hours(world: Mapping[str, Any], place_id: str) -> tuple[tuple[float, float], ...]:
+def hours(world: Mapping[str, Any], place_id: str, *, days: Mapping[str, Any] | None = None
+          ) -> tuple[tuple[float, float], ...]:
     """When a shop is open: the world's ``hours`` (``[[from, to], ...]``), else its owner's waking steps there; all
-    day for an owner with no routine."""
+    day for an owner with no routine. ``days``: everyone's day as changed (``routines.days_of``), else as written."""
     authored = []
     for row in _l(_place(world, place_id).get("hours")):
         span = _l(row)
@@ -131,7 +139,7 @@ def hours(world: Mapping[str, Any], place_id: str) -> tuple[tuple[float, float],
     if authored:
         return tuple(authored)
     owner = owner_of(world, place_id)
-    schedule = _schedules(world).get(owner) or []
+    schedule = _l((_schedules(world) if days is None else days).get(owner))
     if not schedule:
         return ALL_DAY
     return tuple((float(_d(step).get("from_hour") or 0), float(_d(step).get("to_hour") or 24)) for step in schedule
@@ -143,12 +151,12 @@ def _covers(span: tuple[float, float], hour: float) -> bool:
     return start <= hour < end if start < end else hour >= start or hour < end
 
 
-def open_at(world: Mapping[str, Any], place_id: str, minute: int) -> bool:
-    """Whether a shop is open at ``minute`` (any other place is never shut by hours)."""
+def open_at(world: Mapping[str, Any], place_id: str, minute: int, *, days: Mapping[str, Any] | None = None) -> bool:
+    """Whether a shop is open at ``minute`` (any other place is never shut by hours); ``days`` as ``hours``."""
     if access(world, place_id) != "shop":
         return True
     hour = (int(minute) % L.MINUTES_PER_DAY) / 60
-    return any(_covers(span, hour) for span in hours(world, place_id))
+    return any(_covers(span, hour) for span in hours(world, place_id, days=days))
 
 
 def home_awake(simulation: Mapping[str, Any], place_id: str) -> list[str]:
@@ -203,7 +211,7 @@ def shut(simulation: Mapping[str, Any], target_id: str) -> bool:
     if kind == "restricted":
         return True
     if kind == "shop":
-        return not open_at(world, target_id, L.now(simulation))
+        return not open_at(world, target_id, L.now(simulation), days=days_now(simulation))
     if kind == "private":
         return not home_awake(simulation, target_id)
     return False
@@ -255,7 +263,7 @@ def may_be_in(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether the hero may be in the place now (section 6's table)."""
     world = L.world_of(simulation)
     kind = access(world, place_id)
-    if kind == "public" or (kind == "shop" and open_at(world, place_id, L.now(simulation))):
+    if kind == "public" or (kind == "shop" and open_at(world, place_id, L.now(simulation), days=days_now(simulation))):
         return True
     return bool(let_in(simulation, place_id))
 
@@ -283,6 +291,6 @@ def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     return {"access": kind, "shut": not may_be_in(simulation, place_id), "locked": locked(simulation, place_id)}
 
 
-__all__ = ["ACCESS", "access", "building", "described", "group_of_place", "has_strongbox", "home_awake", "hours", "household",
+__all__ = ["ACCESS", "access", "building", "days_now", "described", "group_of_place", "has_strongbox", "home_awake", "hours", "household",
            "key_for", "let_in", "locked", "mark", "may_be_in", "open_at", "opened_until", "owner_of", "shut",
            "sleepers", "strongbox_id", "strongbox_place", "workers"]

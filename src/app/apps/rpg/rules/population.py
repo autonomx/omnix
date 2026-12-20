@@ -379,10 +379,7 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     goals = [{"goal_id": f"goal:{npc_id}:hire", "summary": _s(hire.get("summary")), "priority": 2, "beats": [],
               "topics": [], "location_id": "", "hire": {"pay": int(hire.get("pay") or 1),
                                                        "done_when": _d(hire.get("done_when"))}}] if hire else []
-    routine = {"npc_id": npc_id, "goals": goals,
-               "schedule": [{"from_hour": int(step["from_hour"]), "to_hour": int(step["to_hour"]),
-                             "location_id": _s(step.get("where")), "activity": _s(step.get("doing"))}
-                            for step in map(_d, _l(person.get("day")))]}
+    routine = {"npc_id": npc_id, "goals": goals, "schedule": marked_day(_l(person.get("day")), workplace)}
     sells = [_d(row) for row in _l(person.get("sells"))]
     made: dict[str, Any] = {"npc": row, "routine": routine}
     if sells and workplace in locations:
@@ -397,6 +394,48 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
                                                                                  "level": 1}}
             for offer in made["offers"] for added in map(_d, _l(_d(offer.get("effects")).get("items_added")))}
     return made
+
+
+SLEEP_HOURS = 8  # a made person sleeps the last eight hours of their longest stretch at home (undertakings.md, 3)
+
+
+def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
+    """A made person's day as routine steps with their marks (undertakings.md, section 3): a step at their workplace is
+    ``work`` (one who works at home has none marked), one at home ``home``, any other ``leisure``; and they sleep the
+    last eight hours of their longest stretch at home (all of it when it is shorter). Steps that wrap past midnight
+    are read hour by hour, and adjoining hours alike are one step again."""
+    hours: list[tuple[str, str] | None] = [None] * 24
+    for step in map(_d, day):
+        start, end = int(step.get("from_hour") or 0) % 24, int(step.get("to_hour") or 24)
+        for hour in (range(start, end) if end > start else [*range(start, 24), *range(0, end % 24)]):
+            hours[hour % 24] = (_s(step.get("where")), _s(step.get("doing")))
+    slots = [slot or (HOME, "at home") for slot in hours]
+    at_home = [where == HOME for where, _ in slots]
+    best_start, best_length = 0, 0
+    if all(at_home):
+        best_start, best_length = 0, 24
+    else:
+        for start in range(24):  # the longest run of hours at home, round the clock
+            if at_home[start] and not at_home[start - 1]:
+                length = next(index for index in range(1, 25) if not at_home[(start + index) % 24])
+                if length > best_length:
+                    best_start, best_length = start, length
+    asleep = {(best_start + best_length - 1 - back) % 24 for back in range(min(SLEEP_HOURS, best_length))}
+    rows: list[dict[str, Any]] = []
+    for hour, (where, doing) in enumerate(slots):
+        kind = "work" if where == workplace != HOME else "home" if where == HOME else "leisure"
+        state = "asleep" if hour in asleep else "awake"
+        row = {"from_hour": hour, "to_hour": hour + 1, "location_id": where,
+               "activity": "asleep" if state == "asleep" else doing, "state": state, "kind": kind}
+        last = rows[-1] if rows else None
+        if last and last["to_hour"] == hour and all(last[key] == row[key] for key in ("location_id", "activity",
+                                                                                         "state", "kind")):
+            last["to_hour"] = hour + 1
+        else:
+            rows.append(row)
+    if len(rows) > 1 and all(rows[0][key] == rows[-1][key] for key in ("location_id", "activity", "state", "kind")):
+        rows[0]["from_hour"] = rows.pop()["from_hour"]  # a step past midnight wraps (rules/routines.py)
+    return rows
 
 
 def _family_fields(simulation: Mapping[str, Any], person: Mapping[str, Any], made: dict[str, Any]) -> dict[str, Any]:

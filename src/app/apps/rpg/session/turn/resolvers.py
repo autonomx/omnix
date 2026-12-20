@@ -71,7 +71,9 @@ def _looked_at(simulation: Mapping[str, Any], world: Mapping[str, Any], target_i
     person = _d(_d(world.get("npcs")).get(target_id))
     if person:
         secrets = tuple(_s(secret) for secret in _l(person.get("secrets")))
-        role, about = _s(person.get("role")), sayable(_s(person.get("description")), secrets).rstrip(".")
+        from app.apps.rpg.rules.occupation import role_of
+
+        role, about = role_of(simulation, target_id), sayable(_s(person.get("description")), secrets).rstrip(".")
         return (f"You look closely at {_s(person.get('name')) or target_id}" + (f", the {role}" if role else "")
                 + (f": {about}." if about else "."))
     place = _d(_d(world.get("locations")).get(target_id))

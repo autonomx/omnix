@@ -205,7 +205,9 @@ def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[s
         if _s(entry.get("npc_id")) == npc_id:
             about = next((_s(_d(fact).get("text")) for fact in _l(entry.get("facts"))
                           if _s(_d(fact).get("fact_id")) == topic and _s(_d(fact).get("shares")) != "never"), about)
-    return _d(for_the_model({"npc_id": npc_id, "name": _s(person.get("name")), "role": _s(person.get("role")),
+    from app.apps.rpg.rules.occupation import role_of
+
+    return _d(for_the_model({"npc_id": npc_id, "name": _s(person.get("name")), "role": role_of(simulation, npc_id),
                              "kind": _s(lead.get("kind")), "about": about}, _secrets(simulation)))
 
 
@@ -228,7 +230,9 @@ def _member_view(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str
     goals = [_s(_d(goal).get("summary")) for routine in map(_d, _l(world.get("routines")))
              if _s(routine.get("npc_id")) == npc_id for goal in _l(routine.get("goals"))
              if _d(goal).get("hidden") is not True and _s(_d(goal).get("summary"))]
-    return {"npc_id": npc_id, "name": _s(person.get("name")), "role": _s(person.get("role")), "kind": "personal",
+    from app.apps.rpg.rules.occupation import role_of
+
+    return {"npc_id": npc_id, "name": _s(person.get("name")), "role": role_of(simulation, npc_id), "kind": "personal",
             "ask": PERSONAL_ASK,
             "member": {"description": _s(person.get("description")), "bio": profile.bio, "wants": profile.wants,
                        "values": list(profile.values), "interests": list(profile.interests), "goals": goals,

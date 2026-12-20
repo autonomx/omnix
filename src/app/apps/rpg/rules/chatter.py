@@ -237,7 +237,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     traits = [_s(trait) for trait in _l(person.get("personality")) if _s(trait)]
     family = [f"{names[kin]} ({word})" for kin, word in _kin(simulation, npc_id).items() if kin != other and names.get(kin)]
     found: dict[str, Any] = {
-        "name": names.get(npc_id, npc_id), "role": clean(_s(person.get("role"))), "age": _age(simulation, npc_id),
+        "name": names.get(npc_id, npc_id), "role": clean(_role_of(simulation, npc_id)), "age": _age(simulation, npc_id),
         "manner": clean(_s(profile.get("manner")) or _s(person.get("speech_style")))
         or ("" if traits and not profile else f"{habit(simulation, npc_id)}" if not profile.get("manner") else ""),
         "temperament": _s(profile.get("temperament")) or ", ".join(clean(trait) for trait in traits[:4]),
@@ -266,8 +266,15 @@ def how_they_speak(simulation: Mapping[str, Any], npc_id: str, other: str, secre
     return {key: told[key] for key in ("manner", "temperament", "the_other_is", "now") if told.get(key)}
 
 
+def _role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """What their work is now (undertakings.md, section 3): a new job's name, else the world's role."""
+    from app.apps.rpg.rules.occupation import role_of
+
+    return role_of(simulation, npc_id)
+
+
 def _trade(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    return {word for word in _WORD.findall(_s(talk.person_of(simulation, npc_id).get("role")).casefold())
+    return {word for word in _WORD.findall(_role_of(simulation, npc_id).casefold())
             if len(word) > 3 and word not in _TRADE_STOP}
 
 

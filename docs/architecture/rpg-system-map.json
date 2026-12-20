@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 69,
-      "edges": 150,
+      "nodes": 70,
+      "edges": 152,
       "flows": 10
     }
   },
@@ -1511,6 +1511,34 @@
       ]
     },
     {
+      "id": "occupation",
+      "label": "Work & days",
+      "layer": "rules",
+      "summary": "What people do for a living (undertakings.md, section 3): one reading of someone's work, work_of (what, where, which hours, whom for, with whom), read from a routine step's kind (work, home, leisure, duty) and a routine's job.for, a broker's floor and the place someone trades from; a day with no marks has its work guessed, and a guess is only for planning around (never a workmate or an employer). role_of is the one answer to what someone's work is: a new job's name from a closed list, else the world's role, which is never written to; the rules that ask about work (lenders, fences, keepers, givers of work, prompts) read it, those that ask who someone is keep role. Free hours are the waking hours left once work is out. Only a change of work is stored: the jobs part, one row a person, written by WorkChanged alone (foundation/state/jobs_book.py); routines.days_of lays it over the world's days (the old work's steps out, the new hours in at the new place, sleep kept, empty hours at home) before the broker's floor, and whereabouts, crime's notice and places and the party read days_of. Made people keep their marks and sleep (population.marked_day).",
+      "paths": [
+        "src/app/apps/rpg/rules/occupation.py",
+        "src/app/apps/rpg/foundation/state/jobs_book.py",
+        "src/app/apps/rpg/session/upgrades/undertakings.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/occupation.py",
+        "src/app/apps/rpg/foundation/state/jobs_book.py",
+        "src/app/apps/rpg/rules/routines.py"
+      ],
+      "invariants": [
+        "One reading of someone's work: work_of; one answer to what their work is: role_of. The world's role is never written to.",
+        "A guessed day is only for planning around: it never makes anyone a workmate, an employer or a place short of hands.",
+        "jobs is written by WorkChanged alone; where someone is stays routines.whereabouts' to say, through days_of."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_occupation.py"
+      ],
+      "docs": [
+        "docs/rpg/design/undertakings.md",
+        "docs/rpg/design/npc-lives.md"
+      ]
+    },
+    {
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
@@ -2783,6 +2811,20 @@
       "to": "state",
       "kind": "uses",
       "label": "StateChange values"
+    },
+    {
+      "id": "people_rules->occupation:calls",
+      "from": "people_rules",
+      "to": "occupation",
+      "kind": "calls",
+      "label": "days_of reads the record of work; role_of answers what someone's work is"
+    },
+    {
+      "id": "occupation->state:uses",
+      "from": "occupation",
+      "to": "state",
+      "kind": "uses",
+      "label": "WorkChanged; the jobs part"
     },
     {
       "id": "quests->state:uses",
@@ -4260,6 +4302,7 @@
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
+    "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
@@ -4332,6 +4375,7 @@
     "src/app/apps/rpg/rules/interactions/": "hero",
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
+    "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
     "src/app/apps/rpg/rules/player/": "hero",
@@ -4403,6 +4447,7 @@
     "src/app/apps/rpg/session/turn_budget.py": "commit",
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
+    "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
     "src/app/apps/rpg/session/world_voices.py": "voice_cast",
     "src/app/apps/rpg/world/": "world_state",

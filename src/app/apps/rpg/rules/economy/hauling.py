@@ -231,7 +231,9 @@ def offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     people = _d(world.get("npcs"))
     location = routines.hero_location(simulation)
     present = sorted(set(routines.present_at(simulation, location, now)) - set(routines.companions(simulation)))
-    givers = [npc for npc in present if _GIVERS.search(_s(_d(people.get(npc)).get("role")))]
+    from app.apps.rpg.rules.occupation import role_of
+
+    givers = [npc for npc in present if npc in people and _GIVERS.search(role_of(simulation, npc))]
     load = open_haul(simulation, market, day) if givers else {}
     if not load:
         return [], []

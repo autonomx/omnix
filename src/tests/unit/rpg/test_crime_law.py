@@ -198,7 +198,7 @@ def test_a_running_starter_campaign_gains_the_watch_rows_and_sleep_states() -> N
     world = L.world_of(_sim(_at()))
     assert {row["location_id"] for row in world["watch"]} >= {SQUARE, "location:market-road:frost-haven"}
     bran = next(row for row in world["routines"] if row["npc_id"] == "npc:bran")
-    assert [step["state"] for step in bran["schedule"]] == ["asleep", "awake"]
+    assert [step["state"] for step in bran["schedule"]] == ["asleep", "awake", "awake", "awake"]  # his free hours (undertakings.md, Q-707)
 
 
 def test_a_running_aurelia_campaign_gains_its_bundles_watch() -> None:

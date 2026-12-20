@@ -77,7 +77,7 @@ def _routine_place(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str
     from app.apps.rpg.rules import routines
 
     world = _d(_sections.world_model_of(simulation))
-    schedule = routines._schedules(world).get(npc_id) or []
+    schedule = routines.days_of(simulation).get(npc_id) or []  # their day as it is now, a new job's included
     now = routines._step(schedule, routines.clock(simulation))
     step = _d(schedule[now]) if now is not None else {}
     place = _s(step.get("location_id"))
@@ -96,7 +96,9 @@ def ties(simulation: Mapping[str, Any], npc_id: str) -> int:
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     found = 1 if sells(simulation, npc_id) else 0
-    duty = f"{_s(person(simulation, npc_id).get('role'))} {_routine_place(simulation, npc_id)[1]}".casefold()
+    from app.apps.rpg.rules.occupation import role_of
+
+    duty = f"{role_of(simulation, npc_id)} {_routine_place(simulation, npc_id)[1]}".casefold()  # their work now
     found += 1 if ON_GUARD.search(duty) else 0
     place = home(simulation, npc_id)
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))

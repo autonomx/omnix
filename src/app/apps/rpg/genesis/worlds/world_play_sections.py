@@ -181,6 +181,9 @@ class RoutineStep(_Section):
     location_id: str = Field(min_length=1)
     activity: str = Field(default="", max_length=160)
     state: Literal["awake", "asleep"] = "awake"  # a closed marker (crime-and-law.md, 6); derived when unwritten
+    # What the step is (undertakings.md, section 3): a closed marker that ``rules/occupation.work_of`` reads, kept only
+    # when written; travel is no kind (it is worked out from the roads), and sleep stays in ``state``
+    kind: Literal["work", "home", "leisure", "duty"] | None = Field(default=None, exclude_if=lambda kind: kind is None)
 
     @model_validator(mode="before")
     @classmethod
@@ -284,10 +287,21 @@ class NpcGoal(_Section):
         return self
 
 
+class RoutineJob(_Section):
+    """What a person's work is, where it can't be told from the rest (undertakings.md, section 3): ``for``, the person
+    or group they work for when that isn't whoever trades from the place (their own id: they work for themselves)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, validate_by_name=True, validate_by_alias=True,
+                              serialize_by_alias=True)
+
+    for_: str = Field(default="", alias="for", max_length=160)
+
+
 class NpcRoutine(_Section):
     npc_id: str = Field(min_length=1)
     schedule: tuple[RoutineStep, ...] = ()
     goals: tuple[NpcGoal, ...] = ()
+    job: RoutineJob | None = Field(default=None, exclude_if=lambda job: job is None)
 
 
 class KnowledgeFact(_Section):

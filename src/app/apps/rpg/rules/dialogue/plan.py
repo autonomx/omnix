@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import quest_open, standing_band, standing_with
+from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles
 from app.apps.rpg.rules.dialogue.names import hero_as_known
 from app.apps.rpg.rules.economy.trade import coins, dealings_with, price_of, stock_left
@@ -219,7 +220,8 @@ def _goal_words(goal: Mapping[str, Any]) -> set[str]:
     return _stemmed({_s(topic).casefold() for topic in _l(goal.get("topics"))} | _words(_s(goal.get("summary"))))
 
 
-def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_id: str) -> tuple[dict[str, Any], ...]:
+def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_id: str, *,
+                     simulation: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
     """What anyone here may know of the places, groups, people and things the line asks about: a place's own
     description and who lives there; a person's calling and where they are found (the playtest: Liora, asked about the
     Moonroot Ruins, knew "not much beyond the name"); a thing's kind and what it does. Never a secret: only what the
@@ -227,11 +229,15 @@ def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_
     places, people, groups = _d(world.get("locations")), _d(world.get("npcs")), _d(world.get("groups"))
     things = {_s(_d(row).get("id")): _d(row) for row in _l(world.get("items")) if _s(_d(row).get("id"))}
     known: list[dict[str, Any]] = []
+
+    def work(npc_id: str) -> str:  # what their work is now, a new job's included (undertakings.md, section 3)
+        return role_of(simulation, npc_id) if simulation is not None else _s(_d(people.get(npc_id)).get("role"))
+
     for topic in topics:
         if topic in places:
             place = _d(places[topic])
-            living = [f"{_s(_d(person).get('name'))}, {_s(_d(person).get('role'))}".strip(", ")
-                      for person in people.values() if _s(_d(person).get("location_id")) == topic]
+            living = [f"{_s(_d(person).get('name'))}, {work(str(npc))}".strip(", ")
+                      for npc, person in people.items() if _s(_d(person).get("location_id")) == topic]
             known.append({"place": _s(place.get("name")), "is": _s(place.get("description")),
                           **({"who_is_there": living[:4]} if living else {})})
         elif topic in groups and _s(_d(groups[topic]).get("summary")):  # a faction, a union, a network
@@ -239,7 +245,7 @@ def common_knowledge(world: Mapping[str, Any], topics: tuple[str, ...], speaker_
         elif topic in people and topic != speaker_id:
             person = _d(people[topic])
             found = _s(_d(places.get(_s(person.get("location_id")))).get("name"))
-            known.append({"person": _s(person.get("name")), "is": _s(person.get("role")),
+            known.append({"person": _s(person.get("name")), "is": work(topic),
                           **({"found_at": found} if found else {})})
         elif topic in things:  # "could I sell my bread somewhere?", "what is the oathblade?" (M2, 2026-10-31)
             thing = things[topic]
@@ -382,7 +388,7 @@ def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapp
     """The quests the speaker may offer: theirs, or one no one gives at their place or, from someone whose work is
     handing out work, anywhere; the log's on offer and the world's not in it yet; never one the world's facts close."""
     here = _s(npc.get("location_id"))
-    hands_out_work = bool(_GIVES_WORK.search(_s(npc.get("role")).casefold()))
+    hands_out_work = bool(_GIVES_WORK.search(role_of(simulation, speaker_id).casefold()))
     logged = [_d(quest) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     in_log = {_s(quest.get("quest_id") or quest.get("id")) for quest in logged}
     from app.apps.rpg.rules.party.stories import reserved
@@ -550,7 +556,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         if quest_id not in in_log:
             new_quests[quest_id] = quest
     hero_quests = _hero_quests(simulation, world, speaker_id)
-    common = common_knowledge(world, topics, speaker_id)
+    common = common_knowledge(world, topics, speaker_id, simulation=simulation)
     settled, revealed = _settled_now(simulation, speaker_id, carried)
     on_sale: list[dict[str, Any]] = []
     offers = [_d(offer) for offer in _l(_d(world.get("offers")).get(speaker_id))
@@ -569,7 +575,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     goal_texts = dict.fromkeys([*(_s(goal.get("summary")) for goal in goals), *(_s(goal) for goal in _l(npc.get("goals")))])
     background = sayable(_s(npc.get("description")), secrets)
     return DialoguePlan(
-        speaker_id=speaker_id, speaker_name=name, role=_s(npc.get("role")), stance=stance,
+        speaker_id=speaker_id, speaker_name=name, role=role_of(simulation, speaker_id), stance=stance,
         voice=_s(npc.get("speech_style")), personality=tuple(_s(trait) for trait in _l(npc.get("personality"))),
         goals=tuple(goal for goal in goal_texts if goal and not _names_a_secret(goal, secrets)),
         background=background,

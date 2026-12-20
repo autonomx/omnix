@@ -509,7 +509,8 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
 
     world = _d(_sections.world_model_of(simulation))
     found = []
-    for row in common_knowledge(world, tuple(dict.fromkeys(topic for topic in topics if topic)), speaker):
+    for row in common_knowledge(world, tuple(dict.fromkeys(topic for topic in topics if topic)), speaker,
+                                simulation=simulation):
         what = next((_s(row.get(name)) for name in ("place", "group", "person", "thing") if _s(row.get(name))), "")
         if what and _s(row.get("is")):
             found.append(f"{what}: {_s(row.get('is'))}")

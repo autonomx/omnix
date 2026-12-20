@@ -235,6 +235,7 @@ CHANGE_SECTIONS: dict[str, str] = {
         "story_prepared", "workers_named", "brief_pending", "brief_lapsed", "brief_refused", "words_refused",
         "words_due", "push_applied", "subject_closed", "broker_faded")},
     "group_member_added": "world", "broker_keeper_set": "world",
+    "work_changed": "jobs",  # occupation's record of work taken since (undertakings.md, section 3)
     "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
     "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",

@@ -59,6 +59,88 @@ def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
             for routine in _l(world_model.get("routines")) if _s(_d(routine).get("npc_id"))}
 
 
+def written_days(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Each person's day as the world wrote it, over its places and home (no work taken since, no broker's floor)."""
+    return _schedules(world_model)
+
+
+JOB_ACTIVITY = {"stall": "keeping a stall", "hand": "at work"}  # what the presence line says of a new job's hours
+
+
+def _hourly(schedule: Sequence[Any]) -> list[dict[str, Any] | None]:
+    slots: list[dict[str, Any] | None] = [None] * 24
+    for step in map(_d, schedule):
+        start, end = int(float(step.get("from_hour") or 0)), int(float(step.get("to_hour") or 24))
+        for hour in (range(start, end) if start < end else [*range(start, 24), *range(0, end)]):
+            slots[hour % 24] = step
+    return slots
+
+
+def _stepped(slots: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Hour slots as steps again: adjoining hours alike are one step, and one past midnight wraps."""
+    rows: list[dict[str, Any]] = []
+    for hour, slot in enumerate(slots):
+        body = {key: value for key, value in slot.items() if key not in ("from_hour", "to_hour")}
+        if rows and rows[-1]["to_hour"] == hour and {key: value for key, value in rows[-1].items()
+                                                     if key not in ("from_hour", "to_hour")} == body:
+            rows[-1]["to_hour"] = hour + 1
+        else:
+            rows.append({"from_hour": hour, "to_hour": hour + 1, **body})
+    if len(rows) > 1 and rows[-1]["to_hour"] == 24 and {k: v for k, v in rows[0].items() if k not in ("from_hour", "to_hour")} \
+            == {k: v for k, v in rows[-1].items() if k not in ("from_hour", "to_hour")}:
+        rows[0]["from_hour"] = rows.pop()["from_hour"]
+    return rows
+
+
+def with_job(schedule: Sequence[Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A day as a row of ``jobs`` changes it (undertakings.md, section 3): every written step marked ``work`` is taken
+    out (with no marks, the step the row says a guess took for work; a one-step day whole), the new hours are put in
+    at the new place, winning over everything but sleep, and hours left empty are at home, which is no place."""
+    from app.apps.rpg.rules.occupation import NONE, marked
+
+    slots = _hourly(schedule)
+    replaces = _l(row.get("replaces"))
+    taken = ((int(replaces[0]), int(replaces[1])) if len(replaces) == 2 else None)
+    is_marked = marked(schedule)
+    home = {"location_id": HOME, "activity": "at home", "state": "awake", "kind": "home"}
+    for hour, slot in enumerate(slots):
+        if slot is None:
+            slots[hour] = dict(home)
+        elif _s(slot.get("state")) == "asleep":
+            continue
+        elif is_marked and _s(slot.get("kind")) == "work":
+            slots[hour] = dict(home)
+        elif not is_marked and (len(_l(schedule)) == 1 or (taken is not None and (
+                int(float(slot.get("from_hour") or 0)), int(float(slot.get("to_hour") or 24))) == taken)):
+            slots[hour] = dict(home)
+    span = _l(row.get("hours"))
+    if _s(row.get("what")) != NONE and len(span) == 2 and _s(row.get("where")):
+        start, end = int(span[0]), int(span[1])
+        step = {"location_id": _s(row.get("where")), "activity": JOB_ACTIVITY.get(_s(row.get("what")), "at work"),
+                "state": "awake", "kind": "work"}
+        for hour in (range(start, end) if start < end else [*range(start, 24), *range(0, end)]):
+            if _s(_d(slots[hour % 24]).get("state")) != "asleep":
+                slots[hour % 24] = dict(step)
+    return _stepped([_d(slot) for slot in slots])
+
+
+def days_of(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Everyone's day as changed (undertakings.md, section 3): the world's, then the work taken since (``jobs``), then
+    a broker's floor (guilds-and-fixers.md, 11). ``whereabouts`` reads it, and so does every rule that would otherwise
+    read the written schedule, so a witness keeps the new hours and a companion who leaves goes home to the new work."""
+    from app.apps.rpg.rules.brokers.floor import floor_schedules
+    from app.apps.rpg.rules.occupation import jobs_of
+
+    world = _d(_sections.world_model_of(simulation))
+    schedules = _schedules(world)
+    people = _d(world.get("npcs"))
+    for npc_id, row in jobs_of(simulation).items():
+        if npc_id in people:
+            schedules[npc_id] = with_job(schedules.get(npc_id) or [], row)
+    schedules.update(floor_schedules(simulation, schedules))  # a broker's workers on its floor (guilds-and-fixers.md, 11)
+    return schedules
+
+
 def companions(simulation: Mapping[str, Any]) -> list[str]:
     """Every member of the party, those told to wait included (party.md, 3): talk, protection and the party's own
     rules read these. Who is with the hero now is ``with_hero``."""
@@ -124,10 +206,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     if not people:
         return {}
     since = int(minute) if since is None else int(since)
-    schedules = _schedules(world)
-    from app.apps.rpg.rules.brokers.floor import floor_schedules
-
-    schedules.update(floor_schedules(simulation, schedules))  # a broker's workers on its floor (guilds-and-fixers.md, 11)
+    schedules = days_of(simulation)  # the world's days, with work taken since and a broker's floor
     listed = {_s(_d(npc).get("id")): place_id for place_id, place in _d(world.get("locations")).items()
               for npc in _l(_d(place).get("present_npcs")) if _s(_d(npc).get("id"))}  # where the world put them
     party = set(with_hero(simulation))
@@ -490,6 +569,6 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
 
 
 __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
-           "clock", "comings_and_goings", "companions", "daily_beats", "described", "fold_beat", "fold_move", "goals",
+           "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "fold_beat", "fold_move", "goals",
            "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "waiting", "whereabouts",
-           "with_hero"]
+           "with_hero", "with_job", "written_days"]

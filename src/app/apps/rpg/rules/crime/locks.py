@@ -54,7 +54,7 @@ def _until(simulation: Mapping[str, Any], place_id: str) -> int:
     world = L.world_of(simulation)
     owner = P.owner_of(world, place_id)
     now = L.now(simulation)
-    return N.next_step_minute(world, owner, now) if owner else now + OPEN_HOURS * 60
+    return N.next_step_minute(simulation, owner, now) if owner else now + OPEN_HOURS * 60
 
 
 def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Picked:

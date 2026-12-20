@@ -680,6 +680,28 @@ NODES = [
                 "src/tests/unit/rpg/test_ambient_talk.py"],
          docs=["docs/rpg/design/dialogue.md", "docs/rpg/design/real-people.md", "docs/rpg/design/routines.md",
                "docs/rpg/design/ambient-talk.md"]),
+    node("occupation", "Work & days", "rules",
+         "What people do for a living (undertakings.md, section 3): one reading of someone's work, work_of (what, "
+         "where, which hours, whom for, with whom), read from a routine step's kind (work, home, leisure, duty) and a "
+         "routine's job.for, a broker's floor and the place someone trades from; a day with no marks has its work "
+         "guessed, and a guess is only for planning around (never a workmate or an employer). role_of is the one answer "
+         "to what someone's work is: a new job's name from a closed list, else the world's role, which is never "
+         "written to; the rules that ask about work (lenders, fences, keepers, givers of work, prompts) read it, those "
+         "that ask who someone is keep role. Free hours are the waking hours left once work is out. Only a change of "
+         "work is stored: the jobs part, one row a person, written by WorkChanged alone (foundation/state/jobs_book.py); "
+         "routines.days_of lays it over the world's days (the old work's steps out, the new hours in at the new place, "
+         "sleep kept, empty hours at home) before the broker's floor, and whereabouts, crime's notice and places and "
+         "the party read days_of. Made people keep their marks and sleep (population.marked_day).",
+         [A + "rules/occupation.py", A + "foundation/state/jobs_book.py", A + "session/upgrades/undertakings.py"],
+         key_files=[A + "rules/occupation.py", A + "foundation/state/jobs_book.py", A + "rules/routines.py"],
+         invariants=["One reading of someone's work: work_of; one answer to what their work is: role_of. The world's "
+                     "role is never written to.",
+                     "A guessed day is only for planning around: it never makes anyone a workmate, an employer or a "
+                     "place short of hands.",
+                     "jobs is written by WorkChanged alone; where someone is stays routines.whereabouts' to say, "
+                     "through days_of."],
+         tests=["src/tests/unit/rpg/test_occupation.py"],
+         docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/npc-lives.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
@@ -944,6 +966,8 @@ EDGE_ROWS = [
     ("politics", "word", "calls", "politics' news as word at the close"),
     ("people_rules", "word", "calls", "rumours read word; willingness reads reputation"),
     ("people_rules", "state", "uses", "StateChange values"),
+    ("people_rules", "occupation", "calls", "days_of reads the record of work; role_of answers what someone's work is"),
+    ("occupation", "state", "uses", "WorkChanged; the jobs part"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),

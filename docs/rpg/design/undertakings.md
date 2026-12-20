@@ -200,7 +200,8 @@ where someone is stays `routines.whereabouts`' to say.
 - **a step's `kind`:** `work`, `home`, `leisure` or `duty` (the watch, a temple's, an office). Sleep stays where it is,
   in the step's `state`. Travel isn't a kind: it's worked out from the roads (Meetings, above);
 - **a person's `job`**, only where it can't be told from the rest: `for`, the person or group they work for, when that
-  isn't whoever keeps the place.
+  isn't whoever keeps the place (their own id: they work for themselves). It is written on their routine, beside the
+  day it describes, so it reaches a campaign as the steps do.
 
 | What | Read from, the first that fits |
 |---|---|
@@ -580,9 +581,10 @@ for every person in every world, so they need a plan of their own (section 18).
 | **How often** | once emptied, by anyone, it stays empty for 28 days. The weekly rule can't hold this: `strongbox.filled` fills whenever the week has changed, so a chest robbed on a Sunday would be full on Monday. A market chest's record gets `empty_until`, a campaign day. `StrongboxTaken` carries it, the day it was emptied plus 28, whoever did it, and `filled` looks at it before the week. Opening it while it's empty doesn't start the time again |
 
 The launch copies only the fields of a place it names (`published_world_setup.py`), so the new one is added there,
-checked, with a test that it reaches a launched campaign. So are a person's `job`, and later their `ties`,
-`keeps_to_place`, `settled`, `trades` and a goal's `aspires`: people are built there field by field too. A step's `kind`
-goes into `RoutineStep`, which refuses a field it doesn't know. A campaign launched before this keeps the world it has.
+checked, with a test that it reaches a launched campaign. So are, later, a person's `ties`, `keeps_to_place`,
+`settled`, `trades` and a goal's `aspires`: people are built there field by field too. A step's `kind` goes into
+`RoutineStep`, which refuses a field it doesn't know, and a routine's `job` into `NpcRoutine`. A campaign launched
+before this keeps the world it has.
 
 The chest is there for the hero as well as for everyone else. The last two limits matter: refilled each week like other
 strongboxes, one thief with no one to see them would empty a hamlet of coin in about 200 days.

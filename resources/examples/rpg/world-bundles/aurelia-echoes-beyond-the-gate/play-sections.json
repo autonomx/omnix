@@ -385,25 +385,29 @@
           "from_hour": 0,
           "to_hour": 6,
           "location_id": "location:aurelia:arrival-grove",
-          "activity": "asleep in a hollow beneath the starfall oaks"
+          "activity": "asleep in a hollow beneath the starfall oaks",
+          "kind": "home"
         },
         {
           "from_hour": 6,
           "to_hour": 19,
           "location_id": "location:aurelia:arrival-grove",
-          "activity": "patrolling the grove's edge for new arrivals"
+          "activity": "patrolling the grove's edge for new arrivals",
+          "kind": "duty"
         },
         {
           "from_hour": 19,
           "to_hour": 23,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "warming herself by the Lantern Below's hearth"
+          "activity": "warming herself by the Lantern Below's hearth",
+          "kind": "leisure"
         },
         {
           "from_hour": 23,
           "to_hour": 24,
           "location_id": "location:aurelia:arrival-grove",
-          "activity": "walking the last patrol of the night"
+          "activity": "walking the last patrol of the night",
+          "kind": "duty"
         }
       ],
       "goals": [
@@ -444,24 +448,35 @@
     },
     {
       "npc_id": "npc:seraphine-valecourt",
+      "job": {"for": "npc:seraphine-valecourt"},
       "schedule": [
         {
           "from_hour": 0,
           "to_hour": 7,
           "location_id": "location:aurelia:valecourt",
-          "activity": "asleep in the palace at Valecourt"
+          "activity": "asleep in the palace at Valecourt",
+          "kind": "home"
         },
         {
           "from_hour": 7,
           "to_hour": 19,
           "location_id": "location:aurelia:wayfarer-guild",
-          "activity": "poring over gatework plans in the guild's back room"
+          "activity": "poring over gatework plans in the guild's back room",
+          "kind": "work"
         },
         {
           "from_hour": 19,
+          "to_hour": 22,
+          "location_id": "location:aurelia:valecourt",
+          "activity": "holding court in Valecourt",
+          "kind": "duty"
+        },
+        {
+          "from_hour": 22,
           "to_hour": 24,
           "location_id": "location:aurelia:valecourt",
-          "activity": "holding court in Valecourt"
+          "activity": "walking the palace gardens before bed",
+          "kind": "leisure"
         }
       ],
       "goals": [
@@ -502,19 +517,22 @@
           "from_hour": 0,
           "to_hour": 7,
           "location_id": "location:aurelia:hollow-meridian",
-          "activity": "stalking the Glass Synod's sentries"
+          "activity": "stalking the Glass Synod's sentries",
+          "kind": "duty"
         },
         {
           "from_hour": 7,
           "to_hour": 15,
           "location_id": "location:aurelia:moonroot-ruins",
-          "activity": "hunting cult agents among the ruins"
+          "activity": "hunting cult agents among the ruins",
+          "kind": "duty"
         },
         {
           "from_hour": 15,
           "to_hour": 24,
           "location_id": "location:aurelia:hollow-meridian",
-          "activity": "watching the Hollow Meridian from the dark"
+          "activity": "watching the Hollow Meridian from the dark",
+          "kind": "leisure"
         }
       ],
       "goals": [
@@ -542,19 +560,22 @@
           "from_hour": 0,
           "to_hour": 7,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "asleep in a rented room above the Lantern Below"
+          "activity": "asleep in a rented room above the Lantern Below",
+          "kind": "home"
         },
         {
           "from_hour": 7,
           "to_hour": 19,
           "location_id": "location:aurelia:wayfarer-guild",
-          "activity": "keeping the Earthborn Registry"
+          "activity": "keeping the Earthborn Registry",
+          "kind": "work"
         },
         {
           "from_hour": 19,
           "to_hour": 24,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "sorting Earth curios at a corner table of the inn"
+          "activity": "sorting Earth curios at a corner table of the inn",
+          "kind": "leisure"
         }
       ],
       "goals": [
@@ -600,19 +621,22 @@
           "from_hour": 0,
           "to_hour": 8,
           "location_id": "location:aurelia:hollow-meridian",
-          "activity": "communing with the broken Meridian"
+          "activity": "communing with the broken Meridian",
+          "kind": "leisure"
         },
         {
           "from_hour": 8,
           "to_hour": 20,
           "location_id": "location:aurelia:hollow-meridian",
-          "activity": "presiding over the Glass Synod"
+          "activity": "presiding over the Glass Synod",
+          "kind": "duty"
         },
         {
           "from_hour": 20,
           "to_hour": 24,
           "location_id": "location:aurelia:hollow-meridian",
-          "activity": "harvesting memories in the deep chambers"
+          "activity": "harvesting memories in the deep chambers",
+          "kind": "duty"
         }
       ],
       "goals": [
@@ -640,19 +664,22 @@
           "from_hour": 0,
           "to_hour": 6,
           "location_id": "location:aurelia:moonroot-ruins",
-          "activity": "dreaming within the archive tree"
+          "activity": "dreaming within the archive tree",
+          "kind": "home"
         },
         {
           "from_hour": 6,
           "to_hour": 18,
           "location_id": "location:aurelia:moonroot-ruins",
-          "activity": "tending the memory archive"
+          "activity": "tending the memory archive",
+          "kind": "work"
         },
         {
           "from_hour": 18,
           "to_hour": 24,
           "location_id": "location:aurelia:moonroot-ruins",
-          "activity": "listening to the ruins' echoes"
+          "activity": "listening to the ruins' echoes",
+          "kind": "leisure"
         }
       ],
       "goals": [
@@ -692,19 +719,36 @@
           "from_hour": 0,
           "to_hour": 5,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "asleep behind the bar"
+          "activity": "asleep behind the bar",
+          "kind": "home"
         },
         {
           "from_hour": 5,
+          "to_hour": 14,
+          "location_id": "location:aurelia:starfall-village",
+          "activity": "keeping the Lantern Below",
+          "kind": "work"
+        },
+        {
+          "from_hour": 14,
+          "to_hour": 17,
+          "location_id": "location:aurelia:starfall-village",
+          "activity": "playing tiles with the regulars",
+          "kind": "leisure"
+        },
+        {
+          "from_hour": 17,
           "to_hour": 23,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "keeping the Lantern Below"
+          "activity": "keeping the Lantern Below",
+          "kind": "work"
         },
         {
           "from_hour": 23,
           "to_hour": 24,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "banking the hearth fire"
+          "activity": "banking the hearth fire",
+          "kind": "work"
         }
       ],
       "goals": [
@@ -749,25 +793,29 @@
           "from_hour": 0,
           "to_hour": 8,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "asleep among half-built gadgets"
+          "activity": "asleep among half-built gadgets",
+          "kind": "home"
         },
         {
           "from_hour": 8,
           "to_hour": 18,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "tinkering at his relic stall"
+          "activity": "tinkering at his relic stall",
+          "kind": "work"
         },
         {
           "from_hour": 18,
           "to_hour": 22,
           "location_id": "location:aurelia:wayfarer-guild",
-          "activity": "pitching inventions to the guild"
+          "activity": "pitching inventions to the guild",
+          "kind": "leisure"
         },
         {
           "from_hour": 22,
           "to_hour": 24,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "testing a rain-predicting kettle by lamplight"
+          "activity": "testing a rain-predicting kettle by lamplight",
+          "kind": "home"
         }
       ],
       "goals": [
@@ -818,25 +866,43 @@
           "from_hour": 0,
           "to_hour": 6,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "keeping the night watch at the village gate"
+          "activity": "keeping the night watch at the village gate",
+          "kind": "duty"
         },
         {
           "from_hour": 6,
+          "to_hour": 14,
+          "location_id": "location:aurelia:starfall-village",
+          "activity": "drilling the village guard",
+          "kind": "duty"
+        },
+        {
+          "from_hour": 14,
+          "to_hour": 16,
+          "location_id": "location:aurelia:starfall-village",
+          "activity": "eating at the Lantern Below",
+          "kind": "leisure"
+        },
+        {
+          "from_hour": 16,
           "to_hour": 19,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "drilling the village guard"
+          "activity": "drilling the village guard",
+          "kind": "duty"
         },
         {
           "from_hour": 19,
           "to_hour": 22,
           "location_id": "location:aurelia:skybridge-pass",
-          "activity": "checking the pass's new barricades"
+          "activity": "checking the pass's new barricades",
+          "kind": "duty"
         },
         {
           "from_hour": 22,
           "to_hour": 24,
           "location_id": "location:aurelia:starfall-village",
-          "activity": "keeping the night watch at the village gate"
+          "activity": "keeping the night watch at the village gate",
+          "kind": "duty"
         }
       ],
       "goals": [
@@ -921,19 +987,22 @@
           "from_hour": 0,
           "to_hour": 5,
           "location_id": "location:aurelia:cinderhold",
-          "activity": "walking the ash roads of the east"
+          "activity": "walking the ash roads of the east",
+          "kind": "duty"
         },
         {
           "from_hour": 5,
           "to_hour": 7,
           "location_id": "location:aurelia:arrival-grove",
-          "activity": "standing barefoot where the old gate flickers"
+          "activity": "standing barefoot where the old gate flickers",
+          "kind": "leisure"
         },
         {
           "from_hour": 7,
           "to_hour": 24,
           "location_id": "location:aurelia:cinderhold",
-          "activity": "walking the ash roads of the east"
+          "activity": "walking the ash roads of the east",
+          "kind": "duty"
         }
       ],
       "goals": [
@@ -961,19 +1030,22 @@
           "from_hour": 0,
           "to_hour": 6,
           "location_id": "location:aurelia:valecourt",
-          "activity": "asleep in the loft above his forge"
+          "activity": "asleep in the loft above his forge",
+          "kind": "home"
         },
         {
           "from_hour": 6,
           "to_hour": 20,
           "location_id": "location:aurelia:valecourt",
-          "activity": "pouring aether at his forge on the foundry row"
+          "activity": "pouring aether at his forge on the foundry row",
+          "kind": "work"
         },
         {
           "from_hour": 20,
           "to_hour": 24,
           "location_id": "location:aurelia:valecourt",
-          "activity": "drinking with the foundry crews"
+          "activity": "drinking with the foundry crews",
+          "kind": "leisure"
         }
       ],
       "goals": [
@@ -1014,19 +1086,29 @@
           "from_hour": 0,
           "to_hour": 8,
           "location_id": "location:aurelia:valecourt",
-          "activity": "asleep in the warden's cell beside the engine hall"
+          "activity": "asleep in the warden's cell beside the engine hall",
+          "kind": "home"
         },
         {
           "from_hour": 8,
+          "to_hour": 20,
+          "location_id": "location:aurelia:valecourt",
+          "activity": "tending the royal gate engine in its hall",
+          "kind": "duty"
+        },
+        {
+          "from_hour": 20,
           "to_hour": 22,
           "location_id": "location:aurelia:valecourt",
-          "activity": "tending the royal gate engine in its hall"
+          "activity": "eating with the engine crews",
+          "kind": "leisure"
         },
         {
           "from_hour": 22,
           "to_hour": 24,
           "location_id": "location:aurelia:valecourt",
-          "activity": "walking the engine hall's last round"
+          "activity": "walking the engine hall's last round",
+          "kind": "duty"
         }
       ],
       "goals": [

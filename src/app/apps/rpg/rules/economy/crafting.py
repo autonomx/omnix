@@ -148,8 +148,11 @@ def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
             continue  # a market's stall or a provisions stall rents nothing
         if set(_l(provider.get("service_kinds"))) & STATION_SERVICES[station]:
             return provider
-        person = _d(people.get(_s(provider.get("npc_id")) or _s(provider.get("provider_id"))))
-        if STATION_KEEPERS[station].search(" ".join((_s(person.get("role")), _s(provider.get("provider_name"))))):
+        from app.apps.rpg.rules.occupation import role_of
+
+        keeper = _s(provider.get("npc_id")) or _s(provider.get("provider_id"))
+        if STATION_KEEPERS[station].search(" ".join((role_of(simulation, keeper) if keeper in people else "",
+                                                     _s(provider.get("provider_name"))))):
             return provider
     return {}
 

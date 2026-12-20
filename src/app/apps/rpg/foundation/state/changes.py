@@ -3586,6 +3586,16 @@ class FuneralRemembered(_Change):
     npc_id: str = Field(min_length=1)
 
 
+class WorkChanged(_Change):
+    """Someone's work changes (undertakings.md, section 3): a stall opens or closes, someone is taken on or let go.
+    ``row`` is their row of ``jobs`` from now on (``foundation/state/jobs_book.py``); ``None`` takes it away, when they
+    are back at the work the world wrote and parted badly with nobody."""
+
+    type: Literal["work_changed"] = "work_changed"
+    npc_id: str = Field(min_length=1)
+    row: dict[str, Any] | None = None
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -3637,6 +3647,7 @@ StateChange = Annotated[
     | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
+    | WorkChanged
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

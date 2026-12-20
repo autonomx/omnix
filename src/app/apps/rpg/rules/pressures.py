@@ -380,7 +380,9 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     people = _d(world_model.get("npcs"))
     companions = set(routines.companions(simulation))
     present = sorted(set(routines.present_at(simulation, location, routines.clock(simulation))) - companions)
-    fitting = [npc_id for npc_id in present if _FITTING.search(_s(_d(people.get(npc_id)).get("role")).casefold())]
+    from app.apps.rpg.rules.occupation import role_of
+
+    fitting = [npc_id for npc_id in present if npc_id in people and _FITTING.search(role_of(simulation, npc_id).casefold())]
     if not fitting:
         return [], []
     now = routines.clock(simulation)

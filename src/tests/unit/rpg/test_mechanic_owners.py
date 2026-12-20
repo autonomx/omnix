@@ -513,6 +513,10 @@ def _examples(doc: dict) -> list:
         *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
+        # a change of someone's work (undertakings.md, section 3): their row of jobs, and its end
+        (c.WorkChanged(npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3}), doc),
+        (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
+            npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
     ]
 
 
@@ -895,6 +899,7 @@ HARMLESS = frozenset({
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
     "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",
+    "work_changed",  # a grown person's work: no rule gives a child a job (undertakings.md, section 4)
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

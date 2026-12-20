@@ -68,12 +68,12 @@ def asleep(world: Mapping[str, Any], npc_id: str, minute: int) -> bool:
     return _s(_step_at(world, npc_id, minute).get("state")) == "asleep"
 
 
-def next_step_minute(world: Mapping[str, Any], npc_id: str, minute: int) -> int:
-    """The minute a person's day next turns to another part (their next routine step), at most a day on; eight hours
-    on for someone with no routine."""
+def next_step_minute(simulation: Mapping[str, Any], npc_id: str, minute: int) -> int:
+    """The minute a person's day next turns to another part (their next routine step, as their day now is:
+    ``routines.days_of``), at most a day on; eight hours on for someone with no routine."""
     from app.apps.rpg.rules import routines
 
-    schedule = routines._schedules(world).get(npc_id) or []
+    schedule = routines.days_of(simulation).get(npc_id) or []
     if not schedule:
         return minute + 8 * 60
     start = routines._step(schedule, minute)
@@ -187,8 +187,9 @@ def decide(simulation: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id
         if (temper >= 4 and caution >= 3) or caution >= 4:
             return "call"
         return "report_later"
-    role = _s(_d(_d(world.get("npcs")).get(npc_id)).get("role"))
-    if trust >= TRUSTING or FENCES.search(role):
+    from app.apps.rpg.rules.occupation import role_of
+
+    if trust >= TRUSTING or FENCES.search(role_of(simulation, npc_id)):  # work outside the law, as it is now
         return "quiet"
     if _trait(simulation, npc_id, "greed") >= 4:
         return "hush"
@@ -201,12 +202,11 @@ def decisions(simulation: Mapping[str, Any], noticed: Sequence[str], *, victim_i
               ) -> list[dict[str, Any]]:
     """Each noticer's decision, with the minute it falls due (a report at their next routine step; a hush at the end
     of the day)."""
-    world = L.world_of(simulation)
     minute = L.now(simulation)
     out = []
     for npc in noticed:
         decision = decide(simulation, npc, victim_id=victim_id, law_id=law_id, took=took)
-        due = (next_step_minute(world, npc, minute) if decision == "report_later"
+        due = (next_step_minute(simulation, npc, minute) if decision == "report_later"
                else (minute // L.MINUTES_PER_DAY + 1) * L.MINUTES_PER_DAY if decision == "hush" else minute)
         out.append({"npc_id": npc, "decision": decision, "due": due})
     return out

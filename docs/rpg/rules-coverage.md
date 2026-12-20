@@ -212,6 +212,16 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `chatter.joined` | The hero joins small talk, and nothing said in it becomes true | enforced | `rules/dialogue/small_talk.py` | `playthrough/test_chatter_join.py::test_an_invented_uncle_leaves_nothing_behind_whoever_is_asked` |  |
 | `chatter.confided` | What the hero confides while joining small talk is remembered | enforced | `rules/dialogue/small_talk.py` | `playthrough/test_chatter_join.py::test_asking_for_work_right_after_is_ordinary_talk_and_what_is_confided_is_kept` |  |
 
+## The world's people at work
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `work.read` | Someone's work (what, where, which hours, for whom, with whom) is read from their day's marks, guessed only where nothing is marked | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_work_is_read_from_the_marks` | A guess never makes a workmate or an employer ([undertakings.md](design/undertakings.md), section 3) |
+| `work.workmates` | Two who work at one place for the same one are workmates, whatever their shifts | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_two_at_one_counter_for_one_employer_are_workmates_whatever_their_shifts` |  |
+| `work.changed` | A new job takes the old work's hours away; sleep stays, and empty hours are spent at home | enforced | `rules/routines.py` | `unit/rpg/test_occupation.py::test_a_new_job_takes_the_old_works_hours_away_and_empty_hours_are_at_home` | Only `WorkChanged` writes the record of work |
+| `work.role` | What someone's work is, for the rules that ask, is a new job's name, else the world's role | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_role_of_answers_for_work_and_the_world_role_is_never_written` |  |
+| `work.days` | Every shipped person sleeps, works and has free hours, each step marked | enforced | `rules/occupation.py` | `unit/rpg/test_occupation.py::test_every_shipped_person_has_a_real_marked_day` | Q-707 |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

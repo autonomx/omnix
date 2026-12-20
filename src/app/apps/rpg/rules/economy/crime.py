@@ -96,8 +96,9 @@ def fences_here(simulation: Mapping[str, Any]) -> list[str]:
     now = routines.clock(simulation)
     present = set(routines.present_at(simulation, routines.hero_location(simulation), now)) - set(
         routines.companions(simulation))
-    npcs = _d(_world(simulation).get("npcs"))
-    return sorted(npc for npc in present if FENCES.search(_s(_d(npcs.get(npc)).get("role"))))
+    from app.apps.rpg.rules.occupation import role_of
+
+    return sorted(npc for npc in present if FENCES.search(role_of(simulation, npc)))  # work outside the law, now
 
 
 def _worth(simulation: Mapping[str, Any], item: Mapping[str, Any], units: int) -> int:

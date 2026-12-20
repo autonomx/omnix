@@ -70,7 +70,8 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
     for a place the hero may not be and no ``entering`` said, the question. ``arrives`` (the campaign minute the
     journey gets there) asks it of a shop shut by then, though open now."""
     world = L.world_of(simulation)
-    closing = (arrives is not None and P.access(world, place_id) == "shop" and not P.open_at(world, place_id, arrives)
+    closing = (arrives is not None and P.access(world, place_id) == "shop"
+               and not P.open_at(world, place_id, arrives, days=P.days_now(simulation))
                and not P.let_in(simulation, place_id))
     if not trespassing(simulation, place_id) and not closing:
         return None
@@ -116,7 +117,7 @@ def _decide(simulation: Mapping[str, Any], npc_id: str, *, place_id: str, owner:
 def _due(simulation: Mapping[str, Any], npc_id: str, decision: str) -> int:
     minute = L.now(simulation)
     if decision == "report_later":
-        return N.next_step_minute(L.world_of(simulation), npc_id, minute)
+        return N.next_step_minute(simulation, npc_id, minute)
     if decision == "hush":
         return (minute // L.MINUTES_PER_DAY + 1) * L.MINUTES_PER_DAY
     return minute

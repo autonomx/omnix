@@ -23,6 +23,7 @@ from .sections import (
     FactsSection,
     InteractionsSection,
     InventorySection,
+    JobsSection,
     KnowledgeSection,
     LawSection,
     LocationSection,
@@ -150,6 +151,10 @@ class CampaignStateView:
     @cached_property
     def belief(self) -> BeliefSection:
         return BeliefSection.from_document(self.document)
+
+    @cached_property
+    def jobs(self) -> JobsSection:
+        return JobsSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

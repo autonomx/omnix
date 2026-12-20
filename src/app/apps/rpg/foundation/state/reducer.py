@@ -21,6 +21,7 @@ from . import broker_book as _broker_book
 from . import law_book as _law_book
 from . import family_book as _family_book
 from . import belief_book as _belief_book
+from . import jobs_book as _jobs_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
 
@@ -62,6 +63,7 @@ from .changes import (
     WordsDue,
     WordsRefused,
     WorkersNamed,
+    WorkChanged,
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
@@ -1213,6 +1215,17 @@ def _refuse_minor_actor(writer: _Writer, change: StateChange) -> None:
 
 
 _BELIEF = ("simulation_state", "belief")
+_JOBS = ("simulation_state", "jobs")
+
+
+def _work(writer: _Writer, change: WorkChanged) -> None:
+    """A change of someone's work (undertakings.md, section 3): their row of ``jobs``, one a person of the world."""
+    if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
+        raise ChangeRejected(f"{change.npc_id} is no person of this world")
+    try:
+        writer.set(_JOBS, _jobs_book.apply(writer.get(_JOBS) or {}, change))
+    except _jobs_book.JobsRefused as error:
+        raise ChangeRejected(str(error)) from error
 
 
 def _belief(writer: _Writer, change: StateChange) -> None:
@@ -1866,6 +1879,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _family(writer, change)
     elif isinstance(change, _belief_book.BELIEF_CHANGES):
         _belief(writer, change)
+    elif isinstance(change, WorkChanged):
+        _work(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
         _belief_politics(writer, change)
     elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):

@@ -69,7 +69,9 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 def lender_kind(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The kind of lender a person is, by their role ("" for none)."""
-    role = _s(_d(_d(_world(simulation).get("npcs")).get(npc_id)).get("role"))
+    from app.apps.rpg.rules.occupation import role_of
+
+    role = role_of(simulation, npc_id)  # their work as it is now (undertakings.md, section 3)
     return next((kind for kind, (pattern, _) in LENDERS.items() if pattern.search(role)), "")
 
 
