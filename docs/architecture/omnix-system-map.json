@@ -392,7 +392,6 @@
         "src/app/platform/live_voice/pipeline.py",
         "src/app/platform/live_voice/llm/routing.py",
         "src/app/platform/live_voice/speech/tts_lane.py",
-        "src/app/platform/live_voice/speech/phrase_speech_check.py",
         "src/app/platform/live_voice/transport/websocket.py",
         "src/app/platform/live_voice/transport/avatar_websocket.py",
         "src/app/platform/live_voice/portrait/link.py"
@@ -413,7 +412,7 @@
       "id": "voice",
       "label": "Voice",
       "layer": "platform",
-      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
+      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, replacing a near-silent take before it is heard (phrase_speech_check, which live calls use through voice.contracts), caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take or one that lacks its words. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
       "paths": [
         "src/app/platform/voice/"
       ],
@@ -2656,7 +2655,7 @@
           "node": "live_voice",
           "action": "Synthesizes through the TTS provider; phrase_speech_check retries near-silent takes",
           "files": [
-            "src/app/platform/live_voice/speech/phrase_speech_check.py"
+            "src/app/platform/voice/phrase_speech_check.py"
           ],
           "n": 16,
           "from": "gateway",

@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from .designed_voices import fail_held as fail_held_voices
     from .designed_voices import may_design as may_design_voices
     from .designed_voices import panel_designs as designed_voice_panel
+    from .phrase_speech_check import PORTRAIT_RENDER_LEAD_SECONDS, PlaybackRunway, speech_checked_audio
     from .swap_controller import failure_words
     from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan, speech_ready
     from .transcription import running_service_timed_transcript, transcribe_timed_audio
@@ -132,6 +133,9 @@ _OUTPUT_SETTINGS = frozenset({"NEUTRAL", "sampling_overrides"})
 # Voice Studio's tools other modules build on (dubbing): transcripts, timed transcription,
 # audio tools, time-stretch, loudness, library voices and render watermarking.
 _TOOLS = {
+    "PORTRAIT_RENDER_LEAD_SECONDS": ("phrase_speech_check", "PORTRAIT_RENDER_LEAD_SECONDS"),
+    "PlaybackRunway": ("phrase_speech_check", "PlaybackRunway"),
+    "speech_checked_audio": ("phrase_speech_check", "speech_checked_audio"),
     "TranscriptDocument": ("transcripts", "TranscriptDocument"),
     "export_transcript": ("transcripts", "export_transcript"),
     "speaker_sample_spans": ("transcripts", "speaker_sample_spans"),
@@ -231,6 +235,9 @@ __all__ = [
     "speak_sentence",
     "speech_plan",
     "speech_ready",
+    "PORTRAIT_RENDER_LEAD_SECONDS",
+    "PlaybackRunway",
+    "speech_checked_audio",
     "ASSEMBLY_VERSION",
     "NEUTRAL",
     "AssembledChapter",

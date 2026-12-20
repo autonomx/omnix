@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from app.platform.live_voice.speech.phrase_speech_check import (
+from app.platform.voice.phrase_speech_check import (
     PlaybackRunway,
     measure_take,
     missing_speech_reason,
@@ -71,7 +71,7 @@ def test_measuring_a_take_counts_only_audible_time() -> None:
     (4.48, 1.60, 33, 62, "ran_to_budget"),
 ])
 def test_what_counts_as_missing_speech(seconds: float, voiced: float, chars: int, tokens: int, reason: str | None) -> None:
-    from app.platform.live_voice.speech.phrase_speech_check import SpeechTake
+    from app.platform.voice.phrase_speech_check import SpeechTake
 
     assert missing_speech_reason(SpeechTake(seconds, voiced), chars, tokens) == reason
 

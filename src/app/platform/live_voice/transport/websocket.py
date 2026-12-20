@@ -19,15 +19,15 @@ from pydantic import ValidationError
 from app.conversation.performance_contract import apply_performance_plan_to_provider
 from app.platform.live_voice.capacity import live_call_capacity
 from app.conversation.text import remove_emojis
-from app.platform.voice.contracts import TTSProviderResolver
+from app.platform.voice.contracts import (
+    PORTRAIT_RENDER_LEAD_SECONDS,
+    PlaybackRunway,
+    TTSProviderResolver,
+    speech_checked_audio,
+)
 from app.platform.live_voice.speech.pcm_diagnostics import (
     measured_pcm_block_streamer,
     measured_pcm_converter,
-)
-from app.platform.live_voice.speech.phrase_speech_check import (
-    PORTRAIT_RENDER_LEAD_SECONDS,
-    PlaybackRunway,
-    speech_checked_audio,
 )
 from app.platform.live_voice.speech.voice_likeness import VoiceLikeness
 from app.platform.live_voice.speech.startup_frame_policy import (

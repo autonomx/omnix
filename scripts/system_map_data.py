@@ -119,7 +119,7 @@ NODES = [
          "Live Chat calls. Prompt pipeline (profile -> spoken style -> companion context -> cache -> dependency timings), LLM routing/stream, TTS lane with speculative phrases and silent-take retry, PCM/avatar websockets, call roster, portrait link, release gates.",
          [A + "platform/live_voice/"], feature="live-voice",
          key_files=[A + "platform/live_voice/pipeline.py", A + "platform/live_voice/llm/routing.py", A + "platform/live_voice/speech/tts_lane.py",
-                    A + "platform/live_voice/speech/phrase_speech_check.py", A + "platform/live_voice/transport/websocket.py",
+                    A + "platform/live_voice/transport/websocket.py",
                     A + "platform/live_voice/transport/avatar_websocket.py", A + "platform/live_voice/portrait/link.py"],
          invariants=["The voice is never held up by the portrait (bounded queue; drop and mark degraded).", "Do not restart services during a live call."],
          tests=["src/tests/live_voice/"], docs=["docs/roadmap/LIVE_COMPANION_ROADMAP_2026-11-15.md", "docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
@@ -127,7 +127,8 @@ NODES = [
          "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). "
          "The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; "
          "speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, "
-         "caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. "
+         "replacing a near-silent take before it is heard (phrase_speech_check, which live calls use through voice.contracts), "
+         "caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take or one that lacks its words. "
          "A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes "
          "(the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, "
          "saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). "
@@ -554,7 +555,7 @@ FLOWS = [
          S("web_chat", "Reply text streams back as SSE; the browser cuts it into phrases and sends each over /api/tts/live-call/websocket", frm="gateway", via="sse",
            files=["web/src/features/assistant/workspace/live-speech-delivery-plan.ts", "web/src/features/assistant/workspace/live-voice-pcm-session.ts"]),
          S("gateway", "TTS socket (a live_voice route) streams each phrase", files=[A + "platform/live_voice/transport/websocket.py"]),
-         S("live_voice", "Synthesizes through the TTS provider; phrase_speech_check retries near-silent takes", frm="gateway", files=[A + "platform/live_voice/speech/phrase_speech_check.py"]),
+         S("live_voice", "Synthesizes through the TTS provider; phrase_speech_check retries near-silent takes", frm="gateway", files=[A + "platform/voice/phrase_speech_check.py"]),
          S("tts_svc", "TTS renders phrase PCM"),
          S("portrait_svc", "portrait/link.py copies phrase PCM in (bounded, never holds the voice); frames come back", frm="live_voice", files=[A + "platform/live_voice/portrait/link.py"]),
          S("web_chat", "PCM returns over the TTS socket and plays in an AudioWorklet; frames arrive over /api/tts/live-call/avatar-websocket", frm="gateway",

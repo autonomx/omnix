@@ -171,7 +171,7 @@ def _rest_until_silent(
     return False
 
 
-def _streamed_from_first_voice(
+def streamed_from_first_voice(
     generate: Callable[[], Iterator[tuple[Any, int, Any]]],
     *,
     text_chars: int,
@@ -293,7 +293,7 @@ def speech_checked_audio(
     """The phrase's audio chunks: checked and retried when queued audio allows, otherwise streamed untouched."""
     expected_wait = text_chars / EXPECTED_CHARS_PER_SECOND * CAUTIOUS_GENERATION_SECONDS_PER_AUDIO_SECOND
     if runway_seconds() < expected_wait:
-        yield from _streamed_from_first_voice(
+        yield from streamed_from_first_voice(
             generate, text_chars=text_chars, to_pcm=to_pcm, stopped=stopped, is_cached=is_cached, on_take=on_take,
         )
         return
@@ -315,7 +315,7 @@ def speech_checked_audio(
                     return
                 if not chunks and is_cached(chunk[2]):
                     # A promoted speculation: its portrait and startup runway depend on it arriving as made.
-                    yield from _streamed_from_first_voice(
+                    yield from streamed_from_first_voice(
                         generate, text_chars=text_chars, to_pcm=to_pcm, stopped=stopped, is_cached=is_cached,
                         on_take=on_take, attempt=attempt, fallback=best, started=(chunk, stream),
                     )
@@ -373,7 +373,7 @@ def speech_checked_audio(
             # Playing this take is seconds of silence and the words lost; waiting for another costs less at worst.
             # Nothing is held any longer: it goes out as it is made.
             on_take(attempt=attempt + 1, streamed=True)
-            yield from _streamed_from_first_voice(
+            yield from streamed_from_first_voice(
                 generate, text_chars=text_chars, to_pcm=to_pcm, stopped=stopped, is_cached=is_cached,
                 on_take=on_take, attempt=attempt + 1, fallback=best,
             )

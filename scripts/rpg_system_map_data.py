@@ -1176,7 +1176,7 @@ FLOWS = [
          S("gateway", "The RPG router"),
          S("play_routes", "rpg_speech_audio"),
          S("repositories", "The cached sentence, by render identity", files=[A + "foundation/persistence/rpg_speech_audio_repository.py"]),
-         S("voice_platform", "speak_sentence: streamed PCM16, kept once whole", frm="play_routes"),
+         S("voice_platform", "speak_sentence: streamed PCM16, a near-silent take replaced unheard, kept once whole", frm="play_routes"),
      ]},
     {"id": "hermes_command", "name": "A Hermes command", "trigger": "The player approves a Hermes suggestion",
      "summary": "Hermes assists, never owns state: its plan is checked by the validator and the approved command is "

@@ -468,7 +468,8 @@ class PostgresStoryRepository:
         self.connection.execute(
             """INSERT INTO omnix_story_speech_audio (workspace_id, project_id, render_key, page_id, voice_id, audio)
                VALUES (%s, %s, %s, %s, %s, %s)
-               ON CONFLICT (workspace_id, project_id, render_key) DO NOTHING""",
+               ON CONFLICT (workspace_id, project_id, render_key)
+               DO UPDATE SET page_id = EXCLUDED.page_id, voice_id = EXCLUDED.voice_id, audio = EXCLUDED.audio""",
             (context.workspace_id, project_id, render_key, page_id, voice_id, audio),
         )
 

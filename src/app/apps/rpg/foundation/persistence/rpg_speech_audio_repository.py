@@ -23,7 +23,8 @@ class PostgresRpgSpeechAudioRepository:
         self.connection.execute(
             """
             INSERT INTO omnix_rpg_speech_audio (workspace_id, campaign_id, render_key, voice_id, mime, audio)
-            VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (workspace_id, campaign_id, render_key) DO NOTHING
+            VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (workspace_id, campaign_id, render_key)
+            DO UPDATE SET voice_id = EXCLUDED.voice_id, mime = EXCLUDED.mime, audio = EXCLUDED.audio
             """,
             (context.workspace_id, campaign_id, render_key, voice_id, mime, audio),
         )

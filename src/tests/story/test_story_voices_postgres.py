@@ -177,8 +177,8 @@ def test_a_page_is_planned_block_by_block_and_an_unknown_speaker_is_flagged(stor
 def _stream(spoken: list):
     def stream(text: str, *, speaker: str, generation: dict):
         spoken.append((text, speaker))
-        yield b"\x00\x01" * 120, 24000
-        yield b"\x02\x03" * 120, 24000
+        yield b"\x00\x10" * 24_000, 24000  # a second, loud enough to be a voice
+        yield b"\x00\x12" * 24_000, 24000
 
     return stream
 
@@ -211,7 +211,7 @@ def test_a_sentence_is_spoken_once_then_plays_from_the_projects_audio(story, mon
         unknown = routes.speak_story_sentence(project_id, sentence.model_copy(update={"speaker_id": ""}))
         _body(unknown)
     assert second.headers["X-Omnix-Speech-Cache"] == "hit"
-    assert _body(second) == heard == b"\x00\x01" * 120 + b"\x02\x03" * 120
+    assert _body(second) == heard == b"\x00\x10" * 24_000 + b"\x00\x12" * 24_000
     assert spoken == [("“Who goes there?”", "v-gravel"), ("“Who goes there?”", "v-bright")]
 
 

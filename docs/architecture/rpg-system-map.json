@@ -4045,7 +4045,7 @@
         },
         {
           "node": "voice_platform",
-          "action": "speak_sentence: streamed PCM16, kept once whole",
+          "action": "speak_sentence: streamed PCM16, a near-silent take replaced unheard, kept once whole",
           "n": 12,
           "from": "play_routes",
           "edge": "play_routes->voice_platform:calls"

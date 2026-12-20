@@ -2,8 +2,9 @@
 
 One service for every app whose text has speakers: a plan says which voice speaks each block, sentence by
 sentence (``split_sentences``, 240 characters), and each sentence is then asked for on its own and streamed as
-PCM16 while it is synthesized. A sentence is kept only when it is whole and ended on its own (one that ran into
-its token budget is a model failure), in the app's own cache (``SpeechCache``), and plays from there afterwards.
+PCM16 while it is synthesized. A take the engine rendered as near-silence is replaced before it is heard, as in live
+calls (``phrase_speech_check``). A sentence is kept only when it is whole, holds its words and ended on its own (one
+that ran into its token budget is a model failure), in the app's own cache (``SpeechCache``), and plays from there afterwards.
 A device busy for a moment is tried once more; a service down is a 503, and the text stands, silent.
 
 The policy for a speaker with no voice is the app's: the RPG speaks them in the narrator's voice, Storyteller in
@@ -14,6 +15,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterable, Iterator, Mapping
+from itertools import chain
 from typing import Any, Protocol
 
 from fastapi import HTTPException, Response
@@ -21,6 +23,8 @@ from fastapi.responses import StreamingResponse
 
 from app.conversation.tts_stream_contract import CHAT_STREAM_MIN_REPETITION_PENALTY
 
+from .phrase_speech_check import streamed_from_first_voice
+from .speech_presence import lacks_speech
 from .voice_casting import DEFAULT_VOICE, as_wav, library_voices, pcm_of, render_key, split_sentences
 
 logger = logging.getLogger(__name__)
@@ -111,24 +115,71 @@ def _first_piece(text: str, voice: str, generation: dict[str, Any]) -> tuple[Any
     raise HTTPException(status_code=503, detail={"ok": False, "error": "speech_unavailable"})
 
 
+def _holds_its_words(audio: bytes, text: str) -> bool:
+    """Whether a sentence's WAV has voice enough for its words; one with no words to say has nothing to lack."""
+    return not _has_words(text) or not lacks_speech(audio, text)
+
+
+def _has_words(text: str) -> bool:
+    return any(char.isalnum() for char in text)
+
+
+class _Takes:
+    """A sentence's takes from the engine, and whether what was heard of them is worth keeping."""
+
+    def __init__(self, text: str, voice: str, budget: int, label: str) -> None:
+        self.text, self.voice, self.budget, self.label = text, voice, budget, label
+        self.seconds = 0.0  # the latest take's
+        self.broken = False  # its words were lost part-way, or a take said again failed: never this sentence's audio
+
+    def take(self) -> Iterator[tuple[bytes, int, None]]:
+        pieces, first, rate = _first_piece(self.text, self.voice, {**SPEECH_GENERATION, "max_new_tokens": self.budget})
+        self.seconds = 0.0
+        try:
+            for piece in chain([first], (piece for piece, _ in pieces)):
+                self.seconds += len(piece) / 2 / rate
+                yield piece, rate, None
+        finally:
+            pieces.close()
+
+    def noted(self, *, missing: str = "", error: str = "", **measured: Any) -> None:
+        self.broken = self.broken or bool(error) or missing == "went_silent_midway"
+        logger.info("speech_take_replaced %s chars=%s %s %s", self.label, len(self.text), missing or error, measured)
+
+    def spoken(self) -> Iterator[tuple[bytes, int, None]]:
+        """The sentence from its first voice: the engine renders a line as near-silence now and then (short ones
+        most), and such a take is replaced before it is heard, as live calls do."""
+        if not _has_words(self.text):
+            return self.take()
+        return streamed_from_first_voice(
+            self.take, text_chars=len(self.text), to_pcm=lambda piece: piece, stopped=lambda: False,
+            is_cached=lambda _timing: False, on_take=self.noted)
+
+    @property
+    def ran_out(self) -> bool:
+        return self.seconds >= RUNAWAY_FRACTION * self.budget / CODEC_STEPS_PER_SECOND
+
+
 def speak_sentence(text: str, voice: str, key: str, cache: SpeechCache, *, label: str) -> Response:
     """A sentence in ``voice`` as PCM16 (``PCM16``): from ``cache``, else streamed from the speech service as it is
-    synthesized and kept once it is whole. ``label`` names the sentence's owner in the logs."""
+    synthesized and kept once it is whole and holds its words. ``label`` names the sentence's owner in the logs."""
     from app.conversation.tts_stream_contract import estimate_chat_stream_max_new_tokens
 
     cached = cache.get(key)
-    if cached is not None:
+    if cached is not None and _holds_its_words(cached, text):  # one kept silent, before takes were checked, is made again
         pcm, rate = pcm_of(cached)
         return Response(content=pcm, media_type=PCM16,
                         headers={"X-Omnix-Speech-Cache": "hit", "X-Omnix-Sample-Rate": str(rate)})
-    budget = estimate_chat_stream_max_new_tokens(text)  # a model that fails to stop is cut off
-    pieces, first, rate = _first_piece(text, voice, {**SPEECH_GENERATION, "max_new_tokens": budget})
+    # A model that fails to stop is cut off at its budget.
+    takes = _Takes(text, voice, estimate_chat_stream_max_new_tokens(text), label)
+    pieces = takes.spoken()
+    first, rate, _ = next(pieces)
 
     def spoken() -> Iterator[bytes]:
         heard = [first]
         try:
             yield first
-            for piece, _ in pieces:
+            for piece, _, _ in pieces:
                 heard.append(piece)
                 yield piece
         except Exception:  # the stream broke: what was heard stands, and nothing is kept
@@ -136,13 +187,16 @@ def speak_sentence(text: str, voice: str, key: str, cache: SpeechCache, *, label
             return
         finally:
             pieces.close()
-        audio = b"".join(heard)
-        if len(audio) / 2 / rate >= RUNAWAY_FRACTION * budget / CODEC_STEPS_PER_SECOND:
+        if takes.ran_out:
             # It ran out its budget instead of ending on its own: a model failure, not this sentence's audio.
             logger.warning("speech_ran_out_its_budget %s chars=%s", label, len(text))
             return
+        audio = as_wav(b"".join(heard), sample_rate=rate)
+        if takes.broken or not _holds_its_words(audio, text):
+            logger.warning("speech_lacks_its_words %s chars=%s", label, len(text))
+            return
         try:  # whole: kept, and played from the cache from now on
-            cache.put(key, voice_id=voice, audio=as_wav(audio, sample_rate=rate))
+            cache.put(key, voice_id=voice, audio=audio)
         except Exception:  # the audio has been heard; not keeping it only costs a later synthesis
             logger.warning("speech_not_kept %s", label, exc_info=True)
 

@@ -66,7 +66,11 @@ def test_the_player_may_give_anyone_a_voice_of_their_library_and_it_stays(launch
     assert recast["npc:liora-fen"]["chosen_by"] == "auto" and recast["npc:liora-fen"]["voice_id"] != "my-clone"
 
 
-def _stream(spoken: list, pieces: tuple[bytes, ...] = (b"\x00\x01" * 120, b"\x02\x03" * 120), fail_after: int = 0,
+# Half a second each, loud enough to be a voice: a quiet take is made again (``speech_service``).
+FIRST, SECOND = b"\x00\x10" * 12_000, b"\x00\x12" * 12_000
+
+
+def _stream(spoken: list, pieces: tuple[bytes, ...] = (FIRST, SECOND), fail_after: int = 0,
             busy_first: bool = False):
     def stream(text: str, *, speaker: str, generation: dict):  # the speech service, as live speech streams it
         spoken.append((text, speaker, generation))
@@ -92,7 +96,7 @@ def test_a_sentence_is_streamed_once_then_plays_from_the_campaigns_cache(launch,
     first = play.client.post(url, json={"speaker_id": "narrator", "text": "The grove is quiet."})
     assert first.status_code == 200 and first.headers["X-Omnix-Speech-Cache"] == "miss"
     assert first.headers["content-type"].startswith("application/x-omnix-pcm16")
-    assert first.headers["X-Omnix-Sample-Rate"] == "24000" and first.content == b"\x00\x01" * 120 + b"\x02\x03" * 120
+    assert first.headers["X-Omnix-Sample-Rate"] == "24000" and first.content == FIRST + SECOND
     narrator = {row["speaker_id"]: row for row in play.client.get(
         f"/api/rpg/sessions/{play.session_id}/voices").json()["cast"]}["narrator"]["voice_id"]
     # In the narrator's cast voice, on the CUDA-graph decode (the parity decode is slower than real time), with live
@@ -112,7 +116,7 @@ def test_a_broken_stream_is_not_kept_and_a_service_down_is_silent(launch, monkey
     play = launch("aurelia")
     url = f"/api/rpg/sessions/{play.session_id}/speech-audio"
     broken = play.client.post(url, json={"speaker_id": "narrator", "text": "The grove is quiet."})
-    assert broken.status_code == 200 and broken.content == b"\x00\x01" * 120  # what was heard stands
+    assert broken.status_code == 200 and broken.content == FIRST  # what was heard stands
     again = play.client.post(url, json={"speaker_id": "narrator", "text": "The grove is quiet."})
     assert again.headers["X-Omnix-Speech-Cache"] == "miss" and len(spoken) == 2  # nothing was kept
 
@@ -130,7 +134,7 @@ def test_audio_that_ran_out_its_budget_is_not_kept_and_a_busy_device_is_tried_ag
 
     spoken: list = []
     # 3.6 s for "The grove is quiet.": 95% of its 46-step budget (3.68 s) or more, the model failing to stop.
-    monkeypatch.setattr(tts_service, "stream_audio_pcm16", _stream(spoken, pieces=(b"\x00\x01" * 86_400,),
+    monkeypatch.setattr(tts_service, "stream_audio_pcm16", _stream(spoken, pieces=(b"\x00\x10" * 86_400,),
                                                                    busy_first=True))
     play = launch("aurelia")
     url = f"/api/rpg/sessions/{play.session_id}/speech-audio"
