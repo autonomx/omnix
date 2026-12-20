@@ -175,6 +175,7 @@ def persist_foreground_turn(
         if undone is not None:  # a rewind: what was proposed in the timeline undone never folds in (EV-11)
             work.rpg_proposals.drop_undone(context, campaign_id=session_id, after_revision=undone, turn_id=turn_id,
                                            revision=state_revision)
+            work.rpg_chatter.empty(context, session_id)  # nor is anything overheard in it kept (npc-chatter.md, 8)
         from app.apps.rpg.session.lore_review import file_inventions
 
         # What the game master invented, filed for its world's review where question 15 says so (EV-0, part 2).

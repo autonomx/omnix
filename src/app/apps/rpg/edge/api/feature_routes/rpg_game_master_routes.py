@@ -69,6 +69,7 @@ def register_rpg_game_master_routes(router: APIRouter, state) -> None:
     def rpg_ask_game_master(session_id: str, request_body: RpgGameMasterQuestionBody) -> dict[str, Any]:
         from app.apps.rpg.foundation.model_records import recording_scope
         from app.apps.rpg.narration.game_master.panel import ask
+        from app.apps.rpg.session.chatter_hold import chatter_waits
         from app.apps.rpg.session.persistence.session_records import (
             _context,
             _database,
@@ -81,7 +82,7 @@ def register_rpg_game_master_routes(router: APIRouter, state) -> None:
         if document is None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
         _within_budget()
-        with recording_scope(campaign_id=session_id):  # the prompt inspector ties it to the latest turn
+        with chatter_waits(session_id), recording_scope(campaign_id=session_id):  # the prompt inspector ties it to the latest turn
             answered = ask(document, request_body.question)
         revision = int((load_session_version_from_postgres(session_id) or (0,))[0])
         database = _database()

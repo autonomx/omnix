@@ -1,0 +1,374 @@
+{
+ "date": "2026-12-19",
+ "provider": {
+  "provider": "lmstudio",
+  "model": "qwen3-vl-4b-instruct"
+ },
+ "pairs": 30,
+ "stopping_ms_max": 0.02,
+ "first_answer_added_s_median": 0.124,
+ "first_answer_added_over_half_a_second": 1,
+ "compared": 30,
+ "turns": [
+  {
+   "with": {
+    "stopping_ms": 0.02,
+    "turn_s": 0.422,
+    "first_answer_s": 0.312
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.234,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.765,
+    "first_answer_s": 0.609
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.219,
+    "first_answer_s": 0.11
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.453,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.672,
+    "first_answer_s": 0.563
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.797,
+    "first_answer_s": 0.672
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.25,
+    "first_answer_s": 0.141
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.391,
+    "first_answer_s": 0.266
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.766,
+    "first_answer_s": 0.594
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.687,
+    "first_answer_s": 0.562
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.266,
+    "first_answer_s": 0.11
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.438,
+    "first_answer_s": 0.313
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.484,
+    "first_answer_s": 0.359
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.453,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.25,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.438,
+    "first_answer_s": 0.25
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.5,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.453,
+    "first_answer_s": 0.296
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.265,
+    "first_answer_s": 0.156
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.422,
+    "first_answer_s": 0.282
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.532,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.453,
+    "first_answer_s": 0.312
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.281,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.422,
+    "first_answer_s": 0.312
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.516,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.453,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.234,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.437,
+    "first_answer_s": 0.265
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.516,
+    "first_answer_s": 0.391
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.532,
+    "first_answer_s": 0.391
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.281,
+    "first_answer_s": 0.156
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.422,
+    "first_answer_s": 0.297
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.562,
+    "first_answer_s": 0.406
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.437,
+    "first_answer_s": 0.312
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.282,
+    "first_answer_s": 0.157
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.02,
+    "turn_s": 0.5,
+    "first_answer_s": 0.312
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.484,
+    "first_answer_s": 0.359
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.531,
+    "first_answer_s": 0.344
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.234,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.406,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.563,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.485,
+    "first_answer_s": 0.344
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.312,
+    "first_answer_s": 0.14
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.422,
+    "first_answer_s": 0.297
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.547,
+    "first_answer_s": 0.422
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.5,
+    "first_answer_s": 0.297
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.234,
+    "first_answer_s": 0.109
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.453,
+    "first_answer_s": 0.328
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.563,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.406,
+    "first_answer_s": 0.265
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.281,
+    "first_answer_s": 0.156
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.453,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.532,
+    "first_answer_s": 0.375
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.469,
+    "first_answer_s": 0.328
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.281,
+    "first_answer_s": 0.156
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.01,
+    "turn_s": 0.422,
+    "first_answer_s": 0.297
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.531,
+    "first_answer_s": 0.359
+   }
+  },
+  {
+   "with": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.531,
+    "first_answer_s": 0.281
+   },
+   "without": {
+    "stopping_ms": 0.0,
+    "turn_s": 0.235,
+    "first_answer_s": 0.11
+   }
+  }
+ ]
+}

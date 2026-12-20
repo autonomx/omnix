@@ -167,3 +167,25 @@ def test_an_answer_that_is_not_what_was_asked_is_malformed_and_an_empty_one_is_n
                 model_records.finish(model_records.begin("chat", (), {}, provider=None), result="words")
                 model_records.attach_kept([], [], read=rows is not None)
     assert [record.outcome["outcome"] for record in recording.records] == ["malformed", "accepted"]
+
+
+def test_a_stream_stopped_from_another_thread_is_recorded_after_its_label_closed() -> None:
+    """Chatter's call is read on a thread of its own, which ends after the stop has let the caller go on."""
+    import contextvars
+    import threading
+
+    closed, records = threading.Event(), []
+    with model_records.recording_required(settle_s=2.0) as recording:
+        with model_records.model_call("chatter"):
+            begun = model_records.begin("chat_completion", (), {"messages": []}, provider=object())
+
+            def read() -> None:
+                closed.wait(5)
+                model_records.finish(begun, text="half a li")
+
+            reader = threading.Thread(target=contextvars.copy_context().run, args=(read,))
+            reader.start()
+        closed.set()
+        reader.join(5)
+        records = list(recording.records)
+    assert [record.kind for record in records] == ["chatter"]

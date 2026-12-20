@@ -124,6 +124,7 @@ def ask_for_take(session_id: str, turn_id: str, *, style: str = "") -> dict[str,
     """Reserve the turn's next take and write it beside the request; ``TakeRefused`` when there is none to have,
     ``TurnBudgetExceeded`` when the hour's model budget is spent. ``style``: how much the storyteller writes this
     time, the turn's own when empty."""
+    from app.apps.rpg.session.chatter_hold import keep_chatter_away
     from app.apps.rpg.session.persistence.turn_order import holds_off_turns
     from app.apps.rpg.session.turn_budget import require_turn_budget
 
@@ -147,10 +148,20 @@ def ask_for_take(session_id: str, turn_id: str, *, style: str = "") -> dict[str,
     submission_id = take_submission_id(turn_id, take)
     turn_stream.publish(turn_stream.stream_key(session_id, submission_id), "take.started",
                         {"turn_id": turn_id, "take": take, "style": style})
+    let_chatter_begin = keep_chatter_away(session_id)  # the player waits for the take, not for small talk
+
+    def write() -> None:
+        try:
+            _write_and_tell(session_id=session_id, turn_id=turn_id, take=take, revision=revision, style=style)
+        finally:
+            let_chatter_begin()
+
     context = contextvars.copy_context()
-    threading.Thread(target=context.run, name=f"rpg-take:{session_id}", daemon=True,
-                     kwargs={"session_id": session_id, "turn_id": turn_id, "take": take, "revision": revision,
-                             "style": style}, args=(_write_and_tell,)).start()
+    try:
+        threading.Thread(target=context.run, args=(write,), name=f"rpg-take:{session_id}", daemon=True).start()
+    except BaseException:
+        let_chatter_begin()
+        raise
     return {"turn_id": turn_id, "take": take, "style": style, "submission_id": submission_id,
             "stream_path": f"/api/rpg/sessions/{session_id}/submissions/{submission_id}/stream"}
 

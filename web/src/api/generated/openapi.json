@@ -62844,6 +62844,293 @@
         "title": "RpgCastableVoice",
         "type": "object"
       },
+      "RpgChatterCeiling": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "used"
+        ],
+        "title": "RpgChatterCeiling",
+        "type": "object"
+      },
+      "RpgChatterConversation": {
+        "description": "One conversation as it was written: for which revision and place, and how many times the two have gone on.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RpgChatterLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "speakers": {
+            "items": {
+              "$ref": "#/components/schemas/RpgChatterSpeaker"
+            },
+            "title": "Speakers",
+            "type": "array"
+          },
+          "thread": {
+            "title": "Thread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "place_id",
+          "thread",
+          "speakers",
+          "lines"
+        ],
+        "title": "RpgChatterConversation",
+        "type": "object"
+      },
+      "RpgChatterHour": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "tokens",
+          "estimated"
+        ],
+        "title": "RpgChatterHour",
+        "type": "object"
+      },
+      "RpgChatterLine": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name",
+          "text"
+        ],
+        "title": "RpgChatterLine",
+        "type": "object"
+      },
+      "RpgChatterModel": {
+        "properties": {
+          "cannot_stop": {
+            "title": "Cannot Stop",
+            "type": "boolean"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "local",
+          "cannot_stop"
+        ],
+        "title": "RpgChatterModel",
+        "type": "object"
+      },
+      "RpgChatterNowResponse": {
+        "description": "Read before each line: whether something the player waits for is running, and the campaign's revision.",
+        "properties": {
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "held",
+          "revision"
+        ],
+        "title": "RpgChatterNowResponse",
+        "type": "object"
+      },
+      "RpgChatterPause": {
+        "description": "A wait after failures: the seconds left, and limit, slow or unanswered.",
+        "properties": {
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seconds",
+          "why"
+        ],
+        "title": "RpgChatterPause",
+        "type": "object"
+      },
+      "RpgChatterResponse": {
+        "description": "One conversation, or why there is none: held, no_one, resting, busy, too_soon, stale, stopped, refused, failed,\nno_model, cannot_stop or ceiling.",
+        "properties": {
+          "conversation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgChatterConversation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "title": "Retry After Seconds",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "conversation",
+          "reason"
+        ],
+        "title": "RpgChatterResponse",
+        "type": "object"
+      },
+      "RpgChatterSpeaker": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name"
+        ],
+        "title": "RpgChatterSpeaker",
+        "type": "object"
+      },
+      "RpgChatterViewResponse": {
+        "description": "The card's last conversations here, and what the settings show.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgChatterCeiling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hour": {
+            "$ref": "#/components/schemas/RpgChatterHour"
+          },
+          "model": {
+            "$ref": "#/components/schemas/RpgChatterModel"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgChatterPause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RpgChatterConversation"
+            },
+            "title": "Recent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "recent",
+          "hour",
+          "ceiling",
+          "pause",
+          "model"
+        ],
+        "title": "RpgChatterViewResponse",
+        "type": "object"
+      },
       "RpgChronicleResponse": {
         "description": "The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the\ncampaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460).",
         "properties": {
@@ -117356,6 +117643,142 @@
           }
         },
         "summary": "Rpg Campaign Genesis",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/chatter": {
+      "get": {
+        "description": "The last conversations here, what the last hour used, a guest's ceiling, a pause and the model.",
+        "operationId": "rpg_chatter_view_api_rpg_sessions__session_id__chatter_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgChatterViewResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Chatter View Api Rpg Sessions  Session Id  Chatter Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Chatter View",
+        "tags": [
+          "rpg-session"
+        ]
+      },
+      "post": {
+        "description": "One conversation between two people near the hero, or why there is none.",
+        "operationId": "rpg_chatter_api_rpg_sessions__session_id__chatter_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgChatterResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Chatter Api Rpg Sessions  Session Id  Chatter Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Chatter",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/chatter/now": {
+      "get": {
+        "description": "Whether a conversation may still be shown: nothing came first, and the revision is the one it was for.",
+        "operationId": "rpg_chatter_now_api_rpg_sessions__session_id__chatter_now_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgChatterNowResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Chatter Now Api Rpg Sessions  Session Id  Chatter Now Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Chatter Now",
         "tags": [
           "rpg-session"
         ]

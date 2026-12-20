@@ -1359,6 +1359,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/chatter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chatter View
+         * @description The last conversations here, what the last hour used, a guest's ceiling, a pause and the model.
+         */
+        get: operations["rpg_chatter_view_api_rpg_sessions__session_id__chatter_get"];
+        put?: never;
+        /**
+         * Rpg Chatter
+         * @description One conversation between two people near the hero, or why there is none.
+         */
+        post: operations["rpg_chatter_api_rpg_sessions__session_id__chatter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/chatter/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Chatter Now
+         * @description Whether a conversation may still be shown: nothing came first, and the revision is the one it was for.
+         */
+        get: operations["rpg_chatter_now_api_rpg_sessions__session_id__chatter_now_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/chronicle": {
         parameters: {
             query?: never;
@@ -14072,6 +14116,119 @@ export interface components {
             /** Voice Id */
             voice_id: string;
         };
+        /** RpgChatterCeiling */
+        RpgChatterCeiling: {
+            /** Limit */
+            limit: number;
+            /** Used */
+            used: number;
+        };
+        /**
+         * RpgChatterConversation
+         * @description One conversation as it was written: for which revision and place, and how many times the two have gone on.
+         */
+        RpgChatterConversation: {
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["RpgChatterLine"][];
+            /** Place Id */
+            place_id: string;
+            /** Revision */
+            revision: number;
+            /** Speakers */
+            speakers: components["schemas"]["RpgChatterSpeaker"][];
+            /** Thread */
+            thread: number;
+        };
+        /** RpgChatterHour */
+        RpgChatterHour: {
+            /** Calls */
+            calls: number;
+            /** Estimated */
+            estimated: boolean;
+            /** Tokens */
+            tokens: number;
+        };
+        /** RpgChatterLine */
+        RpgChatterLine: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Text */
+            text: string;
+        };
+        /** RpgChatterModel */
+        RpgChatterModel: {
+            /** Cannot Stop */
+            cannot_stop: boolean;
+            /** Local */
+            local: boolean;
+            /** Ready */
+            ready: boolean;
+        };
+        /**
+         * RpgChatterNowResponse
+         * @description Read before each line: whether something the player waits for is running, and the campaign's revision.
+         */
+        RpgChatterNowResponse: {
+            /** Held */
+            held: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * RpgChatterPause
+         * @description A wait after failures: the seconds left, and limit, slow or unanswered.
+         */
+        RpgChatterPause: {
+            /** Seconds */
+            seconds: number;
+            /** Why */
+            why: string;
+        };
+        /**
+         * RpgChatterResponse
+         * @description One conversation, or why there is none: held, no_one, resting, busy, too_soon, stale, stopped, refused, failed,
+         *     no_model, cannot_stop or ceiling.
+         */
+        RpgChatterResponse: {
+            conversation: components["schemas"]["RpgChatterConversation"] | null;
+            /** Limit */
+            limit?: number;
+            /** Ok */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Retry After Seconds */
+            retry_after_seconds?: number;
+            /** Why */
+            why?: string;
+        };
+        /** RpgChatterSpeaker */
+        RpgChatterSpeaker: {
+            /** Name */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+        };
+        /**
+         * RpgChatterViewResponse
+         * @description The card's last conversations here, and what the settings show.
+         */
+        RpgChatterViewResponse: {
+            ceiling: components["schemas"]["RpgChatterCeiling"] | null;
+            hour: components["schemas"]["RpgChatterHour"];
+            model: components["schemas"]["RpgChatterModel"];
+            /** Ok */
+            ok: boolean;
+            pause: components["schemas"]["RpgChatterPause"] | null;
+            /** Recent */
+            recent: components["schemas"]["RpgChatterConversation"][];
+        };
         /**
          * RpgChronicleResponse
          * @description The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
@@ -23582,6 +23739,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgCampaignGenesisResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_view_api_rpg_sessions__session_id__chatter_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_api_rpg_sessions__session_id__chatter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_chatter_now_api_rpg_sessions__session_id__chatter_now_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgChatterNowResponse"];
                 };
             };
             /** @description Validation Error */

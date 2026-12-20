@@ -173,6 +173,7 @@ class _Label:
     prompt_version: str
     parts: tuple[Part, ...]
     pending: list[ModelCallRecord] = field(default_factory=list)
+    closed: bool = False  # nobody waits for an outcome here any more: a call stopped in the middle ends after it
 
 
 _LABEL: ContextVar[_Label | None] = ContextVar("rpg_model_call_label", default=None)
@@ -193,6 +194,7 @@ def model_call(kind: str, *, template: Any = None, parts: Sequence[Part] = (),
         yield
     finally:
         _LABEL.reset(token)
+        label.closed = True
         if hold is not None:
             hold.extend(label.pending)
         else:
@@ -406,7 +408,7 @@ def finish(call: _Call | None, *, result: Any = None, error: BaseException | Non
             record.tokens_in = _int(usage.get("prompt_tokens", usage.get("input_tokens")))
             record.tokens_out = _int(usage.get("completion_tokens", usage.get("output_tokens")))
     label = _LABEL.get()
-    if label is not None:
+    if label is not None and not label.closed:
         label.pending.append(record)
     else:
         _emit(record)

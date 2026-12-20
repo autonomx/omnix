@@ -100,7 +100,7 @@
     ],
     "counts": {
       "nodes": 68,
-      "edges": 147,
+      "edges": 149,
       "flows": 10
     }
   },
@@ -686,23 +686,33 @@
       "layer": "session",
       "summary": "Small talk two people near the hero have in real time (docs/rpg/design/npc-chatter.md): a pure planner picks who, about what and what the writer is told; one short call that can be stopped in the middle writes it; a check refuses a secret, unheard news, an event of consequence, a deal, a name nobody handed it and invented close family, and a refused conversation is a silence.",
       "paths": [
+        "src/app/apps/rpg/session/chatter.py",
+        "src/app/apps/rpg/session/chatter_hold.py",
         "src/app/apps/rpg/rules/chatter.py",
         "src/app/apps/rpg/narration/chatter_lines.py",
-        "src/app/apps/rpg/foundation/stoppable_call.py"
+        "src/app/apps/rpg/foundation/stoppable_call.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_chatter_routes.py",
+        "src/app/apps/rpg/edge/api/web_contracts_chatter.py"
       ],
       "key_files": [
+        "src/app/apps/rpg/session/chatter.py",
+        "src/app/apps/rpg/session/chatter_hold.py",
         "src/app/apps/rpg/rules/chatter.py",
         "src/app/apps/rpg/narration/chatter_lines.py",
         "src/app/apps/rpg/foundation/stoppable_call.py"
       ],
       "invariants": [
         "It changes nothing in the campaign: no turn, no write, no time passes.",
+        "It makes way: a turn stops it first and never waits for it, and it begins only while the turn lock and the second lock (persistence/turn_order.py) are both free.",
+        "One at a time is the claim's promise, and a conversation is stored only at the revision it began at.",
         "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check."
       ],
       "tests": [
         "src/tests/unit/rpg/test_chatter.py",
         "src/tests/unit/rpg/test_chatter_lines.py",
-        "src/tests/unit/rpg/test_stoppable_call.py"
+        "src/tests/unit/rpg/test_stoppable_call.py",
+        "src/tests/persistence/test_rpg_chatter_integration.py"
       ],
       "docs": [
         "docs/rpg/design/npc-chatter.md"
@@ -2278,6 +2288,20 @@
       "to": "people_rules",
       "kind": "calls",
       "label": "ambient_talk: who is here, what may be told, how they get on"
+    },
+    {
+      "id": "turn_route->chatter:calls",
+      "from": "turn_route",
+      "to": "chatter",
+      "kind": "calls",
+      "label": "chatter_hold: stopped as a turn's first act, held off while its story is told"
+    },
+    {
+      "id": "chatter->postgres:sql",
+      "from": "chatter",
+      "to": "postgres",
+      "kind": "sql",
+      "label": "omnix_rpg_chatter: what was said; omnix_rpg_chatter_state: the claim"
     },
     {
       "id": "chatter->model_access:calls",
@@ -4145,6 +4169,7 @@
     "src/app/apps/rpg/edge/api/__init__.py": "play_routes",
     "src/app/apps/rpg/edge/api/compat_router.py": "play_routes",
     "src/app/apps/rpg/edge/api/feature_routes/": "play_routes",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_chatter_routes.py": "chatter",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_geometry_patch_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_grid_performance_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_lore_review_routes.py": "world_routes",
@@ -4165,6 +4190,7 @@
     "src/app/apps/rpg/edge/api/turn_job.py": "turn_route",
     "src/app/apps/rpg/edge/api/turn_pipeline.py": "turn_route",
     "src/app/apps/rpg/edge/api/web_contracts*": "web_contracts",
+    "src/app/apps/rpg/edge/api/web_contracts_chatter.py": "chatter",
     "src/app/apps/rpg/edge/hermes/": "hermes",
     "src/app/apps/rpg/edge/release_gates.py": "release_gates",
     "src/app/apps/rpg/edge/replay/": "release_gates",
@@ -4180,6 +4206,7 @@
     "src/app/apps/rpg/foundation/model_records.py": "model_access",
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
+    "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
     "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
@@ -4277,6 +4304,8 @@
     "src/app/apps/rpg/session/": "session_support",
     "src/app/apps/rpg/session/campaign_state.py": "campaign_store",
     "src/app/apps/rpg/session/causal_turn_runtime.py": "turn_pipeline",
+    "src/app/apps/rpg/session/chatter.py": "chatter",
+    "src/app/apps/rpg/session/chatter_hold.py": "chatter",
     "src/app/apps/rpg/session/chronicle_view.py": "chronicle",
     "src/app/apps/rpg/session/committed_narration.py": "committed_narration",
     "src/app/apps/rpg/session/deferred_narration_guard.py": "committed_narration",

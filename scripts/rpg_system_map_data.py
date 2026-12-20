@@ -256,12 +256,18 @@ NODES = [
          "who, about what and what the writer is told; one short call that can be stopped in the middle writes it; a "
          "check refuses a secret, unheard news, an event of consequence, a deal, a name nobody handed it and invented "
          "close family, and a refused conversation is a silence.",
-         [A + "rules/chatter.py", A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
-         key_files=[A + "rules/chatter.py", A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
+         [A + "session/chatter.py", A + "session/chatter_hold.py", A + "rules/chatter.py", A + "narration/chatter_lines.py",
+          A + "foundation/stoppable_call.py", A + "foundation/persistence/rpg_chatter_repository.py",
+          A + "edge/api/feature_routes/rpg_chatter_routes.py", A + "edge/api/web_contracts_chatter.py"],
+         key_files=[A + "session/chatter.py", A + "session/chatter_hold.py", A + "rules/chatter.py",
+                    A + "narration/chatter_lines.py", A + "foundation/stoppable_call.py"],
          invariants=["It changes nothing in the campaign: no turn, no write, no time passes.",
+                     "It makes way: a turn stops it first and never waits for it, and it begins only while the turn lock "
+                     "and the second lock (persistence/turn_order.py) are both free.",
+                     "One at a time is the claim's promise, and a conversation is stored only at the revision it began at.",
                      "Nothing the hero hasn't learned, and no secret, is in the writer's prompt or passes the check."],
          tests=["src/tests/unit/rpg/test_chatter.py", "src/tests/unit/rpg/test_chatter_lines.py",
-                "src/tests/unit/rpg/test_stoppable_call.py"],
+                "src/tests/unit/rpg/test_stoppable_call.py", "src/tests/persistence/test_rpg_chatter_integration.py"],
          docs=["docs/rpg/design/npc-chatter.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
@@ -854,6 +860,8 @@ EDGE_ROWS = [
     ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"),
     ("commit", "committed_narration", "calls", "the narration lifecycle stage"),
     ("chatter", "people_rules", "calls", "ambient_talk: who is here, what may be told, how they get on"),
+    ("turn_route", "chatter", "calls", "chatter_hold: stopped as a turn's first act, held off while its story is told"),
+    ("chatter", "postgres", "sql", "omnix_rpg_chatter: what was said; omnix_rpg_chatter_state: the claim"),
     ("chatter", "model_access", "calls", "overheard: one call, stopped from another thread"),
     ("campaign_store", "repositories", "sql", "session_records: load and save documents"),
     ("campaign_store", "state", "uses", "typed sections; upcasters"),

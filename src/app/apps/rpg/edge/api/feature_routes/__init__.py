@@ -9,6 +9,7 @@ from .rpg_debug_routes import (
     add_rpg_debug_middleware,
     register_rpg_debug_routes,
 )
+from .rpg_chatter_routes import register_rpg_chatter_routes
 from .rpg_bestiary_routes import register_rpg_bestiary_routes
 from .rpg_picture_routes import register_rpg_picture_routes
 from .rpg_director_routes import register_rpg_director_routes
@@ -49,6 +50,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
         register_rpg_game_master_routes,
         register_rpg_model_call_routes,
         register_rpg_narration_take_routes,
+        register_rpg_chatter_routes,
         register_rpg_director_routes,
         register_rpg_lore_link_routes,
         register_rpg_lore_review_routes,

@@ -214,9 +214,11 @@ def run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
     """One player turn (``_run_rpg_turn``), recorded for the operations view (RQ-8.4): a turn the game refuses (a
     4xx) is no failure; one that breaks is recorded as failed and raised."""
     from app.apps.rpg.foundation.model_calls import current_model_failures
+    from app.apps.rpg.session.chatter_hold import stop_chatter
     from app.apps.rpg.session.persistence.turn_metrics import record_turn_metric
     from app.persistence.errors import RevisionConflict
 
+    stop_chatter(turn.session_id)  # small talk makes way for the player first (npc-chatter.md, 8)
     session_id, submission_id, trace = turn.session_id, turn.submission_id, delivery.trace
     try:
         payload = _run_rpg_turn(turn, delivery)
@@ -565,9 +567,12 @@ def _final(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
     """Narrate a committed turn beside the request: the writer's drafts reach the stream, and the response is
-    inserted with no campaign save; if it fails, the turn stands and the stream says so."""
+    inserted with no campaign save; if it fails, the turn stands and the stream says so. Called while the turn still
+    holds its lock, so chatter finds one of the two held until the story is told."""
     import contextvars
     import threading
+
+    from app.apps.rpg.session.chatter_hold import keep_chatter_away
 
     session_id, submission_id = turn.session_id, turn.submission_id
     stream = turn_stream.stream_key(session_id, submission_id)
@@ -609,9 +614,16 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
                                ok=False, error=type(exc).__name__)
             turn_stream.publish(stream, "error", {"stage": "narration", "error": type(exc).__name__,
                                                   "message": STORYTELLER_UNAVAILABLE})
+        finally:
+            let_chatter_begin()
 
+    let_chatter_begin = keep_chatter_away(session_id)
     context = contextvars.copy_context()
-    threading.Thread(target=context.run, args=(narrate,), name=f"rpg-narration:{session_id}", daemon=True).start()
+    try:
+        threading.Thread(target=context.run, args=(narrate,), name=f"rpg-narration:{session_id}", daemon=True).start()
+    except BaseException:
+        let_chatter_begin()
+        raise
 
 
 @contextmanager

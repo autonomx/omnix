@@ -233,3 +233,25 @@ def test_a_prompt_cut_to_size_keeps_its_rules_and_its_subject() -> None:
     assert "Speaks in half-jokes." in text and "LAST_TIME" in text.split("TALK: ", 1)[1]
     assert all(piece in text for piece in plan.material)
     assert "no death" in text and "A_CHILD_IS_THERE" in text
+
+
+@pytest.mark.parametrize(("provider", "stops"), [
+    ("lmstudio", True), ("claude_cli", True), ("llamacpp", False), ("cerebras", True),
+    ("https://api.example.com/v1", True), ("http://localhost:8080", False), ("http://127.0.0.1:8080", False),
+    ("http://192.168.1.20:8000/v1", False), ("http://10.0.0.5", False), ("http://nas:8000", False),
+    ("http://box.local:8000", False), ("http://[::1]:8000", False),
+])
+def test_only_a_model_that_frees_the_machine_when_stopped_is_used(provider: str, stops: bool) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session.chatter import can_be_stopped
+
+    url = provider if "://" in provider else None
+    asked = SimpleNamespace(provider_name="openai_compatible" if url else provider, config=SimpleNamespace(base_url=url))
+    assert can_be_stopped(asked) is stops
+
+
+def test_after_failures_it_waits_twice_as_long_each_time_up_to_ten_minutes() -> None:
+    from app.apps.rpg.foundation.persistence.rpg_chatter_repository import wait_after
+
+    assert [wait_after(count) for count in (0, 1, 2, 3, 4, 5, 6, 60)] == [0, 20, 40, 80, 160, 320, 600, 600]
