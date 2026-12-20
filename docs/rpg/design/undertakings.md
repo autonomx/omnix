@@ -1,9 +1,12 @@
 # Undertakings: what people are up to, and the side stories that grow from it
 
-Status: **eighth draft, 2026-12-20, after two forwarded reviews and four agent reviews against the code (section 17).
-The fourth agent review counts steps 1 and 2 as satisfied once its four medium points are in, as they are, and the later
-steps as satisfied in direction. Meetings (section 3) were added after it and no one has reviewed them. Every owner
-question is decided, as recommended (Q-677 to Q-698, 2026-12-20); nothing built.**
+Status: **ninth draft, 2026-12-20, after two forwarded reviews and four agent reviews against the code (section 17). The
+fourth agent review counts steps 1 and 2 as satisfied once its four medium points are in, as they are, and the later
+steps as satisfied in direction. Meetings, work and free hours (both section 3) and who knows whom (section 7) came
+after it. A forwarded review of this plan and social-life.md together, and a fifth agent review of those parts against
+the code, have been worked in; the agent counts steps 1 and 2 as satisfied with its points in.  A sixth agent review, of
+all three notes together, has been worked in, and counts every step of this plan as satisfied, the later ones in
+direction. Every owner question is decided, as recommended (Q-677 to Q-698, 2026-12-20); nothing built.**
 
 The owner asked for it on 2026-12-20, after trying NPC chatter. First: "for npc talk, lets say 2 npcs are talking
 about robbing a bank, and i join in. i would wanto be able to either join them, or inflitrate them to stop them, or
@@ -98,7 +101,7 @@ A new section, `undertakings`, holds each live one as:
 | `members` | who of the world's people is in it: person, role (`leader`, `partner`, `hand`), since when, and whether still in it. **Never the hero**, whose part is kept in `hero` alone |
 | `affected` | who it touches but who isn't in it: the owner robbed, the master left, the man searched for |
 | `aim` | what it is about, **typed by its kind**: a burglary's place and account; a venture's trade, market and sum; a search's person |
-| `why` | the trouble or goal that started it (section 4), by its id |
+| `why` | what started it (section 4), **typed**: `trouble` and its id, or `aspiration` and its id with the need it answers ([npc-lives.md](npc-lives.md)). Neither's words or state are copied here |
 | `steps` | what must be done first (below) |
 | `stage`, `since` | where it stands |
 | `window` | where and when it is done: a place, a start and an end in campaign minutes, and who must be there |
@@ -139,14 +142,26 @@ the hero knows.
 for, a lesson, a go-between's visit) is a meeting: both have a reservation for the same place and hour. If one of them
 can't be there, it is `missed`, as any step is.
 
-- **When:** the first hour free for both.
-- **Where:** a lawful meeting is where one of them works, or at a public place open then. A lawless one is at
-  whichever of the places either of them goes to has fewest people awake at that hour, and never at the place they mean
-  to rob.
+- **When:** the first hour free for both, with time to get there and back.
+- **Where:** a lawful meeting is where one of them works, or at a public place open then. A lawless one is at whichever
+  public place in reach has fewest people awake at that hour. Not where they mean to rob, unless the settlement has no
+  other: several have one place in all.
+- **Nobody is simply there.** Today a person's day jumps from place to place with no time between, which is bearable for
+  a shop and a bed two minutes apart. A meeting isn't let off: the place has to be within 30 minutes by open road of
+  where each of them comes from and where each has to be next. The reservation covers the way there, the hour and the
+  way back, and on a way of ten minutes or more they are on the road, at no place. Two places of one settlement with no
+  road written between them count as ten minutes apart. A home that is in no place, as most made people's are, counts as
+  at its settlement's `anchor`. A step done alone and a window follow the same rule. If nowhere fits, another hour is
+  tried, then another day. A road that closes makes it `missed`, never done.
+- **Which places are open** is one reading for every meeting, `rules/meeting_places.py`. It asks what exists
+  (`crime/places.access` and `open_at`, which know a shop's hours and a private home) and adds three things: an inn or
+  tavern needs whoever serves there awake in it; a home needs one of its household awake; and in bad weather a place out
+  of doors doesn't count, except one that offers lodging, meals or drink. (Starfall's inn and the Frosted Flagon are
+  part of places the size of a town, which `weather.sheltered` calls open.)
 - **What it does is code's, and the same either way:** the step's result, and who noticed them together. No words are
   written or kept for a meeting the hero wasn't at, and it costs no model call.
-- **If the hero is at that place then**, the meeting is something they walk in on. That is when there is talk to overhear
-  (section 8).
+- **If the hero is at that place then**, the meeting is something they walk in on. That is when there is talk to
+  overhear (section 8).
 
 So there are three things, and they aren't mixed up:
 
@@ -157,7 +172,7 @@ So there are three things, and they aren't mixed up:
 | **what is learned from it** | what code picked to be heard | one fact, on the card |
 
 **Ordinary meetings**, with no undertaking behind them (a drink with a friend, a call on a neighbour), come later
-(Q-698).
+(Q-698), in [a note of their own](social-life.md).
 
 ### Stages
 
@@ -168,6 +183,81 @@ The same four for every kind. What is *inside* them is the kind's own.
 3. **Doing it.** Its window, settled by its kind's rules (section 5).
 4. **What follows.** `worked`, `partly`, `failed`, `stopped` or `dropped`, each with its cause. The effects land
    through their owners. After a burglary this stage lasts ten days, while the haul can still be found.
+
+### Work and free hours
+
+This plan speaks of working hours throughout, and **nothing in the game says which hours those are.** A day is steps
+of place, hours and a line of words ("arguing prices over supper"), marked only awake or asleep. A job is a line too
+(`role`: "porter of the market square"), matched by words where a rule needs it. No rule can tell Elara's stall from
+her supper.
+
+So there is one reading, `rules/occupation.work_of`, that every rule here and in [social-life.md](social-life.md)
+asks. It gives **what** they do, **where**, **which hours**, **whom for** and **with whom**. It isn't a second schedule:
+where someone is stays `routines.whereabouts`' to say.
+
+**It reads marks, not prose.** Two small things are added to what a world writes:
+
+- **a step's `kind`:** `work`, `home`, `leisure` or `duty` (the watch, a temple's, an office). Sleep stays where it is,
+  in the step's `state`. Travel isn't a kind: it's worked out from the roads (Meetings, above);
+- **a person's `job`**, only where it can't be told from the rest: `for`, the person or group they work for, when that
+  isn't whoever keeps the place.
+
+| What | Read from, the first that fits |
+|---|---|
+| **hours and place** | their row in `jobs`, a stall's included; a broker's floor; steps marked `work` or `duty`, a guard's hours and place among them, since a watch row names no hours; the steps at the place they trade from |
+| **what** | `role_of`: a new job's name, else `role` |
+| **whom for** | `job.for`; a new job's employer; the watch's law. **Whoever trades from a place works for themselves.** Anyone else there works for the one who trades from it, if there is only one. Otherwise nobody |
+| **with whom** | others whose work is at the same place **and for the same one**, whatever their shifts. Two who both work for nobody aren't workmates |
+
+- **Who writes the marks.** The shipped worlds' are written by hand together with their days (Q-707). World Forge and
+  the maker of a town's people are asked for them, and the answer is checked. For a made person most of it is already in
+  the answer, and lost when they come into the campaign (`rules/population._rows` keeps no `workplace`, and no sleep).
+  That keeps both from now on: steps at their workplace are `work`, steps at home `home`, and sleep the last eight hours
+  of their longest stretch at home. Those made before are guessed.
+- **With no marks at all** (an older world), the longest waking step of six hours or more is *taken for* work, and a
+  step of a whole day for work from eight to six, free from six to nine in the evening and sleep from ten to six. That
+  is `guessed`, and a guess is only for planning around: it never makes anyone a workmate, an employer, or a place short
+  of hands.
+- **Free hours** are the waking hours left once work, duty, services and reservations are taken out. Some written days
+  leave none (Bran from 6 to 24, Orik from 5 to 24, Captain Rhea at all hours), so they are given some together with the
+  one-step days.
+- **It is worked out when asked. Only a change of work is stored,** in a part of its own, `jobs`: person, what, where,
+  for whom, hours, since when, and the undertaking it came from. One change writes it, `WorkChanged`, whether a stall
+  opens or closes or somebody is taken on or let go. It outlives the undertaking by far. The world's own `role` is never
+  written to. Whether someone has work is simply whether this finds any.
+- **`whereabouts` reads `jobs`, so they really go there.** A row changes the person's day before anything else is asked
+  of it: every written step marked `work` is taken out, the new hours are put in at the new place, and hours left empty
+  are at home. This is more than `brokers/floor.spliced` does today, which only lays a window over the day. With that
+  alone, someone who left the forge would still stand in it before and after their new hours. **For someone whose steps
+  have no marks** (an older campaign, a world forged before this, a town already made), the step guessed to be their
+  work is the one taken out, and the row says which. It is the one thing a guess decides. A one-step day goes whole. The
+  hours left empty are then spent at home, which is no place, and never at their `location_id`, which is often the old
+  workplace (`brokers/floor.py` fills empty hours from it).
+- **One function gives everyone's day as changed,** `routines.days_of(simulation)`: `jobs` first, then the broker's
+  floor. New hours win over everything but sleep. `whereabouts` uses it, and so do the rules that read the written
+  schedule directly today (`crime/notice.py`, `crime/places.py`, `party/join.py`), or a witness would keep the old hours
+  and a companion who leaves would go home to the old work.
+- **Someone a beat or the game master moves away** loses the job at the next turn-over. They would never be there.
+- **When a job ends, occupation decides what comes next, in the same fold.** `VentureClosed` is never written without
+  its `WorkChanged`, so nobody goes on keeping a stall that isn't there. The places they left are asked in turn, the
+  latest first, then the work they came with. One they parted with badly is never asked. A place takes them back if it
+  still stands, has room, and they **parted well** with whoever runs it. If none does, the row says `none`: the work
+  hours are simply gone until they find something. (`out_of_work`, from step 6 on. Until then they always go back to the
+  work they came with.)
+- **How they parted is written down, never guessed.** The row keeps the last three places: where, for whom, the day, and
+  `well` or `badly`. Leaving is `well`. `badly` needs a reason on record: a crime against that place, a broken
+  agreement, an open `quarrel` or `wronged` between the two, or an enemy of theirs chosen over them (npc-lives.md,
+  section 6). The row goes once they are back at the work they came with and have parted badly with nobody.
+- **`role_of` is the one answer to what somebody is.** About twenty rules match the words of `role` today. Those that
+  ask about someone's **work** (who keeps a forge, who deals in stolen goods, who lends) go through it, or a cook who
+  now sells cloth would still be taken for the one at the hearth. Those that ask who someone **is** (looks, how they
+  fight, callings, age) keep `role`. A new job's name comes from a closed list, never from the employer's words: a
+  "temple cleaner" matches a lender today.
+- **Having the same trade isn't knowing each other.** Two smiths in two towns are strangers.
+
+Eleven of Vesper-9's twelve people, and five of The Market Road's ten, have a day of one step and never sleep by it.
+**Real days for them are the first thing built** (Q-707): a crime at two in the morning means nothing in a
+town that is always awake.
 
 ### Who has the person's time
 
@@ -185,7 +275,9 @@ The order is:
    service's two ends do now;
 7. **an undertaking's reservation**, or the place where someone sought is hiding;
 8. a creed's service;
-9. their daily schedule, a broker's counter and a new stall included.
+9. a lesson agreed ([npc-lives.md](npc-lives.md), later);
+10. an ordinary meeting ([social-life.md](social-life.md), later);
+11. their daily schedule, with a new job or a stall in it, and a broker's counter.
 
 - **What ranks above it wins, and the undertaking pays.** A person in the cells on the night doesn't do the job. The
   step or window is `missed`. A missed step is planned once more; a missed window is put off once, up to seven days,
@@ -221,12 +313,14 @@ Goals are written by the world. But who owes whom, and who was wronged by whom, 
 | `cause` | **what it came from**, always set: an event by id, an author, or `ordinary` |
 | `since`, `state` | the day; `open` or `settled`, and how |
 | `tried` | the kinds already tried for it that didn't work |
+| `shares` | only where its author set it: who they would tell, in the words a person's `knowledge` has ([social-life.md](social-life.md), section 6) |
 
 They come from four places, and each is a record before anyone acts on it:
 
 1. **What happened.** A theft leaves the one robbed `wronged`; kin of someone jailed are `wronged`; a stall that closed
    leaves its owner owing.
-2. **What is already recorded:** a goal of the world's, a wish to marry, a pressure on the town.
+2. **What is already recorded:** a wish to marry, a pressure on the town. What somebody wants from life is no trouble
+   (section 4).
 3. **The author**, in the world's bundle.
 4. **Ordinary life.** A seeded roll, at most one a week in a settlement, gives someone a small debt, a lost thing, a
    quarrel with a named neighbour, or enough of their work. It **begins that day**. The game never claims it had been
@@ -234,11 +328,13 @@ They come from four places, and each is a record before anyone acts on it:
 
 Without the fourth source most towns would have nothing to act on.
 
-A trouble nobody acts on is settled by time, by its kind. After 60 days a debt is worked off, a sum is no longer
+A trouble nobody acts on is settled by time, by its kind. After 60 days a debt is written off, a sum is no longer
 wanted, a quarrel cools, someone makes their peace with their work, and a lost *thing* is given up. After 120 a wrong is
-let go. **A missing person is never settled by time**, only by being found or known to be dead. So ordinary life loses
-things, never people. The days aren't counted while an undertaking is answering the trouble, and begin again when one
-ends without settling it. Otherwise it would be gone before its person could try another way.
+let go. **How it was settled is kept apart:** `paid`, `answered`, `forgiven` (someone chose to) or `lapsed` (time did).
+No coin moves when a debt lapses, so nobody may say it was repaid, and `collect` and talk read which it was. **A missing
+person is never settled by time**, only by being found or known to be dead. So ordinary life loses things, never people.
+The days aren't counted while an undertaking is answering the trouble, and begin again when one ends without settling
+it. Otherwise it would be gone before its person could try another way.
 
 ### Character, for people nobody has met
 
@@ -266,17 +362,29 @@ The witness the hero meets is then the one who took the money. An author's profi
 
 ### The choice
 
-One new step in the day rules, beside `daily_beats`, costing no model call. For each person with an open trouble or
-goal in an active settlement it weighs:
+One new step in the day rules, beside `daily_beats`, costing no model call. For each person in an active settlement it
+takes the first of these that gives them something to do:
 
-- **motive:** the trouble or goal, and which kinds answer it;
+1. **an open trouble** that some kind could really answer here;
+2. **their aspiration,** by its first need that isn't met yet. [NPC lives](npc-lives.md) says what that is. If it is
+   only a matter of time, there is nothing to begin;
+3. nothing. That is most people on most days.
+
+A trouble that nothing can answer yet stays open and is never counted as dealt with, and it doesn't stand in the way of
+the second. Until NPC lives is built, there is no second. Goals go on by their own beats (`daily_beats`), and no rule
+reads their words.
+
+Then it weighs:
+
+- **motive:** the trouble or the need, and which kinds answer it;
 - **character:** greed, caution, temper, warmth and candour, and leanings (law, gain, daring, mercy, honesty). A
   cautious, warm person who owes raises the coin. A greedy, hot one looks at the strongroom;
 - **means:** whether the kind's *must* requirements (section 5) can be met at all. Nobody plans a burglary in a village
   with nothing to burgle.
 
 A seeded roll picks at most one new undertaking per settlement per day. **No one becomes a criminal from nothing:** a
-lawless kind needs a trouble *and* a character that allows it, and `why` says which. The formulas are in section 16.
+lawless kind needs a trouble *and* a character that allows it, and `why` says which. An aspiration is never enough. The
+formulas are in section 16.
 
 **Who is never picked:**
 
@@ -292,8 +400,8 @@ lawless kind needs a trouble *and* a character that allows it, and `why` says wh
 ### Which places are active
 
 A settlement becomes active on the day the hero first arrives at a place that belongs to it; at the launch, the one the
-hero's first place belongs to. From then on it has its days for good, whether the hero is there or not. **No past is made
-up for it:** its first undertaking can begin the next day at the earliest.
+hero's first place belongs to. From then on it has its days for good, whether the hero is there or not. **No past is
+made up for it:** its first undertaking can begin the next day at the earliest.
 
 Caps, first values: 1, 2 or 4 live at once in a settlement (quiet, standard, busy), and 12 in the world. When the
 world is full, nothing new starts and nothing under way is pushed out. When there is room for fewer than want to
@@ -315,9 +423,9 @@ own way of being settled.**
 | `blackmail` | something really known about someone with coin | the other's character and purse: pay, refuse or go to the law | paid; refused; reported |
 | `venture` | a trade the market takes; the sum | **no roll.** It opens when everything is there, then lives by the market's own days | open; still short; closed later |
 | `raise_coin` | a sum and what it's for | work, selling, asking: so much a day from real accounts | raised; not in time |
-| `learn` | a trade and someone to teach it | days spent with the teacher | learned; given up |
+| `learn` | a trade, someone `able` in it who is willing, an hour and a place both can keep | asking, and both characters | **agreed**, or refused. What it leaves is the arrangement. The days of practice and the skill are npc-lives.md's |
 | `search` | someone or something really somewhere | each step asks someone who could know; found when someone does | found; found too late; given up |
-| `make_peace` | a quarrel; a go-between both can bear | both characters, what happened, what is offered | mended; worse |
+| `make_peace` | an open `quarrel`, **or** two who know each other with a side below 0 and no open trouble; a go-between both can bear | both characters, what happened, what is offered | mended: the trouble, if any, is settled and each side below 0 is brought up to 0; or worse |
 | `help` | someone in real need | hands, goods and days | done; not enough |
 
 **A lawful plan mostly turns on whether it has what it needs.** It isn't a dice roll that says a stall failed.
@@ -333,11 +441,11 @@ record, steps and moves, so they add nothing for the intent reading to tell apar
 
 | Kind | What sets it off | Must have | How it is settled | What lasts | Whose that is |
 |---|---|---|---|---|---|
-| `employment` | `wants_out`, or `out_of_work` after a stall closed or a stay in the cells | a maker, stall or inn of a market in reach where fewer named people spend their day than it has room for. (Positions today are a number on a market's maker, tied to no place) | the employer's view of them, and what each step found out | their daily round has the new place | their schedule, by the overlay a stall's keeper uses; a stall opened later replaces it. No wage moves: the market already pays its households |
+| `employment` | `wants_out`, or `out_of_work` after a stall closed or a stay in the cells | a maker, stall or inn of a market in reach where fewer named people work (`work_of`) than it has room for. (Positions today are a number on a market's maker, tied to no place) | the employer's view of them, and what each step found out | their daily round has the new place | occupation's, by `WorkChanged`, which `work_of`, `role_of` and the overlay a stall's keeper uses all read from that day; a stall opened later replaces it. Their old workmates stay whatever they were to each other. It makes a job and changes their day, and **pays nobody by name**: an employer's payroll goes to its settlement's households as a whole, as today. A wage of one's own needs the purses of section 18 |
 | `collect` | someone else's open `owes` that names them. It is read from there, never kept twice, so debts made before this kind exists can be collected | the debtor's place known; a debt still open | both characters, the sum, how it is asked for: paid, paid in part, given more time, forgiven, or a quarrel | the trouble settled, or a `quarrel` or `wronged` | troubles. Coin moves only where one of them keeps a stall; between two people of one town's households there is nothing to move |
 | `investigate` | `wronged` with no known doer. (Someone `missing` is `search`'s) | something really happened, and evidence of it exists (section 7) | a piece at a time, as the watch looks, by asking | they know who, and choose: the watch, `collect`, `revenge`, or silence | crime's `others`, whose evidence gains a finder |
 | `relocate` | `wants_away`: after a wrong, a lost home, no work, or a pressure on the town | a settlement the hero knows, a road to it, a place there | the journey's days; then whether there's work there | their home and daily round are in the other settlement, and people know where they went | a new part: where someone lives now, read by `whereabouts` and by which settlement they belong to |
-| `courtship` | a wish to marry in a **written** profile (an unwritten one reads as willing, which would be everybody), and someone they already know | two adults, both free by family's partner check, both open to it | meetings; both characters; kin who mind | a tie, perhaps a wedding, or a hurt | **family's**, by its own changes |
+| `courtship` | a pair chosen by World lives (`family/lives.py`) | two adults, both free by family's partner check, both open to it | meetings; both characters; kin who mind | a tie, perhaps a wedding, or a hurt | **family's**, by its own changes |
 | `organize` | a pressure or an issue several people share | a polity, and at least three people with the same grievance | who joins, and what the ruler's people notice | a petition, a bloc's influence, a crowd in the square | **politics'**, by its own changes |
 
 **What each needs settled before it is built:**
@@ -346,10 +454,11 @@ record, steps and moves, so they add nothing for the intent reading to tell apar
   adults there, never the only one who sells, heals or keeps the watch, and never anyone a quest needs. Its note lists
   every rule that asks where someone lives: the two above, the market's (whose households, which class), word's and
   politics' (allegiance, government, schism) all read the world's own rows today.
-- **`courtship`** goes beyond what family has today: there, the world's people marry each other only through politics
-  (family.md, Q-383), with their own courtships left for later. This would be that later work, written in family's note
-  first. Adults only, always; nobody the hero is courting or wed to; nothing intimate shown. No births come from it in
-  its first version.
+- **`courtship`** mustn't do a second time what exists. With the **World lives** setting on (as it is in a new game),
+  `rules/family/lives.py` already pairs, weds, and gives children to the world's people, a season at a time
+  (living-world.md, section 4). So this kind picks nobody: it is the way there for a pair that rule has chosen, seen in
+  its meetings and talk, and without World lives there is none. Its note is family's. Adults only, always; nobody the
+  hero is courting or wed to; nothing intimate shown.
 - **`organize`** does nothing in a world without a government. It may raise what politics already counts. It never
   decides a sitting or starts an uprising itself. Politics' change for working on a government is the hero's alone
   today (`PoliticalActDone`), so its note adds one for other people.
@@ -377,8 +486,8 @@ Otherwise it is the same kind with another aim and other words. By that test:
 
 A smith wants to leave their master (`wants_out`). They look for a place elsewhere (`employment`) and are turned down.
 The trouble stays open, so a month later they may try for a stall of their own (`venture`). It opens. A year on, someone
-else wants to learn from them (`learn`). Nobody wrote that story, and the hero may have met them at any point in it or at
-none.
+else wants to learn from them (`learn`). Nobody wrote that story, and the hero may have met them at any point in it or
+at none.
 
 Nothing new is needed for this: a failed undertaking leaves its trouble open, the 30 days' rest passes, and the choice
 asks again. It won't pick a kind the trouble has in `tried`, so people try another way instead of the same one. **The
@@ -392,23 +501,23 @@ hold from step 1.
 ### A venture is a market stall, to begin with
 
 The market's day already runs retail sellers: it stocks them, buys from them, taxes them and takes their earnings for
-the households. A person's stall is one more of those. An inn or a tavern needs beds, meals and prices made in code, which
-nothing does today; it comes later.
+the households. A person's stall is one more of those. An inn or a tavern needs beds, meals and prices made in code,
+which nothing does today; it comes later.
 
 | What | How |
 |---|---|
-| **Whose it is** | the holder and the provider both have **the keeper's own id**, as every person who sells today. So it is open when they stand there, its prices follow their trust, a theft from it wrongs them, and the hero can buy a stake in it, all by rules that exist. The holder's `owner`, the account its earnings above its working sum are paid to, is the **settlement's households**, as for every retail seller. Were the keeper their own owner, the money would be paid from an account to itself and pile up |
+| **Whose it is** | the holder and the provider both have **the keeper's own id**, as every person who sells today. So it is open when they stand there, its prices follow their trust, a theft from it wrongs them, and the hero can buy a stake in it, all by rules that exist. **So whoever sells from a place already isn't fit for `venture`, nor for `employment`:** their id is taken, and nobody can take over a counter yet. The holder's `owner`, the account its earnings above its working sum are paid to, is the **settlement's households**, as for every retail seller. Were the keeper their own owner, the money would be paid from an account to itself and pile up |
 | **Trade** | one group of goods that the settlement's own people buy, not banned there or held by a monopoly. One new stall for each group in a settlement |
 | **Sum** | ten days of the market's wage. The pitch is rented, not bought |
-| **Opening** | one change, `VentureOpened`, writes the holder (kind retail, the pot as its cash), the provider and offers where the market chest stands (section 6), and the keeper's new working hours |
-| **The keeper** | their day is read through the same kind of overlay that splices a broker's workers into a schedule (`brokers/floor.floor_schedules`). When the stall closes, their old day is back |
+| **Opening** | one change, `VentureOpened`, writes the holder (kind retail, the pot as its cash), and the provider and offers where the market chest stands (section 6). `WorkChanged` comes with it for the keeper's new work and hours. Once npc-lives.md is built, it also needs a keeper `able` in shopkeeping or in what the stall sells |
+| **The keeper** | their row in `jobs`, and through it their day (section 3). `VentureClosed` comes with the `WorkChanged` that ends it |
 | **Stocking** | its share is **a third of one day's local demand**, so it sells out each day and leaves the rest to the market's stall. Its margin is 140 in a thousand against the market's 150. The market buys from the lowest margin first, so without this difference the two ids' spelling would decide who sells |
 | **Living** | its working sum is what it opened with. Cash above that goes to the households, as every stall's does: that is the keeper's wage. It pays its pitch to the treasury and hires nobody |
 | **Closing** | looked at every 30 days: closed if it owes 14 days' pitch, or if its cash and stock are worth less than half of what it began with. At the next day's turn-over, if the keeper is dead or gone with no one running it for a child. `VentureClosed` empties its share and stops its pitch, as a hero's lost stall (`closed_profile`). When its stock is gone, a second one pays back the hero's stake as far as the coin goes, or tells them it's lost, then removes the provider, the offers and the account, its last coin going to the households |
 
-These shares were tried on the starter's hamlet and on Starfall over 200 days. At a third of a day's demand the stall
-lives and so does the market's own. At a third of the market stall's *stock*, which the third draft had, the newcomer took
-the whole trade and the old stall went broke.
+These shares were tried on Starfall and on the hamlet of an older starter campaign over 200 days. At a third of a day's
+demand the stall lives and so does the market's own. At a third of the market stall's *stock*, which the third draft
+had, the newcomer took the whole trade and the old stall went broke.
 
 Weddings and births stay family's, war and office politics', caravans the economy's. An undertaking may feed one of
 them. It never does their work a second way.
@@ -436,10 +545,10 @@ Kinds that handle coin need a world whose economy is on. Without one they aren't
 | a haul | the strongbox | all that was in it, at once |
 | a price paid to them (blackmail, smuggling) | the payer's account | what that account holds |
 
-- **Where it goes at the end.** A venture's pot becomes the stall's cash. A haul stays in the pot for ten days (stage
-  4, `what follows`), so the watch can still find it. The hero's share goes to the purse on the night. After the ten days
-  a debt's sum goes to whoever is owed (`household_of_person`) and the rest to the households its takers belong to. If
-  the watch finds it first, it goes back where it came from.
+- **Where it goes at the end.** A venture's pot becomes the stall's cash. A haul stays in the pot for ten days (stage 4,
+  `what follows`), so the watch can still find it. The hero's share goes to the purse on the night. After the ten days a
+  debt's sum goes to whoever is owed (`household_of_person`) and the rest to the households its takers belong to. If the
+  watch finds it first, it goes back where it came from.
 
 ### Whose money it is
 
@@ -463,19 +572,20 @@ for every person in every world, so they need a plan of their own (section 18).
 
 | What | How |
 |---|---|
-| **Where** | where the world says, in two new fields on a place: `market_of`, the settlement whose market it belongs to, and `strongbox: {keeper}`. Else at the settlement's `anchor`, where its market stalls stand. The starter's goes in Market Square, in Elara's keeping: its anchor is a wild hollow where nobody goes and no law holds, so nothing there would ever be seen. **New stalls (section 5) stand at the same place** |
-| **Trading there** | Market Square has no `land.settlement`, so today `market_trade.market_here` finds no market in it and the hero could buy nothing from a new stall. It reads `market_of` where a place has no settlement of its own. The chest and new stalls stand only where `market_here` names their settlement, and only at a public place |
+| **Where** | at the settlement's `anchor`, where its market stalls stand, **if somebody's day brings them there**. A world may name who looks after it, in a new field on the place, `strongbox: {keeper}`: in the starter Market Square's is Elara. Frostpine Hollow has stalls and nobody at all, so it gets no chest: nothing there would ever be seen. **New stalls (section 5) stand at the same place** |
+| **Trading there** | the chest and new stalls stand only at a public place where `market_trade.market_here` finds their settlement's market, or the hero could buy nothing from them. In a newly launched starter Market Square is a town with a market of its own. In a campaign brought up from before document version 25 it has no settlement, and there it gets neither |
 | **Whose** | the coin is always from the settlement's richest market stall. The `keeper` is whoever looks after the chest: they find it robbed and are the one wronged. With none, only the stall loses. It isn't the place's `owner_id`, which would make everything lying in the square theirs and picking it up a theft |
 | **What the rules need** | `places.has_strongbox` accepts a market chest at a public place, with a keeper or without. The victim, the finder and how long an opened lock stays open come from the keeper. `strongbox.filled` is told the account to fill it from. Its lines say "the market chest" |
 | **How much** | the same 2 to 10 meals, but **at most a quarter of that stall's cash**. Coin only |
 | **How often** | once emptied, by anyone, it stays empty for 28 days. The weekly rule can't hold this: `strongbox.filled` fills whenever the week has changed, so a chest robbed on a Sunday would be full on Monday. A market chest's record gets `empty_until`, a campaign day. `StrongboxTaken` carries it, the day it was emptied plus 28, whoever did it, and `filled` looks at it before the week. Opening it while it's empty doesn't start the time again |
 
-The launch copies only the fields of a place it names (`published_world_setup.py`), so the two new ones are added there,
-checked, with a test that they reach a launched campaign. A campaign launched before this keeps the world it has, and
-uses its `anchor`.
+The launch copies only the fields of a place it names (`published_world_setup.py`), so the new one is added there,
+checked, with a test that it reaches a launched campaign. So are a person's `job`, and later their `ties`,
+`keeps_to_place`, `settled`, `trades` and a goal's `aspires`: people are built there field by field too. A step's `kind`
+goes into `RoutineStep`, which refuses a field it doesn't know. A campaign launched before this keeps the world it has.
 
 The chest is there for the hero as well as for everyone else. The last two limits matter: refilled each week like other
-strongboxes, one thief with no one to see them would empty the starter's hamlet of coin in about 200 days.
+strongboxes, one thief with no one to see them would empty a hamlet of coin in about 200 days.
 
 ## 7. When people break the law
 
@@ -483,10 +593,10 @@ This is the flaw the owner named, so it is worth having even if the hero never o
 
 ### One set of rules, two records
 
-**The rules are shared.** Who could see it, who noticed, what each decides to do and what is there to take are one set of
-functions for the hero and for everyone else. Today `crime/notice.py` reaches for the hero at every turn, so passing it
-another doer isn't enough: a burglary two valleys away would be judged by the weather over the hero's head. Each act is
-given **one context**, built once, and the shared functions read nothing else about the scene:
+**The rules are shared.** Who could see it, who noticed, what each decides to do and what is there to take are one set
+of functions for the hero and for everyone else. Today `crime/notice.py` reaches for the hero at every turn, so passing
+it another doer isn't enough: a burglary two valleys away would be judged by the weather over the hero's head. Each act
+is given **one context**, built once, and the shared functions read nothing else about the scene:
 
 | In the context | For the hero, as now | For another person |
 |---|---|---|
@@ -523,14 +633,24 @@ of someone's character comes from `profile_of`, or from their bent (section 4).
 | `ask_back` (kin robbed by kin) | no report; a `wronged` trouble |
 | `quiet`, `let_go` | no report. They may still tell the watch if asked |
 
-A noticer knows the doer if both belong to the same settlement. Otherwise they saw a stranger.
+**Whether a noticer knows the doer** is one reading, `rules/acquaintance.knows(one, other)`. Living in one town isn't
+enough to put a name to somebody:
+
+| It says | When |
+|---|---|
+| `name` | kin, household (the same written `household`, or asleep in one *building*: a whole town is one place in places), workmates; a written relationship, or later a [tie](social-life.md); an open trouble between them; the other sells, heals, keeps the watch or holds an office in their settlement; or both belong to one hamlet or village, where everybody knows everybody |
+| `face` | otherwise, both belong to the same settlement |
+| `none` | a stranger |
+
+In the deepest dark or weather (`cover` 3) it is one step less, except for kin, household and workmates. There are no
+disguises in the game; if they come, they come here. A noticer who can't name the doer still reports what they saw.
 
 **Coin only, at first.** People have no packs, so others take a strongbox's coin and leave its things. Goods, fences and
 recognized loot come with a later version. The hero is never handed goods whose theft the law has no act for.
 
 **The records are separate where the consequences are.** Fines, standing, the arrest and the hero's case history belong
-to the hero alone. Other people's acts go in a part of the law section, `others`, with **its own count of the past**. The
-hero's is read to tell a first offence from a second, so nobody else's may enter it.
+to the hero alone. Other people's acts go in a part of the law section, `others`, with **its own count of the past**.
+The hero's is read to tell a first offence from a second, so nobody else's may enter it.
 
 | Field | What it is |
 |---|---|
@@ -543,20 +663,21 @@ hero's is read to tell a first offence from a second, so nobody else's may enter
 
 ### How the watch gets there
 
-- **A crime is known** by a report, or when the box is next looked at: its owner's next working hour there, or eight
-  in the morning at a market. Then it is `reported`, word goes about with no name in it, and the one robbed has a trouble.
+- **A crime is known** by a report, or when the box is next looked at: its owner's next working hour there, or eight in
+  the morning at a market. Then it is `reported`, word goes about with no name in it, and the one robbed has a trouble.
 - **By evidence that exists, not by a daily roll for the culprit.** Four kinds:
 
 | Evidence | Where it comes from |
 |---|---|
-| `witness` | someone in `seen`, when they report or are asked |
+| `witness` | someone in `seen`, when they report or are asked. It points to the doer if they know their `name` or their `face`, and says which. From a stranger's eyes it says what happened and points to nobody |
 | `seen_before` | someone who noticed one of its steps |
 | `tool` | left behind when the lock's band was a failure; it points to whoever got it |
 | `told` | someone informed, the hero included, or one of the two confessed |
 
 - Each day the watch works on its oldest reported act and asks one person or looks at one thing. A seeded roll decides
   whether it finds that piece. After 30 days with no charge the case is closed unsolved.
-- **A charge** needs one `witness` who knew the doer, or two pieces from different sources that point to the same person.
+- **A charge** needs one `witness` who knew the doer by name, or two pieces from different sources that point to the
+  same person. A face alone is one piece.
 - **Where no law holds**, or there is no watch, the act is still an act: someone is wronged and word goes about. Nobody
   is charged.
 - **A corrupt watch** (`law.corrupt`) may lose one piece, once, for two meals from the pot.
@@ -711,13 +832,18 @@ chose the moment. So is a fight the hero starts.
 ### When it happens
 
 The world already lives a turn's time in pieces, cut at each midnight. In each piece people are placed as they are **at
-its end**, then the law has its tick. So **each window's start and end becomes one more cut**. At such a cut three things
-run and no more: people are placed as they are at that minute, **other people's** law has its tick (`others`), and the
-window is settled. A burglary at two in the morning meets who was there at two, not at six.
+its end**, then the law has its tick. So **each window's start and end becomes one more cut**. At such a cut three
+things run and no more: people are placed as they are at that minute, **other people's** law has its tick (`others`),
+and the window is settled. A burglary at two in the morning meets who was there at two, not at six.
 
 **The hero's own law doesn't run at a window's cut.** Who walks in on the hero, who knows the stolen ring on their hand,
 alerts, reports and bounties run where they run today, over the whole of today's piece; so do curfew, word, trips and
 the pressures. Somebody else's burglary never has the hero judged halfway along their road.
+
+**Nothing is skipped by that.** Each of those systems is handed the piece's start and end and does everything that falls
+between them, at the piece's end as today, so a cut that leaves them alone takes no minute away from them. What a window
+needs of them at its own minute it asks for at that minute: who is at a service comes from `whereabouts`, the law, the
+weather and the dark from the act's context. Ordinary meetings need no cut either.
 
 A window has two events, and they are never the same thing:
 
@@ -822,8 +948,12 @@ player's words remain data in every prompt.
 ## 13. Settings
 
 - **What people are up to:** Off, Quiet, Standard (default), Busy. Off starts no more and lets those under way end.
-- **Crime among the world's people:** On (default) or Off. Off leaves only the lawful kinds. A lawless one under way is
-  dropped before its window. The hero's own crimes aren't affected.
+- **Crime among the world's people:** On (default) or Off. Off leaves only the lawful kinds. The hero's own crimes
+  aren't affected.
+
+**A setting stops what hasn't happened and undoes nothing that has.** With crime off, a lawless undertaking whose window
+hasn't been settled is dropped. One already done keeps its act, its evidence and its haul, and the law finishes with it:
+cells, board and all. Anyone in hiding still comes home.
 
 Both take effect at the next day. An author may set either for their world, give a kind its name, forbid a kind, or
 write a trouble or an undertaking that begins at launch or on a fact.
@@ -844,20 +974,23 @@ write a trouble or an undertaking that begins at launch or on a fact.
 | the hero's side | `UndertakingLearned` (one fact), `HeroPartChanged`, `DoubtRaised`, `DoubtAnswered` |
 | crime | `OtherActCommitted`, `OtherActMoved` (the case: reported, evidence, settled, closed), `OtherDoerMoved` (one doer: charged, held, sought with the reward, dropped, served, dead); `PersonDelivered` gains `act_id` and `until`; `StrongboxTaken` gains `empty_until`, set only for a market chest and only when coin came out |
 | economy | `VentureOpened`, `VentureClosed`, and the coin transfers that exist, with a pot as an account |
+| occupation | `WorkChanged` (into `jobs`, at most 150; section 3 says when a row goes) |
 
 - **Files:** `rules/undertakings/` with `troubles.py`, `bent.py`, `choose.py`, `kinds/` (one file a kind: its
   requirements, steps and settling), `steps.py`, `day.py`, `window.py`, `moves.py`, `doubts.py` and `view.py`.
   `rules/crime/scene.py` builds the context of an act (section 7), `rules/crime/others.py` owns other people's acts,
   `rules/economy/ventures.py` a person's stall. A new mechanic `undertaking` goes into `PipelineMechanic`, with a row
-  for every change in `MECHANIC_OWNERS`, `CHANGE_WRITES` and `rules-coverage.md`.
+  for every change in `MECHANIC_OWNERS`, `CHANGE_WRITES` and `rules-coverage.md`. Shared with
+  [social life](social-life.md), and built here first: `rules/occupation.py` (work), `rules/acquaintance.py` (who knows
+  whom), `rules/meeting_places.py` (where one can meet) and the reservations `whereabouts` reads.
 - **Where it runs:** troubles, choosing, planning and stalls' 30-day look in the day's turn-over, after the economy's
   day; steps and windows in the scheduler's pieces, after the law's tick; a move's direct effect in its own resolution;
   what it leads to in a consequence step after the quests and before crime's.
 - **The same campaign replays the same.** Every roll is named by its purpose, the undertaking's id and the day. Choices
   between equals go by id.
 - **Undo** takes everything back with the document. Colour for an undone fact is refused, as leads' are.
-- **An old campaign** gains empty parts in a new document version. The settlement the hero is in becomes active that day,
-  and others when the hero next comes to them.
+- **An old campaign** gains empty parts in a new document version. The settlement the hero is in becomes active that
+  day, and others when the hero next comes to them.
 
 ### What leaves the server
 
@@ -866,22 +999,23 @@ The save doesn't go to the browser, and the player's view sends only named parts
 (`quest/story.public_change`). These hold from step 1, when there is already something to hide:
 
 - **Every change in the table above is left out of the report**, from its changes and from its changed sections. Even a
-  bare type would say that someone had committed a crime. `UndertakingLearned` and `HeroPartChanged` are sent, as the hero
-  has them. A test walks every change type this plan adds and fails for one with no rule.
+  bare type would say that someone had committed a crime. `UndertakingLearned` and `HeroPartChanged` are sent, as the
+  hero has them. A test walks every change type this plan adds and fails for one with no rule.
 - **The world's time is reported as one piece.** Each piece reports its minutes today, so a cut at two in the morning
   would show as two and four hours. The report sends one `WorldTicked` with the turn's total.
 - **Where people went** (`WhereaboutsChanged`) is reported only for people coming to or leaving the hero's place. Today
   it sends everyone. `GET /spatial-state` likewise, and the one playthrough test that reads everyone there asks the
   campaign instead.
-- **A reservation shows an innocent activity**, from a short closed list ("out and about", "seeing to something"). That is
-  what the presence line, the narrator and the map say. The real one stays in the step. The closed list is also how
-  `whereabouts` knows a last place was only lent (section 7).
+- **A reservation shows an innocent activity**, from a short closed list ("out and about", "seeing to something"). That
+  is what the presence line, the narrator and the map say. The real one stays in the step. The closed list is also how
+  `whereabouts` knows a last place was only lent (section 7). Once ordinary meetings exist, a meeting of two says what
+  an ordinary one would ("having a drink with Elara"), from the same list, or the words would give it away.
 - **Coin moves** to or from a pot are left out of the report, the hero's own payment or share aside. So is a strongbox
   filled (`StrongboxRolled`) or emptied (`StrongboxTaken`) because somebody else opened it.
 - **Word of a crime** (`WordMade`) carries no doer until they are charged.
 - **The game master's digest** and the chronicle get an ended undertaking only as far as the hero heard of it.
-- **The payload test** takes a campaign with live undertakings, of which the hero knows nothing, and searches everything a
-  turn, a load, the inspector and each route sends, and every prompt, for their ids, reasons, places and times.
+- **The payload test** takes a campaign with live undertakings, of which the hero knows nothing, and searches everything
+  a turn, a load, the inspector and each route sends, and every prompt, for their ids, reasons, places and times.
 
 ## 15. Owner questions
 
@@ -911,28 +1045,32 @@ agree"). **Changed** marks a recommendation altered since the first draft.
 | Q-695 | **May code decide the character of people the hero hasn't met?** | Yes, from the campaign's seed, and it stays theirs once it has decided something they did, as a burglar or as a witness. Otherwise only people the hero has met could ever do wrong |
 | Q-696 | **May every market have a locked chest that can be robbed**, by the hero too? | Yes, with what strongboxes hold today, at most a quarter of a stall's cash, and empty for 28 days after. Most shipped towns have nothing else to burgle |
 | Q-697 | **Should ordinary life get six more kinds later** (finding work, collecting a debt, looking into something, moving away, courting, organizing)? | Yes, after `burgle` and `venture` have proved the ground. Work, debts and looking into things come with the first groups. Moving away, courting and organizing come last, each after a short note with family or politics. A new idea gets its own kind only if it passes section 5's test |
-| Q-698 | **Should people also meet for no particular reason**, away from the hero (a drink with a friend, a call on a neighbour)? | Yes, but last, after its own short note. Meetings that belong to an undertaking come from the start. Ordinary ones need something the game doesn't keep yet: who is friends with whom. Nothing would be written down unless a meeting changed something |
+| Q-698 | **Should people also meet for no particular reason**, away from the hero (a drink with a friend, a call on a neighbour)? | Yes, after its own short note, and, by Q-700, before the later kinds instead of last. Meetings that belong to an undertaking come from the start. Ordinary ones need something the game doesn't keep yet: who is friends with whom. Nothing would be written down unless a meeting changed something. The note is [social-life.md](social-life.md) |
 
 ## 16. Build order
 
 The two first kinds go all the way through before the others begin. Each step is playable by itself.
 
-1. **The ground.** The section, troubles, bents, the choice, steps and meetings, reservations, the cuts, pots, `venture`,
-   the first setting, and all of "What leaves the server". *A cook opens a stall nobody scripted.* Until step 3 the hero
-   learns of it as news and by finding it there.
+1. **The ground.** First, by itself, **days and work**: the marks, real days for the shipped worlds (Q-707), `work_of`,
+   `role_of` and its twenty readers, `jobs`, and free hours. Then the section, troubles, bents, the choice, steps and
+   meetings, reservations, the cuts, pots, `venture`, the first setting, and all of "What leaves the server". *A cook
+   opens a stall nobody scripted.* Until step 3 the hero learns of it as news and by finding it there.
 2. **People break the law.** First the context of an act, with the hero's crimes unchanged by it. Then `burgle`; the
    market chest; `others`, evidence, the watch, the cells and coming back, those who run, the board and bringing them
    in; the second setting. *This answers "people in the world don't commit crimes".*
 3. **Finding out.** The talk topic, listening closer, signs, the cue in chatter, the facts and the card.
 4. **Taking part.** The moves and their reading; the hero's part; doubts and the rule of warning.
 5. **The day itself.** Windows with the hero in them, `expected_at`, the haul, `accomplice`, what grows from it with
-   `revenge`.
+   `revenge`. Then [social life](social-life.md), its steps 1 to 3 (Q-700): the kinds below need to know who knows whom.
 6. **The other kinds**, a group at a time, ordinary life first (Q-697):
-   - **work and debts:** `raise_coin`, `employment`, `collect`, `learn`, `help`;
-   - **finding out:** `search`, `investigate`, `make_peace`;
+   - **work and debts:** `raise_coin`, `employment`, `collect`, `learn`, `help`, and `make_peace`, which NPC lives
+     needs;
+   - **finding out:** `search`, `investigate`;
    - **more crime:** `rob`, `smuggle`, `sabotage`, `blackmail`; then goods and fences, and ventures beyond a stall;
-   - **lives that change:** `relocate`, `courtship`, `organize`, and ordinary meetings (Q-698), each after its own
-     short note.
+   - **lives that change:** `relocate`, `courtship`, `organize`, each after its own short note.
+
+   After the first of these groups comes [NPC lives](npc-lives.md), its steps 1 to 4: what people want in the long run
+   needs work and teaching to be real. Its step 5 comes last, one aspiration at a time with its owner.
 7. **More from it.** The game master's twist, and the hero's own undertakings. This doesn't wait for the last group of
    step 6.
 
@@ -951,7 +1089,7 @@ All named once in code, for the playthrough suite to tune.
 | What is owed or short | 3 to 10 meals; `owes` names an adult of the same settlement |
 | A start | each day an active settlement under its cap: 5, 10 or 20 in 100 (quiet, standard, busy), if anyone is fit to |
 | Who and what, once something starts | by weight over every fit person, trouble and kind |
-| `venture` | answers `wants_out`, `short` and a goal of the world's marked for it; weight greed + (6 - caution), 3 more for a leaning to gain or daring |
+| `venture` | answers `wants_out`, `short` and the aspiration `own_place`; weight greed + (6 - caution), 3 more for a leaning to gain or daring |
 | `burgle` | answers `owes` and `short`. **Fit only if** greed or temper is 4 or more, or they are against the law; and caution is 3 or less; and they aren't for law or honesty. Weight greed + temper |
 | A partner | half of burglaries look for one: an adult fit for it who is kin, or whose day is spent at the same place |
 | A stall | a third of one day's local demand as its share; margin 140 in a thousand; its opening sum as its working sum |
@@ -970,19 +1108,28 @@ The RPG suites, the playthrough suite and the published-world golden at every st
 intent gate at step 4; the turn overhead gate with 12 live; the document's size with every part full; the hero's crimes
 unchanged by the shared rules (step 2).
 
+**One long turn with everything in it** (step 2): thirty days on the road, with two windows overlapping, a service, a
+curfew where the hero arrives, word held and released, a stale trip and the pressures' ticks. Against the same turn with
+the windows taken out, everything else must come out the same, what the windows themselves caused aside.
+
+**One answer about someone's work** (step 1): after a stall opens, closes, and (step 6) somebody is taken on, `role_of`,
+`work_of`, `whereabouts`, the market, the card and every prompt agree, at every hour of the old day and of the new one.
+
 **The same crime twice** (step 2): given the same context, rolls and regard, the hero's act and another person's must
 have the same people notice, the same decisions and the same coin gone. Only the records may differ.
 
-**The market over 400 days** (steps 1 and 2), on the starter's hamlet and Starfall: three new stalls, one of them
-closing, and the chest robbed the day before a new week, on its first day, and again inside the 28 days. The world's coin
-adds up every day, the chest is never filled early, and no market stall goes without coin for 14 days.
+**The market over 400 days** (steps 1 and 2), on newly **launched** worlds, the starter's Market Square and Starfall,
+and on a hamlet: three new stalls, one of them closing, and the chest robbed the day before a new week, on its first
+day, and again inside the 28 days. The world's coin adds up every day, the chest is never filled early, and no market
+stall goes without coin for 14 days.
 
-**A 200-day run of each shipped world with people and an economy must show** (these fail the build; Vesper-9 has neither):
-at least one target for a burglary and one trade for a venture in every settlement with a market; both kinds started in
-most of 20 seeds; no market stall without coin for 14 days running; nobody on section 4's list ever picked;
-the world's coin adding up every day; no person in two at once or in two places at the same minute; everyone home after
-the cells; every undertaking and trouble ended with a cause; no case charged without evidence; no reward paid twice for
-one doer of an act; the same run twice giving the same campaign.
+**A 200-day run of each of the three shipped worlds, launched and not brought up from an old save, with a fixed package
+of made people folded in (a launched world holds only its authored people, and the rest are made when the hero arrives),
+must show** (these fail the build): at least one target for a burglary and one trade for a venture in every settlement
+with a market; both kinds started in most of 20 seeds; no market stall without coin for 14 days running; nobody on
+section 4's list ever picked; the world's coin adding up every day; no person in two at once or in two places at the
+same minute; everyone home after the cells; every undertaking and trouble ended with a cause; no case charged without
+evidence; no reward paid twice for one doer of an act; the same run twice giving the same campaign.
 
 **It also reports** (to tune by, not to pass): how many start, work and fail, by kind; how long stalls last; the lawless
 share, hoped near one in three; how many of a town's people are ever in one; how many cases are solved.
@@ -1007,8 +1154,8 @@ share, hoped near one in three; how many of a town's people are ever in one; how
 12. The hero joins and informs, and goes no further. The watch waits. The hero is cleared, and nobody inside knows who
     talked.
 13. The hero informs and then shares the haul. Cleared of the first, not of the second.
-14. A member saw the hero with the captain: doubt, a false day told as true. A rest stops on the false day and not on the
-    real one. No payload says the day was false.
+14. A member saw the hero with the captain: doubt, a false day told as true. A rest stops on the false day and not on
+    the real one. No payload says the day was false.
 15. A wrong belief: the hero did nothing, is doubted, and answers it.
 16. The hero joins and leaves with the haul. They know who. `revenge` begins without waiting 30 days, and its warning
     comes first.
@@ -1025,12 +1172,12 @@ share, hoped near one in three; how many of a town's people are ever in one; how
     store from another campaign: their character here has the same five numbers.
 27. The hero brings in a fugitive: one reward, and they are off the board. An author's wanted person stays held.
 28. Another's crime, then the hero's first of that kind: still the hero's first.
-29. The hero robs the market chest, and again the week after: the second time it is empty. The hamlet's coin holds up.
+29. The hero robs the market chest, and again the week after: the second time it is empty. The town's coin holds up.
 30. A long journey under a curfew across someone else's window: the hero is judged where they arrive, as today.
 31. The chest is robbed on the last day of a week. It is empty the next day, the next week and on the 27th day after,
     and full when next opened from the 28th.
-32. A burglary in a storm at night, while the hero stands in noon sun in another region: its witnesses, dark, weather and
-    law are those of the place and minute it was done.
+32. A burglary in a storm at night, while the hero stands in noon sun in another region: its witnesses, dark, weather
+    and law are those of the place and minute it was done.
 33. Two burglars: one is caught there, one runs. One is in the cells and one on the board. The hero takes a broker's
     bounty for the second and brings them in: the job is done, one reward is paid, and both are home in time.
 34. An unmet witness takes the hush money. The hero meets them later: their written character is as greedy as that was.
@@ -1047,12 +1194,22 @@ share, hoped near one in three; how many of a town's people are ever in one; how
     Somebody else's window falls on the way. Nobody at the far end sees any of them until they arrive.
 42. Someone is brought in, serves their days and goes home, and is brought in again for a later crime: held again, home
     again, one reward each time.
-43. The hero stands in the burglars' way, then leaves after forty minutes. It is done at the window's end, with those who
-    are there then.
-44. Two people meet to plan while the hero is in another town: the step is done, no words are made, and no model is asked.
+43. The hero stands in the burglars' way, then leaves after forty minutes. It is done at the window's end, with those
+    who are there then.
+44. Two people meet to plan while the hero is in another town: the step is done, no words are made, and no model is
+    asked.
 45. The same meeting with the hero in the room, and then in Market Square: one fact can be overheard in both. In the
     house next door, and where the author wrote `talk: none`, nothing.
 46. One of the two is in the cells at the hour of their meeting: it is missed, and planned once more.
+47. Elara's stall is her work and her supper isn't: a step of hers is planned at seven in the evening, not at noon. A
+    person with one step a day is free in the evening and nobody's workmate by accident.
+48. In a town, a witness who has only seen the burglar about gives a face: no charge until a second piece points the
+    same way. One who works with them gives a name, and that is enough. In a village anyone does.
+49. A partner lives four hours down the road: the two never meet on a weekday evening, and nobody appears in two places.
+50. Crime is switched off the day after a burglary: the watch still looks, the doer is still caught, and the next one
+    planned never happens.
+51. A debt nobody pays lapses after 60 days. No coin has moved, and nobody says it was repaid.
+52. Two who work one counter on different shifts are workmates, and are never at a meeting in either's hours.
 
 ## 17. The reviews (2026-12-20)
 
@@ -1076,8 +1233,8 @@ share, hoped near one in three; how many of a town's people are ever in one; how
 **One part was not taken:** telling the talk writer what must stay secret. It would break the rule that a speaker's
 secrets are never sent to the model (section 8).
 
-**The reading of the code for the second draft** found that debts and grudges between people aren't recorded (section 4),
-that ordinary people have no account of their own, and how little a strongbox holds (both section 6).
+**The reading of the code for the second draft** found that debts and grudges between people aren't recorded (section
+4), that ordinary people have no account of their own, and how little a strongbox holds (both section 6).
 
 **A first agent review, of the second draft against the code:** not satisfied. Its findings were checked and all taken:
 
@@ -1161,8 +1318,56 @@ code was checked and is right. Taken: a step can be a meeting of two, anywhere (
 that a plan could never have been overheard out of doors (section 8). Meetings with nothing behind them are Q-698.
 News keeps spreading by settlement and not from mouth to mouth, as news-and-reputation.md decided.
 
-**Not checked by anyone yet:** meetings, worlds made by World Forge, the cost of many cuts on a long journey, and the
-60 KB size. Steps 1 and 2 have gates for the last two.
+**A forwarded note on occupations** (with social-life.md's first draft): jobs and daily rounds answer different
+questions and must not become two schedules. Checking it showed that "working hours", which this plan leans on, had
+nothing to be read from. Taken as one reading (section 3, Work and free hours).
+
+**A forwarded review of this plan and social-life.md together:** approve the direction, revise before building. What
+it says of the code was checked there. Its points on social life are answered in that note. Of this plan's:
+
+| It found | What was done |
+|---|---|
+| Work was to be guessed from place, hours and words, with nothing marked | Section 3: marks on steps, `job.for`, and a guess used only for planning around |
+| Real days for the shipped worlds shouldn't be optional | Section 16: the first thing in step 1 (Q-707, agreed) |
+| Meetings would put people somewhere without their going there. (The daily schedule does so today) | Section 3: roads both ways, or no meeting |
+| No one source for which places are open | Section 3. Most of it existed (`crime/places.open_at`) |
+| Two people of one town don't know each other by that | Section 7: `name`, `face` or a stranger |
+| A debt "worked off" that nobody paid | Section 4: `lapsed` |
+| Switching crime off mustn't undo a crime | Section 13 |
+| The line on wages | Section 5, said exactly. It isn't as the review has it: there is a payroll, but it is paid to a settlement's households, to nobody by name |
+
+**One point wasn't taken:** running curfew, word, belief, trips and the pressures at a window's cut too. Several of
+them read the hero, and the fourth agent review found that such a cut judges the hero at a journey's end hours before
+they get there. None loses anything, since each works from a piece's start to its end. The long turn it asks for is a
+gate now (section 16).
+
+**A fifth agent review, of the ninth draft's new parts and of social-life.md:** not satisfied as written, one high and
+eleven medium, each a sentence or two to put right, and no change to the design. It counts every step as satisfied with
+them in. All are taken. What it found on social life is in that note. Of this plan's:
+
+| It found | What was done |
+|---|---|
+| **High:** the starter was described from old campaigns brought up to date. A new launch has Market Square as a town with a market of its own. (Its own earlier rounds had measured the same way. Checked by building the world) | Section 6: no `market_of`; section 16: the gates run on launched worlds |
+| Vesper-9 does have people and markets | Section 16: it is in the 200-day run |
+| Homes in no place can't be measured from; a lawless pair in a one-place town had nowhere to meet; two inns would have shut in the rain | Section 3, Meetings |
+| A made person's workplace isn't kept; three sellers in one village would have worked for each other; a whole town was one household | Sections 3 and 7 |
+| **Low:** days with no free hour, a guard's hours, new fields lost at launch, words that give a meeting away | Sections 3, 6 and 14 |
+
+Found while writing [npc-lives.md](npc-lives.md): the world's people already pair and marry (section 5, `courtship`).
+
+**Forwarded amendments for NPC lives** (with a review of that note's first draft). Taken: `why` typed, a trouble first
+and then an aspiration, one record of work, `learn` as an arrangement whose days and skill are kept elsewhere, the build
+order, the gate on work. Left out: what this note said already, and everything on `out_of_debt`, which is no longer an
+aspiration (npc-lives.md, section 2). After a second review: a new job takes the old one's hours away, what happens when
+it ends, who can't open a stall, and `make_peace` for an old coolness, built a group earlier. After a third: how people
+parted, and who is asked to take them back.
+
+**A sixth agent review, of all three notes together:** steps 1 to 5 and the work-and-debts group satisfied with its
+points, the rest in direction. Taken here: the step taken out when nothing is marked, `days_of`, whose words `role_of`
+answers for, people moved away from a job, made people in the long runs, and no aspiration before NPC lives is built.
+
+**Not checked by anyone yet:** towns really made by a model, worlds made by World Forge, the cost of many cuts on a long
+journey, and the 60 KB size. Steps 1 and 2 have gates for the last two.
 
 ## 18. Out of scope
 
