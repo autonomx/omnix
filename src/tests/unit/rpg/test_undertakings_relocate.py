@@ -197,6 +197,21 @@ def test_a_stall_that_is_always_there_is_not_left_behind(monkeypatch) -> None:
     from app.apps.rpg.rules.occupation import trades_from
 
     monkeypatch.setattr(N, "keeps_counter", lambda _s, _npc: True)
+    monkeypatch.setattr(relocate, "successor", lambda _s, _npc, _town: SERAPHINE)  # an heir there: only no counter stops
+    monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
     simulation = _sim(_document())
+    assert relocate.may_leave(simulation, MIRI, SQUARE, 34)  # a keeper of a counter, with an heir, may go
     assert not trades_from(simulation["world_model"], ELARA)
     assert not relocate.may_leave(simulation, ELARA, SQUARE, 34)  # a seller with no counter to hand on stays
+
+
+def test_the_latest_handover_counts_and_never_to_one_who_left(monkeypatch) -> None:
+    from app.apps.rpg.rules.occupation import HANDED, handed
+
+    _, counter, document = _handed_over(monkeypatch)
+    home = moved_to(_sim(document), MIRI)
+    old = {"what": "hand", "where": counter, "for": MIRI, "hours": [8, 17], "since": 5, "undertaking": f"{HANDED}u:5:0"}
+    earlier = _apply(document, [c.WorkChanged(npc_id=ELARA, row=old)])  # an older mark, sorting first
+    assert handed(_sim(earlier), MIRI) == SERAPHINE
+    gone = _apply(document, [c.HomeMoved(npc_id=SERAPHINE, settlement=home, from_settlement=SQUARE, day=90)])
+    assert handed(_sim(gone), MIRI) == ""  # the heir left the town: nobody keeps it

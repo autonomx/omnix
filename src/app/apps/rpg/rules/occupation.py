@@ -121,10 +121,12 @@ def handed(simulation: Mapping[str, Any], keeper: str) -> str:
     place = trades_from(_world(simulation), keeper)
     if not place or not _moved_off(simulation, keeper, place):
         return ""
-    # The row the handover wrote (``HANDED``), not a hand hired at the counter (employment's), however they moved on
-    return next((npc for npc, row in sorted(jobs_of(simulation).items()) if _s(row.get("what")) == "hand"
-                 and _s(row.get("where")) == place and _s(row.get("for")) == keeper
-                 and _s(row.get("undertaking")).startswith(HANDED)), "")
+    # The row the handover wrote (``HANDED``), not a hand hired at the counter (employment's), however they moved on;
+    # the latest handover, to one who still lives in the counter's town
+    marked = [(int(row.get("since") or 0), npc) for npc, row in jobs_of(simulation).items()
+              if _s(row.get("what")) == "hand" and _s(row.get("where")) == place and _s(row.get("for")) == keeper
+              and _s(row.get("undertaking")).startswith(HANDED) and not _moved_off(simulation, npc, place)]
+    return max(marked)[1] if marked else ""
 
 
 def job_hours(work: Work | None, fallback: tuple[int, int]) -> tuple[int, int]:
