@@ -308,6 +308,8 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `undertaking.sabotage` | Sabotage unseen takes nothing; the owner finds it; the wrong is answered | enforced | `rules/undertakings/kinds/sabotage.py` | `unit/rpg/test_undertakings_more_crime.py::test_sabotage_unseen_takes_nothing_the_owner_finds_it_and_the_wrong_is_answered` | Q-721: the market's goods untouched |
 | `undertaking.blackmail_known` | Blackmail needs something really known of a free doer | enforced | `rules/undertakings/kinds/blackmail.py` | `unit/rpg/test_undertakings_more_crime.py::test_blackmail_needs_something_really_known_of_a_free_doer` |  |
 | `undertaking.blackmail` | Paid, refused or reported by the doer's character; reported is a threat | enforced | `rules/undertakings/kinds/blackmail.py` | `unit/rpg/test_undertakings_more_crime.py::test_blackmail_is_paid_refused_or_reported_by_the_doer_s_character` | Q-722 |
+| `undertaking.courtship_pair` | A pair World lives chose may court once in the season after; the lower id leads; none without World lives | enforced | `rules/undertakings/kinds/courtship.py` | `unit/rpg/test_undertakings_courtship.py::test_a_pair_world_lives_chose_may_court_once_in_the_season_after` | Q-723 |
+| `undertaking.courtship` | Courting warms both and cold kin mind, or it goes badly | enforced | `rules/undertakings/kinds/courtship.py` | `unit/rpg/test_undertakings_courtship.py::test_courting_warms_both_and_cold_kin_mind_or_it_goes_badly` | Q-724; Q-725 not built |
 | `undertaking.chain` | A chain of one harm answering another goes at most two deep | enforced | `rules/undertakings/troubles.py` | `unit/rpg/test_undertakings_day.py::test_a_chain_of_harms_goes_at_most_two_deep` |  |
 
 ## The world's people with each other

@@ -22,7 +22,7 @@ HEARD = "heard"
 HERO_HEARD = "hero_heard"
 TIES_MOST = 200
 PERSON_TIES_MOST = 8
-KEPT = ("teaching", "business", "outside_the_law")
+KEPT = ("teaching", "business", "outside_the_law", "courting")
 WARMTH_MOST = 3
 
 

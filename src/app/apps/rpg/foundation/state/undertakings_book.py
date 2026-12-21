@@ -74,7 +74,7 @@ ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "h
 
 TROUBLE_KINDS = ("owes", "short", "wronged", "missing", "quarrel", "wants_out")
 KINDS = ("venture", "burgle", "revenge", "raise_coin", "employment", "collect", "learn", "help", "make_peace", "search",
-         "investigate", "sabotage", "blackmail")
+         "investigate", "sabotage", "blackmail", "courtship")
 # the closed list as built so far; the rest of section 5 joins it a group at a time
 STAGES = ("idea", "getting_ready", "doing", "follows")
 ROLES = ("leader", "partner", "hand")
@@ -140,7 +140,7 @@ def _undertaking(raw: Mapping[str, Any], day: int) -> dict[str, Any]:
     if any(_s(row.get("npc_id")) == "hero" for row in members):
         raise UndertakingsRefused("the hero's part is kept in ``hero``, never among the members")
     why = _d(raw.get("why"))
-    if not (_s(why.get("trouble")) or _s(why.get("aspiration"))):
+    if not (_s(why.get("trouble")) or _s(why.get("aspiration")) or _s(why.get("life"))):
         raise UndertakingsRefused("an undertaking says why it began")
     steps = [_step(row) for row in _l(raw.get("steps"))]
     return _set({"id": _s(raw.get("id")), "kind": _s(raw.get("kind")), "settlement": _s(raw.get("settlement")),

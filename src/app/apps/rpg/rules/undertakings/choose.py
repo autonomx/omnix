@@ -22,6 +22,7 @@ from app.apps.rpg.rules.undertakings.kinds import (
     blackmail,
     burgle,
     collect,
+    courtship,
     employment,
     help,
     investigate,
@@ -34,8 +35,8 @@ from app.apps.rpg.rules.undertakings.kinds import (
     venture,
 )
 
-KINDS = {module.KIND: module for module in (blackmail, burgle, collect, employment, help, investigate, learn,
-                                            make_peace, raise_coin, revenge, sabotage, search, venture)}
+KINDS = {module.KIND: module for module in (blackmail, burgle, collect, courtship, employment, help, investigate,
+                                            learn, make_peace, raise_coin, revenge, sabotage, search, venture)}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -129,6 +130,9 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
 
             for need, module, trades in candidates(simulation, npc_id, settlement, day, KINDS):
                 out.append((max(1, module.weight(character_of(simulation, npc_id))), npc_id, need, module, trades))
+            for need, trades in courtship.candidates(simulation, npc_id, settlement, day):  # a pair World lives chose
+                out.append((max(1, courtship.weight(character_of(simulation, npc_id))), npc_id, need, courtship,
+                            trades))
     return out
 
 

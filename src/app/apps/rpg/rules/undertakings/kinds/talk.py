@@ -57,6 +57,8 @@ def why_of(trouble: Mapping[str, Any]) -> dict[str, str]:
     """What an undertaking answers: a trouble, or an aspiration's need (npc-lives.md, section 5)."""
     if _s(trouble.get("aspiration")):
         return {"aspiration": _s(trouble.get("aspiration")), "need": _s(trouble.get("need"))}
+    if _s(trouble.get("life")):  # a life that changes: no trouble, a pair or a place (lives-that-change.md)
+        return {"life": _s(trouble.get("life")), "with": _s(trouble.get("about"))}
     return {"trouble": _s(trouble.get("id"))}
 
 

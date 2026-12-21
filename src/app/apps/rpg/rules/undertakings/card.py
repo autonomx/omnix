@@ -34,7 +34,8 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "found": "They found out where they were.", "too_late": "It was too late.",
              "given_up": "Nobody could tell them.", "known": "They found out who did it.",
              "no_one_knew": "Nobody could say who did it.",
-             "reported": "The one they leaned on went to the watch."}
+             "reported": "The one they leaned on went to the watch.", "warmer": "They grew fonder of each other.",
+             "hurt": "It went badly between them."}
 PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
         "left": "You left it."}
 

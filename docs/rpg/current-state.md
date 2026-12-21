@@ -437,6 +437,9 @@ The four strict xfails in the playthrough suite:
   Step 6, more crime, built in part: `sabotage` (a wronger's place spoiled, nothing taken) and `blackmail` (paid,
   refused, or reported as a threat). Open: Q-718 to Q-722 (`rob` needs the economy's change for a caravan robbed,
   `smuggle` and goods and fences need people's own goods); Q-721 and Q-722 built as recommended.
+  Step 6, lives that change (`design/lives-that-change.md`, first draft, Q-723 to Q-730 open): `courtship` built
+  (two talks for a pair World lives chose, warmer or hurt, cold kin mind); `relocate` (a new part, Q-726 to Q-728)
+  and `organize` (politics' change for others, Q-729, Q-730) not built.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

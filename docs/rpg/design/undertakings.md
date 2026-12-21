@@ -1225,6 +1225,10 @@ candid or hot-tempered (candour or temper 4) as a `threat` the watch works (Q-72
 waiting work on `sabotage` as on `burgle`. **Not built:** `rob` (Q-718), `smuggle` (Q-719), goods and fences and
 ventures beyond a stall (Q-720), each needing another system's change first.
 
+**Step 6, lives that change (2026-12-21).** Their note is [lives-that-change.md](lives-that-change.md), Q-723 to
+Q-730, all open. `courtship` is built on its recommendations; `relocate` and `organize` each wait on a change of
+another system's (a new part for where someone lives; politics' change for others' petitions).
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

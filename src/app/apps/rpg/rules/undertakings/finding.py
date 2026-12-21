@@ -44,7 +44,7 @@ WHAT = {"burgle": "a break-in", "venture": "a stall of their own", "revenge": "a
         "learn": "finding someone to teach them", "help": "helping someone in need",
         "make_peace": "making up a quarrel", "search": "looking for someone missing",
         "investigate": "finding out who wronged them", "sabotage": "spoiling someone's goods",
-        "blackmail": "asking coin for keeping quiet"}
+        "blackmail": "asking coin for keeping quiet", "courtship": "courting"}
 WHY = {"owes": "owing money", "short": "being short of coin", "wronged": "a wrong done to them",
        "missing": "someone missing", "quarrel": "a quarrel", "wants_out": "wanting out of their work"}
 HOW = {"recruit": "finding someone to help", "look_over": "watching the place", "get_tool": "getting a tool",
