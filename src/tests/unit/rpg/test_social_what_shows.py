@@ -90,9 +90,12 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     here = SimpleNamespace(locals=[ELARA, ORIK], present={ELARA, ORIK}, minute=6 * DAY + 600)
     [topic] = ambient_talk._private(simulation, here)
     assert topic.pair[0] in (ELARA, ORIK) and topic.must_say
-    [change] = ambient_talk._hearing(simulation, topic, topic.pair[0], revision=3)[0]
+    told, change = ambient_talk._hearing(simulation, topic, topic.pair[0], revision=3)[0]
     assert change.npc_id == B.HERO and change.heard["overheard"] is True
-    after = _sim(_apply(_robbed(_document()), [change]))
+    # The one told learns it too, as told and not overheard (Q-737), and is never told it again
+    assert told.npc_id == topic.pair[1] and "overheard" not in told.heard and told.heard["sure"] == "told"
+    after = _sim(_apply(_robbed(_document()), [told, change]))
+    assert not [item for item in telling.worth(after, *topic.pair, 7) if item["about"] == told.heard["about"]]
     assert ambient_talk._private(after, here) == [] or ambient_talk._private(after, here)[0].key != topic.key
     [line] = heard_of(after, ELARA)
     assert line["text"].endswith("holds a wrong against someone.") and line["how"].startswith("you overheard")

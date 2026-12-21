@@ -776,8 +776,11 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
         from app.apps.rpg.foundation.state import social_book as SB
         from app.apps.rpg.rules.social import telling
 
-        return telling.heard(simulation, lead, SB.HERO, _d(topic.row.get("item")), int(topic.row.get("day") or 0),
-                             f"talk:{revision}:{topic.key}", overheard=True), ""
+        item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), f"talk:{revision}:{topic.key}"
+        listener = next((one for one in topic.pair if one != lead), "")
+        # The one told comes to know it too (Q-737), so it is never told them twice; the hero, overhearing
+        told = telling.heard(simulation, lead, listener, item, day, f"{key}:told") if listener else []
+        return [*told, *telling.heard(simulation, lead, SB.HERO, item, day, key, overheard=True)], ""
     return [], ""
 
 

@@ -395,7 +395,7 @@ whatever they do there. One person's keeping away never sets off another's. The 
 ambient talk's new topic `private` (between `pair` and `small_talk`): what one local would tell another by
 `telling.worth`, said as code writes it (`telling.statement`: short of coin, owes money, wants out of their work, holds
 a wrong against someone, two fallen out; never a plan's step, which is undertakings' talk, nor one whose name has
-dropped out), and kept by the hero one step weaker, marked overheard. *Who they know* on the person's card
+dropped out), and kept by the hero one step weaker, marked overheard; the one told learns it as told (Q-737). *Who they know* on the person's card
 (`rules/social/view.py`, the lore entry's `who_they_know`, the web's card): quarrels the hero heard of, with how they
 know, then one roof or one counter among people the hero has met; what the hero heard of their troubles joins *Since you
 met*. Not yet: the talk-lines model gate on the new topic (prompts unchanged: the writer's plain-statement note covers
@@ -470,7 +470,7 @@ recommendations").
 | Q-705 | **What may happen between people while the hero is away?** | Friendship, quarrels, small help, making up. Never harm, coin, romance, or an end to a family or a job. Those need an undertaking |
 | Q-706 | **May someone repeat what the hero told them in confidence?** | Not in this version |
 | Q-707 | **Should the shipped worlds' people be given real days** where the author wrote one step for all 24 hours (eleven in Vesper-9, five in The Market Road)? | Yes, by hand, with work, evenings and sleep. Until then the rules guess the hours, and such a person never sleeps, so a burglar or the hero finds them awake at three in the morning. It is the first thing in undertakings' step 1 |
-| Q-737 | **When the hero overhears one local tell another a private thing, does the listener come to know it too?** *Open.* Today only the hero's knowledge changes (`ambient_talk._hearing`): the listener's doesn't, so the same pair may tell it again later, and the world's record disagrees with what the hero watched. | **Recommended: yes**, the listener gains it as told (`telling.heard`, bounded by their room), so it is never told to them twice. Not built |
+| Q-737 | **When the hero overhears one local tell another a private thing, does the listener come to know it too?** Before, only the hero's knowledge changed, so the same pair could tell it again later and the world's record disagreed with what the hero watched. | **Yes** (owner, 2026-12-21): the listener gains it as told, one step weaker (`telling.heard`, bounded by their room), so it is never told to them twice. **Built** (`ambient_talk._hearing`) |
 
 ## 14. The suggestions this came from (2026-12-20)
 
