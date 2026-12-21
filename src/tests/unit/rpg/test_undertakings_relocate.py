@@ -131,7 +131,7 @@ def test_a_handed_counter_keeps_hours_the_jobs_book_takes(monkeypatch) -> None:
             jobs_book.apply({}, c.WorkChanged(npc_id=npc, row=row))
 
 
-def _handed_over(monkeypatch, hired_before: str = "") -> tuple[dict, str]:
+def _handed_over(monkeypatch, hired_before: str = "") -> tuple[dict, str, dict]:
     """Miri hands her counter to Seraphine and moves away; ``hired_before`` was taken on there before she went."""
     from app.apps.rpg.rules import acquaintance
     from app.apps.rpg.rules.occupation import trades_from
@@ -150,13 +150,14 @@ def _handed_over(monkeypatch, hired_before: str = "") -> tuple[dict, str]:
     record = relocate.begun(_sim(document), npc_id=MIRI, trouble=trouble, settlement=SQUARE, day=34,
                             trade=(VALECOURT, [ELARA]), undertaking_id="undertaking:34:0")
     changes = relocate.settled(_sim(document), _talked(record), 35)
-    return _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes])), counter
+    document = _apply(document, [c.UndertakingBegan(undertaking=record), *changes])
+    return _sim(document), counter, document
 
 
 def test_the_heir_is_who_was_handed_the_counter_not_a_hand_hired_before(monkeypatch) -> None:
     from app.apps.rpg.rules.occupation import handed, handed_from, keepers_at
 
-    after, counter = _handed_over(monkeypatch, hired_before=TOMAS)
+    after, counter, _ = _handed_over(monkeypatch, hired_before=TOMAS)
     assert handed(after, MIRI) == SERAPHINE and handed_from(after, SERAPHINE) == MIRI
     assert not handed_from(after, TOMAS) and keepers_at(after, counter) == [SERAPHINE]
 
@@ -166,7 +167,7 @@ def test_the_heir_keeps_the_counter_opens_it_and_is_paid_for_it(monkeypatch) -> 
     from app.apps.rpg.rules.economy import market_trade, trade
     from app.apps.rpg.rules.undertakings.kinds import employment, venture
 
-    after, counter = _handed_over(monkeypatch)
+    after, counter, _ = _handed_over(monkeypatch)
     # No other work takes the heir from it: not hired elsewhere, no stall of their own
     assert employment.means(after, SERAPHINE, SQUARE) == [] and venture.means(after, SERAPHINE, SQUARE) == []
     assert trade._paid_to(after, {"provider_id": MIRI}) == market_trade.household_of_person(after, SERAPHINE, "")
@@ -178,3 +179,24 @@ def test_the_heir_keeps_the_counter_opens_it_and_is_paid_for_it(monkeypatch) -> 
     monkeypatch.setattr(P, "access", lambda _w, _p: "public")
     assert meeting_places.open_for(after, counter, minute, awake=awake)
     assert not meeting_places.open_for(after, counter, minute, awake={SERAPHINE: False, MIRI: True})
+
+
+def test_the_heir_keeps_the_counter_when_its_keeper_moves_on_again(monkeypatch) -> None:
+    from app.apps.rpg.rules.occupation import handed, handed_from, keepers_at
+
+    _, counter, document = _handed_over(monkeypatch, hired_before=TOMAS)
+    home = moved_to(_sim(document), MIRI)
+    third = "settlement:further-on"  # any town other than the two
+    again = _apply(document, [c.HomeMoved(npc_id=MIRI, settlement=third, from_settlement=home, day=80)])  # moved on
+    assert handed(_sim(again), MIRI) == SERAPHINE and handed_from(_sim(again), SERAPHINE) == MIRI
+    assert keepers_at(_sim(again), counter) == [SERAPHINE]
+
+
+def test_a_stall_that_is_always_there_is_not_left_behind(monkeypatch) -> None:
+    from app.apps.rpg.rules.aspirations import nature as N
+    from app.apps.rpg.rules.occupation import trades_from
+
+    monkeypatch.setattr(N, "keeps_counter", lambda _s, _npc: True)
+    simulation = _sim(_document())
+    assert not trades_from(simulation["world_model"], ELARA)
+    assert not relocate.may_leave(simulation, ELARA, SQUARE, 34)  # a seller with no counter to hand on stays

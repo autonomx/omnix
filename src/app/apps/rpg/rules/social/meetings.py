@@ -297,28 +297,36 @@ def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str]) -> l
     from app.apps.rpg.rules.meeting_places import open_for
     from app.apps.rpg.rules.occupation import free_hours
 
+    from app.apps.rpg.rules.undertakings.choose import active, hero_settlement
+    from app.apps.rpg.rules.undertakings.people import residents
+
     rounds = routines.days_of(simulation)
+    here, towns = hero_settlement(simulation), set(active(simulation))
+    rank = {npc: (settlement != here, settlement) for settlement, people in residents(simulation).items()
+            if settlement in towns for npc in people}  # active settlements only, the hero's first
     out: list[dict[str, Any]] = []
     keeping: set[str] = set()
-    for name in sorted(ties.rows(simulation)):
-        one, _, other = name.partition("|")
+    pairs = [name.partition("|")[::2] for name in ties.rows(simulation)]
+    for one, other in sorted((pair for pair in pairs if pair[0] in rank or pair[1] in rank),
+                             key=lambda pair: (min(rank.get(pair[0], (True, "~")), rank.get(pair[1], (True, "~"))),
+                                               pair)):
         if not one or not other or not _at_odds(simulation, one, other):
             continue
         lesser = min((one, other), key=lambda npc: (ties.warmth(simulation, npc, other if npc == one else one), npc))
         them = other if lesser == one else one
-        if {lesser, them} & (keeping | out_of_it):
+        if lesser not in rank or {lesser, them} & (keeping | out_of_it):
             continue
         free = set(free_hours(simulation, lesser)) - _busy_hours(simulation, lesser, day)
         mine, theirs, home = rounds.get(lesser) or [], rounds.get(them) or [], ties._home(simulation, lesser)
         shared = next(((hour, _s(_d(step).get("location_id"))) for step in mine
                        for hour in range(int(_d(step).get("from_hour") or 0), int(_d(step).get("to_hour") or 24))
-                       if hour in free and _s(_d(step).get("location_id")) not in ("", home)
+                       if hour in free and _s(_d(step).get("location_id")) not in ("", home, routines.HOME)
                        and _at(theirs, _s(_d(step).get("location_id")), hour)), None)
         if shared is None:
             continue
         hour, place = shared
         elsewhere = next(((_s(_d(step).get("location_id")), _s(_d(step).get("activity"))) for step in mine
-                          if _s(_d(step).get("location_id")) not in ("", place)
+                          if _s(_d(step).get("location_id")) not in ("", place, routines.HOME)
                           and open_for(simulation, _s(_d(step).get("location_id")), day * DAY + hour * 60 + 1)), None)
         if elsewhere is None:
             continue

@@ -45,7 +45,7 @@ describe('RpgWorldPanel', () => {
     fireEvent.click(within(known).getByRole('button', { name: 'Orik' }));
     const orik = await screen.findByRole('region', { name: 'Orik' });
     expect(within(orik).queryByRole('button', { name: /Talk to/ })).toBeNull(); // not here
-    expect(within(orik).getByRole('region', { name: 'Since you met' })).toHaveTextContent('Day 4 Orik opened a stall of his own. (seen)');
+    expect(within(orik).getByRole('region', { name: 'Since you met' })).toHaveTextContent('Day 4: Orik opened a stall of his own. (seen)');
     expect(within(orik).getByRole('region', { name: 'Who they know' })).toHaveTextContent('Bran: fallen out (Miri told you)');
     fireEvent.click(screen.getByRole('tab', { name: 'Conditions' }));
     expect(screen.queryByRole('region', { name: 'Orik' })).toBeNull();

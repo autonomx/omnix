@@ -50,9 +50,10 @@ def posts_entering(simulation: Mapping[str, Any], settlement: str) -> list[dict[
             and B.part_of(book, treasury_of_faction(_s(row.get("faction"))))]
 
 
-def dealer(simulation: Mapping[str, Any], place: str) -> str:
+def dealer(simulation: Mapping[str, Any], place: str, not_of: str = "") -> str:
     """Who buys a forbidden good in ``place``: a resident whose work is outside the law, whom undertakings may take
-    for a lawless thing, with a household's coin the economy keeps; first by id, '' for none."""
+    for a lawless thing, with a household's coin the economy keeps and not the seller's (``not_of``); first by id, ''
+    for none."""
     from app.apps.rpg.foundation.state import coin_book as B
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.crime import FENCES
@@ -63,7 +64,16 @@ def dealer(simulation: Mapping[str, Any], place: str) -> str:
     book = market_trade.book_of(simulation)
     return next((one for one in sorted(residents(simulation).get(place) or ()) if one not in never
                  and FENCES.search(role_of(simulation, one))
+                 and market_trade.household_of_person(simulation, one, "") not in ("", not_of)
                  and B.part_of(book, market_trade.household_of_person(simulation, one, ""))), "")
+
+
+def _seller(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:
+    """The account a smuggler is paid to: theirs, else their settlement's households."""
+    from app.apps.rpg.foundation.state import coin_book as B
+    from app.apps.rpg.rules.economy import market_trade
+
+    return market_trade.household_of_person(simulation, npc_id, "") or B.households_of(settlement)
 
 
 def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, str]]:
@@ -86,9 +96,10 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tu
         region = region_of(world, place)
         if place == settlement or not region or region == home or not posts_entering(simulation, place):
             continue
-        stall, buyer = bool(stall_of(simulation, place)), bool(dealer(simulation, place))
-        good = next((definition for definition in held if (buyer if is_contraband(simulation, place, definition)
-                                                             else stall)), "")
+        banned = {definition for definition in held if is_contraband(simulation, place, definition)}
+        stall = bool(stall_of(simulation, place)) if set(held) - banned else False
+        buyer = bool(dealer(simulation, place, _seller(simulation, npc_id, settlement))) if banned else False
+        good = next((definition for definition in held if (buyer if definition in banned else stall)), "")
         if good:
             found.append((place, good))
     return found
@@ -137,8 +148,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     leader, place, definition = T.leader(undertaking), _s(aim.get("to")), _s(aim.get("goods"))
     held = goods_of(simulation, leader).get(definition, 0)
     forbidden = bool(place) and is_contraband(simulation, place, definition)
-    buyer = (dealer(simulation, place) if forbidden else stall_of(simulation, place)) if place else ""
-    to = market_trade.household_of_person(simulation, leader, "") or B.households_of(_s(undertaking.get("settlement")))
+    to = _seller(simulation, leader, _s(undertaking.get("settlement")))
+    buyer = (dealer(simulation, place, to) if forbidden else stall_of(simulation, place)) if place else ""
     book = market_trade.book_of(simulation)
     if not held or not buyer or not posts_entering(simulation, place) or not B.part_of(book, to):
         return T.ended(undertaking, today, "dropped", {"no_way": True})

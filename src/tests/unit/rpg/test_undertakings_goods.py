@@ -136,6 +136,10 @@ def test_a_forbidden_good_goes_past_the_post_to_a_dealer_at_a_fence_s_share(monk
     document = _apply(document, [c.HomeMoved(npc_id=seraphine, settlement=VALECOURT, from_settlement=SQUARE, day=1)])
     simulation = _sim(document)
     assert smuggle.dealer(simulation, VALECOURT) == seraphine
+    from app.apps.rpg.rules.economy import market_trade
+
+    own = market_trade.household_of_person(simulation, seraphine, "")
+    assert smuggle.dealer(simulation, VALECOURT, not_of=own) != seraphine  # nobody buys from their own household
     [trade] = smuggle.means(simulation, ELARA, SQUARE)
     record = smuggle.begun(simulation, npc_id=ELARA, trouble=trouble, settlement=SQUARE, day=2, trade=trade,
                            undertaking_id="undertaking:2:0")

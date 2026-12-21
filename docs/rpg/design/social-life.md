@@ -470,6 +470,7 @@ recommendations").
 | Q-705 | **What may happen between people while the hero is away?** | Friendship, quarrels, small help, making up. Never harm, coin, romance, or an end to a family or a job. Those need an undertaking |
 | Q-706 | **May someone repeat what the hero told them in confidence?** | Not in this version |
 | Q-707 | **Should the shipped worlds' people be given real days** where the author wrote one step for all 24 hours (eleven in Vesper-9, five in The Market Road)? | Yes, by hand, with work, evenings and sleep. Until then the rules guess the hours, and such a person never sleeps, so a burglar or the hero finds them awake at three in the morning. It is the first thing in undertakings' step 1 |
+| Q-737 | **When the hero overhears one local tell another a private thing, does the listener come to know it too?** *Open.* Today only the hero's knowledge changes (`ambient_talk._hearing`): the listener's doesn't, so the same pair may tell it again later, and the world's record disagrees with what the hero watched. | **Recommended: yes**, the listener gains it as told (`telling.heard`, bounded by their room), so it is never told to them twice. Not built |
 
 ## 14. The suggestions this came from (2026-12-20)
 

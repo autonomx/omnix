@@ -90,7 +90,7 @@ def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, un
     keeper's hours (a span the jobs book keeps, else a stall's)."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.economy.ventures import job_row
-    from app.apps.rpg.rules.occupation import job_hours, trades_from, work_of
+    from app.apps.rpg.rules.occupation import HANDED, job_hours, trades_from, work_of
     from app.apps.rpg.rules.undertakings import figures as F
 
     place = trades_from(_d(_sections.world_model_of(simulation)), keeper)
@@ -98,7 +98,8 @@ def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, un
         return []
     hours = list(job_hours(work_of(simulation, keeper), F.VENTURE_HOURS))
     row = job_row(simulation, heir, place, day, undertaking_id)
-    return [WorkChanged(npc_id=heir, row={**row, "what": "hand", "for": keeper, "hours": hours})]
+    return [WorkChanged(npc_id=heir, row={**row, "what": "hand", "for": keeper, "hours": hours,
+                                          "undertaking": f"{HANDED}{undertaking_id}"})]
 
 
 def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
@@ -119,9 +120,13 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
     if handed_from(simulation, npc_id):  # who was handed a counter keeps it
         return False
 
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.occupation import trades_from
+
     if N.keeps_counter(simulation, npc_id) and (ventures.own_stall(simulation, npc_id)
+                                                or not trades_from(_d(_sections.world_model_of(simulation)), npc_id)
                                                 or not successor(simulation, npc_id, settlement)):
-        return False  # a counter is handed to one of their household, or they stay
+        return False  # a counter is handed to one of their household, or they stay (a stall always there included)
     if A.essential_alone(simulation, npc_id, settlement):
         return False
     if A.adults(simulation, settlement) - 1 < ADULTS_LEAST:

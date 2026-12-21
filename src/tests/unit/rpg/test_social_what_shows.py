@@ -57,12 +57,21 @@ def test_the_one_who_likes_the_other_less_goes_elsewhere_in_their_free_hours(mon
     monkeypatch.setattr(routines, "days_of", lambda _s: rounds)
     monkeypatch.setattr(occupation, "free_hours", lambda _s, npc: list(range(17, 23)))
     monkeypatch.setattr(meeting_places, "open_for", lambda *_: True)
+    from app.apps.rpg.rules.undertakings import people as P
+
+    assert M.keep_away(_sim(document), 5, set()) == []  # no settlement of theirs is active: nobody is kept apart
+    monkeypatch.setattr(choose, "active", lambda simulation: list(P.residents(simulation)))
     [row] = M.keep_away(_sim(document), 5, set())
     assert row["who"] == [ELARA] and row["at"] == "place:shrine"
     assert (row["from"], row["to"]) == (5 * DAY + 19 * 60, 5 * DAY + 21 * 60)  # while both would be at the inn
     after = _sim(_apply(document, [c.MeetingsPlanned(day=5, meetings=[], away=[row])]))
     assert M.held_at(after, 5 * DAY + 20 * 60)[ELARA].location_id == "place:shrine"
     assert M.keep_away(_sim(document), 5, {ELARA}) == []  # one away, held or with the hero isn't moved
+    at_home = {npc: [{"location_id": routines.HOME, "from_hour": 18, "to_hour": 22, "activity": "at home"},
+                     {"location_id": "place:shrine", "from_hour": 22, "to_hour": 23}] for npc in (ELARA, TOMAS)}
+    monkeypatch.setattr(routines, "days_of", lambda _s: at_home)
+    assert M.keep_away(_sim(document), 5, set()) == []  # each at their own home, not at one place
+    monkeypatch.setattr(routines, "days_of", lambda _s: rounds)
     monkeypatch.setattr(occupation, "free_hours", lambda _s, npc: [])
     assert M.keep_away(_sim(document), 5, set()) == []  # nobody leaves work over a dislike
 

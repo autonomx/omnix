@@ -112,20 +112,19 @@ def _moved_off(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> boo
     return bool(home) and settlement_of(_world(simulation), place_id) != home
 
 
+HANDED = "handed:"  # the mark on the heir's work row: the relocation that handed the counter on
+
+
 def handed(simulation: Mapping[str, Any], keeper: str) -> str:
     """Who keeps the counter of a keeper who moved away (relocate's handover, Q-727): the one whose work is a hand
     there for them; ``""`` when the keeper stayed or nobody does."""
-    from app.apps.rpg.rules.homes import living
-
     place = trades_from(_world(simulation), keeper)
     if not place or not _moved_off(simulation, keeper, place):
         return ""
-    moved = int(_d(living(simulation).get(keeper)).get("since") or 0)
-    # The hand taken on the day they moved, not one hired at their counter before (employment's)
-    heirs = sorted((int(row.get("since") or 0), npc) for npc, row in jobs_of(simulation).items()
-                   if _s(row.get("what")) == "hand" and _s(row.get("where")) == place and _s(row.get("for")) == keeper
-                   and int(row.get("since") or 0) >= moved)
-    return heirs[0][1] if heirs else ""
+    # The row the handover wrote (``HANDED``), not a hand hired at the counter (employment's), however they moved on
+    return next((npc for npc, row in sorted(jobs_of(simulation).items()) if _s(row.get("what")) == "hand"
+                 and _s(row.get("where")) == place and _s(row.get("for")) == keeper
+                 and _s(row.get("undertaking")).startswith(HANDED)), "")
 
 
 def job_hours(work: Work | None, fallback: tuple[int, int]) -> tuple[int, int]:
@@ -341,7 +340,7 @@ def awake_at(simulation: Mapping[str, Any], npc_id: str, hour: float) -> bool:
                    for step in schedule)
 
 
-__all__ = ["FREE_EVENING", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NONE", "WORKING", "Work", "awake_at",
+__all__ = ["FREE_EVENING", "HANDED", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NONE", "WORKING", "Work", "awake_at",
            "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "jobs_of", "keepers_at", "marked", "role_of",
            "trades_from", "traders_at", "work_of",
            "workmates", "written_for"]

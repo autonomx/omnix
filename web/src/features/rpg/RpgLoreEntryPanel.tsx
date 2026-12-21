@@ -150,7 +150,7 @@ export function RpgLoreEntryPanel({ actions, backTo, badge, onBack }: RpgLoreEnt
             ))}
           </dl>
           {entry.with_you ? <WithYouSection name={entry.name} withYou={entry.with_you} /> : null}
-          <KnownSection title="Since you met" lines={(entry.since_you_met ?? []).map((row) => [`Day ${row.day} ${row.text}`, row.how])} />
+          <KnownSection title="Since you met" lines={(entry.since_you_met ?? []).map((row) => [`Day ${row.day}: ${row.text}`, row.how])} />
           <KnownSection title="Who they know" lines={(entry.who_they_know ?? []).map((row) => [`${row.name}: ${row.how}`, row.known])} />
           {learned && (learned.known_as || learned.told.length || learned.facts.length) ? (
             <section className="rpg-lore-entry-learned" aria-label="What you have learned">
