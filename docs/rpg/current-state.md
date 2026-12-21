@@ -450,7 +450,11 @@ The four strict xfails in the playthrough suite:
   (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`, smuggle included) with the undertakings, crime, version,
   owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s. Agent review of
   these commits (`76e5956919..b441559adb`) SATISFIED in round 2; fixes `61ccbf08d8` and the commit after it
-  (`test_lives_review_goods.py`).
+  (`test_lives_review_goods.py`). A third review, of what followed (the smuggler's dealer, the crowd, the counter
+  handover, social life's step 4; `61ccbf08d8..c5c2f5a271`), found seven things, fixed in `e6ae87c4be`: the heir of a
+  handed counter works it as a hand for the keeper, and it sells, opens and pays on the heir (`occupation.handed`,
+  `keepers_at`); nobody is told their own quarrel; a private thing is never said of someone in earshot; the crowd's
+  word is told at a place in its town. The RPG bundle's budget is 674000 bytes (measured 672058).
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
