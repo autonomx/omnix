@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `938524393401cb04b3e71006f5dbd79f318a3af68d1ef94ddfb64c2fd5168b35`
+Bundle SHA-256: `ebd455387f0d472a368265cebaccf49fa0e42c64eae713dde8bcefcc9cd3961a`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -60,6 +60,8 @@ Three files beside the catalogue are applied when the bundle is built (`material
 Its groups that govern are polities (politics.md, section 23; `lore-additions.json`'s `amend`, applied by `materialize.py` to the catalogue's rows): the Civic Continuity Authority (civic, over every district, its blocs the corporations and its own Continuity Council, Public Advocates and Automated Compliance), Helix Meridian (corporate, sovereign over Meridian Stack 77 under the Authority's licence), Kestrel Dynamics and Orison Cloudworks (corporate, blocs in the Authority with no ground of their own) and the Red Knives Union (a syndicate, its strike coordinator Juno Rask). Their offices, blocs, shares and stances are Claude's, and wait for the owner's review.
 
 What its people believe (belief-and-culture.md, section 13; `play-sections.json`'s `belief`): the Continuity Charter, the Authority's civic creed, sworn at a clerk's first stamp and read on Charter Day, held most in the Crown Spires; the Litany of Erased Names, a street faith of the docks, the sump and the Drowned Ward, kept at night in the Null Chapel (its sanctuary and its place of pilgrimage); the undercity's culture (water funerals and the Lantern Drift) and the spires'. The creeds, cultures and shares are Claude's, and wait for the owner's review.
+
+Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
 
 ## Included content
 

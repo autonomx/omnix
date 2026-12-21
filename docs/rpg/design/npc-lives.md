@@ -495,9 +495,18 @@ disposition, ambient talk's worries, people's memory, leads and the game master'
 launch's text copy on the person is filtered the same way at read time (`text_goals`), so an old campaign is covered
 too; the profile's `wants` waits with a marked goal (`profiles.told`, the game master's member view). The "now" line
 (`now_line`) is in the dialogue plan; chatter, talk lines and the game master don't have it yet. The three trims are in
-`quest/story.public_change`. A setting, People's ambitions (Off in an old campaign, On in a new game). Not built: the
-marks on the shipped worlds (the bundle's author pipeline must publish a new revision; the golden would move), telling
+`quest/story.public_change`. A setting, People's ambitions (Off in an old campaign, On in a new game). Not built: telling
 others and the hero's heard rows of aspirations (social life's step 4), and World Forge asking for the mark.
+
+**The marks, for Vesper-9 alone (2026-12-21, the owner's choice of world).** A person's `trades` now reach a campaign
+from the world's lore row, as `kin` does, and never show on their public page. The world's checks refuse a trade or a
+level that isn't one, more than three, a mark naming somebody the world doesn't have or making peace with nobody, and
+`own_place` or `better_work` on whoever trades from a place. Three wishes: Brother Static would pass healing on (once
+his opening quest is over; until then he is never picked), Ines Okoro would learn it, and Pell Sato would pass on
+keeping a counter. Four of the twelve can never have one (three hold an office, one runs gigs), and the other five's
+goals are the story's and stay words. In Aurelia's opening scenes everybody but Naia was ruled out (offices, the guild,
+the watch, quests), so marks there would hardly show.
+A running campaign keeps the world it began with: only a new game has any of this.
 
 **Step 2 as built (2026-12-20).** Lessons (`rules/aspirations/lessons.py`): `will_teach` decides who teaches (never one
 below zero with the pupil, then the author's word, then warmth or a wish to pass it on), `arrangement` finds a common
@@ -534,7 +543,9 @@ offered only for an aspiration the hero knows; trust 20 and once a season (90 da
 urging resumes one set aside, talking out sets a pursued one aside when they are cautious or trust the hero 40, never
 in the middle of their lessons; the plan carries how they took it (`how_they_take_your_word_on_what_they_want`). Not
 built: a great loss as a cause, a lie or a broken agreement as sabotage, others' ties as the cause of a wrong, and
-"they remember" (section 8): both wait for step 4's telling. Model gate owed for the two topics.
+"they remember" (section 8): both wait for step 4's telling. The model gate for the three topics
+(2026-12-21, Haiku low, `rpg_owed_intent_gates.py --set aspiration`): the topic right in 17 of 17 lines, 16 of 17 right
+in all; "I try to talk Mira out of..." was read as a persuasion check, with the right topic.
 
 **Step 4 as built (2026-12-21).** `rules/aspirations/back.py`, read once a turn after the world's tick
 (`session/turn/run.py`): the settlement the hero's place belongs to (`word.travel.settlement_of`; the road and the wilds

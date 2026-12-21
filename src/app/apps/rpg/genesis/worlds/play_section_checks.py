@@ -166,6 +166,7 @@ def broker_findings(sections: WorldPlaySections, *, known: Mapping[str, Any], np
                     unknown.append(f"play_section_unknown_{what}:brokers:{condition.subject}")
     for routine in sections.routines:
         for goal in routine.goals:
+            unknown += aspiration_findings(sections, routine.npc_id, goal, npc_ids)
             if goal.hire is None:
                 continue
             ids, what = known.get(goal.hire.done_when.kind, (None, ""))
@@ -231,6 +232,7 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
                      if isinstance(secret, str)]
     quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
     found += kin_findings(characters, npc_ids)
+    found += tie_findings(characters, npc_ids) + trade_findings(characters)
     for character in characters:
         recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
         if recruitable and recruitable not in ("never", "story"):  # party.md, 1
@@ -296,6 +298,61 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
     return found
 
 
+def tie_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+    """What is wrong with the people's ``ties`` (social-life.md, section 3): more than eight of a person's; one with
+    nobody of the world, with themselves, or named twice; a word for how that isn't one; a warmth outside -3 to 3."""
+    from app.apps.rpg.foundation.state.social_book import WARMTH_MOST
+    from app.apps.rpg.rules.social.ties import AUTHORED_MOST, WORDS
+
+    found: list[str] = []
+    for character in characters:
+        person, rows = _s_id(character), _rows(character.get("ties"))
+        if len(rows) > AUTHORED_MOST:
+            found.append(f"play_section_too_many_ties:characters:{person}")
+        seen: set[str] = set()
+        for raw in rows:
+            row = _mapping(raw)
+            other, warmth, how = str(row.get("with") or ""), row.get("warmth"), _rows(row.get("how"))
+            if other not in npc_ids or other == person or other in seen or set(row) - {"with", "how", "warmth"} \
+                    or any(word not in WORDS for word in how) or not (how or warmth is not None) \
+                    or (warmth is not None and (type(warmth) is not int or abs(warmth) > WARMTH_MOST)):
+                found.append(f"play_section_bad_tie:characters:{person}:{other or '?'}")
+            seen.add(other)
+    return found
+
+
+def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
+    """What is wrong with the people's ``trades`` (npc-lives.md, section 4): more than three of a person's, one that
+    isn't a trade or is named twice, or a level that isn't one."""
+    from app.apps.rpg.foundation.state.aspirations_book import LEVELS, PERSON_TRADES_MOST, TRADE_LIST
+
+    found: list[str] = []
+    for character in characters:
+        rows = [_mapping(row) for row in _rows(character.get("trades"))]
+        named = [row.get("trade") for row in rows]
+        if len(rows) > PERSON_TRADES_MOST or len(set(map(str, named))) != len(named) \
+                or any(trade not in TRADE_LIST for trade in named) or any(set(row) - {"trade", "level"} for row in rows) \
+                or any(row.get("level") is not None and row["level"] not in LEVELS for row in rows):
+            found.append(f"play_section_bad_trades:characters:{_s_id(character)}")
+    return found
+
+
+def aspiration_findings(sections: WorldPlaySections, npc_id: str, goal: Any, npc_ids: set[str]) -> list[str]:
+    """What is wrong with a goal's mark (npc-lives.md, sections 2 and 3): a trade that isn't one, somebody the world
+    doesn't have (or themselves), peace with nobody, and a place of their own or better work for whoever trades from a
+    place already."""
+    from app.apps.rpg.foundation.state.aspirations_book import TRADE_LIST
+
+    of = goal.of
+    found = [f"play_section_unknown_person:routines:{of[role]}" for role in ("with", "from")
+             if of.get(role) and (of[role] not in npc_ids or of[role] == npc_id)]
+    keeps = any(row.provider_id == npc_id for row in sections.providers)
+    if (of.get("trade") and of["trade"] not in TRADE_LIST) or (goal.aspires == "make_peace" and not of.get("with")) \
+            or (keeps and goal.aspires in ("own_place", "better_work")):
+        found.append(f"play_section_bad_aspiration:routines:{npc_id}:{goal.aspires}")
+    return found
+
+
 def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> list[dict[str, Any]]:
     """For a draft that leaves the canon's brokers alone (``brokers`` None): the canon's memberships of their keepers
     and workers that the draft's ``group_members`` would drop, so the kept brokers stay valid."""
@@ -312,5 +369,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["AMMUNITION_NOTES", "ammunition_notes", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
-           "people_findings"]
+__all__ = ["AMMUNITION_NOTES", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+           "people_findings", "tie_findings", "trade_findings"]

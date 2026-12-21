@@ -13,8 +13,9 @@ from app.apps.rpg.foundation.safe_values import clean_text
 AUTHORED_CANON = "published_world"
 # A person's fields their public page leaves out: their secrets; who they are inside (the profile: temperament, never
 # told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
-# from the world (rules/dialogue/profiles.py); and the party's own bookkeeping (party.md, 1 and 7).
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story"})
+# from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
+# they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:

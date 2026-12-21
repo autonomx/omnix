@@ -1,7 +1,8 @@
 """The talk writer's model gate (docs/rpg/design/ambient-talk.md, section 15): lines for planned conversations.
 
 Conversation plans are made by the rule itself (``rules/ambient_talk.py``) from the Aurelia unit-test campaign, every
-kind it can give (a hook, news, a quest, a worry, the hero's deed, a companion pair's banter, small talk), each spoken by
+kind it can give (a hook, news, a quest, a worry, the hero's deed, a companion pair's banter, a private matter told a
+friend, small talk), each spoken by
 several pairs of its people at several hours. Each plan goes through the job's own path (``session/jobs/talk_lines_job``:
 ``_writing``, ``prompt``, the call, ``read_reply``, ``check``), at most twice, the second time with the refusal's
 reason, on RPG's route (``--model``, ``--effort``). No campaign is stored: the database is read for the route's
@@ -108,6 +109,28 @@ def _scheming(document: dict[str, Any], pair: tuple[str, str], index: int) -> di
     return document
 
 
+CONFIDED = ("owes", "short", "wants_out", "wronged", "quarrel")
+
+
+def _confiding(document: dict[str, Any], pair: tuple[str, str], other: str, index: int) -> dict[str, Any]:
+    """The first of the pair with a private matter (social-life.md, section 8), its kind by turns, and the second a
+    close friend, so it is told: owing, short, wanting out, wronged, or fallen out with ``other``."""
+    from tests.unit.rpg.test_ambient_talk import _apply
+    from tests.unit.rpg.test_story_quests import _sim
+
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.rules.social import ties
+
+    kind = CONFIDED[index % len(CONFIDED)]
+    trouble = {"id": f"trouble:1:{pair[0]}:{kind}", "who": pair[0], "kind": kind,
+               "about": other if kind in ("owes", "quarrel", "wronged") else "", "sum": 40 if kind == "owes" else 0,
+               "cause": {"from": "ordinary"}, "since": 1}
+    document = _apply(document, [c.TroubleBegan(trouble=trouble)])
+    for one, two in (pair, pair[::-1]):
+        document = _apply(document, ties.moved(_sim(document), one, two, 0, "friends", 0, to=3))
+    return document
+
+
 def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
     """Plans by the rule, every kind it gives here, ``per_kind`` at most, by pair and hour. The pairs with a plan
     in hand are taken as careless talkers, so it is said aloud and not hushed."""
@@ -149,6 +172,14 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
             banter = c.PartyReacted(npc_id=pair[0], with_id=pair[1], about="talking among themselves as you rest")
             heard, _said = talk.conversations(simulation, [banter, c.RestTaken(location_id=HERE)], revision=1)
             made += [(change.plan, simulation, minute) for change in heard if isinstance(change, c.ConversationHeard)]
+            if number < 4 * per_kind and minute == MINUTES[0]:
+                absent = next(npc for npc in npcs if npc not in pair)
+                private = _sim(_confiding(_present(base, pair, minute), pair, absent, number))
+                near = talk.people_here(private, HERE, minute, hearing="room", addressee="")
+                for topic in talk._private(private, near)[:1]:
+                    topic.row = {**topic.row, "place": HERE}
+                    made.append((talk._plan(private, topic, *talk._lead_and_other(private, near, topic)), private,
+                                 minute))
             for plan, sim, at in made:
                 key = (plan["kind"], plan["must_say"]["text"], tuple(plan["speakers"]))
                 if key in seen or len(found[plan["kind"]]) >= per_kind:

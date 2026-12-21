@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
+from app.apps.rpg.genesis.worlds.play_section_checks import aspiration_findings, tie_findings, trade_findings
 from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics, session_world_model
 from app.apps.rpg.genesis.worlds.published_world_setup import world_quest_row
 from app.apps.rpg.genesis.worlds.world_play_sections import (
@@ -320,3 +322,80 @@ def test_a_characters_party_fields_reach_play_and_are_checked() -> None:
     liora, brindle = world["npcs"]["npc:liora"], world["npcs"]["npc:brindle"]
     assert (liora["recruitable"], liora["personal_story"]) == ("story", "quest:gate")
     assert "recruitable" not in brindle  # a value the rules do not know is left out
+
+
+def test_whom_a_person_knows_and_what_they_can_do_reach_play_and_are_checked() -> None:
+    """social-life.md, 3, and npc-lives.md, 4: a world's own ``ties`` and ``trades``, from its lore or its canon."""
+    ties = [{"with": "npc:brindle", "how": ["regular", "business"], "warmth": 2}]
+    trades = [{"trade": "healing", "level": "master"}]
+    canon = _canon()
+    canon["characters"][1].update(ties=ties, trades=trades)
+    places = {"location_ids": {"loc:hearth", "loc:market"}, "region_ids": {"region:vale"}}
+    assert play_section_findings(canon, **places) == ()
+    world = session_world_model(_revision(canon), SimpleNamespace(starting_location_id="loc:hearth"))
+    assert (world["npcs"]["npc:liora"]["ties"], world["npcs"]["npc:liora"]["trades"]) == (ties, trades)
+    assert "ties" not in world["npcs"]["npc:brindle"]  # nothing written, nothing kept
+    [lore] = lore_rows({"entities": [{"id": "npc:liora", "kind": "actor", "name": "Liora", "ties": ties,
+                                      "trades": trades}]}, "characters")
+    assert (lore["ties"], lore["trades"]) == (ties, trades)
+
+    bad = [{"with": "npc:nobody", "warmth": 1}, {"with": "npc:liora", "warmth": 1},
+           {"with": "npc:brindle", "how": ["sworn"]}, {"with": "npc:brindle", "warmth": 4},
+           {"with": "npc:brindle"}, {"with": "npc:brindle", "how": ["work"], "note": "x"}]
+    for row in bad:  # not of the world, themselves, no such word, too warm, saying nothing, a field it hasn't
+        canon["characters"][1]["ties"] = [row]
+        assert f"play_section_bad_tie:characters:npc:liora:{row['with']}" in play_section_findings(canon, **places)
+    canon["characters"][1]["ties"] = ties * 2
+    assert "play_section_bad_tie:characters:npc:liora:npc:brindle" in play_section_findings(canon, **places)
+    canon["characters"][1]["ties"] = ties * 9
+    assert "play_section_too_many_ties:characters:npc:liora" in play_section_findings(canon, **places)
+    canon["characters"][1]["ties"] = ties
+    for row in ({"trade": "juggling"}, {"trade": "healing", "level": "genius"}):
+        canon["characters"][1]["trades"] = [row]
+        assert "play_section_bad_trades:characters:npc:liora" in play_section_findings(canon, **places)
+
+
+def test_a_marked_goal_names_a_real_trade_and_person_and_nothing_a_keeper_has_already() -> None:
+    """npc-lives.md, 2 and 3: what the world's checks refuse in an author's mark."""
+    def found(npc: str, **mark) -> list[str]:
+        goal = {"goal_id": "goal:wish", "summary": "Something of their own", **mark}
+        canon = _canon(providers=_ECONOMY, routines=[{"npc_id": npc, "goals": [goal]}])
+        return [row for row in play_section_findings(canon, location_ids={"loc:hearth", "loc:market"},
+                                                     region_ids={"region:vale"}) if ":routines:" in row]
+
+    assert found("npc:liora", aspires="make_peace", of={"with": "npc:brindle"}) == []
+    assert found("npc:liora", aspires="own_place") == []
+    assert found("npc:liora", aspires="learn_trade", of={"trade": "juggling"}) == [
+        "play_section_bad_aspiration:routines:npc:liora:learn_trade"]
+    assert found("npc:liora", aspires="make_peace") == ["play_section_bad_aspiration:routines:npc:liora:make_peace"]
+    assert found("npc:liora", aspires="make_peace", of={"with": "npc:nobody"}) == [
+        "play_section_unknown_person:routines:npc:nobody"]
+    for wants in ("own_place", "better_work"):  # Brindle trades from the market already
+        assert found("npc:brindle", aspires=wants) == [f"play_section_bad_aspiration:routines:npc:brindle:{wants}"]
+    assert found("npc:brindle", aspires="pass_it_on", of={"trade": "shopkeeping"}) == []
+
+
+def test_vesper_9s_people_know_each_other_and_want_things_the_world_allows() -> None:
+    """The one shipped world whose people are written so far: its ties, trades and wishes pass the world's own checks,
+    each tie is written from both sides, and none leans on a hidden truth (Dr. Kade and Mara, Tamsin and Ilya)."""
+    import json
+
+    from tests.rpg.worlds.test_world_polities import BUNDLES, _vesper
+
+    canon, _ = _vesper()
+    draft = json.loads((BUNDLES / "vesper-9-city-of-borrowed-minds" / "play-sections.json").read_text(encoding="utf-8"))
+    sections, broken = parse_play_sections({**canon, **{key: draft[key] for key in ("routines", "knowledge")},
+                                            "economy": draft["economy"]})
+    assert broken == ()
+    people = lore_rows(canon, "characters")
+    ids = {row["id"] for row in people}
+    assert tie_findings(people, ids) == [] and trade_findings(people) == []
+    assert [row for routine in sections.routines for goal in routine.goals
+            for row in aspiration_findings(sections, routine.npc_id, goal, ids)] == []
+    assert {routine.npc_id: goal.aspires for routine in sections.routines for goal in routine.goals if goal.aspires} == {
+        "ent:actors:brother-static": "pass_it_on", "ent:actors:ines-okoro": "learn_trade",
+        "ent:actors:pell-sato": "pass_it_on"}
+    written = {(row["id"], tie["with"]): tie for row in people for tie in row.get("ties", ())}
+    assert len(written) == 26 and all(written[two, one]["how"] == written[one, two]["how"] for one, two in written)
+    assert ("ent:actors:selene-kade", "ent:actors:mara-vey") not in written
+    assert written["ent:actors:tamsin-rho", "ent:actors:ilya-sorn"]["warmth"] == 0

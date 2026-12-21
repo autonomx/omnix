@@ -473,6 +473,10 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "creed": clean_text(character.get("creed")),
                 "devotion": clean_text(character.get("devotion")),
                 **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
+                # whom they know and their own warmth to them (social-life.md, 3), and the trades they came with
+                # (npc-lives.md, 5): publication refuses a breach
+                **{key: [dict(row) for row in _rows_or_texts(character.get(key)) if isinstance(row, Mapping)]
+                   for key in ("ties", "trades")},
             }.items() if value},
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that

@@ -106,6 +106,25 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     assert line["text"].endswith("holds a wrong against someone.") and line["how"].startswith("you overheard")
 
 
+def test_ones_own_trouble_is_said_in_the_first_person_and_reported_in_the_third(monkeypatch) -> None:
+    monkeypatch.setattr(bent, "character_of", _character(candour=5))
+    simulation = _sim(_robbed(_document()))
+    names = ambient_talk.names_of(simulation)
+    item = next(item for item in telling.worth(simulation, ELARA, ORIK, 6) if item["what"] == "wronged")
+    assert telling.statement(item, names, by=ELARA) == "someone has done me wrong"
+    assert telling.statement(item, names, by=ORIK) == f"{names[ELARA]} holds a wrong against someone"
+    assert telling.statement({**item, "knows": []}, names, by=ELARA) == ""  # nothing known: nothing to say
+    quarrel = {"what": "fallen_out", "about": B.key(ELARA, TOMAS), "subject": TOMAS, "knows": ["name"]}
+    assert telling.statement(quarrel, names, by=ELARA) == f"{names[TOMAS]} and I have fallen out"
+    assert telling.statement(quarrel, names, by=TOMAS) == f"{names[ELARA]} and I have fallen out"
+    here = SimpleNamespace(locals=[ELARA, ORIK], present={ELARA, ORIK}, minute=6 * DAY + 600)
+    [topic] = ambient_talk._private(simulation, here)
+    lead, other = topic.pair
+    assert lead == ELARA and topic.must_say == "someone has done me wrong"
+    said = ambient_talk._gist(topic, names, lead, other)
+    assert f"{names[ELARA]} holds a wrong against someone" in said and " me " not in said
+
+
 def test_the_card_says_whom_they_know_only_as_the_hero_knows_it(monkeypatch) -> None:
     monkeypatch.setattr(bent, "character_of", _character())
     document = _at_odds(_document())

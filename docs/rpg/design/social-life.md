@@ -359,8 +359,12 @@ never one an open trouble rests on or an author's. Chatter and talk lines are to
 their manner (`manner`); a tie makes a name in `acquaintance.knows`. The setting *People's social life* (on). Built
 differently from the note: neighbours are a seeded **block** of a settlement's homes (by size, 2 to 16 blocks) rather
 than a ring, so a newcomer only ever adds neighbours; one creed's services are taken as one settlement's; a road of ten
-minutes between two homes isn't read. Not yet: the shipped worlds' written `ties` (their people come through the world's
-publishing, which doesn't carry the field yet), `regular` (step 2's together-test), the person's card (step 4).
+minutes between two homes isn't read. Not yet: `regular` (step 2's together-test), the person's card (step 4).
+
+**Written ties (2026-12-21).** A person's `ties` reach a campaign from the world's lore row, as `kin` does. The world's
+checks refuse more than eight, one with nobody of the world, with themselves or named twice, a word that isn't one, a
+warmth outside -3 to 3, and a tie that says nothing; a person's public page never shows them. Vesper-9 has thirteen
+pairs, each side its own row, resting only on what its lore says openly. Aurelia and The Market Road have none yet.
 
 **Step 2 as built (2026-12-20).** `MeetingsPlanned` (never sent) keeps the day's meetings in `social.today`.
 `rules/social/meetings.py` plans them at the turn-over, after undertakings have chosen: one for every five named
@@ -398,8 +402,10 @@ a wrong against someone, two fallen out; never a plan's step, which is undertaki
 dropped out), and kept by the hero one step weaker, marked overheard; the one told learns it as told (Q-737). *Who they know* on the person's card
 (`rules/social/view.py`, the lore entry's `who_they_know`, the web's card): quarrels the hero heard of, with how they
 know, then one roof or one counter among people the hero has met; what the hero heard of their troubles joins *Since you
-met*. Not yet: the talk-lines model gate on the new topic (prompts unchanged: the writer's plain-statement note covers
-it), a festival or a service taking the evening's place.
+met*. The talk-lines gate on the topic (2026-12-21, Haiku low): it first showed people naming
+themselves in the third person, so one's own matter is now said as "I am short of coin" or "Archon Malrec and I have
+fallen out" (`telling.statement`'s `by`), while what the hero is told of it stays in the third; then 5 of 5 private
+matters and 41 of 45 plans written, 33 at the first call. Not yet: a festival or a service taking the evening's place.
 
 ### Gates
 

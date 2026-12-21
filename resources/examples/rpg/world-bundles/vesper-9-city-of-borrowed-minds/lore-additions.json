@@ -342,6 +342,277 @@
     }
   },
   "amend": {
+    "actors": {
+      "entities": [
+        {
+          "id": "ent:actors:brother-static",
+          "ties": [
+            {
+              "with": "ent:actors:oren-pike",
+              "how": [
+                "business"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:nell-kessick",
+              "how": [
+                "neighbour",
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:tamsin-rho",
+              "how": [
+                "work"
+              ],
+              "warmth": 1
+            }
+          ],
+          "trades": [
+            {
+              "trade": "healing",
+              "level": "master"
+            },
+            {
+              "trade": "smithing",
+              "level": "able"
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:dex-marlowe",
+          "ties": [
+            {
+              "with": "ent:actors:mara-vey",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:ines-okoro",
+              "how": [
+                "regular"
+              ],
+              "warmth": 0
+            },
+            {
+              "with": "ent:actors:pell-sato",
+              "how": [
+                "neighbour",
+                "business"
+              ],
+              "warmth": 1
+            }
+          ],
+          "trades": [
+            {
+              "trade": "cooking",
+              "level": "able"
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:ilya-sorn",
+          "ties": [
+            {
+              "with": "ent:actors:tamsin-rho",
+              "how": [
+                "neighbour"
+              ],
+              "warmth": 1
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:ines-okoro",
+          "ties": [
+            {
+              "with": "ent:actors:pell-sato",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:dex-marlowe",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            }
+          ],
+          "trades": [
+            {
+              "trade": "guarding",
+              "level": "able"
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:mara-vey",
+          "ties": [
+            {
+              "with": "ent:actors:tamsin-rho",
+              "how": [
+                "work"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:oren-pike",
+              "how": [
+                "business"
+              ],
+              "warmth": 0
+            },
+            {
+              "with": "ent:actors:pell-sato",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:dex-marlowe",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:nadi-vale",
+          "ties": [
+            {
+              "with": "ent:actors:pell-sato",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:oren-pike",
+              "how": [
+                "regular"
+              ],
+              "warmth": -1
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:nell-kessick",
+          "ties": [
+            {
+              "with": "ent:actors:brother-static",
+              "how": [
+                "neighbour",
+                "regular"
+              ],
+              "warmth": 1
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:oren-pike",
+          "ties": [
+            {
+              "with": "ent:actors:mara-vey",
+              "how": [
+                "business"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:nadi-vale",
+              "how": [
+                "regular"
+              ],
+              "warmth": 0
+            },
+            {
+              "with": "ent:actors:brother-static",
+              "how": [
+                "business"
+              ],
+              "warmth": 1
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:pell-sato",
+          "ties": [
+            {
+              "with": "ent:actors:mara-vey",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:ines-okoro",
+              "how": [
+                "regular"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:dex-marlowe",
+              "how": [
+                "neighbour",
+                "business"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:nadi-vale",
+              "how": [
+                "regular"
+              ],
+              "warmth": 0
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:selene-kade",
+          "trades": [
+            {
+              "trade": "healing",
+              "level": "master"
+            }
+          ]
+        },
+        {
+          "id": "ent:actors:tamsin-rho",
+          "ties": [
+            {
+              "with": "ent:actors:mara-vey",
+              "how": [
+                "work"
+              ],
+              "warmth": 1
+            },
+            {
+              "with": "ent:actors:ilya-sorn",
+              "how": [
+                "neighbour"
+              ],
+              "warmth": 0
+            },
+            {
+              "with": "ent:actors:brother-static",
+              "how": [
+                "work"
+              ],
+              "warmth": 1
+            }
+          ]
+        }
+      ]
+    },
     "groups": {
       "entities": [
         {

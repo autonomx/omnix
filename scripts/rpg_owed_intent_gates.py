@@ -19,6 +19,12 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
   there too; once with the hero not in it, once taking part. Each move the card offers, typed, and talk with the
   same people that is no move. Item text may hold ``{a}``, ``{b}``, ``{owner}`` and ``{guard}``.
 
+- ``aspiration`` (npc-lives.md, section 8; the talk topics ``aspiration``, ``urge_aspiration`` and
+  ``dissuade_aspiration``): the starter town's tavern with someone there (``{p}``) who told the hero they want to
+  learn smithing. Asking, urging on and talking out of it, and talk with them that is none of these. ``topics`` names what
+  the reading must hold and ``not_topics`` what it must not. Then four of the lines again with the model writing the
+  answer, kept for reading under ``said`` beside how code decided they take it.
+
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
 scored on its family (the eval's ``same_family``), on its target (``target`` a fragment of the reading's target id,
@@ -50,8 +56,10 @@ from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  
 SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
          "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl",
-         "undertaking": SETS / "undertaking_set" / "undertaking.jsonl"}
-WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia"}
+         "undertaking": SETS / "undertaking_set" / "undertaking.jsonl",
+         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl"}
+WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia",
+            "aspiration": "starter"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -175,6 +183,42 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
              "guard": person_name(sim, guard)}
     return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night}, names
+
+
+# --- aspiration -----------------------------------------------------------------------------------------------------
+
+READ_ALOUD = ("aspiration-0001", "aspiration-0004", "aspiration-0009", "aspiration-0012")
+
+
+def _aspiration_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str], str]:
+    """The tavern with someone there who trusts the hero and has told them they want to learn smithing."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules.aspirations import view
+    from app.apps.rpg.rules.undertakings.finding import person_name
+
+    here = snapshot["simulation_state"]
+    pool = sorted(ambient_talk.people_here(here, routines.hero_location(here), routines.clock(here), hearing="room",
+                                           addressee="").pool)
+    for npc in pool:
+        tried = copy.deepcopy(snapshot)
+        sim = tried["simulation_state"]
+        rows = sim["world_model"].setdefault("routines", [])
+        mine = next((row for row in rows if row.get("npc_id") == npc), None)
+        if mine is None:
+            mine = {"npc_id": npc, "schedule": [], "goals": []}
+            rows.append(mine)
+        mine["goals"] = [*(mine.get("goals") or []), {"goal_id": "gate-goal", "summary": "Learn the smith's trade",
+                                                       "priority": 3, "aspires": "learn_trade", "of": {"trade": "smithing"},
+                                                       "shares": "freely"}]
+        sim.setdefault("relationship_state", {}).setdefault(npc, {})["trust"] = 60
+        said, changes = view.told_changes(sim, npc, routines.clock(sim) // 1440)
+        if not said:
+            continue
+        told, _ = reduce(tried, changes)
+        if view.known(told["simulation_state"], npc):
+            return told, {"p": person_name(sim, npc)}, said
+    raise AssertionError(f"nobody in the tavern can want to learn smithing: {pool}")
 
 
 # --- kin ------------------------------------------------------------------------------------------------------------
@@ -384,6 +428,21 @@ def _filled(item: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
     return item
 
 
+def _said(runner: Any, items: list[dict[str, Any]], seen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The lines played again with the model writing the answer, for reading."""
+    os.environ.pop("OMNIX_RPG_NARRATIVE_WRITER_MODE", None)
+    said, session_id = [], runner.sessions[WORLD_OF["aspiration"]]
+    for item in items:
+        runner.restore(session_id, runner.snapshots[(WORLD_OF["aspiration"], item["scene"])])
+        seen.clear()
+        response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": item["input"]})
+        body = response.json() if response.status_code == 200 else {}
+        visible = body.get("visible_response") if isinstance(body.get("visible_response"), dict) else {}
+        said.append({"id": item["id"], "input": item["input"], "topics": (seen[0]["slots"] if seen else {}).get("topics"),
+                     "http": response.status_code, "said": str(visible.get("plain_text") or body.get("narration") or "")[:1200]})
+    return said
+
+
 def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> dict[str, Any]:
     family = E.same_family(ran.get("family"), item["family"]) or ran.get("family") in item.get("also", ())
     want, got = item.get("target", ""), str(ran.get("target_ref") or "")
@@ -392,6 +451,10 @@ def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> 
         return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name == "by"
                 else slots.get(name) in values for name, values in wanted.items()}
 
+    topics = {str(topic) for topic in slots.get("topics") or ()}
+    if "topics" in item or "not_topics" in item:
+        held = set(item.get("topics") or ()) <= topics and not topics & set(item.get("not_topics") or ())
+        return {"family": family, "target": target, "slots": {"topics": held}, "all": family and target and held}
     wanted = item.get("slots") or {}
     # A list is alternatives ("marry me" is romance's ask or kin's wed): the first that holds, else the first's.
     tried = [matched(one) for one in (wanted if isinstance(wanted, list) else [wanted])]
@@ -449,6 +512,11 @@ def main(argv: list[str] | None = None) -> int:
         for scene, there in scenes.items():
             runner.snapshots[("aurelia", scene)] = there
             prepared[scene] = {"names": scheme_names, "choices": move_choices(there["simulation_state"])}
+    if "aspiration" in chosen:
+        snapshot, wanting, said = _aspiration_scene(runner.snapshots[("starter", "tavern")])
+        names.update(wanting)
+        runner.snapshots[("starter", "tavern_wish")] = snapshot
+        prepared["aspiration"] = {"names": wanting, "wants": said}
     if "kin" in chosen:
         snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
         runner.snapshots[("starter", "tavern_wed")] = snapshot
@@ -483,7 +551,8 @@ def main(argv: list[str] | None = None) -> int:
             records.append({"id": item["id"], "input": item["input"], "http": status, "turn_ms": round(elapsed),
                             "ran": ran, "model_calls": len(runner.model.calls) - calls_before,
                             "correct": _score(item, ran, ran.get("slots") or {}),
-                            "expected": {key: item.get(key) for key in ("family", "target", "slots", "also")}})
+                            "expected": {key: item.get(key) for key in ("family", "target", "slots", "also", "topics",
+                                                                                     "not_topics")}})
         scored = [record for record in records if "correct" in record]
         failed_fast = [record for record in scored if record["ran"].get("reason") == "storyteller_unavailable"]
         results[name] = {
@@ -495,7 +564,10 @@ def main(argv: list[str] | None = None) -> int:
             "all": sum(record["correct"]["all"] for record in scored),
             "records": records,
         }
-    report = {"measurement": "the intent gates of politics, family, travel modes, combat and undertakings",
+    if "aspiration" in chosen:
+        results["aspiration"]["said"] = _said(runner, [_filled(raw, names) for raw in _items("aspiration")
+                                                       if raw["id"] in READ_ALOUD], seen)
+    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings and aspirations",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

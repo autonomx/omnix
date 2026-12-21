@@ -547,7 +547,8 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                     continue  # said only where the hero comes to know it (section 8)
                 have.add(about)  # one pair a thing
                 out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
-                                  pair=(lead, other), must_say=said, subjects=frozenset(parties),
+                                  pair=(lead, other), must_say=telling.statement(item, names, by=lead), gist=said,
+                                  subjects=frozenset(parties),
                                   row={"item": dict(item), "day": day}))
                 break
             if len(out) >= PRIVATE_MOST:
@@ -662,7 +663,7 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
     if topic.kind == "undertaking":
         return f"{first} and {second} talk quietly of something they have in hand: {topic.must_say}."
     if topic.kind == "private":
-        return f"{first} tells {second}, keeping it between them: {topic.must_say}."
+        return f"{first} tells {second}, keeping it between them: {topic.gist}."
     if topic.kind == "the_hero" and topic.row.get("reputation"):
         return f"{first} tells {second} what people say of the hero: {topic.must_say}"
     if topic.kind == "the_hero":

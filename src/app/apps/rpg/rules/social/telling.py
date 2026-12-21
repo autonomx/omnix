@@ -241,9 +241,14 @@ STATEMENTS = {"short": "{subject} is short of coin", "owes": "{subject} owes mon
               "wants_out": "{subject} wants out of their work", "wronged": "{subject} holds a wrong against someone"}
 
 
-def statement(item: Mapping[str, Any], names: Mapping[str, str]) -> str:
+OWN_STATEMENTS = {"short": "I am short of coin", "owes": "I owe money", "wants_out": "I want out of my work",
+                  "wronged": "someone has done me wrong"}
+
+
+def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "") -> str:
     """What a private thing is, as one person says it to another: '' for what isn't said aloud this way (a step of a
-    plan, which is undertakings' talk) or when the name has dropped out of what is known."""
+    plan, which is undertakings' talk) or when the name has dropped out of what is known. Their own, said ``by`` them,
+    is in the first person."""
     what, about = _s(item.get("what")), _s(item.get("about"))
     if "name" not in _l(item.get("knows")):
         return ""
@@ -251,7 +256,11 @@ def statement(item: Mapping[str, Any], names: Mapping[str, str]) -> str:
         one, _, other = about.partition("|")
         if one == B.HERO or other == B.HERO or not names.get(one) or not names.get(other):
             return ""
+        if by in (one, other):
+            return f"{names[other if by == one else one]} and I have fallen out"
         return f"{names[one]} and {names[other]} have fallen out"
+    if by and by == _s(item.get("subject")):
+        return OWN_STATEMENTS.get(what, "")
     subject = names.get(_s(item.get("subject")), "")
     text = STATEMENTS.get(what, "")
     return text.format(subject=subject) if text and subject else ""
@@ -295,5 +304,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "room_for_hero", "settled", "tells_to", "told",
+__all__ = ["OWN_STATEMENTS", "STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "room_for_hero", "settled", "tells_to", "told",
            "worth"]
