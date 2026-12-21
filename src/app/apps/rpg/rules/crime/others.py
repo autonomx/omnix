@@ -399,6 +399,16 @@ def _pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[
     return [piece for piece in found if (piece["kind"], piece["source"]) not in tried]
 
 
+def pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What there is still to find of a case, in the watch's order: also whom someone who was wronged asks
+    (undertakings' ``investigate``)."""
+    return _pieces(simulation, row)
+
+
+def charged(row: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]) -> list[str]:
+    return _charged(row, evidence)
+
+
 def _charged(row: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]) -> list[str]:
     """The free doers the found pieces are enough to charge: a witness who knew them by name, or two pieces from
     different sources pointing to them."""
@@ -545,5 +555,5 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
-__all__ = ["CLOSE_DAYS", "DROP_DAYS", "HELD", "HIDING", "RUN_IN", "WATCH_IN", "acts", "caught_waiting", "stopped_by_hero", "commit", "held_now",
+__all__ = ["charged", "pieces", "CLOSE_DAYS", "DROP_DAYS", "HELD", "HIDING", "RUN_IN", "WATCH_IN", "acts", "caught_waiting", "stopped_by_hero", "commit", "held_now",
            "hideout", "skill_of", "sought_now", "stay_days", "tick", "wanted_terms", "watch_day"]

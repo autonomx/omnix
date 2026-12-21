@@ -1190,6 +1190,19 @@ greed) covers it, not enough otherwise; either way the one helped warms to them.
 and the quarrels forgiven; worse, a step colder each. Not built: `out_of_work` as a trouble, `collect` paid in part or
 ending `wronged`, `make_peace` for an old coolness with no trouble, coin to a creditor who keeps a stall.
 
+**Step 6, finding out, as built (2026-12-21, branch `rpg-lives`).** Two kinds on the talk shape. Someone is `missing`
+to their close kin (adults) when the watch holds them in the cells and the kin live in another settlement
+(`search.lost`, after ordinary life's troubles and within their room); the trouble lapses when the one missing is free
+or dead. `search` answers `missing`: up to two talks, in order with those who saw them taken and then the law's guards,
+as many as can be met; found (`answered`) when one tells (60 in a hundred at candour 3, ten more or less a point),
+too late when they died first, given up otherwise. `investigate` answers a `wronged` with no doer named that an act of
+another person left (`cause.act`): up to two talks with those the watch would ask (`crime.others.pieces`); each tells
+by candour; a doer named or pointed to twice is known: the wrong is answered, a `wronged` about the doer is the
+leader's, and unless they keep silent (candour under 3) the pieces found go to the case with their finder, where the
+watch's own `charged` reads them. Not built: a thing missing (only people so far), the rule of warning for the hero's
+own deeds (others' acts have no hero among their doers), and choosing `collect` or `revenge` against the doer (revenge
+answers only the hero).
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

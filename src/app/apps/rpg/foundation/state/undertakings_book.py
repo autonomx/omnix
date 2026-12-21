@@ -73,7 +73,8 @@ REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figu
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
 
 TROUBLE_KINDS = ("owes", "short", "wronged", "missing", "quarrel", "wants_out")
-KINDS = ("venture", "burgle", "revenge", "raise_coin", "employment", "collect", "learn", "help", "make_peace")
+KINDS = ("venture", "burgle", "revenge", "raise_coin", "employment", "collect", "learn", "help", "make_peace", "search",
+         "investigate")
 # the closed list as built so far; the rest of section 5 joins it a group at a time
 STAGES = ("idea", "getting_ready", "doing", "follows")
 ROLES = ("leader", "partner", "hand")

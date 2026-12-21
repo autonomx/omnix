@@ -23,15 +23,17 @@ from app.apps.rpg.rules.undertakings.kinds import (
     collect,
     employment,
     help,
+    investigate,
     learn,
     make_peace,
     raise_coin,
     revenge,
+    search,
     venture,
 )
 
-KINDS = {module.KIND: module for module in (burgle, collect, employment, help, learn, make_peace, raise_coin, revenge,
-                                            venture)}
+KINDS = {module.KIND: module for module in (burgle, collect, employment, help, investigate, learn, make_peace,
+                                            raise_coin, revenge, search, venture)}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:

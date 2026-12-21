@@ -431,6 +431,9 @@ The four strict xfails in the playthrough suite:
   `help` a friend's or kin's need. Not built: `out_of_work` as a trouble, a debt paid in part, peace made over an old
   coolness with no quarrel, coin to a creditor who keeps a stall. Gates: `test_undertakings_ordinary.py` with the
   undertakings, social, occupation, owners and reducer files, the golden unchanged, lint, ruff.
+  Step 6, finding out, built: `search` (kin far away miss someone held in the cells, and ask who saw them taken and
+  the watch) and `investigate` (a wrong with no known doer: whom the watch would ask; a named doer known, the pieces
+  given to the case). Gates: `test_undertakings_finding_out.py` and the undertakings files, the golden unchanged.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

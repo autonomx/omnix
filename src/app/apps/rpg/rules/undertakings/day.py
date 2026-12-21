@@ -41,7 +41,10 @@ def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     fit = set().union(*people.values()) - never_picked(simulation, lawless=False) if people else set()
     for settlement in C.active(simulation):
         out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit)
-    return out
+    from app.apps.rpg.foundation.state.changes import TroubleBegan
+    from app.apps.rpg.rules.undertakings.kinds.search import lost
+
+    return [*out, *lost(simulation, day, pending=sum(isinstance(change, TroubleBegan) for change in out))]
 
 
 def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

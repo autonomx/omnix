@@ -30,7 +30,10 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "worse": "It only made things worse between them.", "raised": "The sum was raised.",
              "taken_on": "They were taken on.", "turned_away": "They were turned away.",
              "agreed": "A teacher agreed.", "refused": "The teacher said no.", "helped": "The need was seen to.",
-             "not_enough": "What could be spared wasn't enough.", "settled_before": "It was settled before."}
+             "not_enough": "What could be spared wasn't enough.", "settled_before": "It was settled before.",
+             "found": "They found out where they were.", "too_late": "It was too late.",
+             "given_up": "Nobody could tell them.", "known": "They found out who did it.",
+             "no_one_knew": "Nobody could say who did it."}
 PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
         "left": "You left it."}
 
