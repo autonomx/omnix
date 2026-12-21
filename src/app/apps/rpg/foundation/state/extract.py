@@ -248,6 +248,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "aspiration_moved": "aspirations", "trade_level_moved": "aspirations", "lessons_agreed": "aspirations",
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
+    "changes_seen": "aspirations",
     "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",
     "conditions_changed": "player",

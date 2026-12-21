@@ -351,6 +351,11 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
             "learned": learned, "links": {"lore": onward, "text": text}}
     if family == "person":
         view["with_you"] = _with_you(simulation, entry_id, secrets)
+        from app.apps.rpg.rules.aspirations.back import since_you_met
+
+        met = since_you_met(simulation, entry_id)
+        if met:
+            view["since_you_met"] = met
     return view
 
 

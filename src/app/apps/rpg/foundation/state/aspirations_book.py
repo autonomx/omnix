@@ -11,7 +11,8 @@
   teacher.
 - ``turned``: each settlement's last day a life turned there (section 5).
 - ``known``: what the hero was told (``told``, by person, with the hero's last ``word`` on it) and the day and minute
-  they last left each settlement (``left``, the last ``LEFT_MOST``).
+  they last left each settlement (``left``, the last ``LEFT_MOST``, with the tick), and what they saw had changed
+  coming back (``seen``, by person, ``{"what", "since", "settlement", "day"}``, the last ``SEEN_MOST``).
 """
 from __future__ import annotations
 
@@ -40,6 +41,8 @@ PUPILS_MOST = 2
 PAST_MOST = 6
 TRIED_MOST = 6
 LEFT_MOST = 12
+SEEN_AT_ONCE = 3  # coming back, three things at most (section 8)
+SEEN_MOST = 6  # what the hero saw of one person, the last six
 SHARES = ("freely", "when_trusted", "never")
 WORDS = ("encouraged", "discouraged")  # the hero's word, kept on the told row
 
@@ -52,6 +55,7 @@ def part_of(raw: Any) -> dict[str, Any]:
     raw = _d(raw)
     known = _d(raw.get(KNOWN))
     return {KNOWN: {"left": {_s(key): dict(_d(row)) for key, row in _d(known.get("left")).items()},
+                    "seen": {_s(key): [dict(_d(one)) for one in _l(rows)] for key, rows in _d(known.get("seen")).items()},
                     "told": {_s(key): dict(_d(row)) for key, row in _d(known.get("told")).items()}},
             PEOPLE: {_s(key): dict(_d(row)) for key, row in _d(raw.get(PEOPLE)).items()},
             TRADES: {_s(key): {_s(trade): dict(_d(row)) for trade, row in _d(rows).items()}
@@ -142,6 +146,7 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
         LessonsAgreed,
         LessonsCounted,
         LessonsEnded,
+        ChangesSeen,
         SettlementLeft,
         TradeLevelMoved,
     )
@@ -174,9 +179,21 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
     elif isinstance(change, SettlementLeft):
         left = out[KNOWN]["left"]
         left.pop(change.settlement, None)
-        left[change.settlement] = {"day": change.day, "minute": change.minute}
+        left[change.settlement] = {"day": change.day, "minute": change.minute, "tick": change.tick}
         while len(left) > LEFT_MOST:
             left.pop(min(left, key=lambda key: (int(_d(left[key]).get("minute") or 0), key)))
+    elif isinstance(change, ChangesSeen):
+        seen = out[KNOWN]["seen"]
+        if len(change.seen) > SEEN_AT_ONCE:
+            raise AspirationsRefused("three things seen at most")
+        for row in change.seen:
+            npc = _s(_d(row).get("npc_id"))
+            if npc not in seen and len(seen) >= PEOPLE_MOST:
+                raise AspirationsRefused("the seen changes are full")
+            mine = [one for one in _l(seen.get(npc)) if _d(one).get("what") != _d(row).get("what")
+                    or _d(one).get("since") != _d(row).get("since")]
+            seen[npc] = [*mine, {"what": _s(_d(row).get("what")), "since": int(_d(row).get("since") or 0),
+                                 "settlement": change.settlement, "day": change.day}][-SEEN_MOST:]
     else:
         raise AspirationsRefused(f"not an aspirations change: {type(change).__name__}")
     return out
@@ -187,5 +204,6 @@ def lesson_of(part: Mapping[str, Any], pupil: str) -> dict[str, Any]:
 
 
 __all__ = ["ENDED", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST", "PEOPLE",
-           "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SHARES", "STATES", "TRADES", "TRADES_MOST",
-           "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "WORDS", "AspirationsRefused", "apply", "lesson_of", "part_of"]
+           "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SEEN_AT_ONCE", "SEEN_MOST", "SHARES", "STATES", "TRADES",
+           "TRADES_MOST", "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "WORDS", "AspirationsRefused", "apply",
+           "lesson_of", "part_of"]

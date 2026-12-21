@@ -536,6 +536,18 @@ in the middle of their lessons; the plan carries how they took it (`how_they_tak
 built: a great loss as a cause, a lie or a broken agreement as sabotage, others' ties as the cause of a wrong, and
 "they remember" (section 8): both wait for step 4's telling. Model gate owed for the two topics.
 
+**Step 4 as built (2026-12-21).** `rules/aspirations/back.py`, read once a turn after the world's tick
+(`session/turn/run.py`): the settlement the hero's place belongs to (`word.travel.settlement_of`; the road and the wilds
+belong to none) at the turn's start and end. Leaving one writes `SettlementLeft` with the day, the minute and the tick;
+coming into one left 14 or more days before shows up to three things (`ChangesSeen`, a new change kept in
+`known.seen`, the last six a person), each a person the hero had met by the tick they left: a place of their own (a
+stall row of `jobs` since), then other work (a hand's row since), then gone (dead, dated by the grief the death began;
+a death nobody grieved isn't dated, so isn't shown), then a pupil at lessons; one thing a person; within each, the
+stronger bond first, then by id. Never what was so already, nor what the hero has seen before. The hero sees one line
+from code ("Since you were last here: ..."). *Since you met* is on the person's lore entry (`since_you_met`, up to six,
+newest first): what was seen, and the aspiration they told while it is theirs. Not built: what the hero heard since
+(social life's step 4) and people's own words of it in ambient talk and chatter; the web's card.
+
 **The whole order:** undertakings 1 to 5; social life 1 to 3; undertakings' work and debts; this note 1 to 4; the other
 later kinds; this note's 5.
 

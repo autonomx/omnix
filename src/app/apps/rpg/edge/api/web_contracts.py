@@ -1233,9 +1233,18 @@ class RpgLoreWithYou(TypedDict, total=False):
     grieving: bool
 
 
+class RpgLoreSinceYouMet(TypedDict, total=False):
+    """A turn in a person's life the hero knows of (npc-lives.md, section 8): when, in words, and how they know."""
+
+    day: Required[int]
+    text: Required[str]
+    how: Required[str]
+
+
 class RpgLoreEntryView(TypedDict, total=False):
     """What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a
-    person, also how they and the hero stand (``with_you``)."""
+    person, also how they and the hero stand (``with_you``) and the turns in their life the hero knows of
+    (``since_you_met``)."""
 
     entry_id: Required[str]
     family: Required[str]
@@ -1244,6 +1253,7 @@ class RpgLoreEntryView(TypedDict, total=False):
     learned: Required[RpgLoreLearned]
     links: Required[RpgLoreEntryLinks]
     with_you: RpgLoreWithYou
+    since_you_met: list[RpgLoreSinceYouMet]
 
 
 class RpgLoreDraft(TypedDict, total=False):

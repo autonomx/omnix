@@ -1620,7 +1620,7 @@
       "id": "aspirations",
       "label": "What people want from life",
       "layer": "rules",
-      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season.",
+      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met.",
       "paths": [
         "src/app/apps/rpg/rules/aspirations/",
         "src/app/apps/rpg/foundation/state/aspirations_book.py",
@@ -1634,7 +1634,8 @@
         "src/app/apps/rpg/rules/aspirations/kinds.py",
         "src/app/apps/rpg/rules/aspirations/lessons.py",
         "src/app/apps/rpg/rules/aspirations/day.py",
-        "src/app/apps/rpg/rules/aspirations/turns.py"
+        "src/app/apps/rpg/rules/aspirations/turns.py",
+        "src/app/apps/rpg/rules/aspirations/back.py"
       ],
       "invariants": [
         "Nearer only by what happened: no percentage, and nothing earned is held back.",
@@ -1644,7 +1645,8 @@
       "tests": [
         "src/tests/unit/rpg/test_aspirations_wanting.py",
         "src/tests/unit/rpg/test_aspirations_getting_there.py",
-        "src/tests/unit/rpg/test_aspirations_changing.py"
+        "src/tests/unit/rpg/test_aspirations_changing.py",
+        "src/tests/unit/rpg/test_aspirations_back.py"
       ],
       "docs": [
         "docs/rpg/design/npc-lives.md"

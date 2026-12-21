@@ -354,6 +354,14 @@ def run_planned_turn(
         road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road)
         document, _ = reduce(document, tick_changes)
+    # a settlement left or come back to: what the hero sees had changed among people they met (npc-lives.md, 8)
+    from app.apps.rpg.rules.aspirations.back import moved as came_and_went
+
+    back, back_seen = came_and_went(_d(_sections.simulation_state_of(session)),
+                                    _d(_sections.simulation_state_of(document)))
+    if back:
+        document, _ = reduce(document, back)
+        tick_changes, seen = [*tick_changes, *back], [*seen, *back_seen]
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],
                                    resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn)

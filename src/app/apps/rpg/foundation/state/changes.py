@@ -3923,6 +3923,17 @@ class SettlementLeft(_Change):
     settlement: str = Field(min_length=1)
     day: int = Field(ge=0)
     minute: int = Field(ge=0)
+    tick: int = Field(default=0, ge=0)  # meetings are kept by the world's tick (hero_knowledge)
+
+
+class ChangesSeen(_Change):
+    """What the hero saw had changed among people they had met, coming back to a settlement after 14 days or more
+    (npc-lives.md, section 8): up to three ``{"npc_id", "what", "since"}``, only what can be seen. Never sent."""
+
+    type: Literal["changes_seen"] = "changes_seen"
+    settlement: str = Field(min_length=1)
+    seen: list[dict[str, Any]] = Field(default_factory=list)
+    day: int = Field(ge=0)
 
 
 class PlanChanged(_Change):
@@ -4045,7 +4056,7 @@ StateChange = Annotated[
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
-       | SettlementLeft)
+       | SettlementLeft | ChangesSeen)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

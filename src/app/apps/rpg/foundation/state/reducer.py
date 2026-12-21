@@ -94,6 +94,7 @@ from .changes import (
     LessonsCounted,
     LessonsEnded,
     AspirationLearned,
+    ChangesSeen,
     SettlementLeft,
     TieMoved,
     WindowOpened,
@@ -1330,7 +1331,7 @@ def _social(writer: _Writer, change: StateChange) -> None:
 
 _ASPIRATIONS = ("simulation_state", "aspirations")
 _ASPIRATION_CHANGES = (AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded, AspirationLearned,
-                       SettlementLeft)
+                       SettlementLeft, ChangesSeen)
 
 
 def _aspirations(writer: _Writer, change: StateChange) -> None:
@@ -1339,6 +1340,7 @@ def _aspirations(writer: _Writer, change: StateChange) -> None:
     people = writer.get(_WORLD + ("npcs",)) or {}
     named = [getattr(change, "npc_id", "")] + ([_s(change.lesson.get("teacher")), _s(change.lesson.get("pupil"))]
                                               if isinstance(change, LessonsAgreed) else [])
+    named += [_s(_d(row).get("npc_id")) for row in change.seen] if isinstance(change, ChangesSeen) else []
     if any(npc and npc not in people for npc in named):
         raise ChangeRejected("only the world's people want, learn and teach")
     try:

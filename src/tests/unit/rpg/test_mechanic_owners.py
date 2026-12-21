@@ -631,6 +631,7 @@ def _aspiration_examples(doc: dict, npc: str) -> list:
         (c.LessonsEnded(lesson_id="lesson:4:0", why="learned", day=5), taught),
         (c.AspirationLearned(npc_id=npc, aspiration_id=f"aspiration:{npc}:1", day=4), doc),
         (c.SettlementLeft(settlement="location:x", day=4, minute=5760), doc),
+        (c.ChangesSeen(settlement="location:x", seen=[{"npc_id": npc, "what": "own_place", "since": 3}], day=4), doc),
     ]
 
 
@@ -1026,7 +1027,7 @@ HARMLESS = frozenset({
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
     "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
-    "settlement_left",
+    "settlement_left", "changes_seen",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
