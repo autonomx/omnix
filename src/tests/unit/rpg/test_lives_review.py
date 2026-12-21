@@ -74,6 +74,9 @@ def test_a_full_part_makes_room_with_a_dead_or_ended_row_and_else_writes_none(mo
                                           turn="given_up")])
     assert A.room(_sim(document), MIRI) == ""  # their own row
     assert A.room(_sim(document), ELARA) == MIRI  # an ended one makes room
+    taken = _wish(ELARA, "learn_trade", {"trade": "smithing"}, replaces=MIRI)
+    assert A.room(_sim(document), BRINDLE, [taken]) is None  # once, for one of the pass
+    _apply(document, [taken])
     pursued = _apply(_document(), [_wish(MIRI, "learn_trade", {"trade": "smithing"})])
     assert A.room(_sim(pursued), ELARA) is None
 

@@ -15,7 +15,7 @@ for the same, and for beginning a ``venture`` or an ``employment`` for an aspira
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -39,17 +39,21 @@ def _part(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.aspirations_of(simulation))
 
 
-def room(simulation: Mapping[str, Any], npc_id: str) -> str | None:
+def room(simulation: Mapping[str, Any], npc_id: str, pending: Sequence[Any] = ()) -> str | None:
     """Room for someone's row: "" when they have one or the part isn't full; else the row it replaces (a dead
-    person's first, then one whose aspiration ended, the oldest first); None when there is none to drop."""
+    person's first, then one whose aspiration ended, the oldest first); None when there is none to drop.
+    ``pending`` are the aspiration changes already made in this pass, rows they add and rows they drop."""
     from app.apps.rpg.foundation.state import kinship as K
 
     people = _d(_part(simulation).get(B.PEOPLE))
-    if npc_id in people or len(people) < B.PEOPLE_MOST:
+    dropped = {_s(change.replaces) for change in pending if _s(change.replaces)}
+    added = {_s(change.npc_id) for change in pending}
+    kept = (set(people) - dropped) | added
+    if npc_id in kept or len(kept) < B.PEOPLE_MOST:
         return ""
     gone = sorted((K.alive(simulation, _s(key)), int(_d(row).get("since") or 0), _s(key))
-                  for key, row in people.items()
-                  if not K.alive(simulation, _s(key)) or _s(_d(row).get("state")) in B.ENDED)
+                  for key, row in people.items() if _s(key) in kept and _s(key) not in added
+                  and (not K.alive(simulation, _s(key)) or _s(_d(row).get("state")) in B.ENDED))
     return gone[0][2] if gone else None
 
 
@@ -249,8 +253,8 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
     return [(row, module, found)]
 
 
-def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, settlement: str, day: int
-           ) -> list[StateChange]:
+def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, settlement: str, day: int,
+           pending: Sequence[Any] = ()) -> list[StateChange]:
     """An undertaking begun for an aspiration: its row is written (what it is of settled), and a venture or an
     employment is the settlement's turn."""
     wish = _d(row.get("wish"))
@@ -259,7 +263,7 @@ def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, set
                             of=dict(_d(wish.get("of"))), because=dict(_d(wish.get("because"))), turn="acting",
                             cause={"undertaking": kind, "need": _s(row.get("need"))},
                             settlement=settlement if kind in ("venture", "employment") else "",
-                            replaces=room(simulation, npc_id) or "", keep_past=keep_past(simulation, npc_id), day=day)]
+                            replaces=room(simulation, npc_id, pending) or "", keep_past=keep_past(simulation, npc_id), day=day)]
 
 
 __all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone",

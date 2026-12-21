@@ -47,14 +47,15 @@ def recent(row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
 
 
 def _turned(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], kind: str, of: Mapping[str, Any],
-            day: int, cause: Mapping[str, Any], *, key: str = "", settlement: str = "") -> AspirationMoved:
+            day: int, cause: Mapping[str, Any], *, key: str = "", settlement: str = "",
+            pending: list[Any] | None = None) -> AspirationMoved:
     from app.apps.rpg.rules.aspirations.day import next_id
 
     return AspirationMoved(npc_id=npc_id, id=next_id(npc_id, row), wants=kind, of=dict(of),
                            because={**({"after": _s(row.get("id"))} if row.get("id") else {}),
                                     **({"key": key} if key else {})},
                            turn="changed" if row else "taken", cause=dict(cause), settlement=settlement,
-                           replaces=A.room(simulation, npc_id) or "", keep_past=A.keep_past(simulation, npc_id),
+                           replaces=A.room(simulation, npc_id, pending or ()) or "", keep_past=A.keep_past(simulation, npc_id),
                            day=day)
 
 
@@ -204,7 +205,7 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if _s(_d(row.get("because")).get("key")) == key:
             continue  # already turned by it
         settlement = N.settlement_of(simulation, npc_id)
-        if not settlement or not A.due(simulation, npc_id, settlement, day) or A.room(simulation, npc_id) is None:
+        if not settlement or not A.due(simulation, npc_id, settlement, day) or A.room(simulation, npc_id, out) is None:
             continue
         if N.roll(simulation, "turn", f"{npc_id}|{key}").randrange(NEW_IN) != 0:
             continue
@@ -218,7 +219,7 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             continue
         current = row or N.aspiration_of(simulation, npc_id)
         out.append(_turned(simulation, npc_id, current if current.get("id") else {}, kind, of, day, {"from": what},
-                           key=key, settlement=settlement))
+                           key=key, settlement=settlement, pending=out))
         turned.add(npc_id)
     return out
 

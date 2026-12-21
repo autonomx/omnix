@@ -189,15 +189,19 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
             continue
         weight, npc_id, trouble, module, trades = rng.choices(fit, weights=[row[0] for row in fit])[0]
         trade = trades[rng.randrange(len(trades))]
+        from app.apps.rpg.foundation.state.changes import AspirationMoved
+        from app.apps.rpg.rules.aspirations.kinds import acting, room as aspiration_room
+
+        pending = [change for change in out if isinstance(change, AspirationMoved)]
+        if _s(trouble.get("aspiration")) and aspiration_room(simulation, npc_id, pending) is None:
+            continue  # another settlement's aspirant took the last row today
         record = module.begun(simulation, npc_id=npc_id, trouble=trouble, settlement=settlement, day=day,
                               trade=trade, undertaking_id=f"undertaking:{day}:{made}")
         if record is None:
             continue
         out.append(UndertakingBegan(undertaking={**record, "since": day}))
         if _s(trouble.get("aspiration")):  # begun for an aspiration: its row written, a venture the town's turn
-            from app.apps.rpg.rules.aspirations.kinds import acting
-
-            out += acting(simulation, trouble, module.KIND, settlement, day)
+            out += acting(simulation, trouble, module.KIND, settlement, day, pending)
         if npc_id not in held and not has_profile(simulation, npc_id):  # their bent decided it: it is who they are
             out.append(CharacterKept(npc_ids=(npc_id,)))  # now (Q-695)
             held = {*held, npc_id}

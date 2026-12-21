@@ -284,6 +284,11 @@ def encounters(simulation: Mapping[str, Any], day: int, settlement: str, people:
 
 
 def came_of(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What came of ``day``'s meetings and chance encounters (``came_of_folded``'s changes)."""
+    return came_of_folded(simulation, day)[0]
+
+
+def came_of_folded(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], Mapping[str, Any]]:
     """What came of ``day``'s meetings that happened and its chance encounters, each read on the world as the one
     before it left it (a trial fold, so two of them never claim one free row or settle one trouble): a side moves
     once a day at most, and a trouble begins or ends once."""
@@ -307,7 +312,7 @@ def came_of(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 made.append(change)
             trial.fold(made)
             out += made
-    return out
+    return out, trial.now
 
 
 def outcomes(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, list[StateChange]]]:
@@ -340,4 +345,4 @@ def pairs(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, str]]
     return found
 
 
-__all__ = ["OUTCOMES", "came_of", "close_place", "encounters", "outcome", "outcomes", "pairs", "together"]
+__all__ = ["OUTCOMES", "came_of", "came_of_folded", "close_place", "encounters", "outcome", "outcomes", "pairs", "together"]

@@ -18,14 +18,12 @@ def ended(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     ties that fade."""
     from app.apps.rpg.rules.settings import social
     from app.apps.rpg.rules.social.telling import forgotten
-    from app.apps.rpg.rules.social.together import came_of
+    from app.apps.rpg.rules.social.together import came_of_folded
 
     if not social(simulation):
         return []
-    from app.apps.rpg.foundation.state.trial import Trial
-
-    came = came_of(simulation, day - 1) if day > 0 else []
-    now = Trial(simulation).fold(came)  # what fades is read after what came of the day: a side renewed today doesn't
+    came, now = came_of_folded(simulation, day - 1) if day > 0 else ([], simulation)
+    # what fades is read after what came of the day (on its trial): a side renewed today doesn't
     return [*came, *ties.faded(now, day), *forgotten(now, day)]
 
 
