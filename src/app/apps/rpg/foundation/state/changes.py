@@ -3838,6 +3838,93 @@ class PrivateHeard(_Change):
     day: int = Field(ge=0)
 
 
+class AspirationMoved(_Change):
+    """Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
+    unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
+    and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
+    turn in that settlement's life (section 5); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+    is 6 for someone the hero has met, else 1. Never sent."""
+
+    type: Literal["aspiration_moved"] = "aspiration_moved"
+    npc_id: str = Field(min_length=1)
+    id: str = Field(min_length=1)
+    wants: str = Field(min_length=1)
+    of: dict[str, Any] = Field(default_factory=dict)
+    because: dict[str, Any] = Field(default_factory=dict)
+    state: str = "pursued"
+    turn: str = "taken"
+    until: int | None = None
+    tried: dict[str, Any] | None = None
+    worked: int | None = Field(default=None, ge=0)
+    cause: dict[str, Any] = Field(default_factory=dict)
+    settlement: str = ""
+    replaces: str = ""
+    keep_past: int = Field(default=6, ge=1, le=6)
+    day: int = Field(ge=0)
+
+
+class TradeLevelMoved(_Change):
+    """What someone can do at a trade changed (npc-lives.md, section 4): ``level`` one of learning, able, master, or
+    None when the row goes (death, or a year unpractised while learning); ``why`` how (a teacher's id, the days).
+    Never sent."""
+
+    type: Literal["trade_level_moved"] = "trade_level_moved"
+    npc_id: str = Field(min_length=1)
+    trade: str = Field(min_length=1)
+    level: str | None = None
+    why: dict[str, Any] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
+class LessonsAgreed(_Change):
+    """A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{"id", "teacher", "pupil", "trade",
+    "at", "hour", "weekdays", "since", "undertaking"}``. Never sent."""
+
+    type: Literal["lessons_agreed"] = "lessons_agreed"
+    lesson: dict[str, Any] = Field(default_factory=dict)
+
+
+class LessonsCounted(_Change):
+    """A day of practice for each lesson named, counted once at the day's turn-over (npc-lives.md, section 4). Never
+    sent."""
+
+    type: Literal["lessons_counted"] = "lessons_counted"
+    day: int = Field(ge=0)
+    lessons: list[str] = Field(default_factory=list)
+
+
+class LessonsEnded(_Change):
+    """An arrangement to teach ends (npc-lives.md, section 4): ``why`` learned, lapsed, gone (one of them dead or
+    away). Never sent."""
+
+    type: Literal["lessons_ended"] = "lessons_ended"
+    lesson_id: str = Field(min_length=1)
+    why: str = ""
+    day: int = Field(ge=0)
+
+
+class AspirationLearned(_Change):
+    """The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from
+    ``source``). The only one of the aspirations' changes a turn's report carries."""
+
+    type: Literal["aspiration_learned"] = "aspiration_learned"
+    npc_id: str = Field(min_length=1)
+    aspiration_id: str = Field(min_length=1)
+    how: str = "told"
+    source: str = ""
+    day: int = Field(ge=0)
+
+
+class SettlementLeft(_Change):
+    """The hero's place stopped belonging to a settlement (npc-lives.md, section 8): the day and the world's minute,
+    to tell what changed there when they come back. Never sent."""
+
+    type: Literal["settlement_left"] = "settlement_left"
+    settlement: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    minute: int = Field(ge=0)
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
@@ -3957,6 +4044,8 @@ StateChange = Annotated[
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
        | TieMoved | MeetingsPlanned | PrivateHeard)
+    | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
+       | SettlementLeft)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

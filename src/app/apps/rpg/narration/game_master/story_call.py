@@ -196,11 +196,10 @@ def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[s
     person = _d(_d(world.get("npcs")).get(npc_id))
     if _s(lead.get("kind")) == "personal":
         return _d(for_the_model(_member_view(simulation, npc_id, person), _secrets(simulation)))
-    about = ""
-    for routine in map(_d, _l(world.get("routines"))):
-        if _s(routine.get("npc_id")) == npc_id:
-            about = next((_s(_d(goal).get("summary")) for goal in _l(routine.get("goals"))
-                          if f"goal:{_s(_d(goal).get('goal_id'))}" == topic), about)
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    about = next((_s(goal.get("summary")) for goal in goals_told(simulation, npc_id)
+                  if f"goal:{_s(goal.get('goal_id'))}" == topic), "")
     for entry in map(_d, _l(world.get("knowledge"))):
         if _s(entry.get("npc_id")) == npc_id:
             about = next((_s(_d(fact).get("text")) for fact in _l(entry.get("facts"))
@@ -227,14 +226,15 @@ def _member_view(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str
     world = _d(_sections.world_model_of(simulation))
     profile = profile_of(simulation, npc_id)
     people = _d(world.get("npcs"))
-    goals = [_s(_d(goal).get("summary")) for routine in map(_d, _l(world.get("routines")))
-             if _s(routine.get("npc_id")) == npc_id for goal in _l(routine.get("goals"))
-             if _d(goal).get("hidden") is not True and _s(_d(goal).get("summary"))]
+    from app.apps.rpg.rules.aspirations.view import goals_told, wants_hidden
+
+    goals = [_s(goal.get("summary")) for goal in goals_told(simulation, npc_id) if _s(goal.get("summary"))]
     from app.apps.rpg.rules.occupation import role_of
 
     return {"npc_id": npc_id, "name": _s(person.get("name")), "role": role_of(simulation, npc_id), "kind": "personal",
             "ask": PERSONAL_ASK,
-            "member": {"description": _s(person.get("description")), "bio": profile.bio, "wants": profile.wants,
+            "member": {"description": _s(person.get("description")), "bio": profile.bio,
+                       "wants": "" if wants_hidden(simulation, npc_id) else profile.wants,
                        "values": list(profile.values), "interests": list(profile.interests), "goals": goals,
                        "shields": [_s(_d(people.get(shield)).get("name")) or shield for shield in profile.shields]}}
 

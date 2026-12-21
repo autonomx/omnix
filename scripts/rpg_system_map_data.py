@@ -786,6 +786,25 @@ NODES = [
          tests=["src/tests/unit/rpg/test_social_ties.py", "src/tests/unit/rpg/test_social_meetings.py",
                 "src/tests/unit/rpg/test_social_telling.py"],
          docs=["docs/rpg/design/social-life.md"]),
+    node("aspirations", "What people want from life", "rules",
+         "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): "
+         "their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person "
+         "with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds "
+         "open to them; never anyone undertakings never picks. What it is of is settled when the row is written. "
+         "Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from "
+         "their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades "
+         "from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code "
+         "decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader "
+         "until told, a profile's wants waits with it, and code's now line says a job taken since. Only "
+         "AspirationLearned leaves the server; a made town, a profile and an extension go by ids.",
+         [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py", A + "session/upgrades/aspirations.py"],
+         key_files=[A + "rules/aspirations/nature.py", A + "rules/aspirations/trades.py",
+                    A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py"],
+         invariants=["Nearer only by what happened: no percentage, and nothing earned is held back.",
+                     "A marked goal reaches no prompt, topic or memory until the hero knows of it.",
+                     "Nobody undertakings never picks has an aspiration."],
+         tests=["src/tests/unit/rpg/test_aspirations_wanting.py"],
+         docs=["docs/rpg/design/npc-lives.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "

@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 72,
+      "nodes": 73,
       "edges": 156,
       "flows": 10
     }
@@ -1614,6 +1614,34 @@
       ],
       "docs": [
         "docs/rpg/design/social-life.md"
+      ]
+    },
+    {
+      "id": "aspirations",
+      "label": "What people want from life",
+      "layer": "rules",
+      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids.",
+      "paths": [
+        "src/app/apps/rpg/rules/aspirations/",
+        "src/app/apps/rpg/foundation/state/aspirations_book.py",
+        "src/app/apps/rpg/session/upgrades/aspirations.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/aspirations/nature.py",
+        "src/app/apps/rpg/rules/aspirations/trades.py",
+        "src/app/apps/rpg/rules/aspirations/view.py",
+        "src/app/apps/rpg/foundation/state/aspirations_book.py"
+      ],
+      "invariants": [
+        "Nearer only by what happened: no percentage, and nothing earned is held back.",
+        "A marked goal reaches no prompt, topic or memory until the hero knows of it.",
+        "Nobody undertakings never picks has an aspiration."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_aspirations_wanting.py"
+      ],
+      "docs": [
+        "docs/rpg/design/npc-lives.md"
       ]
     },
     {
@@ -4408,6 +4436,7 @@
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
+    "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
@@ -4467,6 +4496,7 @@
     "src/app/apps/rpg/rules/acquaintance.py": "undertakings",
     "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
+    "src/app/apps/rpg/rules/aspirations/": "aspirations",
     "src/app/apps/rpg/rules/belief/": "belief",
     "src/app/apps/rpg/rules/budgets.py": "hero",
     "src/app/apps/rpg/rules/chatter.py": "chatter",
@@ -4561,6 +4591,7 @@
     "src/app/apps/rpg/session/turn_budget.py": "commit",
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
+    "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",

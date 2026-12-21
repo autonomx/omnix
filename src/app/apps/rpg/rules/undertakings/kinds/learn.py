@@ -1,8 +1,8 @@
 """``learn``: asking someone able in a trade to teach it (docs/rpg/design/undertakings.md, section 5). Pure.
 
 It answers its leader's ``wants_out``: a way out is a trade of one's own. It must have a teacher in the settlement
-``able`` in a trade the leader isn't, at 0 or warmer toward them. Who is able is ``able_in`` (whoever trades from a
-place is able in ``shopkeeping``, npc-lives.md section 4); npc-lives' skills widen it. One talk at the teacher's place,
+``able`` in a trade the leader isn't, at 0 or warmer toward them. Who is able is ``able_in`` (npc-lives.md, section
+4). One talk at the teacher's place,
 then both characters: **agreed**, an arrangement kept as a ``teaching`` tie (its days of practice and the skill are
 npc-lives.md's), or **refused**. Either way the ``wants_out`` stays open: learning a trade isn't yet leaving one.
 """
@@ -12,7 +12,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
@@ -27,12 +26,10 @@ def weight(character: Any) -> int:
 
 
 def able_in(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    """The trades someone is able in, as far as this build knows."""
-    from app.apps.rpg.rules.occupation import jobs_of, trades_from
+    """The trades someone is able in (npc-lives.md, section 4)."""
+    from app.apps.rpg.rules.aspirations.trades import able_in as able
 
-    world = _d(_sections.world_model_of(simulation))
-    stall = _s(_d(jobs_of(simulation).get(npc_id)).get("what")) == "stall"
-    return {"shopkeeping"} if trades_from(world, npc_id) or stall else set()
+    return able(simulation, npc_id)
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:

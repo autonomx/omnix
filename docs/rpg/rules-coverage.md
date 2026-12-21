@@ -333,6 +333,25 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `social.heard_caps` | A person keeps six, and a settled matter makes room first | enforced | `foundation/state/social_book.py` | `unit/rpg/test_social_telling.py::test_a_person_keeps_six_and_a_settled_matter_makes_room_first` |  |
 | `social.heard_hidden` | Another person's private thing is never reported; the hero's is | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_telling.py::test_another_persons_private_thing_is_never_reported_and_the_heros_is` |  |
 
+## What the world's people want from life
+
+| Rule | What it does | State | Where | Test | Notes |
+|---|---|---|---|---|---|
+| `aspiration.origin` | Their row first, then an author's mark (`aspires`, `none` included), nothing for an author's person whose goals are unmarked, else their nature | enforced | `rules/aspirations/nature.py` | `unit/rpg/test_aspirations_wanting.py::test_an_author_s_mark_comes_first_none_is_content_and_an_author_who_said_nothing_gives_none` | Q-711 |
+| `aspiration.nature` | Four adults in ten by two seeded draws that never change; never anyone undertakings never picks | enforced | `rules/aspirations/nature.py` | `unit/rpg/test_aspirations_wanting.py::test_nature_is_the_same_each_time_and_never_reaches_those_never_picked` | Q-709 |
+| `aspiration.counter` | Whoever keeps a counter never wants a place of their own or better work | enforced | `rules/aspirations/nature.py` | `unit/rpg/test_aspirations_wanting.py::test_who_keeps_a_counter_is_never_given_a_place_of_their_own_or_better_work` | A limit of this version |
+| `aspiration.mark` | A world goal has `aspires` or beats, never both, and a person marks one at most | enforced | `genesis/worlds/world_play_sections.py` | `unit/rpg/test_aspirations_wanting.py::test_a_world_goal_may_not_both_aspire_and_have_beats_nor_a_person_mark_two` |  |
+| `aspiration.trade_start` | Whoever trades from a place keeps shop and is able in the craft their own job names; selling never makes a maker | enforced | `rules/aspirations/trades.py` | `unit/rpg/test_aspirations_wanting.py::test_whoever_trades_from_a_place_keeps_shop_and_is_able_in_the_craft_their_job_names` |  |
+| `aspiration.trade_author` | An author's trades are read; a level not given is drawn, never master | enforced | `rules/aspirations/trades.py` | `unit/rpg/test_aspirations_wanting.py::test_an_author_s_trades_are_read_and_a_level_not_given_is_drawn_never_master` |  |
+| `aspiration.trade_rows` | A level learned in play is kept over the world's; three a person at most | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_wanting.py::test_a_level_learned_in_play_is_kept_over_the_world_s_and_a_person_holds_three_at_most` |  |
+| `aspiration.goals_told` | A marked goal reaches no reader until the hero is told it, and the profile's wants waits with it | enforced | `rules/aspirations/view.py` | `unit/rpg/test_aspirations_wanting.py::test_a_marked_goal_stays_out_of_every_reader_until_the_hero_is_told_and_then_it_is_said` | The launch's text copy too |
+| `aspiration.tells` | Whether they say is code's: an author's shares, else trust 20 or candour 4 | enforced | `rules/aspirations/view.py` | `unit/rpg/test_aspirations_wanting.py::test_whether_they_tell_is_code_s_trust_or_candour_and_an_author_s_never_holds_against_both` | The dialogue topic `aspiration` |
+| `aspiration.of` | What a wish is of is settled when its row is written | enforced | `rules/aspirations/nature.py` | `unit/rpg/test_aspirations_wanting.py::test_nature_s_wish_has_what_it_is_of_settled_when_its_row_is_written` |  |
+| `aspiration.now` | Code's line of what someone does now goes with what an author wrote | enforced | `rules/aspirations/view.py` | `unit/rpg/test_aspirations_wanting.py::test_the_now_line_is_code_s_and_says_a_job_taken_since` | Dialogue only so far |
+| `aspiration.lessons` | A lesson keeps three to six days, one teacher a pupil and two pupils a teacher, counted once a day | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_wanting.py::test_a_lesson_keeps_three_to_six_days_one_teacher_a_pupil_and_two_pupils_a_teacher` |  |
+| `aspiration.left` | The settlements the hero left are kept, the last twelve | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_wanting.py::test_settlements_left_keep_the_last_twelve` |  |
+| `aspiration.report` | Only what the hero learned leaves the server; a made town, a profile and an extension go by ids | enforced | `rules/undertakings/view.py` | `unit/rpg/test_aspirations_wanting.py::test_only_learning_what_someone_wants_leaves_the_server_and_a_made_town_goes_by_ids` | `quest/story.public_change` |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

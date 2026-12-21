@@ -23,6 +23,7 @@ from . import law_book as _law_book
 from . import family_book as _family_book
 from . import belief_book as _belief_book
 from . import jobs_book as _jobs_book
+from . import aspirations_book as _aspirations_book
 from . import social_book as _social_book
 from . import undertakings_book as _undertakings_book
 from . import kinship as _kinship
@@ -87,6 +88,13 @@ from .changes import (
     DoubtActed,
     MeetingsPlanned,
     PrivateHeard,
+    AspirationMoved,
+    TradeLevelMoved,
+    LessonsAgreed,
+    LessonsCounted,
+    LessonsEnded,
+    AspirationLearned,
+    SettlementLeft,
     TieMoved,
     WindowOpened,
     OtherActCommitted,
@@ -1320,6 +1328,25 @@ def _social(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_ASPIRATIONS = ("simulation_state", "aspirations")
+_ASPIRATION_CHANGES = (AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded, AspirationLearned,
+                       SettlementLeft)
+
+
+def _aspirations(writer: _Writer, change: StateChange) -> None:
+    """What the world's people want from life (npc-lives.md, section 10): the ``aspirations`` part's, opened when
+    first written; only the world's people want, learn and teach."""
+    people = writer.get(_WORLD + ("npcs",)) or {}
+    named = [getattr(change, "npc_id", "")] + ([_s(change.lesson.get("teacher")), _s(change.lesson.get("pupil"))]
+                                              if isinstance(change, LessonsAgreed) else [])
+    if any(npc and npc not in people for npc in named):
+        raise ChangeRejected("only the world's people want, learn and teach")
+    try:
+        writer.set(_ASPIRATIONS, _aspirations_book.apply(writer.get(_ASPIRATIONS) or {}, change))
+    except _aspirations_book.AspirationsRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2027,6 +2054,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _undertakings(writer, change)
     elif isinstance(change, (TieMoved, MeetingsPlanned, PrivateHeard)):
         _social(writer, change)
+    elif isinstance(change, _ASPIRATION_CHANGES):
+        _aspirations(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):

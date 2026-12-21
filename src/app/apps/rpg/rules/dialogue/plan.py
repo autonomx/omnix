@@ -54,6 +54,7 @@ _GIVES_WORK = re.compile(r"\b(guild|registrar|registry|contracts?|bount(y|ies)|q
 _DEFEAT = re.compile(r"\b(defeat|slay|kill|hunt|drive off|destroy)\b")
 WORK, WARES = "work", "wares"  # the topics of asking for work, and of asking what they sell and for how much
 WEATHER = "weather"  # the topic of asking a local what the weather will do
+ASPIRATION = "aspiration"  # what someone wants from life (npc-lives.md, section 8)
 FRIENDLY_TRUST = 50
 
 
@@ -108,6 +109,11 @@ class DialoguePlan:
     # A conversation the hero joins (ambient-talk.md, 6): what was being said, as far as the speaker knows it, and
     # the other speaker's two parts for their one added line (``rules/ambient_talk.joining``).
     joining: dict[str, Any] = field(default_factory=dict)
+    # Asked what they want from life (npc-lives.md, section 8): code's answer in words, or that they keep it to
+    # themselves, or are content; and what telling it changes. ``now`` is code's line of what they do now (section 7).
+    aspiration: str = ""
+    aspiration_changes: tuple[StateChange, ...] = ()
+    now: str = ""
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -126,6 +132,8 @@ class DialoguePlan:
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
+            **({"now": self.now} if self.now else {}),
+            **({"asked_what_they_want_from_life": self.aspiration} if self.aspiration else {}),
             "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
             "keeps_back_until_trusted": self.held_back, "offers_quest": self.quest_offer,
             "heros_quests": [dict(quest) for quest in self.hero_quests],
@@ -196,12 +204,13 @@ def _goal_id(goal: Mapping[str, Any]) -> str:
     return f"goal:{_s(goal.get('goal_id'))}" if _s(goal.get("goal_id")) else ""
 
 
-def _goals(world: Mapping[str, Any], npc_id: str, topics: frozenset[str]) -> list[dict[str, Any]]:
+def _goals(simulation: Mapping[str, Any], npc_id: str, topics: frozenset[str]) -> list[dict[str, Any]]:
     """What the speaker is after (the world's routines author it, routines.md): the goals the line asks about first,
-    then the most pressing."""
-    goals = [_d(goal) for routine in _l(world.get("routines")) if _s(_d(routine).get("npc_id")) == npc_id
-             for goal in _l(_d(routine).get("goals")) if _s(_d(goal).get("summary"))
-             and _d(goal).get("hidden") is not True]  # a story's opposition does not say what it is after
+    then the most pressing. A story's opposition does not say what it is after, nor anyone a marked aspiration the
+    hero hasn't learned of (``aspirations.view.goals_told``)."""
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    goals = [goal for goal in goals_told(simulation, npc_id) if _s(goal.get("summary"))]
     return sorted(goals, key=lambda goal: (_goal_id(goal) not in topics, -int(goal.get("priority") or 1)))
 
 
@@ -421,7 +430,8 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     npc = {**_d(_d(_sections.npc_index_of(simulation)).get(speaker_id)), **_d(_d(world.get("npcs")).get(speaker_id))}
     if not npc:
         return []
-    found = [(WORK, "work, a job, a task, help they need")]
+    found = [(WORK, "work, a job, a task, help they need"),
+             (ASPIRATION, "what they want from life, what they hope for in the long run")]
     if news_here(simulation, routines.hero_location(simulation)):
         found.append((NEWS, "news, rumours, what is going about"))
     if _local_sky(simulation, speaker_id, npc):
@@ -433,7 +443,7 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     for fact in _facts(world, speaker_id):
         if _s(fact.get("fact_id")) and (_s(fact.get("shares")) or "freely") != "never":
             found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
-    found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(world, speaker_id, frozenset())
+    found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(simulation, speaker_id, frozenset())
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
               for quest in offerable(simulation, world, npc, speaker_id)]
@@ -523,7 +533,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         elif said == "held":
             held += 1
     priced = [f"{row['about']} for {row['terms']}" for row in terms.asking]
-    goals = _goals(world, speaker_id, asked)
+    goals = _goals(simulation, speaker_id, asked)
     carried = terms.way(step)
     quest_offer: dict[str, str] = {}
     new_quests: dict[str, dict[str, Any]] = {}  # an offered quest the log does not have yet, with its row
@@ -572,8 +582,15 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     heard, news = tell(simulation, sayable_news if not terms.brushed else [], source=speaker_id)
     # What the writer is told leaves out whatever repeats a secret (an author's description or goal may), so the
     # model never sees one and the line can be shown as it is written (Q-12).
-    goal_texts = dict.fromkeys([*(_s(goal.get("summary")) for goal in goals), *(_s(goal) for goal in _l(npc.get("goals")))])
+    from app.apps.rpg.rules.aspirations.view import text_goals
+
+    goal_texts = dict.fromkeys([*(_s(goal.get("summary")) for goal in goals),
+                                *text_goals(simulation, speaker_id, npc.get("goals"))])
     background = sayable(_s(npc.get("description")), secrets)
+    aspiration, aspiration_changes = _aspiration(simulation, speaker_id, asked, terms.brushed)
+    from app.apps.rpg.foundation.state import kinship as _kinship
+    from app.apps.rpg.rules.aspirations.view import now_line
+
     return DialoguePlan(
         speaker_id=speaker_id, speaker_name=name, role=role_of(simulation, speaker_id), stance=stance,
         voice=_s(npc.get("speech_style")), personality=tuple(_s(trait) for trait in _l(npc.get("personality"))),
@@ -601,7 +618,27 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         romance=_romance_told(simulation, speaker_id),
         heard_of_hero=_heard_of_hero(simulation, speaker_id),
         coins=_currency.units(_sections.world_model_of(simulation)),
+        aspiration=aspiration, aspiration_changes=tuple(aspiration_changes),
+        now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
+
+
+def _aspiration(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str], brushed: bool
+                ) -> tuple[str, list[StateChange]]:
+    """Asked what they want from life: code decides whether they say, and what (npc-lives.md, section 8)."""
+    if ASPIRATION not in asked or brushed:
+        return "", []
+    from app.apps.rpg.foundation.state import kinship as _kinship
+    from app.apps.rpg.rules.aspirations import nature, view
+
+    said, changes = view.told_changes(simulation, speaker_id, _kinship.today(simulation))
+    if said:
+        return said, changes
+    wish = nature.aspiration_of(simulation, speaker_id)
+    if wish and wish.get("state") not in ("reached", "given_up", "unfulfilled") and not view.tells(
+            simulation, speaker_id, wish):
+        return "they would rather keep that to themselves for now", []
+    return "nothing in particular: they are content with their life as it is", []
 
 
 def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
@@ -713,6 +750,7 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
     changes: list[StateChange] = [*plan.landed, *plan.ask_changes]
     changes.extend(KnowledgeShared(npc_id=plan.speaker_id, fact_id=fact_id) for fact_id in plan.revealed_ids)
     changes.extend(plan.heard)
+    changes.extend(plan.aspiration_changes)
     if plan.quest_offer.get("quest_id"):
         quest_id = plan.quest_offer["quest_id"]
         changes.append(QuestOffered(quest_id=quest_id, npc_id=plan.speaker_id,
@@ -782,6 +820,6 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
     return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
 
 
-__all__ = ["WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
+__all__ = ["ASPIRATION", "WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
            "line_names_the_wares", "common_knowledge", "names_an_amount", "offer_key", "offerable",
            "plan_changes", "speaker_topics", "stance_toward_hero"]

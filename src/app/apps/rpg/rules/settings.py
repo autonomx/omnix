@@ -232,6 +232,14 @@ SETTINGS: tuple[Setting, ...] = (
             "fall out and make up, and tell each other what they have seen. Off: nobody meets but by their day, and "
             "nothing passes from one to another.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
+    # npc-lives.md, section 9: whether the world's people want things from life and work toward them. A campaign made
+    # before it reads Off; a new game starts On (``preset``). Off begins nothing for an aspiration and changes none;
+    # what has begun goes on (jobs, stalls, lessons and their days), and a death still ends what someone wanted.
+    Setting("ambitions", "world", "People's ambitions",
+            "Whether the people of the world want something from life and work toward it: to learn a trade, find "
+            "better work, keep a place of their own, pass on what they know, or make up an old quarrel. Off: nobody "
+            "takes up anything new for it, and what has begun goes on.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0),
     # undertakings.md, section 13: whether the world's people break the law among themselves. Off leaves only the
     # lawful kinds; one already done keeps its act, and the law finishes with it. The hero's own crimes are untouched.
     Setting("crime_among_people", "world", "Crime among the world's people",
@@ -339,7 +347,7 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
     campaign given its settings by an upgrade keeps all three Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
-                "customs_faith": "usual"}
+                "customs_faith": "usual", "ambitions": "on"}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
@@ -434,6 +442,11 @@ def story_pace_days(simulation: Mapping[str, Any]) -> int:
 def undertakings(simulation: Mapping[str, Any]) -> str:
     """What people are up to (undertakings.md, section 13): ``off``, ``quiet``, ``standard`` or ``busy``."""
     return settings(simulation)["undertakings"]
+
+
+def ambitions(simulation: Mapping[str, Any]) -> bool:
+    """Whether the world's people take up and change what they want from life (npc-lives.md, section 9)."""
+    return settings(simulation)["ambitions"] == "on"
 
 
 def social(simulation: Mapping[str, Any]) -> bool:
@@ -576,4 +589,4 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings", "undertakings", "crime_among_people"]
+           "settings", "undertakings", "crime_among_people", "ambitions", "social"]

@@ -138,10 +138,9 @@ def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[st
         if _s(_d(entry).get("npc_id")) == speaker_id:
             names.update({_s(_d(fact).get("fact_id")): ", ".join(_s(topic) for topic in _l(_d(fact).get("topics")))
                           for fact in _l(_d(entry).get("facts"))})
-    for routine in _l(world.get("routines")):
-        if _s(_d(routine).get("npc_id")) == speaker_id:
-            names.update({f"goal:{_s(_d(goal).get('goal_id'))}": _s(_d(goal).get("summary"))
-                          for goal in _l(_d(routine).get("goals")) if _d(goal).get("hidden") is not True})
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    names.update({f"goal:{_s(goal.get('goal_id'))}": _s(goal.get("summary")) for goal in goals_told(simulation, speaker_id)})
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     names.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests})
     names.update({_s(key): _s(_d(row).get("title")) for key, row in _d(world.get("quests")).items()})

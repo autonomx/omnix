@@ -279,11 +279,19 @@ class NpcGoal(_Section):
     location_id: str = ""
     beats: tuple[GoalBeat, ...] = Field(default=(), max_length=12)
     hire: GoalHire | None = Field(default=None, exclude_if=lambda hire: hire is None)  # a hireable goal (Q-320)
+    # What the person wants from life, of the closed list (npc-lives.md, section 3), or ``none``; what it is ``of``,
+    # typed by its kind; and who may be told (``shares``). Kept only when set.
+    aspires: Literal["", "none", "learn_trade", "better_work", "own_place", "pass_it_on", "make_peace"] = Field(
+        default="", exclude_if=lambda aspires: not aspires)
+    of: dict[str, str] = Field(default_factory=dict, exclude_if=lambda of: not of)
+    shares: Literal["", "freely", "when_trusted", "never"] = Field(default="", exclude_if=lambda shares: not shares)
 
     @model_validator(mode="after")
     def _beats_named_once(self) -> "NpcGoal":
         if len({beat.id for beat in self.beats}) != len(self.beats):
             raise ValueError("goal_beat_named_twice")
+        if self.aspires and self.beats:  # two things would be moving it (npc-lives.md, section 3)
+            raise ValueError("goal_aspires_and_beats")
         return self
 
 
@@ -302,6 +310,12 @@ class NpcRoutine(_Section):
     schedule: tuple[RoutineStep, ...] = ()
     goals: tuple[NpcGoal, ...] = ()
     job: RoutineJob | None = Field(default=None, exclude_if=lambda job: job is None)
+
+    @model_validator(mode="after")
+    def _one_aspiration(self) -> "NpcRoutine":
+        if sum(1 for goal in self.goals if goal.aspires) > 1:  # at most one goal of a person marked (section 3)
+            raise ValueError("routine_marks_two_aspirations")
+        return self
 
 
 class KnowledgeFact(_Section):

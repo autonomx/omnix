@@ -1,7 +1,8 @@
 # NPC lives: what people want from life, and how they change
 
 Status: **sixth draft, 2026-12-20, after four forwarded reviews and an agent review of all three notes against the code
-(section 13), their points taken; Q-708 to Q-716 decided by the owner as recommended (2026-12-20); nothing built.** The
+(section 13), their points taken; Q-708 to Q-716 decided by the owner as recommended (2026-12-20). Building on branch
+`rpg-lives` (section 11 says what each step has).** The
 owner asked: "can npcs grow? as in have aspirations, goals, dreams, work towards somethig?", with a forwarded suggestion
 (section 13).
 
@@ -476,6 +477,27 @@ first group of later kinds. Each aspiration needs its kind built first:
 3. **Changing direction.** Failing, neighbours, what it costs with others, the hero's word.
 4. **Coming back.** What changed, *Since you met*, what people say of it.
 5. **The later aspirations**, one at a time with their owners.
+
+**Step 1 as built (2026-12-20, branch `rpg-lives`, document version 66).** The part `aspirations`
+(`foundation/state/aspirations_book.py`) with all seven changes, none sent but `AspirationLearned`. Where one comes from
+(`rules/aspirations/nature.py`): the row, the author's mark (`NpcGoal.aspires`, `of`, `shares`; `none` is content; a
+goal with `aspires` and beats, or a person marking two, is refused by the world's own checks), nothing for an author's
+person whose goals are unmarked, else nature: four in ten by a seeded draw, a second by the weights among the kinds open
+to them, under 25 twice as likely to want a trade or better work, an elder 30 to pass theirs on; never anyone
+undertakings never picks. What it is of is settled when the row is written (`of_for`). Trades
+(`rules/aspirations/trades.py`): the ten of section 4, read from rows, the author's `trades`, a made person's job words
+(`WORDS`) and, for whoever trades from a place, `shopkeeping` and the craft their own job names; a level not given is
+drawn (able for half at twenty, nine in ten at forty, seven in ten with no age). `learn` reads it. Telling the hero
+(`rules/aspirations/view.py`): the dialogue topic `aspiration` ("what they want from life"); code decides (an author's
+`shares`, else trust 20 or candour 4) and the plan carries it in words with the row written and `AspirationLearned`;
+otherwise they keep it to themselves, or are content. `goals_told` is read by the dialogue plan and its topics,
+disposition, ambient talk's worries, people's memory, leads and the game master's story and direction views; the
+launch's text copy on the person is filtered the same way at read time (`text_goals`), so an old campaign is covered
+too; the profile's `wants` waits with a marked goal (`profiles.told`, the game master's member view). The "now" line
+(`now_line`) is in the dialogue plan; chatter, talk lines and the game master don't have it yet. The three trims are in
+`quest/story.public_change`. A setting, People's ambitions (Off in an old campaign, On in a new game). Not built: the
+marks on the shipped worlds (the bundle's author pipeline must publish a new revision; the golden would move), telling
+others and the hero's heard rows of aspirations (social life's step 4), and World Forge asking for the mark.
 
 **The whole order:** undertakings 1 to 5; social life 1 to 3; undertakings' work and debts; this note 1 to 4; the other
 later kinds; this note's 5.

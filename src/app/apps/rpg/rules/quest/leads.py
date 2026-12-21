@@ -37,10 +37,10 @@ def _facts_of(world: Mapping[str, Any], npc_id: str) -> dict[str, dict[str, Any]
             if _s(_d(entry).get("npc_id")) == npc_id for fact in _l(_d(entry).get("facts")) if _s(_d(fact).get("fact_id"))}
 
 
-def _goal_ids(world: Mapping[str, Any], npc_id: str) -> set[str]:
-    return {f"goal:{_s(_d(goal).get('goal_id'))}" for routine in _l(world.get("routines"))
-            if _s(_d(routine).get("npc_id")) == npc_id for goal in _l(_d(routine).get("goals"))
-            if _s(_d(goal).get("goal_id")) and _d(goal).get("hidden") is not True}
+def _goal_ids(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    return {f"goal:{_s(goal.get('goal_id'))}" for goal in goals_told(simulation, npc_id) if _s(goal.get("goal_id"))}
 
 
 def _open_topics(simulation: Mapping[str, Any]) -> set[str]:
@@ -81,7 +81,7 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
     taken = _open_topics(simulation)
     topic, kind = "", "pledge"
     if pledge:
-        mine = _goal_ids(world, npc_id) | {fact_id for fact_id, fact in known.items() if _s(fact.get("shares")) != "never"}
+        mine = _goal_ids(simulation, npc_id) | {fact_id for fact_id, fact in known.items() if _s(fact.get("shares")) != "never"}
         topic = next((_s(asked) for asked in topics if _s(asked) in mine and _s(asked) not in taken), "")
     if not topic:
         kind = "reveal"

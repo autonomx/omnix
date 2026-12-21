@@ -160,9 +160,8 @@ def _words_of(texts: Any) -> set[str]:
 def _goal_match(simulation: Mapping[str, Any], npc_id: str, subject: Subject) -> bool:
     from app.apps.rpg.rules.dialogue.plan import _goal_topics, _goals
 
-    world = _d(_sections.world_model_of(simulation))
     mine = _words_of(subject.topics) | _words_of([subject.about])
-    return any(_goal_topics(goal) & mine for goal in _goals(world, npc_id, frozenset()))
+    return any(_goal_topics(goal) & mine for goal in _goals(simulation, npc_id, frozenset()))
 
 
 def _interest_match(profile: Profile, subject: Subject) -> bool:

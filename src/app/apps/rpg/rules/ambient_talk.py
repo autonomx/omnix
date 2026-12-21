@@ -311,9 +311,9 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     world = _d(_sections.world_model_of(simulation))
     found = []
     for npc_id in here.pool:
-        goals = [_d(goal) for routine in _l(world.get("routines")) if _s(_d(routine).get("npc_id")) == npc_id
-                 for goal in _l(_d(routine).get("goals")) if _s(_d(goal).get("summary"))
-                 and _s(_d(goal).get("goal_id")) and _d(goal).get("hidden") is not True]
+        from app.apps.rpg.rules.aspirations.view import goals_told
+
+        goals = [goal for goal in goals_told(simulation, npc_id) if _s(goal.get("summary")) and _s(goal.get("goal_id"))]
         for goal in sorted(goals, key=lambda row: (-int(row.get("priority") or 1), _s(row.get("goal_id")))):
             goal_id = _s(goal.get("goal_id"))
             found.append(_Topic(kind="worry", key=f"goal:{goal_id}", about=f"goal:{goal_id}", holder=npc_id,

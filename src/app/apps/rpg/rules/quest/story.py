@@ -1164,6 +1164,13 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"value": "", "told": ""})  # a story's or a thread's own fact (main-story.md)
     if isinstance(change, ConversationHeard):  # who talked of what, never what each may say (ambient-talk.md, 5)
         return change.model_copy(update={"plan": {key: change.plan[key] for key in _HEARD_PUBLIC if key in change.plan}})
+    if change.type == "population_folded":  # a made town's people, their jobs and wants with them: ids only
+        return change.model_copy(update={"people": [{"npc": {"id": _s(_d(_d(row).get("npc")).get("id"))}}
+                                                    for row in change.people], "crowd": {}})
+    if change.type == "person_profiled":  # a whole character (npc-lives.md, section 10): the id only
+        return change.model_copy(update={"profile": {}})
+    if change.type == "profile_extended":
+        return change.model_copy(update={"fields": {}})
     if change.type.startswith("arc_"):
         from app.apps.rpg.rules.arc.view import public_arc_change
 

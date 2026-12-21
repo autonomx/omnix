@@ -22,7 +22,14 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    AspirationLearned,
+    AspirationMoved,
     CharacterKept,
+    LessonsAgreed,
+    LessonsCounted,
+    LessonsEnded,
+    SettlementLeft,
+    TradeLevelMoved,
     DoubtActed,
     DoubtAnswered,
     DoubtRaised,
@@ -63,9 +70,11 @@ from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
-          WindowOpened, TieMoved, MeetingsPlanned)  # social life's too (social-life.md, section 11)
+          WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
+          AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
+          SettlementLeft)  # and npc-lives.md's, but AspirationLearned (section 10)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
-SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged)  # the hero has them (section 14)
+SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
 
 def _here(document: Mapping[str, Any] | None) -> str:

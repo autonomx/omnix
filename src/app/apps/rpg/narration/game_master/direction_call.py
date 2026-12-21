@@ -95,10 +95,13 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     secrets = list(secrets_held(world.get("npcs")))
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
+    from app.apps.rpg.rules.aspirations.view import text_goals
     from app.apps.rpg.rules.routines import goals, next_beat
 
     view = {
-        "people": {npc_id: {key: _d(row).get(key) for key in ("name", "role", "location_id", "goals")}
+        "people": {npc_id: {**{key: _d(row).get(key) for key in ("name", "role", "location_id")},
+                            "goals": text_goals(simulation, _s(npc_id), _d(row).get("goals"))
+                            if _d(row).get("goals") is not None else None}
                    for npc_id, row in _d(world.get("npcs")).items()},
         "beats": [{"npc_id": npc_id, "goal_id": _s(goal.get("goal_id")), "goal": _s(goal.get("summary")),
                    "next": _s(next_beat(simulation, npc_id, goal).get("id"))}

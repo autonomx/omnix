@@ -292,7 +292,7 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
         about = ({topic.casefold() for topic in _l(fact.get("topics"))} | meaning_words(_s(fact.get("text")))) - named
         if asked & about and _s(fact.get("fact_id")):
             topics.append(_s(fact.get("fact_id")))
-    goals = _goals(world, speaker_id, frozenset())
+    goals = _goals(simulation, speaker_id, frozenset())
     touched = [goal for goal in goals if asked & _goal_words(goal)]
     topics += [_goal_id(goal) for goal in touched if _goal_id(goal)]
     work = bool(_WORK.search(text.casefold()))

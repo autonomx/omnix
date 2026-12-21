@@ -611,6 +611,26 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
             "at": market, "from": 4 * 1440 + 1140, "to": 4 * 1440 + 1230, "seen": "having a drink"}]), begun),
         (c.PrivateHeard(npc_id=npc, heard={"id": "heard:trouble:3:x:0:short", "about": "trouble:3:x:0",
                                            "what": "short", "sure": "told", "day": 4}, day=4), begun),
+        *_aspiration_examples(begun, npc),
+    ]
+
+
+def _aspiration_examples(doc: dict, npc: str) -> list:
+    """What people want from life (npc-lives.md, section 10): an aspiration, a trade's level, lessons agreed, counted
+    and ended, what the hero learned, and a settlement left."""
+    other = next(other for other in doc["simulation_state"]["world_model"]["npcs"] if other != npc)
+    lesson = {"id": "lesson:4:0", "teacher": other, "pupil": npc, "trade": "masonry", "at": "x", "hour": 19,
+              "weekdays": [0, 2, 4], "since": 4}
+    taught, _ = reduce(doc, [c.LessonsAgreed(lesson=lesson)])
+    return [
+        (c.AspirationMoved(npc_id=npc, id=f"aspiration:{npc}:1", wants="learn_trade", of={"trade": "masonry"},
+                           because={"nature": True}, day=4), doc),
+        (c.TradeLevelMoved(npc_id=npc, trade="masonry", level="learning", day=4), doc),
+        (c.LessonsAgreed(lesson=lesson), doc),
+        (c.LessonsCounted(day=5, lessons=["lesson:4:0"]), taught),
+        (c.LessonsEnded(lesson_id="lesson:4:0", why="learned", day=5), taught),
+        (c.AspirationLearned(npc_id=npc, aspiration_id=f"aspiration:{npc}:1", day=4), doc),
+        (c.SettlementLeft(settlement="location:x", day=4, minute=5760), doc),
     ]
 
 
@@ -1004,6 +1024,9 @@ HARMLESS = frozenset({
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)
+    # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
+    "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
+    "settlement_left",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

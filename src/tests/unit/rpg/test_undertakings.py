@@ -354,7 +354,7 @@ PLAN_TYPES = {"trouble_began", "trouble_settled", "undertaking_began", "step_pla
               "venture_closed", "work_changed", "plan_changed", "member_changed", "other_act_committed",
               "other_act_moved", "other_doer_moved", "undertaking_learned", "hero_part_changed", "doubt_raised",
               "doubt_answered", "doubt_acted", "window_opened"}
-SENT_TYPES = {"undertaking_learned", "hero_part_changed"}  # the hero has them
+SENT_TYPES = {"undertaking_learned", "hero_part_changed", "aspiration_learned"}  # the hero has them
 
 
 def test_every_change_this_plan_adds_has_a_rule_for_the_report() -> None:

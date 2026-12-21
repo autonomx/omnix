@@ -136,14 +136,12 @@ def is_exclusive(profile: Profile) -> bool:
     return profile.exclusive is not False
 
 
-def _first_goal(world: Mapping[str, Any], npc_id: str) -> str:
+def _first_goal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A made person's want: the goal deepening gave them (their circumstances are the campaign's, section 1)."""
-    for routine in map(_d, _l(world.get("routines"))):
-        if _s(routine.get("npc_id")) == npc_id:
-            for goal in map(_d, _l(routine.get("goals"))):
-                if _s(goal.get("summary")) and goal.get("hidden") is not True:
-                    return _s(goal.get("summary"))[:LINE_MOST]
-    return ""
+    from app.apps.rpg.rules.aspirations.view import goals_told
+
+    return next((_s(goal.get("summary"))[:LINE_MOST] for goal in goals_told(simulation, npc_id)
+                 if _s(goal.get("summary"))), "")
 
 
 def authored_profile(simulation: Mapping[str, Any], npc_id: str) -> Mapping[str, Any]:
@@ -165,7 +163,7 @@ def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
     if not authored_profile(simulation, npc_id):  # an author's profile always comes first (Q-695)
         profile = _with_bent(simulation, npc_id, profile)
     if not profile.wants:
-        wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)
+        wanted = _first_goal(simulation, npc_id)
         if wanted:
             profile = Profile(**{**profile.__dict__, "wants": wanted})
     return profile
@@ -296,6 +294,12 @@ def in_words(profile: Profile) -> str:
     return " ".join(words[profile.trait(trait) - 1] for trait, words in _WORDS.items() if words[profile.trait(trait) - 1])
 
 
+def _wants_hidden(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    from app.apps.rpg.rules.aspirations.view import wants_hidden
+
+    return wants_hidden(simulation, npc_id)
+
+
 def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict[str, Any]:
     """The profile as a line's writer or the card is told it, filtered again (a secret may have come after it):
     its bio, temperament in words, interests, values, manner and want; nothing for one with no profile yet."""
@@ -310,7 +314,9 @@ def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict
         "bio": sayable(profile.bio, secrets), "temperament": in_words(profile),
         "interests": [sayable(row, secrets) for row in profile.interests if sayable(row, secrets)],
         "values": [sayable(row, secrets) for row in profile.values if sayable(row, secrets)],
-        "manner": sayable(profile.manner, secrets), "wants": sayable(profile.wants, secrets),
+        "manner": sayable(profile.manner, secrets),
+        # what an author marked they want from life stays out until the hero knows it (npc-lives.md, section 8)
+        "wants": "" if _wants_hidden(simulation, npc_id) else sayable(profile.wants, secrets),
         # what they hold, by name and in words (belief-and-culture.md, sections 4 and 14): never a creed's secret
         **{key: sayable(value, secrets) for key, value in person_belief(simulation, npc_id).items()}}.items()
         if value}

@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 65
+CURRENT_SCHEMA_VERSION = 66
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -784,6 +784,14 @@ def _to_v65_social(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_social(document)
 
 
+def _to_v66_aspirations(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 66 (docs/rpg/design/npc-lives.md, section 10): what the world's people want from life, empty
+    (``session/upgrades/aspirations.py``)."""
+    from app.apps.rpg.session.upgrades.aspirations import upgrade_aspirations
+
+    return upgrade_aspirations(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -848,6 +856,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (63, _to_v63_others),
     (64, _to_v64_known),
     (65, _to_v65_social),
+    (66, _to_v66_aspirations),
 )
 
 
