@@ -2,7 +2,7 @@
 
 Status: **fourth draft, 2026-12-20, after two forwarded suggestions, a forwarded review and an agent review against the
 code (section 14), which counts every step as satisfied with its points in, as they are, and did again when it read all
-three notes together; Q-699 to Q-707 decided by the owner as recommended; being built on branch `rpg-lives` (step 1 below).** It is the note Q-698 asked
+three notes together; Q-699 to Q-707 decided by the owner as recommended; built on branch `rpg-lives`, on `main` since 2026-12-21 (section 8).** It is the note Q-698 asked
 for (undertakings.md, section 15), and it is more than that question imagined.
 
 [Undertakings](undertakings.md) are what people are trying to get done. This note is the rest of their lives together:

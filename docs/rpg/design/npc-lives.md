@@ -1,8 +1,8 @@
 # NPC lives: what people want from life, and how they change
 
 Status: **sixth draft, 2026-12-20, after four forwarded reviews and an agent review of all three notes against the code
-(section 13), their points taken; Q-708 to Q-716 decided by the owner as recommended (2026-12-20). Building on branch
-`rpg-lives` (section 11 says what each step has).** The
+(section 13), their points taken; Q-708 to Q-716 decided by the owner as recommended (2026-12-20). Built on branch
+`rpg-lives`, on `main` since 2026-12-21 (section 11 says what each step has).** The
 owner asked: "can npcs grow? as in have aspirations, goals, dreams, work towards somethig?", with a forwarded suggestion
 (section 13).
 

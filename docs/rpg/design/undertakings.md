@@ -6,7 +6,8 @@ steps as satisfied in direction. Meetings, work and free hours (both section 3) 
 after it. A forwarded review of this plan and social-life.md together, and a fifth agent review of those parts against
 the code, have been worked in; the agent counts steps 1 and 2 as satisfied with its points in.  A sixth agent review, of
 all three notes together, has been worked in, and counts every step of this plan as satisfied, the later ones in
-direction. Every owner question is decided, as recommended (Q-677 to Q-698, 2026-12-20); nothing built.**
+direction. Every owner question is decided, as recommended (Q-677 to Q-698, 2026-12-20). Built, on `main` since 2026-12-21
+(section 16 says what each step has); Q-717 to Q-736 are open.**
 
 The owner asked for it on 2026-12-20, after trying NPC chatter. First: "for npc talk, lets say 2 npcs are talking
 about robbing a bank, and i join in. i would wanto be able to either join them, or inflitrate them to stop them, or
