@@ -47,6 +47,11 @@ def _in(document: dict, npc: str = ORIK) -> dict:
     return _apply(document, [c.HeroPartChanged(undertaking_id=U, part="taking_part", by=npc, day=2)])
 
 
+def _out(document: dict) -> dict:
+    """The hero no longer in it (step 5: one still in it and away is waited for to the window's end)."""
+    return _apply(document, [c.HeroPartChanged(undertaking_id=U, part="left", day=3)])
+
+
 WHAT = ("what", "burgle", "overheard", MIRI)
 WHO = ("who", ORIK, "seen", "")
 
@@ -105,7 +110,7 @@ def test_a_spoiled_tool_looks_done_to_them_until_the_day_and_the_ending_names_it
     after["simulation_state"]["player_state"]["location_id"] = after["simulation_state"]["current_location_id"] = (
         "location:aurelia:arrival-grove")
     _there(after, ORIK, GUILD)
-    settled = window.settle(_sim(after), U, 4 * DAY + 23 * 60, since=4 * DAY + 23 * 60)
+    settled = window.settle(_sim(_out(after)), U, 4 * DAY + 23 * 60, since=4 * DAY + 23 * 60)
     end = next(change for change in settled if isinstance(change, c.UndertakingSettled))
     assert (end.result, end.cause) == ("failed", {"spoiled": ["s4"]})
     assert [(change.npc_id, change.what) for change in settled if isinstance(change, c.DoubtRaised)] == [
@@ -175,7 +180,7 @@ def test_the_watch_waits_where_and_when_the_hero_told_it_and_takes_them_with_not
     told = _move(_there(document, ORIK, GROVE), "inform", target=CAPTAIN)
     assert not told.refused
     assert not [change for change in told.changes if isinstance(change, c.DoubtRaised)]  # no member saw it
-    done = _away(_there(_apply(document, told.changes), ORIK))
+    done = _out(_away(_there(_apply(document, told.changes), ORIK)))
     settled = window.settle(_sim(done), U, window_from, since=window_from)
     act = next(change for change in settled if isinstance(change, c.OtherActCommitted)).act
     assert act["coins"] == 0 and act["evidence"][0]["kind"] == "told"
@@ -184,7 +189,7 @@ def test_the_watch_waits_where_and_when_the_hero_told_it_and_takes_them_with_not
     wrong = _there(_in(_knows(_begun(members=(ORIK,)), WHAT, ("where", GUILD, "seen", ""),
                               ("when", str(window_from + DAY), "told", ORIK)), ORIK), CAPTAIN)
     informed = _move(_there(wrong, ORIK, GROVE), "inform", target=CAPTAIN).changes
-    went = window.settle(_sim(_away(_there(_apply(wrong, informed), ORIK))), U, window_from, since=window_from)
+    went = window.settle(_sim(_out(_away(_there(_apply(wrong, informed), ORIK)))), U, window_from, since=window_from)
     [act] = [change.act for change in went if isinstance(change, c.OtherActCommitted)]  # it goes ahead, unwatched
     assert "told" not in {piece["kind"] for piece in act["evidence"]}
 
@@ -373,7 +378,7 @@ def test_a_box_robbed_first_gives_them_nothing_and_they_wonder_about_the_hero_wh
     from app.apps.rpg.rules.crime import others
 
     monkeypatch.setattr(others, "commit", lambda *_, **__: ([], 0, "success"))  # in, and the box empty: scenario 21
-    document = _away(_in(_knows(_begun(members=(ORIK,)), WHAT), ORIK))
+    document = _out(_away(_in(_knows(_begun(members=(ORIK,)), WHAT), ORIK)))
     minute = _row(document)["window"]["from"]
     settled = window.settle(_sim(document), U, minute, since=minute)
     end = next(change for change in settled if isinstance(change, c.UndertakingSettled))

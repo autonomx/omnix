@@ -257,6 +257,28 @@ def caught_waiting(simulation: Mapping[str, Any], *, act_id: str, undertaking: M
     return [OtherActCommitted(act=act), *[_held(simulation, act, npc, day) for npc in doers]]
 
 
+def stopped_by_hero(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[str, Any], place: str,
+                    minute: int, since: int) -> list[StateChange]:
+    """Stopped in the act by the hero lying in wait (undertakings.md, section 11): nothing taken, and nothing the
+    watch knows of until the hero tells it, when what the hero saw is a piece of the case (``moves.inform``)."""
+    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules.crime.scene import other_scene
+    from app.apps.rpg.rules.crime.strongbox import account
+
+    doers = [_s(_d(member).get("npc_id")) for member in _l(undertaking.get("members"))
+             if _d(member).get("in") is not False]
+    if not doers:
+        return []
+    victim = P.box_owner(simulation, place)
+    scene = other_scene(simulation, doer=doers[0], doers=doers, place=place, minute=minute, victim=victim,
+                        since=since)
+    act = {"id": act_id, "kind": "theft", "law_id": scene.law_id, "place_id": place, "account": account(place),
+           "from": "", "coins": 0, "minute": minute, "day": minute // DAY, "undertaking": _s(undertaking.get("id")),
+           "victim": victim, "band": "failure", "cover": scene.cover, "doers": doers, "looks_at": [], "seen": [],
+           "evidence": [], "state": "unknown"}
+    return [OtherActCommitted(act=act)]
+
+
 def _witness(row: Mapping[str, Any], day: int) -> dict[str, Any]:
     """A witness's piece: what they saw, pointing to whom they knew, and how (a stranger's points to nobody)."""
     return {"kind": "witness", "source": _s(row.get("npc_id")), "day": day, "points": dict(_d(row.get("knows"))),
@@ -519,5 +541,5 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
-__all__ = ["CLOSE_DAYS", "DROP_DAYS", "HELD", "HIDING", "RUN_IN", "WATCH_IN", "acts", "caught_waiting", "commit", "held_now",
+__all__ = ["CLOSE_DAYS", "DROP_DAYS", "HELD", "HIDING", "RUN_IN", "WATCH_IN", "acts", "caught_waiting", "stopped_by_hero", "commit", "held_now",
            "hideout", "skill_of", "sought_now", "stay_days", "tick", "wanted_terms", "watch_day"]

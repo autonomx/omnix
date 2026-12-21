@@ -8,8 +8,14 @@ pressures run over the whole piece as they did. Several in one piece go by minut
 the one before left it.
 
 - **The act's minute** is the window's start: it was chosen as the hour when fewest are awake there.
-- **The hero standing there** (step 2: the hero has no part in it yet): they wait, and it is done at the window's end
-  with those who are there then. If the hero is still there at the end, it is missed.
+- **The hero standing there**, with no part in it: they wait, and it is done at the window's end with those who are
+  there then. If the hero is still there at the end, it is missed.
+- **The hero in it, or lying in wait, there at the start** (step 5): the window opens (``WindowOpened``) and is played
+  (``played.py``): the act's minute is the turn that does it, else the end. Lying in wait and doing nothing, the hero
+  sees it done at the end.
+- **The hero in it and away at the start:** the others wait to the end. If the hero is there by then, it is done with
+  them; if not, each of them holds the absence against the hero, and a careful leader (caution ``ABSENT_CALL_OFF``)
+  calls it off while a bolder one goes on without them.
 - **Missed** (a member the cells hold, one whose way goes elsewhere, or one the hero has with them or an open quest
   has come to need): put off once, two nights on at the same hour;
   missed again, it is dropped.
@@ -20,15 +26,23 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import PlanChanged, StateChange, UndertakingEnded, UndertakingSettled
+from app.apps.rpg.foundation.state.changes import (
+    PlanChanged,
+    StateChange,
+    UndertakingEnded,
+    UndertakingSettled,
+    WindowOpened,
+)
 from app.apps.rpg.rules.undertakings import figures as F
 
 DAY = 1440
 
 
 def _minute(window: Mapping[str, Any]) -> int:
-    """When it is done: the start, or, while the hero stood there at the start, the last minute of the window."""
-    return int(window.get("to") or 0) - 1 if window.get("waiting") else int(window.get("from") or 0)
+    """When it is done: the start; or the last minute of the window while the hero stood there at the start, it was
+    opened with the hero in it, or they wait for the hero to come."""
+    late = window.get("waiting") or window.get("open") or window.get("hero_away")
+    return int(window.get("to") or 0) - 1 if late else int(window.get("from") or 0)
 
 
 def due(simulation: Mapping[str, Any], before: int, after: int) -> list[tuple[int, str]]:
@@ -49,7 +63,7 @@ def _missed(row: Mapping[str, Any], minute: int, who: str) -> list[StateChange]:
     window = _d(row.get("window"))
     if int(window.get("put_off") or 0) < F.PUT_OFF_MOST:
         later = F.PUT_OFF_DAYS * DAY
-        moved = {**{key: value for key, value in window.items() if key != "waiting"},
+        moved = {**{key: value for key, value in window.items() if key not in ("waiting", "open", "hero_away")},
                  "from": int(window.get("from") or 0) + later, "to": int(window.get("to") or 0) + later,
                  "put_off": int(window.get("put_off") or 0) + 1}
         return [PlanChanged(undertaking_id=undertaking_id, window=moved, by="rules")]
@@ -57,12 +71,25 @@ def _missed(row: Mapping[str, Any], minute: int, who: str) -> list[StateChange]:
                                day=minute // DAY), UndertakingEnded(undertaking_id=undertaking_id, day=minute // DAY)]
 
 
+def _absent(simulation: Mapping[str, Any], row: Mapping[str, Any], minute: int) -> tuple[list[StateChange], bool]:
+    """The hero in it, not there by its end: each member holds it against them; (those doubts, called off)."""
+    from app.apps.rpg.rules.undertakings.bent import character_of
+    from app.apps.rpg.rules.undertakings.doubts import leader, members, raised_by
+
+    undertaking_id = _s(row.get("id"))
+    doubts = raised_by(row, members(row), "absent", f"absent:{undertaking_id}:{minute}", minute // DAY)
+    head = leader(row)
+    return doubts, bool(head) and character_of(simulation, head).trait("caution") >= F.ABSENT_CALL_OFF
+
+
 def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, since: int) -> list[StateChange]:
-    """One window at its minute: waited on while the hero stands there, missed while a member is elsewhere or an open
-    quest has come to need them (section 3), else done by its kind's rules."""
+    """One window at its minute: opened when the hero is in it or lies in wait there; waited on while the hero stands
+    there, or is in it and away; missed while a member is elsewhere or an open quest has come to need them
+    (section 3); else done by its kind's rules, with the hero there or not."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.undertakings.choose import KINDS
+    from app.apps.rpg.rules.undertakings.played import role
     from app.apps.rpg.rules.undertakings.steps import live
 
     row = live(simulation).get(undertaking_id) or {}
@@ -71,7 +98,22 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     if module is None or not window or row.get("end") or not hasattr(module, "at_window"):
         return []
     place = _s(window.get("at"))
-    if routines.hero_location(simulation) == place:  # they wait for the hero to go, as they would for anyone
+    here = routines.hero_location(simulation) == place
+    hero = role(row)
+    start = not (window.get("waiting") or window.get("open") or window.get("hero_away"))
+    day = minute // DAY
+    if start and hero and here:  # played with the hero (section 11)
+        return [WindowOpened(undertaking_id=undertaking_id, how=hero, minute=minute)]
+    if start and hero == "part":  # in it and away: they wait for the hero to the end
+        return [PlanChanged(undertaking_id=undertaking_id, window={**window, "hero_away": True}, by="rules")]
+    doubts: list[StateChange] = []
+    if hero == "part" and not here:  # the end, and the hero hasn't come
+        doubts, call_off = _absent(simulation, row, minute)
+        if call_off:
+            return [*doubts, UndertakingSettled(undertaking_id=undertaking_id, result="dropped",
+                                                cause={"hero_absent": True}, day=day),
+                    UndertakingEnded(undertaking_id=undertaking_id, day=day)]
+    elif not hero and here:  # they wait for the hero to go, as they would for anyone
         if window.get("waiting"):
             return _missed(row, minute, "hero")
         return [PlanChanged(undertaking_id=undertaking_id, window={**window, "waiting": True}, by="rules")]
@@ -81,8 +123,9 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     away = next((npc for npc in members if npc in needed
                  or getattr(where.get(npc), "location_id", None) != place), "")
     if away:
-        return _missed(row, minute, away)
-    return module.at_window(simulation, row, minute, since)
+        return [*doubts, *_missed(row, minute, away)]
+    seen_by = "part" if hero == "part" and here else "watching" if hero and here else ""
+    return [*doubts, *module.at_window(simulation, row, minute, since, hero=seen_by)]
 
 
 __all__ = ["due", "settle"]

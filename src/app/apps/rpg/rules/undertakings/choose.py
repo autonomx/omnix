@@ -18,9 +18,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
 from app.apps.rpg.rules.undertakings import figures as F
-from app.apps.rpg.rules.undertakings.kinds import burgle, venture
+from app.apps.rpg.rules.undertakings.kinds import burgle, revenge, venture
 
-KINDS = {burgle.KIND: burgle, venture.KIND: venture}
+KINDS = {burgle.KIND: burgle, revenge.KIND: revenge, venture.KIND: venture}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -63,9 +63,11 @@ def _order(simulation: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]
 
 
 def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str], day: int, *, never: set[str],
-                recent: Mapping[str, int], lawless_never: set[str] = frozenset()
+                recent: Mapping[str, int], lawless_never: set[str] = frozenset(), at_once: bool = False
                 ) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
-    """Every fit person, trouble and kind here, with its weight, by person then trouble then kind."""
+    """Every fit person, trouble and kind here, with its weight, by person then trouble then kind; ``at_once``, only
+    the kinds that begin without the day's roll (``AT_ONCE``: revenge). A kind with ``RESTS`` off doesn't wait out
+    its person's rest after the last one."""
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.troubles import open_of, tried
 
@@ -73,14 +75,21 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
     taken = busy(simulation)
     out = []
     for npc_id in people:
-        if npc_id in never or npc_id in taken or (npc_id in rested and day - rested[npc_id] < F.REST_DAYS):
+        if npc_id in never or npc_id in taken:
             continue
+        resting = npc_id in rested and day - rested[npc_id] < F.REST_DAYS
         for trouble in open_of(simulation, npc_id):
             if _s(trouble.get("answering")):
                 continue
             for kind, module in sorted(KINDS.items()):
                 if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble):
                     continue
+                if (resting and getattr(module, "RESTS", True)) or (at_once and not getattr(module, "AT_ONCE", False)):
+                    continue
+                if hasattr(module, "takes") and not module.takes(simulation, trouble):
+                    continue
+                if not hasattr(module, "takes") and _s(trouble.get("about")) == "hero":
+                    continue  # a wrong the hero did is answered by revenge, not by robbing someone else
                 if module.LAWLESS and npc_id in lawless_never:  # a quest on offer needs them too (section 4)
                     continue
                 trades = module.means(simulation, npc_id, settlement)
@@ -92,6 +101,15 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                 if weight > 0:
                     out.append((weight, npc_id, trouble, module, trades))
     return out
+
+
+def _grudges(simulation: Mapping[str, Any], people: list[str]) -> bool:
+    """Whether anyone here holds an open wrong against the hero: what revenge, begun at once, answers."""
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    here = set(people)
+    return any(_s(row.get("who")) in here and _s(row.get("about")) == "hero" and _s(row.get("kind")) == "wronged"
+               for row in open_of(simulation))
 
 
 def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list[str]]) -> list[StateChange]:
@@ -126,11 +144,14 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
         if sum(1 for row in live if _s(row.get("settlement")) == settlement) >= F.CAPS[level]:
             continue
         rng = rng_for(seed, day, "undertakings:start", stable_sub_index(settlement))
-        if rng.randrange(100) >= F.START_IN[level]:
-            continue
         recent = {_s(kind): int(when or 0) for kind, when in _d(places[settlement].get("ended")).items()}
-        fit = _candidates(simulation, settlement, list(residents.get(settlement) or ()), day, never=never,
-                          recent=recent, lawless_never=lawless_never)
+        people = list(residents.get(settlement) or ())
+        fit = (_candidates(simulation, settlement, people, day, never=never, recent={}, lawless_never=lawless_never,
+                           at_once=True) if _grudges(simulation, people) else [])
+        if not fit and rng.randrange(100) >= F.START_IN[level]:
+            continue
+        fit = fit or _candidates(simulation, settlement, people, day, never=never, recent=recent,
+                                 lawless_never=lawless_never)
         if not fit:
             continue
         weight, npc_id, trouble, module, trades = rng.choices(fit, weights=[row[0] for row in fit])[0]

@@ -84,6 +84,7 @@ from .changes import (
     DoubtRaised,
     DoubtAnswered,
     DoubtActed,
+    WindowOpened,
     OtherActCommitted,
     OtherActMoved,
     OtherDoerMoved,
@@ -1261,7 +1262,8 @@ def _work(writer: _Writer, change: WorkChanged) -> None:
 _UNDERTAKINGS = ("simulation_state", "undertakings")
 _UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
                         UndertakingEnded, SettlementWoke, CharacterKept, PlanChanged, MemberChanged,
-                        UndertakingLearned, HeroPartChanged, DoubtRaised, DoubtAnswered, DoubtActed)
+                        UndertakingLearned, HeroPartChanged, DoubtRaised, DoubtAnswered, DoubtActed,
+                        WindowOpened)
 
 
 def _undertakings(writer: _Writer, change: StateChange) -> None:

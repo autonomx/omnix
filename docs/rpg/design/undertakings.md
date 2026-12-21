@@ -1049,6 +1049,12 @@ agree"). **Changed** marks a recommendation altered since the first draft.
 | Q-697 | **Should ordinary life get six more kinds later** (finding work, collecting a debt, looking into something, moving away, courting, organizing)? | Yes, after `burgle` and `venture` have proved the ground. Work, debts and looking into things come with the first groups. Moving away, courting and organizing come last, each after a short note with family or politics. A new idea gets its own kind only if it passes section 5's test |
 | Q-698 | **Should people also meet for no particular reason**, away from the hero (a drink with a friend, a call on a neighbour)? | Yes, after its own short note, and, by Q-700, before the later kinds instead of last. Meetings that belong to an undertaking come from the start. Ordinary ones need something the game doesn't keep yet: who is friends with whom. Nothing would be written down unless a meeting changed something. The note is [social-life.md](social-life.md) |
 
+**Raised while building step 5 (2026-12-20), open:**
+
+| Id | Question | Recommended |
+|---|---|---|
+| Q-717 | **Does telling the watch after the act clear the hero's part in it?** Section 11 says informing clears what the hero did *before* telling the law. Told before the window, that is plain. Told after the act, everything the hero did came before. | **No.** After the act, the hero's word is a piece of the case against the others, and their own part stays on the record as an accomplice's, found only if someone saw them or names them. Otherwise anyone could take part, take nothing, and tell afterwards for free. **Built this way** until the owner answers; the other way would clear an accomplice act not yet known to the law when the hero informs |
+
 ## 16. Build order
 
 The two first kinds go all the way through before the others begin. Each step is playable by itself.
@@ -1140,6 +1146,32 @@ table: `DoubtActed`, the step a member takes. Not built: *take it over*, which c
 members with their leader's and so waits for the ties of [social life](social-life.md); *do it first* needs nothing
 of its own (it is the hero's own crime, and the window finds the box empty); *be there* is step 5's; inform to a rival
 or a broker waits for the later kinds.
+
+**Step 5 as built (2026-12-20, branch `rpg-lives`).** The day itself, in `rules/undertakings/played.py`, with the
+window's settling (`rules/undertakings/window.py`) reading the hero's part. A window with the hero in it, or lying in
+wait, there at its start, opens (`WindowOpened`, never sent) and is played: *Do it now, with them* settles it by its
+kind at the turn's minute, else it is settled at the end. In it and away at the start, the others wait to the end; then
+each holds the absence against the hero (`absent`, weight 2), and a leader of caution 3 or more calls it off while a
+bolder one goes on. *Be there* is the hero meaning to be at the place and time they know; lying in wait, *Step out and
+stop them* fails it with nothing taken, the hero sees who, an act the watch knows nothing of until the hero tells it
+is kept, and each of them holds it against the hero; doing nothing, the hero sees it done at the end. After an act the
+hero was there for, *Take your share* (what was taken, split among those there, the hero counted) or *Take the whole
+bag* (each member then holds their part against them, `wronged` with its sum). `expected_at` reads the latest `where`
+and `when` the hero has (a false day told as true is believed), and a wait, a night's sleep and time away stop at it;
+a journey isn't stopped, and the card doesn't yet say it won't be back in time. `accomplice`
+(`rules/undertakings/accomplice.py`): the hero's own act, kind `accomplice` (severity 1, base fine 3 meals), once for
+an undertaking, when its act is done or a share taken, if the hero knew `what` by the day of a step helped, being
+there, or a share; telling the watch clears what came before and being there after (the watch asked for it), not a
+share after; whoever saw the act with the hero in it reports them at their next step (Q-717 for informing after).
+`revenge` (`kinds/revenge.py`): a `wronged` about the hero, taken up at the next turn-over without the rest or the
+day's roll (`AT_ONCE`, `RESTS` off), its form the hero's **name**: a step asking around about the hero, word of which
+reaches the hero after their next turn wherever they are (they learn who and what); then, on a later day only, a word
+where people gather that the hero broke faith with them (true when the hero took the bag, a lie otherwise, counting as
+lies do until shown up). Without the sign it is put off a day, three times, then cools. *See to what it was for*
+pays back the wrong's sum and ends it; *Talk them out of it* works as on any plan. A trouble's chain depth is kept in
+its cause, at most two deep. Not built: a beating (it needs a fight of its own off the hero's scenes, Q-687), a member
+taken by the watch naming the hero, the travel answer for a journey that won't be back in time, and someone helped
+bringing the next idea to the hero first.
 
 ### First values for steps 1 and 2
 

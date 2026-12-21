@@ -3731,7 +3731,7 @@ class UndertakingLearned(_Change):
 
 HeroPart = Literal["none", "invited", "taking_part", "excluded", "left"]
 DoubtWhat = Literal["listened", "asked", "refused", "seen_with_law", "warned", "spoiled", "left", "robbed_first",
-                    "turning"]
+                    "turning", "absent"]
 
 
 class HeroPartChanged(_Change):
@@ -3785,6 +3785,17 @@ class DoubtActed(_Change):
     level: int = Field(ge=1, le=4)
     act: Literal["asked", "false_day", "excluded", "called_off"]
     day: int = Field(default=0, ge=0)
+
+
+class WindowOpened(_Change):
+    """Its window has begun with the hero in it (section 11): taking part (``part``) or lying in wait (``in_wait``),
+    at the place at its start. It stays open to its end, and the hero's turns there are played while it is: the act's
+    minute is the turn that does it, or the end. Never sent."""
+
+    type: Literal["window_opened"] = "window_opened"
+    undertaking_id: str = Field(min_length=1)
+    how: Literal["part", "in_wait"]
+    minute: int = Field(ge=0)
 
 
 class PlanChanged(_Change):
@@ -3904,7 +3915,7 @@ StateChange = Annotated[
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
-       | DoubtRaised | DoubtAnswered | DoubtActed)
+       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

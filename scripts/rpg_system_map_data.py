@@ -727,11 +727,19 @@ NODES = [
          "they did, being told by a trusted member just spoken with; the window reads a warning, the watch told where "
          "and when, a tool spoiled, a box robbed first. What members hold against the hero (rules/undertakings/"
          "doubts.py): doubts with a reason, passed on when members meet, acted on a step a day, the sign first. The "
-         "report leaves all of it out but what the hero learned and their part (view.reported).",
+         "day itself (rules/undertakings/played.py): a window with the hero in it, or lying in wait, opens and is "
+         "played (the act at the hero's turn, else the end); in it and away, they wait for the hero to the end; the "
+         "hero's share or the whole bag; expected_at, what the hero believes is on, stops a wait, a sleep and time "
+         "away. accomplice (rules/undertakings/accomplice.py): the hero's own offence for helping, knowing what it "
+         "was for, cleared by telling the watch first. revenge (rules/undertakings/kinds/revenge.py): a wrong against "
+         "the hero answered by blackening their name, only after word that they have been asking about the hero. "
+         "The report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
                     A + "rules/undertakings/moves.py", A + "rules/undertakings/doubts.py",
+                    A + "rules/undertakings/played.py", A + "rules/undertakings/accomplice.py",
+                    A + "rules/undertakings/kinds/revenge.py",
                     A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",
                     A + "foundation/state/undertakings_book.py", A + "rules/undertakings/view.py"],
          invariants=["No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",
@@ -740,8 +748,10 @@ NODES = [
                      "A reservation shows an innocent activity; every change of this plan is left out of a turn's "
                      "report, and the world's time is reported once.",
                      "Anything that lands on the hero comes after a sign and a turn: a member acts a step a day at "
-                     "most, past the step before (the book refuses anything else)."],
-         tests=["src/tests/unit/rpg/test_undertakings.py"],
+                     "most, past the step before (the book refuses anything else); revenge waits for its word to "
+                     "reach the hero on an earlier day.",
+                     "What the hero believes is on is read from the facts they know, never from the real window."],
+         tests=["src/tests/unit/rpg/test_undertakings.py", "src/tests/unit/rpg/test_undertakings_day.py"],
          docs=["docs/rpg/design/undertakings.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "

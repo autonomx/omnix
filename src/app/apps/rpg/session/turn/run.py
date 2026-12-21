@@ -179,6 +179,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
+    from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -239,6 +240,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
                  # section 8: being told), after the quests and before crime's (section 14)
                  lambda simulation: undertakings_told(simulation, [*applied, *changes]),
+                 # word that someone has been asking about the hero: revenge's sign (section 10)
+                 lambda simulation: undertakings_warned(simulation, [*applied, *changes]),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
@@ -518,6 +521,13 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     seconds = int(request.action.get("elapsed_seconds") or request.elapsed_minutes * 60)
     asked = int(request.action.get("ticks") or 0)
     ticks = min(MAX_WORLD_TICKS, max(0, asked or seconds // SECONDS_PER_WORLD_TICK))
+    if not asked:  # time away stops short of what the hero means to be at (undertakings.md, section 11)
+        from app.apps.rpg.rules.undertakings.played import expected_at
+
+        now = clock_minute(session)
+        expected = expected_at(_d(_sections.simulation_state_of(session)), now)
+        if expected is not None:
+            ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
     changes: list[StateChange] = [TimeAdvanced(ticks=ticks, minutes=ticks * MINUTES_PER_TICK)] if ticks else []
     document, _ = reduce(session, changes)
     changes = [*folded.changes, *changes]
@@ -1249,6 +1259,7 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     from app.apps.rpg.rules.undertakings import figures as F
     from app.apps.rpg.rules.undertakings.finding import listen  # the mechanic's owning rule
     from app.apps.rpg.rules.undertakings.moves import MOVES, move
+    from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES
     from app.apps.rpg.session.turn.resolution import Resolution
 
     name = _s(action.get("move"))
@@ -1256,7 +1267,7 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     if name == "listen":
         done = listen(simulation, conversation_id=_s(action.get("conversation_id")),
                       speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
-    elif name in MOVES:
+    elif name in MOVES or name in DAY_MOVES:
         done = move(simulation, name, undertaking_id=_s(action.get("undertaking_id")), target=_s(action.get("target")),
                     step=_s(action.get("step")), choice=_s(action.get("choice")), price=action.get("price") is True,
                     turn_key=f"turn:{count}")

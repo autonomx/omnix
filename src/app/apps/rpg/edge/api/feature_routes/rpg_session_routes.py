@@ -139,7 +139,9 @@ UNDERTAKING_COMMANDS = {
     "spoil": "You lend a hand with it.", "advise": "You give your advice on it.", "ask_about": "You ask about it.",
     "warn": "You give a warning.", "inform": "You go to the watch.", "turn": "You try to talk them out of it.",
     "answer_need": "You see to what they need.", "threaten": "You tell them what you know.",
-    "leave": "You say you want no more of it.", "answer": "You give your account of it."}
+    "leave": "You say you want no more of it.", "answer": "You give your account of it.",
+    "be_there": "You mean to be there.", "act": "You go in with them.", "stop": "You step out to stop them.",
+    "take_share": "You take your share.", "take_bag": "You take the whole of it."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 

@@ -18,7 +18,9 @@ from app.apps.rpg.foundation.state import undertakings_book as book
 
 ENDED = {"worked": "It was done.", "failed": "It went wrong for them.", "dropped": "It came to nothing.",
          "stopped": "It was stopped.", "partly": "Some of it was done."}
-WHY_ENDED = {"watch": "The watch was waiting for them.", "warned": "It was seen to before they came.",
+WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You weren't there, and they gave it up.",
+             "cooled": "Their anger cooled.", "told": "They have told people you broke faith with them.",
+             "watch": "The watch was waiting for them.", "warned": "It was seen to before they came.",
              "spoiled": "Something they counted on was spoiled.", "empty": "Someone had been there first.",
              "need_answered": "What it was for was seen to.", "turned": "One of them wanted no more of it.",
              "doubt": "They called it off.", "missed": "One of them couldn't be there.", "setting": "They gave it up.",

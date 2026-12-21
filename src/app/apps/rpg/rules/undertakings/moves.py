@@ -8,10 +8,10 @@ for what follows to read: the window reads a warning, what the law was told and 
 
 Built here: ``ask_in``, ``help``, ``spoil``, ``advise``, ``ask_about``, ``warn``, ``inform``, ``turn``,
 ``answer_need``, ``threaten``, ``leave``, and ``answer`` (a doubt struck out), with ``listen`` in
-``rules/undertakings/finding.py``. *Do it first* is the hero's own crime or purchase by its own rules; what it leaves
-the plan is the window's (``kinds/burgle.at_window``). *Be there* is the window's, with step 5. *Take it over* waits
-for the ties between people (social-life.md), since it compares the hero's standing among the members with their
-leader's.
+``rules/undertakings/finding.py`` and the day's own (*be there*, *do it now*, *stop them*, the share and the bag) in
+``rules/undertakings/played.py``. *Do it first* is the hero's own crime or purchase by its own rules; what it leaves
+the plan is the window's (``kinds/burgle.at_window``). *Take it over* waits for the ties between people
+(social-life.md), since it compares the hero's standing among the members with their leader's.
 
 **Being told** (section 8) is ``told``, a consequence step: a member who trusts the hero far enough and has just
 spoken with them brings it up and asks them in.
@@ -33,7 +33,6 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     StateChange,
     StepTaken,
-    TroubleBegan,
     TroubleSettled,
     UndertakingEnded,
     UndertakingLearned,
@@ -307,7 +306,7 @@ def advise(at: _At, choice: str) -> Moved:
         return _no("You aren't in it.")
     window = _d(at.row.get("window"))
     head = D.leader(at.row)
-    if not window or at.row.get("end") or window.get("waiting"):
+    if not window or at.row.get("end") or window.get("waiting") or window.get("open") or window.get("hero_away"):
         return _no("There is no day of it left to change.")
     if choice not in ("later", "earlier"):
         return _no("Say whether it should be later or earlier.")
@@ -477,10 +476,12 @@ def answer_need(at: _At, target: str) -> Moved:
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
-    if not _has(at, "why"):
-        return _no("You don't know what it is for.")
     trouble = _d(troubles(at.simulation).get(_s(_d(at.row.get("why")).get("trouble"))))
-    if trouble.get("state") != "open" or _s(trouble.get("kind")) not in ("owes", "short"):
+    if not _has(at, "why") and _s(trouble.get("about")) != "hero":  # a wrong of the hero's own, they know of
+        return _no("You don't know what it is for.")
+    wrong = _s(trouble.get("kind")) == "wronged" and _s(trouble.get("about")) == "hero"
+    if trouble.get("state") != "open" or not (_s(trouble.get("kind")) in ("owes", "short")
+                                              or wrong and int(trouble.get("sum") or 0)):
         return _no("That isn't something coin can mend.")
     who = _s(trouble.get("who"))
     if target != who or who not in at.here:
@@ -488,7 +489,7 @@ def answer_need(at: _At, target: str) -> Moved:
     cost = int(trouble.get("sum") or 0)
     if purse(at.simulation) < cost:
         return _no(f"It would take {coins(cost, at.simulation)}, more than you carry.")
-    to = _s(trouble.get("about")) if _s(trouble.get("kind")) == "owes" else who
+    to = _s(trouble.get("about")) if _s(trouble.get("kind")) == "owes" else who  # a wrong: paid back to them
     account = market_trade.household_of_person(at.simulation, to, "") or "outside"
     return Moved([PurseChanged(delta_copper=-cost, reason="a need answered", counterparty=account),
                   TroubleSettled(trouble_id=_s(trouble.get("id")), how="answered", day=at.day),
@@ -505,8 +506,7 @@ def threaten(at: _At, target: str) -> Moved:
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.finding import lawless
-    from app.apps.rpg.rules.undertakings.troubles import _meal, open_of
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
+    from app.apps.rpg.rules.undertakings.troubles import _meal, grudge as held
 
     npc = _member_here(at, target)
     if not lawless(at.row):
@@ -518,10 +518,7 @@ def threaten(at: _At, target: str) -> Moved:
         return _no("You know too little of their part in it.")
     name = _name(at.simulation, npc)
     character = character_of(at.simulation, npc)
-    grudge = ([TroubleBegan(trouble={"id": f"trouble:{at.day}:{npc}:threat:{at.turn_key or at.minute}", "who": npc,
-                                     "kind": "wronged", "about": "hero",
-                                     "cause": {"from": "threat", "undertaking": at.undertaking_id}, "since": at.day})]
-              if len(open_of(at.simulation)) < TROUBLES_OPEN else [])
+    grudge = held(at.simulation, at.row, npc, why="threat", day=at.day, key=at.turn_key or str(at.minute))
     if character.trait("temper") >= 4 or character.trait("caution") < 3:
         return Moved([at.hero("threaten", with_=npc, refused=True), *grudge], [f"{name} tells you to do your worst."])
     book = market_trade.book_of(at.simulation)
@@ -575,11 +572,15 @@ def answer(at: _At, target: str) -> Moved:
 def move(simulation: Mapping[str, Any], name: str, *, undertaking_id: str, target: str = "", step: str = "",
          choice: str = "", price: bool = False, turn_key: str = "") -> Moved:
     """One move by name; refused, with its reason, where the hero knows of no such undertaking under way."""
-    if name not in MOVES:
+    from app.apps.rpg.rules.undertakings import played
+
+    if name not in MOVES and name not in played.MOVES:
         return _no("That cannot be done now.")
     at = _at(simulation, undertaking_id, turn_key)
-    if at is None or at.row.get("end") and name not in ("inform", "answer"):
+    if at is None or at.row.get("end") and name not in ("inform", "answer", *played.AFTER):
         return _no("You know of nothing like that under way.")
+    if name in played.MOVES:
+        return played.made(at, name)
     if at.part == "excluded" and name in ("help", "spoil", "advise", "leave"):
         return _no("They have shut you out of it.")
     if name == "ask_in":
@@ -612,6 +613,10 @@ def move(simulation: Mapping[str, Any], name: str, *, undertaking_id: str, targe
 def _label(at: _At, name: str, target: str = "", step: str = "", choice: str = "") -> tuple[str, str]:
     """A move's button, and what it costs or risks as far as the hero can tell (section 9: said before coin is paid
     or something can't be undone; never a hidden chance)."""
+    from app.apps.rpg.rules.undertakings.played import LABELS
+
+    if name in LABELS:
+        return LABELS[name]
     who = _name(at.simulation, target) if target else ""
     does = _s(_step(at, step).get("does")) if step else ""
     doing = {"look_over": "look the place over", "get_tool": "get what is needed", "find_place": "find a pitch",
@@ -637,6 +642,7 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
     """The moves the hero can make on it now, each tried through its own rule (so the card offers only what the
     rule would take), with its button's words and its cost."""
     from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.rules.undertakings import played
 
     at = _at(simulation, undertaking_id, "card")
     if at is None:
@@ -656,9 +662,10 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
             tries.append(("answer_need", {"target": npc}))
     tries += [(name, {"step": step}) for step in steps for name in ("help", "spoil")]
     tries += [("advise", {"choice": "later"}), ("advise", {"choice": "earlier"}), ("leave", {})]
+    tries += [(name, {}) for name in played.MOVES]
     out = []
     for name, made in tries:
-        if at.row.get("end") and name not in ("inform",):
+        if at.row.get("end") and name not in ("inform", *played.AFTER):
             continue
         tried = move(simulation, name, undertaking_id=undertaking_id, turn_key="card", **made)
         if tried.refused:

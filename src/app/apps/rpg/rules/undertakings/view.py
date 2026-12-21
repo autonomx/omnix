@@ -48,6 +48,7 @@ from app.apps.rpg.foundation.state.changes import (
     VentureClosed,
     VentureOpened,
     WhereaboutsChanged,
+    WindowOpened,
     WorkChanged,
     WorldTicked,
 )
@@ -58,7 +59,8 @@ from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 # walks this.
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
-          MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed)
+          MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
+          WindowOpened)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged)  # the hero has them (section 14)
 

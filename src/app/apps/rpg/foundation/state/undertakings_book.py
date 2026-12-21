@@ -48,6 +48,7 @@ from .changes import (
     UndertakingLearned,
     UndertakingEnded,
     UndertakingSettled,
+    WindowOpened,
 )
 
 TROUBLES = "troubles"
@@ -72,7 +73,7 @@ REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figu
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
 
 TROUBLE_KINDS = ("owes", "short", "wronged", "missing", "quarrel", "wants_out")
-KINDS = ("venture", "burgle")  # the closed list as built so far; the rest of section 5 joins it a group at a time
+KINDS = ("venture", "burgle", "revenge")  # the closed list as built so far; the rest of section 5 joins it a group at a time
 STAGES = ("idea", "getting_ready", "doing", "follows")
 ROLES = ("leader", "partner", "hand")
 DOES = ("recruit", "look_over", "get_tool", "get_paper", "raise_sum", "find_place", "ask_about", "bring_thing")
@@ -274,6 +275,14 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
             row.pop("window", None)
         if change.aim:
             row["aim"] = dict(change.aim)
+    elif isinstance(change, WindowOpened):
+        row = _live(out, change.undertaking_id)
+        window = _d(row.get("window"))
+        if row.get("end") or not window or window.get("open"):
+            raise UndertakingsRefused(f"{change.undertaking_id} has no window left to open")
+        if not int(window.get("from") or 0) <= change.minute < int(window.get("to") or 0):
+            raise UndertakingsRefused("a window opens inside its own hours")
+        row["window"] = {**window, "open": {"how": change.how, "at": change.minute}}
     elif isinstance(change, MemberChanged):
         row = _live(out, change.undertaking_id)
         members = [dict(_d(member)) for member in _l(row.get("members"))]

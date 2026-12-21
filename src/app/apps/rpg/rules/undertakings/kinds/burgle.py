@@ -283,12 +283,46 @@ def _wondering(undertaking: Mapping[str, Any], what: str, day: int) -> list[Stat
     return [change for npc in members(undertaking) for change in raised(undertaking, npc, what, event, day)]
 
 
-def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int
-              ) -> list[StateChange]:
+def _with_hero(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], changes: list[StateChange],
+               minute: int, hero: str) -> list[StateChange]:
+    """What the hero's being there adds (section 11): in it, their part in what was done, and the offence of it if
+    they knew what it was for (``accomplice.py``); lying in wait, who they saw come. A step the hero helped with makes
+    them an accomplice to an act done without them too."""
+    from app.apps.rpg.foundation.state.changes import HeroPartChanged, OtherActCommitted, UndertakingLearned
+    from app.apps.rpg.rules.undertakings.accomplice import offence
+    from app.apps.rpg.rules.undertakings.doubts import members
+
+    undertaking_id = _s(undertaking.get("id"))
+    day = minute // DAY
+    act = next((dict(change.act) for change in changes if isinstance(change, OtherActCommitted)), {})
+    out: list[StateChange] = []
+    extra: list[dict[str, Any]] = []
+    if hero == "part":
+        there = {"move": "there", **({"act": _s(act.get("id"))} if act else {}),
+                 **({"coins": int(act.get("coins") or 0)} if act.get("coins") else {})}
+        extra = [{**there, "day": day}]
+        out.append(HeroPartChanged(undertaking_id=undertaking_id, part="taking_part", did=there, day=day))
+    elif hero == "watching":
+        out += [UndertakingLearned(undertaking_id=undertaking_id, fact="who", value=npc, how="seen", day=day)
+                for npc in members(undertaking)]
+    if act:
+        out += offence(simulation, undertaking, act=act, minute=minute, extra=extra)
+    return out
+
+
+def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int, *,
+              hero: str = "") -> list[StateChange]:
     """Done at its minute, with those who are there then: a strongbox robbed, or tried. What the hero did meets it
     here (section 9): a place warned has it seen to; the watch waits where and when it was told; a tool spoiled won't
     open the lock; a box already emptied gives nothing. Each but the watch leaves its people wondering about the
-    hero, if they had reason to."""
+    hero, if they had reason to. ``hero``: ``part`` when the hero is there in it, ``watching`` when they lie in wait
+    (section 11)."""
+    changes = _settled_at(simulation, undertaking, minute, since)
+    return [*changes, *_with_hero(simulation, undertaking, changes, minute, hero)]
+
+
+def _settled_at(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int
+                ) -> list[StateChange]:
     from app.apps.rpg.rules.crime.others import caught_waiting, commit
 
     undertaking_id = _s(undertaking.get("id"))

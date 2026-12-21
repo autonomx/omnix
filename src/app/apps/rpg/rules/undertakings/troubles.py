@@ -95,6 +95,27 @@ def lapses(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
+def depth(row: Mapping[str, Any]) -> int:
+    """How far down a chain of harms a trouble is: an ordinary one 0, a wrong done in answer to one 1, and so on."""
+    return int(_d(row.get("cause")).get("depth") or 0)
+
+
+def grudge(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], npc_id: str, *, why: str, day: int,
+           key: str, amount: int = 0, pending: int = 0) -> list[StateChange]:
+    """``npc_id`` holds a wrong against the hero, done in ``undertaking`` (section 11): a ``wronged`` trouble about the
+    hero, one deeper in its chain than the trouble that undertaking answers. None past ``CHAIN_MOST`` (one harm
+    answering another goes at most two deep), nor when the record has no room (``pending`` of it already being made)."""
+    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
+
+    deeper = depth(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))) or {}) + 1
+    if deeper > F.CHAIN_MOST or len(open_of(simulation)) + pending >= TROUBLES_OPEN:
+        return []
+    return [TroubleBegan(trouble={"id": f"trouble:{day}:{npc_id}:{why}:{key}", "who": npc_id, "kind": "wronged",
+                                  "about": "hero", "sum": max(0, amount),
+                                  "cause": {"from": why, "undertaking": _s(undertaking.get("id")), "depth": deeper},
+                                  "since": day})]
+
+
 def tried(row: Mapping[str, Any]) -> set[str]:
     return {_s(kind) for kind in _l(row.get("tried"))}
 

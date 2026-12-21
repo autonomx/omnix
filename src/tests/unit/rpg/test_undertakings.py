@@ -353,7 +353,7 @@ PLAN_TYPES = {"trouble_began", "trouble_settled", "undertaking_began", "step_pla
               "undertaking_settled", "undertaking_ended", "settlement_woke", "character_kept", "venture_opened",
               "venture_closed", "work_changed", "plan_changed", "member_changed", "other_act_committed",
               "other_act_moved", "other_doer_moved", "undertaking_learned", "hero_part_changed", "doubt_raised",
-              "doubt_answered", "doubt_acted"}
+              "doubt_answered", "doubt_acted", "window_opened"}
 SENT_TYPES = {"undertaking_learned", "hero_part_changed"}  # the hero has them
 
 

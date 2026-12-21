@@ -63,15 +63,24 @@ TURN_DIFFICULTY = 12  # the hero's persuade, 2 more for each point of the member
 ANSWER_DIFFICULTY = 10  # the hero's persuade, 2 more for each point of the doubt's weight
 THREAT_MEALS = 5  # what someone pays to keep it quiet, at most: from the pot first, then their household
 DOUBT_WEIGHTS = {"listened": 1, "asked": 1, "refused": 1, "left": 2, "spoiled": 2, "warned": 2, "robbed_first": 2,
-                 "seen_with_law": 3, "turning": 3}
+                 "seen_with_law": 3, "turning": 3, "absent": 2}
 DOUBT_LEVELS = (1, 3, 4, 6)  # what a member must hold to act one step further: ask, a false day, exclude, call off
 LEADER_ONLY_FROM = 3  # excluding the hero and calling it off are the leader's
 PASS_HOURS = (8, 12, 18, 21)  # members awake in one place at one of these hours of a day pass on what they hold
 FALSE_DAYS = 1  # a false day is the real one moved on this far
 MOVE_MINUTES = {"listen": 10, "ask_in": 10, "help": 60, "spoil": 60, "advise": 10, "ask_about": 10, "warn": 10,
-                "inform": 20, "turn": 20, "answer_need": 10, "threaten": 10, "leave": 5, "answer": 10}
+                "inform": 20, "turn": 20, "answer_need": 10, "threaten": 10, "leave": 5, "answer": 10,
+                "be_there": 5, "act": 30, "stop": 10, "take_share": 5, "take_bag": 10}
 
-__all__ = ["ADVISE_TRUST", "ANSWER_DIFFICULTY", "ASK_IN_TRUST", "DOUBT_LEVELS", "DOUBT_WEIGHTS", "FALSE_DAYS",
+# The day itself (section 11, step 5).
+ABSENT_CALL_OFF = 3  # a leader this careful calls it off when the hero, in it, isn't there by its end; else they go on
+CHAIN_MOST = 2  # one harm answering another goes at most this deep (a trouble's ``depth``)
+REVENGE_FIT_TEMPER = 3  # who takes a wrong to heart enough to answer it: temper this high, or greed 4 and caution 2
+REVENGE_WINDOW_DAYS = (1, 3)  # its day, this many days after the word that they have been asking about the hero
+REVENGE_PUT_OFF_MOST = 3  # put off a day while the hero has had no sign of it; then it cools, and is dropped
+
+__all__ = ["ABSENT_CALL_OFF", "CHAIN_MOST", "REVENGE_FIT_TEMPER",
+           "REVENGE_PUT_OFF_MOST", "REVENGE_WINDOW_DAYS", "ADVISE_TRUST", "ANSWER_DIFFICULTY", "ASK_IN_TRUST", "DOUBT_LEVELS", "DOUBT_WEIGHTS", "FALSE_DAYS",
            "INFORM_FACTS", "INFORM_PRICE_MEALS", "INVITE_TRUST", "LEADER_ONLY_FROM", "MOVE_MINUTES", "PASS_HOURS",
            "QUESTIONS_A_DAY", "SPOIL_DIFFICULTY", "THREAT_MEALS", "TURN_DIFFICULTY", "WARN_TRUST",
            "BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",

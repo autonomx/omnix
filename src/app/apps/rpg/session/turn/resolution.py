@@ -475,11 +475,15 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                 return away
         named = mechanic == "wait" and bool(slots.wait_minutes or slots.until_hour is not None or slots.tomorrow)
         lived = None
+        expected = 0
         if mechanic == "wait":  # as long as the reading says: until evening, for three hours; else a while
             from app.apps.rpg.session.turn.world_tick import clock_minute
 
             minutes = wait_for(slots.wait_minutes, slots.until_hour, clock_minute(session) % 1440,
                                tomorrow=slots.tomorrow)
+            expected = _expected_within(session, minutes)  # what the hero means to be at (undertakings.md, 11)
+            if expected:
+                minutes, named = expected, True
             if named:  # a named wait stops where a need reaches a new stage (needs.md)
                 lived = _lived(session, minutes, "awake", stop_at="stage", segment="wait")
                 minutes = max(MINUTES_PER_TICK, lived.minutes) if lived.stopped or lived.died else minutes
@@ -487,7 +491,9 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         changes = resolve(planned, session)
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
         # Waiting is the game's own line, with no model call (F3: deterministic turns make none); looking is told.
-        waited = Resolution(changes, outcome_lines(planned, document), minutes=planned.ticks * MINUTES_PER_TICK,
+        said = [*outcome_lines(planned, document), *(["You stop waiting: it is nearly time."] if expected else [])] \
+            if mechanic == "wait" else outcome_lines(planned, document)
+        waited = Resolution(changes, said, minutes=planned.ticks * MINUTES_PER_TICK,
                             needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
         return _cut_short(session, waited, lived, "You stop waiting") if lived is not None else waited
     if mechanic == "travel" and _spotted(session) and not _turning_back(session, planned.target_id):
@@ -921,6 +927,20 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     return None
 
 
+def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
+    """The minutes until what the hero believes is on, that they are in or mean to be at, when that comes inside
+    ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, section 11: a wait or a rest stops
+    at the expected time)."""
+    from app.apps.rpg.rules.undertakings.played import expected_at
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    now = clock_minute(session)
+    expected = expected_at(_d(_sections.simulation_state_of(session)), now)
+    if expected is None or expected >= now + minutes:
+        return 0
+    return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)
+
+
 def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
     """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says."""
     from app.apps.rpg.rules import survival
@@ -1022,7 +1042,10 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
     from app.apps.rpg.rules import survival
     from app.apps.rpg.rules.rest import night
 
-    lived = _lived(session, rested.minutes, "asleep", stop_at="drain", segment="sleep")
+    woken = _expected_within(session, rested.minutes)  # up in time for what they mean to be at (undertakings, 11)
+    lived = _lived(session, woken or rested.minutes, "asleep", stop_at="drain", segment="sleep")
+    if woken and not lived.stopped and not lived.died:
+        return _woken(session, slept, rested, lived)
     if not lived.stopped and not lived.died:
         return replace(slept, changes=[*slept.changes, *lived.changes], stepped=rested.minutes)
     if lived.died:
@@ -1035,6 +1058,21 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any)
     after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
     hours = max(1, round(lived.minutes / 60))
     line = f"You wake after {hours} hour{'s' if hours != 1 else ''}: you are {_stage_said(before, after) or 'weaker'}."
+    return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
+                   lines=[line], minutes=lived.minutes, stepped=lived.minutes)
+
+
+def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: Any) -> Resolution:
+    """A sleep cut short to be up in time for what the hero means to be at: the hours slept give their share of the
+    night's rest, as a sleep cut short by need does."""
+    from app.apps.rpg.foundation.state.changes import RestTaken, ServiceUsed
+    from app.apps.rpg.rules.rest import night
+
+    share = max(1, lived.minutes * 100 // max(1, rested.minutes))
+    kept = [change for change in rested.changes if isinstance(change, (ServiceUsed, RestTaken))]
+    cut = night(_d(_sections.simulation_state_of(session)), kind=rested.kind, share_of_night=share)
+    hours = max(1, round(lived.minutes / 60))
+    line = f"You wake after {hours} hour{'s' if hours != 1 else ''}, in time for what you mean to be at."
     return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
                    lines=[line], minutes=lived.minutes, stepped=lived.minutes)
 
