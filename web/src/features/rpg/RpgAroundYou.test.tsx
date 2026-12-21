@@ -97,6 +97,19 @@ describe('RpgAroundYou', () => {
     expect((screen.getByRole('button', { name: 'Play' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('offers Listen closer on a plan two people share, hides Join in when they lower their voices, and says a refusal', async () => {
+    const hushed: RpgTalkThread = { ...THREAD, kind: 'undertaking', listen: true, hushed: true, state: 'gist', lines: [],
+      gist: 'Liora Fen and Orik lower their voices when you look over.' };
+    aroundYou.mockResolvedValue({ shown: true, threads: [hushed] });
+    const listen = vi.fn().mockResolvedValue('They are not talking of anything you could catch.');
+    renderWithProviders(<RpgAroundYou onJoin={vi.fn()} onListen={listen} sessionId="c1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Liora Fen and Orik/ }));
+    expect(screen.queryByRole('button', { name: 'Join in' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Listen closer' }));
+    expect(listen).toHaveBeenCalledWith({ conversation_id: THREAD.id });
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'They are not talking of anything you could catch.');
+  });
+
   it('re-reads only while a thread is pending', () => {
     expect(aroundYouRefetch({ threads: [THREAD] })).toBe(false);
     expect(aroundYouRefetch({ threads: [THREAD, { ...THREAD, state: 'pending' }] })).toBe(PENDING_REFETCH_MS);

@@ -352,19 +352,21 @@ def test_a_stall_that_cannot_pay_closes_sells_off_and_its_keeper_has_their_old_d
 PLAN_TYPES = {"trouble_began", "trouble_settled", "undertaking_began", "step_planned", "step_taken",
               "undertaking_settled", "undertaking_ended", "settlement_woke", "character_kept", "venture_opened",
               "venture_closed", "work_changed", "plan_changed", "member_changed", "other_act_committed",
-              "other_act_moved", "other_doer_moved"}
+              "other_act_moved", "other_doer_moved", "undertaking_learned"}
+SENT_TYPES = {"undertaking_learned"}  # the hero has it
 
 
 def test_every_change_this_plan_adds_has_a_rule_for_the_report() -> None:
     ruled = {kind.model_fields["type"].default for kind in (*view.HIDDEN, *view.SENT)}
     assert PLAN_TYPES <= set(CHANGE_TYPES) and PLAN_TYPES <= ruled
+    assert {kind.model_fields["type"].default for kind in view.SENT} == SENT_TYPES
 
 
 def test_the_report_leaves_out_the_world_s_doings_and_tells_the_time_once(lived) -> None:
     document, changes = lived
     before = _document()
     shown = view.reported(changes, before=before, after=document)
-    assert not {change.type for change in shown} & PLAN_TYPES
+    assert not {change.type for change in shown} & (PLAN_TYPES - SENT_TYPES)
     assert [change.type for change in shown].count("world_ticked") == 1
     ticked = next(change for change in shown if change.type == "world_ticked")
     assert ticked.summary["minutes"] == 60 * DAY

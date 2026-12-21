@@ -4,7 +4,7 @@ import { PersonFigure } from './figures/PersonFigure';
 import { usePicture } from './figures/pictures';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
-import type { RpgTalkThread } from './api/rpgTalkClient';
+import type { RpgListenTarget, RpgTalkThread } from './api/rpgTalkClient';
 import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
@@ -36,6 +36,8 @@ interface RpgPlayerRailProps {
   onJoinTalk?: (thread: RpgTalkThread, addressee: string) => void;
   onJoinChatter?: (addressee: string, chatter: RpgJoinedChatter) => void;
   onPlayTalk?: (thread: RpgTalkThread) => void;
+  /** Listen closer to two people's plan (undertakings.md, 8): a turn. */
+  onListenTalk?: (target: RpgListenTarget) => Promise<string>;
   survival: RpgSurvivalPreview;
 }
 
@@ -78,6 +80,7 @@ export function RpgPlayerRail({
   onJoinTalk,
   onJoinChatter,
   onPlayTalk,
+  onListenTalk,
   survival,
 }: RpgPlayerRailProps) {
   const railClassName = className ? `rpg-left-rail ${className}` : 'rpg-left-rail';
@@ -125,7 +128,7 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
+      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 

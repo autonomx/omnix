@@ -6102,6 +6102,19 @@ export interface components {
          * @description Durable shared-image references for one Character Mode live avatar.
          */
         CharacterAvatarPack: core["schemas"]["CharacterAvatarPack"];
+        /**
+         * CharacterKept
+         * @description Their bent has decided something that happened, so it is who they are from now on (section 4): into ``bents``.
+         */
+        CharacterKept: {
+            /** Npc Ids */
+            npc_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "character_kept";
+        };
         /** ChatMessage */
         ChatMessage: core["schemas"]["ChatMessage"];
         /** ChatSession */
@@ -10954,6 +10967,34 @@ export interface components {
             type: "maximums_changed";
         };
         /**
+         * MemberChanged
+         * @description Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``.
+         */
+        MemberChanged: {
+            /** Day */
+            day: number;
+            /**
+             * Joined
+             * @default true
+             */
+            joined: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Role
+             * @default partner
+             * @enum {string}
+             */
+            role: "leader" | "partner" | "hand";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member_changed";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
          * MemberNeedsChanged
          * @description A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating
          *     from the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).
@@ -11224,6 +11265,7 @@ export interface components {
              * @default []
              */
             goals: components["schemas"]["NpcGoal"][];
+            job?: components["schemas"]["RoutineJob"] | null;
             /** Npc Id */
             npc_id: string;
             /**
@@ -11414,6 +11456,104 @@ export interface components {
              * @enum {string}
              */
             type: "opportunity_registered";
+        };
+        /**
+         * OtherActCommitted
+         * @description Another person's act (undertakings.md, section 7), into the law section's ``others``: the act (its id, law,
+         *     place, the account robbed, the coin taken, the minute), who noticed and what each decided, its doers. Never the
+         *     hero's record: the hero's count of the past is theirs alone. The coin moves into the undertaking's pot beside it
+         *     (``MarketGoodsMoved``).
+         */
+        OtherActCommitted: {
+            /** Act */
+            act?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_act_committed";
+        };
+        /**
+         * OtherActMoved
+         * @description Another person's case moves (section 7): its ``state`` (``reported``, ``settled``, ``closed``), ``evidence``
+         *     found, noticers whose decision is carried out (``done``), a piece a corrupt watch ``lost``, the day it was looked
+         *     at.
+         */
+        OtherActMoved: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Done */
+            done?: {
+                [key: string]: string;
+            };
+            /** Evidence */
+            evidence?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Lost
+             * @default false
+             */
+            lost: boolean;
+            /**
+             * State
+             * @default
+             * @enum {string}
+             */
+            state: "" | "reported" | "settled" | "closed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_act_moved";
+        };
+        /**
+         * OtherDoerMoved
+         * @description One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where
+         *     they hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``.
+         */
+        OtherDoerMoved: {
+            /** Act Id */
+            act_id: string;
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
+            /**
+             * Reward
+             * @default 0
+             */
+            reward: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "free" | "charged" | "held" | "sought" | "dropped" | "served" | "dead";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "other_doer_moved";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
         };
         /** OutcomeFact */
         OutcomeFact: {
@@ -11651,6 +11791,11 @@ export interface components {
          */
         PersonDelivered: {
             /**
+             * Act Id
+             * @default
+             */
+            act_id: string;
+            /**
              * Alive
              * @default true
              */
@@ -11669,6 +11814,11 @@ export interface components {
              * @enum {string}
              */
             type: "person_delivered";
+            /**
+             * Until
+             * @default 0
+             */
+            until: number;
         };
         /**
          * PersonDied
@@ -11833,6 +11983,29 @@ export interface components {
             line: string;
             /** Location */
             location: string;
+        };
+        /**
+         * PlanChanged
+         * @description An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
+         *     and whose idea it was (``by``: a member, the rules, later the hero). A window put off counts in ``put_off``.
+         */
+        PlanChanged: {
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "plan_changed";
+            /** Undertaking Id */
+            undertaking_id: string;
+            /** Window */
+            window?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * PlaySectionsDraft
@@ -13344,6 +13517,18 @@ export interface components {
              */
             type: "room_cleared";
         };
+        /**
+         * RoutineJob
+         * @description What a person's work is, where it can't be told from the rest (undertakings.md, section 3): ``for``, the person
+         *     or group they work for when that isn't whoever trades from the place (their own id: they work for themselves).
+         */
+        RoutineJob: {
+            /**
+             * For
+             * @default
+             */
+            for: string;
+        };
         /** RoutineStep */
         RoutineStep: {
             /**
@@ -13353,6 +13538,8 @@ export interface components {
             activity: string;
             /** From Hour */
             from_hour: number;
+            /** Kind */
+            kind?: ("work" | "home" | "leisure" | "duty") | null;
             /** Location Id */
             location_id: string;
             /**
@@ -13476,6 +13663,7 @@ export interface components {
             text?: string | {
                 [key: string]: unknown;
             } | null;
+            undertaking?: components["schemas"]["RpgUndertakingMove"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -14148,9 +14336,12 @@ export interface components {
         };
         /**
          * RpgChatterConversation
-         * @description One conversation as it was written: for which revision and place, and how many times the two have gone on.
+         * @description One conversation as it was written: for which revision and place, and how many times the two have gone on;
+         *     ``cue``, code's words when the two lower their voices (undertakings.md, section 8), with Listen beside them.
          */
         RpgChatterConversation: {
+            /** Cue */
+            cue?: string;
             /** Id */
             id: number;
             /** Lines */
@@ -17598,6 +17789,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgUndertakingMove */
+        RpgUndertakingMove: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Move */
+            move: string;
+            /** Speakers */
+            speakers?: string[] | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgUpdateWorldEntityDossierRequestBody */
         RpgUpdateWorldEntityDossierRequestBody: {
             /** Dossier */
@@ -19725,6 +19927,21 @@ export interface components {
         SettingsProfileSaveRequest: core["schemas"]["SettingsProfileSaveRequest"];
         /** SettingsSaveResponse */
         SettingsSaveResponse: core["schemas"]["SettingsSaveResponse"];
+        /**
+         * SettlementWoke
+         * @description A settlement has its days from now on (section 4): the hero has come to it.
+         */
+        SettlementWoke: {
+            /** Day */
+            day: number;
+            /** Settlement */
+            settlement: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "settlement_woke";
+        };
         /** ShopOffer */
         ShopOffer: {
             /**
@@ -19926,6 +20143,70 @@ export interface components {
         /** StateHashResponse */
         StateHashResponse: core["schemas"]["StateHashResponse"];
         /**
+         * StepPlanned
+         * @description A step of an undertaking is planned, or planned once more (section 3): the whole step, by its ``step`` id.
+         */
+        StepPlanned: {
+            /** Step */
+            step?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "step_planned";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * StepTaken
+         * @description What became of a step at its minute (section 3): its state, what it gave, who noticed. ``coins`` move into the
+         *     undertaking's pot from ``from_account`` with it (a sum raised, section 6).
+         */
+        StepTaken: {
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /**
+             * From Account
+             * @default
+             */
+            from_account: string;
+            /** Gave */
+            gave?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Hero Saw
+             * @default false
+             */
+            hero_saw: boolean;
+            /** Minute */
+            minute: number;
+            /**
+             * Seen By
+             * @default []
+             */
+            seen_by: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "under_way" | "done" | "failed" | "missed" | "spoiled";
+            /** Step Id */
+            step_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "step_taken";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
          * StockTaken
          * @description What an offer has left after a sale, and the campaign day of it (stock grows back from there).
          */
@@ -20043,6 +20324,11 @@ export interface components {
                 [key: string]: unknown;
             }[];
             /**
+             * Others
+             * @default false
+             */
+            others: boolean;
+            /**
              * Owner Account
              * @default
              */
@@ -20062,7 +20348,9 @@ export interface components {
         };
         /**
          * StrongboxTaken
-         * @description What the hero took from a strongbox: its things by index, and its coin.
+         * @description What was taken from a strongbox, by the hero or another: its things by index, and its coin; for a market
+         *     chest emptied of coin, the day it may be filled again (undertakings.md, section 6). ``others``: another person
+         *     opened it, so a turn's report leaves it out (section 14).
          */
         StrongboxTaken: {
             /**
@@ -20070,8 +20358,18 @@ export interface components {
              * @default 0
              */
             coins: number;
+            /**
+             * Empty Until
+             * @default 0
+             */
+            empty_until: number;
             /** Item Indexes */
             item_indexes?: number[];
+            /**
+             * Others
+             * @default false
+             */
+            others: boolean;
             /** Place Id */
             place_id: string;
             /**
@@ -20342,6 +20640,41 @@ export interface components {
              */
             type: "trip_opened";
         };
+        /**
+         * TroubleBegan
+         * @description Someone has a trouble (undertakings.md, section 4): its whole record, ``foundation/state/undertakings_book``.
+         */
+        TroubleBegan: {
+            /** Trouble */
+            trouble?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trouble_began";
+        };
+        /**
+         * TroubleSettled
+         * @description A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4).
+         */
+        TroubleSettled: {
+            /** Day */
+            day: number;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "paid" | "answered" | "forgiven" | "lapsed";
+            /** Trouble Id */
+            trouble_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trouble_settled";
+        };
         /** TurnCounted */
         TurnCounted: {
             /** Turn Count */
@@ -20393,7 +20726,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["TurnPlayed"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["AbilityHeld"] | components["schemas"]["AbilityEnded"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["WordMade"] | components["schemas"]["WordTransmitted"] | components["schemas"]["WordHushed"] | components["schemas"]["WordHeard"] | components["schemas"]["LieExposed"] | components["schemas"]["BoastTried"] | components["schemas"]["WordDropped"] | components["schemas"]["WordCaravansRead"] | components["schemas"]["ChallengerMet"] | components["schemas"]["LivesSeason"] | components["schemas"]["LivesExpected"] | components["schemas"]["PersonBorn"] | components["schemas"]["LivesNamed"] | components["schemas"]["PersonDied"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["DayBegan"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["TreasuryRequested"] | components["schemas"]["DuesOpened"] | components["schemas"]["DuesClosed"] | components["schemas"]["PolityFounded"] | components["schemas"]["PolityDissolved"] | components["schemas"]["LegitimacyMoved"] | components["schemas"]["SittingAnnounced"] | components["schemas"]["PolicyDecided"] | components["schemas"]["PolicyVetoed"] | components["schemas"]["OfficeFilled"] | components["schemas"]["AllegianceMoved"] | components["schemas"]["AuthorityChanged"] | components["schemas"]["ChallengeResolved"] | components["schemas"]["PoliticalActDone"] | components["schemas"]["DiplomacyMoved"] | components["schemas"]["BoardMoved"] | components["schemas"]["WarMoved"] | components["schemas"]["HeroPoliticsMoved"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["RideAdded"] | components["schemas"]["RideMoved"] | components["schemas"]["RideFuelUsed"] | components["schemas"]["RideFuelAdded"] | components["schemas"]["RideNightsNoted"] | components["schemas"]["RideMarked"] | components["schemas"]["RideHireExtended"] | components["schemas"]["TripOpened"] | components["schemas"]["TripMoved"] | components["schemas"]["TripEventResolved"] | components["schemas"]["TripClosed"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"] | components["schemas"]["KinTied"] | components["schemas"]["KinUntied"] | components["schemas"]["ConflictTold"] | components["schemas"]["ConflictResolved"] | components["schemas"]["RebandedTold"] | components["schemas"]["WordPassed"] | components["schemas"]["KinNewsSent"] | components["schemas"]["KinLearned"] | components["schemas"]["NewsHeard"] | components["schemas"]["FeudSworn"] | components["schemas"]["FeudMet"] | components["schemas"]["FeudEnded"] | components["schemas"]["EstateSettled"] | components["schemas"]["Wed"] | components["schemas"]["MarriageEnded"] | components["schemas"]["MarriageAsked"] | components["schemas"]["HomeSet"] | components["schemas"]["HomeLost"] | components["schemas"]["HouseholdOwed"] | components["schemas"]["ChildExpected"] | components["schemas"]["ChildBorn"] | components["schemas"]["HeroKinMade"] | components["schemas"]["FamilyScene"] | components["schemas"]["ChildNamed"] | components["schemas"]["CarerSet"] | components["schemas"]["CarerRemoved"] | components["schemas"]["CarerPaid"] | components["schemas"]["Apprenticed"] | components["schemas"]["ExpectingHomeChosen"] | components["schemas"]["StrainCounted"] | components["schemas"]["StallKept"] | components["schemas"]["MatchMade"] | components["schemas"]["MatchDeclined"] | components["schemas"]["RelationCaused"] | components["schemas"]["CareChanged"] | components["schemas"]["ClosenessChanged"] | components["schemas"]["MilestoneReached"] | components["schemas"]["ConversationHeard"] | components["schemas"]["ConversationJoined"] | components["schemas"]["ConversationClosed"] | components["schemas"]["CreedTaken"] | components["schemas"]["CreedLeft"] | components["schemas"]["RiteObserved"] | components["schemas"]["PenanceSet"] | components["schemas"]["PilgrimageBegun"] | components["schemas"]["PilgrimageEnded"] | components["schemas"]["PenanceDone"] | components["schemas"]["PenanceLapsed"] | components["schemas"]["Forgiven"] | components["schemas"]["SanctuaryTaken"] | components["schemas"]["SanctuaryLeft"] | components["schemas"]["TabooBroken"] | components["schemas"]["BeliefPruned"] | components["schemas"]["AnathemaDeclared"] | components["schemas"]["AnathemaLifted"] | components["schemas"]["CreedFounded"] | components["schemas"]["SchismRecorded"] | components["schemas"]["FuneralAttended"] | components["schemas"]["FuneralRemembered"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["TurnPlayed"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["AbilityHeld"] | components["schemas"]["AbilityEnded"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["WordMade"] | components["schemas"]["WordTransmitted"] | components["schemas"]["WordHushed"] | components["schemas"]["WordHeard"] | components["schemas"]["LieExposed"] | components["schemas"]["BoastTried"] | components["schemas"]["WordDropped"] | components["schemas"]["WordCaravansRead"] | components["schemas"]["ChallengerMet"] | components["schemas"]["LivesSeason"] | components["schemas"]["LivesExpected"] | components["schemas"]["PersonBorn"] | components["schemas"]["LivesNamed"] | components["schemas"]["PersonDied"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["EcologyAdvanced"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"] | components["schemas"]["DayBegan"] | components["schemas"]["MarketGoodsMoved"] | components["schemas"]["EconomyAdvanced"] | components["schemas"]["HolderOpened"] | components["schemas"]["TreasuryRequested"] | components["schemas"]["DuesOpened"] | components["schemas"]["DuesClosed"] | components["schemas"]["PolityFounded"] | components["schemas"]["PolityDissolved"] | components["schemas"]["LegitimacyMoved"] | components["schemas"]["SittingAnnounced"] | components["schemas"]["PolicyDecided"] | components["schemas"]["PolicyVetoed"] | components["schemas"]["OfficeFilled"] | components["schemas"]["AllegianceMoved"] | components["schemas"]["AuthorityChanged"] | components["schemas"]["ChallengeResolved"] | components["schemas"]["PoliticalActDone"] | components["schemas"]["DiplomacyMoved"] | components["schemas"]["BoardMoved"] | components["schemas"]["WarMoved"] | components["schemas"]["HeroPoliticsMoved"] | components["schemas"]["CaravanSpared"] | components["schemas"]["LicenceBought"] | components["schemas"]["WorkDone"] | components["schemas"]["ContractTaken"] | components["schemas"]["ContractSettled"] | components["schemas"]["EconomicEventStarted"] | components["schemas"]["LoanChanged"] | components["schemas"]["HoldingChanged"] | components["schemas"]["LawRecorded"] | components["schemas"]["ActCommitted"] | components["schemas"]["ActNoticed"] | components["schemas"]["ReportMade"] | components["schemas"]["DecisionSetAside"] | components["schemas"]["IncidentKnown"] | components["schemas"]["OffenceIdentified"] | components["schemas"]["FinePaid"] | components["schemas"]["FineRemitted"] | components["schemas"]["OffenceSettled"] | components["schemas"]["BribeTaken"] | components["schemas"]["CasesCompacted"] | components["schemas"]["WatchAlerted"] | components["schemas"]["WatchArrived"] | components["schemas"]["ArrestOpened"] | components["schemas"]["AlertClosed"] | components["schemas"]["StopMade"] | components["schemas"]["VisitChanged"] | components["schemas"]["WarnedOff"] | components["schemas"]["Jailed"] | components["schemas"]["Released"] | components["schemas"]["ItemsHeld"] | components["schemas"]["HeldReturned"] | components["schemas"]["ItemsReturned"] | components["schemas"]["BountyPosted"] | components["schemas"]["BountyPaid"] | components["schemas"]["BountyWithdrawn"] | components["schemas"]["PersonDelivered"] | components["schemas"]["EscortChanged"] | components["schemas"]["LockOpened"] | components["schemas"]["PocketTried"] | components["schemas"]["HushAsked"] | components["schemas"]["HushSettled"] | components["schemas"]["HuntersBribed"] | components["schemas"]["StandingRecovered"] | components["schemas"]["StandingLost"] | components["schemas"]["StrongboxRolled"] | components["schemas"]["StrongboxTaken"] | components["schemas"]["RideAdded"] | components["schemas"]["RideMoved"] | components["schemas"]["RideFuelUsed"] | components["schemas"]["RideFuelAdded"] | components["schemas"]["RideNightsNoted"] | components["schemas"]["RideMarked"] | components["schemas"]["RideHireExtended"] | components["schemas"]["TripOpened"] | components["schemas"]["TripMoved"] | components["schemas"]["TripEventResolved"] | components["schemas"]["TripClosed"] | components["schemas"]["BrokerMembershipChanged"] | components["schemas"]["RenownChanged"] | components["schemas"]["PromotionOffered"] | components["schemas"]["PromotionWithdrawn"] | components["schemas"]["GradeChanged"] | components["schemas"]["BrokerTestRecorded"] | components["schemas"]["BoardPosted"] | components["schemas"]["BoardLapsed"] | components["schemas"]["OpportunityRegistered"] | components["schemas"]["OpportunityClaimed"] | components["schemas"]["OpportunitiesCompacted"] | components["schemas"]["JobTaken"] | components["schemas"]["JobTakenByOthers"] | components["schemas"]["BrokerReportRequested"] | components["schemas"]["JobEnded"] | components["schemas"]["JobCompleted"] | components["schemas"]["JobWithdrawn"] | components["schemas"]["OpportunityEnded"] | components["schemas"]["JobLoud"] | components["schemas"]["OwedCollected"] | components["schemas"]["JobWordsWritten"] | components["schemas"]["StoryPrepared"] | components["schemas"]["WorkersNamed"] | components["schemas"]["GroupMemberAdded"] | components["schemas"]["BrokerKeeperSet"] | components["schemas"]["BriefPending"] | components["schemas"]["BriefLapsed"] | components["schemas"]["BriefRefused"] | components["schemas"]["WordsRefused"] | components["schemas"]["WordsDue"] | components["schemas"]["PushApplied"] | components["schemas"]["SubjectClosed"] | components["schemas"]["BrokerFaded"] | components["schemas"]["KinTied"] | components["schemas"]["KinUntied"] | components["schemas"]["ConflictTold"] | components["schemas"]["ConflictResolved"] | components["schemas"]["RebandedTold"] | components["schemas"]["WordPassed"] | components["schemas"]["KinNewsSent"] | components["schemas"]["KinLearned"] | components["schemas"]["NewsHeard"] | components["schemas"]["FeudSworn"] | components["schemas"]["FeudMet"] | components["schemas"]["FeudEnded"] | components["schemas"]["EstateSettled"] | components["schemas"]["Wed"] | components["schemas"]["MarriageEnded"] | components["schemas"]["MarriageAsked"] | components["schemas"]["HomeSet"] | components["schemas"]["HomeLost"] | components["schemas"]["HouseholdOwed"] | components["schemas"]["ChildExpected"] | components["schemas"]["ChildBorn"] | components["schemas"]["HeroKinMade"] | components["schemas"]["FamilyScene"] | components["schemas"]["ChildNamed"] | components["schemas"]["CarerSet"] | components["schemas"]["CarerRemoved"] | components["schemas"]["CarerPaid"] | components["schemas"]["Apprenticed"] | components["schemas"]["ExpectingHomeChosen"] | components["schemas"]["StrainCounted"] | components["schemas"]["StallKept"] | components["schemas"]["MatchMade"] | components["schemas"]["MatchDeclined"] | components["schemas"]["RelationCaused"] | components["schemas"]["CareChanged"] | components["schemas"]["ClosenessChanged"] | components["schemas"]["MilestoneReached"] | components["schemas"]["ConversationHeard"] | components["schemas"]["ConversationJoined"] | components["schemas"]["ConversationClosed"] | components["schemas"]["WorkChanged"] | components["schemas"]["TroubleBegan"] | components["schemas"]["TroubleSettled"] | components["schemas"]["UndertakingBegan"] | components["schemas"]["StepPlanned"] | components["schemas"]["StepTaken"] | components["schemas"]["UndertakingSettled"] | components["schemas"]["UndertakingEnded"] | components["schemas"]["SettlementWoke"] | components["schemas"]["CharacterKept"] | components["schemas"]["VentureOpened"] | components["schemas"]["VentureClosed"] | components["schemas"]["PlanChanged"] | components["schemas"]["MemberChanged"] | components["schemas"]["OtherActCommitted"] | components["schemas"]["OtherActMoved"] | components["schemas"]["OtherDoerMoved"] | components["schemas"]["UndertakingLearned"] | components["schemas"]["CreedTaken"] | components["schemas"]["CreedLeft"] | components["schemas"]["RiteObserved"] | components["schemas"]["PenanceSet"] | components["schemas"]["PilgrimageBegun"] | components["schemas"]["PilgrimageEnded"] | components["schemas"]["PenanceDone"] | components["schemas"]["PenanceLapsed"] | components["schemas"]["Forgiven"] | components["schemas"]["SanctuaryTaken"] | components["schemas"]["SanctuaryLeft"] | components["schemas"]["TabooBroken"] | components["schemas"]["BeliefPruned"] | components["schemas"]["AnathemaDeclared"] | components["schemas"]["AnathemaLifted"] | components["schemas"]["CreedFounded"] | components["schemas"]["SchismRecorded"] | components["schemas"]["FuneralAttended"] | components["schemas"]["FuneralRemembered"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -20505,6 +20838,98 @@ export interface components {
             type: "ultimatum_opened";
         };
         /**
+         * UndertakingBegan
+         * @description Someone begins an undertaking (section 3): its whole record. Opens its pot when it names one (section 6).
+         */
+        UndertakingBegan: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_began";
+            /** Undertaking */
+            undertaking?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * UndertakingEnded
+         * @description It is over (section 14): refused while its pot holds coin; the pot is closed, its members rest, the place keeps
+         *     the day its kind last ended, and a trouble it did not settle has the kind in ``tried``.
+         */
+        UndertakingEnded: {
+            /** Day */
+            day: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_ended";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
+         * UndertakingLearned
+         * @description One fact the hero learned of an undertaking (undertakings.md, section 8): who, what, where, when, why or how,
+         *     its value as code wrote it, how it was learned and from whom. Sent in the turn's report: the hero has it.
+         */
+        UndertakingLearned: {
+            /**
+             * Day
+             * @default 0
+             */
+            day: number;
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "who" | "what" | "where" | "when" | "why" | "how";
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "overheard" | "listened" | "seen" | "told" | "word";
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_learned";
+            /** Undertaking Id */
+            undertaking_id: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * UndertakingSettled
+         * @description How it came out (section 3): ``worked``, ``partly``, ``failed``, ``stopped`` or ``dropped``, with its cause; the
+         *     stage of what follows begins.
+         */
+        UndertakingSettled: {
+            /** Cause */
+            cause?: {
+                [key: string]: unknown;
+            };
+            /** Day */
+            day: number;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "worked" | "partly" | "failed" | "stopped" | "dropped";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "undertaking_settled";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
+        /**
          * UpgradeRecipe
          * @description What an ``upgrade`` takes (evolution roadmap EV-5): the gear it improves (by slot), the materials each tier
          *     takes, what each tier adds, and the last tier. The level's budgets bound the result (``rules/budgets.py``).
@@ -20542,6 +20967,62 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: core["schemas"]["ValidationError"];
+        /**
+         * VentureClosed
+         * @description A person's stall closes (section 5). First its share and pitch stop, and it sells off what it has (``profile``);
+         *     once its stock is gone, ``final`` removes the provider, its offers and the account, its last coin to its owner.
+         */
+        VentureClosed: {
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /** Holder Id */
+            holder_id: string;
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "venture_closed";
+        };
+        /**
+         * VentureOpened
+         * @description A person's stall opens (section 5): its holder with the pot's coin as its cash, the provider and its offers at the
+         *     market. ``WorkChanged`` comes with it for the keeper's hours.
+         */
+        VentureOpened: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** Holder Id */
+            holder_id: string;
+            /** Offers */
+            offers?: {
+                [key: string]: unknown;
+            }[];
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /** Provider */
+            provider?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "venture_opened";
+            /** Undertaking Id */
+            undertaking_id: string;
+        };
         /** VersionDiagnostics */
         VersionDiagnostics: core["schemas"]["VersionDiagnostics"];
         /**
@@ -21087,6 +21568,25 @@ export interface components {
              * @enum {string}
              */
             type: "words_refused";
+        };
+        /**
+         * WorkChanged
+         * @description Someone's work changes (undertakings.md, section 3): a stall opens or closes, someone is taken on or let go.
+         *     ``row`` is their row of ``jobs`` from now on (``foundation/state/jobs_book.py``); ``None`` takes it away, when they
+         *     are back at the work the world wrote and parted badly with nobody.
+         */
+        WorkChanged: {
+            /** Npc Id */
+            npc_id: string;
+            /** Row */
+            row?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "work_changed";
         };
         /**
          * WorkDone

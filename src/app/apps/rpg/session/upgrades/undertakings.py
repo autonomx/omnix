@@ -11,6 +11,9 @@ wakes on the next turn (``rules/undertakings/day.py``), others when the hero com
 Version 63 (section 7): the law section's ``others``, where other people's acts are kept apart from the hero's, empty;
 a campaign with no law section yet gains it with the rest of the section when its law is first written.
 
+Version 64 (section 8): ``undertakings.known``, what the hero knows of them, empty; a section not yet written gains it
+with its other parts when it first is.
+
 Deterministic and idempotent: a simulation that has the parts is left alone.
 """
 from __future__ import annotations
@@ -42,4 +45,14 @@ def upgrade_others(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
-__all__ = ["JOBS", "UNDERTAKINGS", "upgrade_others", "upgrade_undertakings"]
+def upgrade_known(document: dict[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import undertakings_book
+
+    simulation = _sections.simulation_state_of(document)
+    part = simulation.get(UNDERTAKINGS) if isinstance(simulation, dict) else None
+    if isinstance(part, dict) and part and not isinstance(part.get(undertakings_book.KNOWN), dict):
+        part[undertakings_book.KNOWN] = {}
+    return document
+
+
+__all__ = ["JOBS", "UNDERTAKINGS", "upgrade_known", "upgrade_others", "upgrade_undertakings"]

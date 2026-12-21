@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 63
+CURRENT_SCHEMA_VERSION = 64
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -768,6 +768,14 @@ def _to_v63_others(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_others(document)
 
 
+def _to_v64_known(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 64 (docs/rpg/design/undertakings.md, section 8): what the hero knows of the world's undertakings, empty
+    (``session/upgrades/undertakings.py``)."""
+    from app.apps.rpg.session.upgrades.undertakings import upgrade_known
+
+    return upgrade_known(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -830,6 +838,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (61, _to_v61_small_talk),
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
+    (64, _to_v64_known),
 )
 
 

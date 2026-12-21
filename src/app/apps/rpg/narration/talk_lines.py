@@ -321,6 +321,10 @@ _NOTED = {
     "quest": "a task with its title first: A tells what somebody has to do, as talk; the title may be left out, no part of "
              "the task may, and its particular words (a name, a choice's names) stay",
     "small_talk": "something both can see: a remark in passing, in other words than these",
+    "undertaking": "one part of a plan the two have in hand together, as a note (\"the time: in two days\" is said "
+                   "\"two days from now, then\"): A brings it up in passing, in their own words without the note's "
+                   "label, and both keep the rest of it to themselves, never saying what the plan is for, how it will "
+                   "be done, or any thing or tool it needs",
 }
 _NOTED_OTHERWISE = "a plain statement of what A knows: said in A's own way and other words, every fact in it kept"
 

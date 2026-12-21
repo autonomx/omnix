@@ -15,15 +15,17 @@ class RpgChatterLine(TypedDict, total=True):
     text: str
 
 
-class RpgChatterConversation(TypedDict, total=True):
-    """One conversation as it was written: for which revision and place, and how many times the two have gone on."""
+class RpgChatterConversation(TypedDict, total=False):
+    """One conversation as it was written: for which revision and place, and how many times the two have gone on;
+    ``cue``, code's words when the two lower their voices (undertakings.md, section 8), with Listen beside them."""
 
-    id: int
-    revision: int
-    place_id: str
-    thread: int
-    speakers: list[RpgChatterSpeaker]
-    lines: list[RpgChatterLine]
+    id: Required[int]
+    revision: Required[int]
+    place_id: Required[str]
+    thread: Required[int]
+    speakers: Required[list[RpgChatterSpeaker]]
+    lines: Required[list[RpgChatterLine]]
+    cue: str
 
 
 class RpgChatterResponse(TypedDict, total=False):

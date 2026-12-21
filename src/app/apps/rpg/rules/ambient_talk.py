@@ -42,7 +42,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 
-KINDS = ("hook", "news", "quest", "worry", "the_hero", "pair", "small_talk")  # the order of preference (Q-435)
+KINDS = ("undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "small_talk")  # preference (Q-435)
 LEARN_KINDS = frozenset({"hook", "news"})  # the kinds whose ``must_say`` the hero learns
 TELLABLE = ("won_a_fight", "quest_done", "gift")  # witnessed memories a person tells in company (section 3)
 EARSHOTS = ("room", "party", "none")
@@ -496,7 +496,21 @@ def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
     return found
 
 
-_READERS = {"hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
+def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+    """Two of a plan's people talking of it where the hero can hear (undertakings.md, section 8): its one fact, or,
+    for lawless talk not said in front of strangers, only the two of them lowering their voices."""
+    from app.apps.rpg.rules.undertakings.finding import said, talk_topics
+
+    out = []
+    for talk in talk_topics(simulation, here.place, here.minute, here.pool):
+        out.append(_Topic(kind="undertaking", key=f"undertaking:{talk.lead}:{talk.other}:{talk.fact or 'hushed'}",
+                          about=talk.undertaking_id, holder=talk.lead, pair=(talk.lead, talk.other),
+                          must_say="" if talk.hushed else said(simulation, talk.fact, talk.value, now=here.minute),
+                          row={"changes": list(talk.learns), "hushed": talk.hushed}))
+    return out
+
+
+_READERS = {"undertaking": _undertakings, "hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
             "pair": _pairs, "small_talk": _small_talk}
 
 
@@ -520,6 +534,8 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
 def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Topic) -> tuple[str, str] | None:
     """The lead speaker and the other (section 3): the holder leads; a local tells news; small talk is led by a
     local before a companion; the other is a local before a companion, by a seeded pick."""
+    if topic.kind == "undertaking":
+        return topic.pair
     if topic.kind == "pair":
         first, second = topic.pair
         split = _s(topic.row.get("split"))
@@ -596,6 +612,10 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
         return f"{first} talks of {topic.must_say}"
     if topic.kind == "worry":
         return f"{first} worries aloud: {topic.must_say}"
+    if topic.kind == "undertaking" and topic.row.get("hushed"):
+        return f"{first} and {second} lower their voices when you look over."
+    if topic.kind == "undertaking":
+        return f"{first} and {second} talk quietly of something they have in hand: {topic.must_say}."
     if topic.kind == "the_hero" and topic.row.get("reputation"):
         return f"{first} tells {second} what people say of the hero: {topic.must_say}"
     if topic.kind == "the_hero":
@@ -617,7 +637,8 @@ def _plan(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str, *
         "must_say": {"speaker": lead, "text": topic.must_say, "purpose": "learn" if topic.kind in LEARN_KINDS else "topic"},
         "may_say": _lists(simulation, topic, lead, other), "learns": learns,
         "gist": _gist(topic, names, lead, other), "pointer": topic.pointer, "lead": lead_id,
-        "gave": bool(learns or topic.pointer or lead_id),
+        "gave": bool(learns or topic.pointer or lead_id or (topic.kind == "undertaking" and topic.must_say)),
+        **({"hushed": True} if topic.row.get("hushed") else {}),
     }
 
 
@@ -702,6 +723,8 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
             return [], ""
         changes, _ = tell(simulation, [{**word, "settlement": _s(topic.row.get("settlement"))}], source="overheard")
         return changes, ""
+    if topic.kind == "undertaking":
+        return list(topic.row.get("changes") or ()), ""
     return [], ""
 
 
@@ -740,7 +763,9 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
         return closed, []  # the hero is in a conversation this turn: no other begins around them
     addressee = next((change.npc_id for change in reversed(changes) if isinstance(change, DialogueExchanged)), "")
     people = people_here(simulation, here, minute, hearing=hearing, addressee=addressee)
-    if len(people.pool) < 2:
+    # Plans are overheard wherever chatter is, out of doors too (undertakings.md, section 8): the room's people.
+    room = people if hearing == "room" else people_here(simulation, here, minute, hearing="room", addressee=addressee)
+    if len(people.pool) < 2 and len(room.pool) < 2:
         return closed, []
     # A child speaks only in small talk, and no topic is about one (Q-434): the other kinds read the grown alone.
     young = K.minors(simulation)
@@ -751,7 +776,8 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     said = _d(_d(talk.get("said")).get(here))
     fresh_since = minute - SAID_DAYS * 24 * 60
     # No topic whose MUST_SAY names a secret here, whatever reader found it: it would be the gist, shown as it is.
-    topics = {kind: [topic for topic in _READERS[kind](simulation, people if kind == "small_talk" else grown)
+    readers = {"small_talk": people, "undertaking": room}
+    topics = {kind: [topic for topic in _READERS[kind](simulation, readers.get(kind, grown))
                      if not names_a_secret_here(simulation, topic.must_say)] for kind in KINDS}
     for kind in KINDS:
         for topic in topics[kind]:  # whoever its words name is talked of, whatever ids its reader gave
@@ -768,7 +794,7 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     for again in (False, True):
         for kind, topic in ((kind, topic) for kind in _ordered_kinds(available, passed) for topic in topics[kind]
                             if stale(topic) == again):
-            speakers = _lead_and_other(simulation, people if kind == "small_talk" else grown, topic)
+            speakers = _lead_and_other(simulation, readers.get(kind, grown), topic)
             if speakers is None:
                 continue
             lead, other = speakers
@@ -789,7 +815,7 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
 # -- joining in (section 6) -----------------------------------------------------------------------------------------
 
 
-def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str) -> str:
+def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str, *, listening: bool = False) -> str:
     """Why the hero can't join the conversation now, with ``addressee`` one of its speakers; "" when they can. It is
     checked when the turn runs, not when the button was shown: the thread still open, the hero still at its place,
     both speakers still there, awake and eligible, and no fight on."""
@@ -804,6 +830,8 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
     speakers = [_s(npc) for npc in _l(row.get("speakers"))]
     if addressee not in speakers:
         return "They are not part of that conversation."
+    if row.get("hushed") is True and not listening:  # to listen closer to it is another thing (undertakings.md, 8)
+        return "They fall quiet as you come near."
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return "Not in the middle of a fight."
     pool = people_here(simulation, place, routines.clock(simulation), hearing="room", addressee="").pool
@@ -900,7 +928,9 @@ def view(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str, 
             "minute": int(record.get("minute") or 0), "kind": _s(record.get("kind")),
             "speakers": [{"id": npc, "name": names.get(npc, npc)} for npc in speakers],
             "lead_speaker": _s(record.get("lead_speaker")), "gist": _s(record.get("gist")),
-            "learns": bool(_l(record.get("learns"))), **marks(simulation, record)}
+            "learns": bool(_l(record.get("learns"))), **marks(simulation, record),
+            **({"listen": True} if _s(record.get("kind")) == "undertaking" else {}),  # undertakings.md, 8
+            **({"hushed": True} if record.get("hushed") is True else {})}
 
 
 def threads_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

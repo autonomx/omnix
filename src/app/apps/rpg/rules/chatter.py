@@ -99,6 +99,9 @@ class ChatterPlan:
     secrets: tuple[str, ...] = ()
     withheld: tuple[str, ...] = ()
     coins: tuple[Any, ...] = ()
+    # Code's words when the two really have something going (undertakings.md, section 8): shown beside their lines,
+    # never told the writer, and saying nothing of what.
+    cue: str = ""
 
 
 @dataclass(frozen=True)
@@ -513,7 +516,13 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         moment=rng.choice(_YOUNG_MOMENTS if minor else MOMENTS),
         opens_with=rng.choice(OPENINGS), hero_names=hero_names,
         family={npc: frozenset(_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
-        withheld=held, coins=tuple(currency.units(world)))
+        withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair))
+
+
+def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
+    from app.apps.rpg.rules.undertakings.finding import cue
+
+    return cue(simulation, pair)
 
 
 def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:

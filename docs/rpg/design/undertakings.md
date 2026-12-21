@@ -1097,6 +1097,20 @@ charge (`rules/word/world.crime_word`); a quest that comes to need a member puts
 to later: `attack` hurts nobody yet (the doer is driven off empty-handed and it is reported as `call`). In the
 shipped fixture a 400-day run brings three burglaries, every day's coin balanced, the slowest day 0.15 s.
 
+**Step 3 as built (2026-12-20, branch `rpg-lives`).** The facts in `undertakings.known` (`UndertakingLearned`, sent
+in the report; document version 64), with heard, confirmed and contradicted; talk overheard as a topic kind of ambient
+talk, first in its order, heard wherever chatter is (`rules/undertakings/finding.talk_topics`): the one fact goes to
+the writer as its `must_say`, with a note that both hold the rest back, and a careful lawless pair lower their voices
+(`hushed`: no lines are written, the thread can't be joined, the hero learns who). Listening closer is a turn of a new
+mechanic, `undertaking`, sent as `{undertaking: {move: "listen", conversation_id | speakers}}`: the hero's `notice`
+check against 13, 15 for a careful speaker (caution 4 or more), never read from typed words until step 4. Signs come
+from `StepTaken.hero_saw`; to make the first one possible, a burglar now looks the place over on two days (`s2`,
+`s3`), and a look twice counts as one for skill. Chatter's cue is code's words, kept off the writer's prompt. The
+card is in the Journal's Quests tab below the quests. Not built: *being told* (someone who trusts the hero brings it
+up) waits for the moves of step 4, and the colour of a fact (a model call off the turn) for later: the card uses the
+plain words, as section 12 says it does when that call fails. "Careless" is caution 1 or less, and "their own place"
+a place one of them sleeps in; both are first values.
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

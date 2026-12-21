@@ -305,8 +305,14 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
         seen = _noticed(simulation, undertaking_id, step, minute, where)
         if _s(step.get("does")) == "get_tool":  # whoever sold it them always knows of it (section 16)
             seen = sorted({*seen, *_sellers(simulation, _s(step.get("at")), where, set(doers))})
+        hero_saw = routines.hero_location(simulation) == _s(step.get("at"))  # a sign, perhaps (section 8)
         done: list[StateChange] = [StepTaken(undertaking_id=undertaking_id, step_id=step_id, state="done",
-                                             minute=minute, gave=gave(step, undertaking), seen_by=tuple(seen))]
+                                             minute=minute, gave=gave(step, undertaking), seen_by=tuple(seen),
+                                             hero_saw=hero_saw)]
+        if hero_saw:
+            from app.apps.rpg.rules.undertakings.finding import signs
+
+            done += signs(simulation, undertaking_id, step, minute)
         if _s(step.get("does")) == "recruit" and _s(step.get("with")):
             done.append(MemberChanged(undertaking_id=undertaking_id, npc_id=_s(step.get("with")), role="partner",
                                       day=minute // MINUTES_PER_DAY))

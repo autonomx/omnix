@@ -3692,6 +3692,7 @@ class StepTaken(_Change):
     seen_by: tuple[str, ...] = ()
     coins: int = Field(default=0, ge=0)
     from_account: str = ""
+    hero_saw: bool = False  # the hero was where it was done, then (a sign, section 8)
 
 
 class UndertakingSettled(_Change):
@@ -3712,6 +3713,19 @@ class UndertakingEnded(_Change):
     type: Literal["undertaking_ended"] = "undertaking_ended"
     undertaking_id: str = Field(min_length=1)
     day: int = Field(ge=0)
+
+
+class UndertakingLearned(_Change):
+    """One fact the hero learned of an undertaking (undertakings.md, section 8): who, what, where, when, why or how,
+    its value as code wrote it, how it was learned and from whom. Sent in the turn's report: the hero has it."""
+
+    type: Literal["undertaking_learned"] = "undertaking_learned"
+    undertaking_id: str = Field(min_length=1)
+    fact: Literal["who", "what", "where", "when", "why", "how"]
+    value: str = Field(min_length=1)
+    how: Literal["overheard", "listened", "seen", "told", "word"]
+    source: str = ""
+    day: int = Field(default=0, ge=0)
 
 
 class PlanChanged(_Change):
@@ -3828,7 +3842,7 @@ StateChange = Annotated[
     # undertakings' changes, grouped like belief's (undertakings.md, section 14)
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
-       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved)
+       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

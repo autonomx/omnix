@@ -1,0 +1,66 @@
+"""The Journal's cards under *What people are up to* (docs/rpg/design/undertakings.md, sections 8 and 12). Pure.
+
+A card is made only of what the hero knows (``undertakings.known``), never of the undertaking itself: its title gives
+nothing away ("Something Orik is up to" until ``what`` is known), each fact says how and from whom it came and whether
+it stands (heard, confirmed, contradicted), and when it is over the card says how it ended and why, in plain words.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import undertakings_book as book
+
+ENDED = {"worked": "It was done.", "failed": "It went wrong for them.", "dropped": "It came to nothing."}
+WHY_ENDED = {"missed": "One of them couldn't be there.", "setting": "They gave it up.",
+             "act": "They tried it.", "lapsed": "Time passed it by."}
+
+
+def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
+    part = _d(_sections.undertakings_of(simulation))
+    row = _d(_d(part.get(book.LIVE)).get(undertaking_id))
+    if row.get("end"):
+        return _d(row.get("end"))
+    old = next((_d(old) for old in _l(part.get(book.ENDED)) if _s(_d(old).get("id")) == undertaking_id), {})
+    return _d(old.get("end")) if old else {}
+
+
+def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.finding import FROM, person_name, words
+
+    now = routines.clock(simulation)
+    facts = [_d(fact) for fact in _l(row.get("facts"))]
+    who = [_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "who"]
+    what = next((_s(fact.get("value")) for fact in facts if _s(fact.get("fact")) == "what"), "")
+    first = person_name(simulation, who[0]) if who else "someone"
+    title = (f"{first}: {words(simulation, 'what', what, now=now)}" if what else f"Something {first} is up to")
+    shown = []
+    for fact in facts:
+        kind, source = _s(fact.get("fact")), _s(fact.get("source"))
+        heard = FROM.get(_s(fact.get("how")), "heard")
+        shown.append({"fact": kind, "text": words(simulation, kind, _s(fact.get("value")), now=now),
+                      "from": f"{heard} from {person_name(simulation, source)}" if source else heard,
+                      "state": _s(fact.get("state")) or "heard", "day": int(fact.get("day") or 0)})
+    due = next((words(simulation, "when", _s(fact.get("value")), now=now) for fact in facts
+                if _s(fact.get("fact")) == "when" and _s(fact.get("state")) != "contradicted"), "")
+    end = _ended(simulation, undertaking_id)
+    over = {}
+    if end:
+        cause = next((key for key in WHY_ENDED if key in _d(end.get("cause"))), "")
+        over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": WHY_ENDED.get(cause, "")}
+    return {"id": undertaking_id, "title": title, "people": [{"id": npc, "name": person_name(simulation, npc)} for npc in who],
+            "facts": shown, "due": "" if over else due, "since": int(row.get("since") or 0), "over": over}
+
+
+def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Every card, those under way first, then the newest."""
+    from app.apps.rpg.rules.undertakings.finding import known
+
+    made = [card(simulation, key, row) for key, row in known(simulation).items()]
+    return sorted(made, key=lambda one: (bool(one["over"]), -one["since"], one["id"]))
+
+
+__all__ = ["cards"]

@@ -79,6 +79,7 @@ from .changes import (
     VentureClosed,
     PlanChanged,
     MemberChanged,
+    UndertakingLearned,
     OtherActCommitted,
     OtherActMoved,
     OtherDoerMoved,
@@ -1255,7 +1256,8 @@ def _work(writer: _Writer, change: WorkChanged) -> None:
 
 _UNDERTAKINGS = ("simulation_state", "undertakings")
 _UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
-                        UndertakingEnded, SettlementWoke, CharacterKept, PlanChanged, MemberChanged)
+                        UndertakingEnded, SettlementWoke, CharacterKept, PlanChanged, MemberChanged,
+                        UndertakingLearned)
 
 
 def _undertakings(writer: _Writer, change: StateChange) -> None:
@@ -3281,7 +3283,8 @@ RECENT_KEPT = 20  # the closed conversations that gave the hero nothing, kept fo
 SAID_MINUTES = 7 * 24 * 60  # how long a place remembers what was spoken of there
 # A conversation's record once it leaves ``open``: what the journal re-reads from (its lists only the writer and
 # joining need, while it is open).
-RECORD_FIELDS = ("place", "minute", "speakers", "lead_speaker", "kind", "about", "learns", "gist", "pointer", "lead")
+RECORD_FIELDS = ("place", "minute", "speakers", "lead_speaker", "kind", "about", "learns", "gist", "pointer", "lead",
+                 "hushed")
 
 
 def _talk_section(writer: _Writer) -> dict[str, Any]:

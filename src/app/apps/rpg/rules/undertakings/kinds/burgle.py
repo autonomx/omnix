@@ -11,8 +11,9 @@ At most two people, the hero not counted: a strongbox holds a few days' wages.
 
 **Its steps**, an hour each, one a day, in the first free waking hour after work (18:00 for someone with no day):
 ``recruit`` (a meeting of the two, at the public place in reach with fewest awake then, never the target where there
-is another), ``look_over`` (an hour at the target), ``get_tool`` (an hour at the market, where whoever sells it them
-always knows). A step missed twice fails, and it goes on without it.
+is another), ``look_over`` twice (an hour at the target on two days: what a sign is made of, section 8), ``get_tool``
+(an hour at the market, where whoever sells it them always knows). A step missed twice fails, and it goes on without
+it.
 
 **Its window**, 3 to 7 days after it starts and after its last step: two hours from the hour between 22:00 and 04:00
 when fewest are awake there, ties to the earliest. It is settled at its start (``rules/undertakings/window.py``), with
@@ -170,7 +171,9 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
         else:
             steps.append({"step": "s1", "does": "recruit", "who": npc_id, "with": partner, **met})
             next_day = met["from"] // DAY + 1
-    for name, does, place in (("s2", "look_over", target), ("s3", "get_tool", market or target)):
+    # The place is watched two days, the tool got after (the second look is what a sign is made of, section 8).
+    for name, does, place in (("s2", "look_over", target), ("s3", "look_over", target),
+                              ("s4", "get_tool", market or target)):
         planned = plan(simulation, npc_id, place, next_day, settlement)
         if planned is None:
             return None

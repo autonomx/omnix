@@ -30,7 +30,20 @@ export interface RpgTalkThread {
   lines: RpgTalkLine[];
   /** In the journal: whether it gave the hero something. */
   gave?: boolean;
+  /** Two of a plan's people (undertakings.md, 8): the hero may listen closer, a turn. */
+  listen?: boolean;
+  /** They lowered their voices: nothing was heard, and it can't be joined. */
+  hushed?: boolean;
 }
+
+/** Whom the hero listens closer to: a thread's two, or the two chatter showed lowering their voices. */
+export interface RpgListenTarget {
+  conversation_id?: string;
+  speakers?: string[];
+}
+
+/** The listening turn's fixed line (the server uses its own, whatever is sent). */
+export const LISTEN_COMMAND = 'You listen closer.';
 
 export interface RpgAroundYouState {
   shown?: boolean;
@@ -68,6 +81,18 @@ export const rpgTalkClient = {
       params: { path: { session_id: sessionId }, query: { ids: '' } },
     })) as RpgTalkLinesResponse;
     return (response.around_you ?? {}) as RpgAroundYouState;
+  },
+
+  /** Listening closer is a turn (undertakings.md, 8): the hero's check, then one more fact, or being noticed. Why it
+   * couldn't be taken, in the game's words, or "" when it was. */
+  async listen(sessionId: string, target: RpgListenTarget): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: LISTEN_COMMAND, undertaking: { move: 'listen', ...target } },
+    });
+    if (!error) return '';
+    const detail = (error as { detail?: unknown }).detail;
+    return typeof detail === 'string' && detail ? detail : 'There is nothing there to listen to just now.';
   },
 
   async overheard(sessionId: string): Promise<RpgTalkThread[]> {

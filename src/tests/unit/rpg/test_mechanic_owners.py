@@ -52,6 +52,7 @@ MECHANIC_OWNERS = {
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
+    "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
     "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
@@ -591,6 +592,8 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
         (c.OtherActCommitted(act=act), begun),
         (c.OtherActMoved(act_id=act["id"], state="reported", day=4), acted),
         (c.OtherDoerMoved(act_id=act["id"], npc_id=npc, state="held", place_id=market, until=11, day=4), acted),
+        (c.UndertakingLearned(undertaking_id="undertaking:3:1", fact="when", value="6000", how="overheard", source=npc,
+                              day=4), begun),
     ]
 
 
@@ -979,7 +982,7 @@ HARMLESS = frozenset({
     "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
-    "plan_changed", "other_act_moved",
+    "plan_changed", "other_act_moved", "undertaking_learned",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

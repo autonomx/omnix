@@ -68,6 +68,11 @@ def player_session_view(session: Any) -> Any:
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
+    from app.apps.rpg.rules.undertakings.card import cards
+
+    known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
+    if known:
+        view["undertakings"] = known
     return view
 
 

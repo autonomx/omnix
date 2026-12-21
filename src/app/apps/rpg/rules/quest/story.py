@@ -1135,7 +1135,7 @@ def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 # An overheard conversation's plan as a turn's report carries it: its speakers, kind and gist, not its lists.
-_HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave")
+_HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 
 
 def public_change(change: StateChange) -> StateChange:

@@ -12146,6 +12146,32 @@
         "title": "CharacterHermesSyncStatus",
         "type": "object"
       },
+      "CharacterKept": {
+        "additionalProperties": false,
+        "description": "Their bent has decided something that happened, so it is who they are from now on (section 4): into ``bents``.",
+        "properties": {
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "character_kept",
+            "default": "character_kept",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_ids",
+          "type"
+        ],
+        "title": "CharacterKept",
+        "type": "object"
+      },
       "CharacterListResponse": {
         "properties": {
           "characters": {
@@ -41443,6 +41469,58 @@
         "title": "MechanismRiskScores",
         "type": "object"
       },
+      "MemberChanged": {
+        "additionalProperties": false,
+        "description": "Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "joined": {
+            "default": true,
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "role": {
+            "default": "partner",
+            "enum": [
+              "leader",
+              "partner",
+              "hand"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "type": {
+            "const": "member_changed",
+            "default": "member_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "npc_id",
+          "day",
+          "type",
+          "role",
+          "joined"
+        ],
+        "title": "MemberChanged",
+        "type": "object"
+      },
       "MemberNeedsChanged": {
         "additionalProperties": false,
         "description": "A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating\nfrom the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).",
@@ -43461,6 +43539,16 @@
             "title": "Goals",
             "type": "array"
           },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoutineJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
@@ -44411,6 +44499,161 @@
           "greeks_source"
         ],
         "title": "OptionQuote",
+        "type": "object"
+      },
+      "OtherActCommitted": {
+        "additionalProperties": false,
+        "description": "Another person's act (undertakings.md, section 7), into the law section's ``others``: the act (its id, law,\nplace, the account robbed, the coin taken, the minute), who noticed and what each decided, its doers. Never the\nhero's record: the hero's count of the past is theirs alone. The coin moves into the undertaking's pot beside it\n(``MarketGoodsMoved``).",
+        "properties": {
+          "act": {
+            "additionalProperties": true,
+            "title": "Act",
+            "type": "object"
+          },
+          "type": {
+            "const": "other_act_committed",
+            "default": "other_act_committed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OtherActCommitted",
+        "type": "object"
+      },
+      "OtherActMoved": {
+        "additionalProperties": false,
+        "description": "Another person's case moves (section 7): its ``state`` (``reported``, ``settled``, ``closed``), ``evidence``\nfound, noticers whose decision is carried out (``done``), a piece a corrupt watch ``lost``, the day it was looked\nat.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "done": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Done",
+            "type": "object"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "lost": {
+            "default": false,
+            "title": "Lost",
+            "type": "boolean"
+          },
+          "state": {
+            "default": "",
+            "enum": [
+              "",
+              "reported",
+              "settled",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "other_act_moved",
+            "default": "other_act_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "type",
+          "state",
+          "lost",
+          "day"
+        ],
+        "title": "OtherActMoved",
+        "type": "object"
+      },
+      "OtherDoerMoved": {
+        "additionalProperties": false,
+        "description": "One doer of another person's act (section 7): ``charged``, ``held`` (where, until a day), ``sought`` (where\nthey hide, the reward in meals, since when), ``dropped``, ``served``, ``dead``.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "reward": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Reward",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "free",
+              "charged",
+              "held",
+              "sought",
+              "dropped",
+              "served",
+              "dead"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "other_doer_moved",
+            "default": "other_doer_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "state",
+          "type",
+          "place_id",
+          "until",
+          "reward",
+          "day"
+        ],
+        "title": "OtherDoerMoved",
         "type": "object"
       },
       "OutcomeFact": {
@@ -50980,6 +51223,11 @@
         "additionalProperties": false,
         "description": "A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where\nthe law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14.",
         "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
           "alive": {
             "default": true,
             "title": "Alive",
@@ -51005,6 +51253,12 @@
             "default": "person_delivered",
             "title": "Type",
             "type": "string"
+          },
+          "until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
           }
         },
         "required": [
@@ -51012,7 +51266,9 @@
           "law_id",
           "type",
           "place_id",
-          "alive"
+          "alive",
+          "act_id",
+          "until"
         ],
         "title": "PersonDelivered",
         "type": "object"
@@ -51306,6 +51562,40 @@
           "line"
         ],
         "title": "PlaceEffect",
+        "type": "object"
+      },
+      "PlanChanged": {
+        "additionalProperties": false,
+        "description": "An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),\nand whose idea it was (``by``: a member, the rules, later the hero). A window put off counts in ``put_off``.",
+        "properties": {
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "type": {
+            "const": "plan_changed",
+            "default": "plan_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          },
+          "window": {
+            "additionalProperties": true,
+            "title": "Window",
+            "type": "object"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "type",
+          "by"
+        ],
+        "title": "PlanChanged",
         "type": "object"
       },
       "PlanImpactDisposition": {
@@ -60885,6 +61175,23 @@
         "title": "RouteRequest",
         "type": "object"
       },
+      "RoutineJob": {
+        "additionalProperties": false,
+        "description": "What a person's work is, where it can't be told from the rest (undertakings.md, section 3): ``for``, the person\nor group they work for when that isn't whoever trades from the place (their own id: they work for themselves).",
+        "properties": {
+          "for": {
+            "default": "",
+            "maxLength": 160,
+            "title": "For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "for"
+        ],
+        "title": "RoutineJob",
+        "type": "object"
+      },
       "RoutineStep": {
         "additionalProperties": false,
         "properties": {
@@ -60899,6 +61206,23 @@
             "minimum": 0,
             "title": "From Hour",
             "type": "integer"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "work",
+                  "home",
+                  "leisure",
+                  "duty"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "location_id": {
             "minLength": 1,
@@ -61246,6 +61570,16 @@
               }
             ],
             "title": "Text"
+          },
+          "undertaking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgUndertakingMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "RpgApplyTurnRequestBody",
@@ -62883,8 +63217,12 @@
         "type": "object"
       },
       "RpgChatterConversation": {
-        "description": "One conversation as it was written: for which revision and place, and how many times the two have gone on.",
+        "description": "One conversation as it was written: for which revision and place, and how many times the two have gone on;\n``cue``, code's words when the two lower their voices (undertakings.md, section 8), with Listen beside them.",
         "properties": {
+          "cue": {
+            "title": "Cue",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -70797,6 +71135,49 @@
         "title": "RpgTurnVisibleResponse",
         "type": "object"
       },
+      "RpgUndertakingMove": {
+        "additionalProperties": true,
+        "properties": {
+          "conversation_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "move": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Move",
+            "type": "string"
+          },
+          "speakers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speakers"
+          }
+        },
+        "required": [
+          "move"
+        ],
+        "title": "RpgUndertakingMove",
+        "type": "object"
+      },
       "RpgUpdateWorldEntityDossierRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -78288,6 +78669,35 @@
         "title": "SettingsSaveResponse",
         "type": "object"
       },
+      "SettlementWoke": {
+        "additionalProperties": false,
+        "description": "A settlement has its days from now on (section 4): the hero has come to it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "settlement_woke",
+            "default": "settlement_woke",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement",
+          "day",
+          "type"
+        ],
+        "title": "SettlementWoke",
+        "type": "object"
+      },
       "ShadowPortfolioPosition": {
         "additionalProperties": false,
         "properties": {
@@ -80040,6 +80450,114 @@
           "format_version"
         ],
         "title": "StateHashResponse",
+        "type": "object"
+      },
+      "StepPlanned": {
+        "additionalProperties": false,
+        "description": "A step of an undertaking is planned, or planned once more (section 3): the whole step, by its ``step`` id.",
+        "properties": {
+          "step": {
+            "additionalProperties": true,
+            "title": "Step",
+            "type": "object"
+          },
+          "type": {
+            "const": "step_planned",
+            "default": "step_planned",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "type"
+        ],
+        "title": "StepPlanned",
+        "type": "object"
+      },
+      "StepTaken": {
+        "additionalProperties": false,
+        "description": "What became of a step at its minute (section 3): its state, what it gave, who noticed. ``coins`` move into the\nundertaking's pot from ``from_account`` with it (a sum raised, section 6).",
+        "properties": {
+          "coins": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "from_account": {
+            "default": "",
+            "title": "From Account",
+            "type": "string"
+          },
+          "gave": {
+            "additionalProperties": true,
+            "title": "Gave",
+            "type": "object"
+          },
+          "hero_saw": {
+            "default": false,
+            "title": "Hero Saw",
+            "type": "boolean"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "seen_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Seen By",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "under_way",
+              "done",
+              "failed",
+              "missed",
+              "spoiled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "step_id": {
+            "minLength": 1,
+            "title": "Step Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "step_taken",
+            "default": "step_taken",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "step_id",
+          "state",
+          "minute",
+          "type",
+          "seen_by",
+          "coins",
+          "from_account",
+          "hero_saw"
+        ],
+        "title": "StepTaken",
         "type": "object"
       },
       "StochRsi5mConfig-Input": {
@@ -85148,6 +85666,11 @@
             "title": "Items",
             "type": "array"
           },
+          "others": {
+            "default": false,
+            "title": "Others",
+            "type": "boolean"
+          },
           "owner_account": {
             "default": "",
             "title": "Owner Account",
@@ -85176,19 +85699,26 @@
           "type",
           "week",
           "coins",
-          "owner_account"
+          "owner_account",
+          "others"
         ],
         "title": "StrongboxRolled",
         "type": "object"
       },
       "StrongboxTaken": {
         "additionalProperties": false,
-        "description": "What the hero took from a strongbox: its things by index, and its coin.",
+        "description": "What was taken from a strongbox, by the hero or another: its things by index, and its coin; for a market\nchest emptied of coin, the day it may be filled again (undertakings.md, section 6). ``others``: another person\nopened it, so a turn's report leaves it out (section 14).",
         "properties": {
           "coins": {
             "default": 0,
             "minimum": 0,
             "title": "Coins",
+            "type": "integer"
+          },
+          "empty_until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Empty Until",
             "type": "integer"
           },
           "item_indexes": {
@@ -85197,6 +85727,11 @@
             },
             "title": "Item Indexes",
             "type": "array"
+          },
+          "others": {
+            "default": false,
+            "title": "Others",
+            "type": "boolean"
           },
           "place_id": {
             "minLength": 1,
@@ -85213,7 +85748,9 @@
         "required": [
           "place_id",
           "type",
-          "coins"
+          "coins",
+          "empty_until",
+          "others"
         ],
         "title": "StrongboxTaken",
         "type": "object"
@@ -90553,6 +91090,68 @@
         "title": "TripOpened",
         "type": "object"
       },
+      "TroubleBegan": {
+        "additionalProperties": false,
+        "description": "Someone has a trouble (undertakings.md, section 4): its whole record, ``foundation/state/undertakings_book``.",
+        "properties": {
+          "trouble": {
+            "additionalProperties": true,
+            "title": "Trouble",
+            "type": "object"
+          },
+          "type": {
+            "const": "trouble_began",
+            "default": "trouble_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TroubleBegan",
+        "type": "object"
+      },
+      "TroubleSettled": {
+        "additionalProperties": false,
+        "description": "A trouble is over, and how: ``paid``, ``answered``, ``forgiven`` or ``lapsed`` (section 4).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "enum": [
+              "paid",
+              "answered",
+              "forgiven",
+              "lapsed"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "trouble_id": {
+            "minLength": 1,
+            "title": "Trouble Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trouble_settled",
+            "default": "trouble_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trouble_id",
+          "how",
+          "day",
+          "type"
+        ],
+        "title": "TroubleSettled",
+        "type": "object"
+      },
       "TtsEngine": {
         "properties": {
           "delivery_instruction": {
@@ -91072,6 +91671,7 @@
                   "cases_compacted": "#/components/schemas/CasesCompacted",
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "challenger_met": "#/components/schemas/ChallengerMet",
+                  "character_kept": "#/components/schemas/CharacterKept",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "child_born": "#/components/schemas/ChildBorn",
                   "child_expected": "#/components/schemas/ChildExpected",
@@ -91215,6 +91815,7 @@
                   "match_declined": "#/components/schemas/MatchDeclined",
                   "match_made": "#/components/schemas/MatchMade",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
+                  "member_changed": "#/components/schemas/MemberChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
@@ -91228,6 +91829,9 @@
                   "opportunity_claimed": "#/components/schemas/OpportunityClaimed",
                   "opportunity_ended": "#/components/schemas/OpportunityEnded",
                   "opportunity_registered": "#/components/schemas/OpportunityRegistered",
+                  "other_act_committed": "#/components/schemas/OtherActCommitted",
+                  "other_act_moved": "#/components/schemas/OtherActMoved",
+                  "other_doer_moved": "#/components/schemas/OtherDoerMoved",
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
@@ -91243,6 +91847,7 @@
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
+                  "plan_changed": "#/components/schemas/PlanChanged",
                   "pocket_tried": "#/components/schemas/PocketTried",
                   "points_refunded": "#/components/schemas/PointsRefunded",
                   "points_spent": "#/components/schemas/PointsSpent",
@@ -91299,6 +91904,7 @@
                   "service_reserved": "#/components/schemas/ServiceReserved",
                   "service_used": "#/components/schemas/ServiceUsed",
                   "settings_changed": "#/components/schemas/SettingsChanged",
+                  "settlement_woke": "#/components/schemas/SettlementWoke",
                   "site_found": "#/components/schemas/SiteFound",
                   "sitting_announced": "#/components/schemas/SittingAnnounced",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
@@ -91306,6 +91912,8 @@
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "standing_lost": "#/components/schemas/StandingLost",
                   "standing_recovered": "#/components/schemas/StandingRecovered",
+                  "step_planned": "#/components/schemas/StepPlanned",
+                  "step_taken": "#/components/schemas/StepTaken",
                   "stock_taken": "#/components/schemas/StockTaken",
                   "stop_made": "#/components/schemas/StopMade",
                   "story_prepared": "#/components/schemas/StoryPrepared",
@@ -91322,10 +91930,18 @@
                   "trip_event_resolved": "#/components/schemas/TripEventResolved",
                   "trip_moved": "#/components/schemas/TripMoved",
                   "trip_opened": "#/components/schemas/TripOpened",
+                  "trouble_began": "#/components/schemas/TroubleBegan",
+                  "trouble_settled": "#/components/schemas/TroubleSettled",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "turn_played": "#/components/schemas/TurnPlayed",
                   "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
                   "ultimatum_opened": "#/components/schemas/UltimatumOpened",
+                  "undertaking_began": "#/components/schemas/UndertakingBegan",
+                  "undertaking_ended": "#/components/schemas/UndertakingEnded",
+                  "undertaking_learned": "#/components/schemas/UndertakingLearned",
+                  "undertaking_settled": "#/components/schemas/UndertakingSettled",
+                  "venture_closed": "#/components/schemas/VentureClosed",
+                  "venture_opened": "#/components/schemas/VentureOpened",
                   "visit_changed": "#/components/schemas/VisitChanged",
                   "war_moved": "#/components/schemas/WarMoved",
                   "warned_off": "#/components/schemas/WarnedOff",
@@ -91344,6 +91960,7 @@
                   "word_transmitted": "#/components/schemas/WordTransmitted",
                   "words_due": "#/components/schemas/WordsDue",
                   "words_refused": "#/components/schemas/WordsRefused",
+                  "work_changed": "#/components/schemas/WorkChanged",
                   "work_done": "#/components/schemas/WorkDone",
                   "workers_named": "#/components/schemas/WorkersNamed",
                   "world_ticked": "#/components/schemas/WorldTicked",
@@ -92337,6 +92954,60 @@
                   "$ref": "#/components/schemas/ConversationClosed"
                 },
                 {
+                  "$ref": "#/components/schemas/WorkChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/TroubleBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/TroubleSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/UndertakingBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/StepPlanned"
+                },
+                {
+                  "$ref": "#/components/schemas/StepTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/UndertakingSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/UndertakingEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/SettlementWoke"
+                },
+                {
+                  "$ref": "#/components/schemas/CharacterKept"
+                },
+                {
+                  "$ref": "#/components/schemas/VentureOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/VentureClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/PlanChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/MemberChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/OtherActCommitted"
+                },
+                {
+                  "$ref": "#/components/schemas/OtherActMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/OtherDoerMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/UndertakingLearned"
+                },
+                {
                   "$ref": "#/components/schemas/CreedTaken"
                 },
                 {
@@ -93036,6 +93707,170 @@
           "since"
         ],
         "title": "UnderstoodTrigger",
+        "type": "object"
+      },
+      "UndertakingBegan": {
+        "additionalProperties": false,
+        "description": "Someone begins an undertaking (section 3): its whole record. Opens its pot when it names one (section 6).",
+        "properties": {
+          "type": {
+            "const": "undertaking_began",
+            "default": "undertaking_began",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking": {
+            "additionalProperties": true,
+            "title": "Undertaking",
+            "type": "object"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "UndertakingBegan",
+        "type": "object"
+      },
+      "UndertakingEnded": {
+        "additionalProperties": false,
+        "description": "It is over (section 14): refused while its pot holds coin; the pot is closed, its members rest, the place keeps\nthe day its kind last ended, and a trouble it did not settle has the kind in ``tried``.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "undertaking_ended",
+            "default": "undertaking_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "day",
+          "type"
+        ],
+        "title": "UndertakingEnded",
+        "type": "object"
+      },
+      "UndertakingLearned": {
+        "additionalProperties": false,
+        "description": "One fact the hero learned of an undertaking (undertakings.md, section 8): who, what, where, when, why or how,\nits value as code wrote it, how it was learned and from whom. Sent in the turn's report: the hero has it.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "fact": {
+            "enum": [
+              "who",
+              "what",
+              "where",
+              "when",
+              "why",
+              "how"
+            ],
+            "title": "Fact",
+            "type": "string"
+          },
+          "how": {
+            "enum": [
+              "overheard",
+              "listened",
+              "seen",
+              "told",
+              "word"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "undertaking_learned",
+            "default": "undertaking_learned",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          },
+          "value": {
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "fact",
+          "value",
+          "how",
+          "type",
+          "source",
+          "day"
+        ],
+        "title": "UndertakingLearned",
+        "type": "object"
+      },
+      "UndertakingSettled": {
+        "additionalProperties": false,
+        "description": "How it came out (section 3): ``worked``, ``partly``, ``failed``, ``stopped`` or ``dropped``, with its cause; the\nstage of what follows begins.",
+        "properties": {
+          "cause": {
+            "additionalProperties": true,
+            "title": "Cause",
+            "type": "object"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "worked",
+              "partly",
+              "failed",
+              "stopped",
+              "dropped"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "type": {
+            "const": "undertaking_settled",
+            "default": "undertaking_settled",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "result",
+          "day",
+          "type"
+        ],
+        "title": "UndertakingSettled",
         "type": "object"
       },
       "UpdateAudiobookProject": {
@@ -95077,6 +95912,94 @@
           "value"
         ],
         "title": "ValueTarget",
+        "type": "object"
+      },
+      "VentureClosed": {
+        "additionalProperties": false,
+        "description": "A person's stall closes (section 5). First its share and pitch stop, and it sells off what it has (``profile``);\nonce its stock is gone, ``final`` removes the provider, its offers and the account, its last coin to its owner.",
+        "properties": {
+          "final": {
+            "default": false,
+            "title": "Final",
+            "type": "boolean"
+          },
+          "holder_id": {
+            "minLength": 1,
+            "title": "Holder Id",
+            "type": "string"
+          },
+          "profile": {
+            "additionalProperties": true,
+            "title": "Profile",
+            "type": "object"
+          },
+          "type": {
+            "const": "venture_closed",
+            "default": "venture_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holder_id",
+          "type",
+          "final"
+        ],
+        "title": "VentureClosed",
+        "type": "object"
+      },
+      "VentureOpened": {
+        "additionalProperties": false,
+        "description": "A person's stall opens (section 5): its holder with the pot's coin as its cash, the provider and its offers at the\nmarket. ``WorkChanged`` comes with it for the keeper's hours.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "holder_id": {
+            "minLength": 1,
+            "title": "Holder Id",
+            "type": "string"
+          },
+          "offers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "profile": {
+            "additionalProperties": true,
+            "title": "Profile",
+            "type": "object"
+          },
+          "provider": {
+            "additionalProperties": true,
+            "title": "Provider",
+            "type": "object"
+          },
+          "type": {
+            "const": "venture_opened",
+            "default": "venture_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "holder_id",
+          "type",
+          "amount"
+        ],
+        "title": "VentureOpened",
         "type": "object"
       },
       "VersionDiagnostics": {
@@ -97329,6 +98252,41 @@
           "day"
         ],
         "title": "WordsRefused",
+        "type": "object"
+      },
+      "WorkChanged": {
+        "additionalProperties": false,
+        "description": "Someone's work changes (undertakings.md, section 3): a stall opens or closes, someone is taken on or let go.\n``row`` is their row of ``jobs`` from now on (``foundation/state/jobs_book.py``); ``None`` takes it away, when they\nare back at the work the world wrote and parted badly with nobody.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "type": {
+            "const": "work_changed",
+            "default": "work_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "WorkChanged",
         "type": "object"
       },
       "WorkDone": {

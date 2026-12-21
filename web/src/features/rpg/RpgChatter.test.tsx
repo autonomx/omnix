@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { RpgChatterConversation, RpgChatterView } from './api/rpgChatterClient';
 import { RpgAroundYou } from './RpgAroundYou';
+import { RpgChatterNow } from './RpgChatter';
 import { resetRpgChatterSettingsForTests, setRpgChatterAnnounce, setRpgChatterEvery } from './rpgChatterSettings';
 import { ARRIVING_MS } from './rpgChatterPlayer';
 import { IDLE_MS, TYPING_MS } from './rpgPresence';
@@ -282,5 +283,21 @@ describe('chatter\'s settings', () => {
     expect(screen.getByText(/About 160 short requests/)).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Off', checked: false }));
     expect(screen.queryByRole('radiogroup', { name: 'Tell a screen reader when chatter begins' })).toBeNull();
+  });
+});
+
+describe('chatter with something going between the two (undertakings.md, 8)', () => {
+  it('shows code\'s cue with Listen closer, which names the two; and no cue, no button', () => {
+    const listen = vi.fn();
+    const shown = { conversation: { ...talk(9, 'Busy day.'), cue: 'They lower their voices when you look over.' },
+      lines: 1, live: true };
+    const { unmount } = renderWithProviders(
+      <RpgChatterNow announce={false} onListen={listen} quiet="" shown={shown} />);
+    expect(screen.getByText('They lower their voices when you look over.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Listen closer' }));
+    expect(listen).toHaveBeenCalledWith(['npc:liora', 'npc:orik']);
+    unmount();
+    renderWithProviders(<RpgChatterNow announce={false} onListen={listen} quiet="" shown={{ ...shown, conversation: talk(9, 'Busy day.') }} />);
+    expect(screen.queryByRole('button', { name: 'Listen closer' })).toBeNull();
   });
 });

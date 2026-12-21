@@ -51,7 +51,7 @@ def queue_lines(session_id: str, result: Mapping[str, Any], revision: int, *, jo
             if isinstance(row, Mapping) and row.get("type") == "conversation_heard"]
     for row in rows:
         conversation_id = _s(row.get("conversation_id"))
-        if not conversation_id:
+        if not conversation_id or _d(row.get("plan")).get("hushed") is True:  # lowered voices: no words to write
             continue
         try:
             _queue_one(session_id, conversation_id, revision, _s(row.get("place_id")), int(row.get("minute") or 0),

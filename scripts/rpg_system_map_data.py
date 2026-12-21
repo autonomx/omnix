@@ -719,10 +719,13 @@ NODES = [
          "the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place "
          "looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its "
          "minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). "
-         "The report leaves all of it out (view.reported).",
+         "How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic "
+         "of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a "
+         "turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card "
+         "(rules/undertakings/card.py). The report leaves all of it out but what the hero learned (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
-         key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py",
+         key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
                     A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",
                     A + "foundation/state/undertakings_book.py", A + "rules/undertakings/view.py"],
          invariants=["No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",

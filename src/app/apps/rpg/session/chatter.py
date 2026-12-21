@@ -317,8 +317,9 @@ def _usage(reply: Any, plan: ChatterPlan, *, local: bool) -> dict[str, Any]:
 
 def _told(began: _Began, lines: list[Any]) -> dict[str, Any]:
     plan = began.plan
-    return _view({"id": began.claim, "revision": began.revision, "place_id": plan.place_id, "speakers": plan.speakers,
-                  "thread": plan.thread, "lines": lines}, plan.names)
+    return {**_view({"id": began.claim, "revision": began.revision, "place_id": plan.place_id,
+                     "speakers": plan.speakers, "thread": plan.thread, "lines": lines}, plan.names),
+            **({"cue": plan.cue} if plan.cue else {})}  # they lower their voices: the play screen offers Listen
 
 
 def _view(row: Mapping[str, Any], names: Mapping[str, str]) -> dict[str, Any]:

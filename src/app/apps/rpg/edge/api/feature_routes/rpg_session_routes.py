@@ -72,6 +72,11 @@ class RpgJoinedChatter(_TypedRequestModel):
     id: int = Field(ge=1)
     lines: int = Field(ge=1, le=20)
 
+class RpgUndertakingMove(_TypedRequestModel):
+    move: str = Field(min_length=1, max_length=40)
+    conversation_id: str | None = Field(default=None, max_length=200)
+    speakers: list[str] | None = Field(default=None, max_length=2)
+
 class RpgApplyTurnRequestBody(_TypedRequestModel):
     command: str | dict[str, Any] | None = None
     # A card the player clicked (evolution roadmap EV-9): the reading it carries, played with no model call.
@@ -93,6 +98,9 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     joining: str | None = Field(default=None, max_length=200)
     # Small talk the line joins (npc-chatter.md, 6): which conversation, and how many of its lines were shown.
     chatter: RpgJoinedChatter | None = None
+    # A move about what the world's people are up to (undertakings.md, section 8): ``listen`` to a thread's two
+    # (``conversation_id``) or to the two chatter showed lowering their voices (``speakers``).
+    undertaking: RpgUndertakingMove | None = None
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -119,6 +127,7 @@ _ROUTE_SENTINEL = "_omnix_rpg_session_routes_registered"
 _GENESIS_CONTRACT_VERSION = "rpg_genesis_v2"
 _LOCAL_DIALOGUE_FIXTURE_HEADER = "x-omnix-rpg-live-smoke"
 DIRECTION_COMMAND = "A direction for the game master."  # a direction turn's line (the web sends the same)
+UNDERTAKING_COMMAND = "You listen closer."  # a listening turn's line, whatever the client sent (undertakings.md, 8)
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 
@@ -594,6 +603,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         addressee = str(raw_payload.pop("addressee", None) or "").strip()
         joining = str(raw_payload.pop("joining", None) or "").strip()
         chatter = raw_payload.pop("chatter", None)
+        undertaking = raw_payload.pop("undertaking", None)
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -615,6 +625,13 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 session_id=session_id, command=command, request=http_request,
                 action={"turn_kind": "structured_action", "type": "story_arc",
                         "thread_id": str(story.get("thread_id") or "")[:120], "choice": str(story.get("choice") or "")[:20]})
+        if isinstance(undertaking, dict) and undertaking:
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=UNDERTAKING_COMMAND, request=http_request,
+                action={"turn_kind": "structured_action", "type": "undertaking",
+                        "move": str(undertaking.get("move") or "")[:40],
+                        "conversation_id": str(undertaking.get("conversation_id") or "")[:200],
+                        "speakers": [str(npc)[:200] for npc in list(undertaking.get("speakers") or [])[:2]]})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,

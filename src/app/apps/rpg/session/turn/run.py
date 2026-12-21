@@ -13,7 +13,7 @@ from contextvars import ContextVar
 import logging
 from typing import Any, Iterator, Mapping, Sequence
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
@@ -41,7 +41,8 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
-                "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite"}
+                "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
+                "undertaking": "undertaking"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -53,7 +54,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
            "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith"}
+           "rite": "faith", "undertaking": "social"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -939,6 +940,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _settings_turn(ctx, session, action)
     if action.get("type") == "story_arc":
         return _story_arc_turn(ctx, session, action)
+    if action.get("type") == "undertaking":
+        return _undertaking_turn(ctx, session, action, count)
     try:
         _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         turn, resolution = grid_command(session, snapshot, action=action,
@@ -1231,6 +1234,29 @@ def _story_arc_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -
                             action_result={"kind": "story_arc", "detail": " ".join(chosen.lines)})
     planned = PlannedAction(mechanic="story_arc", ticks=0, reason=_s(action.get("choice")))
     reading = IntentCandidate(family="status", confidence=1.0, reason="story_arc")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
+def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count: int) -> dict[str, Any]:
+    """The hero listens closer to two people's talk (undertakings.md, section 8): a thread's, or the two chatter showed
+    lowering their voices; the hero's check, and one more fact or being noticed. One it can't take refuses the
+    request, with no turn taken."""
+    from app.apps.rpg.rules.checks import MINUTES
+    from app.apps.rpg.rules.undertakings.finding import listen  # the mechanic's owning rule
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+    if _s(action.get("move")) != "listen":
+        return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": "That cannot be done now."}
+    heard = listen(_d(_sections.simulation_state_of(session)), conversation_id=_s(action.get("conversation_id")),
+                   speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
+    if heard.refused:
+        return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(heard.lines)}
+    resolution = Resolution(timed_changes(session, heard.changes, MINUTES), heard.lines, minutes=MINUTES,
+                            needs="standard_turn", paced=True, rolls=heard.rolls,
+                            action_result={"kind": "undertaking", "detail": " ".join(heard.lines)})
+    planned = PlannedAction(mechanic="undertaking", ticks=1, reason="listen")
+    reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 

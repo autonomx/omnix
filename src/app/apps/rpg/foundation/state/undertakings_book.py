@@ -1,7 +1,7 @@
 """The ``undertakings`` part's reductions (docs/rpg/design/undertakings.md, sections 3, 4 and 14), called only by the
 reducer.
 
-The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made"}``:
+The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made", "known"}``:
 
 - ``troubles``: by id, each ``{"id", "who", "kind", "about", "sum", "cause", "since", "state", "counted_from",
   "answering", "tried", "settled"}``; at most ``TROUBLES_OPEN`` open, and the last ``TROUBLES_SETTLED_KEPT`` settled
@@ -11,7 +11,10 @@ The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made"}
 - ``rested``: each person's last day in one, for ``REST_KEPT_DAYS``;
 - ``bents``: whose bent is who they are (section 4), by id;
 - ``places``: each active settlement's ``{"since", "ended": {kind: day}}``;
-- ``made``: how many troubles and undertakings were ever made, so an id is never used twice.
+- ``made``: how many troubles and undertakings were ever made, so an id is never used twice;
+- ``known``: what the hero knows (section 8), by undertaking, ``{"since", "facts": [{"fact", "value", "how", "source",
+  "day", "state"}]}``, each fact apart because some will be wrong: ``heard``, ``confirmed`` by a second source or their
+  own eyes, ``contradicted`` when two disagree; at most ``KNOWN_MOST``, the oldest that has ended dropped first.
 
 ``apply`` takes the part and returns it after the change; what the part can't take raises ``UndertakingsRefused``,
 which the reducer turns into ``ChangeRejected``. The pot's coin is the coin book's, moved by the reducer beside it.
@@ -33,6 +36,7 @@ from .changes import (
     TroubleBegan,
     TroubleSettled,
     UndertakingBegan,
+    UndertakingLearned,
     UndertakingEnded,
     UndertakingSettled,
 )
@@ -44,12 +48,15 @@ RESTED = "rested"
 BENTS = "bents"
 PLACES = "places"
 MADE = "made"
+KNOWN = "known"
 
 TROUBLES_OPEN = 60
 TROUBLES_SETTLED_KEPT = 10
 LIVE_MOST = 12
 ENDED_KEPT = 20
 BENTS_MOST = 200  # whose character is kept; then only the known or kept begin one (rules/undertakings/choose.py)
+KNOWN_MOST = 20  # undertakings the hero knows of, kept; the oldest ended go first
+FACTS_MOST = 12  # facts kept of one
 REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figures.REST_DAYS``)
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
 
@@ -74,7 +81,8 @@ def _part(part: Mapping[str, Any]) -> dict[str, Any]:
             RESTED: {_s(key): int(value or 0) for key, value in _d(raw.get(RESTED)).items()},
             BENTS: [_s(npc) for npc in _l(raw.get(BENTS)) if _s(npc)],
             PLACES: {_s(key): dict(_d(row)) for key, row in _d(raw.get(PLACES)).items()},
-            MADE: int(raw.get(MADE) or 0)}
+            MADE: int(raw.get(MADE) or 0),
+            KNOWN: {_s(key): dict(_d(row)) for key, row in _d(raw.get(KNOWN)).items()}}
 
 
 def _set(row: Mapping[str, Any], *keep: str) -> dict[str, Any]:
@@ -143,6 +151,7 @@ def _step(raw: Mapping[str, Any]) -> dict[str, Any]:
                  "with": _s(raw.get("with")), "at": _s(raw.get("at")), "from": start, "to": end,
                  "needs": dict(_d(raw.get("needs"))), "state": _s(raw.get("state")) or "planned",
                  "gave": dict(_d(raw.get("gave"))), "seen_by": [_s(npc) for npc in _l(raw.get("seen_by")) if _s(npc)],
+                 "hero_saw": True if raw.get("hero_saw") is True else None,
                  "tries": tries if tries > 1 else None,
                  "way": {key: int(value) for key, value in _d(raw.get("way")).items() if int(value or 0)}},
                 "from", "to")
@@ -206,7 +215,8 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         if found.get("state") in ("done", "failed", "spoiled"):
             raise UndertakingsRefused(f"step {change.step_id} is already settled")
         found.update({"state": change.state, "gave": {**_d(found.get("gave")), **dict(change.gave)},
-                      "seen_by": sorted({*_l(found.get("seen_by")), *change.seen_by}), "taken": change.minute})
+                      "seen_by": sorted({*_l(found.get("seen_by")), *change.seen_by}), "taken": change.minute,
+                      **({"hero_saw": True} if change.hero_saw else {})})
         row["steps"] = [_set(step, "from", "to") for step in steps]
     elif isinstance(change, UndertakingSettled):
         row = _live(out, change.undertaking_id)
@@ -278,15 +288,49 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         if len(kept) > BENTS_MOST:
             raise UndertakingsRefused("the record of characters kept is full")
         out[BENTS] = kept
+    elif isinstance(change, UndertakingLearned):
+        out[KNOWN] = _learned(out, change)
     else:  # pragma: no cover - the reducer sends only these
         raise UndertakingsRefused(f"not an undertaking's change: {getattr(change, 'type', change)}")
     return out
+
+
+def _learned(part: Mapping[str, Any], change: UndertakingLearned) -> dict[str, dict[str, Any]]:
+    """The hero's facts after one more: the same again from another source confirms it; another value for a fact that
+    has one (any but ``who``) contradicts both; the same from the same source is nothing new."""
+    known = {key: dict(row) for key, row in _d(part.get(KNOWN)).items()}
+    if change.undertaking_id not in part[LIVE] and change.undertaking_id not in known and not any(
+            _s(old.get("id")) == change.undertaking_id for old in part[ENDED]):
+        raise UndertakingsRefused(f"no undertaking {change.undertaking_id} to know of")
+    row = known.get(change.undertaking_id) or {"since": change.day, "facts": []}
+    facts = [dict(_d(fact)) for fact in _l(row.get("facts"))]
+    same = [fact for fact in facts if fact.get("fact") == change.fact
+            and (change.fact != "who" or fact.get("value") == change.value)]
+    if any(fact.get("value") == change.value and (fact.get("source"), fact.get("how")) == (change.source, change.how)
+           for fact in same):
+        return known
+    agreeing = [fact for fact in same if fact.get("value") == change.value]
+    if agreeing:
+        for fact in agreeing:
+            if fact.get("state") != "contradicted":
+                fact["state"] = "confirmed"
+    else:
+        for fact in same:
+            fact["state"] = "contradicted"
+        facts = [*facts, _set({"fact": change.fact, "value": change.value, "how": change.how, "source": change.source,
+                               "day": change.day, "state": "contradicted" if same else "heard"}, "day")][-FACTS_MOST:]
+    known[change.undertaking_id] = {**row, "facts": facts}
+    if len(known) > KNOWN_MOST:  # the oldest that has ended goes first, then the oldest
+        ended = [key for key in known if key not in part[LIVE]]
+        known.pop(min(ended or list(known), key=lambda key: (int(known[key].get("since") or 0), key)))
+    return known
 
 
 def pot_of(undertaking_id: str) -> str:
     return f"pot:{undertaking_id}"
 
 
-__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FINDINGS", "KINDS", "LIVE", "LIVE_MOST", "MADE",
+__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FACTS_MOST", "FINDINGS", "KINDS", "KNOWN", "KNOWN_MOST",
+           "LIVE", "LIVE_MOST", "MADE",
            "PLACES", "REST_KEPT_DAYS", "RESTED", "ENDED_FIELDS", "ROLES", "STAGES", "STEP_STATES", "TROUBLES", "TROUBLES_OPEN", "TROUBLES_SETTLED_KEPT",
            "TROUBLE_KINDS", "UndertakingsRefused", "apply", "pot_of"]

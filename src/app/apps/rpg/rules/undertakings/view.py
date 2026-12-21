@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     TroubleSettled,
     UndertakingBegan,
     UndertakingEnded,
+    UndertakingLearned,
     UndertakingSettled,
     VentureClosed,
     VentureOpened,
@@ -48,13 +49,13 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 
-# Every change this plan adds, and whether the report carries it: none of them yet. ``UndertakingLearned`` and
-# ``HeroPartChanged`` (steps 3 and 4) will be sent, as the hero has them. The payload test walks this.
+# Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` is sent, as the hero has it,
+# and so will ``HeroPartChanged`` be (step 4); the rest are not. The payload test walks this.
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
-SENT: tuple[type, ...] = ()
+SENT: tuple[type, ...] = (UndertakingLearned,)  # the hero has it (section 14)
 
 
 def _here(document: Mapping[str, Any] | None) -> str:

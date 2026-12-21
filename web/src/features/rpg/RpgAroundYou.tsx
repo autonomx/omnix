@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../assistant';
-import { rpgTalkClient, type RpgAroundYouState, type RpgTalkThread } from './api/rpgTalkClient';
+import { rpgTalkClient, type RpgAroundYouState, type RpgListenTarget, type RpgTalkThread } from './api/rpgTalkClient';
 import { RpgChatterEarlier, RpgChatterNow } from './RpgChatter';
 import { Initial, tints } from './RpgTalkFaces';
 import { isUnread, markRead } from './rpgTalkRead';
@@ -101,6 +101,8 @@ interface RpgAroundYouProps {
   onJoinChatter?: (addressee: string, chatter: RpgJoinedChatter) => void;
   /** Plays a thread's written lines in its speakers' voices (Q-442); only when the player presses it. */
   onPlay?: (thread: RpgTalkThread) => void;
+  /** Listen closer (undertakings.md, 8): a turn, to a thread of two with a plan or to the two lowering their voices. */
+  onListen?: (target: RpgListenTarget) => Promise<string>;
 }
 
 const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
@@ -110,7 +112,7 @@ const NO_SCENE: RpgChatterScene = { place: '', moment: '', busy: true };
  * card, or that it is quiet. At its top is who talks in passing just now (npc-chatter.md, 6), which gives the hero
  * nothing. It never opens on its own and never takes focus; reading a thread changes nothing in the campaign.
  */
-export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
+export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onListen, onPlay, scene = NO_SCENE }: RpgAroundYouProps) {
   const state = useQuery({
     queryKey: aroundYouQueryKey(sessionId),
     queryFn: () => rpgTalkClient.aroundYou(sessionId),
@@ -120,6 +122,11 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene =
   const callOpen = useLiveCallOpen();  // never read aloud during a live call (Q-442)
   const [openId, setOpenId] = useState('');
   const [, setReadTick] = useState(0);  // a mark changed: draw the dots again
+  const [refused, setRefused] = useState('');  // why listening closer couldn't be done, in the game's words
+  const listen = onListen ? (target: RpgListenTarget) => {
+    setRefused('');
+    void onListen(target).then(setRefused);
+  } : undefined;
   const strip = state.data;
   const threads = strip?.shown ? strip.threads ?? [] : [];
   // Talk that matters goes first: none in passing while its lines are still being written.
@@ -147,7 +154,9 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene =
         ) : null}
       </header>
       {chats ? <RpgChatterNow announce={chatter.announce} onJoin={chatter.joinable ? onJoinChatter : undefined}
+        onListen={chatter.joinable && listen ? (speakers) => listen({ speakers }) : undefined}
         quiet={chatter.quiet} shown={chatter.shown} /> : null}
+      {refused ? <p className="rpg-talk-refused" role="alert">{refused}</p> : null}
       {quiet && !chats ? (
         <p className="rpg-talk-quiet">No one near you is talking just now. As time passes, what you overhear shows here.</p>
       ) : null}
@@ -170,8 +179,12 @@ export function RpgAroundYou({ sessionId, onJoin, onJoinChatter, onPlay, scene =
                         <button disabled={callOpen} onClick={() => onPlay(thread)}
                           title={callOpen ? 'Not during a live call' : 'Hear it in their voices'} type="button">Play</button>
                       ) : null}
-                      {onJoin && lead ? <button className="rpg-talk-join" onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
-                      {onJoin && other ? (
+                      {listen && thread.listen ? (
+                        <button className="rpg-talk-listen" onClick={() => listen({ conversation_id: thread.id })}
+                          title="Try to catch more of it: they may notice" type="button">Listen closer</button>
+                      ) : null}
+                      {onJoin && lead && !thread.hushed ? <button className="rpg-talk-join" onClick={() => onJoin(thread, lead.id)} type="button">Join in</button> : null}
+                      {onJoin && other && !thread.hushed ? (
                         <button onClick={() => onJoin(thread, other.id)} type="button">Speak to {other.name}</button>
                       ) : null}
                     </div>

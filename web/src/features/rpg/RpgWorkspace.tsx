@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { ApiError, ApiTimeoutError, omnixApiClient } from '../../api/client';
 import { rpgSessionClient, type RpgLoadoutActionRequest, type RpgNewGameRequest } from './api/rpgSessionClient';
+import { rpgTalkClient } from './api/rpgTalkClient';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
 import { RpgTableThemeNotice } from './RpgTableThemeNotice';
@@ -199,6 +200,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     activeQuests,
     storyCards,
     brokerCards,
+    undertakingCards,
     quickActions,
     storyMessages,
     recentEvents,
@@ -519,6 +521,13 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             onJoinTalk={(thread, addressee) => talk.join?.(addressee, thread.id)}
             onJoinChatter={talk.joinChatter}
             onPlayTalk={(thread) => void speakTalk(selectedLiveSessionId ?? '', thread)}
+            onListenTalk={async (target) => {
+              if (!selectedLiveSessionId || createJobMutation.isPending) return 'Wait for the turn to end.';
+              const refused = await rpgTalkClient.listen(selectedLiveSessionId, target)
+                .catch(() => 'You could not listen just now.');
+              refreshAfterTurn();
+              return refused;
+            }}
             survival={survival}
           />
         )}
@@ -634,7 +643,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           journal={{
             bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
             worldChanges,
-            stories: storyCards, onStoryChanged: refreshAfterTurn, brokers: brokerCards,
+            stories: storyCards, onStoryChanged: refreshAfterTurn, brokers: brokerCards, undertakings: undertakingCards,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.
             onQuestAction: selectedLiveSessionId && !createJobMutation.isPending

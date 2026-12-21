@@ -81,13 +81,43 @@ def _present(document: dict[str, Any], people: tuple[str, ...], minute: int) -> 
     return document
 
 
+def _scheming(document: dict[str, Any], pair: tuple[str, str], index: int) -> dict[str, Any]:
+    """The pair with a break-in in hand (undertakings.md, section 8), the hero already knowing the first ``index``
+    of what lawless talk gives away, so each pair says a different fact of it."""
+    from tests.unit.rpg.test_ambient_talk import _apply
+    from tests.unit.rpg.test_undertakings_finding import _plan
+    from tests.unit.rpg.test_undertakings_law import DEBT
+
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.rules.undertakings import finding
+
+    uid = "undertaking:1:0"
+    steps = [{"step": "s1", "does": "get_tool", "who": pair[0], "from": 2 * 1440 + 600, "to": 2 * 1440 + 660},
+             {"step": "s2", "does": "look_over", "who": pair[1], "from": 3 * 1440 + 600, "to": 3 * 1440 + 660}]
+    document = _apply(document, [c.TroubleBegan(trouble=DEBT),
+                                 c.UndertakingBegan(undertaking={**_plan(members=pair, steps=steps), "id": uid})])
+    from tests.unit.rpg.test_story_quests import _sim
+
+    known = []
+    for _ in range(index % len(finding.LAWLESS_ORDER)):
+        fact, value = finding.next_fact(_sim(document), uid, finding.live(_sim(document))[uid])
+        if not fact:
+            break
+        known.append(finding.learned(uid, fact, value, "seen"))
+        document = _apply(document, known[-1:])
+    return document
+
+
 def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
-    """Plans by the rule, every kind it gives here, ``per_kind`` at most, by pair and hour."""
+    """Plans by the rule, every kind it gives here, ``per_kind`` at most, by pair and hour. The pairs with a plan
+    in hand are taken as careless talkers, so it is said aloud and not hushed."""
     from tests.unit.rpg.test_story_quests import _sim
 
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.rules import ambient_talk as talk
+    from app.apps.rpg.rules.undertakings import finding
 
+    finding._careless = lambda _simulation, _npc: True
     base = _base()
     npcs = sorted(npc for npc, row in _sim(base)["world_model"]["npcs"].items() if row.get("name"))
     first = npcs[0]
@@ -99,9 +129,11 @@ def plans(seed: int, per_kind: int) -> list[dict[str, Any]]:
     rng.shuffle(pairs)
     found: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     seen: set[tuple[Any, ...]] = set()
-    for pair in pairs:
+    for number, pair in enumerate(pairs):
         for minute in MINUTES:
             document = _present(base, pair, minute)
+            if number < per_kind:
+                document = _scheming(document, pair, number)
             simulation = _sim(document)
             people = talk.people_here(simulation, HERE, minute, hearing="room", addressee="")
             if len(people.pool) < 2:
@@ -186,6 +218,7 @@ def main() -> None:
     parser.add_argument("--per-kind", type=int, default=5)
     parser.add_argument("--adversarial", type=int, default=6)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--kinds", default="", help="only these kinds of plan, by comma; every kind when empty")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
     add_recording_options(parser)
@@ -200,7 +233,8 @@ def main() -> None:
     gateway = build_app_llm_gateway()
     if gateway is None:
         raise SystemExit("no model on RPG's route")
-    items = plans(args.seed, args.per_kind)
+    kinds = {kind.strip() for kind in args.kinds.split(",") if kind.strip()}
+    items = [item for item in plans(args.seed, args.per_kind) if not kinds or item["plan"]["kind"] in kinds]
     rows = []
     for index, item in enumerate(items, 1):
         rows.append(_write(item, gateway))

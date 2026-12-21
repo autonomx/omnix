@@ -139,7 +139,7 @@ def _band(simulation: Mapping[str, Any], scene: N.Scene, *, skill: int, key: str
 
 
 def skill_of(simulation: Mapping[str, Any], doer: str, steps: Sequence[Mapping[str, Any]]) -> int:
-    """Their skill at it: work outside the law, caution, and each done step that helps (a look, a tool)."""
+    """Their skill at it: work outside the law, caution, and each kind of done step that helps (a look, a tool)."""
     from app.apps.rpg.rules.economy.crime import FENCES
     from app.apps.rpg.rules.occupation import role_of
     from app.apps.rpg.rules.undertakings.bent import character_of
@@ -147,8 +147,8 @@ def skill_of(simulation: Mapping[str, Any], doer: str, steps: Sequence[Mapping[s
     skill = FENCE_SKILL if FENCES.search(role_of(simulation, doer)) else 0
     if character_of(simulation, doer).trait("caution") >= 4:
         skill += CAREFUL_SKILL
-    return skill + STEP_SKILL * sum(1 for step in steps if _s(step.get("does")) in HELPING
-                                    and _s(step.get("state")) == "done")
+    return skill + STEP_SKILL * len({_s(step.get("does")) for step in steps if _s(step.get("does")) in HELPING
+                                     and _s(step.get("state")) == "done"})  # a look twice is one look
 
 
 def _looks_at(simulation: Mapping[str, Any], place: str, owner: str, minute: int) -> int:

@@ -27,13 +27,15 @@ function Line({ conversation, index }: { conversation: RpgChatterConversation; i
  * height so nothing under it moves; or, if the player asks for it, all that was said so far, growing as they talk. A screen reader isn't read the lines; it can be told once that a conversation has
  * begun. On a phone it is one line with the latest words, which opens on a tap.
  */
-export function RpgChatterNow({ shown, announce, onJoin, quiet }: {
+export function RpgChatterNow({ shown, announce, onJoin, onListen, quiet }: {
   shown: RpgChatterShown | null;
   /** Said while nobody talks. */
   quiet: string;
   announce: boolean;
   /** Join in: said to the one who spoke last, with as much of it as was shown. None when it can't be joined. */
   onJoin?: (addressee: string, chatter: RpgJoinedChatter) => void;
+  /** Listen closer to two who lower their voices (undertakings.md, 8): shown with code's cue, never the writer's. */
+  onListen?: (speakers: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const { whole } = useRpgChatterSettings();
@@ -53,6 +55,15 @@ export function RpgChatterNow({ shown, announce, onJoin, quiet }: {
                   onClick={() => onJoin(line.npc_id, { id: shown.conversation.id, lines: shown.lines })}>Join in</button>
               ) : null}
             </p>
+            {shown.conversation.cue ? (
+              <p className="rpg-chatter-cue">
+                <em>{shown.conversation.cue}</em>
+                {onListen ? (
+                  <button className="rpg-talk-listen" type="button"
+                    onClick={() => onListen(shown.conversation.speakers.map((speaker) => speaker.npc_id))}>Listen closer</button>
+                ) : null}
+              </p>
+            ) : null}
             {whole ? (
               <ol aria-label={names(shown.conversation)} className="rpg-talk-lines">
                 {shown.conversation.lines.slice(0, shown.lines).map((_line, index) => (

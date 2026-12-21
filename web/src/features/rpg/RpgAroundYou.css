@@ -197,3 +197,17 @@
     font-weight: 700;
   }
 }
+
+/* Listening closer to two people's plan (undertakings.md, 8): chatter's cue, and why it couldn't be done. */
+.rpg-chatter-cue {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.2rem 0;
+}
+
+.rpg-talk-refused {
+  color: var(--omnix-muted-text);
+  margin: 0.25rem 0;
+}
