@@ -1065,7 +1065,7 @@ agree"). **Changed** marks a recommendation altered since the first draft.
 | Q-721 | **Does `sabotage` take anything from the market's goods?** Built, it is a crime with nothing taken: a `wronged` for the one it lands on, a case for the watch. | **Not until Q-720**: then it spoils the place's stock rows. **Built this way**: a sabotage done spoils the stall's largest stock, three units at most |
 | Q-722 | **What is `blackmail` reported as?** The law has no blackmail; it has `threat` (severity 2). | **A `threat`** by the blackmailer against the one leaned on, told by them, worked as any case. **Built this way** |
 | Q-735 | **Does the law hear of a caravan robbed?** *Open.* The road has no place, no scene and no watch for `crime.others` to work. | **Not yet**: its owner's word of the loss reaches its market as a caravan lost does; a case, a bounty and the hero's part wait for a road's own scene |
-| Q-736 | **Who buys what a smuggler carries?** *Open.* With goods of their own (Q-720), a person could carry a forbidden good; but the customs posts meet only the hero and caravans on a road, and nobody of the world buys a forbidden good but the hero. | **Smuggle the duty, not the good**: goods a person holds are carried past a customs post into another region, undeclared, and sold at full price to a stall there whose law allows them; seized at the post they are lost. A forbidden good waits for a buyer of its own (a stall that keeps a forbidden row for those who ask). **Built this way** |
+| Q-736 | **Who buys what a smuggler carries?** *Open.* With goods of their own (Q-720), a person could carry a forbidden good; but the customs posts meet only the hero and caravans on a road, and only a fence buys a forbidden good. | **Both**: goods a person holds are carried past a customs post into another region, undeclared, and sold at full price to a stall there whose law allows them; a good its law bans goes to a dealer there (someone whose work is outside the law, `economy.crime.FENCES`), at a fence's share of its worth from their household's coin, and the dealer keeps it. Seized at the post they are lost. **Built this way** |
 
 ## 16. Build order
 
@@ -1225,7 +1225,7 @@ theft; done, the leader's wrong is answered (Q-721: nothing taken from the marke
 account to the leader's as far as it holds (nothing between two of one household), refused, or reported by the
 candid or hot-tempered (candour or temper 4) as a `threat` the watch works (Q-722). The hero's warning and the watch
 waiting work on `sabotage` as on `burgle`. `rob` (Q-718) and people's goods with `fence` (Q-720) were built after
-(below), and `smuggle` (Q-719) in part (Q-736); ventures beyond a stall are not.
+(below), and `smuggle` (Q-719, Q-736); ventures beyond a stall are not.
 
 **Step 6, lives that change (2026-12-21).** Their note is [lives-that-change.md](lives-that-change.md), Q-723 to
 Q-730, all open. `courtship` and `organize` are built on its recommendations (`organize` through politics' new
@@ -1252,7 +1252,9 @@ household, as many as it can pay for; the trouble is paid when that covers it. N
 allows, past a customs post entering it (its faction's treasury kept), with a stall to buy: one greedy neighbour comes
 along, as for `rob`; one talk; then the post, 55 in a hundred through at the Standard law (70 lenient, 40 strict).
 Through, the far stall pays its full asking price into the leader's household, as many as it can pay for; seized, the
-goods are lost to the trade and the trouble stays. No case is opened (Q-735).
+goods are lost to the trade and the trouble stays. A good banned where they go is sold to a dealer there instead (one
+whose work is outside the law), at a fence's share of its base worth (`FENCE_K`), and kept by the dealer. No case is
+opened (Q-735).
 
 ### First values for steps 1 and 2
 

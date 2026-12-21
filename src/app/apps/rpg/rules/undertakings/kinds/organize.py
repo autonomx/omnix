@@ -2,10 +2,11 @@
 (docs/rpg/design/lives-that-change.md, section 4, Q-729 and Q-730). Pure.
 
 It answers its leader's open ``short`` (the polity's relief: ``scarcity``) or a ``wronged`` from an act nobody was
-held for (its law: ``crime``), when two more adults of the settlement have the same grievance open. Two talks, the
-leader with each of them; done, ``OthersPetitioned`` weighs on that issue at the polity's next sitting, half a hero's
-petition a person. It never decides a sitting nor starts a rising, and in a world without a government it does
-nothing. The trouble stays open: a petition is no answer yet.
+held for (its law: ``crime``), when two more adults of the settlement have the same grievance open; up to four more
+join. A talk, the leader with each of them; done, ``OthersPetitioned`` weighs on that issue at the polity's next
+sitting, half a hero's petition a person, and a crowd of five or more is noticed (Q-730): word of it, released in
+their settlement (``word.records.told``). It never decides a sitting nor starts a rising, and in a world without a
+government it does nothing. The trouble stays open: a petition is no answer yet.
 """
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ from app.apps.rpg.rules.undertakings.kinds import talk as T
 KIND = "organize"
 ANSWERS = ("short", "wronged")
 LAWLESS = False
-JOINED = 2  # the others who join the leader: three in all (Q-730)
+JOINED = 2  # the others who must join the leader: three at least (Q-730)
+JOINED_MOST = 4  # five in all at most
+CROWD = 5  # a crowd the ruler's people notice
 
 
 def weight(character: Any) -> int:
@@ -68,7 +71,7 @@ def _grieved(simulation: Mapping[str, Any], settlement: str, issue: str) -> list
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
-    """(issue, the two who join) for each grievance of theirs two more here share, while the polity has no
+    """(issue, the two to four who join) for each grievance of theirs two more here share, while the polity has no
     people's petition already waiting."""
     from app.apps.rpg.rules.politics import state as P
     from app.apps.rpg.rules.undertakings.troubles import open_of
@@ -81,7 +84,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     for issue in issues:
         others = [one for one in _grieved(simulation, settlement, issue) if one != npc_id]
         if len(others) >= JOINED:
-            out.append((issue, sorted(others)[:JOINED]))
+            out.append((issue, sorted(others)[:JOINED_MOST]))
     return out
 
 
@@ -117,8 +120,25 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
         return T.ended(undertaking, today, "dropped", {"waiting": polity_id})
     who = [T.leader(undertaking), *map(_s, aim.get("joined") or ())]
     return [OthersPetitioned(polity_id=polity_id, issue=issue, who=who, day=today),
+            *_crowd(simulation, undertaking, row, issue, len(who), today),
             *T.ended(undertaking, today, "worked", {"petitioned": polity_id})]
 
 
-__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "follows", "issue_of", "means", "polity_of", "raised", "settled",
+def _crowd(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], polity: Mapping[str, Any], issue: str,
+           count: int, today: int) -> list[StateChange]:
+    """A crowd of five or more pressing their polity is noticed (Q-730): word released where they live, naming none
+    of them."""
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS
+    from app.apps.rpg.rules.word import records as R
+
+    settlement = _s(undertaking.get("settlement"))
+    if count < CROWD or not settlement:
+        return []
+    name = _s(polity.get("name")) or "their rulers"
+    made, _ = R.told(simulation, f"crowd:{_s(undertaking.get('id'))}", f"A crowd of {count} pressed {name} on "
+                     f"{ISSUE_WORDS.get(issue, issue)}.", [settlement], source="politics", weight=2, day=today)
+    return made
+
+
+__all__ = ["ANSWERS", "CROWD", "JOINED_MOST", "KIND", "LAWLESS", "begun", "follows", "issue_of", "means", "polity_of", "raised", "settled",
            "takes", "weight"]

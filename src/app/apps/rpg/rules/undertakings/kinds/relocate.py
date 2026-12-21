@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import HomeMoved, StateChange, TroubleSettled
+from app.apps.rpg.foundation.state.changes import HomeMoved, StateChange, TroubleSettled, WorkChanged
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "relocate"
@@ -64,6 +64,42 @@ def destinations(simulation: Mapping[str, Any], npc_id: str, settlement: str) ->
             and B.part_of(book, B.households_of(place)) and any(one in kin or ties.warmth(simulation, one, npc_id) >= 1 for one in people)]
 
 
+def successor(simulation: Mapping[str, Any], keeper: str, settlement: str) -> str:
+    """Who takes the counter of a keeper who leaves (Q-727): an adult of their household in the settlement who keeps
+    no counter of their own and whom undertakings may take, first by id, while the record of work has room; '' for
+    none, and then the keeper stays."""
+    from app.apps.rpg.foundation.state import jobs_book
+    from app.apps.rpg.foundation.state import kinship as K
+    from app.apps.rpg.rules.acquaintance import household
+    from app.apps.rpg.rules.aspirations import nature as N
+    from app.apps.rpg.rules.occupation import jobs_of
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+
+    jobs = jobs_of(simulation)
+    never = never_picked(simulation, lawless=False) | K.minors(simulation)
+    for one in sorted(residents(simulation).get(settlement) or ()):
+        if one == keeper or one in never or N.keeps_counter(simulation, one) or not household(simulation, keeper, one):
+            continue
+        return one if one in jobs or len(jobs) < jobs_book.CAP else ""
+    return ""
+
+
+def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, undertaking_id: str
+             ) -> list[StateChange]:
+    """The counter handed over: the heir's work from today is the keeper's counter, at the keeper's hours."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.economy.ventures import job_row
+    from app.apps.rpg.rules.occupation import trades_from, work_of
+
+    place = trades_from(_d(_sections.world_model_of(simulation)), keeper)
+    if not place or not heir:
+        return []
+    work = work_of(simulation, keeper)
+    hours = next(([start, end] for start, end in (work.hours if work else ()) if 0 <= start < end <= 24), None)
+    row = job_row(simulation, heir, place, day, undertaking_id)
+    return [WorkChanged(npc_id=heir, row={**row, **({"hours": hours} if hours else {})})]
+
+
 def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
     """Q-727's limits for someone leaving ``settlement`` on ``day``."""
     from app.apps.rpg.rules.aspirations import kinds as A
@@ -76,7 +112,12 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
         return False
     if broker_state.worker_of(simulation, npc_id)[0]:  # a broker's floor is in their town (as a counter keeper)
         return False
-    if N.keeps_counter(simulation, npc_id) or A.essential_alone(simulation, npc_id, settlement):
+    from app.apps.rpg.rules.economy import ventures
+
+    if N.keeps_counter(simulation, npc_id) and (ventures.own_stall(simulation, npc_id)
+                                                or not successor(simulation, npc_id, settlement)):
+        return False  # a counter is handed to one of their household, or they stay
+    if A.essential_alone(simulation, npc_id, settlement):
         return False
     if A.adults(simulation, settlement) - 1 < ADULTS_LEAST:
         return False
@@ -120,7 +161,11 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     place = _s(_d(undertaking.get("aim")).get("to"))
     if not may_leave(simulation, leader, settlement, today):  # someone else went first this month, or so
         return T.ended(undertaking, today, "dropped", {"stayed": True})
-    out: list[StateChange] = [HomeMoved(npc_id=leader, settlement=place, from_settlement=settlement, day=today)]
+    from app.apps.rpg.rules.aspirations import nature as N
+
+    heir = successor(simulation, leader, settlement) if N.keeps_counter(simulation, leader) else ""
+    out: list[StateChange] = [*_counter(simulation, leader, heir, today, _s(undertaking.get("id"))),
+                              HomeMoved(npc_id=leader, settlement=place, from_settlement=settlement, day=today)]
     trouble = _d(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))))
     if trouble and _s(trouble.get("state")) == "open":
         out.append(TroubleSettled(trouble_id=_s(trouble.get("id")), how="answered", day=today))
@@ -128,4 +173,4 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
 
 
 __all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "destinations", "follows", "may_leave", "means", "raised",
-           "settled", "takes", "weight"]
+           "settled", "successor", "takes", "weight"]

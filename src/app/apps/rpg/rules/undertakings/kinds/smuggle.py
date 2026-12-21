@@ -3,11 +3,12 @@ region (docs/rpg/design/undertakings.md, section 5; Q-719, Q-736). Pure.
 
 It answers its leader's open ``short`` or ``owes`` while they hold goods (``rules/homes.py``). The way is to a
 settlement of another region whose entering has a customs post (``laws.customs_on``, its faction's treasury kept),
-whose richest stall buys the good and whose law doesn't ban it: nobody but the hero buys a forbidden good, so what is
-smuggled is the duty, not the good (Q-736). The leader asks one greedy neighbour to come along, as ``rob`` does. One
+whose richest stall buys the good and whose law doesn't ban it (the duty is smuggled), or, for a good its law bans,
+where a dealer lives: someone whose work is outside the law (``economy.crime.FENCES``), who buys contraband at a
+fence's share of its worth (``FENCE_K``) from their household's coin and keeps it (Q-736). The leader asks one greedy neighbour to come along, as ``rob`` does. One
 talk. Done, the post's watch, which the Law setting sets as for the hero's goods (``figures.LAW_WATCH``): **through**,
-the far stall takes the goods into its stock at its full asking price, as many as it can pay for, to the leader's
-household; **seized**, the goods are lost to the trade and the trouble stays open. No case: the post keeps no record
+the far stall takes the goods into its stock at its full asking price, or the dealer takes them, as many as the buyer
+can pay for, to the leader's household; **seized**, the goods are lost to the trade and the trouble stays open. No case: the post keeps no record
 of a person of the world (Q-735).
 """
 from __future__ import annotations
@@ -49,9 +50,25 @@ def posts_entering(simulation: Mapping[str, Any], settlement: str) -> list[dict[
             and B.part_of(book, treasury_of_faction(_s(row.get("faction"))))]
 
 
+def dealer(simulation: Mapping[str, Any], place: str) -> str:
+    """Who buys a forbidden good in ``place``: a resident whose work is outside the law, whom undertakings may take
+    for a lawless thing, with a household's coin the economy keeps; first by id, '' for none."""
+    from app.apps.rpg.foundation.state import coin_book as B
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.crime import FENCES
+    from app.apps.rpg.rules.occupation import role_of
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+
+    never = never_picked(simulation, lawless=True)
+    book = market_trade.book_of(simulation)
+    return next((one for one in sorted(residents(simulation).get(place) or ()) if one not in never
+                 and FENCES.search(role_of(simulation, one))
+                 and B.part_of(book, market_trade.household_of_person(simulation, one, ""))), "")
+
+
 def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, str]]:
     """(settlement, good) for each settlement of another region, past a post, with a stall to buy a good they hold
-    that its law allows; the first such good each."""
+    that its law allows, or a dealer to buy one it bans; the first such good each."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.crime.chest import stall_of
     from app.apps.rpg.rules.economy import market_trade
@@ -67,11 +84,11 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tu
     found = []
     for place in sorted(_d(model.get("settlements"))):
         region = region_of(world, place)
-        if place == settlement or not region or region == home or not stall_of(simulation, place):
+        if place == settlement or not region or region == home or not posts_entering(simulation, place):
             continue
-        if not posts_entering(simulation, place):
-            continue
-        good = next((definition for definition in held if not is_contraband(simulation, place, definition)), "")
+        stall, buyer = bool(stall_of(simulation, place)), bool(dealer(simulation, place))
+        good = next((definition for definition in held if (buyer if is_contraband(simulation, place, definition)
+                                                             else stall)), "")
         if good:
             found.append((place, good))
     return found
@@ -107,6 +124,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     from app.apps.rpg.foundation.state import coin_book as B
     from app.apps.rpg.rules.crime.chest import stall_of
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.crime import is_contraband
     from app.apps.rpg.rules.homes import goods_of
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.undertakings.troubles import troubles
@@ -118,7 +136,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     aim = _d(undertaking.get("aim"))
     leader, place, definition = T.leader(undertaking), _s(aim.get("to")), _s(aim.get("goods"))
     held = goods_of(simulation, leader).get(definition, 0)
-    buyer = stall_of(simulation, place) if place else ""
+    forbidden = bool(place) and is_contraband(simulation, place, definition)
+    buyer = (dealer(simulation, place) if forbidden else stall_of(simulation, place)) if place else ""
     to = market_trade.household_of_person(simulation, leader, "") or B.households_of(_s(undertaking.get("settlement")))
     book = market_trade.book_of(simulation)
     if not held or not buyer or not posts_entering(simulation, place) or not B.part_of(book, to):
@@ -127,20 +146,49 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     if T.roll(simulation, "smuggle", _s(undertaking.get("id")), today) >= chance:  # seized at the post
         return [GoodsHeld(npc_id=leader, group=definition, delta=-held, why="seized", day=today),
                 *T.ended(undertaking, today, "failed", {"seized": held})]
-    each = max(1, market_trade.asking_at(simulation, buyer, place, definition, 1))
-    units = min(held, B.cash_of(book, buyer) // each)
-    if units <= 0:
+    if forbidden:
+        out = _to_dealer(simulation, leader, buyer, definition, held, to, today)
+    else:
+        each = max(1, market_trade.asking_at(simulation, buyer, place, definition, 1))
+        units = min(held, B.cash_of(book, buyer) // each)
+        out = [GoodsHeld(npc_id=leader, group=definition, delta=-units, why="smuggled", day=today),
+               MarketGoodsMoved(moves=[{"holder": buyer, "market": place, "definition": definition, "delta": units}],
+                                transfers=[{"from": buyer, "to": to, "amount": units * each,
+                                            "why": "goods smuggled in"}])] if units > 0 else []
+    if not out:
         return T.ended(undertaking, today, "dropped", {"no_way": True})
-    paid = units * each
-    out: list[StateChange] = [
-        GoodsHeld(npc_id=leader, group=definition, delta=-units, why="smuggled", day=today),
-        MarketGoodsMoved(moves=[{"holder": buyer, "market": place, "definition": definition, "delta": units}],
-                         transfers=[{"from": buyer, "to": to, "amount": paid, "why": "goods smuggled in"}])]
+    paid = sum(int(row.get("amount") or 0) for change in out if isinstance(change, MarketGoodsMoved)
+               for row in change.transfers)
+    units = -sum(change.delta for change in out if isinstance(change, GoodsHeld) and change.npc_id == leader)
     trouble = _d(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))))
     if trouble and _s(trouble.get("state")) == "open" and paid >= int(trouble.get("sum") or 0):
         out.append(TroubleSettled(trouble_id=_s(trouble.get("id")), how="paid", day=today))
     return [*out, *T.ended(undertaking, today, "worked", {"smuggled": units, "paid": paid, "to": place})]
 
 
-__all__ = ["ANSWERS", "KIND", "LAWLESS", "THROUGH_IN", "begun", "follows", "means", "posts_entering", "raised",
+def _to_dealer(simulation: Mapping[str, Any], leader: str, buyer: str, definition: str, held: int, to: str,
+               today: int) -> list[StateChange]:
+    """A forbidden good sold to a dealer: a fence's share of its base worth a unit, from the dealer's household, as
+    many as it can pay for and the dealer can keep; nothing between two of one household."""
+    from app.apps.rpg.foundation.state import coin_book as B
+    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.homes import room_for
+
+    account = market_trade.household_of_person(simulation, buyer, "")
+    if not account or account == to:
+        return []
+    base = int(_d(_d(market_trade.model_of(simulation).get("goods")).get(definition)).get("base") or 1)
+    each = max(1, F.share(base, F.FENCE_K))
+    units = min(held, B.cash_of(market_trade.book_of(simulation), account) // each,
+                room_for(simulation, buyer, definition))
+    if units <= 0:
+        return []
+    return [GoodsHeld(npc_id=leader, group=definition, delta=-units, why="smuggled", day=today),
+            GoodsHeld(npc_id=buyer, group=definition, delta=units, why="bought", day=today),
+            MarketGoodsMoved(transfers=[{"from": account, "to": to, "amount": units * each,
+                                         "why": "contraband, no questions asked"}])]
+
+
+__all__ = ["dealer", "ANSWERS", "KIND", "LAWLESS", "THROUGH_IN", "begun", "follows", "means", "posts_entering", "raised",
            "settled", "takes", "ways", "weight"]

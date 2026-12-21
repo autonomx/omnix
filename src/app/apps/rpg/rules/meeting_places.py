@@ -113,7 +113,10 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     if kind == "private" and not any(up(npc) for npc in P.household(world, place_id)):
         return False
     if _serves(place):
-        servers = traders_at(world, place_id) or P.workers(world, place_id)
+        from app.apps.rpg.rules.homes import moved_to
+
+        servers = [npc for npc in traders_at(world, place_id) if not moved_to(simulation, npc)] or P.workers(
+            world, place_id)  # a keeper who moved away serves here no more
         if servers and not any(up(npc) for npc in servers):
             return False
     if not P.building(world, place_id) and not _serves(place) and bad_weather(simulation, place_id, minute):

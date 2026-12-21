@@ -50,7 +50,7 @@ def test_one_who_wants_out_moves_to_kin_elsewhere_and_lives_there_from_then(monk
     monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
     assert not relocate.may_leave(after, SERAPHINE, SQUARE, 20)  # one a month from a settlement
     assert relocate.may_leave(after, SERAPHINE, SQUARE, 34)
-    assert not relocate.may_leave(after, MIRI, SQUARE, 34)  # who keeps a counter stays (no handover yet)
+    assert not relocate.may_leave(after, MIRI, SQUARE, 34)  # who keeps a counter stays: nobody of their household to take it
 
 
 def test_the_limits_keep_a_town_s_people_and_a_wrong_needs_its_doer_here(monkeypatch) -> None:
@@ -61,3 +61,42 @@ def test_the_limits_keep_a_town_s_people_and_a_wrong_needs_its_doer_here(monkeyp
     assert not relocate.takes(simulation, {**wronged, "about": "hero"})
     monkeypatch.setattr(relocate, "ADULTS_LEAST", 7)
     assert not relocate.may_leave(simulation, ELARA, SQUARE, 5)  # the town would fall below its least
+
+
+def test_a_believer_who_moved_goes_to_service_where_they_live_now_and_keeps_their_creed(monkeypatch) -> None:
+    from app.apps.rpg.rules.belief import creeds as C
+    from app.apps.rpg.rules.belief import days as D
+    from app.apps.rpg.rules.belief import world as W
+
+    monkeypatch.setattr(C, "belief_of", lambda _s, person: ("creed:x", "observant"))
+    monkeypatch.setattr(W, "primary_place", lambda _s, creed, settlement: f"shrine:{settlement}")
+    document = _document()
+    assert D.at_service(_sim(document), ELARA, ["creed:x"]) == f"shrine:{C.first_settlement(_sim(document), ELARA)}"
+    moved = _apply(document, [c.HomeMoved(npc_id=ELARA, settlement=VALECOURT, from_settlement=SQUARE, day=3)])
+    assert D.at_service(_sim(moved), ELARA, ["creed:x"]) == f"shrine:{VALECOURT}"
+
+
+def test_a_counter_keeper_leaves_only_by_handing_the_counter_to_one_of_their_household(monkeypatch) -> None:
+    from app.apps.rpg.rules import acquaintance
+    from app.apps.rpg.rules.aspirations import nature as N
+    from app.apps.rpg.rules.occupation import jobs_of, trades_from, traders_at
+
+    monkeypatch.setattr(talk, "talks", _steps)
+    monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
+    simulation = _sim(_document())
+    assert N.keeps_counter(simulation, MIRI) and not relocate.may_leave(simulation, MIRI, SQUARE, 34)
+    monkeypatch.setattr(acquaintance, "household", lambda _s, one, other: {one, other} == {MIRI, SERAPHINE})
+    assert relocate.successor(simulation, MIRI, SQUARE) == SERAPHINE
+    assert relocate.may_leave(simulation, MIRI, SQUARE, 34)
+    trouble = {"id": "trouble:1:out", "who": MIRI, "kind": "wants_out", "about": "", "sum": 0,
+               "cause": {"from": "ordinary"}, "since": 1}
+    document = _apply(_document(), [c.TroubleBegan(trouble=trouble)])
+    record = relocate.begun(_sim(document), npc_id=MIRI, trouble=trouble, settlement=SQUARE, day=34,
+                            trade=(VALECOURT, [ELARA]), undertaking_id="undertaking:34:0")
+    changes = relocate.settled(_sim(document), _talked(record), 35)
+    [handed] = [change for change in changes if isinstance(change, c.WorkChanged)]
+    counter = trades_from(_sim(document)["world_model"], MIRI)
+    assert (handed.npc_id, handed.row["what"], handed.row["where"]) == (SERAPHINE, "stall", counter)
+    after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes]))
+    assert not N.keeps_counter(after, MIRI)  # the counter is another's now
+    assert SERAPHINE in traders_at(after["world_model"], counter, jobs_of(after))

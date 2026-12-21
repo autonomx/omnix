@@ -55,3 +55,27 @@ def test_a_world_without_a_government_has_nothing_to_press() -> None:
     from tests.unit.rpg.test_undertakings_law import _document
 
     assert organize.polity_of(_sim(_document()), SQUARE) == ""
+
+
+def test_a_crowd_of_five_is_noticed_and_word_of_it_goes_round_naming_none(monkeypatch) -> None:
+    monkeypatch.setattr(talk, "talks", _steps)
+    document = _governed()
+    town = _town(document)
+    never = never_picked(_sim(document), lawless=False)
+    people = sorted(set(residents(_sim(document))[town]) - never)
+    if len(people) < organize.CROWD:  # the fixture town is small: bring in two more who share it
+        people = sorted(residents(_sim(document))[town])[:organize.CROWD]
+        monkeypatch.setattr(organize, "_grieved", lambda _s, _t, _i: people)
+    document, rows = _shorts(document, people[:organize.CROWD])
+    simulation = _sim(document)
+    [(issue, joined)] = organize.means(simulation, people[0], town)
+    assert len(joined) == organize.JOINED_MOST
+    record = organize.begun(simulation, npc_id=people[0], trouble=rows[0], settlement=town, day=2,
+                            trade=(issue, joined), undertaking_id="undertaking:2:0")
+    changes = organize.settled(simulation, _talked(record), 4)
+    [word] = [change for change in changes if isinstance(change, c.WordMade)]
+    assert word.word["text"].startswith("A crowd of 5 pressed") and word.word["subjects"] == []
+    names = {_sim(document)["world_model"]["npcs"][npc].get("name") for npc in people}
+    assert not any(name and name in str(word.word) for name in names)
+    three = organize.settled(simulation, _talked({**record, "aim": {**record["aim"], "joined": joined[:2]}}), 4)
+    assert not [change for change in three if isinstance(change, c.WordMade)]  # three is no crowd

@@ -35,9 +35,13 @@ intimate is shown or told.
 the economy keeps, has someone close kin or tied to them. One farewell talk with their closest person at home, then `HomeMoved` in the new part
 `homes` (document version 67; `rules/homes.py`): `person_settlement` and so `residents` read it first, `routines`
 gives them a day at home there with their old work left behind (`occupation.work_of` too), and the market pays their new town's households.
-The limits are Q-727's: one a month from a settlement, never below six named adults, never one who keeps a counter
-or works a broker's floor, or is the only one who heals, mends or officiates, and never anyone undertakings may not take (the watch, a quest's, the story's).
-Not built: allegiance and belief following them (Q-728's second half), and someone taking over a counter.
+The limits are Q-727's: one a month from a settlement, never below six named adults, never one who works a broker's
+floor or is the only one who heals, mends or officiates, and never anyone undertakings may not take (the watch, a
+quest's, the story's). One who keeps a counter of the world's leaves only by handing it to an adult of their household
+who keeps none (`relocate.successor`): the heir's work is that counter from the day they go (`WorkChanged`, a `stall`
+row at the keeper's hours), and the keeper keeps no counter where they live now; one with a stall of their own making
+stays. Q-728: allegiance is a settlement's, not a person's, so nothing of it moves; their creed goes with them (it is
+their first home's), and they go to its service where they live now (`belief.days.at_service`).
 
 Someone `wants_away` (after a wrong, a lost home, no work, a pressure on the town) goes to a settlement
 they know of, on a road, to a place there. What lasts is where they live now, and every rule that asks where someone
@@ -61,7 +65,8 @@ a `short` (the issue `scarcity`) or a `wronged` from an act nobody was held for 
 settlement have the same grievance open and their sovereign polity has no people's petition waiting. Two talks, then
 `OthersPetitioned` (politics' change): kept on the polity as `people_petition`, ten a person on the issue at the
 next sitting (half a hero's twenty), read like the hero's petition and cleared by the announcement or the sitting.
-The trouble stays open. Not built: the crowd of five a ruler's watch notices (three is all that join).
+The trouble stays open. Up to five join (the leader and four), and a crowd of five is noticed (Q-730): word that a
+crowd pressed the polity on the issue, released in their settlement, naming none of them.
 
 Three or more people of one settlement with the same grievance under one polity join to press it:
 who joins, and what the ruler's people notice. What lasts is politics': a petition, a bloc's influence, a crowd in

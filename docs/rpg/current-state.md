@@ -439,13 +439,14 @@ The four strict xfails in the playthrough suite:
   road); people's own goods (document version 67, the `homes` part): a theft carries off a stall's stock, a sabotage
   spoils it, and `fence` sells what was carried off at a third to the town's richest stall. `smuggle` carries
   goods a person holds past a customs post into another region and sells them at full price there, or loses them
-  (Q-736, open: the duty is smuggled, never a forbidden good, which has no buyer but the hero). Q-718 to Q-722 open,
-  all built as recommended.
+  (Q-736, open: a good banned there goes to a dealer, one whose work is outside the law, at a fence's share). Q-718
+  to Q-722 open, all built as recommended.
   Step 6, lives that change (`design/lives-that-change.md`, Q-723 to Q-730 open), built on the recommendations:
   `courtship` (two talks for a pair World lives chose, warmer or hurt, cold kin mind); `organize` (three with one
   grievance press their polity, politics' `OthersPetitioned`); `relocate` (a move to kin or a friend elsewhere,
-  `HomeMoved` in the `homes` part, read by where people belong, their days and the market's households). Not built:
-  allegiance and belief following a move, organize's crowd of five. Gates for the step 6 groups: their focused files
+  `HomeMoved` in the `homes` part, read by where people belong, their days, the market's households and their
+  creed's service; a counter keeper leaves by handing the counter to one of their household); organize's crowd of five
+  is noticed as word. Gates for the step 6 groups: their focused files
   (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`, smuggle included) with the undertakings, crime, version,
   owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s. Agent review of
   these commits (`76e5956919..b441559adb`) SATISFIED in round 2; fixes `61ccbf08d8` and the commit after it

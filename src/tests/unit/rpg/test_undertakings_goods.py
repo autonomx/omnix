@@ -115,3 +115,35 @@ def test_past_the_post_the_far_stall_pays_full_price_and_caught_the_goods_are_se
     assert [change.type for change in caught][0] == "goods_held" and caught[-1].type == "undertaking_ended"
     after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *caught]))
     assert goods_of(after, ELARA) == {} and after["world_economy"]["households"][HOUSEHOLDS]["cash"] == before
+
+
+def test_a_forbidden_good_goes_past_the_post_to_a_dealer_at_a_fence_s_share(monkeypatch) -> None:
+    from app.apps.rpg.rules import occupation
+    from app.apps.rpg.rules.economy import crime
+    from app.apps.rpg.rules.economy import figures as F
+
+    seraphine = "npc:seraphine-valecourt"
+    monkeypatch.setattr(bent, "character_of", _character(greed=5))
+    monkeypatch.setattr(talk, "talks", _steps)
+    monkeypatch.setattr(crime, "is_contraband", lambda _s, market, _d: market == VALECOURT)
+    real_role = occupation.role_of
+    monkeypatch.setattr(occupation, "role_of", lambda s, npc: "smuggler" if npc == seraphine else real_role(s, npc))
+    _post(monkeypatch)
+    trouble = {"id": "trouble:1:short", "who": ELARA, "kind": "short", "about": "", "sum": 1,
+               "cause": {"from": "ordinary"}, "since": 1}
+    document = _apply(_holding(3), [c.TroubleBegan(trouble=trouble)])
+    assert smuggle.ways(_sim(document), ELARA, SQUARE) == []  # banned there, and nobody there to buy it
+    document = _apply(document, [c.HomeMoved(npc_id=seraphine, settlement=VALECOURT, from_settlement=SQUARE, day=1)])
+    simulation = _sim(document)
+    assert smuggle.dealer(simulation, VALECOURT) == seraphine
+    [trade] = smuggle.means(simulation, ELARA, SQUARE)
+    record = smuggle.begun(simulation, npc_id=ELARA, trouble=trouble, settlement=SQUARE, day=2, trade=trade,
+                           undertaking_id="undertaking:2:0")
+    definition = record["aim"]["goods"]
+    base = market_trade.model_of(simulation)["goods"][definition]["base"]
+    monkeypatch.setattr(talk, "roll", lambda *_: 0)
+    changes = smuggle.settled(simulation, _talked(record), 3)
+    before = simulation["world_economy"]["households"][HOUSEHOLDS]["cash"]
+    after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes]))
+    assert goods_of(after, ELARA) == {} and goods_of(after, seraphine) == {definition: 3}
+    assert after["world_economy"]["households"][HOUSEHOLDS]["cash"] == before + 3 * max(1, F.share(base, F.FENCE_K))

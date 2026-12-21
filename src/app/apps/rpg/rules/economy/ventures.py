@@ -113,6 +113,13 @@ def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
             or _s(_d(jobs_of(simulation).get(npc_id)).get("what")) == "stall" or npc_id in stalls(simulation))
 
 
+def own_stall(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether someone keeps a stall of their own making: a venture's, or a stall they took on as work."""
+    from app.apps.rpg.rules.occupation import jobs_of
+
+    return _s(_d(jobs_of(simulation).get(npc_id)).get("what")) == "stall" or npc_id in stalls(simulation)
+
+
 def profile(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], keeper: str, amount: int, day: int
             ) -> dict[str, Any]:
     from app.apps.rpg.rules.undertakings.kinds.venture import stake_of
@@ -220,5 +227,5 @@ def look(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
-__all__ = ["day_wage", "job_row", "look", "opened", "pitch_day", "profile", "sells", "stalls", "sum_for", "taken",
+__all__ = ["day_wage", "job_row", "look", "opened", "own_stall", "pitch_day", "profile", "sells", "stalls", "sum_for", "taken",
            "trades"]

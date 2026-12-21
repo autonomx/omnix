@@ -88,16 +88,19 @@ def services_now(simulation: Mapping[str, Any], minute: int) -> list[str]:
 
 def at_service(simulation: Mapping[str, Any], person: str, services: Any) -> str:
     """Where ``person`` is at service now (section 8, routines): a believer of observant devotion or more whose creed
-    is among ``services`` (``services_now``), at its ``primary`` observance place in their own settlement; "" for
-    anyone else, and for a settlement with no observance place of the creed (its believers keep their day)."""
+    is among ``services`` (``services_now``), at its ``primary`` observance place in their own settlement (where they
+    live now, for one who moved: lives-that-change.md, Q-728; their creed went with them); "" for anyone else, and for
+    a settlement with no observance place of the creed (its believers keep their day)."""
     if not services:
         return ""
+    from app.apps.rpg.rules.homes import moved_to
+
     from . import creeds as C
 
     creed_id, devotion = C.belief_of(simulation, person)
     if not creed_id or creed_id not in services or devotion not in SERVICE_DEVOTIONS:
         return ""
-    return W.primary_place(simulation, creed_id, C.first_settlement(simulation, person))
+    return W.primary_place(simulation, creed_id, moved_to(simulation, person) or C.first_settlement(simulation, person))
 
 
 def stall_shut(simulation: Mapping[str, Any], person: str, day: int) -> bool:
