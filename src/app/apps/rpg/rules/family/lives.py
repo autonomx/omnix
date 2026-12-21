@@ -210,9 +210,21 @@ def _described(simulation: Mapping[str, Any], parents: Sequence[str]) -> str:
     return f"the newborn of {' and '.join(named)}" if named else "a newborn"
 
 
+def _orphans_home(simulation: Mapping[str, Any], parents: Sequence[str], settlement: str) -> str:
+    """Where a child born to no living parent lives: with the first of the parents' close kin of the settlement who can
+    take them in (family's care rule), else in the town's care, at the settlement itself."""
+    from app.apps.rpg.rules.family.home import able_kin
+
+    world = _d(_sections.world_model_of(simulation))
+    kin = {person for parent in parents for person in K.close_kin(simulation, parent)}
+    homes = [_s(_d(K.people(simulation).get(person)).get("location_id")) for person in able_kin(simulation, kin)]
+    return next((home for home in homes if home and _settlement_of(world, home) == settlement), settlement)
+
+
 def births(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """Each world term whose due day has come, born that day (``PersonBorn``, never ``in_play``), whatever the
-    setting: its own id, ``parent`` ties by birth to both, the living parent's home, a temper from the parents."""
+    setting: its own id, ``parent`` ties by birth to both, the living parent's home (an orphan's, ``_orphans_home``),
+    a temper from the parents."""
     from app.apps.rpg.rules.family.home import child_profile
 
     made: list[StateChange] = []
@@ -232,7 +244,7 @@ def births(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         taken.add(child)
         living = [parent for parent in parents if K.alive(simulation, parent)]
         home = (_s(_d(K.people(simulation).get(living[0])).get("location_id")) if living
-                else _s(row.get("settlement")))
+                else _orphans_home(simulation, parents, _s(row.get("settlement"))))
         person = {"id": child, "name": _described(simulation, parents), "unnamed": True, "role": "", "description": "",
                   "location_id": home, "born": {"day": day, "exact": True}, "age_band": "child", "stage": "infant",
                   "settlement": _s(row.get("settlement")), "expected_from": int(row.get("since") or day)}

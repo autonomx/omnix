@@ -18,7 +18,7 @@ commits at each midnight for the hero's household. Pure; every value is decided 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -175,13 +175,16 @@ def births(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], 
 # --- care -------------------------------------------------------------------------------------------------------------
 
 
+def able_kin(simulation: Mapping[str, Any], kin: Iterable[str]) -> list[str]:
+    """Those of ``kin`` who can take a child in, by id: grown, alive, not the hero, not on the road with them."""
+    travelling = _travelling(simulation)
+    return [person for person in sorted(set(kin)) if person != K.HERO and K.alive(simulation, person)
+            and not K.is_minor(simulation, person) and person not in travelling]
+
+
 def _taken_by(simulation: Mapping[str, Any], child: str) -> str:
     """A close kin of the child's who is in the world, not on the road with the hero, else the town."""
-    travelling = _travelling(simulation)
-    for kin in sorted(K.close_kin(simulation, child)):
-        if kin != K.HERO and K.alive(simulation, kin) and not K.is_minor(simulation, kin) and kin not in travelling:
-            return kin
-    return "town"
+    return next(iter(able_kin(simulation, K.close_kin(simulation, child))), "town")
 
 
 def care_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:

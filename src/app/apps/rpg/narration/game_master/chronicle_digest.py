@@ -4,7 +4,8 @@ A bounded digest of the counting rows (the current line of descent): the 12 most
 those naming the scene's people or its settlement, at most 20 in all, newest first, each its day and its text. It
 goes into the direction, area, story and arc calls as ``CHRONICLE``, inside the fenced world data, so it is context
 for proposing and never an instruction; every proposal is still folded by its owning rule. The narrator is never
-given it. A read that fails gives nothing: the calls go on without it.
+given it. An offence of the hero's that no one has named them for has no doer here: a person the model writes must not
+know who did it. A read that fails gives nothing: the calls go on without it.
 """
 from __future__ import annotations
 
@@ -49,6 +50,7 @@ def chosen(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
 
 def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The campaign's digest, read from its chronicle; [] when it has none or the read fails."""
+    from app.apps.rpg.rules.chronicle import as_read, as_the_world_knows
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.secrets import for_the_model
     from app.persistence.unit_of_work import unit_of_work
@@ -69,7 +71,8 @@ def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
         logger.warning("rpg_chronicle_digest_failed session=%s", session_id, exc_info=True)
         return []
     world = _d(_sections.world_model_of(simulation))
-    return list(for_the_model(chosen(simulation, rows), list(secrets_held(world.get("npcs")))))
+    told = as_the_world_knows(simulation, as_read(simulation, rows))
+    return list(for_the_model(chosen(simulation, told), list(secrets_held(world.get("npcs")))))
 
 
 def with_chronicle(context: dict[str, Any], document: Mapping[str, Any]) -> dict[str, Any]:

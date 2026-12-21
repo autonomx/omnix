@@ -8,6 +8,11 @@ and folded proposals included), it returns the rows the turn's commit stores out
 own deed, quest or story step; a word made by the hero's deeds step (``source == "seen"``) on a turn whose presence
 was taken before the world's tick; a word the hero heard where it was made (``WordHeard`` ``how`` ``there``). Never
 from where the hero ends the turn.
+
+**A row says what happened.** A word's own line, or the deed told plainly (``telling.plain``), the hero as "the
+hero"; never the word's ``described``, which is only what a telling calls a doer it doesn't name. A lie
+(``true`` False) is no event: it makes no row, and its exposure's word does; nor is an old win told again. An event its own word tells of is one
+row, with that word's id, so hearing the word makes the event known.
 """
 from __future__ import annotations
 
@@ -18,6 +23,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 
+# the ids of the hero's lies, and of an old win of theirs told again, whose day is the telling's (``word/tales.py``)
+TOLD_ONLY = ("tale:", "claim:", "own:")
+_OFFENCES = ("crime:", "attack:", "death:", "profaned:")  # the hero's deeds that are laid at a door or not
 HERO_IDS = frozenset({"hero", "player"})
 WORD_WEIGHT = 2  # a word counts at this release weight, or when the hero is its actor or subject
 _EVENT_WORDS = ("family:", "death:")  # words an event row below already records (its ``word_id``)
@@ -60,21 +68,40 @@ def _release_weight(word: Mapping[str, Any]) -> int:
     return max([*weights, int(word.get("base_weight") or 1)])
 
 
-def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str],
-           there: set[str]) -> list[dict[str, Any]]:
+def _made(changes: Sequence[StateChange]) -> dict[str, dict[str, Any]]:
     from app.apps.rpg.foundation.state.changes import WordMade
 
+    return {_s(_d(change.word).get("id")): _d(change.word) for change in changes if isinstance(change, WordMade)}
+
+
+def _word_text(simulation: Mapping[str, Any], word: Mapping[str, Any]) -> str:
+    """What happened, from its word: its own line, else the deed told plainly. An office's
+    line calls the hero "the stranger", so theirs is told plainly too. A crime of theirs only found out later names
+    no one: nobody saw who."""
+    from app.apps.rpg.rules.word.telling import plain
+
+    act, actor, text = (_s(word.get(key)) for key in ("act", "actor", "text"))
+    hero = actor in HERO_IDS
+    if text and not (hero and act in ("took_office", "lost_office")):
+        return text
+    if not act or act == "told":
+        return ""
+    return plain(simulation, act=act, actor="" if hero and _s(word.get("source")) == "crime" else actor,
+                 subjects=[_s(who) for who in _l(word.get("subjects"))])
+
+
+def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str], there: set[str],
+           told: set[str]) -> list[dict[str, Any]]:
+    """The turn's words that count; ``told``: those an event row of the turn already records."""
     rows = []
-    for change in changes:
-        if not isinstance(change, WordMade):
+    for word_id, word in _made(changes).items():
+        if word.get("true") is False or word_id.startswith(TOLD_ONLY) or word_id in told:
             continue
-        word = _d(change.word)
-        word_id = _s(word.get("id"))
         hero = _s(word.get("actor")) in HERO_IDS or bool(set(map(_s, _l(word.get("subjects")))) & HERO_IDS)
         weight = _release_weight(word)
         if not word_id or word_id.startswith(_EVENT_WORDS) or (weight < WORD_WEIGHT and not hero):
             continue
-        text = _s(word.get("text")) or _s(word.get("described"))
+        text = _word_text(simulation, word)
         if not text:
             continue
         rows.append(_row(simulation, "word", _s(word.get("act")), text,
@@ -130,38 +157,58 @@ def _family(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen:
     return rows
 
 
-def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any],
-              changes: Sequence[StateChange]) -> list[dict[str, Any]]:
+def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
+              there: set[str]) -> list[dict[str, Any]]:
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.rules.politics import state as P
     from app.apps.rpg.rules.politics.war import wars
+    from app.apps.rpg.rules.word.world import sitting_line
+
+    made = _made(changes)
 
     def polity_name(polity_id: str) -> str:
         return _s(P.polity(simulation, polity_id).get("name")) or "a realm"
 
+    def event(act: str, text: str, word_id: str, *, weight: int, witnessed: bool = False, **extra: Any) -> dict:
+        """The event's row; where the turn made its word, that word's id, its weight when higher, and its hearing."""
+        word = made.get(word_id)
+        if word is None:
+            return _row(simulation, "politics", act, text, weight=weight, source="politics", witnessed=witnessed, **extra)
+        return _row(simulation, "politics", act, text, weight=max(weight, _release_weight(word)), source="politics",
+                    witnessed=witnessed or word_id in there, word_id=word_id,
+                    place=_s(word.get("place")) or _s(word.get("settlement")), **extra)
+
     rows = []
     for change in changes:
-        if isinstance(change, c.OfficeFilled) and change.holder:
+        # a regent named or a term come to its end keeps the office's holder: nobody took it
+        if isinstance(change, c.OfficeFilled) and change.holder and change.how not in ("regent", "came_of_age"):
             office = _d(_d(P.polity(simulation, change.polity_id).get("offices")).get(change.office_id))
             title = _s(office.get("name")) or _s(office.get("title")) or "office"
-            rows.append(_row(simulation, "politics", "office_filled",
-                             f"{_name(simulation, change.holder)} took the {title} of {polity_name(change.polity_id)}.",
-                             subjects=[change.holder], weight=3, source="politics", day=change.day,
-                             witnessed=change.holder in HERO_IDS))
+            rows.append(event("office_filled", f"{_name(simulation, change.holder)} became {title} of "
+                              f"{polity_name(change.polity_id)}.",
+                              f"office:took_office:{change.polity_id}:{change.office_id}:{change.holder}:{change.day}",
+                              subjects=[change.holder], weight=3, day=change.day,
+                              witnessed=change.holder in HERO_IDS))
         elif isinstance(change, c.PolicyDecided) and change.decision:
-            issue = _s(change.decision.get("issue")).replace("_", " ") or "a matter"
-            rows.append(_row(simulation, "politics", "decision",
-                             f"{polity_name(change.polity_id)} decided on {issue}.", weight=2, source="politics",
-                             day=change.day))
+            text = sitting_line(simulation, change.polity_id, change.decision)
+            if text:  # a sitting with nothing before it decided nothing
+                rows.append(event("decision", text, f"politics:sitting:{change.polity_id}:{change.day}", weight=2,
+                                  day=change.day))
     had, has = wars(before), wars(simulation)
+    kept = P.part(simulation, P.WARS)
+
+    def day_in(row: Mapping[str, Any], key: str) -> int | None:  # the war's own day: a turn can cross several
+        return row[key] if isinstance(row.get(key), int) else None
+
     for war_id in sorted(set(has) - set(had)):
         row = has[war_id]
-        rows.append(_row(simulation, "politics", "war", f"{polity_name(_s(row.get('a')))} went to war with "
-                         f"{polity_name(_s(row.get('b')))}.", weight=3, source="politics"))
+        rows.append(event("war", f"{polity_name(_s(row.get('a')))} went to war with "
+                          f"{polity_name(_s(row.get('b')))}.", f"war:declared:{war_id}", weight=3, day=day_in(row, "since")))
     for war_id in sorted(set(had) - set(has)):
         row = had[war_id]
         rows.append(_row(simulation, "politics", "peace", f"{polity_name(_s(row.get('a')))} and "
-                         f"{polity_name(_s(row.get('b')))} made peace.", weight=3, source="politics"))
+                         f"{polity_name(_s(row.get('b')))} made peace.", weight=3, source="politics",
+                         day=day_in(_d(kept.get(war_id)), "ended")))
     return rows
 
 
@@ -219,9 +266,47 @@ def select(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Se
     seen = {_s(_d(change.word).get("id")) for change in changes
             if seen_taken and isinstance(change, WordMade) and _s(_d(change.word).get("source")) == "seen"}
     there = {change.word_id for change in changes if isinstance(change, WordHeard) and change.how == "there"}
-    return [*_family(simulation, changes, seen, there), *_politics(before, simulation, changes),
-            *_quests(simulation, changes), *_economy(before, simulation),
-            *_words(simulation, changes, seen, there)]
+    politics = _politics(before, simulation, changes, there)
+    return [*_family(simulation, changes, seen, there), *politics, *_quests(simulation, changes),
+            *_economy(before, simulation),
+            *_words(simulation, changes, seen, there, {row["word_id"] for row in politics} - {""})]
+
+
+def as_read(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Stored rows as every reader takes them, those of the first build put right: the hero's deed was stored as "a
+    stranger", their office as "The stranger ...", and a lie or an old win told again as an event. A row keeps its act and
+    subjects, which is enough to tell the deed; those ``TOLD_ONLY`` are left out."""
+    from app.apps.rpg.rules.word.telling import plain
+
+    read = []
+    for row in rows:
+        word_id, text = _s(row.get("word_id")), _s(row.get("text"))
+        if word_id.startswith(TOLD_ONLY):
+            continue
+        if text == "a stranger" or (text.startswith("The stranger ") and word_id.startswith("office:")):
+            text = plain(simulation, act=_s(row.get("act")), actor="hero",
+                         subjects=[_s(who) for who in _l(row.get("subjects"))])
+        read.append({**row, "text": text})
+    return read
+
+
+def as_the_world_knows(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Rows for the game master, whose proposals people speak and act on: an offence of the hero's that no telling names
+    them for is told with no doer. The hero's own words are never dropped, so the word says who has been named."""
+    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.rules.word.telling import plain
+
+    out = []
+    for row in rows:
+        word_id, text = _s(row.get("word_id")), _s(row.get("text"))
+        if word_id.startswith(_OFFENCES) and not any(
+                item.get("named") is True for item in S.transmissions(S.word(simulation, word_id))):
+            if text.startswith("The hero "):
+                text = plain(simulation, act=_s(row.get("act")), actor="", subjects=[_s(who) for who in _l(row.get("subjects"))])
+            else:
+                text = text.replace(" was killed by the hero.", " was killed.")
+        out.append({**row, "text": text})
+    return out
 
 
 def known(rows: Sequence[Mapping[str, Any]], heard: set[str], *, ended: bool) -> list[dict[str, Any]]:
@@ -231,4 +316,4 @@ def known(rows: Sequence[Mapping[str, Any]], heard: set[str], *, ended: bool) ->
             or _s(row.get("kind")) in ("quest", "story")]
 
 
-__all__ = ["HERO_IDS", "WORD_WEIGHT", "known", "select"]
+__all__ = ["HERO_IDS", "WORD_WEIGHT", "as_read", "as_the_world_knows", "known", "select"]

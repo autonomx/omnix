@@ -575,8 +575,10 @@ NODES = [
          "archiving). The rows that count are on the current revision's line of descent, one recursive query seeded "
          "with the current revision. witnessed is evidence (the hero's own deeds, a seen word on a turn whose "
          "presence was taken, a word heard there), never inference. A rewind or a restore is no event: its turn "
-         "makes no rows. Read as the journal's Chronicle (session/chronicle_view.py: the rows the hero knows, by "
-         "season; all once the campaign ended); the line reads newest first by revision and ordinal both; export "
+         "makes no rows. A row says what happened (telling.plain), a lie makes none, and an event and its own word are "
+         "one row. Every reader takes stored rows through as_read: the journal's Chronicle (session/chronicle_view.py: "
+         "the rows the hero knows, by season; all once the campaign ended) and the game master's digest "
+         "(where an offence of the hero's no telling names them for has no doer); the line reads newest first by revision and ordinal both; export "
          "carries the current line only, in its exact reverse, and an import keeps the newest 2000.",
          [A + "rules/chronicle.py", A + "session/chronicle_view.py"],
          key_files=[A + "rules/chronicle.py", A + "session/chronicle_view.py",

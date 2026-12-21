@@ -285,7 +285,8 @@ at `here` or `near` (nothing at `far` or `distant` is passed on), not by a `brou
 telling is never brought on**: no word crosses the map hop by hop), not held or struck there (crime's
 `report_due`, as for any transmission), and improving on the destination: a word that hasn't reached it, or has
 only at a worse band, or unnamed where this telling names. Most notable first, then the newest, at most three for a
-caravan and two for a person. **A word has at most three `brought` transmissions in all.** A brought arrival
+caravan and two for a person. A caravan's cargo is cut to its most notable when it leaves; what a person or a
+traveller brings is chosen from everything new to the destination, never from a list cut first. **A word has at most three `brought` transmissions in all.** A brought arrival
 **counts toward Q-425's drop clock** like any arrival, so word brought late is kept 60 days where it came, as word
 that arrived by weight is. Its reach is bounded all the same: a brought telling is never brought on, and a word has
 at most three, so the latest of them plus 60 days is the most it is kept for.
@@ -536,11 +537,18 @@ submission already committed writes none again on either path. The upgrade's own
 
 | Committed | Row |
 |---|---|
-| `WordMade` whose release weight is 2 or more, or any word whose actor or subject is the hero | the word: its act, actor, subjects, origin settlement and its text (code's words, or a source's own checked line: a beat's, the game master's, politics') |
+| `WordMade` whose release weight is 2 or more, or any word whose actor or subject is the hero | the word: its act, actor, subjects, origin settlement and what happened: a source's own checked line (a beat's, the game master's, politics'), else the deed told plainly by code (`telling.plain`), the hero as "the hero"; a crime of the hero's only found out later as "Someone ...". Never the word's `described`. A lie (`true` false) makes no row; its exposure does. Nor does an old win told again (`own:`), whose day is the telling's |
 | a death (`DEATH_CHANGES`), a wedding, a birth, a match (the world's people's and the hero's) | the event, its people and place |
-| politics' office filled, decision, war declared, peace | the event |
+| politics' office filled (not a regency), decision (not a sitting where nothing pressed), war declared, peace | the event, one row with its word's id when the turn made one, so hearing the word makes it known; peace has no word |
 | a quest completed or failed; a main-story act, its end | the quest or the act, its title |
 | an economic event begun or ended | the event, its kind and place |
+
+Rows the first build stored are put right as they are read (`chronicle.as_read`, by the page and the digest alike):
+the hero's deeds it wrote as "a stranger" are told plainly, and the hero's lies and retold wins are left out. In the
+digest alone, an offence of the hero's that no telling names them for has no doer (`chronicle.as_the_world_knows`):
+the page is the hero's own knowledge, the digest is what people the model writes may act on.
+The page shows a heard word's row in full even where the hero heard only a vague, nameless telling (owner,
+2026-12-21).
 
 Each row keeps `{campaign, revision, day, minute, kind, act, subjects, settlement, text, weight, word_id, source,
 witnessed}`. Never a narration.

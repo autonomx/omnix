@@ -10,7 +10,7 @@ grows. A telling makes known only the facts its band carries.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -119,6 +119,11 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "a
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
           "renounced": "renounced their faith"}
+# a verb's words where no one is named as its object; any other takes "someone"
+_ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
+          "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",
+          "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"]}
+_NAMED_MOST = 3  # the names a plain line gives before it counts the rest
 
 
 def _name(simulation: Mapping[str, Any], who: str) -> str:
@@ -130,7 +135,11 @@ def _name(simulation: Mapping[str, Any], who: str) -> str:
         if _s(row.get("name")):
             return _s(row.get("name"))
     creature = _d(_d(_d(simulation.get("campaign_mechanics")).get("creatures")).get(who))
-    return _s(creature.get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
+    if _s(creature.get("name")):
+        return _s(creature.get("name"))
+    from app.apps.rpg.rules.politics.state import polity
+
+    return _s(polity(simulation, who).get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
 
 
 def _region(simulation: Mapping[str, Any], place: str) -> str:
@@ -145,6 +154,28 @@ def _region(simulation: Mapping[str, Any], place: str) -> str:
 def ago(days: int) -> str:
     return ("today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago" if days < 7
             else "a week or so ago" if days < 14 else "weeks ago")
+
+
+def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequence[str] = ()) -> str:
+    """What happened, in one line of the world's record (the chronicle's): no band, no age, nothing grown; the hero
+    is "the hero", and an ``actor`` of "", or one gone from the world whose id says nothing (a wayside stranger's), is
+    "someone"."""
+    def called(who: str) -> str:
+        name = "the hero" if who in (S.HERO, "player") else _name(simulation, who)
+        return name if any(letter.isalpha() for letter in name) else "someone"
+
+    names = list(dict.fromkeys(called(who) for who in subjects if who))
+    if act == "died":
+        return f"{names[0][:1].upper()}{names[0][1:]} died." if names else "Someone died."
+    if not names or act in ("profaned", "renounced"):
+        said = _ALONE.get(act) or f"{_VERBS.get(act, act.replace('_', ' '))} someone"
+    else:
+        rest = len(names) - _NAMED_MOST
+        shown = [*names[:_NAMED_MOST], f"{rest} more"] if rest > 0 else names
+        said = f"{_VERBS.get(act, act.replace('_', ' '))} " + (
+            f"{', '.join(shown[:-1])} and {shown[-1]}" if len(shown) > 1 else shown[0])
+    who = called(actor) if actor else "someone"
+    return f"{who[:1].upper()}{who[1:]} {said}."
 
 
 def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[str, Any], *, settlement: str,
@@ -193,4 +224,4 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
 
 
 __all__ = ["BANDS", "KEEPS_NAMES", "ago", "arrival", "arrived", "band_at", "band_of_days", "better", "denial_exposed",
-           "denied_since", "facts_carried", "line", "telling", "worse"]
+           "denied_since", "facts_carried", "line", "plain", "telling", "worse"]

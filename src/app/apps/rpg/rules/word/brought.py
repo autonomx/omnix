@@ -73,10 +73,12 @@ def clock_runs(row: Mapping[str, Any], day: int) -> bool:
     return last + DROP_DAYS >= day
 
 
-def candidates(simulation: Mapping[str, Any], origin: str, day: int, *, most: int,
+def candidates(simulation: Mapping[str, Any], origin: str, day: int, *, most: int | None = None,
                pending: Sequence[StateChange] = ()) -> list[dict[str, Any]]:
     """What ``origin`` was telling on ``day`` that a carrier passes on, most notable first, then the newest: each
-    ``{word, band, named, weight}``. ``pending``: changes of this step not yet reduced (the day's releases)."""
+    ``{word, band, named, weight}``. ``most``: a caravan's cargo, packed before what its destination will have is known;
+    a person or a traveller is read as they come, so theirs isn't cut here. ``pending``: changes of this step not yet
+    reduced (the day's releases)."""
     if not origin:
         return []
     sent = _pending_sent(pending)
@@ -110,8 +112,7 @@ def bring(simulation: Mapping[str, Any], *, origin: str, destination: str, day: 
     caravan's cargo) or of what the origin tells now, those improving on the destination, at most ``most``."""
     if not origin or not destination or origin == destination:
         return []
-    offered = list(words) if words is not None else candidates(simulation, origin, day, most=CARGO_MOST,
-                                                               pending=pending)
+    offered = list(words) if words is not None else candidates(simulation, origin, day, pending=pending)
     out: list[WordTransmitted] = []
     for item in offered:
         word_id = _s(item.get("word"))
@@ -173,7 +174,7 @@ def traveller_tells(simulation: Mapping[str, Any], *, place: str, toward: str = 
     heard: dict[str, dict[str, Any]] = {}
     changes: list[StateChange] = []
     lines: list[str] = []
-    for item in candidates(simulation, origin, day, most=CARGO_MOST):
+    for item in candidates(simulation, origin, day):
         row = S.word(simulation, item["word"])
         band = brought_band(item["band"], journey)
         named = item["named"] and band in Tl.KEEPS_NAMES

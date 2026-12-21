@@ -233,6 +233,21 @@ def test_a_person_moved_brings_two_words_from_where_they_were() -> None:
     assert not B.moved(_sim(document), "npc:carter", "mill", day=NOW)  # within its own settlement: nothing
 
 
+def test_what_a_person_or_a_traveller_brings_is_chosen_from_all_that_is_new_there() -> None:
+    document = _document()
+    for index in range(B.CARGO_MOST):  # the origin's most notable, which the destination and the hero have already
+        document = _with(document, _deed(_sim(document), f"big:{index}", 3))
+        document = _with(document, c.WordTransmitted(word_id=f"big:{index}", transmission=T.transmission(
+            _sim(document), kind="release", origin="ashford", day=NOW, weight=3, named=True, start_band="here")),
+            c.WordHeard(word_id=f"big:{index}", band="here", named=True, day=NOW, settlement="millbrook", how="there"))
+    document = _with(document, _deed(_sim(document), "small", 1))
+    assert [change.word_id for change in B.moved(_sim(document), "npc:carter", "ashford", day=NOW)] == ["small"]
+    heard, _ = B.traveller_tells(_sim(document), place="road", toward="millbrook")
+    assert [change.word_id for change in heard if isinstance(change, c.WordHeard)] == ["small"]
+    # a caravan's cargo is still packed at its departure, before what its destination will have is known
+    assert len(B.candidates(_sim(document), "millbrook", NOW, most=B.CARGO_MOST)) == B.CARGO_MOST
+
+
 def test_a_traveller_tells_the_hero_without_a_transmission() -> None:
     document = _document()
     document = _with(document, _deed(_sim(document), "w:1"))

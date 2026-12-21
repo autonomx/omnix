@@ -39,6 +39,165 @@ def test_words_count_at_weight_two_or_when_about_the_hero() -> None:
     assert rows[1]["subjects"] == []  # the hero is never a subject by id
 
 
+def _deed(word_id: str, act: str, *, subjects=(), weight: int = 2, source: str = "seen", **row) -> c.WordMade:
+    """A deed's word as its makers write it: no line of its own."""
+    from app.apps.rpg.rules.word import records as R
+    from app.apps.rpg.rules.word.deeds import DESCRIBED
+
+    made = R.word_row(word_id=word_id, act=act, day=DAY, minute=DAY * 1440, source=source, subjects=subjects,
+                      place="loc:square", settlement="loc:town",
+                      **{"actor": "hero", "described": DESCRIBED if source != "crime" else "", **row})
+    return c.WordMade(word={**made, "transmissions": [{"weight": weight}]})
+
+
+def test_a_deeds_row_says_what_was_done_and_the_hero_is_the_hero() -> None:
+    sim = _simulation(campaign_mechanics={"creatures": {"wolf": {"name": "the Grey Wolf"}}},
+                      politics={"polities": {"p:a": {"name": "Ashmark"}}})
+    deeds = [_deed("spared:1", "spared", subjects=["npc:ada"]), _deed("fight:2", "defeated", subjects=["wolf", "npc:ada"]),
+             _deed("profaned:3", "profaned"), _deed("crime:4", "offence"),
+             _deed("office:took_office:p:a:o:hero:40", "took_office", subjects=["p:a"]),
+             _deed("office:took_office:p:a:o2:hero:40", "took_office", subjects=["p:a"], source="politics",
+                   text="The stranger takes office in Ashmark."),
+             _deed("fight:5", "robbed", subjects=["npc:ada"], actor="npc:bram", described="")]
+    rows = chronicle.select(sim, sim, deeds, seen_taken=True)
+    assert [row["text"] for row in rows] == [
+        "The hero spared Ada.", "The hero beat Ada and the Grey Wolf.", "The hero broke what is held sacred.",
+        "The hero broke the law.", "The hero took office in Ashmark.", "The hero took office in Ashmark.",
+        "Bram robbed Ada."]
+
+
+def test_a_crime_found_out_is_a_row_naming_no_one_known_once_heard() -> None:
+    sim = _simulation()
+    rows = chronicle.select(sim, sim, [_deed("crime:1", "robbed", subjects=["npc:ada"], source="crime")],
+                            seen_taken=True)
+    assert [(row["text"], row["witnessed"]) for row in rows] == [("Someone robbed Ada.", False)]
+    assert not chronicle.known(rows, set(), ended=False) and chronicle.known(rows, {"crime:1"}, ended=False)
+
+
+def test_a_lie_is_no_event_but_its_exposure_is() -> None:
+    sim = _simulation()
+    rows = chronicle.select(sim, sim, [_deed("tale:defeated:npc:ada", "defeated", subjects=["npc:ada"], true=False,
+                                             source="hero"),
+                                       _deed("lie:tale:defeated:npc:ada", "lied", subjects=["npc:ada"], source="hero")],
+                            seen_taken=True)
+    assert [row["text"] for row in rows] == ["The hero lied about Ada."]
+
+
+def test_rows_stored_before_are_put_right_for_the_page_and_the_digest(monkeypatch) -> None:
+    import importlib
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from app.apps.rpg.narration.game_master.chronicle_digest import digest
+    from app.apps.rpg.session.chronicle_view import chronicle as page
+
+    stored = [{"day": DAY, "weight": 3, "kind": "word", "act": act, "text": text, "subjects": subjects,
+               "word_id": word_id, "witnessed": True, "settlement": "loc:town"}
+              for word_id, act, text, subjects in (
+                  ("spared:1", "spared", "a stranger", ["npc:ada"]),
+                  ("tale:defeated:npc:ada", "defeated", "a stranger", ["npc:ada"]),
+                  ("claim:death:npc:ada", "finished", "a stranger", ["npc:ada"]),
+                  ("office:took_office:p:a:o:hero:40", "took_office", "The stranger takes office in Ashmark.", ["p:a"]),
+                  ("w:1", "told", "The mill burned.", []))]
+    work = SimpleNamespace(rpg=SimpleNamespace(get_campaign=lambda *_a, **_k: {"revision": 3}),
+                           rpg_chronicle=SimpleNamespace(on_line=lambda *_a, **_k: stored))
+    monkeypatch.setattr(importlib.import_module("app.persistence.unit_of_work"), "unit_of_work",
+                        lambda: nullcontext(work))
+    document = {"manifest": {"id": "c"},
+                "simulation_state": _simulation(politics={"polities": {"p:a": {"name": "Ashmark"}}})}
+    right = ["The hero spared Ada.", "The hero took office in Ashmark.", "The mill burned."]
+    assert [row["text"] for season in page("c", document)["seasons"] for row in season["rows"]] == right
+    assert [row["text"] for row in digest(document)] == right
+
+
+def _politics() -> dict:
+    return _simulation(politics={"polities": {
+        "p:a": {"name": "Ashmark", "seat": "loc:square", "offices": {"o:r": {"kind": "ruler", "title": "reeve",
+                                                                            "holder": "npc:ada"}}},
+        "p:b": {"name": "Brede", "seat": "loc:square", "offices": {}}}})
+
+
+def test_an_event_and_its_word_are_one_row_known_once_the_word_is_heard() -> None:
+    from app.apps.rpg.rules.word.world import politics_word
+
+    before = _politics()
+    sim = _politics()
+    war = {"a": "p:a", "b": "p:b", "since": DAY, "state": "on"}
+    sim["politics"]["wars"] = {"w:1": war}
+    events = [c.OfficeFilled(polity_id="p:a", office_id="o:r", holder="npc:ada", how="election", day=DAY),
+              c.PolicyDecided(polity_id="p:a", day=DAY, legitimacy=50, next_sitting=DAY + 7,
+                              decision={"issue": "crime", "proposal": "watch_up", "outcome": "passed"}),
+              c.WarMoved(polity_id="p:a", day=DAY, wars={"w:1": war})]
+    words = [change for change in politics_word(before, sim, events, [], day=DAY) if isinstance(change, c.WordMade)]
+    rows = chronicle.select(before, sim, [*events, *words], seen_taken=True)
+    assert [(row["act"], row["text"], row["weight"], row["word_id"]) for row in rows] == [
+        ("office_filled", "Ada became reeve of Ashmark.", 4, f"office:took_office:p:a:o:r:npc:ada:{DAY}"),
+        ("decision", "Ashmark decides on a larger watch.", 3, f"politics:sitting:p:a:{DAY}"),
+        ("war", "Ashmark went to war with Brede.", 4, "war:declared:w:1")]
+    assert not chronicle.known(rows, set(), ended=False)
+    assert [row["act"] for row in chronicle.known(rows, {"war:declared:w:1"}, ended=False)] == ["war"]
+    there = c.WordHeard(word_id="war:declared:w:1", band="here", how="there")
+    assert [row["witnessed"] for row in chronicle.select(before, sim, [*events, *words, there], seen_taken=True)] == [
+        False, False, True]
+    # with no word made (a realm with no seat), the event is still a row, known only at the campaign's end
+    assert [row["word_id"] for row in chronicle.select(before, sim, events, seen_taken=True)] == ["", "", ""]
+
+
+def test_a_war_and_a_peace_have_their_own_day_not_the_turns_end() -> None:
+    from app.apps.rpg.rules.word.world import politics_word
+
+    before, sim, after = _politics(), _politics(), _politics()
+    war = {"a": "p:a", "b": "p:b", "since": DAY - 3, "state": "on"}
+    sim["politics"]["wars"] = {"w:1": war}
+    after["politics"]["wars"] = {"w:1": {**war, "state": "ended", "ended": DAY - 1}}
+    moved = c.WarMoved(polity_id="p:a", day=DAY - 3, wars={"w:1": war})
+    words = [change for change in politics_word(before, sim, [moved], [], day=DAY - 3)
+             if isinstance(change, c.WordMade)]
+    assert words
+    assert [(row["act"], row["day"]) for row in chronicle.select(before, sim, [moved, *words], seen_taken=True)] == [
+        ("war", DAY - 3)]
+    assert [(row["act"], row["day"]) for row in chronicle.select(sim, after, [], seen_taken=True)] == [("peace", DAY - 1)]
+
+
+def test_an_old_win_told_again_is_no_event_of_the_day_it_is_told() -> None:
+    sim = _simulation()
+    again = _deed("own:defeated:npc:ada", "defeated", subjects=["npc:ada"], source="hero")
+    assert chronicle.select(sim, sim, [again], seen_taken=True) == []
+    assert chronicle.as_read(sim, [{"word_id": "own:defeated:npc:ada", "act": "defeated", "text": "a stranger",
+                                    "subjects": ["npc:ada"]}]) == []
+
+
+def test_a_stored_deed_to_a_stranger_since_gone_names_no_id() -> None:
+    row = {"word_id": "gave:card:1:40", "act": "gave", "text": "a stranger", "subjects": ["card:1"]}
+    assert chronicle.as_read(_simulation(), [row])[0]["text"] == "The hero gave a gift to someone."
+
+
+def test_the_game_master_is_not_told_who_did_what_no_one_has_named_the_hero_for() -> None:
+    def rows(named: bool | None) -> list[str]:
+        sent = [] if named is None else [{"kind": "release", "named": named, "weight": 2}]
+        ids = ("crime:1", "death:npc:bram", "fight:1")
+        sim = _simulation(word={"words": {word_id: {"id": word_id, "actor": "hero", "transmissions": sent}
+                                          for word_id in ids}})
+        stored = [{"word_id": "crime:1", "act": "robbed", "text": "The hero robbed Ada.", "subjects": ["npc:ada"]},
+                  {"word_id": "death:npc:bram", "act": "killed", "text": "Bram was killed by the hero.",
+                   "subjects": ["npc:bram"]},
+                  {"word_id": "fight:1", "act": "defeated", "text": "The hero beat Ada.", "subjects": ["npc:ada"]}]
+        return [row["text"] for row in chronicle.as_the_world_knows(sim, stored)]
+
+    unnamed = ["Someone robbed Ada.", "Bram was killed.", "The hero beat Ada."]
+    assert rows(None) == rows(False) == unnamed
+    assert rows(True) == ["The hero robbed Ada.", "Bram was killed by the hero.", "The hero beat Ada."]
+
+
+def test_a_sitting_with_nothing_before_it_and_a_regency_make_no_rows() -> None:
+    sim = _politics()
+    quiet = [c.PolicyDecided(polity_id="p:a", day=DAY, legitimacy=50, next_sitting=DAY + 7,
+                             decision={"issue": "", "outcome": "nothing pressed"}),
+             c.OfficeFilled(polity_id="p:a", office_id="o:r", holder="npc:ada", how="regent", day=DAY, regent="npc:bram"),
+             c.OfficeFilled(polity_id="p:a", office_id="o:r", holder="npc:ada", how="came_of_age", day=DAY)]
+    assert chronicle.select(sim, sim, quiet, seen_taken=True) == []
+
+
 def test_witnessed_is_evidence_never_inference() -> None:
     sim = _simulation()
     deed = _word("deed:1", actor="hero", source="seen")

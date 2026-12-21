@@ -196,6 +196,21 @@ def _newborn() -> dict:
     return sim
 
 
+@pytest.mark.parametrize(("kin", "home"), [
+    ({}, "loc:square"),  # grown kin of the settlement take the child in
+    ({"age_band": "child"}, "loc:town"), ({"dead": True}, "loc:town"),
+    ({"location_id": "loc:elsewhere"}, "loc:town"),  # kin of another settlement: the town's care
+])
+def test_a_child_born_to_no_living_parent_lives_with_kin_of_the_settlement(kin: dict, home: str) -> None:
+    sim = _simulation({"npc:ada": _person("npc:ada", "Ada", dead=True), "npc:bram": _person("npc:bram", "Bram", dead=True),
+                       "npc:gran": _person("npc:gran", "Gran", **kin)},
+                      family={"lives": {"expecting": {"t": {"id": "t", "parents": ["npc:ada", "npc:bram"], "since": 1,
+                                                            "settlement": "loc:town", "due": DAY}}},
+                              "ties": {"g": {"id": "g", "kind": "parent", "a": "npc:gran", "b": "npc:ada", "since": 1}}})
+    born = [change for change in lives.births(sim, DAY) if isinstance(change, c.PersonBorn)]
+    assert [change.person["location_id"] for change in born] == [home]
+
+
 def test_a_newborns_name_is_checked_and_folded_once() -> None:
     sim = _newborn()
     child = "person:lives:npc:ada:5"

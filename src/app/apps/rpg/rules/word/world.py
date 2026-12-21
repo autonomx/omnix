@@ -92,6 +92,21 @@ def _anathema_word(words: Any, simulation: Mapping[str, Any], change: StateChang
                    weight=4, actor=change.polity_id, subjects=[change.subject])
 
 
+def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mapping[str, Any]) -> str:
+    """What a sitting came to, in one line; "" when nothing pressed. Its word's text and the chronicle's."""
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+
+    outcome, issue, proposal = (_s(decision.get(key)) for key in ("outcome", "issue", "proposal"))
+    if outcome == "nothing pressed":
+        return ""
+    name = _name(simulation, polity_id)
+    if outcome == "passed":
+        return f"{name} decides on {PROPOSAL_WORDS.get(proposal, proposal)}."
+    if outcome == "rejected":
+        return f"{name} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
+    return f"{name} has no means to answer {ISSUE_WORDS.get(issue, issue)}."
+
+
 def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
                   events: Sequence[Mapping[str, Any]], *, day: int) -> list[StateChange]:
     """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
@@ -114,14 +129,8 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
                        messenger=change.polity_id in words.ruled)
         elif isinstance(change, PolicyDecided) and _s(change.decision.get("outcome")) != "nothing pressed":
             row = _polity(simulation, change.polity_id)
-            outcome, issue = _s(change.decision.get("outcome")), _s(change.decision.get("issue"))
-            proposal = _s(change.decision.get("proposal"))
-            text = (f"{_name(simulation, change.polity_id)} decides on {PROPOSAL_WORDS.get(proposal, proposal)}."
-                    if outcome == "passed" else
-                    f"{_name(simulation, change.polity_id)} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
-                    if outcome == "rejected" else
-                    f"{_name(simulation, change.polity_id)} has no means to answer {ISSUE_WORDS.get(issue, issue)}.")
-            words.tell(f"politics:sitting:{change.polity_id}:{change.day}", text, _s(row.get("seat")),
+            words.tell(f"politics:sitting:{change.polity_id}:{change.day}",
+                       sitting_line(simulation, change.polity_id, change.decision), _s(row.get("seat")),
                        weight=3 if _sovereign(row) else 2)
         elif isinstance(change, PolicyVetoed):
             row = _polity(simulation, change.polity_id)
