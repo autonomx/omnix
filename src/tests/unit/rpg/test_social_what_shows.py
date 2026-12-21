@@ -94,6 +94,11 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     assert change.npc_id == B.HERO and change.heard["overheard"] is True
     # The one told learns it too, as told and not overheard (Q-737), and is never told it again
     assert told.npc_id == topic.pair[1] and "overheard" not in told.heard and told.heard["sure"] == "told"
+    real = telling._room
+    with monkeypatch.context() as full:  # one with no room for it keeps nothing; the hero still overhears
+        full.setattr(telling, "_room", lambda s, who, row: real(s, who, row) if who == B.HERO else (False, []))
+        [only] = ambient_talk._hearing(simulation, topic, topic.pair[0], revision=3)[0]
+    assert only.npc_id == B.HERO
     after = _sim(_apply(_robbed(_document()), [told, change]))
     assert not [item for item in telling.worth(after, *topic.pair, 7) if item["about"] == told.heard["about"]]
     assert ambient_talk._private(after, here) == [] or ambient_talk._private(after, here)[0].key != topic.key

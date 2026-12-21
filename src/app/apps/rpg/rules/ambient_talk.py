@@ -778,7 +778,7 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
 
         item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), f"talk:{revision}:{topic.key}"
         listener = next((one for one in topic.pair if one != lead), "")
-        # The one told comes to know it too (Q-737), so it is never told them twice; the hero, overhearing
+        # The one told comes to know it too, where they have room for it (Q-737); the hero, overhearing
         told = telling.heard(simulation, lead, listener, item, day, f"{key}:told") if listener else []
         return [*told, *telling.heard(simulation, lead, SB.HERO, item, day, key, overheard=True)], ""
     return [], ""

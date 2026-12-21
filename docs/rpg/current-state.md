@@ -458,7 +458,7 @@ The four strict xfails in the playthrough suite:
   heir's row is marked by the handover, so neither an earlier hand nor the keeper's second move takes the counter; the
   heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
   keeping apart walks active settlements only. Q-737 (owner, 2026-12-21, yes): the one told an
-  overheard private thing learns it too, so it is never told them twice. The RPG bundle's budget is 674000 bytes (measured 672058).
+  overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 674000 bytes (measured 672058).
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
