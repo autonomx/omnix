@@ -7,10 +7,11 @@ from __future__ import annotations
 import copy
 
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.foundation.state import homes_book
+from app.apps.rpg.foundation.state import coin_book, homes_book
+from app.apps.rpg.rules.brokers import state as broker_state
 from app.apps.rpg.rules.crime.chest import stall_of
 from app.apps.rpg.rules.economy import figures as F
-from app.apps.rpg.rules.economy import market_trade, quotes
+from app.apps.rpg.rules.economy import caravans, market_trade, quotes
 from app.apps.rpg.rules.occupation import JOB_NAMES, work_of
 from app.apps.rpg.rules.undertakings import people as P
 from app.apps.rpg.rules.undertakings import troubles
@@ -29,12 +30,21 @@ def _moved(to: str) -> dict:
     return simulation
 
 
-def test_nobody_moves_when_the_part_has_no_room_for_another_home(monkeypatch) -> None:
+def test_nobody_moves_when_the_part_has_no_room_or_a_broker_s_floor_needs_them(monkeypatch) -> None:
     monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
     simulation = _sim(_document())
     assert relocate.may_leave(simulation, ELARA, SQUARE, 40)
+    monkeypatch.setattr(broker_state, "worker_of", lambda _s, npc: ("broker:x", {}) if npc == ELARA else ("", {}))
+    assert not relocate.may_leave(simulation, ELARA, SQUARE, 40)
+    monkeypatch.undo()
+    monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
     monkeypatch.setattr(homes_book, "LIVING_MOST", 0)
     assert not relocate.may_leave(simulation, ELARA, SQUARE, 40)
+
+
+def test_a_robbed_caravan_is_forgotten_when_any_lost_one_is() -> None:
+    assert coin_book.LOSSES_KEPT_DAYS == F.WILL_MEMORY_DAYS
+    assert coin_book.LEDGER_TRIPS == caravans.TRIPS
 
 
 def test_goods_are_priced_at_the_stall_s_own_market_at_its_full_asking_price() -> None:

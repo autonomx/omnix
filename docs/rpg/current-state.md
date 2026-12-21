@@ -447,7 +447,9 @@ The four strict xfails in the playthrough suite:
   `HomeMoved` in the `homes` part, read by where people belong, their days and the market's households). Not built:
   allegiance and belief following a move, organize's crowd of five. Gates for the step 6 groups: their focused files
   (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`, smuggle included) with the undertakings, crime, version,
-  owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s.
+  owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s. Agent review of
+  these commits (`76e5956919..b441559adb`) SATISFIED in round 2; fixes `61ccbf08d8` and the commit after it
+  (`test_lives_review_goods.py`).
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

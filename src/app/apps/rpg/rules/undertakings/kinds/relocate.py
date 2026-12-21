@@ -70,7 +70,11 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
     from app.apps.rpg.rules.aspirations import nature as N
     from app.apps.rpg.rules.homes import living, room_to_move
 
+    from app.apps.rpg.rules.brokers import state as broker_state
+
     if not room_to_move(simulation, npc_id):
+        return False
+    if broker_state.worker_of(simulation, npc_id)[0]:  # a broker's floor is in their town (as a counter keeper)
         return False
     if N.keeps_counter(simulation, npc_id) or A.essential_alone(simulation, npc_id, settlement):
         return False
