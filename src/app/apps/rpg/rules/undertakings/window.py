@@ -13,8 +13,8 @@ the one before left it.
 - **The hero in it, or lying in wait, there at the start** (step 5): the window opens (``WindowOpened``) and is played
   (``played.py``): the act's minute is the turn that does it, else the end. Doing nothing, in it or lying in wait,
   the hero sees it done at the end without them.
-- **The hero in it and away at the start:** the others wait to the end. If the hero is there by then, it is done with
-  them; if not, each of them holds the absence against the hero, and a careful leader (caution ``ABSENT_CALL_OFF``)
+- **The hero in it and away at the start:** the others wait to the end. If the hero is there by then and does nothing,
+  they watch it done; if not, each of them holds the absence against the hero, and a careful leader (caution ``ABSENT_CALL_OFF``)
   calls it off while a bolder one goes on without them.
 - **Missed** (a member the cells hold, one whose way goes elsewhere, or one the hero has with them or an open quest
   has come to need): put off once, two nights on at the same hour;

@@ -67,11 +67,19 @@ def believed(simulation: Mapping[str, Any], undertaking_id: str) -> tuple[str, i
     return where, when
 
 
+def _seen_end(row: Mapping[str, Any]) -> bool:
+    """The hero knows it is over: they were there for it, or ended it themselves (talked round, its need answered,
+    stopped by their hand)."""
+    cause = _d(_d(row.get("end")).get("cause"))
+    return (any(did(row, move) for move in ("there", "act", "stop")) or "turned" in cause or "need_answered" in cause
+            or _s(cause.get("stopped")) == "hero")
+
+
 def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
     """The next minute after ``now`` at which the hero believes something is on that they are in or mean to be at.
 
     Belief alone decides it: a plan that has ended without the hero there (its real night passed while they waited
-    for a false one) still holds them to the day they were told; only one they saw done is over for them."""
+    for a false one) still holds them to the day they were told; only one they saw done or ended is over for them."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.foundation.state.undertakings_book import ENDED
     from app.apps.rpg.rules.undertakings.finding import known
@@ -82,7 +90,7 @@ def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
     found = []
     for undertaking_id in sorted(set(known(simulation)) & set(rows)):
         row = rows[undertaking_id]
-        if any(did(row, move) for move in ("there", "act", "stop")) or not role(row):
+        if _seen_end(row) or not role(row):
             continue
         _, when = believed(simulation, undertaking_id)
         if when is not None and when > now:

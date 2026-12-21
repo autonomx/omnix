@@ -187,6 +187,24 @@ def test_lying_in_wait_and_doing_nothing_the_hero_sees_it_done_at_the_end(monkey
     assert not [change for change in end if isinstance(change, c.ActCommitted)]  # watching is no offence
 
 
+def test_in_it_there_at_the_end_and_doing_nothing_the_hero_only_watches(monkeypatch) -> None:
+    _done(monkeypatch)
+    document = _apply(_ready(), [c.WindowOpened(undertaking_id=U, how="part", minute=START)])
+    end = window.settle(_sim(_at(document, START + 119)), U, START + 119, since=START)
+    assert [change.result for change in end if isinstance(change, c.UndertakingSettled)] == ["worked"]
+    assert not [change for change in end if isinstance(change, c.HeroPartChanged)]  # no part in the act itself
+
+
+def test_a_be_there_for_a_window_since_put_off_is_no_longer_meant() -> None:
+    meant = _apply(_ready(part=False), [c.HeroPartChanged(undertaking_id=U, part="none",
+                                                          did={"move": "be_there", "at": GUILD, "when": START},
+                                                          day=4)])
+    window_now = _row(meant)["window"]
+    later = _apply(meant, [c.PlanChanged(undertaking_id=U, window={
+        **window_now, "from": START + 2 * DAY, "to": START + 2 * DAY + 120, "put_off": 1}, by="rules")])
+    assert (played.role(_row(meant)), played.role(_row(later))) == ("in_wait", "")
+
+
 def test_the_whole_bag_is_a_theft_from_them_and_each_holds_their_part_against_the_hero(monkeypatch) -> None:
     _done(monkeypatch)
     document = _apply(_ready(), [c.WindowOpened(undertaking_id=U, how="part", minute=START)])
@@ -215,6 +233,9 @@ def test_a_wait_stops_at_the_time_the_hero_believes_not_the_real_one() -> None:
     seen = _apply(false, [c.HeroPartChanged(undertaking_id=U, part="taking_part", did={"move": "there", "coins": 0},
                                             day=4)])
     assert played.expected_at(_sim(seen), START + 600) is None  # they saw it done
+    turned = _apply(false, [c.UndertakingSettled(undertaking_id=U, result="stopped", cause={"turned": ORIK}, day=3),
+                            c.UndertakingEnded(undertaking_id=U, day=3)])
+    assert played.expected_at(_sim(turned), START - 600) is None  # they ended it themselves
     stranger = _at(_ready(part=False), START - 600)
     assert played.expected_at(_sim(stranger), START - 600) is None  # neither in it nor meaning to be there
 
@@ -279,9 +300,15 @@ def test_a_plan_aimed_at_the_hero_cannot_be_joined_waited_for_or_stopped() -> No
     from app.apps.rpg.rules.undertakings import moves
 
     document = _there(_avenging(_begun(members=(MIRI,)), asked=True), ORIK)
-    for name in ("be_there", "stop", "act", "ask_in"):
-        made = moves.move(_sim(document), name, undertaking_id="undertaking:6:0", target=ORIK, turn_key="t")
-        assert made.refused and not made.changes, name
+    document = _apply(document, [c.UndertakingLearned(undertaking_id="undertaking:6:0", fact=fact, value=value,
+                                                      how="word", source=ORIK, day=7)
+                                 for fact, value in (("who", ORIK), ("what", "revenge"), ("where", GUILD),
+                                                     ("when", str(8 * DAY + 1080)))])
+    refused = {name: moves.move(_sim(document), name, undertaking_id="undertaking:6:0", target=ORIK, turn_key="t")
+               for name in ("be_there", "ask_in", "stop")}
+    assert all(made.refused and not made.changes for made in refused.values())
+    assert [refused[name].lines for name in ("be_there", "ask_in", "stop")] == [
+        ["It is aimed at you."], ["It is aimed at you."], ["There is nothing in it to stop."]]
     row = _sim(document)["undertakings"]["live"]["undertaking:6:0"]
     assert played.role({**row, "hero": {"part": "taking_part"}}) == ""
 
