@@ -23,6 +23,7 @@ from . import law_book as _law_book
 from . import family_book as _family_book
 from . import belief_book as _belief_book
 from . import jobs_book as _jobs_book
+from . import social_book as _social_book
 from . import undertakings_book as _undertakings_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
@@ -84,6 +85,7 @@ from .changes import (
     DoubtRaised,
     DoubtAnswered,
     DoubtActed,
+    TieMoved,
     WindowOpened,
     OtherActCommitted,
     OtherActMoved,
@@ -1297,6 +1299,22 @@ def _undertakings(writer: _Writer, change: StateChange) -> None:
     writer.set(_UNDERTAKINGS, after)
 
 
+_SOCIAL = ("simulation_state", "social")
+
+
+def _social(writer: _Writer, change: StateChange) -> None:
+    """The world's people with each other (social-life.md, section 11): the ``social`` part's, opened when first
+    written; a tie only between two of the world's people."""
+    if isinstance(change, TieMoved):
+        people = writer.get(_WORLD + ("npcs",)) or {}
+        if change.npc_id not in people or change.other_id not in people:
+            raise ChangeRejected("a tie is between two of the world's people")
+    try:
+        writer.set(_SOCIAL, _social_book.apply(writer.get(_SOCIAL) or {}, change))
+    except _social_book.SocialRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2002,6 +2020,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _work(writer, change)
     elif isinstance(change, _UNDERTAKING_CHANGES):
         _undertakings(writer, change)
+    elif isinstance(change, TieMoved):
+        _social(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):

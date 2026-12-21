@@ -295,6 +295,19 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `undertaking.revenge_mended` | Paying back what was taken mends the wrong and ends the revenge | enforced | `rules/undertakings/moves.py` | `unit/rpg/test_undertakings_day.py::test_paying_back_what_was_taken_mends_the_wrong_and_ends_the_revenge` |  |
 | `undertaking.chain` | A chain of one harm answering another goes at most two deep | enforced | `rules/undertakings/troubles.py` | `unit/rpg/test_undertakings_day.py::test_a_chain_of_harms_goes_at_most_two_deep` |  |
 
+## The world's people with each other
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `social.tie_start` | Where nothing moved it, warmth starts mild (-1 to 1) from the seed and the bent, the same every time, and nothing is stored | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_where_nothing_moved_it_warmth_starts_mild_by_seed_and_bent_and_the_same_every_time` | [social-life.md](design/social-life.md), section 3 |
+| `social.tie_authored` | An author writes their own side; a written line with no number never starts cool; unknown ids are left out | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_an_author_writes_their_own_side_and_a_written_line_without_a_number_never_starts_cool` | Scenario 11 |
+| `social.tie_moved` | A side moves at most once a week by itself; the row goes when both are back where they started | enforced | `foundation/state/social_book.py` | `unit/rpg/test_social_ties.py::test_a_side_moves_once_a_week_by_itself_and_the_row_goes_when_both_are_back_where_they_started` |  |
+| `social.kept_word` | A kept word stays in the row and goes after a year with nothing between the two | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_a_kept_word_stays_in_the_row_and_goes_after_a_year_with_nothing_between_them` |  |
+| `social.fade` | Warmth not renewed fades a step back toward its start after sixty days | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_warmth_not_renewed_fades_a_step_back_toward_its_start_after_sixty_days` |  |
+| `social.caps` | With no room, a mild change isn't written and a quarrel takes the place of the mildest row | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_with_no_room_a_mild_change_is_not_written_and_a_quarrel_takes_the_place_of_the_mildest_row` | Scenario 27 |
+| `social.manner` | Talk is told a pair's manner as anyone could see it, never why | enforced | `rules/chatter.py` | `unit/rpg/test_social_ties.py::test_talk_is_told_their_manner_as_anyone_could_see_it_never_why` | Scenario 23 |
+| `social.hidden` | A moved tie is never reported, and with social life off nothing moves | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_ties.py::test_a_moved_tie_is_never_reported_and_off_moves_nothing` | Scenario 12 |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency

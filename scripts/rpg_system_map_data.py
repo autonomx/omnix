@@ -753,6 +753,22 @@ NODES = [
                      "What the hero believes is on is read from the facts they know, never from the real window."],
          tests=["src/tests/unit/rpg/test_undertakings.py", "src/tests/unit/rpg/test_undertakings_day.py"],
          docs=["docs/rpg/design/undertakings.md"]),
+    node("social_life", "People with each other", "rules",
+         "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
+         "other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: "
+         "teaching, business, outside the law) and each side's warmth, -3 to 3, starting mild from the seed and the "
+         "bent or where the author wrote it; a row in social.ties only once something moved it, at most a step a week "
+         "a side, fading back after sixty days; caps of 8 a person and 200 in all, a quarrel taking the mildest row's "
+         "place. Talk is told their manner as anyone could see it, never why (chatter.to_each_other), and a tie makes "
+         "a name in acquaintance.knows. The day's part (rules/social/day.py) runs first in the day's turn-over.",
+         [A + "rules/social/", A + "foundation/state/social_book.py", A + "session/upgrades/social.py"],
+         key_files=[A + "rules/social/ties.py", A + "rules/social/day.py", A + "foundation/state/social_book.py"],
+         invariants=["How people feel about each other is never worked out from how they feel about the hero, and "
+                     "the start is the bent's, never the written profile's.",
+                     "A tie is written only when something moved it; nothing here is in a turn's report.",
+                     "The writer is told a pair's manner, never its cause."],
+         tests=["src/tests/unit/rpg/test_social_ties.py"],
+         docs=["docs/rpg/design/social-life.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "

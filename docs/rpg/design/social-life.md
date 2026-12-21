@@ -2,7 +2,7 @@
 
 Status: **fourth draft, 2026-12-20, after two forwarded suggestions, a forwarded review and an agent review against the
 code (section 14), which counts every step as satisfied with its points in, as they are, and did again when it read all
-three notes together; Q-699 to Q-707 decided by the owner as recommended; nothing built.** It is the note Q-698 asked
+three notes together; Q-699 to Q-707 decided by the owner as recommended; being built on branch `rpg-lives` (step 1 below).** It is the note Q-698 asked
 for (undertakings.md, section 15), and it is more than that question imagined.
 
 [Undertakings](undertakings.md) are what people are trying to get done. This note is the rest of their lives together:
@@ -348,6 +348,19 @@ are open, who knows whom, troubles, bents, active settlements and the trimmed re
 undertakings' later kinds, with [NPC lives](npc-lives.md) after the first group of them. What people tell of their
 ambitions waits for its step 1. Finding work, collecting, investigating, courting and organizing all need to know who
 knows whom and who has heard what.
+
+**Step 1 as built (2026-12-20, branch `rpg-lives`).** Document version 65 (`session/upgrades/social.py`), the
+`social` part (`foundation/state/social_book.py`) and one change, `TieMoved`, never sent. `rules/social/ties.py`: `how`
+reads household, neighbours, workmates and one creed's services (observant or more, in one settlement) and the kept
+words; `start` is the author's number, else -1 to 1 from the seed and the bent's warmth, raised to 0 where a written
+line or the other's written warmth says so; `moved` keeps a side to a step a week, `faded` steps it back after 60 days
+and lets a kept word go after a year; the caps make a mild change wait and let a quarrel take the mildest row's place,
+never one an open trouble rests on or an author's. Chatter and talk lines are told how two plainly know each other and
+their manner (`manner`); a tie makes a name in `acquaintance.knows`. The setting *People's social life* (on). Built
+differently from the note: neighbours are a seeded **block** of a settlement's homes (by size, 2 to 16 blocks) rather
+than a ring, so a newcomer only ever adds neighbours; one creed's services are taken as one settlement's; a road of ten
+minutes between two homes isn't read. Not yet: the shipped worlds' written `ties` (their people come through the world's
+publishing, which doesn't carry the field yet), `regular` (step 2's together-test), the person's card (step 4).
 
 ### Gates
 

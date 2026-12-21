@@ -11,7 +11,7 @@ One reading, ``knows(one, other)``: whether ``one`` can put a name to ``other`` 
 - ``none``: a stranger.
 
 In the deepest dark or weather (cover 3) it is one step less, except for kin, household and workmates: there are no
-disguises in the game, and if they come, they come here. Social life's ties join the first row later.
+disguises in the game, and if they come, they come here. A tie of social life's, written or moved, is a name too.
 """
 from __future__ import annotations
 
@@ -108,8 +108,13 @@ def known_in_town(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _named(simulation: Mapping[str, Any], one: str, other: str, same: bool, settlement: str) -> bool:
+    from app.apps.rpg.rules.social import ties
+
     people = _d(_world(simulation).get("npcs"))
     if _s(_d(_d(people.get(one)).get("relationships")).get(other)) or _troubled(simulation, one, other):
+        return True
+    if ties.row_of(simulation, one, other) or other in ties.authored(simulation, one) \
+            or one in ties.authored(simulation, other):
         return True
     if same and (known_in_town(simulation, other) or size_of(simulation, settlement) in SMALL):
         return True

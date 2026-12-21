@@ -604,6 +604,8 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
          doubted),
         (c.DoubtActed(undertaking_id="undertaking:3:1", npc_id=npc, level=1, act="asked", day=5), doubted),
         (c.WindowOpened(undertaking_id="undertaking:3:1", how="part", minute=6000), begun),
+        (c.TieMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
+                                              if other != npc), warmth=2, why="got_on", day=4), begun),
     ]
 
 
@@ -994,6 +996,7 @@ HARMLESS = frozenset({
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
+    "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

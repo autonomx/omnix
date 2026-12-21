@@ -225,6 +225,13 @@ SETTINGS: tuple[Setting, ...] = (
             "once. Off: nothing new begins, and what is under way ends.",
             (Option("off", "Off", 0), Option("quiet", "Quiet", 1), Option("standard", "Standard", 2),
              Option("busy", "Busy", 4)), default="standard", harder=0),
+    # social-life.md, section 10: whether the world's people meet, grow closer or fall out, and pass on what they know.
+    # Off makes no meetings, moves no ties and passes nothing on; the ties written so far stay for talk to use.
+    Setting("social", "world", "People's social life",
+            "Whether the people of the world have lives with each other: they meet for a drink, call on a friend, "
+            "fall out and make up, and tell each other what they have seen. Off: nobody meets but by their day, and "
+            "nothing passes from one to another.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     # undertakings.md, section 13: whether the world's people break the law among themselves. Off leaves only the
     # lawful kinds; one already done keeps its act, and the law finishes with it. The hero's own crimes are untouched.
     Setting("crime_among_people", "world", "Crime among the world's people",
@@ -427,6 +434,11 @@ def story_pace_days(simulation: Mapping[str, Any]) -> int:
 def undertakings(simulation: Mapping[str, Any]) -> str:
     """What people are up to (undertakings.md, section 13): ``off``, ``quiet``, ``standard`` or ``busy``."""
     return settings(simulation)["undertakings"]
+
+
+def social(simulation: Mapping[str, Any]) -> bool:
+    """Whether the world's people have lives with each other (social-life.md, section 10)."""
+    return settings(simulation)["social"] == "on"
 
 
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:

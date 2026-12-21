@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 71,
+      "nodes": 72,
       "edges": 156,
       "flows": 10
     }
@@ -1580,6 +1580,33 @@
       ],
       "docs": [
         "docs/rpg/design/undertakings.md"
+      ]
+    },
+    {
+      "id": "social_life",
+      "label": "People with each other",
+      "layer": "rules",
+      "summary": "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: teaching, business, outside the law) and each side's warmth, -3 to 3, starting mild from the seed and the bent or where the author wrote it; a row in social.ties only once something moved it, at most a step a week a side, fading back after sixty days; caps of 8 a person and 200 in all, a quarrel taking the mildest row's place. Talk is told their manner as anyone could see it, never why (chatter.to_each_other), and a tie makes a name in acquaintance.knows. The day's part (rules/social/day.py) runs first in the day's turn-over.",
+      "paths": [
+        "src/app/apps/rpg/rules/social/",
+        "src/app/apps/rpg/foundation/state/social_book.py",
+        "src/app/apps/rpg/session/upgrades/social.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/social/ties.py",
+        "src/app/apps/rpg/rules/social/day.py",
+        "src/app/apps/rpg/foundation/state/social_book.py"
+      ],
+      "invariants": [
+        "How people feel about each other is never worked out from how they feel about the hero, and the start is the bent's, never the written profile's.",
+        "A tie is written only when something moved it; nothing here is in a turn's report.",
+        "The writer is told a pair's manner, never its cause."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_social_ties.py"
+      ],
+      "docs": [
+        "docs/rpg/design/social-life.md"
       ]
     },
     {
@@ -4376,6 +4403,7 @@
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
+    "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
@@ -4465,6 +4493,7 @@
     "src/app/apps/rpg/rules/routines.py": "people_rules",
     "src/app/apps/rpg/rules/rumours.py": "people_rules",
     "src/app/apps/rpg/rules/secrets.py": "people_rules",
+    "src/app/apps/rpg/rules/social/": "social_life",
     "src/app/apps/rpg/rules/survival.py": "hero",
     "src/app/apps/rpg/rules/undertakings/": "undertakings",
     "src/app/apps/rpg/rules/wayside.py": "combat",
@@ -4525,6 +4554,7 @@
     "src/app/apps/rpg/session/turn_budget.py": "commit",
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
+    "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
     "src/app/apps/rpg/session/world_voices.py": "voice_cast",

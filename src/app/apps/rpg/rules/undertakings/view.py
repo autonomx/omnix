@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     StepTaken,
     StrongboxRolled,
     StrongboxTaken,
+    TieMoved,
     TroubleBegan,
     TroubleSettled,
     UndertakingBegan,
@@ -60,7 +61,7 @@ from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
-          WindowOpened)
+          WindowOpened, TieMoved)  # social life's ties too (social-life.md, section 11)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged)  # the hero has them (section 14)
 

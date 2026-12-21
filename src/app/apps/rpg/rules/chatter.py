@@ -210,8 +210,9 @@ def _kin(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
 
 
 def to_each_other(simulation: Mapping[str, Any], person: str, other: str, clean: Any, *, minor: bool) -> str:
-    """What ``other`` is to ``person`` when the campaign says: family, a fellow companion and how they get on, or the
-    author's own line; nothing otherwise."""
+    """What ``other`` is to ``person`` when the campaign says: family, a fellow companion and how they get on, how
+    the two plainly know each other and their manner with each other (social life's ties), or the author's own line;
+    nothing otherwise."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.party.pairs import regard
 
@@ -222,6 +223,11 @@ def to_each_other(simulation: Mapping[str, Any], person: str, other: str, clean:
     members = set(routines.companions(simulation))
     if person in members and other in members:
         parts.append(f"they travel together, and {talk.tone_of(regard(simulation, person, other))}")
+    else:  # as anyone in the room could see it, never why (social-life.md, section 8)
+        from app.apps.rpg.rules.social import ties
+
+        parts += [part for part in (ties.seen_how(simulation, person, other) if not tie else "",
+                                    ties.manner(simulation, person, other)) if part]
     written = _s(_d(talk.person_of(simulation, person).get("relationships")).get(other))
     if written and not (minor and not tie):
         parts.append(clean(written))

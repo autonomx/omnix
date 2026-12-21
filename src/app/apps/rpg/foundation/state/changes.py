@@ -3798,6 +3798,24 @@ class WindowOpened(_Change):
     minute: int = Field(ge=0)
 
 
+class TieMoved(_Change):
+    """How one person feels toward another, or a way they know each other, moved (social-life.md, section 3): the
+    two's row, written only when something moved it. ``warmth`` is ``npc_id``'s new warmth toward ``other_id``, and
+    ``start`` where it began (kept the first time, for fading back and for dropping the row); ``kept`` adds a kept word
+    and ``unkept`` lets one go; ``replaces`` names the row dropped to make room. Never sent."""
+
+    type: Literal["tie_moved"] = "tie_moved"
+    npc_id: str = Field(min_length=1)
+    other_id: str = Field(min_length=1)
+    warmth: int | None = Field(default=None, ge=-3, le=3)
+    start: int = Field(default=0, ge=-3, le=3)
+    kept: str = ""
+    unkept: str = ""
+    why: str = ""
+    day: int = Field(ge=0)
+    replaces: str = ""
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
@@ -3915,7 +3933,8 @@ StateChange = Annotated[
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
-       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened)
+       | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
+       | TieMoved)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

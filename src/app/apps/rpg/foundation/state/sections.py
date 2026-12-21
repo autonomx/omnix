@@ -726,6 +726,20 @@ class UndertakingsSection(Section):
         return cls(undertakings=_mapping(read_path(document, ("simulation_state", "undertakings"))))
 
 
+class SocialSection(Section):
+    """The world's people with each other (docs/rpg/design/social-life.md, section 11): ties that something moved, the
+    day's meetings and the private things people have heard; written by its changes alone
+    (``foundation/state/social_book.py``)."""
+
+    PATHS = (("simulation_state", "social"),)
+
+    social: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> SocialSection:
+        return cls(social=_mapping(read_path(document, ("simulation_state", "social"))))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -772,6 +786,7 @@ SECTIONS: dict[str, type[Section]] = {
     "belief": BeliefSection,
     "jobs": JobsSection,
     "undertakings": UndertakingsSection,
+    "social": SocialSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

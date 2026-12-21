@@ -159,8 +159,10 @@ def _undertakings_day(work: _Working, day: int) -> None:
     other people's acts, troubles, sums raised, what opens or ends, the stalls' look, who begins something,
     and what members hold against the hero, told on and acted on (section 10)."""
     from app.apps.rpg.rules.economy.ventures import look
+    from app.apps.rpg.rules.social import day as social
     from app.apps.rpg.rules.undertakings import day as undertakings
 
+    work.fold(social.ended(work.simulation, day))  # what came of the day that ends (social-life.md, section 11)
     work.fold(undertakings.law_day(work.simulation, day))
     work.fold(undertakings.troubles_day(work.simulation, day))
     work.fold(undertakings.raise_day(work.simulation, day))
