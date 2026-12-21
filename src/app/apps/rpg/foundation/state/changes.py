@@ -3816,6 +3816,15 @@ class TieMoved(_Change):
     replaces: str = ""
 
 
+class MeetingsPlanned(_Change):
+    """The day's meetings (social-life.md, section 4): each ``{"id", "reason", "who", "at", "from", "to", "seen",
+    "visited"}``; they replace the day before's, whose people are kept so nobody meets two days running. Never sent."""
+
+    type: Literal["meetings_planned"] = "meetings_planned"
+    day: int = Field(ge=0)
+    meetings: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
@@ -3934,7 +3943,7 @@ StateChange = Annotated[
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
-       | TieMoved)
+       | TieMoved | MeetingsPlanned)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

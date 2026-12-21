@@ -307,6 +307,16 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `social.caps` | With no room, a mild change isn't written and a quarrel takes the place of the mildest row | enforced | `rules/social/ties.py` | `unit/rpg/test_social_ties.py::test_with_no_room_a_mild_change_is_not_written_and_a_quarrel_takes_the_place_of_the_mildest_row` | Scenario 27 |
 | `social.manner` | Talk is told a pair's manner as anyone could see it, never why | enforced | `rules/chatter.py` | `unit/rpg/test_social_ties.py::test_talk_is_told_their_manner_as_anyone_could_see_it_never_why` | Scenario 23 |
 | `social.hidden` | A moved tie is never reported, and with social life off nothing moves | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_ties.py::test_a_moved_tie_is_never_reported_and_off_moves_nothing` | Scenario 12 |
+| `social.meetings` | Each day a town gets its meetings in free hours, and nobody meets two days running | enforced | `rules/social/meetings.py` | `unit/rpg/test_social_meetings.py::test_each_day_a_town_gets_its_meetings_in_free_hours_and_nobody_meets_two_days_running` | Section 4 |
+| `social.meeting_held` | A meeting holds its people for its hours, below a step and a service, then lets them go | enforced | `rules/routines.py` | `unit/rpg/test_social_meetings.py::test_a_meeting_holds_its_people_for_its_hours_below_a_step_and_then_lets_them_go` |  |
+| `social.off` | Social life off makes no meetings, and days are as they were | enforced | `rules/social/meetings.py` | `unit/rpg/test_social_meetings.py::test_social_life_off_makes_no_meetings_and_days_are_as_they_were` | Scenario 12 |
+| `social.at_odds` | People at odds never choose each other | enforced | `rules/social/meetings.py` | `unit/rpg/test_social_meetings.py::test_people_at_odds_never_choose_each_other` |  |
+| `social.together` | In the open only those who came to meet are together; in a room anyone is | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_in_the_open_only_those_who_came_to_meet_are_together_and_in_the_room_anyone_is` | Scenario 16 |
+| `social.got_on` | Getting on warms each side by itself and stops at friend | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_getting_on_warms_each_side_by_itself_and_stops_at_friend` |  |
+| `social.quarrel` | Arguments put them at odds with a quarrel of record; making up settles it | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_two_arguments_put_them_at_odds_with_a_quarrel_and_making_up_settles_it` | Scenarios 3 and 4 |
+| `social.helped` | A listening ear warms the one helped and pays no debt | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_a_listening_ear_warms_the_one_helped_and_pays_no_debt` | Scenario 20 |
+| `social.meetings_hidden` | Meetings are never reported | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_meetings.py::test_meetings_are_never_reported` |  |
+| `social.deterministic` | The same days twice give the same town | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_the_same_days_twice_give_the_same_town` |  |
 
 ## Not our rules
 

@@ -760,14 +760,22 @@ NODES = [
          "bent or where the author wrote it; a row in social.ties only once something moved it, at most a step a week "
          "a side, fading back after sixty days; caps of 8 a person and 200 in all, a quarrel taking the mildest row's "
          "place. Talk is told their manner as anyone could see it, never why (chatter.to_each_other), and a tie makes "
-         "a name in acquaintance.knows. The day's part (rules/social/day.py) runs first in the day's turn-over.",
+         "a name in acquaintance.knows. Meetings (rules/social/meetings.py): each active settlement's day gets one for "
+         "every five named adults (one away from the hero, twenty in the world), a drink, a meal, a call, an errand or "
+         "company, in both people's free hours at an open place within reach; held in social.today, read by "
+         "routines.whereabouts below a step and a service. Together (rules/social/together.py): half an hour awake at "
+         "one close place, or in the open with a reason; chance encounters drawn, not searched for; what came of it "
+         "one seeded roll (chat, got on, helped, argued, made up), a quarrel trouble at -2. The day's part "
+         "(rules/social/day.py) runs on both sides of undertakings': what came of the day that ends first, the new "
+         "day's meetings last.",
          [A + "rules/social/", A + "foundation/state/social_book.py", A + "session/upgrades/social.py"],
-         key_files=[A + "rules/social/ties.py", A + "rules/social/day.py", A + "foundation/state/social_book.py"],
+         key_files=[A + "rules/social/ties.py", A + "rules/social/meetings.py", A + "rules/social/together.py",
+                    A + "rules/social/day.py", A + "foundation/state/social_book.py"],
          invariants=["How people feel about each other is never worked out from how they feel about the hero, and "
                      "the start is the bent's, never the written profile's.",
                      "A tie is written only when something moved it; nothing here is in a turn's report.",
                      "The writer is told a pair's manner, never its cause."],
-         tests=["src/tests/unit/rpg/test_social_ties.py"],
+         tests=["src/tests/unit/rpg/test_social_ties.py", "src/tests/unit/rpg/test_social_meetings.py"],
          docs=["docs/rpg/design/social-life.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "

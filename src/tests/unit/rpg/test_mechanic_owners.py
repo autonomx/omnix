@@ -606,6 +606,9 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
         (c.WindowOpened(undertaking_id="undertaking:3:1", how="part", minute=6000), begun),
         (c.TieMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
                                               if other != npc), warmth=2, why="got_on", day=4), begun),
+        (c.MeetingsPlanned(day=4, meetings=[{"id": "meet:4:x:0", "reason": "drink", "who": sorted(
+            [npc, next(other for other in begun["simulation_state"]["world_model"]["npcs"] if other != npc)]),
+            "at": market, "from": 4 * 1440 + 1140, "to": 4 * 1440 + 1230, "seen": "having a drink"}]), begun),
     ]
 
 
@@ -997,6 +1000,7 @@ HARMLESS = frozenset({
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
+    "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

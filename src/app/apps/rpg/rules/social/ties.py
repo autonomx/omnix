@@ -129,6 +129,29 @@ def _faith(simulation: Mapping[str, Any], one: str, other: str) -> bool:
                                                                                                      other))
 
 
+def _regular(simulation: Mapping[str, Any], one: str, other: str) -> bool:
+    """Their daily rounds have both awake in one close place at the same hour (meetings don't count)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.social.together import close_place
+
+    days = routines.days_of(simulation)
+
+    def hours(npc: str) -> dict[int, str]:
+        found: dict[int, str] = {}
+        for step in map(_d, days.get(npc) or ()):
+            place = _s(step.get("location_id"))
+            if _s(step.get("state")) == "asleep" or not place or place == routines.HOME:
+                continue
+            start, end = float(step.get("from_hour") or 0), float(step.get("to_hour") or 24)
+            for hour in range(24):
+                if (start <= hour + 0.5 < end) if start <= end else (hour + 0.5 >= start or hour + 0.5 < end):
+                    found.setdefault(hour, place)
+        return found
+
+    mine, theirs = hours(one), hours(other)
+    return any(theirs.get(hour) == place and close_place(simulation, place) for hour, place in mine.items())
+
+
 def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
     """How the two know each other, in ``WORDS`` order: read from what is true, kept in their row, or written."""
     from app.apps.rpg.rules.acquaintance import household
@@ -145,6 +168,8 @@ def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
         found.add("work")
     if _faith(simulation, one, other):
         found.add("faith")
+    if not found and _regular(simulation, one, other):
+        found.add("regular")
     return [word for word in WORDS if word in found]
 
 

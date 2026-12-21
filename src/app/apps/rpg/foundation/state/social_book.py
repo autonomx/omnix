@@ -5,7 +5,7 @@
   {"warmth", "start", "why", "day"}}, "last": day}``. A side with no entry is where it started. The row goes when both
   sides are back where they started and it keeps no word. At most ``TIES_MOST`` in all and ``PERSON_TIES_MOST`` a
   person; a change that needs room names the row it ``replaces``.
-- ``today``: the day's meetings (step 2).
+- ``today``: the day's meetings, ``{"day", "meetings": [...]}`` (``MeetingsPlanned``).
 - ``heard``: the private things each person has seen or been told (step 3); the hero's apart in ``hero_heard``.
 """
 from __future__ import annotations
@@ -89,16 +89,40 @@ def _tie(ties: dict[str, dict[str, Any]], change: Any) -> dict[str, dict[str, An
     return out
 
 
+MEETINGS_MOST = 20
+REASONS = ("drink", "meal", "call", "errand", "company")
+
+
+def _meetings(change: Any) -> dict[str, Any]:
+    if len(change.meetings) > MEETINGS_MOST:
+        raise SocialRefused(f"at most {MEETINGS_MOST} meetings a day")
+    rows = []
+    for raw in change.meetings:
+        row = dict(_d(raw))
+        who = [_s(npc) for npc in _l(row.get("who")) if _s(npc)]
+        if (not _s(row.get("id")) or _s(row.get("reason")) not in REASONS or not 2 <= len(set(who)) <= 4
+                or not _s(row.get("at")) or not int(row.get("from") or 0) < int(row.get("to") or 0)):
+            raise SocialRefused("a meeting has an id, a reason, two to four people, a place and its hours")
+        rows.append({**row, "who": sorted(set(who))})
+    return {"day": change.day, "meetings": rows}
+
+
+def people_in(rows: Any) -> set[str]:
+    return {_s(npc) for row in _l(rows) for npc in _l(_d(row).get("who"))}
+
+
 def apply(part: Any, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import TieMoved
+    from app.apps.rpg.foundation.state.changes import MeetingsPlanned, TieMoved
 
     out = part_of(part)
     if isinstance(change, TieMoved):
         out[TIES] = _tie(out[TIES], change)
+    elif isinstance(change, MeetingsPlanned):
+        out[TODAY] = _meetings(change)
     else:
         raise SocialRefused(f"not a social change: {type(change).__name__}")
     return out
 
 
-__all__ = ["HEARD", "HERO_HEARD", "KEPT", "PERSON_TIES_MOST", "TIES", "TIES_MOST", "TODAY", "WARMTH_MOST",
-           "SocialRefused", "apply", "key", "part_of", "rows_of"]
+__all__ = ["HEARD", "HERO_HEARD", "KEPT", "MEETINGS_MOST", "PERSON_TIES_MOST", "REASONS", "TIES", "TIES_MOST", "TODAY", "WARMTH_MOST",
+           "SocialRefused", "apply", "key", "part_of", "people_in", "rows_of"]

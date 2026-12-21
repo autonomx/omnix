@@ -2,7 +2,7 @@
 
 The scheduler (``session/turn/world_tick.py``) calls these in the day's turn-over, on both sides of undertakings'
 part: ``ended`` first (what came of the day that ends: ties fading), then undertakings' troubles and choosing, then
-``begun`` (the new day's meetings, step 2). With People's social life off, nothing here moves.
+``begun`` (the new day's meetings). With People's social life off, nothing here moves.
 """
 from __future__ import annotations
 
@@ -14,11 +14,21 @@ from app.apps.rpg.rules.social import ties
 
 
 def ended(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """At the turn-over into ``day``: what came of the day that ends (its meetings and chance encounters), then the
+    ties that fade."""
     from app.apps.rpg.rules.settings import social
+    from app.apps.rpg.rules.social.together import came_of
 
     if not social(simulation):
         return []
-    return ties.faded(simulation, day)
+    return [*came_of(simulation, day - 1), *ties.faded(simulation, day)] if day > 0 else ties.faded(simulation, day)
 
 
-__all__ = ["ended"]
+def begun(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """The new day's meetings, after undertakings have planned theirs (their steps rank above a meeting)."""
+    from app.apps.rpg.rules.social.meetings import plan
+
+    return plan(simulation, day)
+
+
+__all__ = ["begun", "ended"]

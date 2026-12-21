@@ -362,6 +362,20 @@ than a ring, so a newcomer only ever adds neighbours; one creed's services are t
 minutes between two homes isn't read. Not yet: the shipped worlds' written `ties` (their people come through the world's
 publishing, which doesn't carry the field yet), `regular` (step 2's together-test), the person's card (step 4).
 
+**Step 2 as built (2026-12-20).** `MeetingsPlanned` (never sent) keeps the day's meetings in `social.today`.
+`rules/social/meetings.py` plans them at the turn-over, after undertakings have chosen: one for every five named
+adults, 1 to 6, one where the hero isn't, 20 in the world; a person picked by the seed, then a reason (drink, meal, call,
+errand, company) whose people exist, an hour all have free (steps and services taken out; the evening first; an errand
+in the visitor's working hours too), and a place open then and within reach of both homes. Nobody meets two days
+running, nobody at odds, and no one with the hero, protected, a child, held, hiding or moved. `routines.whereabouts` holds
+them there below a step and a service, and a meeting's start turns even a scene's day. `rules/social/together.py`:
+together is three looks fifteen minutes apart, awake at one place, a close one or the open with a reason; chance
+encounters, as many as a settlement's meetings, drawn by person, hour and companion; what came of it one roll, with a
+side moved at most once a day and each quarrel begun or settled once. `regular` joins `how` (daily rounds at one close
+place). 100 days of the fixture world: 11.0 s, slowest day 0.15 s, coin balanced, 2 quarrels. Not yet: a meeting's own
+walk there and back (people are at the place for its hours), a festival or a service taking the evening's place beyond
+the hours a service holds, the town-through-the-day check (section 7), Vesper-9's evenings (scenario 9) on a real world.
+
 ### Gates
 
 The RPG suites, the playthrough suite and the published-world golden; the payload test with ties, meetings and private

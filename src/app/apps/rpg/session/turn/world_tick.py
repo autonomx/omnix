@@ -171,6 +171,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
+    work.fold(social.begun(work.simulation, day))  # the new day's meetings, in the hours left (social-life.md, 11)
 
 
 def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:

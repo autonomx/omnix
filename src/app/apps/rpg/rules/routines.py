@@ -243,6 +243,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # An undertaking's step holds them (undertakings.md, section 3): below the scene, above a service and the day.
     reserved, reserved_since = reserved_at(simulation, minute), reserved_at(simulation, since)
+    from app.apps.rpg.rules.social.meetings import held_at
+
+    # A meeting holds them (social-life.md, section 4): below an undertaking's step and a service, above the day.
+    met, met_since = held_at(simulation, minute), held_at(simulation, since)
     from app.apps.rpg.rules.crime import others as _others
 
     # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
@@ -282,6 +286,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         hold = reserved.get(npc_id)
         if hold != reserved_since.get(npc_id):  # a reservation's start turns their day, and so does its end
             turned = True
+        meeting = met.get(npc_id)
+        if meeting != met_since.get(npc_id):  # so does a meeting's
+            turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
@@ -290,6 +297,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(hold.location_id, hold.activity)
         elif service:
             found[npc_id] = Whereabouts(service, OBSERVANCE)
+        elif meeting is not None:
+            found[npc_id] = Whereabouts(meeting.location_id, meeting.activity)
         elif step:
             place = _s(step.get("location_id"))
             # A made person's home is no place, unless the world has a place by that id: there, it is that place.
