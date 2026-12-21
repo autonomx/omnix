@@ -434,6 +434,9 @@ The four strict xfails in the playthrough suite:
   Step 6, finding out, built: `search` (kin far away miss someone held in the cells, and ask who saw them taken and
   the watch) and `investigate` (a wrong with no known doer: whom the watch would ask; a named doer known, the pieces
   given to the case). Gates: `test_undertakings_finding_out.py` and the undertakings files, the golden unchanged.
+  Step 6, more crime, built in part: `sabotage` (a wronger's place spoiled, nothing taken) and `blackmail` (paid,
+  refused, or reported as a threat). Open: Q-718 to Q-722 (`rob` needs the economy's change for a caravan robbed,
+  `smuggle` and goods and fences need people's own goods); Q-721 and Q-722 built as recommended.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

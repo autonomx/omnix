@@ -375,7 +375,7 @@ def affected(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]
     from app.apps.rpg.rules.crime.law import world_of
 
     place = _s(_d(row.get("aim")).get("place"))
-    if not place or _s(row.get("kind")) != "burgle":
+    if not place or _s(row.get("kind")) not in ("burgle", "sabotage"):
         return []
     owner = P.box_owner(simulation, place)
     return sorted({npc for npc in (owner, *P.household(world_of(simulation), place)) if npc})

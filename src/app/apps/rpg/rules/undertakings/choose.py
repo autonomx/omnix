@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
 from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.undertakings.kinds import (
+    blackmail,
     burgle,
     collect,
     employment,
@@ -28,12 +29,13 @@ from app.apps.rpg.rules.undertakings.kinds import (
     make_peace,
     raise_coin,
     revenge,
+    sabotage,
     search,
     venture,
 )
 
-KINDS = {module.KIND: module for module in (burgle, collect, employment, help, investigate, learn, make_peace,
-                                            raise_coin, revenge, search, venture)}
+KINDS = {module.KIND: module for module in (blackmail, burgle, collect, employment, help, investigate, learn,
+                                            make_peace, raise_coin, revenge, sabotage, search, venture)}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:

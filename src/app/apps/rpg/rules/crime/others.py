@@ -182,8 +182,9 @@ def _kept(simulation: Mapping[str, Any], people: Sequence[str]) -> list[StateCha
 
 
 def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[str, Any], place: str, minute: int,
-           since: int, skill: int) -> tuple[list[StateChange], int, str]:
-    """A burglary of the strongbox at ``place`` at ``minute``: (its changes, the coin taken, its band)."""
+           since: int, skill: int, kind: str = "theft") -> tuple[list[StateChange], int, str]:
+    """A burglary of the strongbox at ``place`` at ``minute``: (its changes, the coin taken, its band). ``kind``
+    ``sabotage``: the place's goods or works spoiled, nothing taken, and the one it lands on finds it at once."""
     from app.apps.rpg.rules.crime import chest
     from app.apps.rpg.rules.crime import places as P
     from app.apps.rpg.rules.crime.scene import other_scene
@@ -196,8 +197,10 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
     victim = P.box_owner(simulation, place)
     scene = other_scene(simulation, doer=leader, doers=doers, place=place, minute=minute, victim=victim, since=since)
     band, _ = _band(simulation, scene, skill=skill, key=act_id, day=day)
-    noticed, decisions = N.seen_in(simulation, scene, band=band, kind="theft", turn_key=act_id, took=True)
-    empty = band not in N.DONE_BANDS or any(_s(row.get("decision")) in EMPTY_HANDED for row in decisions)
+    takes = kind == "theft"
+    noticed, decisions = N.seen_in(simulation, scene, band=band, kind=kind, turn_key=act_id, took=takes)
+    empty = not takes or band not in N.DONE_BANDS or any(_s(row.get("decision")) in EMPTY_HANDED
+                                                         for row in decisions)
     rolled = [] if empty else [change.model_copy(update={"others": True}) for change in filled(simulation, place)]
     haul = 0 if empty else contents(simulation, place, rolled)[1]
     settlement = chest.settlement_of(simulation, place)
@@ -215,14 +218,14 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
     seen = [{**row, "knows": _knows(simulation, _s(row.get("npc_id")), doers, scene.cover)} for row in decisions]
     now = [row for row in seen if _s(row.get("decision")) in REPORT_NOW]
     evidence = [_witness(row, day) for row in now]
-    act = {"id": act_id, "kind": "theft", "law_id": scene.law_id, "place_id": place, "account": account(place),
+    act = {"id": act_id, "kind": kind, "law_id": scene.law_id, "place_id": place, "account": account(place),
            "from": source, "coins": haul, "minute": minute, "day": day, "undertaking": _s(undertaking.get("id")),
            "victim": victim, "band": band, "cover": scene.cover, "doers": doers,
            "looks_at": _looks_at(simulation, place, victim, minute),
            "seen": [{**row, "done": "reported" if row in now else ""} for row in seen],
            "evidence": evidence, "state": "reported" if now else "unknown"}
     changes.append(OtherActCommitted(act=act))
-    if now:  # known at once: the one robbed has a trouble
+    if now or (kind == "sabotage" and band in N.DONE_BANDS):  # known at once: the one it lands on has a trouble
         changes += _wronged(simulation, act, day, 0)
     changes += _kept(simulation, [*doers, *noticed])
     caught = [row for row in decisions if _s(row.get("decision")) == "arrest"]

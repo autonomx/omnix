@@ -1055,6 +1055,16 @@ agree"). **Changed** marks a recommendation altered since the first draft.
 |---|---|---|
 | Q-717 | **Does telling the watch after the act clear the hero's part in it?** Section 11 says informing clears what the hero did *before* telling the law. Told before the window, that is plain. Told after the act, everything the hero did came before. | **No.** After the act, the hero's word is a piece of the case against the others, and their own part stays on the record as an accomplice's, found only if someone saw them or names them. Otherwise anyone could take part, take nothing, and tell afterwards for free. **Built this way** until the owner answers; the other way would clear an accomplice act not yet known to the law when the hero informs |
 
+**Raised while building step 6's more crime (2026-12-21), open.** Built on the recommendations where they say so:
+
+| Id | Question | Recommended |
+|---|---|---|
+| Q-718 | **How does `rob` meet the economy's caravans?** A caravan under way is lost today by the economy's own roll, its cash sunk. People setting upon one needs that loss to go to their pot, as an economy change of its own. | **A change `CaravanRobbed`, the economy's**: a caravan on a road within a day of the robbers' settlement, its cash into the pot and the load lost as now; the robbers' strength against its guards decides; the owner's will to send another falls as for a loss. **Not built yet**: it is the economy's change, not this note's |
+| Q-719 | **What does `smuggle` carry, for people who aren't the hero?** The posts and their customs exist for the hero's goods and the caravans' loads; nobody else holds goods that a law forbids. | **Goods held by people (Q-720) first**; until then, none. A smuggler would be someone who keeps a stall and sells a forbidden good bought where it is lawful, met by the posts as a caravan's load is. **Not built** |
+| Q-720 | **Goods and fences: may people hold goods of their own?** Today only stalls, markets and the hero hold goods; a burglary takes coin only. | **Yes, a few rows a person** in a new part, so a haul of goods, a fence who buys it at a third, and a sabotage that spoils a shop's stock can be real. A new document version. **Not built** |
+| Q-721 | **Does `sabotage` take anything from the market's goods?** Built, it is a crime with nothing taken: a `wronged` for the one it lands on, a case for the watch. | **Not until Q-720**: then it spoils the place's stock rows. Until then the shop's day goes on. **Built this way** |
+| Q-722 | **What is `blackmail` reported as?** The law has no blackmail; it has `threat` (severity 2). | **A `threat`** by the blackmailer against the one leaned on, told by them, worked as any case. **Built this way** |
+
 ## 16. Build order
 
 The two first kinds go all the way through before the others begin. Each step is playable by itself.
@@ -1202,6 +1212,18 @@ leader's, and unless they keep silent (candour under 3) the pieces found go to t
 watch's own `charged` reads them. Not built: a thing missing (only people so far), the rule of warning for the hero's
 own deeds (others' acts have no hero among their doers), and choosing `collect` or `revenge` against the doer (revenge
 answers only the hero).
+
+**Step 6, more crime, as built (2026-12-21, branch `rpg-lives`).** `sabotage` answers a `wronged` held against a
+named person of the world (the hero's is `revenge`'s): `burgle`'s steps and window against a place of the wronger's
+that has a strongbox, done by `crime.others.commit` with `kind="sabotage"`: nothing taken, the one it lands on finds
+it at once (a `wronged` with no doer named, which `investigate` may answer), the watch working the case as for a
+theft; done, the leader's wrong is answered (Q-721: nothing taken from the market's goods). `blackmail` answers
+`owes` or `short`, for whom `burgle` is fit, when they saw another's act, knew a doer by name, kept quiet
+(`hush`, `ask_back`, `quiet`) and the doer is free: a talk, then the doer's character and purse: paid from the doer's
+account to the leader's as far as it holds (nothing between two of one household), refused, or reported by the
+candid or hot-tempered (candour or temper 4) as a `threat` the watch works (Q-722). The hero's warning and the watch
+waiting work on `sabotage` as on `burgle`. **Not built:** `rob` (Q-718), `smuggle` (Q-719), goods and fences and
+ventures beyond a stall (Q-720), each needing another system's change first.
 
 ### First values for steps 1 and 2
 

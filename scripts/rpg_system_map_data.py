@@ -737,7 +737,9 @@ NODES = [
          "work by WorkChanged), collect (another's debt naming them), learn (a teaching tie), help (a friend's need) "
          "and make_peace (a go-between). Finding out: search (kin far away miss one in the cells; who saw them taken "
          "and the watch are asked) and investigate (a wrong with no known doer; whom the watch would ask; a named "
-         "doer is known and the pieces go to the case, crime.others.pieces). "
+         "doer is known and the pieces go to the case, crime.others.pieces). More crime: sabotage (burgle's steps and "
+         "window against a wronger's place, commit(kind='sabotage'), nothing taken) and blackmail (a talk with a doer "
+         "they saw and kept quiet about: paid, refused, or reported as a threat). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
@@ -757,7 +759,8 @@ NODES = [
                      "reach the hero on an earlier day.",
                      "What the hero believes is on is read from the facts they know, never from the real window."],
          tests=["src/tests/unit/rpg/test_undertakings.py", "src/tests/unit/rpg/test_undertakings_day.py",
-                "src/tests/unit/rpg/test_undertakings_finding_out.py"],
+                "src/tests/unit/rpg/test_undertakings_finding_out.py",
+                "src/tests/unit/rpg/test_undertakings_more_crime.py"],
          docs=["docs/rpg/design/undertakings.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "
