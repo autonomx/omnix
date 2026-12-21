@@ -300,12 +300,12 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
         return "they hear you out, but their mind is made up", [noted]
     if not row:  # an author's or their nature's: its row is written now, set aside
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)
-        if not of:
+        if not of or A.room(simulation, npc_id) is None:  # nothing for it to be of, or no room to keep it
             return "they hear you out, but their mind is made up", [noted]
         row = {**wish, "of": of}
     return "they agree to put it aside for now", [
         moved(simulation, npc_id, row, day, state="set_aside", turn="set_aside", until=day + SET_ASIDE_DAYS,
-              cause={"hero": how}), noted]
+              cause={"hero": how}, replaces=A.room(simulation, npc_id) or ""), noted]
 
 
 __all__ = ["AGAIN_DAYS", "DISCOURAGE", "ENCOURAGE", "NEIGHBOURS", "SEASON_DAYS", "events", "failed", "goes_to_rival",
