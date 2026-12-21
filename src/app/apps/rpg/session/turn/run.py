@@ -351,7 +351,8 @@ def run_planned_turn(
 
     witnessed_by = word_presence(_d(_sections.simulation_state_of(document)))
     if minutes:  # the world moves on only when time passed
-        tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id)
+        road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
+        tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road)
         document, _ = reduce(document, tick_changes)
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],

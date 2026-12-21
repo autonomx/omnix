@@ -171,9 +171,10 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.doubts_acted(work.simulation, day))
 
 
-def _windows(work: _Working, start: int, end: int) -> None:
+def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:
     """Each window in the piece at its own minute, one at a time on the world as the one before left it
-    (undertakings.md, section 11). A window waited on, or put off, moves; one settled leaves the list."""
+    (undertakings.md, section 11). A window waited on, or put off, moves; one settled leaves the list. Before
+    ``road_until`` the hero is on the road, at no place, whatever the turn has recorded as where they arrive."""
     from app.apps.rpg.rules.undertakings import day as undertakings
     from app.apps.rpg.rules.undertakings.window import settle
 
@@ -183,7 +184,7 @@ def _windows(work: _Working, start: int, end: int) -> None:
             break
         seen.add(found)
         minute, undertaking_id = found
-        work.fold(settle(work.simulation, undertaking_id, minute, since=start))
+        work.fold(settle(work.simulation, undertaking_id, minute, since=start, on_road=minute < road_until))
 
 
 def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
@@ -217,6 +218,7 @@ def world_tick(
     *,
     minutes: int,
     turn_key: str,
+    on_road: int = 0,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
     hero sees of it (people coming and going, and word of the world's pressures turning).
@@ -227,7 +229,9 @@ def world_tick(
     stale trips, then the causal runtime at the calendar's hours (a second ``WorldTicked``). At each midnight crossed
     above ``day_turned``, the political close of the day ending there (``politics/day.close``: legitimacy, announcements,
     sittings), then ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
-    So a long turn gives the world that the same days lived one at a time would.
+    So a long turn gives the world that the same days lived one at a time would. ``on_road``: how many of the turn's
+    first minutes were a journey's, when the hero is on the road and not yet where the turn has them arrive (read by
+    other people's windows, undertakings.md, section 11).
     """
     if minutes <= 0:
         return [], {}, []
@@ -263,7 +267,7 @@ def world_tick(
 
         work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
         work.fold(undertakings.steps_due(work.simulation, before=segment_start, after=segment_end))  # (section 11)
-        _windows(work, segment_start, segment_end)
+        _windows(work, segment_start, segment_end, road_until=before + max(0, on_road))
         work.fold(undertakings.others_due(work.simulation, before=segment_start, after=segment_end))  # others' law
         from app.apps.rpg.rules.belief.day import segment as belief_segment
 

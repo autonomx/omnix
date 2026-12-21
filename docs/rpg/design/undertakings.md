@@ -1154,10 +1154,10 @@ kind at the turn's minute, else it is settled at the end. In it and away at the 
 each holds the absence against the hero (`absent`, weight 2), and a leader of caution 3 or more calls it off while a
 bolder one goes on. *Be there* is the hero meaning to be at the place and time they know; lying in wait, *Step out and
 stop them* fails it with nothing taken, the hero sees who, an act the watch knows nothing of until the hero tells it
-is kept, and each of them holds it against the hero; doing nothing, the hero sees it done at the end. After an act the
+is kept, and each of them holds it against the hero; doing nothing, or at the place with no part in it, the hero only watches it done at the end (no part, no accomplice). A hero on the road through a window is not at its place. After an act the
 hero was there for, *Take your share* (what was taken, split among those there, the hero counted) or *Take the whole
 bag* (each member then holds their part against them, `wronged` with its sum). `expected_at` reads the latest `where`
-and `when` the hero has (a false day told as true is believed), and a wait, a night's sleep and time away stop at it;
+and `when` the hero has (a false day told as true is believed, even once the real night has passed without them), and a wait, a night's sleep and time away stop at it;
 a journey isn't stopped, and the card doesn't yet say it won't be back in time. `accomplice`
 (`rules/undertakings/accomplice.py`): the hero's own act, kind `accomplice` (severity 1, base fine 3 meals), once for
 an undertaking, when its act is done or a share taken, if the hero knew `what` by the day of a step helped, being
@@ -1168,7 +1168,7 @@ day's roll (`AT_ONCE`, `RESTS` off), its form the hero's **name**: a step asking
 reaches the hero after their next turn wherever they are (they learn who and what); then, on a later day only, a word
 where people gather that the hero broke faith with them (true when the hero took the bag, a lie otherwise, counting as
 lies do until shown up). Without the sign it is put off a day, three times, then cools. *See to what it was for*
-pays back the wrong's sum and ends it; *Talk them out of it* works as on any plan. A trouble's chain depth is kept in
+pays back the wrong's sum and ends it; *Talk them out of it* works as on any plan. A plan aimed at the hero can't be joined, waited for or stopped, and only a lawless plan can be stopped or told to the watch. Word of another's crime is keyed by its place and minute, never by the act's id, which names the plan behind it. A trouble's chain depth is kept in
 its cause, at most two deep. Not built: a beating (it needs a fight of its own off the hero's scenes, Q-687), a member
 taken by the watch naming the hero, the travel answer for a journey that won't be back in time, and someone helped
 bringing the next idea to the hero first.

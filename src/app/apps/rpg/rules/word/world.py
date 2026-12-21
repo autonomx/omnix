@@ -266,6 +266,12 @@ def _robbed(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> str:
     return f"{_person(simulation, victim)}'s strongbox" if victim else "a strongbox"
 
 
+def _deed_key(act: Mapping[str, Any]) -> str:
+    """A word's key for another person's deed: where and when it was done, never the act's id, which names the
+    undertaking behind it (a hidden plan, undertakings.md, section 7)."""
+    return f"{_s(act.get('place_id'))}:{int(act.get('minute') or 0)}"
+
+
 def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """Word of another person's crime (undertakings.md, section 7): told where it was done once it is known, and with
@@ -283,13 +289,13 @@ def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
             act = _d(kept.get(act_id))
             if not known or not act:
                 continue
-            word_id, text, subjects = f"crime:known:{act_id}", f"Someone has robbed {_robbed(simulation, act)}.", []
+            word_id, text, subjects = f"crime:known:{_deed_key(act)}", f"Someone has robbed {_robbed(simulation, act)}.", []
         elif isinstance(change, OtherDoerMoved) and change.state in ("held", "sought"):
             act = _d(kept.get(change.act_id))
             if not act:
                 continue
             name = _person(simulation, change.npc_id)
-            word_id = f"crime:{change.state}:{change.act_id}:{change.npc_id}:{change.day}"
+            word_id = f"crime:{change.state}:{_deed_key(act)}:{change.npc_id}:{change.day}"
             text = (f"{name} has been taken to the cells for robbing {_robbed(simulation, act)}."
                     if change.state == "held" else
                     f"{name} is wanted by the watch for robbing {_robbed(simulation, act)}.")

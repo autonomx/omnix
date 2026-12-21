@@ -8,7 +8,7 @@ from app.apps.rpg.rules.undertakings.bent import Bent
 from app.apps.rpg.rules.undertakings.kinds import revenge
 from tests.unit.rpg.test_undertakings_finding import DEBT, U, _begun
 from tests.unit.rpg.test_undertakings_law import GUILD, MIRI, ORIK, _apply, _at, _sim
-from tests.unit.rpg.test_undertakings_moves import CAPTAIN, GROVE, WHAT, _in, _knows, _move, _row, _there
+from tests.unit.rpg.test_undertakings_moves import CAPTAIN, GROVE, WHAT, _in, _knows, _move, _out, _row, _there
 
 DAY = 1440
 START = 4 * DAY + 23 * 60  # the fixture's window: two hours at the guild
@@ -115,6 +115,45 @@ def test_in_it_and_away_they_wait_to_the_end_then_a_careful_leader_calls_it_off_
     assert any(isinstance(change, c.DoubtRaised) and change.what == "absent" for change in went)
 
 
+def test_a_hero_who_leaves_it_while_it_waits_for_them_leaves_no_window_open_for_ever() -> None:
+    document = _apply(_ready(), [c.WindowOpened(undertaking_id=U, how="part", minute=START)])
+    left = _at(_out(document), START + 119)
+    [put_off] = window.settle(_sim(left), U, START + 119, since=START)  # standing there, no longer in it: missed
+    assert isinstance(put_off, c.PlanChanged) and "open" not in put_off.window
+    assert put_off.window["from"] > START + 119
+    away = _at(_out(_apply(_ready(hero_at=GROVE), [c.PlanChanged(undertaking_id=U, window={
+        **_row(_ready())["window"], "hero_away": True}, by="rules")])), START + 119)
+    assert window.due(_sim(away), START + 119, START + 120) == [(START + 119, U)]
+    assert not any(isinstance(change, c.PlanChanged) and change.window.get("hero_away")
+                   for change in window.settle(_sim(away), U, START + 119, since=START))
+
+
+def test_a_hero_on_the_road_through_its_start_is_not_at_its_place() -> None:
+    [waiting] = window.settle(_sim(_ready()), U, START, since=START, on_road=True)
+    assert isinstance(waiting, c.PlanChanged) and waiting.window["hero_away"] is True
+
+
+def test_a_journey_through_its_start_leaves_them_waiting_for_the_hero_and_a_wait_there_opens_it() -> None:
+    from app.apps.rpg.session.turn.world_tick import world_tick
+
+    document = _at(_ready(), START - 30)
+    walked, _, _ = world_tick(document, minutes=60, turn_key="road", on_road=60)
+    assert not [change for change in walked if isinstance(change, c.WindowOpened)]
+    assert [change.window["hero_away"] for change in walked if isinstance(change, c.PlanChanged)] == [True]
+    waited, _, _ = world_tick(document, minutes=60, turn_key="wait")
+    assert [change.how for change in waited if isinstance(change, c.WindowOpened)] == ["part"]
+
+
+def test_only_a_lawless_plan_can_be_stopped_or_told_to_the_watch() -> None:
+    document = _ready(part=False)
+    lawful = _apply(document, [c.HeroPartChanged(undertaking_id=U, part="none",
+                                                 did={"move": "be_there", "at": GUILD, "when": START}, day=4),
+                               c.WindowOpened(undertaking_id=U, how="in_wait", minute=START)])
+    lawful["simulation_state"]["undertakings"]["live"][U]["kind"] = "venture"
+    assert _move(lawful, "stop").lines == ["There is nothing in it to stop."]
+    assert _move(lawful, "inform", target=CAPTAIN).lines == ["There is nothing in it for the watch."]
+
+
 def test_lying_in_wait_the_hero_stops_them_in_the_act_sees_who_and_they_hold_it_against_the_hero() -> None:
     document = _ready(part=False)
     meant = _move(document, "be_there")
@@ -170,6 +209,12 @@ def test_a_wait_stops_at_the_time_the_hero_believes_not_the_real_one() -> None:
     assert _expected_within(document, 300) == 0  # it isn't reached in a short wait
     false = _knows(document, ("when", str(START + DAY), "told", ORIK))  # a false day, told as true (scenario 14)
     assert played.expected_at(_sim(false), START - 600) == START + DAY
+    ended = _apply(false, [c.UndertakingSettled(undertaking_id=U, result="dropped", cause={"hero_absent": True},
+                                                day=4), c.UndertakingEnded(undertaking_id=U, day=4)])
+    assert played.expected_at(_sim(ended), START + 600) == START + DAY  # its real night passed without them
+    seen = _apply(false, [c.HeroPartChanged(undertaking_id=U, part="taking_part", did={"move": "there", "coins": 0},
+                                            day=4)])
+    assert played.expected_at(_sim(seen), START + 600) is None  # they saw it done
     stranger = _at(_ready(part=False), START - 600)
     assert played.expected_at(_sim(stranger), START - 600) is None  # neither in it nor meaning to be there
 
@@ -228,6 +273,17 @@ def test_revenge_gives_its_sign_first_and_blackens_the_heros_name_only_after_it(
     assert (word["actor"], word["act"], word["true"]) == ("hero", "broke_word", True)  # they did take the bag
     assert "undertaking" not in word["id"]
     assert [change.how for change in done if isinstance(change, c.TroubleSettled)] == ["answered"]
+
+
+def test_a_plan_aimed_at_the_hero_cannot_be_joined_waited_for_or_stopped() -> None:
+    from app.apps.rpg.rules.undertakings import moves
+
+    document = _there(_avenging(_begun(members=(MIRI,)), asked=True), ORIK)
+    for name in ("be_there", "stop", "act", "ask_in"):
+        made = moves.move(_sim(document), name, undertaking_id="undertaking:6:0", target=ORIK, turn_key="t")
+        assert made.refused and not made.changes, name
+    row = _sim(document)["undertakings"]["live"]["undertaking:6:0"]
+    assert played.role({**row, "hero": {"part": "taking_part"}}) == ""
 
 
 def test_paying_back_what_was_taken_mends_the_wrong_and_ends_the_revenge() -> None:

@@ -37,12 +37,20 @@ def did(row: Mapping[str, Any], move: str) -> list[dict[str, Any]]:
     return [_d(one) for one in _l(_d(row.get("hero")).get("did")) if _s(_d(one).get("move")) == move]
 
 
+def against_hero(row: Mapping[str, Any]) -> bool:
+    """Aimed at the hero (revenge): nothing the hero can join, wait for or stop."""
+    return _s(_d(row.get("aim")).get("against")) == "hero"
+
+
 def role(row: Mapping[str, Any]) -> str:
     """The hero's part on the day: ``part`` (in it), ``in_wait`` (meaning to be there, and not in it), or ""."""
     part = _s(_d(row.get("hero")).get("part"))
-    if part == "taking_part":
+    if part == "taking_part" and not against_hero(row):
         return "part"
-    return "in_wait" if did(row, "be_there") and part not in ("excluded",) else ""
+    meant = did(row, "be_there")
+    window = _d(row.get("window"))
+    late = int(window.get("put_off") or 0) and meant and int(meant[-1].get("when") or 0) < int(window.get("from") or 0)
+    return "in_wait" if meant and not late and part != "excluded" and not against_hero(row) else ""
 
 
 def believed(simulation: Mapping[str, Any], undertaking_id: str) -> tuple[str, int | None]:
@@ -60,15 +68,21 @@ def believed(simulation: Mapping[str, Any], undertaking_id: str) -> tuple[str, i
 
 
 def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
-    """The next minute after ``now`` at which the hero believes something is on that they are in or mean to be at."""
+    """The next minute after ``now`` at which the hero believes something is on that they are in or mean to be at.
+
+    Belief alone decides it: a plan that has ended without the hero there (its real night passed while they waited
+    for a false one) still holds them to the day they were told; only one they saw done is over for them."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.foundation.state.undertakings_book import ENDED
     from app.apps.rpg.rules.undertakings.finding import known
     from app.apps.rpg.rules.undertakings.steps import live
 
-    rows = live(simulation)
+    rows = {_s(_d(row).get("id")): _d(row) for row in _l(_d(_sections.undertakings_of(simulation)).get(ENDED))}
+    rows.update(live(simulation))
     found = []
     for undertaking_id in sorted(set(known(simulation)) & set(rows)):
         row = rows[undertaking_id]
-        if row.get("end") or not role(row):
+        if any(did(row, move) for move in ("there", "act", "stop")) or not role(row):
             continue
         _, when = believed(simulation, undertaking_id)
         if when is not None and when > now:
@@ -125,6 +139,8 @@ def be_there(at: _At) -> Moved:
 
     if at.part == "taking_part":
         return _no("You are in it: they expect you there.")
+    if against_hero(at.row):
+        return _no("It is aimed at you.")
     where, when = believed(at.simulation, at.undertaking_id)
     if not where or when is None:
         return _no("You don't know where and when it is.")
@@ -140,7 +156,7 @@ def act(at: _At) -> Moved:
     """Do it now, with them: settled by its kind at this turn's minute, the hero there."""
     from app.apps.rpg.rules.undertakings.choose import KINDS
 
-    if at.part != "taking_part":
+    if at.part != "taking_part" or against_hero(at.row):
         return _no("You aren't in it.")
     window, why = _on(at)
     if not window:
@@ -155,8 +171,11 @@ def act(at: _At) -> Moved:
 def stop(at: _At) -> Moved:
     """Step out and stop them: nothing taken, the hero has seen who, and each of them holds it against the hero."""
     from app.apps.rpg.rules.crime.others import stopped_by_hero
+    from app.apps.rpg.rules.undertakings.finding import lawless
     from app.apps.rpg.rules.undertakings.troubles import grudge
 
+    if not lawless(at.row) or against_hero(at.row):
+        return _no("There is nothing in it to stop.")
     window = _d(at.row.get("window"))
     if _s(_d(window.get("open")).get("how")) != "in_wait":
         return _no("You aren't lying in wait for it.")
@@ -277,5 +296,5 @@ LABELS = {"be_there": ("Be there", "If they see you there, they will know."),
           "take_bag": ("Take the whole bag", "They know how much there was.")}
 
 
-__all__ = ["AFTER", "LABELS", "MOVES", "act", "be_there", "believed", "did", "expected_at", "made", "outcome_line",
+__all__ = ["AFTER", "LABELS", "MOVES", "act", "against_hero", "be_there", "believed", "did", "expected_at", "made", "outcome_line",
            "role", "stop", "take_bag", "take_share"]

@@ -11,8 +11,8 @@ the one before left it.
 - **The hero standing there**, with no part in it: they wait, and it is done at the window's end with those who are
   there then. If the hero is still there at the end, it is missed.
 - **The hero in it, or lying in wait, there at the start** (step 5): the window opens (``WindowOpened``) and is played
-  (``played.py``): the act's minute is the turn that does it, else the end. Lying in wait and doing nothing, the hero
-  sees it done at the end.
+  (``played.py``): the act's minute is the turn that does it, else the end. Doing nothing, in it or lying in wait,
+  the hero sees it done at the end without them.
 - **The hero in it and away at the start:** the others wait to the end. If the hero is there by then, it is done with
   them; if not, each of them holds the absence against the hero, and a careful leader (caution ``ABSENT_CALL_OFF``)
   calls it off while a bolder one goes on without them.
@@ -82,10 +82,12 @@ def _absent(simulation: Mapping[str, Any], row: Mapping[str, Any], minute: int) 
     return doubts, bool(head) and character_of(simulation, head).trait("caution") >= F.ABSENT_CALL_OFF
 
 
-def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, since: int) -> list[StateChange]:
+def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, since: int,
+           on_road: bool = False) -> list[StateChange]:
     """One window at its minute: opened when the hero is in it or lies in wait there; waited on while the hero stands
     there, or is in it and away; missed while a member is elsewhere or an open quest has come to need them
-    (section 3); else done by its kind's rules, with the hero there or not."""
+    (section 3); else done by its kind's rules, with the hero there or not. ``on_road``: the hero is on a journey at
+    that minute, at no place, wherever the turn has them arrive."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.undertakings.choose import KINDS
@@ -98,7 +100,7 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     if module is None or not window or row.get("end") or not hasattr(module, "at_window"):
         return []
     place = _s(window.get("at"))
-    here = routines.hero_location(simulation) == place
+    here = not on_road and routines.hero_location(simulation) == place
     hero = role(row)
     start = not (window.get("waiting") or window.get("open") or window.get("hero_away"))
     day = minute // DAY
@@ -114,8 +116,8 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
                                                 cause={"hero_absent": True}, day=day),
                     UndertakingEnded(undertaking_id=undertaking_id, day=day)]
     elif not hero and here:  # they wait for the hero to go, as they would for anyone
-        if window.get("waiting"):
-            return _missed(row, minute, "hero")
+        if window.get("waiting") or window.get("open") or window.get("hero_away"):  # the end: the hero no longer
+            return _missed(row, minute, "hero")  # in it, standing there, it is missed
         return [PlanChanged(undertaking_id=undertaking_id, window={**window, "waiting": True}, by="rules")]
     where = routines.whereabouts(simulation, minute, since=min(since, minute))
     members = [_s(_d(member).get("npc_id")) for member in _l(row.get("members")) if _d(member).get("in") is not False]
@@ -124,7 +126,7 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
                  or getattr(where.get(npc), "location_id", None) != place), "")
     if away:
         return [*doubts, *_missed(row, minute, away)]
-    seen_by = "part" if hero == "part" and here else "watching" if hero and here else ""
+    seen_by = "watching" if hero and here else ""  # doing nothing, the hero sees it done without them
     return [*doubts, *module.at_window(simulation, row, minute, since, hero=seen_by)]
 
 

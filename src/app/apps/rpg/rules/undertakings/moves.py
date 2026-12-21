@@ -209,7 +209,11 @@ def ask_in(at: _At, target: str) -> Moved:
     who doubts the hero takes nobody. A refusal is remembered, and a lawless one is a doubt."""
     from app.apps.rpg.rules.undertakings.finding import lawless
 
+    from app.apps.rpg.rules.undertakings.played import against_hero
+
     npc = _member_here(at, target)
+    if against_hero(at.row):
+        return _no("It is aimed at you.")
     if at.part == "taking_part":
         return _no("You are in it already.")
     if at.part == "excluded":
@@ -408,6 +412,10 @@ def inform(at: _At, target: str, *, price: bool = False) -> Moved:
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins
 
+    from app.apps.rpg.rules.undertakings.finding import lawless
+
+    if not lawless(at.row):
+        return _no("There is nothing in it for the watch.")
     world = L.world_of(at.simulation)
     law = L.law_of_guard(world, target)
     if not law or law != L.law_at(at.simulation, _s(_d(at.row.get("window")).get("at"))
@@ -665,7 +673,7 @@ def offers(simulation: Mapping[str, Any], undertaking_id: str) -> list[dict[str,
     tries += [(name, {}) for name in played.MOVES]
     out = []
     for name, made in tries:
-        if at.row.get("end") and name not in ("inform", *played.AFTER):
+        if at.row.get("end") and name not in ("inform", "answer", *played.AFTER):
             continue
         tried = move(simulation, name, undertaking_id=undertaking_id, turn_key="card", **made)
         if tried.refused:
@@ -724,7 +732,8 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple
     out: list[StateChange] = []
     lines: list[str] = []
     for undertaking_id, row in sorted(live(simulation).items()):
-        if row.get("end") or _d(row.get("hero")).get("part") or _s(row.get("stage")) != "getting_ready":
+        if row.get("end") or _d(row.get("hero")).get("part") or _s(row.get("stage")) != "getting_ready" or \
+                _s(_d(row.get("aim")).get("against")) == "hero":  # never asked into one aimed at them
             continue
         npc = next((one for one in D.members(row) if one in spoken and trust_of(simulation, one) >= F.INVITE_TRUST
                     and not D.held(row, one)), "")

@@ -487,6 +487,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             if named:  # a named wait stops where a need reaches a new stage (needs.md)
                 lived = _lived(session, minutes, "awake", stop_at="stage", segment="wait")
                 minutes = max(MINUTES_PER_TICK, lived.minutes) if lived.stopped or lived.died else minutes
+                expected = 0 if lived.stopped or lived.died else expected  # a need cut it first: that is the line
             planned = planned.model_copy(update={"ticks": max(1, math.ceil(minutes / 10))})
         changes = resolve(planned, session)
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
@@ -1071,8 +1072,9 @@ def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: An
     share = max(1, lived.minutes * 100 // max(1, rested.minutes))
     kept = [change for change in rested.changes if isinstance(change, (ServiceUsed, RestTaken))]
     cut = night(_d(_sections.simulation_state_of(session)), kind=rested.kind, share_of_night=share)
-    hours = max(1, round(lived.minutes / 60))
-    line = f"You wake after {hours} hour{'s' if hours != 1 else ''}, in time for what you mean to be at."
+    hours = round(lived.minutes / 60)
+    slept_for = f"{hours} hour{'s' if hours != 1 else ''}" if hours else "a short sleep"
+    line = f"You wake after {slept_for}, in time for what you mean to be at."
     return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
                    lines=[line], minutes=lived.minutes, stepped=lived.minutes)
 

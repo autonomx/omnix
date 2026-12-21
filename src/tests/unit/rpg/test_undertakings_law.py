@@ -209,6 +209,7 @@ def test_a_burglary_nobody_sees_takes_the_box_s_coin_into_its_pot_and_its_owner_
 
     [word] = [change for change in crime_word(_sim(document), moved) if isinstance(change, c.WordMade)]
     assert "Someone has robbed" in word.word["text"] and "Orik" not in word.word["text"]  # no doer until charged
+    assert "undertaking" not in word.word["id"]  # keyed by place and minute: the plan behind it stays hidden
 
 
 def test_a_burglary_seen_by_those_who_know_him_goes_empty_handed_and_ends_in_the_cells() -> None:
