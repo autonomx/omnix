@@ -157,14 +157,24 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
             "steps": [{"step": "s2", "does": "look_over", "who": members[0], "at": here, "from": minute + 1440,
                        "to": minute + 1500}],
             "window": {"at": aim, "from": (day + 3) * 1440 + 23 * 60, "to": (day + 3) * 1440 + 25 * 60, "ways": {}}}
+    start = plan["window"]["from"]
     learned = [c.UndertakingLearned(undertaking_id=uid, fact=fact, value=value, how="overheard", source=members[0],
                                     day=day) for fact, value in (("what", "burgle"), ("who", members[0]),
-                                                                 ("who", members[1]), ("where", aim))]
+                                                                 ("who", members[1]), ("where", aim),
+                                                                 ("when", str(start)))]
     outside, _ = reduce(snapshot, [c.TroubleBegan(trouble=trouble), c.UndertakingBegan(undertaking=plan), *learned])
     inside, _ = reduce(outside, [c.HeroPartChanged(undertaking_id=uid, part="taking_part", by=members[0], day=day)])
+    # The night itself (step 5): the hero in it at the place, its window open, both of them there.
+    night, _ = reduce(inside, [c.WindowOpened(undertaking_id=uid, how="part", minute=start)])
+    night_sim = night["simulation_state"]
+    night_sim["environment"]["absolute_minutes"] = start + 10
+    night_sim["player_state"]["location_id"] = night_sim["current_location_id"] = aim
+    for npc in members:
+        night_sim["world_model"]["npcs"][npc]["location_id"] = aim
+        night_sim.setdefault("npc_index", {}).setdefault(npc, {})["location_id"] = aim
     names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
              "guard": person_name(sim, guard)}
-    return {"village_scheme": outside, "village_scheme_in": inside}, names
+    return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night}, names
 
 
 # --- kin ------------------------------------------------------------------------------------------------------------
