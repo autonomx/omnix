@@ -30,7 +30,16 @@ intimate is shown or told.
 
 ## 3. Relocate (a new part)
 
-**Not built.** Someone `wants_away` (after a wrong, a lost home, no work, a pressure on the town) goes to a settlement
+**Built (2026-12-21) on the recommendations, Q-726 to Q-728 open:** `rules/undertakings/kinds/relocate.py` answers a
+`wants_out`, or a `wronged` whose doer is free and of the same settlement, when a settlement elsewhere has someone
+close kin or tied to them. One farewell talk with their closest person at home, then `HomeMoved` in the new part
+`homes` (document version 67; `rules/homes.py`): `person_settlement` and so `residents` read it first, `routines`
+gives them a day at home there with their old work left behind, and the market pays their new town's households.
+The limits are Q-727's: one a month from a settlement, never below six named adults, never one who keeps a counter
+or is the only one who heals, mends or officiates, and never anyone undertakings may not take (the watch, a quest's, the story's).
+Not built: allegiance and belief following them (Q-728's second half), and someone taking over a counter.
+
+Someone `wants_away` (after a wrong, a lost home, no work, a pressure on the town) goes to a settlement
 they know of, on a road, to a place there. What lasts is where they live now, and every rule that asks where someone
 lives must read it.
 
@@ -66,4 +75,4 @@ the square. It never decides a sitting or starts an uprising, and in a world wit
 ## 5. Gates
 
 Courtship: `src/tests/unit/rpg/test_undertakings_courtship.py`, the undertakings, social and family life files, the
-characterization golden unchanged. Relocate and organize: none until built.
+characterization golden unchanged. Relocate and organize: none until built; built, the golden is unchanged (its days have nobody who wants out).

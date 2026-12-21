@@ -74,7 +74,7 @@ ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "h
 
 TROUBLE_KINDS = ("owes", "short", "wronged", "missing", "quarrel", "wants_out")
 KINDS = ("venture", "burgle", "revenge", "raise_coin", "employment", "collect", "learn", "help", "make_peace", "search",
-         "investigate", "sabotage", "blackmail", "courtship", "organize", "rob")
+         "investigate", "sabotage", "blackmail", "courtship", "organize", "rob", "relocate", "fence")
 # the closed list as built so far; the rest of section 5 joins it a group at a time
 STAGES = ("idea", "getting_ready", "doing", "follows")
 ROLES = ("leader", "partner", "hand")

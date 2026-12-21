@@ -116,7 +116,12 @@ def level(simulation: Mapping[str, Any], settlement: str, day: int) -> str:
 
 
 def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """Where a person shares word (section 6): the settlement they are in, else their home's, else the nearest."""
+    """Where a person shares word (section 6): the settlement they moved to (``rules/homes.py``), else the one they
+    are in, else their home's, else the nearest."""
+    from app.apps.rpg.rules.homes import moved_to
+
+    if moved_to(simulation, npc_id):
+        return moved_to(simulation, npc_id)
     world = T.world_of(simulation)
     person = _d(_d(world.get("npcs")).get(npc_id))
     for place in (_s(person.get("location_id")), _s(person.get("home_id") or person.get("home"))):

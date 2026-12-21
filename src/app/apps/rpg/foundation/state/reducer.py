@@ -95,6 +95,8 @@ from .changes import (
     LessonsEnded,
     AspirationLearned,
     ChangesSeen,
+    GoodsHeld,
+    HomeMoved,
     SettlementLeft,
     TieMoved,
     WindowOpened,
@@ -1374,6 +1376,22 @@ def _aspirations(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_HOMES = ("simulation_state", "homes")
+
+
+def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
+    """Where the world's people live now and what goods they hold (lives-that-change.md, section 3; Q-720): the
+    ``homes`` part's, opened when first written; only the world's people move and hold."""
+    from app.apps.rpg.foundation.state import homes_book as _homes_book
+
+    if change.npc_id not in (writer.get(_WORLD + ("npcs",)) or {}):
+        raise ChangeRejected("only the world's people move and hold goods")
+    try:
+        writer.set(_HOMES, _homes_book.apply(writer.get(_HOMES) or {}, change))
+    except _homes_book.HomesRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2086,6 +2104,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _social(writer, change)
     elif isinstance(change, _ASPIRATION_CHANGES):
         _aspirations(writer, change)
+    elif isinstance(change, (HomeMoved, GoodsHeld)):
+        _homes(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):

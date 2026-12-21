@@ -249,6 +249,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
     "changes_seen": "aspirations",
+    "home_moved": "homes", "goods_held": "homes",
     "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",
     "conditions_changed": "player",

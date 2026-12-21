@@ -42,6 +42,7 @@ from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state import others_book as O
 from app.apps.rpg.foundation.state.changes import (
     CharacterKept,
+    GoodsHeld,
     MarketGoodsMoved,
     OtherActCommitted,
     OtherActMoved,
@@ -215,11 +216,25 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
                                                  "why": "a strongbox robbed"}])]
     else:
         haul = 0
+    goods = {}
+    if (haul and pot) or (kind == "sabotage" and band in N.DONE_BANDS):  # a haul of the stall's goods, or spoiled
+        from app.apps.rpg.rules.homes import room_for
+
+        market, definition, units = stock_at(simulation, source)
+        if kind == "theft":  # no more than they can keep
+            units = min(units, room_for(simulation, leader, definition))
+        if units:
+            goods = {definition: units}
+            changes.append(MarketGoodsMoved(moves=[{"holder": source, "market": market, "definition": definition,
+                                                    "delta": -units}]))
+            if kind == "theft":  # carried off: the leader keeps it (undertakings.md, Q-720)
+                changes.append(GoodsHeld(npc_id=leader, group=definition, delta=units, why="haul", day=day))
     seen = [{**row, "knows": _knows(simulation, _s(row.get("npc_id")), doers, scene.cover)} for row in decisions]
     now = [row for row in seen if _s(row.get("decision")) in REPORT_NOW]
     evidence = [_witness(row, day) for row in now]
     act = {"id": act_id, "kind": kind, "law_id": scene.law_id, "place_id": place, "account": account(place),
-           "from": source, "coins": haul, "minute": minute, "day": day, "undertaking": _s(undertaking.get("id")),
+           "from": source, "coins": haul, **({"goods": goods} if goods else {}), "minute": minute, "day": day,
+           "undertaking": _s(undertaking.get("id")),
            "victim": victim, "band": band, "cover": scene.cover, "doers": doers,
            "looks_at": _looks_at(simulation, place, victim, minute),
            "seen": [{**row, "done": "reported" if row in now else ""} for row in seen],
@@ -232,6 +247,27 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
     if caught and scene.law_id:
         changes += [_held(simulation, act, npc, day) for npc in doers]
     return changes, haul, band
+
+
+HAUL_MOST = 3  # units of one good a burglary carries off, or a sabotage spoils (Q-720, Q-721)
+
+
+def stock_at(simulation: Mapping[str, Any], holder: str) -> tuple[str, str, int]:
+    """(market, definition, units) of what a stall holds most of, at most ``HAUL_MOST``; ('', '', 0) for none."""
+    from app.apps.rpg.foundation.state import coin_book as B
+    from app.apps.rpg.rules.economy import market_trade
+
+    book = market_trade.book_of(simulation)
+    if not holder or B.part_of(book, holder) != B.HOLDERS:
+        return "", "", 0
+    counts = _d(_d(_d(book.get(B.HOLDERS)).get(holder)).get(B.COUNTS))
+    found = sorted(((int(units or 0), _s(market), _s(definition)) for market, rows in counts.items()
+                    for definition, units in _d(rows).items() if int(units or 0) > 0),
+                   key=lambda row: (-row[0], row[1], row[2]))
+    if not found:
+        return "", "", 0
+    units, market, definition = found[0]
+    return market, definition, min(HAUL_MOST, units)
 
 
 def caught_waiting(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[str, Any], place: str,

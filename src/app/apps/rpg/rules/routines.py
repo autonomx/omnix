@@ -130,6 +130,12 @@ def with_job(schedule: Sequence[Any], row: Mapping[str, Any]) -> list[dict[str, 
     return _stepped([_d(slot) for slot in slots])
 
 
+def _job_town(world: Mapping[str, Any], place: str) -> str:
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    return settlement_of(world, place)
+
+
 def days_of(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     """Everyone's day as changed (undertakings.md, section 3): the world's, then the work taken since (``jobs``), then
     a broker's floor (guilds-and-fixers.md, 11). ``whereabouts`` reads it, and so does every rule that would otherwise
@@ -137,10 +143,19 @@ def days_of(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     from app.apps.rpg.rules.brokers.floor import floor_schedules
     from app.apps.rpg.rules.occupation import jobs_of
 
+    from app.apps.rpg.rules.homes import living
+
     world = _d(_sections.world_model_of(simulation))
     schedules = _schedules(world)
     people = _d(world.get("npcs"))
+    moved = living(simulation)  # who moved lives at home in their new town (lives-that-change.md, section 3)
+    for npc_id in moved:
+        if npc_id in people:
+            schedules[npc_id] = [{"location_id": HOME, "activity": "at home", "state": "awake", "kind": "home",
+                                  "from_hour": 0, "to_hour": 24}]
     for npc_id, row in jobs_of(simulation).items():
+        if npc_id in moved and _job_town(world, _s(row.get("where"))) != _s(moved[npc_id].get("settlement")):
+            continue  # the work they left behind
         if npc_id in people:
             schedules[npc_id] = with_job(schedules.get(npc_id) or [], row)
     schedules.update(floor_schedules(simulation, schedules))  # a broker's workers on its floor (guilds-and-fixers.md, 11)

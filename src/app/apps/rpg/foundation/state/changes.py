@@ -3958,6 +3958,29 @@ class ChangesSeen(_Change):
     day: int = Field(ge=0)
 
 
+class HomeMoved(_Change):
+    """Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from
+    ``day``, read before the world's rows by whoever asks where they live. Never sent."""
+
+    type: Literal["home_moved"] = "home_moved"
+    npc_id: str = Field(min_length=1)
+    settlement: str = Field(min_length=1)
+    from_settlement: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class GoodsHeld(_Change):
+    """Goods of one group a person holds of their own, ``delta`` units more or fewer (undertakings.md, Q-720): a haul
+    taken, a load sold to a fence. Never sent."""
+
+    type: Literal["goods_held"] = "goods_held"
+    npc_id: str = Field(min_length=1)
+    group: str = Field(min_length=1)
+    delta: int
+    why: str = ""
+    day: int = Field(ge=0)
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
@@ -4078,7 +4101,7 @@ StateChange = Annotated[
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
-       | SettlementLeft | ChangesSeen)
+       | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

@@ -740,8 +740,11 @@ NODES = [
          "doer is known and the pieces go to the case, crime.others.pieces). More crime: sabotage (burgle's steps and "
          "window against a wronger's place, commit(kind='sabotage'), nothing taken) and blackmail (a talk with a doer "
          "they saw and kept quiet about: paid, refused, or reported as a threat). Lives that change (lives-that-change.md): "
-         "courtship (two talks for a pair World lives chose; warmer or hurt, cold kin mind); relocate and organize "
-         "wait on their owners. "
+         "courtship (two talks for a pair World lives chose; warmer or hurt, cold kin mind); organize (three with one grievance press "
+         "their polity: OthersPetitioned); relocate (a move to kin or a friend elsewhere: HomeMoved in the homes part, "
+         "rules/homes.py, read by person_settlement, routines and the market's households). rob (a caravan on a road "
+         "through their region: CaravanRobbed) and fence (goods a theft carried off, sold at a third to the town's "
+         "richest stall; people's goods in homes, crime.others' haul). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
@@ -765,7 +768,9 @@ NODES = [
                 "src/tests/unit/rpg/test_undertakings_more_crime.py",
                 "src/tests/unit/rpg/test_undertakings_courtship.py",
                 "src/tests/unit/rpg/test_undertakings_organize.py",
-                "src/tests/unit/rpg/test_undertakings_rob.py"],
+                "src/tests/unit/rpg/test_undertakings_rob.py",
+                "src/tests/unit/rpg/test_undertakings_relocate.py",
+                "src/tests/unit/rpg/test_undertakings_goods.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/lives-that-change.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "

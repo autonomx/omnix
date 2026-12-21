@@ -383,7 +383,7 @@ The four strict xfails in the playthrough suite:
 - **Combat: edge, action points, reactions, sustained abilities, ammunition** (`design/edge-reactions-and-sustain.md`, `design/action-points.md`, `design/ammunition.md`; Q-619 to Q-665 decided 2026-12-18). **Built 2026-12-19** in one order (action-points.md, section 10). One d20 serves every rule, with advantage and disadvantage. A fighter's turn is 8 to 12 points by dexterity, 14 at most with gear, an implant or a drug; every weapon, use and ability has its price, and a blow does its price's share. On the grid leaving a foe's reach draws a blow, and foes walk the squares. One ability can be held at a time, one readied. Shots are counted, bought by the bundle, gathered after a won fight; pistols and rifles are reloaded; thrown weapons and bombs are thrown. `rules-coverage.md` says for each rule whether the code keeps it. Document version 60. What the simulation changed: a knife costs 2, a pistol reloads for 3, bombs and potions need no limit a turn. Three agent reviews (the third SATISFIED). A step undone now puts the hero back on the map. **Open:** what a polearm at two squares is worth isn't measured; the latency gate is owed; gates' state is in the roadmap's status log.
 - **Undertakings, social life and NPC lives** (`design/undertakings.md`, `design/social-life.md`, `design/npc-lives.md`;
   Q-677 to Q-716 decided; building on branch `rpg-lives`, worktree `F:/LLM/omnix-lives`, not merged; document version
-  64). Undertakings step 1, built: the world's people have real days (Q-707: every shipped person sleeps, works and has
+  67). Undertakings step 1, built: the world's people have real days (Q-707: every shipped person sleeps, works and has
   free hours, each step marked), one reading of their work (`rules/occupation.py`: `work_of`, `role_of`, free hours,
   the `jobs` part written by `WorkChanged`), troubles from ordinary life (Q-693), bents for people nobody has met
   (Q-695), the choice at each day's turn-over under the new setting *What people are up to* (Standard), steps planned
@@ -434,14 +434,20 @@ The four strict xfails in the playthrough suite:
   Step 6, finding out, built: `search` (kin far away miss someone held in the cells, and ask who saw them taken and
   the watch) and `investigate` (a wrong with no known doer: whom the watch would ask; a named doer known, the pieces
   given to the case). Gates: `test_undertakings_finding_out.py` and the undertakings files, the golden unchanged.
-  Step 6, more crime, built in part: `sabotage` (a wronger's place spoiled, nothing taken) and `blackmail` (paid,
-  refused, or reported as a threat). Open: Q-718 to Q-722 (`rob` needs the economy's change for a caravan robbed,
-  `smuggle` and goods and fences need people's own goods); Q-721 and Q-722 built as recommended.
-  Step 6, lives that change (`design/lives-that-change.md`, first draft, Q-723 to Q-730 open): `courtship` built
-  (two talks for a pair World lives chose, warmer or hurt, cold kin mind); `relocate` (a new part, Q-726 to Q-728)
-  and `organize` (politics' change for others, Q-729, Q-730) not built.
+  Step 6, more crime, built: `sabotage` (a wronger's place spoiled) and `blackmail` (paid, refused, or reported as a
+  threat); `rob` (a caravan on a road through their region, the economy's `CaravanRobbed`; Q-735 open: no case on the
+  road); people's own goods (document version 67, the `homes` part): a theft carries off a stall's stock, a sabotage
+  spoils it, and `fence` sells what was carried off at a third to the town's richest stall. Not built: `smuggle`,
+  which has no buyer but the hero (Q-736, open). Q-718 to Q-722 open, all built as recommended but `smuggle`.
+  Step 6, lives that change (`design/lives-that-change.md`, Q-723 to Q-730 open), built on the recommendations:
+  `courtship` (two talks for a pair World lives chose, warmer or hurt, cold kin mind); `organize` (three with one
+  grievance press their polity, politics' `OthersPetitioned`); `relocate` (a move to kin or a friend elsewhere,
+  `HomeMoved` in the `homes` part, read by where people belong, their days and the market's households). Not built:
+  allegiance and belief following a move, organize's crowd of five. Gates for the step 6 groups: their focused files
+  (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`) with the undertakings, crime, version,
+  owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
-  version 66). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
+  version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
   `goals_told` for every reader of goals, the "now" line in dialogue, three report trims, the setting People's
   ambitions. Step 2, built: getting there: lessons held in people's days and counted (thirty days make one able),

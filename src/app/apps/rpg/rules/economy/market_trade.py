@@ -105,6 +105,10 @@ def household_of_person(simulation: Mapping[str, Any], npc_id: str, fallback: st
     market's households (where they live, else where they work, else where the hero meets them), else the sink."""
     if npc_id and _book.part_of(book_of(simulation), npc_id):
         return npc_id
+    from app.apps.rpg.rules.homes import moved_to
+
+    if moved_to(simulation, npc_id):  # who moved is paid in their new town (lives-that-change.md, Q-728)
+        return _book.households_of(moved_to(simulation, npc_id))
     from app.apps.rpg.rules.survival import land_of
 
     world = _d(_sections.world_model_of(simulation))
