@@ -1545,7 +1545,7 @@
       "id": "undertakings",
       "label": "What people are up to",
       "layer": "rules",
-      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card (rules/undertakings/card.py). The report leaves all of it out but what the hero learned (view.reported).",
+      "summary": "The world's people's own doings (undertakings.md): troubles (who owes whom, who is short, who wants out of their work; ordinary life gives one a week at most, time settles them), a bent for people nobody has met (seeded, stored nowhere until it decides something, then kept and read by profile_of), the choice at each day's turn-over (an open trouble a kind can answer, weighed by character and means, under the setting's cap), steps planned in someone's free hours and held as reservations whereabouts reads below the hero's scene, meeting places within reach, an undertaking's pot in the coin book, and venture: a stall of one's own that the market's day runs (rules/economy/ventures.py), and burgle: a box in reach, a partner met, the place looked over, a tool bought, and a night window (rules/undertakings/window.py) the world tick settles at its minute, put off once when the hero stands there or a member is away. Who knows whom (rules/acquaintance.py). How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card (rules/undertakings/card.py). Taking part (rules/undertakings/moves.py): the moves of section 9 by the card's buttons or typed words read into the same scene choices (family undertaking), the hero's part kept with what they did, being told by a trusted member just spoken with; the window reads a warning, the watch told where and when, a tool spoiled, a box robbed first. What members hold against the hero (rules/undertakings/doubts.py): doubts with a reason, passed on when members meet, acted on a step a day, the sign first. The report leaves all of it out but what the hero learned and their part (view.reported).",
       "paths": [
         "src/app/apps/rpg/rules/undertakings/",
         "src/app/apps/rpg/rules/meeting_places.py",
@@ -1557,6 +1557,8 @@
         "src/app/apps/rpg/rules/undertakings/choose.py",
         "src/app/apps/rpg/rules/undertakings/steps.py",
         "src/app/apps/rpg/rules/undertakings/finding.py",
+        "src/app/apps/rpg/rules/undertakings/moves.py",
+        "src/app/apps/rpg/rules/undertakings/doubts.py",
         "src/app/apps/rpg/rules/undertakings/kinds/venture.py",
         "src/app/apps/rpg/rules/economy/ventures.py",
         "src/app/apps/rpg/foundation/state/undertakings_book.py",
@@ -1565,7 +1567,8 @@
       "invariants": [
         "No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",
         "Nothing is made or lost: a pot's coin moves by transfers, and an undertaking ends only with its pot empty.",
-        "A reservation shows an innocent activity; every change of this plan is left out of a turn's report, and the world's time is reported once."
+        "A reservation shows an innocent activity; every change of this plan is left out of a turn's report, and the world's time is reported once.",
+        "Anything that lands on the hero comes after a sign and a turn: a member acts a step a day at most, past the step before (the book refuses anything else)."
       ],
       "tests": [
         "src/tests/unit/rpg/test_undertakings.py"

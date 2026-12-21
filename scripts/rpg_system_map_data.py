@@ -722,17 +722,25 @@ NODES = [
          "How the hero finds out (rules/undertakings/finding.py): six facts kept apart in undertakings.known, a topic "
          "of ambient talk heard out of doors too (lowered voices for a careful lawless pair), listening closer as a "
          "turn of its own mechanic, signs from steps the hero was there for, chatter's cue, and the Journal's card "
-         "(rules/undertakings/card.py). The report leaves all of it out but what the hero learned (view.reported).",
+         "(rules/undertakings/card.py). Taking part (rules/undertakings/moves.py): the moves of section 9 by the card's "
+         "buttons or typed words read into the same scene choices (family undertaking), the hero's part kept with what "
+         "they did, being told by a trusted member just spoken with; the window reads a warning, the watch told where "
+         "and when, a tool spoiled, a box robbed first. What members hold against the hero (rules/undertakings/"
+         "doubts.py): doubts with a reason, passed on when members meet, acted on a step a day, the sign first. The "
+         "report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
+                    A + "rules/undertakings/moves.py", A + "rules/undertakings/doubts.py",
                     A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",
                     A + "foundation/state/undertakings_book.py", A + "rules/undertakings/view.py"],
          invariants=["No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",
                      "Nothing is made or lost: a pot's coin moves by transfers, and an undertaking ends only with its "
                      "pot empty.",
                      "A reservation shows an innocent activity; every change of this plan is left out of a turn's "
-                     "report, and the world's time is reported once."],
+                     "report, and the world's time is reported once.",
+                     "Anything that lands on the hero comes after a sign and a turn: a member acts a step a day at "
+                     "most, past the step before (the book refuses anything else)."],
          tests=["src/tests/unit/rpg/test_undertakings.py"],
          docs=["docs/rpg/design/undertakings.md"]),
     node("quests", "Quests, story & direction", "rules",

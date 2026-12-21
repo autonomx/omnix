@@ -178,6 +178,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
+    from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.wayside import settle as settle_wayside
     from app.apps.rpg.rules.word.deeds import deeds as word_deeds
 
@@ -235,6 +236,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: join_consequences(simulation, [*applied, *changes]),
                  # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
+                 # a member of someone's plan who trusts the hero, just spoken with, asks them in (undertakings.md,
+                 # section 8: being told), after the quests and before crime's (section 14)
+                 lambda simulation: undertakings_told(simulation, [*applied, *changes]),
                  # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
@@ -1239,23 +1243,32 @@ def _story_arc_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -
 
 
 def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count: int) -> dict[str, Any]:
-    """The hero listens closer to two people's talk (undertakings.md, section 8): a thread's, or the two chatter showed
-    lowering their voices; the hero's check, and one more fact or being noticed. One it can't take refuses the
-    request, with no turn taken."""
-    from app.apps.rpg.rules.checks import MINUTES
+    """The hero's move in what someone is up to (undertakings.md, sections 8 and 9): listening closer to two people's
+    talk, or one of the moves of section 9 on an undertaking the hero knows of. A move it can't take refuses the
+    request with its reason, with no turn taken."""
+    from app.apps.rpg.rules.undertakings import figures as F
     from app.apps.rpg.rules.undertakings.finding import listen  # the mechanic's owning rule
+    from app.apps.rpg.rules.undertakings.moves import MOVES, move
     from app.apps.rpg.session.turn.resolution import Resolution
 
-    if _s(action.get("move")) != "listen":
+    name = _s(action.get("move"))
+    simulation = _d(_sections.simulation_state_of(session))
+    if name == "listen":
+        done = listen(simulation, conversation_id=_s(action.get("conversation_id")),
+                      speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
+    elif name in MOVES:
+        done = move(simulation, name, undertaking_id=_s(action.get("undertaking_id")), target=_s(action.get("target")),
+                    step=_s(action.get("step")), choice=_s(action.get("choice")), price=action.get("price") is True,
+                    turn_key=f"turn:{count}")
+    else:
         return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": "That cannot be done now."}
-    heard = listen(_d(_sections.simulation_state_of(session)), conversation_id=_s(action.get("conversation_id")),
-                   speakers=[_s(npc) for npc in _l(action.get("speakers"))][:2], turn_key=f"turn:{count}")
-    if heard.refused:
-        return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(heard.lines)}
-    resolution = Resolution(timed_changes(session, heard.changes, MINUTES), heard.lines, minutes=MINUTES,
-                            needs="standard_turn", paced=True, rolls=heard.rolls,
-                            action_result={"kind": "undertaking", "detail": " ".join(heard.lines)})
-    planned = PlannedAction(mechanic="undertaking", ticks=1, reason="listen")
+    if done.refused:
+        return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(done.lines)}
+    minutes = F.MOVE_MINUTES[name]
+    resolution = Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
+                            needs="standard_turn", paced=True, rolls=done.rolls,
+                            action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
+    planned = PlannedAction(mechanic="undertaking", ticks=1, reason=name)
     reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)

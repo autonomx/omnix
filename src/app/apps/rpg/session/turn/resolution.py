@@ -581,6 +581,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], told.lines, refused=True, told=False)
         return Resolution(timed_changes(session, told.changes, told.minutes), told.lines, minutes=told.minutes,
                           rolls=told.rolls)
+    if mechanic == "undertaking":  # a hand in what someone is up to, read from typed words (undertakings.md, 9)
+        from app.apps.rpg.rules.undertakings import figures as UF
+        from app.apps.rpg.rules.undertakings.moves import chosen
+
+        made = chosen(_d(_sections.simulation_state_of(session)), planned.target_id,
+                      turn_key=f"turn:{next_turn(session).turn_count}")
+        if made.refused:
+            return Resolution([next_turn(session)], made.lines, refused=True, told=False)
+        minutes = UF.MOVE_MINUTES.get(planned.reason, 10)
+        return Resolution(timed_changes(session, made.changes, minutes), made.lines, minutes=minutes, rolls=made.rolls)
     if mechanic == "rite":  # an act of faith (belief-and-culture.md, 6)
         from app.apps.rpg.rules.belief.acts import act as rite_act
         from app.apps.rpg.session.turn.suggestions import card

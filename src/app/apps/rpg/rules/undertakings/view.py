@@ -23,6 +23,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     CharacterKept,
+    DoubtActed,
+    DoubtAnswered,
+    DoubtRaised,
+    HeroPartChanged,
     MarketGoodsMoved,
     MemberChanged,
     OtherActCommitted,
@@ -49,13 +53,14 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 
-# Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` is sent, as the hero has it,
-# and so will ``HeroPartChanged`` be (step 4); the rest are not. The payload test walks this.
+# Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
+# sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
+# walks this.
 HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
-          MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved)
+          MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
-SENT: tuple[type, ...] = (UndertakingLearned,)  # the hero has it (section 14)
+SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged)  # the hero has them (section 14)
 
 
 def _here(document: Mapping[str, Any] | None) -> str:

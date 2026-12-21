@@ -352,8 +352,9 @@ def test_a_stall_that_cannot_pay_closes_sells_off_and_its_keeper_has_their_old_d
 PLAN_TYPES = {"trouble_began", "trouble_settled", "undertaking_began", "step_planned", "step_taken",
               "undertaking_settled", "undertaking_ended", "settlement_woke", "character_kept", "venture_opened",
               "venture_closed", "work_changed", "plan_changed", "member_changed", "other_act_committed",
-              "other_act_moved", "other_doer_moved", "undertaking_learned"}
-SENT_TYPES = {"undertaking_learned"}  # the hero has it
+              "other_act_moved", "other_doer_moved", "undertaking_learned", "hero_part_changed", "doubt_raised",
+              "doubt_answered", "doubt_acted"}
+SENT_TYPES = {"undertaking_learned", "hero_part_changed"}  # the hero has them
 
 
 def test_every_change_this_plan_adds_has_a_rule_for_the_report() -> None:

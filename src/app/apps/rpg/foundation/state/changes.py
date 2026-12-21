@@ -3693,6 +3693,7 @@ class StepTaken(_Change):
     coins: int = Field(default=0, ge=0)
     from_account: str = ""
     hero_saw: bool = False  # the hero was where it was done, then (a sign, section 8)
+    by_hero: bool = False  # the hero did it, in its person's place (section 9: help, spoil)
 
 
 class UndertakingSettled(_Change):
@@ -3728,14 +3729,74 @@ class UndertakingLearned(_Change):
     day: int = Field(default=0, ge=0)
 
 
+HeroPart = Literal["none", "invited", "taking_part", "excluded", "left"]
+DoubtWhat = Literal["listened", "asked", "refused", "seen_with_law", "warned", "spoiled", "left", "robbed_first",
+                    "turning"]
+
+
+class HeroPartChanged(_Change):
+    """The hero's part in an undertaking (undertakings.md, section 10), the one place it is kept: ``none``,
+    ``invited``, ``taking_part``, ``excluded`` or ``left``, and ``by`` whom (who asked them in, or turned them away).
+    ``did`` is one thing the hero did in it (section 9: ``{"move", ...}``), kept with it, for what follows to read:
+    a step helped, a warning, what the law was told. Sent in the turn's report: the hero has it."""
+
+    type: Literal["hero_part_changed"] = "hero_part_changed"
+    undertaking_id: str = Field(min_length=1)
+    part: HeroPart
+    by: str = ""
+    did: dict[str, Any] = Field(default_factory=dict)
+    day: int = Field(default=0, ge=0)
+
+
+class DoubtRaised(_Change):
+    """What a member holds against the hero (section 10): what it is, the committed ``event`` it points to, who saw
+    it, ``source`` when another member told them of it ("" when it was their own eyes), its weight. Never sent."""
+
+    type: Literal["doubt_raised"] = "doubt_raised"
+    undertaking_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    what: DoubtWhat
+    event: str = Field(min_length=1)
+    source: str = ""
+    seen_by: tuple[str, ...] = ()
+    weight: int = Field(ge=1, le=3)
+    day: int = Field(default=0, ge=0)
+
+
+class DoubtAnswered(_Change):
+    """A doubt struck out (section 10): by the hero's ``account``, a friend's ``word`` or a ``proof``. Never sent."""
+
+    type: Literal["doubt_answered"] = "doubt_answered"
+    undertaking_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    event: str = Field(min_length=1)
+    how: Literal["account", "word", "proof"]
+    day: int = Field(default=0, ge=0)
+
+
+class DoubtActed(_Change):
+    """A member acts on what they hold (section 10), one step further a day at most and each step after the one
+    before it, so the rule of warning holds: they ``asked`` about the hero (the sign), gave a ``false_day``, ``excluded``
+    them, or ``called_off`` the whole of it. Never sent."""
+
+    type: Literal["doubt_acted"] = "doubt_acted"
+    undertaking_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    level: int = Field(ge=1, le=4)
+    act: Literal["asked", "false_day", "excluded", "called_off"]
+    day: int = Field(default=0, ge=0)
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
-    and whose idea it was (``by``: a member, the rules, later the hero). A window put off counts in ``put_off``."""
+    and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
+    window put off counts in ``put_off``. ``aim`` replaces the aim when set: a target warned (``warned``)."""
 
     type: Literal["plan_changed"] = "plan_changed"
     undertaking_id: str = Field(min_length=1)
     window: dict[str, Any] = Field(default_factory=dict)
     by: str = ""
+    aim: dict[str, Any] = Field(default_factory=dict)
 
 
 class MemberChanged(_Change):
@@ -3842,7 +3903,8 @@ StateChange = Annotated[
     # undertakings' changes, grouped like belief's (undertakings.md, section 14)
     | (TroubleBegan | TroubleSettled | UndertakingBegan | StepPlanned | StepTaken | UndertakingSettled
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
-       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned)
+       | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
+       | DoubtRaised | DoubtAnswered | DoubtActed)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

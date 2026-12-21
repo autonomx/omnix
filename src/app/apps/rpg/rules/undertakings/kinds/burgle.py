@@ -250,19 +250,77 @@ def skill(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> int:
     return skill_of(simulation, leader, [_d(step) for step in _l(undertaking.get("steps"))])
 
 
+def _watch_told(undertaking: Mapping[str, Any]) -> dict[str, Any]:
+    """What the watch was last told of it by the hero (``moves.inform``), if anything."""
+    told = [_d(one) for one in _l(_d(undertaking.get("hero")).get("did")) if _s(_d(one).get("move")) == "inform"]
+    return told[-1] if told else {}
+
+
+def _waiting(undertaking: Mapping[str, Any], place: str) -> dict[str, Any]:
+    """The watch waits there then, when the hero told it the place and a time inside the window: what it was told
+    is all it acts on, right or wrong (section 9)."""
+    told = _watch_told(undertaking)
+    facts = _d(told.get("told"))
+    window = _d(undertaking.get("window"))
+    when = _s(facts.get("when"))
+    if not told or _s(facts.get("where")) != place or not when.isdigit():
+        return {}
+    return told if int(window.get("from") or 0) <= int(when) < int(window.get("to") or 0) else {}
+
+
+def _wondering(undertaking: Mapping[str, Any], what: str, day: int) -> list[StateChange]:
+    """When it goes wrong, its people wonder about the hero only if they have reason: the hero is or was in it, or
+    asked one of them about it."""
+    from app.apps.rpg.rules.undertakings.doubts import members, raised
+
+    hero = _d(undertaking.get("hero"))
+    knew = _s(hero.get("part")) not in ("", "none") or any(
+        _s(_d(one).get("move")) in ("ask_in", "ask_about") and _s(_d(one).get("with")) in members(undertaking)
+        for one in _l(hero.get("did")))
+    if not knew:
+        return []
+    event = f"{what}:{_s(undertaking.get('id'))}"
+    return [change for npc in members(undertaking) for change in raised(undertaking, npc, what, event, day)]
+
+
 def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int
               ) -> list[StateChange]:
-    """Done at its minute: the strongbox robbed, or tried, with those who are there then."""
-    from app.apps.rpg.rules.crime.others import commit
+    """Done at its minute, with those who are there then: a strongbox robbed, or tried. What the hero did meets it
+    here (section 9): a place warned has it seen to; the watch waits where and when it was told; a tool spoiled won't
+    open the lock; a box already emptied gives nothing. Each but the watch leaves its people wondering about the
+    hero, if they had reason to."""
+    from app.apps.rpg.rules.crime.others import caught_waiting, commit
 
     undertaking_id = _s(undertaking.get("id"))
     place = _s(_d(undertaking.get("window")).get("at"))
     act_id = f"act:{undertaking_id}"
+    day = minute // DAY
+    warned = _d(_d(undertaking.get("aim")).get("warned"))
+    if warned:
+        return [UndertakingSettled(undertaking_id=undertaking_id, result="failed",
+                                   cause={"warned": _s(warned.get("by"))}, day=day),
+                *_wondering(undertaking, "warned", day)]
+    waiting = _waiting(undertaking, place)
+    if waiting:
+        return [*caught_waiting(simulation, act_id=act_id, undertaking=undertaking, place=place, minute=minute,
+                                since=since, told_day=int(waiting.get("day") or day)),
+                UndertakingSettled(undertaking_id=undertaking_id, result="failed",
+                                   cause={"act": act_id, "watch": _s(waiting.get("with"))}, day=day)]
+    steps = [_d(step) for step in _l(undertaking.get("steps"))]
+    spoiled = [_s(step.get("step")) for step in steps if _s(step.get("state")) == "spoiled"]
+    if any(_s(step.get("does")) == "get_tool" for step in steps if _s(step.get("step")) in spoiled):
+        return [UndertakingSettled(undertaking_id=undertaking_id, result="failed", cause={"spoiled": spoiled},
+                                   day=day), *_wondering(undertaking, "spoiled", day)]
     changes, haul, band = commit(simulation, act_id=act_id, undertaking=undertaking, place=place, minute=minute,
                                  since=since, skill=skill(simulation, undertaking))
     result = "worked" if haul else "failed"
-    return [*changes, UndertakingSettled(undertaking_id=undertaking_id, result=result,
-                                         cause={"act": act_id, "band": band}, day=minute // DAY)]
+    cause: dict[str, Any] = {"act": act_id, "band": band, **({"spoiled": spoiled} if spoiled else {})}
+    wondering: list[StateChange] = []
+    if not haul and band in ("strong", "success"):  # in, and nothing there: someone was first (section 9)
+        cause["empty"] = place
+        wondering = _wondering(undertaking, "robbed_first", day)
+    return [*changes, UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=cause, day=day),
+            *wondering]
 
 
 __all__ = ["ANSWERS", "KIND", "LAWLESS", "at_window", "begun", "fit", "follows", "means", "raised", "settled",

@@ -115,6 +115,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "in the money slot), attend a service, be initiated into a faith, renounce one's faith, confess, accept "
              "the penance asked, set out on a pilgrimage, take sanctuary, or attend a funeral held here",
              frozenset({"rite"})),
+    "undertaking": ("a hand in what someone here is up to, aimed at one of its choices listed in SCENE: ask to be let "
+                    "in on it, lend a hand with a part of it or do that part so it fails, advise doing it a night "
+                    "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
+                    "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
+                    "what one of them holds against you, or leave it", frozenset({"undertaking"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.

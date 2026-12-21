@@ -585,6 +585,8 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
     act = {"id": "act:undertaking:3:1", "kind": "theft", "law_id": "", "place_id": market, "coins": 0, "minute": 6000,
            "day": 4, "undertaking": "undertaking:3:1", "doers": [npc], "seen": [], "state": "unknown"}
     acted, _ = reduce(begun, [c.OtherActCommitted(act=act)])
+    doubted, _ = reduce(begun, [c.DoubtRaised(undertaking_id="undertaking:3:1", npc_id=npc, what="listened",
+                                              event="listen:turn:4", weight=1, day=4)])
     return [
         (c.PlanChanged(undertaking_id="undertaking:3:1", window={**window, "from": 8880, "to": 9000, "put_off": 1}),
          begun),
@@ -594,6 +596,13 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
         (c.OtherDoerMoved(act_id=act["id"], npc_id=npc, state="held", place_id=market, until=11, day=4), acted),
         (c.UndertakingLearned(undertaking_id="undertaking:3:1", fact="when", value="6000", how="overheard", source=npc,
                               day=4), begun),
+        (c.HeroPartChanged(undertaking_id="undertaking:3:1", part="taking_part", by=npc, did={"move": "ask_in"},
+                           day=4), begun),
+        (c.DoubtRaised(undertaking_id="undertaking:3:1", npc_id=npc, what="listened", event="listen:turn:4", weight=1,
+                       day=4), begun),
+        (c.DoubtAnswered(undertaking_id="undertaking:3:1", npc_id=npc, event="listen:turn:4", how="account", day=5),
+         doubted),
+        (c.DoubtActed(undertaking_id="undertaking:3:1", npc_id=npc, level=1, act="asked", day=5), doubted),
     ]
 
 
@@ -982,7 +991,8 @@ HARMLESS = frozenset({
     "trouble_began", "undertaking_began", "step_planned", "step_taken", "character_kept", "venture_opened",
     "venture_closed",
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
-    "plan_changed", "other_act_moved", "undertaking_learned",
+    "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
+    "doubt_acted",
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

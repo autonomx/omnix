@@ -3,6 +3,9 @@
 A card is made only of what the hero knows (``undertakings.known``), never of the undertaking itself: its title gives
 nothing away ("Something Orik is up to" until ``what`` is known), each fact says how and from whom it came and whether
 it stands (heard, confirmed, contradicted), and when it is over the card says how it ended and why, in plain words.
+It says the hero's part in it, the sign that a member has been asking about them (section 10's rule of warning), and
+the moves the hero can make on it now, each with what it costs or risks (``moves.offers``). A false day looks like any
+other: nothing on it says which a member gave to see what happens.
 """
 from __future__ import annotations
 
@@ -13,9 +16,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
 
-ENDED = {"worked": "It was done.", "failed": "It went wrong for them.", "dropped": "It came to nothing."}
-WHY_ENDED = {"missed": "One of them couldn't be there.", "setting": "They gave it up.",
+ENDED = {"worked": "It was done.", "failed": "It went wrong for them.", "dropped": "It came to nothing.",
+         "stopped": "It was stopped.", "partly": "Some of it was done."}
+WHY_ENDED = {"watch": "The watch was waiting for them.", "warned": "It was seen to before they came.",
+             "spoiled": "Something they counted on was spoiled.", "empty": "Someone had been there first.",
+             "need_answered": "What it was for was seen to.", "turned": "One of them wanted no more of it.",
+             "doubt": "They called it off.", "missed": "One of them couldn't be there.", "setting": "They gave it up.",
              "act": "They tried it.", "lapsed": "Time passed it by."}
+PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
+        "left": "You left it."}
 
 
 def _ended(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
@@ -51,8 +60,16 @@ def card(simulation: Mapping[str, Any], undertaking_id: str, row: Mapping[str, A
     if end:
         cause = next((key for key in WHY_ENDED if key in _d(end.get("cause"))), "")
         over = {"result": ENDED.get(_s(end.get("result")), "It is over."), "why": WHY_ENDED.get(cause, "")}
+    from app.apps.rpg.rules.undertakings.doubts import asking
+    from app.apps.rpg.rules.undertakings.moves import offers
+
+    live = _d(_d(_d(_sections.undertakings_of(simulation)).get(book.LIVE)).get(undertaking_id))
+    part = _s(_d(live.get("hero")).get("part"))
+    signs = [f"{person_name(simulation, npc)} has been asking about you." for npc in asking(live)]
     return {"id": undertaking_id, "title": title, "people": [{"id": npc, "name": person_name(simulation, npc)} for npc in who],
-            "facts": shown, "due": "" if over else due, "since": int(row.get("since") or 0), "over": over}
+            "facts": shown, "due": "" if over else due, "since": int(row.get("since") or 0), "over": over,
+            **({"part": PART[part]} if part in PART else {}), **({"signs": signs} if signs else {}),
+            **({"moves": offers(simulation, undertaking_id)} if live else {})}
 
 
 def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

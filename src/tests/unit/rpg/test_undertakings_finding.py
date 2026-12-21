@@ -176,7 +176,8 @@ def test_listening_closer_to_lowered_voices_on_a_success_gives_one_more_fact(mon
     assert [row["fact"] for row in finding.known_facts(_sim(done), U)] == ["who", "who", "when"]
     monkeypatch.setattr(checks, "check", _rolled("failure"))
     noticed = finding.listen(_sim(done), conversation_id=thread)
-    assert [type(change) for change in noticed.changes] == [c.ConversationClosed]
+    assert [type(change) for change in noticed.changes] == [c.ConversationClosed, c.DoubtRaised]
+    assert noticed.changes[-1].what == "listened" and noticed.changes[-1].npc_id in (MIRI, ORIK)  # scenario 8
     assert "stop" in noticed.lines[-1]
 
 

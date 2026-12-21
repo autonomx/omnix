@@ -297,8 +297,13 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
         got = [*_who(simulation, undertaking_id, [npc for npc in speakers if npc in members(row)], "listened", lead,
                      day), learned(undertaking_id, fact, value, "listened", source=lead, day=day)]
         return Listened([*tried.changes, *got], [*tried.lines, "You catch a little more of it."], rolls=tried.rolls)
+    from app.apps.rpg.rules.undertakings.doubts import raised
+
     stop = [ConversationClosed(conversation_id=conversation_id)] if thread is not None else []
-    return Listened([*tried.changes, *stop], [*tried.lines, "They notice you listening, and stop."], rolls=tried.rolls)
+    doubt = raised(row, lead, "listened", f"listen:{turn_key or routines.clock(simulation)}", day,
+                   seen_by=[npc for npc in speakers if npc in members(row)])  # a reason they could have (section 10)
+    return Listened([*tried.changes, *stop, *doubt], [*tried.lines, "They notice you listening, and stop."],
+                    rolls=tried.rolls)
 
 
 def cue(simulation: Mapping[str, Any], speakers: Sequence[str]) -> str:

@@ -50,7 +50,31 @@ FOLLOWS_DAYS = 10  # a haul stays in the pot this long, where the watch can stil
 PUT_OFF_MOST = 1  # a window missed is put off once, then dropped
 PUT_OFF_DAYS = 2
 
-__all__ = ["BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",
+# Taking part (sections 9 and 10, step 4).
+ASK_IN_TRUST = 30  # a lawless plan takes in someone its member trusts this far; a lawful one anyone not distrusted
+INVITE_TRUST = 40  # a member who trusts the hero this far brings it up with them (being told, section 8)
+ADVISE_TRUST = 20  # the leader takes the hero's advice from this far
+QUESTIONS_A_DAY = 2  # a third question to a member in one day is a doubt
+WARN_TRUST = 30  # a warning believed by trust, or by a fact the hero has from two sources or their own eyes
+INFORM_FACTS = 2  # what the law wants before it acts on the hero's word
+INFORM_PRICE_MEALS = 3  # at most, once, from the watch's treasury
+SPOIL_DIFFICULTY = 12  # the hero's sneak, 2 more for each member there
+TURN_DIFFICULTY = 12  # the hero's persuade, 2 more for each point of the member's greed over 3
+ANSWER_DIFFICULTY = 10  # the hero's persuade, 2 more for each point of the doubt's weight
+THREAT_MEALS = 5  # what someone pays to keep it quiet, at most: from the pot first, then their household
+DOUBT_WEIGHTS = {"listened": 1, "asked": 1, "refused": 1, "left": 2, "spoiled": 2, "warned": 2, "robbed_first": 2,
+                 "seen_with_law": 3, "turning": 3}
+DOUBT_LEVELS = (1, 3, 4, 6)  # what a member must hold to act one step further: ask, a false day, exclude, call off
+LEADER_ONLY_FROM = 3  # excluding the hero and calling it off are the leader's
+PASS_HOURS = (8, 12, 18, 21)  # members awake in one place at one of these hours of a day pass on what they hold
+FALSE_DAYS = 1  # a false day is the real one moved on this far
+MOVE_MINUTES = {"listen": 10, "ask_in": 10, "help": 60, "spoil": 60, "advise": 10, "ask_about": 10, "warn": 10,
+                "inform": 20, "turn": 20, "answer_need": 10, "threaten": 10, "leave": 5, "answer": 10}
+
+__all__ = ["ADVISE_TRUST", "ANSWER_DIFFICULTY", "ASK_IN_TRUST", "DOUBT_LEVELS", "DOUBT_WEIGHTS", "FALSE_DAYS",
+           "INFORM_FACTS", "INFORM_PRICE_MEALS", "INVITE_TRUST", "LEADER_ONLY_FROM", "MOVE_MINUTES", "PASS_HOURS",
+           "QUESTIONS_A_DAY", "SPOIL_DIFFICULTY", "THREAT_MEALS", "TURN_DIFFICULTY", "WARN_TRUST",
+           "BENT_LEANINGS", "BURGLE_MOST", "BURGLE_PARTNER_IN", "FOLLOWS_DAYS", "PUT_OFF_DAYS", "PUT_OFF_MOST",
            "WINDOW_DAYS", "WINDOW_HOURS", "WINDOW_MINUTES", "BENT_LEANING_IN", "BENT_WEIGHTS", "CAPS", "LAPSE_DAYS", "MEETING_REACH",
            "NOTICED_IN", "NO_SCHEDULE_HOUR", "ON_THE_ROAD", "ORDINARY_IN", "ORDINARY_KINDS", "RAISE_DAYS",
            "RECENT_DAYS", "REST_DAYS", "SAME_SETTLEMENT_WAY", "SAVING_FLOOR_PARTS", "SAVING_SHARE", "START_IN",

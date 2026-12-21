@@ -25,7 +25,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import StateChange, VentureClosed, VentureOpened, WorkChanged
+from app.apps.rpg.foundation.state.changes import (
+    PurseChanged,
+    StateChange,
+    VentureClosed,
+    VentureOpened,
+    WorkChanged,
+)
 from app.apps.rpg.rules.economy import figures as EF
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.undertakings import figures as F
@@ -109,6 +115,8 @@ def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def profile(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], keeper: str, amount: int, day: int
             ) -> dict[str, Any]:
+    from app.apps.rpg.rules.undertakings.kinds.venture import stake_of
+
     aim = _d(undertaking.get("aim"))
     settlement = _s(aim.get("market"))
     shares = _d(_place(simulation, settlement).get("shares_k"))
@@ -117,7 +125,8 @@ def profile(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], keepe
     return {"kind": RETAIL, "settlement": settlement, "owner": _book.households_of(settlement), "deals": deals,
             "share": share, "margin_k": F.VENTURE_MARGIN_K, "positions": 0, "working": amount,
             "upkeep_day": pitch_day(simulation, settlement), "venture": _s(undertaking.get("id")), "keeper": keeper,
-            "trade": _s(aim.get("trade")), "opened": day}
+            "trade": _s(aim.get("trade")), "opened": day,
+            **({"stake": stake_of(undertaking)} if stake_of(undertaking) else {})}
 
 
 def _keeper_name(simulation: Mapping[str, Any], keeper: str) -> str:
@@ -192,6 +201,9 @@ def look(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         settlement = _s(row.get("settlement"))
         if row.get("closed"):
             if not _stock_left(simulation, holder):
+                stake = min(_int(row.get("stake")), _book.cash_of(book, holder))
+                if stake:  # the hero's stake, as far as what is left of it holds (undertakings.md, section 6)
+                    out.append(PurseChanged(delta_copper=stake, reason="a stake paid back", counterparty=holder))
                 out.append(VentureClosed(holder_id=holder, final=True))
             continue
         opened_day = _int(row.get("opened"))

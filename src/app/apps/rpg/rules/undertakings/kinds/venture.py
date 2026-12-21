@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
     MarketGoodsMoved,
+    PurseChanged,
     StateChange,
     StepTaken,
     UndertakingEnded,
@@ -149,12 +150,24 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
             UndertakingEnded(undertaking_id=undertaking_id, day=today)]
 
 
+def stake_of(undertaking: Mapping[str, Any]) -> int:
+    """What the hero put toward its sum (``moves.help``): theirs again if it ends without a stall, or when the stall
+    is taken down (section 6)."""
+    return sum(int(_d(one).get("coins") or 0) for one in _l(_d(undertaking.get("hero")).get("did"))
+               if _s(_d(one).get("move")) == "help")
+
+
 def ended(undertaking: Mapping[str, Any], today: int, result: str, cause: Mapping[str, Any], have: int,
           settlement: str) -> list[StateChange]:
-    """It ends without a stall: what its pot raised goes back to the households, then it is over."""
+    """It ends without a stall: the hero's stake goes back to them, what else its pot raised to the households,
+    then it is over."""
     undertaking_id = _s(undertaking.get("id"))
     out: list[StateChange] = [UndertakingSettled(undertaking_id=undertaking_id, result=result, cause=dict(cause),
                                                  day=today)]
+    stake = min(have, stake_of(undertaking))
+    if stake:
+        out.append(PurseChanged(delta_copper=stake, reason="a stake paid back", counterparty=_s(undertaking.get("pot"))))
+        have -= stake
     if have:
         out.append(MarketGoodsMoved(transfers=[{"from": _s(undertaking.get("pot")),
                                                 "to": _book.households_of(settlement), "amount": have,
@@ -163,4 +176,4 @@ def ended(undertaking: Mapping[str, Any], today: int, result: str, cause: Mappin
     return out
 
 
-__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "ended", "means", "raised", "saved", "settled", "weight"]
+__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "ended", "stake_of", "means", "raised", "saved", "settled", "weight"]

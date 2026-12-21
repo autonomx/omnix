@@ -21614,6 +21614,192 @@
         "title": "DirectionWithdrawn",
         "type": "object"
       },
+      "DoubtActed": {
+        "additionalProperties": false,
+        "description": "A member acts on what they hold (section 10), one step further a day at most and each step after the one\nbefore it, so the rule of warning holds: they ``asked`` about the hero (the sign), gave a ``false_day``, ``excluded``\nthem, or ``called_off`` the whole of it. Never sent.",
+        "properties": {
+          "act": {
+            "enum": [
+              "asked",
+              "false_day",
+              "excluded",
+              "called_off"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "level": {
+            "maximum": 4,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "doubt_acted",
+            "default": "doubt_acted",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "npc_id",
+          "level",
+          "act",
+          "type",
+          "day"
+        ],
+        "title": "DoubtActed",
+        "type": "object"
+      },
+      "DoubtAnswered": {
+        "additionalProperties": false,
+        "description": "A doubt struck out (section 10): by the hero's ``account``, a friend's ``word`` or a ``proof``. Never sent.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "event": {
+            "minLength": 1,
+            "title": "Event",
+            "type": "string"
+          },
+          "how": {
+            "enum": [
+              "account",
+              "word",
+              "proof"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "doubt_answered",
+            "default": "doubt_answered",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "npc_id",
+          "event",
+          "how",
+          "type",
+          "day"
+        ],
+        "title": "DoubtAnswered",
+        "type": "object"
+      },
+      "DoubtRaised": {
+        "additionalProperties": false,
+        "description": "What a member holds against the hero (section 10): what it is, the committed ``event`` it points to, who saw\nit, ``source`` when another member told them of it (\"\" when it was their own eyes), its weight. Never sent.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "event": {
+            "minLength": 1,
+            "title": "Event",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "seen_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Seen By",
+            "type": "array"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "doubt_raised",
+            "default": "doubt_raised",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          },
+          "weight": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Weight",
+            "type": "integer"
+          },
+          "what": {
+            "enum": [
+              "listened",
+              "asked",
+              "refused",
+              "seen_with_law",
+              "warned",
+              "spoiled",
+              "left",
+              "robbed_first",
+              "turning"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "npc_id",
+          "what",
+          "event",
+          "weight",
+          "type",
+          "source",
+          "seen_by",
+          "day"
+        ],
+        "title": "DoubtRaised",
+        "type": "object"
+      },
       "DubApproval": {
         "properties": {
           "approve": {
@@ -32023,6 +32209,59 @@
           "type"
         ],
         "title": "HeroNameHeard",
+        "type": "object"
+      },
+      "HeroPartChanged": {
+        "additionalProperties": false,
+        "description": "The hero's part in an undertaking (undertakings.md, section 10), the one place it is kept: ``none``,\n``invited``, ``taking_part``, ``excluded`` or ``left``, and ``by`` whom (who asked them in, or turned them away).\n``did`` is one thing the hero did in it (section 9: ``{\"move\", ...}``), kept with it, for what follows to read:\na step helped, a warning, what the law was told. Sent in the turn's report: the hero has it.",
+        "properties": {
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "did": {
+            "additionalProperties": true,
+            "title": "Did",
+            "type": "object"
+          },
+          "part": {
+            "enum": [
+              "none",
+              "invited",
+              "taking_part",
+              "excluded",
+              "left"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "type": {
+            "const": "hero_part_changed",
+            "default": "hero_part_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "part",
+          "type",
+          "by",
+          "day"
+        ],
+        "title": "HeroPartChanged",
         "type": "object"
       },
       "HeroPoliticsMoved": {
@@ -51566,8 +51805,13 @@
       },
       "PlanChanged": {
         "additionalProperties": false,
-        "description": "An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),\nand whose idea it was (``by``: a member, the rules, later the hero). A window put off counts in ``put_off``.",
+        "description": "An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),\nand whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A\nwindow put off counts in ``put_off``. ``aim`` replaces the aim when set: a target warned (``warned``).",
         "properties": {
+          "aim": {
+            "additionalProperties": true,
+            "title": "Aim",
+            "type": "object"
+          },
           "by": {
             "default": "",
             "title": "By",
@@ -71138,6 +71382,18 @@
       "RpgUndertakingMove": {
         "additionalProperties": true,
         "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
           "conversation_id": {
             "anyOf": [
               {
@@ -71156,6 +71412,17 @@
             "title": "Move",
             "type": "string"
           },
+          "price": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
           "speakers": {
             "anyOf": [
               {
@@ -71170,6 +71437,42 @@
               }
             ],
             "title": "Speakers"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "undertaking_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undertaking Id"
           }
         },
         "required": [
@@ -80484,6 +80787,11 @@
         "additionalProperties": false,
         "description": "What became of a step at its minute (section 3): its state, what it gave, who noticed. ``coins`` move into the\nundertaking's pot from ``from_account`` with it (a sum raised, section 6).",
         "properties": {
+          "by_hero": {
+            "default": false,
+            "title": "By Hero",
+            "type": "boolean"
+          },
           "coins": {
             "default": 0,
             "minimum": 0,
@@ -80555,7 +80863,8 @@
           "seen_by",
           "coins",
           "from_account",
-          "hero_saw"
+          "hero_saw",
+          "by_hero"
         ],
         "title": "StepTaken",
         "type": "object"
@@ -91716,6 +92025,9 @@
                   "direction_given": "#/components/schemas/DirectionGiven",
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
+                  "doubt_acted": "#/components/schemas/DoubtActed",
+                  "doubt_answered": "#/components/schemas/DoubtAnswered",
+                  "doubt_raised": "#/components/schemas/DoubtRaised",
                   "dues_closed": "#/components/schemas/DuesClosed",
                   "dues_opened": "#/components/schemas/DuesOpened",
                   "ecology_advanced": "#/components/schemas/EcologyAdvanced",
@@ -91752,6 +92064,7 @@
                   "held_returned": "#/components/schemas/HeldReturned",
                   "hero_kin_made": "#/components/schemas/HeroKinMade",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
+                  "hero_part_changed": "#/components/schemas/HeroPartChanged",
                   "hero_politics_moved": "#/components/schemas/HeroPoliticsMoved",
                   "holder_opened": "#/components/schemas/HolderOpened",
                   "holding_changed": "#/components/schemas/HoldingChanged",
@@ -93006,6 +93319,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/UndertakingLearned"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroPartChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/DoubtRaised"
+                },
+                {
+                  "$ref": "#/components/schemas/DoubtAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/DoubtActed"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"

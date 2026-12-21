@@ -114,7 +114,7 @@ export function RpgNarrativeTabs({
           <RpgBrokerCards cards={brokers} onRequest={onQuestAction} />
           {stories.length || brokers.length || undertakings.length ? <h4 className="rpg-quest-section">Quests</h4> : null}
           <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} />
-          <RpgUndertakingCards cards={undertakings} />
+          <RpgUndertakingCards cards={undertakings} onChanged={onStoryChanged} sessionId={sessionId} />
         </>
       ) : null}
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}

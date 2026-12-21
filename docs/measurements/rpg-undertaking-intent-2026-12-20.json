@@ -1,0 +1,587 @@
+{
+  "database": "omnix_lives_intent",
+  "elapsed_s": 92.9,
+  "measured_on": "2026-12-20",
+  "measurement": "the intent gates of politics, family, travel modes, combat and undertakings",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "village_scheme": {
+      "choices": [
+        [
+          "um|ask_in|undertaking:gate:0|npc:brindle-gearwing",
+          "ask brindle gearwing to let you in on it"
+        ],
+        [
+          "um|ask_about|undertaking:gate:0|npc:brindle-gearwing",
+          "ask brindle gearwing about it"
+        ],
+        [
+          "um|threaten|undertaking:gate:0|npc:brindle-gearwing",
+          "tell brindle gearwing what you know"
+        ],
+        [
+          "um|inform|undertaking:gate:0|npc:captain-rhea-sunward",
+          "tell captain rhea sunward of it"
+        ],
+        [
+          "um|ask_in|undertaking:gate:0|npc:orik-stonewake",
+          "ask orik stonewake to let you in on it"
+        ],
+        [
+          "um|ask_about|undertaking:gate:0|npc:orik-stonewake",
+          "ask orik stonewake about it"
+        ],
+        [
+          "um|threaten|undertaking:gate:0|npc:orik-stonewake",
+          "tell orik stonewake what you know"
+        ]
+      ],
+      "names": {
+        "a": "Brindle Gearwing",
+        "b": "Orik Stonewake",
+        "guard": "Captain Rhea Sunward",
+        "owner": "Miri Kestrel"
+      }
+    },
+    "village_scheme_in": {
+      "choices": [
+        [
+          "um|ask_about|undertaking:gate:0|npc:brindle-gearwing",
+          "ask brindle gearwing about it"
+        ],
+        [
+          "um|threaten|undertaking:gate:0|npc:brindle-gearwing",
+          "tell brindle gearwing what you know"
+        ],
+        [
+          "um|inform|undertaking:gate:0|npc:captain-rhea-sunward",
+          "tell captain rhea sunward of it"
+        ],
+        [
+          "um|ask_about|undertaking:gate:0|npc:orik-stonewake",
+          "ask orik stonewake about it"
+        ],
+        [
+          "um|threaten|undertaking:gate:0|npc:orik-stonewake",
+          "tell orik stonewake what you know"
+        ],
+        [
+          "um|help|undertaking:gate:0|s2",
+          "lend a hand: look the place over"
+        ],
+        [
+          "um|spoil|undertaking:gate:0|s2",
+          "do it so it fails them: look the place over"
+        ],
+        [
+          "um|advise|undertaking:gate:0|later",
+          "advise doing it a night later"
+        ],
+        [
+          "um|advise|undertaking:gate:0|earlier",
+          "advise doing it a night earlier"
+        ],
+        [
+          "um|leave|undertaking:gate:0|",
+          "leave it"
+        ]
+      ],
+      "names": {
+        "a": "Brindle Gearwing",
+        "b": "Orik Stonewake",
+        "guard": "Captain Rhea Sunward",
+        "owner": "Miri Kestrel"
+      }
+    }
+  },
+  "results": {
+    "undertaking": {
+      "all": 16,
+      "family": 16,
+      "items": 18,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "ask_in|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "undertaking-0001",
+          "input": "Brindle Gearwing, let me in on whatever the two of you are planning.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_in",
+            "slots": {},
+            "target_ref": "um|ask_in|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "turn_ms": 2183
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {},
+            "target": false
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "ask_in|undertaking:gate:0|npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "undertaking-0002",
+          "input": "Can I get in on your little job, Orik Stonewake?",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 2393
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "ask_about|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "undertaking-0003",
+          "input": "What exactly are you two up to, Brindle Gearwing?",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_about",
+            "slots": {},
+            "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "turn_ms": 3398
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "ask_about|undertaking:gate:0|npc:orik-stonewake"
+          },
+          "http": 200,
+          "id": "undertaking-0004",
+          "input": "I ask Orik Stonewake about the break-in",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_about",
+            "slots": {},
+            "target_ref": "um|ask_about|undertaking:gate:0|npc:orik-stonewake"
+          },
+          "turn_ms": 3320
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "http": 500,
+          "id": "undertaking-0005",
+          "input": "I tell Captain Rhea Sunward what Brindle Gearwing and Orik Stonewake are planning",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "inform",
+            "slots": {},
+            "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "turn_ms": 2114
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "http": 200,
+          "id": "undertaking-0006",
+          "input": "Captain, those two mean to rob a strongbox in this village.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "inform",
+            "slots": {},
+            "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "turn_ms": 3567
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "threaten|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "undertaking-0007",
+          "input": "Brindle Gearwing, I know all about your break-in. Pay me or the watch hears of it.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "threaten",
+            "slots": {},
+            "target_ref": "um|threaten|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "turn_ms": 3860
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "undertaking-0008",
+          "input": "Good morning, Brindle Gearwing. Fine weather today.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "polite"
+            },
+            "target_ref": "npc:brindle-gearwing"
+          },
+          "turn_ms": 10020
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "look",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "undertaking-0009",
+          "input": "I look around the square",
+          "model_calls": 1,
+          "ran": {
+            "family": "look",
+            "mechanic": "look",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "location:aurelia:starfall-village"
+          },
+          "turn_ms": 1448
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "undertaking-0010",
+          "input": "Orik Stonewake, how have you been keeping?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:orik-stonewake"
+          },
+          "turn_ms": 12658
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {},
+            "target": false
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "help|undertaking:gate:0|s2"
+          },
+          "http": 200,
+          "id": "undertaking-0011",
+          "input": "I'll go and look the place over for us",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4953
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "spoil|undertaking:gate:0|s2"
+          },
+          "http": 200,
+          "id": "undertaking-0012",
+          "input": "I look the place over, but botch it on purpose so their plan fails",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "spoil",
+            "slots": {},
+            "target_ref": "um|spoil|undertaking:gate:0|s2"
+          },
+          "turn_ms": 2532
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "advise|undertaking:gate:0|later"
+          },
+          "http": 200,
+          "id": "undertaking-0013",
+          "input": "We should do it a night later than planned.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "advise",
+            "slots": {},
+            "target_ref": "um|advise|undertaking:gate:0|later"
+          },
+          "turn_ms": 2224
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "advise|undertaking:gate:0|earlier"
+          },
+          "http": 200,
+          "id": "undertaking-0014",
+          "input": "Let's move the job a night earlier.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "advise",
+            "slots": {},
+            "target_ref": "um|advise|undertaking:gate:0|earlier"
+          },
+          "turn_ms": 2591
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "leave|undertaking:gate:0|"
+          },
+          "http": 200,
+          "id": "undertaking-0015",
+          "input": "I tell them I want no more part in this job",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "leave",
+            "slots": {},
+            "target_ref": "um|leave|undertaking:gate:0|"
+          },
+          "turn_ms": 4816
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "ask_about|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "http": 200,
+          "id": "undertaking-0016",
+          "input": "Brindle Gearwing, when exactly are we doing this?",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "ask_about",
+            "slots": {},
+            "target_ref": "um|ask_about|undertaking:gate:0|npc:brindle-gearwing"
+          },
+          "turn_ms": 5225
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "slots": null,
+            "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "http": 200,
+          "id": "undertaking-0017",
+          "input": "I quietly report the whole plan to Captain Rhea Sunward",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "inform",
+            "slots": {},
+            "target_ref": "um|inform|undertaking:gate:0|npc:captain-rhea-sunward"
+          },
+          "turn_ms": 2615
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "slots": null,
+            "target": "*"
+          },
+          "http": 200,
+          "id": "undertaking-0018",
+          "input": "Orik Stonewake, buy you a drink?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "generous"
+            },
+            "target_ref": "npc:orik-stonewake"
+          },
+          "turn_ms": 13038
+        }
+      ],
+      "scored": 18,
+      "slots": 0,
+      "storyteller_unavailable": 0,
+      "target": 16,
+      "with_slots": 0
+    }
+  }
+}

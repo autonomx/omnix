@@ -103,5 +103,19 @@ def others_due(simulation: Mapping[str, Any], *, before: int, after: int) -> lis
     return tick(simulation, before, after)
 
 
-__all__ = ["choose_day", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
+def doubts_told(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What members told each other of the hero the day before (``doubts.told_day``)."""
+    from app.apps.rpg.rules.undertakings.doubts import told_day
+
+    return told_day(simulation, day)
+
+
+def doubts_acted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """What they do about it, a step a day at most (``doubts.acted_day``)."""
+    from app.apps.rpg.rules.undertakings.doubts import acted_day
+
+    return acted_day(simulation, day)
+
+
+__all__ = ["choose_day", "doubts_acted", "doubts_told", "law_day", "others_due", "raise_day", "settle_day", "steps_due", "troubles_day", "wake",
            "window_due"]

@@ -1111,6 +1111,36 @@ up) waits for the moves of step 4, and the colour of a fact (a model call off th
 plain words, as section 12 says it does when that call fails. "Careless" is caution 1 or less, and "their own place"
 a place one of them sleeps in; both are first values.
 
+**Step 4 as built (2026-12-20, branch `rpg-lives`).** The moves in `rules/undertakings/moves.py`, each through one
+function whichever way it is asked for: the card's buttons (the turn route's `undertaking` field, with `move`,
+`undertaking_id` and `target`, `step` or `choice`), or typed words, read by the intent call into the same moves listed
+in SCENE as choices of a new family, `undertaking`, which are there only while the hero knows of one under way. A move
+that can't be made refuses with its reason and no turn. Built: *ask in*, *help* (a step in its person's place, where it
+is done, or coin toward a venture's sum, which comes back if it ends without a stall, and from the stall when it is
+taken down), *spoil* (unseen, the step looks done; with a member there, the hero's `sneak` against 12, 2 more for each),
+*advise* (a night later or earlier; the window keeps `idea: hero`), *ask about* (a member, or someone who saw a step and
+can say who), *warn* (believed by trust 30, or by a fact from two sources or the hero's own eyes; the aim keeps
+`warned` and the window is then failed), *inform* (the watch waits where and when it was told: if that is inside the
+window, those who come are taken in the act with nothing taken, the hero's word the `told` piece; told a wrong day, it
+waits for nothing; after the act the hero's word is a piece of the case; a price once, at most 3 meals from the
+treasury), *turn* (alone with a member, `persuade`; without its leader it ends), *answer the need* (a debt paid to the
+one owed or a shortfall made up: the trouble `answered` and the plan `stopped`), *threaten* (a careful member pays
+from the pot, then their household; a hot one won't; either way a `wronged` trouble with the hero as its subject),
+*leave*, and *answer* a doubt (a friend's word, or the hero's account on a check). The hero's part is `hero` on the
+record, with the last 16 things they did; `HeroPartChanged` is sent, the doubts never. **Doubts**
+(`rules/undertakings/doubts.py`): each with its event and who saw it; at the day's turn-over each passes to a member
+who met its holder awake at 8, 12, 18 or 21 the day before; then each member acts one step further at most, by what
+they hold (1, 3, 4, 6): they ask about the hero (the card's sign), give a false day (a day later, told as true when
+next asked), and, the leader only, shut the hero out and call it off. The book refuses a step that skips the one
+before or comes the same day, so the rule of warning is kept where nothing can go round it. **Being told** is a
+consequence step: a member who trusts the hero 40, holds nothing against them and has just spoken with them asks them
+in. A failed listen is a doubt. At the window, a warned place, a spoiled tool and a box already empty each fail it,
+and its people wonder about the hero only if the hero is or was in it or asked one of them. One change beyond the
+table: `DoubtActed`, the step a member takes. Not built: *take it over*, which compares the hero's standing among the
+members with their leader's and so waits for the ties of [social life](social-life.md); *do it first* needs nothing
+of its own (it is the hero's own crime, and the window finds the box empty); *be there* is step 5's; inform to a rival
+or a broker waits for the later kinds.
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

@@ -16,6 +16,11 @@ The part is ``{"troubles", "live", "ended", "rested", "bents", "places", "made",
   "day", "state"}]}``, each fact apart because some will be wrong: ``heard``, ``confirmed`` by a second source or their
   own eyes, ``contradicted`` when two disagree; at most ``KNOWN_MOST``, the oldest that has ended dropped first.
 
+A live undertaking also keeps the hero's side of it (section 10): ``hero``, ``{"part", "by", "since", "did"}``, the
+hero's part and the last ``HERO_DID_MOST`` things they did in it; and ``doubts``, by member, ``{"held": [{"what",
+"event", "source", "seen_by", "weight", "day", "answered"}], "acted": {"level", "day"}}``. A member acts one level
+further at most once a day, and only past the level before (``DoubtActed``): the rule of warning, kept here.
+
 ``apply`` takes the part and returns it after the change; what the part can't take raises ``UndertakingsRefused``,
 which the reducer turns into ``ChangeRejected``. The pot's coin is the coin book's, moved by the reducer beside it.
 """
@@ -28,6 +33,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 
 from .changes import (
     CharacterKept,
+    DoubtActed,
+    DoubtAnswered,
+    DoubtRaised,
+    HeroPartChanged,
     MemberChanged,
     PlanChanged,
     SettlementWoke,
@@ -57,6 +66,8 @@ ENDED_KEPT = 20
 BENTS_MOST = 200  # whose character is kept; then only the known or kept begin one (rules/undertakings/choose.py)
 KNOWN_MOST = 20  # undertakings the hero knows of, kept; the oldest ended go first
 FACTS_MOST = 12  # facts kept of one
+HERO_DID_MOST = 16  # what the hero did in one, kept
+HELD_MOST = 12  # doubts kept of one member
 REST_KEPT_DAYS = 30  # a rest older than this is over (``rules/undertakings/figures.REST_DAYS``)
 ENDED_FIELDS = ("id", "kind", "settlement", "members", "why", "end", "chain", "hero")
 
@@ -152,6 +163,7 @@ def _step(raw: Mapping[str, Any]) -> dict[str, Any]:
                  "needs": dict(_d(raw.get("needs"))), "state": _s(raw.get("state")) or "planned",
                  "gave": dict(_d(raw.get("gave"))), "seen_by": [_s(npc) for npc in _l(raw.get("seen_by")) if _s(npc)],
                  "hero_saw": True if raw.get("hero_saw") is True else None,
+                 "by_hero": True if raw.get("by_hero") is True else None,
                  "tries": tries if tries > 1 else None,
                  "way": {key: int(value) for key, value in _d(raw.get("way")).items() if int(value or 0)}},
                 "from", "to")
@@ -216,7 +228,8 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
             raise UndertakingsRefused(f"step {change.step_id} is already settled")
         found.update({"state": change.state, "gave": {**_d(found.get("gave")), **dict(change.gave)},
                       "seen_by": sorted({*_l(found.get("seen_by")), *change.seen_by}), "taken": change.minute,
-                      **({"hero_saw": True} if change.hero_saw else {})})
+                      **({"hero_saw": True} if change.hero_saw else {}),
+                      **({"by_hero": True} if change.by_hero else {})})
         row["steps"] = [_set(step, "from", "to") for step in steps]
     elif isinstance(change, UndertakingSettled):
         row = _live(out, change.undertaking_id)
@@ -257,8 +270,10 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
             raise UndertakingsRefused("a window has a place, and ends after it starts")
         if window:
             row["window"] = window
-        else:
+        elif not change.aim:  # a change of aim alone leaves the window as it was
             row.pop("window", None)
+        if change.aim:
+            row["aim"] = dict(change.aim)
     elif isinstance(change, MemberChanged):
         row = _live(out, change.undertaking_id)
         members = [dict(_d(member)) for member in _l(row.get("members"))]
@@ -290,6 +305,19 @@ def apply(part: Mapping[str, Any], change: Any) -> dict[str, Any]:
         out[BENTS] = kept
     elif isinstance(change, UndertakingLearned):
         out[KNOWN] = _learned(out, change)
+    elif isinstance(change, HeroPartChanged):
+        row = _live(out, change.undertaking_id)
+        hero = dict(_d(row.get("hero")))
+        moved = _s(hero.get("part")) != change.part
+        did = [dict(_d(one)) for one in _l(hero.get("did"))]
+        if change.did:
+            did = [*did, {**dict(change.did), "day": change.day}][-HERO_DID_MOST:]
+        row["hero"] = _set({"part": change.part, "by": change.by or _s(hero.get("by")),
+                            "since": change.day if moved else int(hero.get("since") or change.day), "did": did},
+                           "part", "since")
+    elif isinstance(change, (DoubtRaised, DoubtAnswered, DoubtActed)):
+        row = _live(out, change.undertaking_id)
+        row["doubts"] = _doubts(row, change)
     else:  # pragma: no cover - the reducer sends only these
         raise UndertakingsRefused(f"not an undertaking's change: {getattr(change, 'type', change)}")
     return out
@@ -326,11 +354,43 @@ def _learned(part: Mapping[str, Any], change: UndertakingLearned) -> dict[str, d
     return known
 
 
+def _member(row: Mapping[str, Any], npc_id: str) -> bool:
+    return any(_s(_d(member).get("npc_id")) == npc_id and _d(member).get("in") is not False
+               for member in _l(row.get("members")))
+
+
+def _doubts(row: Mapping[str, Any], change: Any) -> dict[str, dict[str, Any]]:
+    """A member's doubts after one more, one answered, or one acted on (section 10)."""
+    doubts = {_s(key): dict(_d(value)) for key, value in _d(row.get("doubts")).items()}
+    if not _member(row, change.npc_id):
+        raise UndertakingsRefused(f"{change.npc_id} is not in {change.undertaking_id}")
+    mine = doubts.get(change.npc_id) or {}
+    held = [dict(_d(one)) for one in _l(mine.get("held"))]
+    if isinstance(change, DoubtRaised):
+        if any(_s(one.get("event")) == change.event for one in held):
+            return doubts  # they hold it already: told twice is told once
+        held = [*held, _set({"what": change.what, "event": change.event, "source": change.source,
+                             "seen_by": list(change.seen_by), "weight": change.weight, "day": change.day},
+                            "weight", "day")][-HELD_MOST:]
+    elif isinstance(change, DoubtAnswered):
+        found = next((one for one in held if _s(one.get("event")) == change.event and not one.get("answered")), None)
+        if found is None:
+            raise UndertakingsRefused(f"{change.npc_id} holds no doubt {change.event} unanswered")
+        found["answered"] = {"how": change.how, "day": change.day}
+    else:
+        acted = _d(mine.get("acted"))
+        if change.level != int(acted.get("level") or 0) + 1 or (acted and change.day <= int(acted.get("day") or 0)):
+            raise UndertakingsRefused("a member acts one step further, on a later day than the step before")
+        mine = {**mine, "acted": {"level": change.level, "act": change.act, "day": change.day}}
+    doubts[change.npc_id] = _set({**mine, "held": held}, "held")
+    return doubts
+
+
 def pot_of(undertaking_id: str) -> str:
     return f"pot:{undertaking_id}"
 
 
-__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FACTS_MOST", "FINDINGS", "KINDS", "KNOWN", "KNOWN_MOST",
+__all__ = ["BENTS", "BENTS_MOST", "DOES", "ENDED", "ENDED_KEPT", "FACTS_MOST", "HELD_MOST", "HERO_DID_MOST", "FINDINGS", "KINDS", "KNOWN", "KNOWN_MOST",
            "LIVE", "LIVE_MOST", "MADE",
            "PLACES", "REST_KEPT_DAYS", "RESTED", "ENDED_FIELDS", "ROLES", "STAGES", "STEP_STATES", "TROUBLES", "TROUBLES_OPEN", "TROUBLES_SETTLED_KEPT",
            "TROUBLE_KINDS", "UndertakingsRefused", "apply", "pot_of"]

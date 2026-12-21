@@ -1,0 +1,18 @@
+{"id": "undertaking-0001", "scene": "village_scheme", "input": "{a}, let me in on whatever the two of you are planning.", "family": "undertaking", "target": "ask_in|undertaking:gate:0|npc:brindle-gearwing", "tags": ["undertaking"]}
+{"id": "undertaking-0002", "scene": "village_scheme", "input": "Can I get in on your little job, {b}?", "family": "undertaking", "target": "ask_in|undertaking:gate:0|npc:orik-stonewake", "tags": ["undertaking"]}
+{"id": "undertaking-0003", "scene": "village_scheme", "input": "What exactly are you two up to, {a}?", "family": "undertaking", "target": "ask_about|undertaking:gate:0|npc:brindle-gearwing", "tags": ["undertaking"]}
+{"id": "undertaking-0004", "scene": "village_scheme", "input": "I ask {b} about the break-in", "family": "undertaking", "target": "ask_about|undertaking:gate:0|npc:orik-stonewake", "tags": ["undertaking"]}
+{"id": "undertaking-0005", "scene": "village_scheme", "input": "I tell {guard} what {a} and {b} are planning", "family": "undertaking", "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward", "tags": ["undertaking"]}
+{"id": "undertaking-0006", "scene": "village_scheme", "input": "Captain, those two mean to rob a strongbox in this village.", "family": "undertaking", "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward", "tags": ["undertaking"]}
+{"id": "undertaking-0007", "scene": "village_scheme", "input": "{a}, I know all about your break-in. Pay me or the watch hears of it.", "family": "undertaking", "target": "threaten|undertaking:gate:0|npc:brindle-gearwing", "tags": ["undertaking"]}
+{"id": "undertaking-0008", "scene": "village_scheme", "input": "Good morning, {a}. Fine weather today.", "family": "talk", "target": "*", "tags": ["no_move"]}
+{"id": "undertaking-0009", "scene": "village_scheme", "input": "I look around the square", "family": "look", "target": "*", "tags": ["no_move"]}
+{"id": "undertaking-0010", "scene": "village_scheme", "input": "{b}, how have you been keeping?", "family": "talk", "target": "*", "tags": ["no_move"]}
+{"id": "undertaking-0011", "scene": "village_scheme_in", "input": "I'll go and look the place over for us", "family": "undertaking", "target": "help|undertaking:gate:0|s2", "tags": ["undertaking"]}
+{"id": "undertaking-0012", "scene": "village_scheme_in", "input": "I look the place over, but botch it on purpose so their plan fails", "family": "undertaking", "target": "spoil|undertaking:gate:0|s2", "tags": ["undertaking"]}
+{"id": "undertaking-0013", "scene": "village_scheme_in", "input": "We should do it a night later than planned.", "family": "undertaking", "target": "advise|undertaking:gate:0|later", "tags": ["undertaking"]}
+{"id": "undertaking-0014", "scene": "village_scheme_in", "input": "Let's move the job a night earlier.", "family": "undertaking", "target": "advise|undertaking:gate:0|earlier", "tags": ["undertaking"]}
+{"id": "undertaking-0015", "scene": "village_scheme_in", "input": "I tell them I want no more part in this job", "family": "undertaking", "target": "leave|undertaking:gate:0|", "tags": ["undertaking"]}
+{"id": "undertaking-0016", "scene": "village_scheme_in", "input": "{a}, when exactly are we doing this?", "family": "undertaking", "target": "ask_about|undertaking:gate:0|npc:brindle-gearwing", "tags": ["undertaking"]}
+{"id": "undertaking-0017", "scene": "village_scheme_in", "input": "I quietly report the whole plan to {guard}", "family": "undertaking", "target": "inform|undertaking:gate:0|npc:captain-rhea-sunward", "tags": ["undertaking"]}
+{"id": "undertaking-0018", "scene": "village_scheme_in", "input": "{b}, buy you a drink?", "family": "talk", "target": "*", "tags": ["no_move"]}

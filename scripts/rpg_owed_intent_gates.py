@@ -14,6 +14,10 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
   trip stopped on its way.
 - ``combat`` (action-points.md and ammunition.md; the `fight_move` and `bundles` slots, and throwing): Aurelia's grove
   with an echo wolf met and the hero well armed, the same with an empty pistol in hand, and the village's stalls.
+- ``undertaking`` (undertakings.md, section 9; the `undertaking` family): Aurelia's village with two of the people
+  there planning a break-in the hero knows of (what it is and who), its strongbox's owner and a guard of the watch
+  there too; once with the hero not in it, once taking part. Each move the card offers, typed, and talk with the
+  same people that is no move. Item text may hold ``{a}``, ``{b}``, ``{owner}`` and ``{guard}``.
 
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
@@ -45,8 +49,9 @@ from tests.rehearsal.rpg.recording import add_recording_options, gate_recorded  
 
 SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
-         "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl"}
-WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia"}
+         "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl",
+         "undertaking": SETS / "undertaking_set" / "undertaking.jsonl"}
+WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -108,6 +113,58 @@ def _politics_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[str,
     names["vacant_office_id"] = vacant_office
     names["offices"] = json.dumps(offices_seen, default=str)
     return snapshot, names
+
+
+# --- undertaking ----------------------------------------------------------------------------------------------------
+
+
+def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    """The village with a break-in planned by two of the people there, the hero knowing what it is and who; its box's
+    owner and a guard there too (see the module's doc). The hero not in it, and taking part. The names, for the
+    items' text."""
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules.crime import law as L
+    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules.undertakings.finding import person_name
+
+    snapshot = copy.deepcopy(snapshot)
+    sim = snapshot["simulation_state"]
+    here, minute = routines.hero_location(sim), routines.clock(sim)
+    world = L.world_of(sim)
+    pool = sorted(ambient_talk.people_here(sim, here, minute, hearing="room", addressee="").pool)
+    settlement = L.settlement_of(world, here) or here
+    boxes = [place for place in sorted(world.get("locations") or {})
+             if (L.settlement_of(world, place) or place) == settlement and P.has_strongbox_at(sim, place)
+             and P.box_owner(sim, place)]
+    aim = boxes[0] if boxes else ""
+    owner = P.box_owner(sim, aim) if aim else ""
+    guards = L.guards(world, L.law_at(sim, here))
+    guard = next((npc for npc in guards if npc in pool), guards[0] if guards else "")
+    members = [npc for npc in pool if npc not in {owner, guard}][:2]
+    assert len(members) == 2 and owner and guard, (pool, owner, guard)
+    for npc in (owner, guard):  # both stand where the hero does
+        sim["world_model"]["npcs"][npc]["location_id"] = here
+        sim.setdefault("npc_index", {}).setdefault(npc, {})["location_id"] = here
+    day = minute // 1440
+    trouble = {"id": "trouble:gate:owes", "who": members[0], "kind": "owes", "about": owner, "sum": 40,
+               "cause": {"from": "ordinary"}, "since": day}
+    uid = "undertaking:gate:0"
+    plan = {"id": uid, "kind": "burgle", "settlement": settlement, "since": day,
+            "members": [{"npc_id": members[0], "role": "leader"}, {"npc_id": members[1], "role": "partner"}],
+            "why": {"trouble": trouble["id"]}, "aim": {"place": aim}, "pot": f"pot:{uid}",
+            "steps": [{"step": "s2", "does": "look_over", "who": members[0], "at": here, "from": minute + 1440,
+                       "to": minute + 1500}],
+            "window": {"at": aim, "from": (day + 3) * 1440 + 23 * 60, "to": (day + 3) * 1440 + 25 * 60, "ways": {}}}
+    learned = [c.UndertakingLearned(undertaking_id=uid, fact=fact, value=value, how="overheard", source=members[0],
+                                    day=day) for fact, value in (("what", "burgle"), ("who", members[0]),
+                                                                 ("who", members[1]), ("where", aim))]
+    outside, _ = reduce(snapshot, [c.TroubleBegan(trouble=trouble), c.UndertakingBegan(undertaking=plan), *learned])
+    inside, _ = reduce(outside, [c.HeroPartChanged(undertaking_id=uid, part="taking_part", by=members[0], day=day)])
+    names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
+             "guard": person_name(sim, guard)}
+    return {"village_scheme": outside, "village_scheme_in": inside}, names
 
 
 # --- kin ------------------------------------------------------------------------------------------------------------
@@ -374,6 +431,14 @@ def main(argv: list[str] | None = None) -> int:
         snapshot, names = _politics_scene(runner.snapshots[("aurelia", "village")])
         runner.snapshots[("aurelia", "village_politics")] = snapshot
         prepared["politics"] = {"names": names, "choices": acts.choices(snapshot["simulation_state"])}
+    if "undertaking" in chosen:
+        from app.apps.rpg.rules.undertakings.moves import choices as move_choices
+
+        scenes, scheme_names = _undertaking_scenes(runner.snapshots[("aurelia", "village")])
+        names.update(scheme_names)
+        for scene, there in scenes.items():
+            runner.snapshots[("aurelia", scene)] = there
+            prepared[scene] = {"names": scheme_names, "choices": move_choices(there["simulation_state"])}
     if "kin" in chosen:
         snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
         runner.snapshots[("starter", "tavern_wed")] = snapshot
@@ -420,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
             "all": sum(record["correct"]["all"] for record in scored),
             "records": records,
         }
-    report = {"measurement": "the intent gates of politics, family, travel modes and combat",
+    report = {"measurement": "the intent gates of politics, family, travel modes, combat and undertakings",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

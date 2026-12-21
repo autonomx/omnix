@@ -76,6 +76,12 @@ class RpgUndertakingMove(_TypedRequestModel):
     move: str = Field(min_length=1, max_length=40)
     conversation_id: str | None = Field(default=None, max_length=200)
     speakers: list[str] | None = Field(default=None, max_length=2)
+    # A move on an undertaking the hero knows of (undertakings.md, section 9): its card's id, and what it is made on.
+    undertaking_id: str | None = Field(default=None, max_length=200)
+    target: str | None = Field(default=None, max_length=200)
+    step: str | None = Field(default=None, max_length=40)
+    choice: str | None = Field(default=None, max_length=20)
+    price: bool | None = None
 
 class RpgApplyTurnRequestBody(_TypedRequestModel):
     command: str | dict[str, Any] | None = None
@@ -127,7 +133,14 @@ _ROUTE_SENTINEL = "_omnix_rpg_session_routes_registered"
 _GENESIS_CONTRACT_VERSION = "rpg_genesis_v2"
 _LOCAL_DIALOGUE_FIXTURE_HEADER = "x-omnix-rpg-live-smoke"
 DIRECTION_COMMAND = "A direction for the game master."  # a direction turn's line (the web sends the same)
-UNDERTAKING_COMMAND = "You listen closer."  # a listening turn's line, whatever the client sent (undertakings.md, 8)
+# A move's line, whatever the client sent (undertakings.md, sections 8 and 9): the player's words stay out of the journal.
+UNDERTAKING_COMMANDS = {
+    "listen": "You listen closer.", "ask_in": "You ask to be let in on it.", "help": "You lend a hand with it.",
+    "spoil": "You lend a hand with it.", "advise": "You give your advice on it.", "ask_about": "You ask about it.",
+    "warn": "You give a warning.", "inform": "You go to the watch.", "turn": "You try to talk them out of it.",
+    "answer_need": "You see to what they need.", "threaten": "You tell them what you know.",
+    "leave": "You say you want no more of it.", "answer": "You give your account of it."}
+UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 
@@ -626,12 +639,18 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 action={"turn_kind": "structured_action", "type": "story_arc",
                         "thread_id": str(story.get("thread_id") or "")[:120], "choice": str(story.get("choice") or "")[:20]})
         if isinstance(undertaking, dict) and undertaking:
+            move = str(undertaking.get("move") or "")[:40]
             return await execute_foreground_rpg_turn(
-                session_id=session_id, command=UNDERTAKING_COMMAND, request=http_request,
-                action={"turn_kind": "structured_action", "type": "undertaking",
-                        "move": str(undertaking.get("move") or "")[:40],
+                session_id=session_id, command=UNDERTAKING_COMMANDS.get(move, UNDERTAKING_COMMAND),
+                request=http_request,
+                action={"turn_kind": "structured_action", "type": "undertaking", "move": move,
                         "conversation_id": str(undertaking.get("conversation_id") or "")[:200],
-                        "speakers": [str(npc)[:200] for npc in list(undertaking.get("speakers") or [])[:2]]})
+                        "speakers": [str(npc)[:200] for npc in list(undertaking.get("speakers") or [])[:2]],
+                        "undertaking_id": str(undertaking.get("undertaking_id") or "")[:200],
+                        "target": str(undertaking.get("target") or "")[:200],
+                        "step": str(undertaking.get("step") or "")[:40],
+                        "choice": str(undertaking.get("choice") or "")[:20],
+                        "price": undertaking.get("price") is True})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,

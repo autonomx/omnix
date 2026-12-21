@@ -236,6 +236,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
+    from app.apps.rpg.rules.undertakings.moves import choices as undertaking_choices
+
+    for move_id, name in undertaking_choices(state):  # a hand in what someone is up to (undertakings.md, 9)
+        add(move_id, "undertaking", (name,), True)
     from app.apps.rpg.rules.family.funerals import choices as funeral_choices
 
     for funeral_id, name in funeral_choices(state):  # a death's funeral held here today (belief-and-culture.md, 11)

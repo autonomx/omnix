@@ -156,7 +156,8 @@ def _turn_over(work: _Working, day: int) -> None:
 
 def _undertakings_day(work: _Working, day: int) -> None:
     """What the world's people are up to, after the economy's day (undertakings.md, section 14): the watch's day with
-    other people's acts, troubles, sums raised, what opens or ends, the stalls' look, and who begins something."""
+    other people's acts, troubles, sums raised, what opens or ends, the stalls' look, who begins something,
+    and what members hold against the hero, told on and acted on (section 10)."""
     from app.apps.rpg.rules.economy.ventures import look
     from app.apps.rpg.rules.undertakings import day as undertakings
 
@@ -166,6 +167,8 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
     work.fold(undertakings.choose_day(work.simulation, day))
+    work.fold(undertakings.doubts_told(work.simulation, day))
+    work.fold(undertakings.doubts_acted(work.simulation, day))
 
 
 def _windows(work: _Working, start: int, end: int) -> None:

@@ -44,6 +44,11 @@ export interface RpgListenTarget {
 
 /** The listening turn's fixed line (the server uses its own, whatever is sent). */
 export const LISTEN_COMMAND = 'You listen closer.';
+/** A move's line, likewise: the server writes the move's own. */
+export const UNDERTAKING_COMMAND = 'You take a hand in it.';
+
+/** A move the card offered (undertakings.md, 9), sent back as it came. */
+export type RpgUndertakingMoveRequest = components['schemas']['RpgUndertakingMove'];
 
 export interface RpgAroundYouState {
   shown?: boolean;
@@ -70,6 +75,22 @@ export function keepAroundYou(sessionId: string, state: unknown): void {
   else fromTheTurn.delete(sessionId);
 }
 
+/** A turn on an undertaking, listening closer included: why it was refused, in the game's words, or "". */
+async function undertakingTurn(
+  sessionId: string,
+  command: string,
+  undertaking: RpgUndertakingMoveRequest,
+  fallback: string,
+): Promise<string> {
+  const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+    params: { path: { session_id: sessionId } },
+    body: { command, undertaking },
+  });
+  if (!error) return '';
+  const detail = (error as { detail?: unknown }).detail;
+  return typeof detail === 'string' && detail ? detail : fallback;
+}
+
 export const rpgTalkClient = {
   async aroundYou(sessionId: string): Promise<RpgAroundYouState> {
     const kept = fromTheTurn.get(sessionId);
@@ -85,15 +106,13 @@ export const rpgTalkClient = {
 
   /** Listening closer is a turn (undertakings.md, 8): the hero's check, then one more fact, or being noticed. Why it
    * couldn't be taken, in the game's words, or "" when it was. */
-  async listen(sessionId: string, target: RpgListenTarget): Promise<string> {
-    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
-      params: { path: { session_id: sessionId } },
-      body: { command: LISTEN_COMMAND, undertaking: { move: 'listen', ...target } },
-    });
-    if (!error) return '';
-    const detail = (error as { detail?: unknown }).detail;
-    return typeof detail === 'string' && detail ? detail : 'There is nothing there to listen to just now.';
-  },
+  listen: (sessionId: string, target: RpgListenTarget): Promise<string> =>
+    undertakingTurn(sessionId, LISTEN_COMMAND, { move: 'listen', ...target }, 'There is nothing there to listen to just now.'),
+
+  /** A move on what someone is up to (undertakings.md, 9), as its card offered it: a turn. Why it couldn't be made,
+   * in the game's words, or "" when it was. */
+  undertakingMove: (sessionId: string, move: RpgUndertakingMoveRequest): Promise<string> =>
+    undertakingTurn(sessionId, UNDERTAKING_COMMAND, move, 'That cannot be done just now.'),
 
   async overheard(sessionId: string): Promise<RpgTalkThread[]> {
     const response = await unwrap(api.GET('/api/rpg/sessions/{session_id}/overheard', {
