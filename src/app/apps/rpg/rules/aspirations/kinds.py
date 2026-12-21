@@ -156,8 +156,13 @@ def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any
         if L.pupils_of(simulation, npc_id):
             return "", "", ""
         return "pupil", "learn", _s(of.get("trade"))
-    if wants == "make_peace":
+    if wants in ("make_peace", "be_forgiven"):
         return "go_between", "make_peace", _s(of.get("with"))
+    if wants == "mastery":
+        trade = _s(of.get("trade"))
+        if T.master(simulation, npc_id, trade) or L.has_teacher(simulation, npc_id):
+            return "", "", ""
+        return "teacher", "learn", trade
     return "", "", ""
 
 
@@ -183,6 +188,10 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
         from app.apps.rpg.rules.undertakings.kinds.make_peace import between
 
         return [(about, [one]) for one in between(simulation, npc_id, about, settlement) if (need, one) not in tried]
+    if need == "teacher" and _s(wish.get("wants")) == "mastery":  # only a master teaches one already able
+        return [(about, [one]) for one in residents(simulation).get(settlement) or ()
+                if T.master(simulation, one, about) and (need, one) not in tried
+                and L.will_teach(simulation, one, npc_id, about) and goes_to_rival(simulation, npc_id, one)]
     trades = module.means(simulation, npc_id, settlement)
     if need == "teacher":
         return [(trade, people) for trade, people in trades if trade == about and people

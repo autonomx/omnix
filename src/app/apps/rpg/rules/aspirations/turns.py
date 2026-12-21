@@ -29,7 +29,9 @@ LOYAL = 2  # a tie to the master this warm weighs against going
 SEASON_DAYS = 90  # the hero's word, once a season for one person
 WORD_MOVES = 40  # a bond this strong talks the careless out of it too
 NEIGHBOURS = {"own_place": ("better_work", ""), "learn_trade": ("better_work",), "better_work": ("learn_trade",),
-              "pass_it_on": (), "make_peace": ()}
+              "pass_it_on": (), "make_peace": (), "be_forgiven": (),
+              "mastery": ("pass_it_on",)}
+SORRY = 4  # warmth this high, and someone they wronged is a weight on them (step 5, be_forgiven)
 ENCOURAGE, DISCOURAGE = "encouraged", "discouraged"
 
 
@@ -119,7 +121,7 @@ def impossible(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.aspirations.day import moved
 
-    if _s(row.get("wants")) != "make_peace" or K.alive(simulation, _s(_d(row.get("of")).get("with"))):
+    if _s(row.get("wants")) not in ("make_peace", "be_forgiven") or K.alive(simulation, _s(_d(row.get("of")).get("with"))):
         return []
     return [moved(simulation, npc_id, row, day, state="given_up", turn="given_up", cause={"failed": "impossible"})]
 
@@ -154,7 +156,25 @@ def _happened(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, s
         settled = _d(row.get("settled"))
         if _s(settled.get("how")) == "lapsed" and int(settled.get("day") or -1) in (day - 1, day):
             found.append((who, "unmended", key, {"kind": "make_peace", "of": {"with": about}}))
+    for key, row in sorted(troubles(simulation).items()):
+        who, about = _s(row.get("who")), _s(row.get("about"))
+        if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and about.startswith("npc:")
+                and about != who and int(row.get("since") or -1) in (day - 1, day) and _sorry(simulation, about)):
+            found.append((about, "wronged", key, {"kind": "be_forgiven", "of": {"with": who}}))
     return found
+
+
+def _sorry(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    from app.apps.rpg.rules.undertakings.bent import character_of
+
+    return character_of(simulation, npc_id).trait("warmth") >= SORRY
+
+
+def unforgiven(simulation: Mapping[str, Any], npc_id: str, other: str) -> bool:
+    """Whether ``other`` still holds an open wrong against them."""
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    return any(_s(row.get("kind")) == "wronged" and _s(row.get("about")) == npc_id for row in open_of(simulation, other))
 
 
 def _drawn(simulation: Mapping[str, Any], npc_id: str, key: str, now: str) -> str:

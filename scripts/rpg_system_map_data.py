@@ -818,7 +818,8 @@ NODES = [
          "dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn "
          "by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible "
          "changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries "
-         "since_you_met.",
+         "since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by "
+         "make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days.",
          [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py", A + "session/upgrades/aspirations.py"],
          key_files=[A + "rules/aspirations/nature.py", A + "rules/aspirations/trades.py",
                     A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py",
@@ -831,7 +832,8 @@ NODES = [
          tests=["src/tests/unit/rpg/test_aspirations_wanting.py",
                 "src/tests/unit/rpg/test_aspirations_getting_there.py",
                 "src/tests/unit/rpg/test_aspirations_changing.py",
-                "src/tests/unit/rpg/test_aspirations_back.py"],
+                "src/tests/unit/rpg/test_aspirations_back.py",
+                "src/tests/unit/rpg/test_aspirations_later.py"],
          docs=["docs/rpg/design/npc-lives.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "

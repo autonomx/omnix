@@ -69,12 +69,16 @@ def words(simulation: Mapping[str, Any], aspiration: Mapping[str, Any]) -> str:
     wants = _s(aspiration.get("wants"))
     if wants == "learn_trade":
         return f"to learn {trade}"
+    if wants == "mastery":
+        return f"to master {trade}"
     if wants == "pass_it_on":
         return f"to pass on what they know of {trade}"
     if wants == "own_place":
         return f"a place of their own, selling {_s(of.get('goods'))}"
     if wants == "make_peace":
         return f"to make it up with {_name(simulation, _s(of.get('with')))}"
+    if wants == "be_forgiven":
+        return f"to be forgiven by {_name(simulation, _s(of.get('with')))}"
     if wants == "better_work":
         way = _s(of.get("way"))
         return {"evenings_free": "work that leaves their evenings free",

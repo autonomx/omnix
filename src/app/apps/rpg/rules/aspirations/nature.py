@@ -182,8 +182,13 @@ def of_for(simulation: Mapping[str, Any], npc_id: str, wants: str, given: Mappin
                   if any(group in T.MAKES[trade] for trade in T.taught_in(simulation, settlement))]
         choices = sellable or taught
         return {"goods": choices[pick.randrange(len(choices))]} if choices else {}
-    if wants == "make_peace":
+    if wants in ("make_peace", "be_forgiven"):
         return {"with": given["with"]} if given.get("with") else {}
+    if wants == "mastery":  # a trade they are able in, and someone in their settlement is master of
+        masters = {trade for trade, who in T.taught_in(simulation, settlement).items()
+                   if any(T.master(simulation, one, trade) for one in who if one != npc_id)}
+        trade = given.get("trade") or next((one for one in sorted(mine) if one in masters), "")
+        return {"trade": trade} if trade in mine and trade in masters and not T.master(simulation, npc_id, trade) else {}
     return {}
 
 

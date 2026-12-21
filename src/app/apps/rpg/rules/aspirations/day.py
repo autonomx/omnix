@@ -77,6 +77,8 @@ def reached(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], 
     if wants == "own_place":
         stall = _d(ventures.stalls(simulation).get(npc_id))
         return bool(stall) and not stall.get("closed") and day - int(stall.get("opened") or day) >= STALL_LOOKS_DAYS
+    if wants == "mastery":
+        return T.master(simulation, npc_id, _s(of.get("trade")))
     if wants == "pass_it_on":
         trade = _s(of.get("trade"))
         taught = _d(_d(_sections.aspirations_of(simulation)).get(B.TRADES))
@@ -99,6 +101,7 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
     if wants == "learn_trade":
         if not N.keeps_counter(simulation, npc_id):
             follow.append(("own_place", {}))
+        follow.append(("mastery", {"trade": _s(of.get("trade"))}))
         follow.append(("better_work", {"way": "trade", "trade": _s(of.get("trade"))}))
     elif wants == "own_place":
         follow.append(("pass_it_on", {}))
@@ -143,6 +146,10 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             # time alone brought both back: nobody says they made it up (section 2)
             out.append(moved(simulation, npc_id, row, day, state="given_up", turn="given_up", cause={"passed": True}))
             continue
+        if wants == "be_forgiven" and not turns.unforgiven(simulation, npc_id, _s(of.get("with"))):
+            # the wrong was let go, or answered some other way: nobody forgave them (step 5)
+            out.append(moved(simulation, npc_id, row, day, state="given_up", turn="given_up", cause={"passed": True}))
+            continue
         if wants == "better_work" and A.job_is_better(simulation, npc_id, of) and _at_work(simulation, npc_id, day):
             out.append(moved(simulation, npc_id, row, day, worked=int(row.get("worked") or 0) + 1))
     turned = {change.npc_id for change in out if isinstance(change, AspirationMoved)}
@@ -162,7 +169,7 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
     row = N.row_of(simulation, npc_id)
     if _s(row.get("id")) != aspiration or _s(row.get("state")) in B.ENDED:
         return []
-    if settled.result == "worked" and settled.cause.get("mended") and _s(row.get("wants")) == "make_peace":
+    if settled.result == "worked" and settled.cause.get("mended") and _s(row.get("wants")) in ("make_peace", "be_forgiven"):
         return [moved(simulation, npc_id, row, day, state="reached", turn="reached", cause={"mended": True})]
     if settled.result != "failed":
         return []

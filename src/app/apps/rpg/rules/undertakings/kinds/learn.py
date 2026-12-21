@@ -94,7 +94,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     uid = _s(undertaking.get("id"))
     lesson = lessons.arrangement(simulation, teacher=teacher, pupil=pupil, trade=trade,
                                  place=T.place_for(simulation, teacher, _s(undertaking.get("settlement"))), day=today,
-                                 lesson_id=f"lesson:{uid}", undertaking_id=uid)
+                                 lesson_id=f"lesson:{uid}", undertaking_id=uid,
+                                 to="master" if trades.able(simulation, pupil, trade) else "")
     if lesson is None:  # no hour both can keep: waiting, not failing (section 6)
         return T.ended(undertaking, today, "dropped", {"no_hour": True})
     level = [] if trade in trades.levels(simulation, pupil) else [

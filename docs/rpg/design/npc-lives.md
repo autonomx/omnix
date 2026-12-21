@@ -548,6 +548,26 @@ from code ("Since you were last here: ..."). *Since you met* is on the person's 
 newest first): what was seen, and the aspiration they told while it is theirs. Not built: what the hero heard since
 (social life's step 4) and people's own words of it in ambient talk and chatter; the web's card.
 
+**Step 5 as built (2026-12-21), two of the later aspirations,** each carried by a kind and an owner already there,
+with no new kind of undertaking, change or document version. Built on Claude's recommendations; Q-731 to Q-734 are
+open.
+
+- **`be_forgiven`** (`of.with`, the one they wronged). It comes from what happened (section 6): a `wronged` trouble
+  begun yesterday or today against someone whose warmth is 4 or more, one chance in three, when a new direction is
+  due. It is carried by `make_peace` from the wronger's side: the same go-between and the same two talks, begun as
+  *amends* (`aim.amends`), and peace made also forgives the other's open `wronged` against them (`TroubleSettled`,
+  `forgiven`) and reaches it. A wrong let go or answered some other way gives it up (`passed`); nobody says they
+  were forgiven. The one they wronged dead gives it up as impossible. No neighbour.
+- **`mastery`** (`of.trade`). `master` is no longer only an author's: one already `able` learns more only from a
+  `master` of the trade (`will_teach`), the arrangement is marked `to: master`, and 60 more days of practice
+  (`TO_MASTER`) make them one. It is taken after reaching `learn_trade` (after `own_place` in the list of what more
+  someone may want, before `better_work`), and only of a trade someone in their settlement is master of. Its
+  neighbour is `pass_it_on`.
+
+Not built, each waiting for its owner: `a_family` (World lives decides who pairs; courtship, lives-that-change.md,
+carries the rest), `somewhere_else` (`relocate`), `office` and `a_cause` (politics, `organize`), `wealth` (purses),
+`belong` (a guild's grade). Neither new one can be an author's mark yet: the world's `aspires` list is unchanged.
+
 **The whole order:** undertakings 1 to 5; social life 1 to 3; undertakings' work and debts; this note 1 to 4; the other
 later kinds; this note's 5.
 
@@ -645,6 +665,10 @@ All decided on 2026-12-20, as recommended.
 | Q-714 | **May the hero steer what someone wants?** | Yes, by talking, with their trust, once a season a person. They may refuse |
 | Q-715 | **Do people need levels or skills like the hero's?** | No. Learning, able, master, and only by days of practice that really took place. Master is only written by an author at first |
 | Q-716 | **On by default?** | Yes in a new game, Off in older campaigns, as World lives is. Each has its own switch |
+| Q-731 | **Where does `be_forgiven` come from, and how is it carried?** *Open, built as recommended.* | From a new wrong done by someone warm (4 or more), one in three, when a new direction is due; carried by `make_peace` as amends, which also forgives the wrong |
+| Q-732 | **May an author mark `be_forgiven` or `mastery` on a goal?** *Open.* | Yes, with the pass over the shipped worlds' marks; until then the world's list is unchanged |
+| Q-733 | **How is `mastery` earned, and who wants it?** *Open, built as recommended.* | 60 more days of practice with a master, after learning a trade, when a master of it lives there. Nature doesn't give it yet, so every draw it makes today stays the same |
+| Q-734 | **Which later aspiration next?** *Open.* | `a_family`, once lives-that-change.md's questions are answered; the rest wait for purses, `relocate`, `organize` and a guild's grade |
 
 ## 13. The suggestion this came from (2026-12-20)
 

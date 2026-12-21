@@ -25,6 +25,7 @@ from app.apps.rpg.rules.aspirations import trades as T
 
 DAY = 1440
 TO_ABLE = 30
+TO_MASTER = 60  # more days of practice, with a master, take one already able to master (npc-lives.md, step 5)
 LAPSE_DAYS = 90
 FORGET_DAYS = 365
 WORK_TOGETHER_HOURS = 2
@@ -77,6 +78,8 @@ def will_teach(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: s
 
     if teacher == pupil or not T.able(simulation, teacher, trade) or len(pupils_of(simulation, teacher)) >= B.PUPILS_MOST:
         return False
+    if T.able(simulation, pupil, trade) and not T.master(simulation, teacher, trade):
+        return False  # one already able learns more only from a master
     if has_teacher(simulation, pupil) or ties.warmth(simulation, teacher, pupil) < 0:
         return False
     written = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(teacher)).get("teaches"))
@@ -91,7 +94,7 @@ def will_teach(simulation: Mapping[str, Any], teacher: str, pupil: str, trade: s
 
 
 def arrangement(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trade: str, place: str, day: int,
-                lesson_id: str, undertaking_id: str = "") -> dict[str, Any] | None:
+                lesson_id: str, undertaking_id: str = "", to: str = "") -> dict[str, Any] | None:
     """The lesson's row: an evening hour both are free if there is one, else their first common free hour, on three to
     six days of the week by the seed; None when they share no free hour."""
     from app.apps.rpg.rules.aspirations.nature import roll
@@ -104,7 +107,7 @@ def arrangement(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trad
     pick = roll(simulation, "lesson_days", f"{teacher}|{pupil}", day)
     weekdays = sorted(pick.sample(range(7), 3 + pick.randrange(4)))
     return {"id": lesson_id, "teacher": teacher, "pupil": pupil, "trade": trade, "at": place, "hour": hour,
-            "weekdays": weekdays, "since": day, "undertaking": undertaking_id}
+            "weekdays": weekdays, "since": day, "undertaking": undertaking_id, **({"to": to} if to else {})}
 
 
 def _work_of_trade(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Any:
@@ -164,8 +167,9 @@ def counted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         last = ended_day if lesson_id in practised else int(row.get("last") or 0)
         if not K.alive(simulation, teacher) or not K.alive(simulation, pupil):
             out.append(LessonsEnded(lesson_id=lesson_id, why="gone", day=day))
-        elif days >= TO_ABLE:
-            out += [TradeLevelMoved(npc_id=pupil, trade=trade, level="able", why={"teacher": teacher, "days": days},
+        elif days >= (TO_MASTER if _s(row.get("to")) == "master" else TO_ABLE):
+            level = "master" if _s(row.get("to")) == "master" else "able"
+            out += [TradeLevelMoved(npc_id=pupil, trade=trade, level=level, why={"teacher": teacher, "days": days},
                                     day=day),
                     LessonsEnded(lesson_id=lesson_id, why="learned", day=day)]
         elif day - last >= LAPSE_DAYS:
@@ -189,5 +193,5 @@ def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     return out
 
 
-__all__ = ["LEARNING", "LAPSE_DAYS", "TEACHING", "TO_ABLE", "Lesson", "arrangement", "counted", "forgotten",
+__all__ = ["LEARNING", "LAPSE_DAYS", "TEACHING", "TO_ABLE", "TO_MASTER", "Lesson", "arrangement", "counted", "forgotten",
            "has_teacher", "held_at", "lessons", "pupils_of", "will_teach"]

@@ -92,6 +92,10 @@ def able(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
     return LEVEL_RANK.get(levels(simulation, npc_id).get(trade, ""), 0) >= LEVEL_RANK["able"]
 
 
+def master(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
+    return levels(simulation, npc_id).get(trade, "") == "master"
+
+
 def able_in(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     return {trade for trade, level in levels(simulation, npc_id).items() if LEVEL_RANK[level] >= LEVEL_RANK["able"]}
 
@@ -107,4 +111,4 @@ def taught_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[
     return found
 
 
-__all__ = ["LEVEL_RANK", "MAKES", "WORDS", "able", "able_in", "came_with", "levels", "of_job", "taught_in"]
+__all__ = ["LEVEL_RANK", "MAKES", "WORDS", "able", "able_in", "came_with", "levels", "master", "of_job", "taught_in"]

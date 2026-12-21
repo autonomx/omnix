@@ -4,6 +4,9 @@ It answers its leader's open ``quarrel``. It must have a go-between both sides a
 the leader with the go-between, then the go-between with the other. Settled by both characters and the go-between's
 standing with the other: **mended**, the quarrel settled (the other's too, if they have one) and each side below 0
 brought up to 0, whatever the week; or **worse**, each side a step colder.
+
+**Amends** (npc-lives.md, step 5): begun for ``be_forgiven``, the leader is the one who did the wrong, and peace made
+also forgives the other's open ``wronged`` against them.
 """
 from __future__ import annotations
 
@@ -57,8 +60,9 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
                                  (between, other, T.place_for(simulation, other, settlement))], settlement, day)
     if steps is None:
         return None
+    amends = {"amends": True} if _s(trouble.get("kind")) == "be_forgiven" else {}
     return T.record(kind=KIND, undertaking_id=undertaking_id, npc_id=npc_id, trouble=trouble, settlement=settlement,
-                    day=day, aim={"with": other, "between": between}, steps=steps)
+                    day=day, aim={"with": other, "between": between, **amends}, steps=steps)
 
 
 raised = T.nothing
@@ -75,7 +79,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
         return []
     one = T.leader(undertaking)
     aim = undertaking.get("aim") or {}
-    other, between = _s(aim.get("with")), _s(aim.get("between"))
+    other, between, amends = _s(aim.get("with")), _s(aim.get("between")), bool(aim.get("amends"))
     chance = (MENDS_IN + 5 * (T.character(simulation, one).trait("warmth") + T.character(simulation, other).trait(
         "warmth") - 6) - 5 * (T.character(simulation, other).trait("temper") - 3)
               + 5 * ties.warmth(simulation, other, between))
@@ -86,7 +90,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
             if ties.warmth(simulation, npc, them) < 0:
                 out += ties.moved(simulation, npc, them, 0, "make_peace", today, to=0, mended=True)
             out += [TroubleSettled(trouble_id=_s(row.get("id")), how="forgiven", day=today)
-                    for row in open_of(simulation, npc) if row.get("kind") == "quarrel" and row.get("about") == them]
+                    for row in open_of(simulation, npc) if row.get("about") == them
+                    and (row.get("kind") == "quarrel" or (npc == other and amends and row.get("kind") == "wronged"))]
         return [*out, *T.ended(undertaking, today, "worked", {"mended": True})]
     worse = [change for npc, them in ((one, other), (other, one))
              for change in ties.moved(simulation, npc, them, -1, "make_peace_worse", today)]
