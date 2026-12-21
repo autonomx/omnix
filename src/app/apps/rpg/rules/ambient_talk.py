@@ -516,8 +516,8 @@ PRIVATE_MOST = 3  # private things put forward at a place a turn, one a pair
 def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     """One local telling another a private thing (social-life.md, sections 6 and 8; step 4): what the lead would tell
     the other (``telling.worth``, every rule of who tells whom and what is never told), of nobody else in earshot
-    (a speaker's own trouble may be told by them), said as code writes it (``telling.statement``), and not what the hero has heard already. The hero
-    learns it overheard, one step weaker (``_hearing``)."""
+    (a speaker's own trouble may be told by them), said as code writes it (``telling.statement``), and not what the
+    hero has heard already. The hero learns it overheard, one step weaker (``_hearing``)."""
     from app.apps.rpg.foundation.state import social_book as SB
     from app.apps.rpg.rules.settings import social
     from app.apps.rpg.rules.social import telling
