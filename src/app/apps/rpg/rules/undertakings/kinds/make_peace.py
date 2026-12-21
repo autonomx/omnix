@@ -1,0 +1,95 @@
+"""``make_peace``: mending a quarrel through someone both can bear (docs/rpg/design/undertakings.md, section 5). Pure.
+
+It answers its leader's open ``quarrel``. It must have a go-between both sides are at 0 or warmer toward. Two talks:
+the leader with the go-between, then the go-between with the other. Settled by both characters and the go-between's
+standing with the other: **mended**, the quarrel settled (the other's too, if they have one) and each side below 0
+brought up to 0, whatever the week; or **worse**, each side a step colder.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled
+from app.apps.rpg.rules.undertakings.kinds import talk as T
+
+KIND = "make_peace"
+ANSWERS = ("quarrel",)
+LAWLESS = False
+MENDS_IN = 55  # in a hundred, for even characters; warmth helps, temper hinders
+
+
+def weight(character: Any) -> int:
+    return character.trait("warmth") * 2 + (6 - character.trait("temper"))
+
+
+def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
+    about = _s(trouble.get("about"))
+    return bool(about) and about != "hero"
+
+
+def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
+    """Go-betweens both sides can bear: anyone of the settlement at 0 or warmer from both, and toward both."""
+    from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings.people import residents
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    others = {_s(row.get("about")) for row in open_of(simulation, npc_id) if row.get("kind") == "quarrel"}
+    found = []
+    for other in sorted(others - {"", "hero"}):
+        for between in residents(simulation).get(settlement) or ():
+            if between in (npc_id, other):
+                continue
+            if all(ties.warmth(simulation, one, two) >= 0 for one, two in
+                   ((npc_id, between), (other, between), (between, npc_id), (between, other))):
+                found.append((other, [between]))
+    return found
+
+
+def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
+          trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
+    other, (between,) = trade[0], trade[1]
+    if other != _s(trouble.get("about")):
+        return None
+    steps = T.talks(simulation, [(npc_id, between, T.place_for(simulation, between, settlement)),
+                                 (between, other, T.place_for(simulation, other, settlement))], settlement, day)
+    if steps is None:
+        return None
+    return T.record(kind=KIND, undertaking_id=undertaking_id, npc_id=npc_id, trouble=trouble, settlement=settlement,
+                    day=day, aim={"with": other, "between": between}, steps=steps)
+
+
+raised = T.nothing
+follows = T.follows
+
+
+def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
+    from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    if T.failed(undertaking):
+        return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
+    if not T.done(undertaking):
+        return []
+    one = T.leader(undertaking)
+    aim = undertaking.get("aim") or {}
+    other, between = _s(aim.get("with")), _s(aim.get("between"))
+    chance = (MENDS_IN + 5 * (T.character(simulation, one).trait("warmth") + T.character(simulation, other).trait(
+        "warmth") - 6) - 5 * (T.character(simulation, other).trait("temper") - 3)
+              + 5 * ties.warmth(simulation, other, between))
+    uid = _s(undertaking.get("id"))
+    if T.roll(simulation, "make_peace", uid, today) < chance:
+        out: list[StateChange] = []
+        for npc, them in ((one, other), (other, one)):
+            if ties.warmth(simulation, npc, them) < 0:
+                out += ties.moved(simulation, npc, them, 0, "make_peace", today, to=0, mended=True)
+            out += [TroubleSettled(trouble_id=_s(row.get("id")), how="forgiven", day=today)
+                    for row in open_of(simulation, npc) if row.get("kind") == "quarrel" and row.get("about") == them]
+        return [*out, *T.ended(undertaking, today, "worked", {"mended": True})]
+    worse = [change for npc, them in ((one, other), (other, one))
+             for change in ties.moved(simulation, npc, them, -1, "make_peace_worse", today)]
+    return [*worse, *T.ended(undertaking, today, "failed", {"worse": True})]
+
+
+__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "follows", "means", "raised", "settled", "takes", "weight"]

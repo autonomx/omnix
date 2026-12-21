@@ -1173,6 +1173,23 @@ its cause, at most two deep. Not built: a beating (it needs a fight of its own o
 taken by the watch naming the hero, the travel answer for a journey that won't be back in time, and someone helped
 bringing the next idea to the hero first.
 
+**Step 6, work and debts, as built (2026-12-20, branch `rpg-lives`).** Six kinds on one shared shape
+(`kinds/talk.py`): a talk, an `ask_about` step with `with` that both must keep at its place and hour, then a decision
+from both characters by a seeded roll named by purpose. `raise_coin` answers its leader's `owes` or `short` with
+venture's day of raising (`venture.saved`, the hero's stake as for a venture): raised, the trouble is paid and the pot
+goes to the households; not in time, the stake back and the trouble open. `employment` answers `wants_out` of someone
+who sells from nowhere: a shop or a place that serves in the settlement, with a keeper and fewer than three hands;
+taken on, `WorkChanged` makes them a `hand` there in the keeper's hours, and the trouble is answered. `collect`
+(`NAMED`) answers another's `owes` that names its leader: paid, forgiven, more time, or from a temper of 4 or more a
+`quarrel`; no coin moves. `learn` answers `wants_out` with a teacher at 0 or warmer who is `able` in a trade the
+leader isn't (this build knows only `shopkeeping`, of whoever trades from a place; npc-lives' skills widen it):
+agreed, a kept `teaching` tie, and the trouble stays open. `help` (`HELPS`) answers another's `short` or `owes` when
+the helper is close kin or at warmth 2: done, the trouble paid when what the helper can spare (meals by warmth less
+greed) covers it, not enough otherwise; either way the one helped warms to them. `make_peace` answers an open
+`quarrel` through a go-between all are at 0 or warmer with: mended, each side below 0 brought to 0 whatever the week
+and the quarrels forgiven; worse, a step colder each. Not built: `out_of_work` as a trouble, `collect` paid in part or
+ending `wronged`, `make_peace` for an old coolness with no trouble, coin to a creditor who keeps a stall.
+
 ### First values for steps 1 and 2
 
 All named once in code, for the playthrough suite to tune.

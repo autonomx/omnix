@@ -733,13 +733,16 @@ NODES = [
          "away. accomplice (rules/undertakings/accomplice.py): the hero's own offence for helping, knowing what it "
          "was for, cleared by telling the watch first. revenge (rules/undertakings/kinds/revenge.py): a wrong against "
          "the hero answered by blackening their name, only after word that they have been asking about the hero. "
+         "Ordinary life's kinds (kinds/talk.py, a talk both keep and a decision): raise_coin, employment (a hand's "
+         "work by WorkChanged), collect (another's debt naming them), learn (a teaching tie), help (a friend's need) "
+         "and make_peace (a go-between). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
                     A + "rules/undertakings/moves.py", A + "rules/undertakings/doubts.py",
                     A + "rules/undertakings/played.py", A + "rules/undertakings/accomplice.py",
-                    A + "rules/undertakings/kinds/revenge.py",
+                    A + "rules/undertakings/kinds/revenge.py", A + "rules/undertakings/kinds/talk.py",
                     A + "rules/undertakings/kinds/venture.py", A + "rules/economy/ventures.py",
                     A + "foundation/state/undertakings_book.py", A + "rules/undertakings/view.py"],
          invariants=["No one becomes a criminal from nothing, and nobody on section 4's list is ever picked.",

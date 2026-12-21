@@ -18,9 +18,20 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
 from app.apps.rpg.rules.undertakings import figures as F
-from app.apps.rpg.rules.undertakings.kinds import burgle, revenge, venture
+from app.apps.rpg.rules.undertakings.kinds import (
+    burgle,
+    collect,
+    employment,
+    help,
+    learn,
+    make_peace,
+    raise_coin,
+    revenge,
+    venture,
+)
 
-KINDS = {burgle.KIND: burgle, revenge.KIND: revenge, venture.KIND: venture}
+KINDS = {module.KIND: module for module in (burgle, collect, employment, help, learn, make_peace, raise_coin, revenge,
+                                            venture)}
 
 
 def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -67,22 +78,30 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                 ) -> list[tuple[int, str, dict[str, Any], Any, list[tuple[str, list[str]]]]]:
     """Every fit person, trouble and kind here, with its weight, by person then trouble then kind; ``at_once``, only
     the kinds that begin without the day's roll (``AT_ONCE``: revenge). A kind with ``RESTS`` off doesn't wait out
-    its person's rest after the last one."""
+    its person's rest after the last one. Most kinds answer their person's own troubles; a ``NAMED`` one answers
+    another's that names them (``collect``: a debt owed to them), a ``HELPS`` one another's whom they are fond of
+    (``help``)."""
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.troubles import open_of, tried
 
     rested = {_s(key): int(value or 0) for key, value in _d(_section(simulation).get("rested")).items()}
     taken = busy(simulation)
+    everyone = [row for row in open_of(simulation) if not _s(row.get("answering"))]
     out = []
     for npc_id in people:
         if npc_id in never or npc_id in taken:
             continue
         resting = npc_id in rested and day - rested[npc_id] < F.REST_DAYS
-        for trouble in open_of(simulation, npc_id):
-            if _s(trouble.get("answering")):
-                continue
+        for trouble in everyone:
+            whose = ("own" if _s(trouble.get("who")) == npc_id else
+                     "named" if _s(trouble.get("about")) == npc_id else "other")
             for kind, module in sorted(KINDS.items()):
                 if _s(trouble.get("kind")) not in module.ANSWERS or kind in tried(trouble):
+                    continue
+                if whose != ("named" if getattr(module, "NAMED", False) else
+                             "other" if getattr(module, "HELPS", False) else "own"):
+                    continue
+                if whose == "other" and not module.fond(simulation, npc_id, _s(trouble.get("who"))):
                     continue
                 if (resting and getattr(module, "RESTS", True)) or (at_once and not getattr(module, "AT_ONCE", False)):
                     continue

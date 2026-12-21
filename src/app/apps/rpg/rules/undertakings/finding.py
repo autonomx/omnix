@@ -39,7 +39,10 @@ LISTEN_DIFFICULTY = 13
 CAREFUL_SPEAKER = 2  # more, against a speaker of caution 4 or more
 SIGN_DAYS = 3  # seen at the same place for its steps within this many days
 CUE = "They lower their voices when you look over."
-WHAT = {"burgle": "a break-in", "venture": "a stall of their own", "revenge": "a grudge against you"}
+WHAT = {"burgle": "a break-in", "venture": "a stall of their own", "revenge": "a grudge against you",
+        "raise_coin": "raising a sum", "employment": "looking for work", "collect": "asking for what they're owed",
+        "learn": "finding someone to teach them", "help": "helping someone in need",
+        "make_peace": "making up a quarrel"}
 WHY = {"owes": "owing money", "short": "being short of coin", "wronged": "a wrong done to them",
        "missing": "someone missing", "quarrel": "a quarrel", "wants_out": "wanting out of their work"}
 HOW = {"recruit": "finding someone to help", "look_over": "watching the place", "get_tool": "getting a tool",

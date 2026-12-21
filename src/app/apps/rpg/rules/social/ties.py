@@ -258,11 +258,12 @@ def _room(simulation: Mapping[str, Any], one: str, other: str, *, strong: bool) 
 
 
 def moved(simulation: Mapping[str, Any], one: str, other: str, step: int, why: str, day: int, *,
-          to: int | None = None, quarrel: bool = False) -> list[StateChange]:
-    """``one``'s warmth toward ``other`` moved ``step`` (or set ``to``), for ``why``: at most once a week a side, kept
-    within -3 to 3; [] when nothing would change or there is no room for a mild change."""
+          to: int | None = None, quarrel: bool = False, mended: bool = False) -> list[StateChange]:
+    """``one``'s warmth toward ``other`` moved ``step`` (or set ``to``), for ``why``: at most once a week a side
+    (``mended``, a quarrel made up through a go-between, whatever the week), kept within -3 to 3; [] when nothing
+    would change or there is no room for a mild change."""
     side = _d(_d(row_of(simulation, one, other).get("sides")).get(one))
-    if side and day - _i(side.get("day")) < WEEK:
+    if side and day - _i(side.get("day")) < WEEK and not mended:
         return []
     now = warmth(simulation, one, other)
     after = max(-B.WARMTH_MOST, min(B.WARMTH_MOST, now + step if to is None else to))

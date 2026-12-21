@@ -24,7 +24,13 @@ WHY_ENDED = {"stopped": "You stopped them in the act.", "hero_absent": "You were
              "spoiled": "Something they counted on was spoiled.", "empty": "Someone had been there first.",
              "need_answered": "What it was for was seen to.", "turned": "One of them wanted no more of it.",
              "doubt": "They called it off.", "missed": "One of them couldn't be there.", "setting": "They gave it up.",
-             "act": "They tried it.", "lapsed": "Time passed it by."}
+             "act": "They tried it.", "lapsed": "Time passed it by.", "paid": "The debt was paid.",
+             "forgiven": "The debt was let go.", "quarrel": "Asking for it ended in a quarrel.",
+             "more_time": "They were given more time.", "mended": "The quarrel was made up.",
+             "worse": "It only made things worse between them.", "raised": "The sum was raised.",
+             "taken_on": "They were taken on.", "turned_away": "They were turned away.",
+             "agreed": "A teacher agreed.", "refused": "The teacher said no.", "helped": "The need was seen to.",
+             "not_enough": "What could be spared wasn't enough.", "settled_before": "It was settled before."}
 PART = {"invited": "They have asked you in.", "taking_part": "You are in it.", "excluded": "They have shut you out.",
         "left": "You left it."}
 
