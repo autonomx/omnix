@@ -392,6 +392,10 @@ def _pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[
                 found.append({"kind": "seen_before", "source": _s(npc), "points": {who: how}})
         if _s(step.get("does")) == "get_tool" and _s(step.get("state")) == "done" and row.get("band") == "failure":
             found.append({"kind": "tool", "source": f"tool:{_s(step.get('step'))}", "points": {who: "name"}})
+    if undertaking:  # those who have heard of it (social-life.md, section 6): never evidence, only whom to ask next
+        from app.apps.rpg.rules.social.telling import leads
+
+        found += leads(simulation, _s(undertaking.get("id")), [source for _, source in tried])
     return [piece for piece in found if (piece["kind"], piece["source"]) not in tried]
 
 

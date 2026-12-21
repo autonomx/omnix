@@ -6,7 +6,8 @@
   sides are back where they started and it keeps no word. At most ``TIES_MOST`` in all and ``PERSON_TIES_MOST`` a
   person; a change that needs room names the row it ``replaces``.
 - ``today``: the day's meetings, ``{"day", "meetings": [...]}`` (``MeetingsPlanned``).
-- ``heard``: the private things each person has seen or been told (step 3); the hero's apart in ``hero_heard``.
+- ``heard``: the private things each person has been told, ``HEARD_MOST`` a person and ``ALL_HEARD_MOST`` in all;
+  the hero's apart in ``hero_heard`` (``HERO_HEARD_MOST``), by ``PrivateHeard``.
 """
 from __future__ import annotations
 
@@ -107,22 +108,54 @@ def _meetings(change: Any) -> dict[str, Any]:
     return {"day": change.day, "meetings": rows}
 
 
+HEARD_MOST = 6
+HERO_HEARD_MOST = 40
+ALL_HEARD_MOST = 300
+SURE = ("saw", "told", "they_say")
+HERO = "hero"
+
+
+def _heard(out: dict[str, Any], change: Any) -> None:
+    mine = list(out[HERO_HEARD]) if change.npc_id == HERO else list(out[HEARD].get(change.npc_id) or [])
+    gone = set(change.dropped)
+    mine = [row for row in mine if _s(row.get("id")) not in gone]
+    if change.heard:
+        row = dict(change.heard)
+        if not _s(row.get("id")) or not _s(row.get("about")) or _s(row.get("sure")) not in SURE:
+            raise SocialRefused("a private thing has an id, what it is about and how sure")
+        mine = [old for old in mine if _s(old.get("id")) != row["id"]] + [row]
+    most = HERO_HEARD_MOST if change.npc_id == HERO else HEARD_MOST
+    if len(mine) > most:
+        raise SocialRefused(f"at most {most} private things a person: name the one that goes")
+    if change.npc_id == HERO:
+        out[HERO_HEARD] = mine
+        return
+    heard = {**out[HEARD], change.npc_id: mine}
+    if not mine:
+        heard.pop(change.npc_id, None)
+    if sum(len(rows) for rows in heard.values()) > ALL_HEARD_MOST:
+        raise SocialRefused(f"at most {ALL_HEARD_MOST} private things in all")
+    out[HEARD] = heard
+
+
 def people_in(rows: Any) -> set[str]:
     return {_s(npc) for row in _l(rows) for npc in _l(_d(row).get("who"))}
 
 
 def apply(part: Any, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import MeetingsPlanned, TieMoved
+    from app.apps.rpg.foundation.state.changes import MeetingsPlanned, PrivateHeard, TieMoved
 
     out = part_of(part)
     if isinstance(change, TieMoved):
         out[TIES] = _tie(out[TIES], change)
     elif isinstance(change, MeetingsPlanned):
         out[TODAY] = _meetings(change)
+    elif isinstance(change, PrivateHeard):
+        _heard(out, change)
     else:
         raise SocialRefused(f"not a social change: {type(change).__name__}")
     return out
 
 
-__all__ = ["HEARD", "HERO_HEARD", "KEPT", "MEETINGS_MOST", "PERSON_TIES_MOST", "REASONS", "TIES", "TIES_MOST", "TODAY", "WARMTH_MOST",
+__all__ = ["ALL_HEARD_MOST", "HEARD", "HEARD_MOST", "HERO", "HERO_HEARD", "HERO_HEARD_MOST", "KEPT", "SURE", "MEETINGS_MOST", "PERSON_TIES_MOST", "REASONS", "TIES", "TIES_MOST", "TODAY", "WARMTH_MOST",
            "SocialRefused", "apply", "key", "part_of", "people_in", "rows_of"]

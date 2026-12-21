@@ -376,6 +376,16 @@ place). 100 days of the fixture world: 11.0 s, slowest day 0.15 s, coin balanced
 walk there and back (people are at the place for its hours), a festival or a service taking the evening's place beyond
 the hours a service holds, the town-through-the-day check (section 7), Vesper-9's evenings (scenario 9) on a real world.
 
+**Step 3 as built (2026-12-20).** `PrivateHeard` (sent only when it is the hero's) keeps `social.heard`.
+`rules/social/telling.py`: what a person knows worth telling is their own open trouble (first-hand), a quarrel they are
+in, a step of someone else's plan they saw (`seen_by`), and what they were told; `told` passes one, best first, at a
+meeting or encounter whose roll came up `told`. The openness rules, the never-told list (no child, no kin or close
+friend, no plan of one's own, an author's `shares` on a trouble), the weakening (one detail may drop each time after the
+first) and the room order are as section 6 says; `forgotten` runs in the day's first part. The watch's case
+(`crime/others._pieces`) gains a `hearsay` piece for each who heard of the plan behind it, naming no one and saying who
+told them. Not yet: an undertaking's `ask_about` and `search` answered from those who know, doubts passed this way, a
+member letting a fact slip to a close friend (`heat`), and the hero's own rows (step 4, from ambient talk).
+
 ### Gates
 
 The RPG suites, the playthrough suite and the published-world golden; the payload test with ties, meetings and private

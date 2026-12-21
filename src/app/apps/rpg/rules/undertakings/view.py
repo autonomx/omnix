@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     StepTaken,
     StrongboxRolled,
     MeetingsPlanned,
+    PrivateHeard,
     StrongboxTaken,
     TieMoved,
     TroubleBegan,
@@ -90,7 +91,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     ticked: list[WorldTicked] = []
     tick_at = -1
     for change in changes:
-        if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others):
+        if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
+                isinstance(change, PrivateHeard) and change.npc_id != "hero"):  # another's private thing
             continue
         if isinstance(change, WorldTicked):
             if tick_at < 0:

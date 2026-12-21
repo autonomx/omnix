@@ -3825,6 +3825,19 @@ class MeetingsPlanned(_Change):
     meetings: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class PrivateHeard(_Change):
+    """A private thing someone now knows, or no longer keeps (social-life.md, section 6): ``heard`` is the row
+    ``{"id", "about", "what", "subject", "from", "first", "sure", "day", "knows"}`` (``sure`` one of ``saw``, ``told``,
+    ``they_say``), and ``dropped`` the ids that go (forgotten, or making room). ``npc_id`` may be ``hero``. Never sent but
+    the hero's own."""
+
+    type: Literal["private_heard"] = "private_heard"
+    npc_id: str = Field(min_length=1)
+    heard: dict[str, Any] = Field(default_factory=dict)
+    dropped: list[str] = Field(default_factory=list)
+    day: int = Field(ge=0)
+
+
 class PlanChanged(_Change):
     """An undertaking's plan changes (section 14): its ``window`` (where and when it is done, and who must be there),
     and whose idea it was (``by``: a member, the rules, or the hero, whose idea the window then keeps as ``idea``). A
@@ -3943,7 +3956,7 @@ StateChange = Annotated[
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened
-       | TieMoved | MeetingsPlanned)
+       | TieMoved | MeetingsPlanned | PrivateHeard)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

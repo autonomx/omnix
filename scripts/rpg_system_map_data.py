@@ -767,15 +767,21 @@ NODES = [
          "one close place, or in the open with a reason; chance encounters drawn, not searched for; what came of it "
          "one seeded roll (chat, got on, helped, argued, made up), a quarrel trouble at -2. The day's part "
          "(rules/social/day.py) runs on both sides of undertakings': what came of the day that ends first, the new "
-         "day's meetings last.",
+         "day's meetings last. Telling (rules/social/telling.py): private things (a trouble, a step seen, a quarrel, "
+         "what someone was told) pass one at a meeting, weakening from saw to told to they say, never to a stranger "
+         "but by the candid, never about a child, kin or a close friend, as a trouble's shares allow; kept six a "
+         "person for thirty days or until settled; the watch is led along them, hearsay never evidence.",
          [A + "rules/social/", A + "foundation/state/social_book.py", A + "session/upgrades/social.py"],
          key_files=[A + "rules/social/ties.py", A + "rules/social/meetings.py", A + "rules/social/together.py",
-                    A + "rules/social/day.py", A + "foundation/state/social_book.py"],
+                    A + "rules/social/telling.py", A + "rules/social/day.py", A + "foundation/state/social_book.py"],
          invariants=["How people feel about each other is never worked out from how they feel about the hero, and "
                      "the start is the bent's, never the written profile's.",
                      "A tie is written only when something moved it; nothing here is in a turn's report.",
-                     "The writer is told a pair's manner, never its cause."],
-         tests=["src/tests/unit/rpg/test_social_ties.py", "src/tests/unit/rpg/test_social_meetings.py"],
+                     "The writer is told a pair's manner, never its cause.",
+                     "A private thing is known only to someone who was with someone who knew it; an author's "
+                     "knowledge and secrets and the hero's confidences are never passed on."],
+         tests=["src/tests/unit/rpg/test_social_ties.py", "src/tests/unit/rpg/test_social_meetings.py",
+                "src/tests/unit/rpg/test_social_telling.py"],
          docs=["docs/rpg/design/social-life.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "

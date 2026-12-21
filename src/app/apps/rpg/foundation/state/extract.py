@@ -244,7 +244,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "hero_part_changed": "undertakings", "doubt_raised": "undertakings", "doubt_answered": "undertakings",
     "doubt_acted": "undertakings",
     "window_opened": "undertakings",
-    "tie_moved": "social", "meetings_planned": "social",
+    "tie_moved": "social", "meetings_planned": "social", "private_heard": "social",
     "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",
     "conditions_changed": "player",

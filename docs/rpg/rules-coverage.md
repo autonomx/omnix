@@ -317,6 +317,14 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `social.helped` | A listening ear warms the one helped and pays no debt | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_a_listening_ear_warms_the_one_helped_and_pays_no_debt` | Scenario 20 |
 | `social.meetings_hidden` | Meetings are never reported | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_meetings.py::test_meetings_are_never_reported` |  |
 | `social.deterministic` | The same days twice give the same town | enforced | `rules/social/together.py` | `unit/rpg/test_social_meetings.py::test_the_same_days_twice_give_the_same_town` |  |
+| `social.weakens` | What one saw the next was told, and the third hears only they say; nothing is made up, and a stranger knows nothing | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_what_one_saw_the_next_was_told_and_the_third_only_hears_they_say` | Scenario 5 |
+| `social.who_tells` | Nobody tells a stranger unless candid, and the cautious wait for a friend | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_nobody_tells_a_stranger_unless_candid_and_the_cautious_wait_for_a_friend` |  |
+| `social.never_told` | Nothing about a close friend, kin or a plan of their own is passed on | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_nothing_about_a_close_friend_kin_or_their_own_plan_is_passed_on` | Scenario 7 |
+| `social.shares` | A trouble is told only as its shares allow | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_a_trouble_is_told_only_as_its_shares_allow` | Scenario 18 |
+| `social.hearsay` | The watch is sent back along the way the word came; hearsay is never evidence | enforced | `rules/crime/others.py` | `unit/rpg/test_social_telling.py::test_the_watch_is_sent_back_along_the_way_the_word_came_and_hearsay_is_never_evidence` | Scenario 6 |
+| `social.forgotten` | A private thing is forgotten after a month, or once the matter is settled | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_a_private_thing_is_forgotten_after_a_month_or_once_the_matter_is_settled` |  |
+| `social.heard_caps` | A person keeps six, and a settled matter makes room first | enforced | `foundation/state/social_book.py` | `unit/rpg/test_social_telling.py::test_a_person_keeps_six_and_a_settled_matter_makes_room_first` |  |
+| `social.heard_hidden` | Another person's private thing is never reported; the hero's is | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_telling.py::test_another_persons_private_thing_is_never_reported_and_the_heros_is` |  |
 
 ## Not our rules
 

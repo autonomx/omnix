@@ -86,6 +86,7 @@ from .changes import (
     DoubtAnswered,
     DoubtActed,
     MeetingsPlanned,
+    PrivateHeard,
     TieMoved,
     WindowOpened,
     OtherActCommitted,
@@ -1311,6 +1312,8 @@ def _social(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected("a tie is between two of the world's people")
     if isinstance(change, MeetingsPlanned) and not _social_book.people_in(change.meetings) <= set(people):
         raise ChangeRejected("only the world's people meet")
+    if isinstance(change, PrivateHeard) and change.npc_id != _social_book.HERO and change.npc_id not in people:
+        raise ChangeRejected("only the world's people and the hero hear things")
     try:
         writer.set(_SOCIAL, _social_book.apply(writer.get(_SOCIAL) or {}, change))
     except _social_book.SocialRefused as error:
@@ -2022,7 +2025,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _work(writer, change)
     elif isinstance(change, _UNDERTAKING_CHANGES):
         _undertakings(writer, change)
-    elif isinstance(change, (TieMoved, MeetingsPlanned)):
+    elif isinstance(change, (TieMoved, MeetingsPlanned, PrivateHeard)):
         _social(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)

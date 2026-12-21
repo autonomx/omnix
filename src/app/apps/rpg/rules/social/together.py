@@ -9,8 +9,8 @@ searched for: the seed picks a person, then an hour of their day, then one of th
 nobody is spent, so a crowd costs no more than a room of three.
 
 **What came of it** (``came_of``): for each meeting that happened and each encounter, one seeded roll picks ``chat``
-(by far the most), ``got_on``, ``helped``, ``argued`` or ``made_up``, each only when it can (section 5), worked out for
-each side apart. ``told`` is step 3's. A chat moves nothing, getting on stops at friend (2), and only help makes a
+(by far the most), ``got_on``, ``told`` (one private thing, ``telling.told``), ``helped``, ``argued`` or ``made_up``,
+each only when it can (section 5), worked out for each side apart. A chat moves nothing, getting on stops at friend (2), and only help makes a
 close friend; an argument names a reason that exists and becomes a ``quarrel`` trouble of whoever reaches -2; making
 up brings a side back to 0 and settles its quarrel. Off screen nothing here costs coin, hurts anyone or settles a
 trouble that needs coin, goods, a search, a journey or a job: help answers only a quarrel or wanting out.
@@ -30,8 +30,8 @@ from app.apps.rpg.rules.social import ties
 
 DAY = 1440
 LOOKS = (0, 15, 30)  # minutes after the start: half an hour together
-OUTCOMES = ("chat", "got_on", "helped", "argued", "made_up")
-WEIGHTS = {"chat": 60, "got_on": 20, "helped": 10, "argued": 10, "made_up": 15}
+OUTCOMES = ("chat", "got_on", "told", "helped", "argued", "made_up")
+WEIGHTS = {"chat": 60, "got_on": 20, "told": 25, "helped": 10, "argued": 10, "made_up": 15}
 GOT_ON_MOST = 2
 KIND = 4  # a warmth trait this high helps and forgives
 HOT = 4  # a temper this high argues and takes offence
@@ -134,7 +134,10 @@ def _can(simulation: Mapping[str, Any], one: str, other: str, day: int) -> dict[
     quarrels = [row for row in (_quarrel(simulation, one, other), _quarrel(simulation, other, one)) if row]
     forgiving = any(_character(simulation, npc).trait("warmth") >= KIND for npc in (one, other)) or any(
         day - int(row.get("since") or 0) >= MONTH for row in quarrels)
-    return {"chat": True, "got_on": _common(simulation, one, other), "helped": troubled and kind,
+    from app.apps.rpg.rules.social.telling import worth
+
+    something = bool(worth(simulation, one, other, day) or worth(simulation, other, one, day))
+    return {"chat": True, "got_on": _common(simulation, one, other), "told": something, "helped": troubled and kind,
             "argued": bool(_reason(simulation, one, other)) and (lowest <= -1 or hot),
             "made_up": bool(quarrels) and forgiving}
 
@@ -218,6 +221,11 @@ def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: 
     picked = _pick(simulation, one, other, day, key)
     if picked == "got_on":
         return picked, _got_on(simulation, one, other, day, key)
+    if picked == "told":
+        from app.apps.rpg.rules.social.telling import told
+
+        first = told(simulation, one, other, day, key)
+        return picked, first or told(simulation, other, one, day, key)
     if picked == "helped":
         return picked, _helped(simulation, one, other, day)
     if picked == "argued":
@@ -264,13 +272,14 @@ def encounters(simulation: Mapping[str, Any], day: int, settlement: str, people:
 def came_of(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What came of ``day``'s meetings that happened and its chance encounters, each read against the world as it was
     before it: a side moves once a day at most, and a trouble begins or ends once."""
-    from app.apps.rpg.foundation.state.changes import TieMoved
+    from app.apps.rpg.foundation.state.changes import PrivateHeard, TieMoved
 
     seen: set[tuple[str, ...]] = set()
     out: list[StateChange] = []
     for _, _, changes in outcomes(simulation, day):
         for change in changes:
             mark = ((change.npc_id, change.other_id) if isinstance(change, TieMoved)
+                    else ("heard", change.npc_id) if isinstance(change, PrivateHeard)
                     else ("began", _s(change.trouble.get("id"))) if isinstance(change, TroubleBegan)
                     else ("settled", change.trouble_id) if isinstance(change, TroubleSettled) else ())
             if mark and mark in seen:
