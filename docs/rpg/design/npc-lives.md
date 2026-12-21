@@ -499,6 +499,25 @@ too; the profile's `wants` waits with a marked goal (`profiles.told`, the game m
 marks on the shipped worlds (the bundle's author pipeline must publish a new revision; the golden would move), telling
 others and the hero's heard rows of aspirations (social life's step 4), and World Forge asking for the mark.
 
+**Step 2 as built (2026-12-20).** Lessons (`rules/aspirations/lessons.py`): `will_teach` decides who teaches (never one
+below zero with the pupil, then the author's word, then warmth or a wish to pass it on), `arrangement` finds a common
+free hour (evening first) and three to six weekdays by the seed; `learn` writes `LessonsAgreed` and the learning level,
+and drops the undertaking (`no_hour`) when there is none. The routine holds both at the teacher's place at the hour,
+between service and a meeting, and a lesson's start or end turns the day. `lessons_day` counts the day before from the
+day's whereabouts: thirty make the pupil able (`LessonsEnded learned`), ninety with none end it, a death ends it. The
+next thing (`rules/aspirations/kinds.py`): the first still missing among an aspiration's needs (a trade, a place, a
+stake, a ware, work that is better by `job_is_better`); time alone starts nothing. Someone with no trouble to answer may
+take one of the ways as an undertaking (`undertakings.choose` owns the begin, with the undertaking's `why.aspiration`
+and the row turned `acting`); a person turns at most once in 120 days and a town by its adults once in 300, never more
+often than five; the only one in town doing a needed work (healing, smithing and the like, read locally by
+`essential_alone`) doesn't go for other work. `lives_day` reaches a wish (able, a place, better work kept), and one in
+three want something more; a death leaves it unfulfilled; `make_peace` only passes to given up after the quarrel ends
+without mending. `settle_day` hands a finished undertaking to `after_undertaking`: mended is reached, a failed way is
+kept in `tried` and isn't asked again. Departures from the plan: `pass_it_on` is `learn` from the teacher's side (need
+`pupil`), not a kind of its own; there is no aspiration mechanic in `PipelineMechanic`, since the changes all come from
+the undertakings and the world day. A hundred days of the test town with ambitions on: 11.6 s, the slowest day 0.15 s,
+every coin kept.
+
 **The whole order:** undertakings 1 to 5; social life 1 to 3; undertakings' work and debts; this note 1 to 4; the other
 later kinds; this note's 5.
 

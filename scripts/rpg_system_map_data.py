@@ -796,14 +796,22 @@ NODES = [
          "from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code "
          "decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader "
          "until told, a profile's wants waits with it, and code's now line says a job taken since. Only "
-         "AspirationLearned leaves the server; a made town, a profile and an extension go by ids.",
+         "AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there "
+         "(rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an "
+         "undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a "
+         "person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour "
+         "(rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. "
+         "lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking.",
          [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py", A + "session/upgrades/aspirations.py"],
          key_files=[A + "rules/aspirations/nature.py", A + "rules/aspirations/trades.py",
-                    A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py"],
+                    A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py",
+                    A + "rules/aspirations/kinds.py", A + "rules/aspirations/lessons.py",
+                    A + "rules/aspirations/day.py"],
          invariants=["Nearer only by what happened: no percentage, and nothing earned is held back.",
                      "A marked goal reaches no prompt, topic or memory until the hero knows of it.",
                      "Nobody undertakings never picks has an aspiration."],
-         tests=["src/tests/unit/rpg/test_aspirations_wanting.py"],
+         tests=["src/tests/unit/rpg/test_aspirations_wanting.py",
+                "src/tests/unit/rpg/test_aspirations_getting_there.py"],
          docs=["docs/rpg/design/npc-lives.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "

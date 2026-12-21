@@ -61,7 +61,12 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if module is None:
             continue
         if not row.get("end"):
-            out += module.settled(simulation, row, day)
+            settled = module.settled(simulation, row, day)
+            out += settled
+            if _s(_d(row.get("why")).get("aspiration")) and settled:  # begun for what someone wants from life
+                from app.apps.rpg.rules.aspirations.day import after_undertaking
+
+                out += after_undertaking(simulation, row, settled, day)
         elif hasattr(module, "follows"):
             out += module.follows(simulation, row, day)
     return out

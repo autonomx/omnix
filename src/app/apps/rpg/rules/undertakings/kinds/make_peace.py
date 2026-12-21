@@ -29,22 +29,23 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
     return bool(about) and about != "hero"
 
 
-def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
+def between(simulation: Mapping[str, Any], npc_id: str, other: str, settlement: str) -> list[str]:
     """Go-betweens both sides can bear: anyone of the settlement at 0 or warmer from both, and toward both."""
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.people import residents
+
+    return [one for one in residents(simulation).get(settlement) or () if one not in (npc_id, other)
+            and all(ties.warmth(simulation, a, b) >= 0 for a, b in
+                    ((npc_id, one), (other, one), (one, npc_id), (one, other)))]
+
+
+def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
+    """For each open quarrel of theirs, its go-betweens."""
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     others = {_s(row.get("about")) for row in open_of(simulation, npc_id) if row.get("kind") == "quarrel"}
-    found = []
-    for other in sorted(others - {"", "hero"}):
-        for between in residents(simulation).get(settlement) or ():
-            if between in (npc_id, other):
-                continue
-            if all(ties.warmth(simulation, one, two) >= 0 for one, two in
-                   ((npc_id, between), (other, between), (between, npc_id), (between, other))):
-                found.append((other, [between]))
-    return found
+    return [(other, [one]) for other in sorted(others - {"", "hero"})
+            for one in between(simulation, npc_id, other, settlement)]
 
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
@@ -92,4 +93,4 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     return [*worse, *T.ended(undertaking, today, "failed", {"worse": True})]
 
 
-__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "follows", "means", "raised", "settled", "takes", "weight"]
+__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "between", "follows", "means", "raised", "settled", "takes", "weight"]

@@ -51,6 +51,7 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
     """Its record, with its steps planned; None when no hour can be found for them in the week."""
     from app.apps.rpg.rules import meeting_places as M
     from app.apps.rpg.rules.economy import ventures
+    from app.apps.rpg.rules.undertakings.kinds.talk import why_of
     from app.apps.rpg.rules.undertakings.steps import plan
 
     place = M.anchor_of(simulation, settlement)
@@ -74,7 +75,7 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
             "members": [{"npc_id": npc_id, "role": "leader", "since": day}],
             "aim": {"trade": group, "deals": sorted(keys), "market": settlement, "place": place,
                     "sum": ventures.sum_for(simulation, settlement)},
-            "why": {"trouble": _s(trouble.get("id"))}, "steps": steps, "stage": "getting_ready", "since": day,
+            "why": why_of(trouble), "steps": steps, "stage": "getting_ready", "since": day,
             "pot": pot_of(undertaking_id)}
 
 

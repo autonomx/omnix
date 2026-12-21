@@ -92,6 +92,7 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
         if npc_id in never or npc_id in taken:
             continue
         resting = npc_id in rested and day - rested[npc_id] < F.REST_DAYS
+        before = len(out)
         for trouble in everyone:
             whose = ("own" if _s(trouble.get("who")) == npc_id else
                      "named" if _s(trouble.get("about")) == npc_id else "other")
@@ -119,6 +120,11 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
                     weight = weight // 2
                 if weight > 0:
                     out.append((weight, npc_id, trouble, module, trades))
+        if len(out) == before and not resting and not at_once:  # a trouble comes first; then what they want from
+            from app.apps.rpg.rules.aspirations.kinds import candidates  # life (npc-lives.md, section 5)
+
+            for need, module, trades in candidates(simulation, npc_id, settlement, day, KINDS):
+                out.append((max(1, module.weight(character_of(simulation, npc_id))), npc_id, need, module, trades))
     return out
 
 
@@ -180,6 +186,10 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
         if record is None:
             continue
         out.append(UndertakingBegan(undertaking={**record, "since": day}))
+        if _s(trouble.get("aspiration")):  # begun for an aspiration: its row written, a venture the town's turn
+            from app.apps.rpg.rules.aspirations.kinds import acting
+
+            out += acting(simulation, trouble, module.KIND, settlement, day)
         if npc_id not in held and not has_profile(simulation, npc_id):  # their bent decided it: it is who they are
             out.append(CharacterKept(npc_ids=(npc_id,)))  # now (Q-695)
             held = {*held, npc_id}

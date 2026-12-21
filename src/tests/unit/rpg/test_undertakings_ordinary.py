@@ -206,21 +206,25 @@ def test_one_who_wants_out_is_taken_on_as_a_hand_in_the_keeper_s_hours_or_turned
 
 # -- learn ---------------------------------------------------------------------------------------------------------------
 
-def test_a_keeper_agrees_to_teach_and_the_arrangement_is_kept_as_a_teaching_tie(monkeypatch) -> None:
+def test_a_keeper_agrees_to_teach_and_the_arrangement_is_kept_as_a_lesson_and_a_teaching_tie(monkeypatch) -> None:
     assert learn.able_in(_sim(_document()), MIRI) == {"shopkeeping"} and learn.able_in(_sim(_document()), ELARA) == set()
     wants = _trouble(ELARA, "wants_out")
+    monkeypatch.setattr(bent, "character_of", _character(warmth=4))  # a warm keeper will teach
     assert ("shopkeeping", [MIRI]) in learn.means(_sim(_document()), ELARA, SQUARE)
     document, record = _begin(_document(), learn, ELARA, wants, ("shopkeeping", [MIRI]))
     document = _talked(document, record)
-    _roll(monkeypatch, 0)
     changes = learn.settled(_sim(document), _live(document), 4)
     assert _ended(changes).cause == {"agreed": MIRI, "trade": "shopkeeping"}
+    [lesson] = [change.lesson for change in changes if isinstance(change, c.LessonsAgreed)]
+    assert (lesson["teacher"], lesson["pupil"], lesson["trade"]) == (MIRI, ELARA, "shopkeeping")
+    assert 3 <= len(lesson["weekdays"]) <= 6
+    assert [(ch.trade, ch.level) for ch in changes if isinstance(ch, c.TradeLevelMoved)] == [("shopkeeping", "learning")]
     [kept] = [change for change in changes if isinstance(change, c.TieMoved)]
     assert kept.kept == "teaching"
     after = _apply(document, changes)
     assert "teaching" in ties.row_of(_sim(after), ELARA, MIRI)["kept"]
     assert troubles(_sim(after))[wants["id"]]["state"] == "open"  # learning isn't yet leaving
-    _roll(monkeypatch, 99)
+    monkeypatch.setattr(bent, "character_of", _character(warmth=2))  # not warm, no tie, no wish to pass it on: no
     assert _ended(learn.settled(_sim(document), _live(document), 4)).cause == {"refused": MIRI}
 
 

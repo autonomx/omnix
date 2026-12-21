@@ -49,8 +49,15 @@ def record(*, kind: str, undertaking_id: str, npc_id: str, trouble: Mapping[str,
            aim: Mapping[str, Any], steps: list[dict[str, Any]], pot: str = "") -> dict[str, Any]:
     return {"id": undertaking_id, "kind": kind, "settlement": settlement,
             "members": [{"npc_id": npc_id, "role": "leader", "since": day}], "aim": dict(aim),
-            "why": {"trouble": _s(trouble.get("id"))}, "steps": steps, "stage": "getting_ready", "since": day,
+            "why": why_of(trouble), "steps": steps, "stage": "getting_ready", "since": day,
             **({"pot": pot} if pot else {})}
+
+
+def why_of(trouble: Mapping[str, Any]) -> dict[str, str]:
+    """What an undertaking answers: a trouble, or an aspiration's need (npc-lives.md, section 5)."""
+    if _s(trouble.get("aspiration")):
+        return {"aspiration": _s(trouble.get("aspiration")), "need": _s(trouble.get("need"))}
+    return {"trouble": _s(trouble.get("id"))}
 
 
 def states(undertaking: Mapping[str, Any]) -> dict[str, str]:
@@ -105,4 +112,4 @@ def follows(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
 
 
 __all__ = ["character", "done", "ended", "failed", "follows", "leader", "nothing", "place_for", "record", "roll",
-           "states", "talks", "trouble_of"]
+           "states", "talks", "trouble_of", "why_of"]

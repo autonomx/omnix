@@ -199,9 +199,10 @@ def clock(simulation: Mapping[str, Any]) -> int:
 
 def _lent() -> frozenset[str]:
     from app.apps.rpg.rules.crime.others import HELD, HIDING
+    from app.apps.rpg.rules.aspirations.lessons import LEARNING, TEACHING
     from app.apps.rpg.rules.undertakings.steps import INNOCENT, ON_THE_ROAD
 
-    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, *INNOCENT})
+    return frozenset({OBSERVANCE, HELD, HIDING, ON_THE_ROAD, TEACHING, LEARNING, *INNOCENT})
 
 
 def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None = None,
@@ -247,6 +248,10 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # A meeting holds them (social-life.md, section 4): below an undertaking's step and a service, above the day.
     met, met_since = held_at(simulation, minute), held_at(simulation, since)
+    from app.apps.rpg.rules.aspirations.lessons import held_at as lesson_at
+
+    # A lesson holds teacher and pupil (npc-lives.md, section 4): below a step and a service, above a meeting.
+    taught, taught_since = lesson_at(simulation, minute), lesson_at(simulation, since)
     from app.apps.rpg.rules.crime import others as _others
 
     # Other people's acts (section 7): the cells hold someone for their days; someone sought keeps out of sight.
@@ -289,6 +294,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         meeting = met.get(npc_id)
         if meeting != met_since.get(npc_id):  # so does a meeting's
             turned = True
+        lesson = taught.get(npc_id)
+        if lesson != taught_since.get(npc_id):  # and a lesson's
+            turned = True
         if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
@@ -297,6 +305,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(hold.location_id, hold.activity)
         elif service:
             found[npc_id] = Whereabouts(service, OBSERVANCE)
+        elif lesson is not None:
+            found[npc_id] = Whereabouts(lesson.location_id, lesson.activity)
         elif meeting is not None:
             found[npc_id] = Whereabouts(meeting.location_id, meeting.activity)
         elif step:
