@@ -10740,6 +10740,41 @@
         "title": "CapabilityState",
         "type": "object"
       },
+      "CaravanRobbed": {
+        "additionalProperties": false,
+        "description": "People of the world set upon a caravan on the road (undertakings.md, ``rob``, Q-718): its purse goes to ``to``\n(the robbers' household or pot), its load is lost as in a loss, and its owner is warier of the route. Refused for\na caravan no longer travelling, or an account the book doesn't keep. Never sent.",
+        "properties": {
+          "caravan_id": {
+            "minLength": 1,
+            "title": "Caravan Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "to": {
+            "minLength": 1,
+            "title": "To",
+            "type": "string"
+          },
+          "type": {
+            "const": "caravan_robbed",
+            "default": "caravan_robbed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caravan_id",
+          "to",
+          "day",
+          "type"
+        ],
+        "title": "CaravanRobbed",
+        "type": "object"
+      },
       "CaravanSpared": {
         "additionalProperties": false,
         "description": "A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.\nRefused for a caravan no longer under way.",
@@ -30082,6 +30117,52 @@
         "title": "GoalHire",
         "type": "object"
       },
+      "GoodsHeld": {
+        "additionalProperties": false,
+        "description": "Goods of one group a person holds of their own, ``delta`` units more or fewer (undertakings.md, Q-720): a haul\ntaken, a load sold to a fence. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "integer"
+          },
+          "group": {
+            "minLength": 1,
+            "title": "Group",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "goods_held",
+            "default": "goods_held",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "group",
+          "delta",
+          "day",
+          "type",
+          "why"
+        ],
+        "title": "GoodsHeld",
+        "type": "object"
+      },
       "GpuResidencyPolicy": {
         "properties": {
           "allow_co_residency": {
@@ -32602,6 +32683,47 @@
           "type"
         ],
         "title": "HomeLost",
+        "type": "object"
+      },
+      "HomeMoved": {
+        "additionalProperties": false,
+        "description": "Someone of the world moves to another settlement (lives-that-change.md, section 3): their home there from\n``day``, read before the world's rows by whoever asks where they live. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "from_settlement": {
+            "minLength": 1,
+            "title": "From Settlement",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "home_moved",
+            "default": "home_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "settlement",
+          "from_settlement",
+          "day",
+          "type"
+        ],
+        "title": "HomeMoved",
         "type": "object"
       },
       "HomeSet": {
@@ -42005,8 +42127,16 @@
       },
       "MeetingsPlanned": {
         "additionalProperties": false,
-        "description": "The day's meetings (social-life.md, section 4): each ``{\"id\", \"reason\", \"who\", \"at\", \"from\", \"to\", \"seen\",\n\"visited\"}``; they replace the day before's, whose people are kept so nobody meets two days running. Never sent.",
+        "description": "The day's meetings (social-life.md, section 4): each ``{\"id\", \"reason\", \"who\", \"at\", \"from\", \"to\", \"seen\",\n\"visited\"}``; they replace the day before's, whose people are kept so nobody meets two days running. ``away``:\none person each keeping out of someone's way, ``{\"id\", \"who\", \"at\", \"from\", \"to\", \"seen\"}``. Never sent.",
         "properties": {
+          "away": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Away",
+            "type": "array"
+          },
           "day": {
             "minimum": 0,
             "title": "Day",
@@ -45253,6 +45383,51 @@
           "day"
         ],
         "title": "OtherDoerMoved",
+        "type": "object"
+      },
+      "OthersPetitioned": {
+        "additionalProperties": false,
+        "description": "People of one settlement who share a grievance press it on their polity together (lives-that-change.md,\nsection 4, Q-729): it weighs on that issue at the next sitting, half a hero's petition a person. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "issue": {
+            "minLength": 1,
+            "title": "Issue",
+            "type": "string"
+          },
+          "polity_id": {
+            "minLength": 1,
+            "title": "Polity Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "others_petitioned",
+            "default": "others_petitioned",
+            "title": "Type",
+            "type": "string"
+          },
+          "who": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 3,
+            "title": "Who",
+            "type": "array"
+          }
+        },
+        "required": [
+          "polity_id",
+          "issue",
+          "who",
+          "day",
+          "type"
+        ],
+        "title": "OthersPetitioned",
         "type": "object"
       },
       "OutcomeFact": {
@@ -66340,6 +66515,13 @@
             "title": "Since You Met",
             "type": "array"
           },
+          "who_they_know": {
+            "items": {
+              "$ref": "#/components/schemas/RpgLoreWhoTheyKnow"
+            },
+            "title": "Who They Know",
+            "type": "array"
+          },
           "with_you": {
             "$ref": "#/components/schemas/RpgLoreWithYou"
           }
@@ -66802,6 +66984,30 @@
           }
         },
         "title": "RpgLoreStorageCurrentLocation",
+        "type": "object"
+      },
+      "RpgLoreWhoTheyKnow": {
+        "description": "Someone a person knows, as the hero knows it (social-life.md, section 8): their name, how the two know each\nother (\"live under one roof\", \"work together\", \"fallen out\"), and how the hero knows.",
+        "properties": {
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "known": {
+            "title": "Known",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "how",
+          "known"
+        ],
+        "title": "RpgLoreWhoTheyKnow",
         "type": "object"
       },
       "RpgLoreWithYou": {
@@ -92579,6 +92785,7 @@
                   "broker_report_requested": "#/components/schemas/BrokerReportRequested",
                   "broker_test_recorded": "#/components/schemas/BrokerTestRecorded",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
+                  "caravan_robbed": "#/components/schemas/CaravanRobbed",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
                   "care_changed": "#/components/schemas/CareChanged",
                   "carer_paid": "#/components/schemas/CarerPaid",
@@ -92666,6 +92873,7 @@
                   "funeral_attended": "#/components/schemas/FuneralAttended",
                   "funeral_remembered": "#/components/schemas/FuneralRemembered",
                   "goal_added": "#/components/schemas/GoalAdded",
+                  "goods_held": "#/components/schemas/GoodsHeld",
                   "grade_changed": "#/components/schemas/GradeChanged",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
@@ -92677,6 +92885,7 @@
                   "holder_opened": "#/components/schemas/HolderOpened",
                   "holding_changed": "#/components/schemas/HoldingChanged",
                   "home_lost": "#/components/schemas/HomeLost",
+                  "home_moved": "#/components/schemas/HomeMoved",
                   "home_set": "#/components/schemas/HomeSet",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
                   "household_owed": "#/components/schemas/HouseholdOwed",
@@ -92757,6 +92966,7 @@
                   "other_act_committed": "#/components/schemas/OtherActCommitted",
                   "other_act_moved": "#/components/schemas/OtherActMoved",
                   "other_doer_moved": "#/components/schemas/OtherDoerMoved",
+                  "others_petitioned": "#/components/schemas/OthersPetitioned",
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
@@ -93482,6 +93692,9 @@
                   "$ref": "#/components/schemas/PoliticalActDone"
                 },
                 {
+                  "$ref": "#/components/schemas/OthersPetitioned"
+                },
+                {
                   "$ref": "#/components/schemas/DiplomacyMoved"
                 },
                 {
@@ -93495,6 +93708,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/CaravanSpared"
+                },
+                {
+                  "$ref": "#/components/schemas/CaravanRobbed"
                 },
                 {
                   "$ref": "#/components/schemas/LicenceBought"
@@ -93984,6 +94200,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ChangesSeen"
+                },
+                {
+                  "$ref": "#/components/schemas/HomeMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/GoodsHeld"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"

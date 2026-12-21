@@ -18,7 +18,8 @@ somebody told them. Kept in ``social.heard`` as rows ``{"id", "about", "what", "
   a plan under way, an unsolved crime or an open trouble while anything else can go, and if all are such the new one
   isn't taken in.
 
-What reads it: the watch (``leads``, where "they say" is never evidence and only says whom to ask next).
+The hero hears them too, overheard in ambient talk (``statement``, social-life.md, section 8). What reads it: the
+person's card (``rules/social/view.py``), the watch (``leads``, where "they say" is never evidence and only says whom to ask next).
 """
 from __future__ import annotations
 
@@ -197,9 +198,13 @@ def _room(simulation: Mapping[str, Any], listener: str, new_id: str) -> tuple[bo
 def told(simulation: Mapping[str, Any], teller: str, listener: str, day: int, key: str) -> list[StateChange]:
     """The one thing ``teller`` tells ``listener`` at a meeting, or nothing."""
     items = worth(simulation, teller, listener, day)
-    if not items:
-        return []
-    item = items[0]
+    return heard(simulation, teller, listener, items[0], day, key) if items else []
+
+
+def heard(simulation: Mapping[str, Any], teller: str, listener: str, item: Mapping[str, Any], day: int, key: str, *,
+          overheard: bool = False) -> list[StateChange]:
+    """``listener`` comes to know ``item`` from ``teller``, one step weaker (told, or overheard by the hero), or
+    nothing when they keep no room for it."""
     row_id = f"heard:{item['about']}:{item['what']}"
     ok, dropped = _room(simulation, listener, row_id)
     if not ok:
@@ -208,8 +213,28 @@ def told(simulation: Mapping[str, Any], teller: str, listener: str, day: int, ke
     if item.get("own"):
         weakened["first"] = teller
     heard = {"id": row_id, "about": item["about"], "what": item["what"], "subject": item.get("subject", ""),
-             **weakened, "day": day}
+             **weakened, "day": day, **({"overheard": True} if overheard else {})}
     return [PrivateHeard(npc_id=listener, heard=heard, dropped=dropped, day=day)]
+
+
+STATEMENTS = {"short": "{subject} is short of coin", "owes": "{subject} owes money",
+              "wants_out": "{subject} wants out of their work", "wronged": "{subject} holds a wrong against someone"}
+
+
+def statement(item: Mapping[str, Any], names: Mapping[str, str]) -> str:
+    """What a private thing is, as one person says it to another: '' for what isn't said aloud this way (a step of a
+    plan, which is undertakings' talk) or when the name has dropped out of what is known."""
+    what, about = _s(item.get("what")), _s(item.get("about"))
+    if "name" not in _l(item.get("knows")):
+        return ""
+    if what == "fallen_out":
+        one, _, other = about.partition("|")
+        if one == B.HERO or other == B.HERO or not names.get(one) or not names.get(other):
+            return ""
+        return f"{names[one]} and {names[other]} have fallen out"
+    subject = names.get(_s(item.get("subject")), "")
+    text = STATEMENTS.get(what, "")
+    return text.format(subject=subject) if text and subject else ""
 
 
 def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -250,5 +275,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "leads", "settled", "tells_to", "told",
+__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "leads", "settled", "tells_to", "told",
            "worth"]

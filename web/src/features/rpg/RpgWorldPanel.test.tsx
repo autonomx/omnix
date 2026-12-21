@@ -15,7 +15,11 @@ describe('RpgWorldPanel', () => {
       }
       const id = url.split('/lore/entries/')[1];
       return Response.json({ ok: true, session_id: 'c1', entry: { entry_id: id, family: 'person', name: id === 'npc:orik' ? 'Orik' : 'Sabeth Quill',
-        lore: { role: 'bartender' }, learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] } } });
+        lore: { role: 'bartender' }, learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] },
+        ...(id === 'npc:orik' ? {
+          since_you_met: [{ day: 4, text: 'Orik opened a stall of his own.', how: 'seen' }],
+          who_they_know: [{ name: 'Bran', how: 'fallen out', known: 'Miri told you' }],
+        } : {}) } });
     }));
     const pick = vi.fn();
     const opened = vi.fn();
@@ -31,6 +35,7 @@ describe('RpgWorldPanel', () => {
     expect(opened).toHaveBeenLastCalledWith(false);
     const sabeth = await screen.findByRole('region', { name: 'Sabeth Quill' });
     expect(sabeth).toHaveTextContent('bartender');
+    expect(within(sabeth).queryByRole('region', { name: 'Who they know' })).toBeNull(); // nothing known of whom she knows
     fireEvent.click(within(sabeth).getByRole('button', { name: 'Talk to Sabeth Quill' }));
     expect(pick).toHaveBeenCalledWith('npc:sabeth');
     fireEvent.click(within(sabeth).getByRole('button', { name: 'Back to People' }));
@@ -40,6 +45,8 @@ describe('RpgWorldPanel', () => {
     fireEvent.click(within(known).getByRole('button', { name: 'Orik' }));
     const orik = await screen.findByRole('region', { name: 'Orik' });
     expect(within(orik).queryByRole('button', { name: /Talk to/ })).toBeNull(); // not here
+    expect(within(orik).getByRole('region', { name: 'Since you met' })).toHaveTextContent('Day 4 Orik opened a stall of his own. (seen)');
+    expect(within(orik).getByRole('region', { name: 'Who they know' })).toHaveTextContent('Bran: fallen out (Miri told you)');
     fireEvent.click(screen.getByRole('tab', { name: 'Conditions' }));
     expect(screen.queryByRole('region', { name: 'Orik' })).toBeNull();
   });

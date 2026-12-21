@@ -353,9 +353,14 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
         view["with_you"] = _with_you(simulation, entry_id, secrets)
         from app.apps.rpg.rules.aspirations.back import since_you_met
 
+        from app.apps.rpg.rules.social.view import who_they_know
+
         met = since_you_met(simulation, entry_id)
         if met:
             view["since_you_met"] = met
+        knows = who_they_know(simulation, entry_id)
+        if knows:
+            view["who_they_know"] = [{"name": row["name"], "how": row["how"], "known": row["known"]} for row in knows]
     return view
 
 

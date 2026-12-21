@@ -105,9 +105,20 @@ def _meetings(change: Any) -> dict[str, Any]:
                 or not _s(row.get("at")) or not int(row.get("from") or 0) < int(row.get("to") or 0)):
             raise SocialRefused("a meeting has an id, a reason, two to four people, a place and its hours")
         rows.append({**row, "who": sorted(set(who))})
-    return {"day": change.day, "meetings": rows}
+    if len(change.away) > AWAY_MOST:
+        raise SocialRefused(f"at most {AWAY_MOST} people keeping away a day")
+    away = []
+    for raw in change.away:
+        row = dict(_d(raw))
+        who = [_s(npc) for npc in _l(row.get("who")) if _s(npc)]
+        if (not _s(row.get("id")) or len(who) != 1 or not _s(row.get("at"))
+                or not int(row.get("from") or 0) < int(row.get("to") or 0)):
+            raise SocialRefused("keeping away has an id, one person, a place and its hours")
+        away.append({**row, "who": who})
+    return {"day": change.day, **({"away": away} if away else {}), "meetings": rows}
 
 
+AWAY_MOST = 20
 HEARD_MOST = 6
 HERO_HEARD_MOST = 40
 ALL_HEARD_MOST = 300

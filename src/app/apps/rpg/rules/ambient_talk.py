@@ -42,7 +42,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 
-KINDS = ("undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "small_talk")  # preference (Q-435)
+KINDS = ("undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
 LEARN_KINDS = frozenset({"hook", "news"})  # the kinds whose ``must_say`` the hero learns
 TELLABLE = ("won_a_fight", "quest_done", "gift")  # witnessed memories a person tells in company (section 3)
 EARSHOTS = ("room", "party", "none")
@@ -510,7 +510,42 @@ def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topi
     return out
 
 
-_READERS = {"undertaking": _undertakings, "hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
+def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+    """One local telling another a private thing (social-life.md, sections 6 and 8; step 4): what the lead would tell
+    the other (``telling.worth``, every rule of who tells whom and what is never told), about someone who isn't
+    speaking, said as code writes it (``telling.statement``), and not what the hero has heard already. The hero
+    learns it overheard, one step weaker (``_hearing``)."""
+    from app.apps.rpg.foundation.state import social_book as SB
+    from app.apps.rpg.rules.settings import social
+    from app.apps.rpg.rules.social import telling
+
+    if not social(simulation):
+        return []
+    names = names_of(simulation)
+    day = here.minute // 1440
+    have = {(_s(row.get("about")), _s(row.get("what"))) for row in telling.heard_by(simulation, SB.HERO)}
+    out = []
+    people = sorted(here.locals)
+    for lead in people:
+        for other in people:
+            if other == lead:
+                continue
+            for item in telling.worth(simulation, lead, other, day):
+                said = telling.statement(item, names)
+                about = (_s(item.get("about")), _s(item.get("what")))
+                if not said or about in have:
+                    continue
+                parties = {_s(item.get("subject")), *_s(item.get("about")).partition("|")[::2]} - {"", lead, other}
+                out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
+                                  pair=(lead, other), must_say=said, subjects=frozenset(parties),
+                                  row={"item": dict(item), "day": day}))
+                break
+            if out:
+                return out
+    return out
+
+
+_READERS = {"undertaking": _undertakings, "private": _private, "hook": _hooks, "news": _news, "quest": _quests, "worry": worries, "the_hero": _the_hero,
             "pair": _pairs, "small_talk": _small_talk}
 
 
@@ -534,7 +569,7 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
 def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Topic) -> tuple[str, str] | None:
     """The lead speaker and the other (section 3): the holder leads; a local tells news; small talk is led by a
     local before a companion; the other is a local before a companion, by a seeded pick."""
-    if topic.kind == "undertaking":
+    if topic.kind in {"undertaking", "private"}:
         return topic.pair
     if topic.kind == "pair":
         first, second = topic.pair
@@ -616,6 +651,8 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
         return f"{first} and {second} lower their voices when you look over."
     if topic.kind == "undertaking":
         return f"{first} and {second} talk quietly of something they have in hand: {topic.must_say}."
+    if topic.kind == "private":
+        return f"{first} tells {second}, keeping it between them: {topic.must_say}."
     if topic.kind == "the_hero" and topic.row.get("reputation"):
         return f"{first} tells {second} what people say of the hero: {topic.must_say}"
     if topic.kind == "the_hero":
@@ -637,7 +674,7 @@ def _plan(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str, *
         "must_say": {"speaker": lead, "text": topic.must_say, "purpose": "learn" if topic.kind in LEARN_KINDS else "topic"},
         "may_say": _lists(simulation, topic, lead, other), "learns": learns,
         "gist": _gist(topic, names, lead, other), "pointer": topic.pointer, "lead": lead_id,
-        "gave": bool(learns or topic.pointer or lead_id or (topic.kind == "undertaking" and topic.must_say)),
+        "gave": bool(learns or topic.pointer or lead_id or (topic.kind in {"undertaking", "private"} and topic.must_say)),
         **({"hushed": True} if topic.row.get("hushed") else {}),
     }
 
@@ -725,6 +762,12 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
         return changes, ""
     if topic.kind == "undertaking":
         return list(topic.row.get("changes") or ()), ""
+    if topic.kind == "private":
+        from app.apps.rpg.foundation.state import social_book as SB
+        from app.apps.rpg.rules.social import telling
+
+        return telling.heard(simulation, lead, SB.HERO, _d(topic.row.get("item")), int(topic.row.get("day") or 0),
+                             f"talk:{revision}:{topic.key}", overheard=True), ""
     return [], ""
 
 

@@ -3840,11 +3840,13 @@ class TieMoved(_Change):
 
 class MeetingsPlanned(_Change):
     """The day's meetings (social-life.md, section 4): each ``{"id", "reason", "who", "at", "from", "to", "seen",
-    "visited"}``; they replace the day before's, whose people are kept so nobody meets two days running. Never sent."""
+    "visited"}``; they replace the day before's, whose people are kept so nobody meets two days running. ``away``:
+    one person each keeping out of someone's way, ``{"id", "who", "at", "from", "to", "seen"}``. Never sent."""
 
     type: Literal["meetings_planned"] = "meetings_planned"
     day: int = Field(ge=0)
     meetings: list[dict[str, Any]] = Field(default_factory=list)
+    away: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class PrivateHeard(_Change):

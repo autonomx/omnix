@@ -166,6 +166,9 @@ def since_you_met(simulation: Mapping[str, Any], npc: str) -> list[dict[str, Any
     if told and wish:
         rows.append({"day": int(told.get("day") or 0), "text": f"{_name(simulation, npc)} wants "
                      f"{view.words(simulation, wish)}.", "how": _s(told.get("how")) or "told"})
+    from app.apps.rpg.rules.social.view import heard_of
+
+    rows += heard_of(simulation, npc)  # what the hero heard of them since (social-life.md, step 4)
     return sorted(rows, key=lambda row: (-row["day"], row["text"]))[:CARD_MOST]
 
 

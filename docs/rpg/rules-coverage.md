@@ -348,6 +348,10 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `social.forgotten` | A private thing is forgotten after a month, or once the matter is settled | enforced | `rules/social/telling.py` | `unit/rpg/test_social_telling.py::test_a_private_thing_is_forgotten_after_a_month_or_once_the_matter_is_settled` |  |
 | `social.heard_caps` | A person keeps six, and a settled matter makes room first | enforced | `foundation/state/social_book.py` | `unit/rpg/test_social_telling.py::test_a_person_keeps_six_and_a_settled_matter_makes_room_first` |  |
 | `social.heard_hidden` | Another person's private thing is never reported; the hero's is | enforced | `rules/undertakings/view.py` | `unit/rpg/test_social_telling.py::test_another_persons_private_thing_is_never_reported_and_the_heros_is` |  |
+| `social.calls_on_robbed` | Someone who found a wrong done them by an act since yesterday is called on first by kin, a friend or a neighbour, at their home or work | enforced | `rules/social/meetings.py` | `unit/rpg/test_social_what_shows.py::test_someone_just_robbed_is_called_on_first_by_a_friend` | |
+| `social.keeping_away` | Of two at odds, the one who likes the other less goes to another place of their own day while both would be at one place in their free hours; never from work or home | enforced | `rules/social/meetings.py` | `unit/rpg/test_social_what_shows.py::test_the_one_who_likes_the_other_less_goes_elsewhere_in_their_free_hours` | |
+| `social.overheard` | A private thing one local would tell another is overheard in ambient talk, said as code writes it, and kept by the hero one step weaker | enforced | `rules/ambient_talk.py` | `unit/rpg/test_social_what_shows.py::test_a_private_thing_is_overheard_once_and_said_as_code_writes_it` | talk-lines model gate owed |
+| `social.card` | Who they know on a person's card: a quarrel the hero heard of, with how they know, then what is plain to see among people the hero met | enforced | `rules/social/view.py` | `unit/rpg/test_social_what_shows.py::test_the_card_says_whom_they_know_only_as_the_hero_knows_it` | |
 
 ## What the world's people want from life
 

@@ -386,6 +386,21 @@ first) and the room order are as section 6 says; `forgotten` runs in the day's f
 told them. Not yet: an undertaking's `ask_about` and `search` answered from those who know, doubts passed this way, a
 member letting a fact slip to a close friend (`heat`), and the hero's own rows (step 4, from ambient talk).
 
+**Step 4 as built (2026-12-21).** What shows. `meetings.robbed`: someone who found a wrong done them by an act (a
+theft, a spoiling) since yesterday is called on first, a `call` from kin, a friend or a neighbour at their home or work.
+`meetings.keep_away`: of two at odds, the one who likes the other less, when their daily rounds would put both at one
+place in that one's free hours (never their home), goes to another place of their own day open then, for those hours;
+kept beside the day's meetings in `today.away` (`MeetingsPlanned.away`), read by `held_at` below them, and seen as
+whatever they do there. One person's keeping away never sets off another's. The hero's own `heard` rows come from
+ambient talk's new topic `private` (between `pair` and `small_talk`): what one local would tell another by
+`telling.worth`, said as code writes it (`telling.statement`: short of coin, owes money, wants out of their work, holds
+a wrong against someone, two fallen out; never a plan's step, which is undertakings' talk, nor one whose name has
+dropped out), and kept by the hero one step weaker, marked overheard. *Who they know* on the person's card
+(`rules/social/view.py`, the lore entry's `who_they_know`, the web's card): quarrels the hero heard of, with how they
+know, then one roof or one counter among people the hero has met; what the hero heard of their troubles joins *Since you
+met*. Not yet: the talk-lines model gate on the new topic (prompts unchanged: the writer's plain-statement note covers
+it), a festival or a service taking the evening's place.
+
 ### Gates
 
 The RPG suites, the playthrough suite and the published-world golden; the payload test with ties, meetings and private

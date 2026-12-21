@@ -545,8 +545,9 @@ stall row of `jobs` since), then other work (a hand's row since), then gone (dea
 a death nobody grieved isn't dated, so isn't shown), then a pupil at lessons; one thing a person; within each, the
 stronger bond first, then by id. Never what was so already, nor what the hero has seen before. The hero sees one line
 from code ("Since you were last here: ..."). *Since you met* is on the person's lore entry (`since_you_met`, up to six,
-newest first): what was seen, and the aspiration they told while it is theirs. Not built: what the hero heard since
-(social life's step 4) and people's own words of it in ambient talk and chatter; the web's card.
+newest first): what was seen, and the aspiration they told while it is theirs. What the hero heard of them since joins it
+(social life's step 4, built), and the web shows the card on the person's entry with *Who they know*. Not built:
+people's own words of it in ambient talk and chatter.
 
 **Step 5 as built (2026-12-21), two of the later aspirations,** each carried by a kind and an owner already there,
 with no new kind of undertaking, change or document version. Built on Claude's recommendations; Q-731 to Q-734 are

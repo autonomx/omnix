@@ -1241,6 +1241,15 @@ class RpgLoreSinceYouMet(TypedDict, total=False):
     how: Required[str]
 
 
+class RpgLoreWhoTheyKnow(TypedDict, total=False):
+    """Someone a person knows, as the hero knows it (social-life.md, section 8): their name, how the two know each
+    other ("live under one roof", "work together", "fallen out"), and how the hero knows."""
+
+    name: Required[str]
+    how: Required[str]
+    known: Required[str]
+
+
 class RpgLoreEntryView(TypedDict, total=False):
     """What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a
     person, also how they and the hero stand (``with_you``) and the turns in their life the hero knows of
@@ -1254,6 +1263,7 @@ class RpgLoreEntryView(TypedDict, total=False):
     links: Required[RpgLoreEntryLinks]
     with_you: RpgLoreWithYou
     since_you_met: list[RpgLoreSinceYouMet]
+    who_they_know: list[RpgLoreWhoTheyKnow]
 
 
 class RpgLoreDraft(TypedDict, total=False):

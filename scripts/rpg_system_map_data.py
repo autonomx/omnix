@@ -802,7 +802,7 @@ NODES = [
                      "A private thing is known only to someone who was with someone who knew it; an author's "
                      "knowledge and secrets and the hero's confidences are never passed on."],
          tests=["src/tests/unit/rpg/test_social_ties.py", "src/tests/unit/rpg/test_social_meetings.py",
-                "src/tests/unit/rpg/test_social_telling.py"],
+                "src/tests/unit/rpg/test_social_telling.py", "src/tests/unit/rpg/test_social_what_shows.py"],
          docs=["docs/rpg/design/social-life.md"]),
     node("aspirations", "What people want from life", "rules",
          "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): "

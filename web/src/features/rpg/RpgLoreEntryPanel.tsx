@@ -8,6 +8,8 @@ import './RpgLoreEntryPanel.css';
 
 type LoreEntry = components['schemas']['RpgLoreEntryView'];
 type WithYou = components['schemas']['RpgLoreWithYou'];
+type SinceYouMet = components['schemas']['RpgLoreSinceYouMet'];
+type WhoTheyKnow = components['schemas']['RpgLoreWhoTheyKnow'];
 
 const LORE_LABELS: Record<string, string> = {
   role: 'Role', description: 'About', appearance: 'Appearance', background: 'Background', region_name: 'Region',
@@ -60,6 +62,36 @@ function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
           <ul>{withYou.dealings.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}</ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+/** Turns in a person's life the hero knows of (npc-lives.md, section 8), newest first, each with how they know. */
+function SinceYouMetSection({ rows }: { rows: SinceYouMet[] }) {
+  return (
+    <section className="rpg-lore-entry-since" aria-label="Since you met">
+      <h4>Since you met</h4>
+      <ul>
+        {rows.map((row) => (
+          <li key={`${row.day}:${row.text}`}>
+            <span className="rpg-lore-entry-day">Day {row.day}</span> {row.text} <small>({row.how})</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Whom a person knows, as the hero knows it (social-life.md, section 8): plain to see, or heard. */
+function WhoTheyKnowSection({ rows }: { rows: WhoTheyKnow[] }) {
+  return (
+    <section className="rpg-lore-entry-who" aria-label="Who they know">
+      <h4>Who they know</h4>
+      <ul>
+        {rows.map((row) => (
+          <li key={`${row.name}:${row.how}`}><RpgLinkedText text={row.name} />: {row.how} <small>({row.known})</small></li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -139,6 +171,8 @@ export function RpgLoreEntryPanel({ actions, backTo, badge, onBack }: RpgLoreEnt
             ))}
           </dl>
           {entry.with_you ? <WithYouSection name={entry.name} withYou={entry.with_you} /> : null}
+          {entry.since_you_met?.length ? <SinceYouMetSection rows={entry.since_you_met} /> : null}
+          {entry.who_they_know?.length ? <WhoTheyKnowSection rows={entry.who_they_know} /> : null}
           {learned && (learned.known_as || learned.told.length || learned.facts.length) ? (
             <section className="rpg-lore-entry-learned" aria-label="What you have learned">
               <h4>What you have learned</h4>

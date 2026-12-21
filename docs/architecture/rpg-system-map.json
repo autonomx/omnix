@@ -1619,7 +1619,8 @@
       "tests": [
         "src/tests/unit/rpg/test_social_ties.py",
         "src/tests/unit/rpg/test_social_meetings.py",
-        "src/tests/unit/rpg/test_social_telling.py"
+        "src/tests/unit/rpg/test_social_telling.py",
+        "src/tests/unit/rpg/test_social_what_shows.py"
       ],
       "docs": [
         "docs/rpg/design/social-life.md"
