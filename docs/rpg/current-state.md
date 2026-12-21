@@ -454,7 +454,11 @@ The four strict xfails in the playthrough suite:
   handover, social life's step 4; `61ccbf08d8..c5c2f5a271`), found seven things, fixed in `e6ae87c4be`: the heir of a
   handed counter works it as a hand for the keeper, and it sells, opens and pays on the heir (`occupation.handed`,
   `keepers_at`); nobody is told their own quarrel; a private thing is never said of someone in earshot; the crowd's
-  word is told at a place in its town. The RPG bundle's budget is 674000 bytes (measured 672058).
+  word is told at a place in its town. Two more rounds fixed what those fixes left (`ec226012d0`, `04e846dac1`): the
+  heir's row is marked by the handover, so neither an earlier hand nor the keeper's second move takes the counter; the
+  heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
+  keeping apart walks active settlements only. Q-737 (social-life.md, open): does the listener of an overheard private
+  thing learn it too. The RPG bundle's budget is 674000 bytes (measured 672058).
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
