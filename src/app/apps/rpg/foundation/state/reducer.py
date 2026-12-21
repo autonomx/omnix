@@ -176,6 +176,7 @@ from .changes import (
     AuthorityChanged,
     ChallengeResolved,
     PoliticalActDone,
+    OthersPetitioned,
     DiplomacyMoved,
     BoardMoved,
     WarMoved,
@@ -186,6 +187,7 @@ from .changes import (
     DuesClosed,
     HolderOpened,
     CaravanSpared,
+    CaravanRobbed,
     LicenceBought,
     WorkDone,
     ContractTaken,
@@ -748,6 +750,7 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
     elif isinstance(change, SittingAnnounced):
         row["matter"] = copy_state(change.matter)
         row.pop("petition", None)  # read into the matter; one made after it waits for the next announcement
+        row.pop("people_petition", None)
     else:
         decisions = {key: value for key, value in dict(held.get("decisions") or {}).items()
                      if isinstance(value, dict) and change.day - int(value.get("day") or 0) < DECISIONS_KEPT_DAYS}
@@ -758,6 +761,7 @@ def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced |
         row["next_sitting"] = change.next_sitting
         if "matter" not in row:  # nothing announced: the sitting found its own matter, a petition's pressure in it
             row.pop("petition", None)
+            row.pop("people_petition", None)
         row.pop("swayed", None)  # the hero's swayed votes and court decision last one sitting
         row.pop("court", None)
         if isinstance(change, PolicyVetoed):
@@ -851,8 +855,10 @@ def _challenge_resolved(held: dict[str, Any], row: dict[str, Any], change: Chall
     held["decisions"] = dict(sorted(decisions.items()))
 
 
-def _political_act(row: dict[str, Any], change: PoliticalActDone) -> None:
-    if change.act == "petition":
+def _political_act(row: dict[str, Any], change: PoliticalActDone | OthersPetitioned) -> None:
+    if isinstance(change, OthersPetitioned):  # people's own petition (lives-that-change.md, section 4)
+        row["people_petition"] = {"issue": change.issue, "who": sorted(set(change.who)), "day": change.day}
+    elif change.act == "petition":
         row["petition"] = {"issue": change.subject, "proposal": change.value, "day": change.day}
     elif change.act == "decide":  # the court's decision, for the next sitting
         row["court"] = {"issue": change.subject, "proposal": change.value, "day": change.day}
@@ -871,7 +877,7 @@ def _political_act(row: dict[str, Any], change: PoliticalActDone) -> None:
 
 def _politics_moved(writer: _Writer,
                     change: OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone
-                    ) -> None:
+                    | OthersPetitioned) -> None:
     """Offices, allegiance, authority, challenges and the hero's acts (politics.md, sections 4, 12 and 18). A change
     naming a polity the campaign doesn't keep is refused."""
     held = dict(writer.get(_POLITICS) or {})
@@ -1060,6 +1066,25 @@ def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, An
         raise ChangeRejected(f"{change.caravan_id} is not on the road")
     return _book.with_record(book, _book.CARAVANS, change.caravan_id, {**row, "loss_day": None, "wait_loss": None,
                                                                          "spared": True})
+
+
+def _caravan_robbed(book: dict[str, Any], change: CaravanRobbed) -> dict[str, Any]:
+    """Its purse to the robbers, its load lost, the owner's will to send another on the route down as for a loss."""
+    row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
+    if not isinstance(row, dict) or row.get("state") != "travelling":
+        raise ChangeRejected(f"{change.caravan_id} is not on the road")
+    if not _book.part_of(book, change.to):
+        raise ChangeRejected(f"{change.to} is no account")
+    out = _book.transfer(book, change.caravan_id, change.to, int(row.get(_book.CASH) or 0))
+    row = dict((out.get(_book.CARAVANS) or {}).get(change.caravan_id) or row)
+    out = _book.with_record(out, _book.CARAVANS, change.caravan_id, {
+        **row, "state": "lost", "ended": change.day, "loss_day": change.day, "wait_loss": None, "robbed": True})
+    counters = copy_state(dict(out.get(_book.COUNTERS) or {}))
+    losses = dict(counters.get("losses") or {})
+    key = f"{row.get('owner') or ''}|{row.get('route') or ''}"
+    losses[key] = [*[int(when) for when in losses.get(key) or ()][-9:], change.day]  # the economy forgets old ones
+    counters["losses"] = dict(sorted(losses.items()))
+    return {**out, _book.COUNTERS: counters}
 
 
 def _event_started(book: dict[str, Any], change: EconomicEventStarted) -> dict[str, Any]:
@@ -1735,7 +1760,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _political_day(writer, change)
     elif isinstance(change, (PolityFounded, PolityDissolved)):
         _polity(writer, change)
-    elif isinstance(change, (OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone)):
+    elif isinstance(change, (OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone,
+                             OthersPetitioned)):
         _politics_moved(writer, change)
     elif isinstance(change, DiplomacyMoved):
         _diplomacy_moved(writer, change)
@@ -1756,6 +1782,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _book_moved(writer, lambda book: _dues_closed(book, change))
     elif isinstance(change, CaravanSpared):
         _book_moved(writer, lambda book: _caravan_spared(book, change))
+    elif isinstance(change, CaravanRobbed):
+        _book_moved(writer, lambda book: _caravan_robbed(book, change))
     elif isinstance(change, LicenceBought):
         _book_moved(writer, lambda book: _licence_bought(book, change))
     elif isinstance(change, WorkDone):

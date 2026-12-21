@@ -350,6 +350,8 @@ def _examples(doc: dict) -> list:
               c.PolicyVetoed(polity_id="polity:founded:x:1", day=6, proposal="relief", next_sitting=13),
               c.PoliticalActDone(polity_id="polity:founded:x:1", act="back", subject="office:ruler", value="npc:x",
                                  day=6),
+              c.OthersPetitioned(polity_id="polity:founded:x:1", issue="scarcity", who=["npc:a", "npc:b", "npc:c"],
+                                 day=6),
               c.DiplomacyMoved(polity_id="polity:founded:x:1", day=6, relations={"a|b": {"state": "rival"}}),
               c.WarMoved(polity_id="polity:founded:x:1", day=6, forces={"force:x": {
                   "polity": "polity:founded:x:1", "strength": 2}}),
@@ -370,6 +372,7 @@ def _examples(doc: dict) -> list:
         (c.AllegianceMoved(settlement_id=town, value=45), doc),
         (c.AuthorityChanged(scope=town, authority={"sovereign": "polity:founded:x:1"}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
+        (c.CaravanRobbed(caravan_id="caravan:x", to=market, day=first_day), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
         (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),
         (c.ContractTaken(contract_id="contract:x", record={"owner": market}), doc),

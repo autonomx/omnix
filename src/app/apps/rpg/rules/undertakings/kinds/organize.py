@@ -1,0 +1,123 @@
+"""``organize``: people of one settlement who share a grievance press it on their polity together
+(docs/rpg/design/lives-that-change.md, section 4, Q-729 and Q-730). Pure.
+
+It answers its leader's open ``short`` (the polity's relief: ``scarcity``) or a ``wronged`` from an act nobody was
+held for (its law: ``crime``), when two more adults of the settlement have the same grievance open. Two talks, the
+leader with each of them; done, ``OthersPetitioned`` weighs on that issue at the polity's next sitting, half a hero's
+petition a person. It never decides a sitting nor starts a rising, and in a world without a government it does
+nothing. The trouble stays open: a petition is no answer yet.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.changes import OthersPetitioned, StateChange
+from app.apps.rpg.rules.undertakings.kinds import talk as T
+
+KIND = "organize"
+ANSWERS = ("short", "wronged")
+LAWLESS = False
+JOINED = 2  # the others who join the leader: three in all (Q-730)
+
+
+def weight(character: Any) -> int:
+    return character.trait("candour") + character.trait("temper")
+
+
+def issue_of(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> str:
+    """The issue a trouble is a grievance on, or ''."""
+    from app.apps.rpg.rules.crime.others import acts
+
+    kind = _s(trouble.get("kind"))
+    if kind == "short":
+        return "scarcity"
+    cause = _d(trouble.get("cause"))
+    if kind == "wronged" and _s(cause.get("from")) == "act":
+        act = _d(acts(simulation).get(_s(cause.get("act"))))
+        doers = _d(act.get("doers"))
+        if act and not any(_s(_d(doer).get("state")) in ("held", "served") for doer in doers.values()):
+            return "crime"  # the watch left it unanswered
+    return ""
+
+
+def polity_of(simulation: Mapping[str, Any], settlement: str) -> str:
+    """The polity that sits over the settlement and has a sitting to press, or ''."""
+    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.rules.politics.authority import sovereign_of
+
+    if not P.has_politics(simulation):
+        return ""
+    polity_id = sovereign_of(simulation, settlement)
+    return polity_id if polity_id and P.polity(simulation, polity_id) else ""
+
+
+def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
+    return bool(issue_of(simulation, trouble))
+
+
+def _grieved(simulation: Mapping[str, Any], settlement: str, issue: str) -> list[str]:
+    from app.apps.rpg.foundation.state import kinship as K
+    from app.apps.rpg.rules.undertakings.people import residents
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    return [npc for npc in residents(simulation).get(settlement) or () if not K.is_minor(simulation, npc)
+            and any(issue_of(simulation, row) == issue for row in open_of(simulation, npc))]
+
+
+def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
+    """(issue, the two who join) for each grievance of theirs two more here share, while the polity has no
+    people's petition already waiting."""
+    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.rules.undertakings.troubles import open_of
+
+    polity_id = polity_of(simulation, settlement)
+    if not polity_id or _d(P.polity(simulation, polity_id).get("people_petition")):
+        return []
+    issues = sorted({issue_of(simulation, row) for row in open_of(simulation, npc_id)} - {""})
+    out = []
+    for issue in issues:
+        others = [one for one in _grieved(simulation, settlement, issue) if one != npc_id]
+        if len(others) >= JOINED:
+            out.append((issue, sorted(others)[:JOINED]))
+    return out
+
+
+def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
+          trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
+    issue, others = trade
+    polity_id = polity_of(simulation, settlement)
+    if issue != issue_of(simulation, trouble) or len(others) < JOINED or not polity_id:
+        return None
+    steps = T.talks(simulation, [(npc_id, one, T.place_for(simulation, one, settlement)) for one in others],
+                    settlement, day)
+    if steps is None:
+        return None
+    return T.record(kind=KIND, undertaking_id=undertaking_id, npc_id=npc_id, trouble=trouble, settlement=settlement,
+                    day=day, aim={"issue": issue, "polity": polity_id, "joined": list(others)}, steps=steps)
+
+
+raised = T.nothing
+follows = T.follows
+
+
+def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
+    from app.apps.rpg.rules.politics import state as P
+
+    if T.failed(undertaking):
+        return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
+    if not T.done(undertaking):
+        return []
+    aim = _d(undertaking.get("aim"))
+    polity_id, issue = _s(aim.get("polity")), _s(aim.get("issue"))
+    row = P.polity(simulation, polity_id)
+    if not row or _d(row.get("people_petition")):  # gone, or another petition waits already
+        return T.ended(undertaking, today, "dropped", {"waiting": polity_id})
+    who = [T.leader(undertaking), *map(_s, aim.get("joined") or ())]
+    return [OthersPetitioned(polity_id=polity_id, issue=issue, who=who, day=today),
+            *T.ended(undertaking, today, "worked", {"petitioned": polity_id})]
+
+
+__all__ = ["ANSWERS", "KIND", "LAWLESS", "begun", "follows", "issue_of", "means", "polity_of", "raised", "settled",
+           "takes", "weight"]

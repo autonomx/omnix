@@ -47,7 +47,14 @@ congregations, crime's households of a place, the aspirations' and undertakings'
 
 ## 4. Organize (politics')
 
-**Not built.** Three or more people of one settlement with the same grievance under one polity join to press it:
+**Built (2026-12-21) on the recommendations, Q-729 and Q-730 open:** `rules/undertakings/kinds/organize.py` answers
+a `short` (the issue `scarcity`) or a `wronged` from an act nobody was held for (`crime`), when two more adults of the
+settlement have the same grievance open and their sovereign polity has no people's petition waiting. Two talks, then
+`OthersPetitioned` (politics' change): kept on the polity as `people_petition`, ten a person on the issue at the
+next sitting (half a hero's twenty), read like the hero's petition and cleared by the announcement or the sitting.
+The trouble stays open. Not built: the crowd of five a ruler's watch notices (three is all that join).
+
+Three or more people of one settlement with the same grievance under one polity join to press it:
 who joins, and what the ruler's people notice. What lasts is politics': a petition, a bloc's influence, a crowd in
 the square. It never decides a sitting or starts an uprising, and in a world without a government it does nothing.
 

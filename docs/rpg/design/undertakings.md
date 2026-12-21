@@ -1059,11 +1059,12 @@ agree"). **Changed** marks a recommendation altered since the first draft.
 
 | Id | Question | Recommended |
 |---|---|---|
-| Q-718 | **How does `rob` meet the economy's caravans?** A caravan under way is lost today by the economy's own roll, its cash sunk. People setting upon one needs that loss to go to their pot, as an economy change of its own. | **A change `CaravanRobbed`, the economy's**: a caravan on a road within a day of the robbers' settlement, its cash into the pot and the load lost as now; the robbers' strength against its guards decides; the owner's will to send another falls as for a loss. **Not built yet**: it is the economy's change, not this note's |
+| Q-718 | **How does `rob` meet the economy's caravans?** A caravan under way is lost today by the economy's own roll, its cash sunk. People setting upon one needs that loss to go to their pot, as an economy change of its own. | **A change `CaravanRobbed`, the economy's**: a caravan on a road within a day of the robbers' settlement, its cash into the pot and the load lost as now; the robbers' strength against its guards decides; the owner's will to send another falls as for a loss. **Built this way** (2026-12-21) |
 | Q-719 | **What does `smuggle` carry, for people who aren't the hero?** The posts and their customs exist for the hero's goods and the caravans' loads; nobody else holds goods that a law forbids. | **Goods held by people (Q-720) first**; until then, none. A smuggler would be someone who keeps a stall and sells a forbidden good bought where it is lawful, met by the posts as a caravan's load is. **Not built** |
 | Q-720 | **Goods and fences: may people hold goods of their own?** Today only stalls, markets and the hero hold goods; a burglary takes coin only. | **Yes, a few rows a person** in a new part, so a haul of goods, a fence who buys it at a third, and a sabotage that spoils a shop's stock can be real. A new document version. **Not built** |
 | Q-721 | **Does `sabotage` take anything from the market's goods?** Built, it is a crime with nothing taken: a `wronged` for the one it lands on, a case for the watch. | **Not until Q-720**: then it spoils the place's stock rows. Until then the shop's day goes on. **Built this way** |
 | Q-722 | **What is `blackmail` reported as?** The law has no blackmail; it has `threat` (severity 2). | **A `threat`** by the blackmailer against the one leaned on, told by them, worked as any case. **Built this way** |
+| Q-735 | **Does the law hear of a caravan robbed?** *Open.* The road has no place, no scene and no watch for `crime.others` to work. | **Not yet**: its owner's word of the loss reaches its market as a caravan lost does; a case, a bounty and the hero's part wait for a road's own scene |
 
 ## 16. Build order
 
@@ -1226,8 +1227,15 @@ waiting work on `sabotage` as on `burgle`. **Not built:** `rob` (Q-718), `smuggl
 ventures beyond a stall (Q-720), each needing another system's change first.
 
 **Step 6, lives that change (2026-12-21).** Their note is [lives-that-change.md](lives-that-change.md), Q-723 to
-Q-730, all open. `courtship` is built on its recommendations; `relocate` and `organize` each wait on a change of
-another system's (a new part for where someone lives; politics' change for others' petitions).
+Q-730, all open. `courtship` and `organize` are built on its recommendations (`organize` through politics' new
+change, `OthersPetitioned`); `relocate` is built with its part, `homes` (below).
+
+**Step 6, `rob` (2026-12-21), built on Q-718's recommendation.** `rules/undertakings/kinds/rob.py` answers a `short`
+or an `owes`: the leader asks one greedy neighbour (greed 4, someone undertakings may take for a lawless thing), and
+the mark is a caravan travelling a route through their settlement's region that the hero hasn't saved. Two against
+its guards (55 in a hundred, 25 against guards): robbed is the economy's new change `CaravanRobbed`, its purse to the
+leader's household (their town's where nobody holds), its load lost and its owner warier of the road as for a loss;
+or they are driven off. The road keeps no watch, so no case is opened (Q-735, open).
 
 ### First values for steps 1 and 2
 

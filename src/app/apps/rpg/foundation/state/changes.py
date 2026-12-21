@@ -1485,6 +1485,17 @@ class PoliticalActDone(_Change):
     until: int = Field(default=0, ge=0)
 
 
+class OthersPetitioned(_Change):
+    """People of one settlement who share a grievance press it on their polity together (lives-that-change.md,
+    section 4, Q-729): it weighs on that issue at the next sitting, half a hero's petition a person. Never sent."""
+
+    type: Literal["others_petitioned"] = "others_petitioned"
+    polity_id: str = Field(min_length=1)
+    issue: str = Field(min_length=1)
+    who: list[str] = Field(min_length=3, max_length=12)
+    day: int = Field(ge=0)
+
+
 class HeroPoliticsMoved(_Change):
     """The hero's own political record (politics.md, sections 16 and 19), set whole: the ungoverned place their band
     holds and since when (founding), their part in the day's battle (its place, side and the power their fights
@@ -1564,6 +1575,17 @@ class CaravanSpared(_Change):
 
     type: Literal["caravan_spared"] = "caravan_spared"
     caravan_id: str = Field(min_length=1)
+
+
+class CaravanRobbed(_Change):
+    """People of the world set upon a caravan on the road (undertakings.md, ``rob``, Q-718): its purse goes to ``to``
+    (the robbers' household or pot), its load is lost as in a loss, and its owner is warier of the route. Refused for
+    a caravan no longer travelling, or an account the book doesn't keep. Never sent."""
+
+    type: Literal["caravan_robbed"] = "caravan_robbed"
+    caravan_id: str = Field(min_length=1)
+    to: str = Field(min_length=1)
+    day: int = Field(ge=0)
 
 
 class EconomicEventStarted(_Change):
@@ -4027,9 +4049,9 @@ StateChange = Annotated[
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | DayBegan | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
     | PolityFounded | PolityDissolved | LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed
-    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | DiplomacyMoved
+    | OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone | OthersPetitioned | DiplomacyMoved
     | BoardMoved | WarMoved | HeroPoliticsMoved
-    | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
+    | CaravanSpared | CaravanRobbed | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
     | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened

@@ -763,7 +763,9 @@ NODES = [
          tests=["src/tests/unit/rpg/test_undertakings.py", "src/tests/unit/rpg/test_undertakings_day.py",
                 "src/tests/unit/rpg/test_undertakings_finding_out.py",
                 "src/tests/unit/rpg/test_undertakings_more_crime.py",
-                "src/tests/unit/rpg/test_undertakings_courtship.py"],
+                "src/tests/unit/rpg/test_undertakings_courtship.py",
+                "src/tests/unit/rpg/test_undertakings_organize.py",
+                "src/tests/unit/rpg/test_undertakings_rob.py"],
          docs=["docs/rpg/design/undertakings.md", "docs/rpg/design/lives-that-change.md"]),
     node("social_life", "People with each other", "rules",
          "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each "

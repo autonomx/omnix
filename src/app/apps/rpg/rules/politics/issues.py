@@ -228,6 +228,7 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, issue: str, target: 
 
 
 PETITION_PRESSURE = 20
+PEOPLE_PETITION_LEAST = 3  # people's own petition: three at least, half a hero's petition a person (Q-729)
 
 
 def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str, Any]:
@@ -237,6 +238,11 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
     petition = _d(S.polity(simulation, polity_id).get("petition"))  # a petition heard: +20 on its issue (section 13)
     if _s(petition.get("issue")) in ISSUES:
         pressing[_s(petition["issue"])] = min(100, pressing.get(_s(petition["issue"]), 0) + PETITION_PRESSURE)
+    people = _d(S.polity(simulation, polity_id).get("people_petition"))
+    joined = len(set(people.get("who") or ()))
+    if _s(people.get("issue")) in ISSUES and joined >= PEOPLE_PETITION_LEAST:
+        pressing[_s(people["issue"])] = min(100, pressing.get(_s(people["issue"]), 0)
+                                            + joined * PETITION_PRESSURE // 2)
     targets = R.signals(simulation, polity_id)[1]
     best = max((issue for issue in ISSUES if issue in pressing and pressing[issue] >= MATTER_AT
                 and eligible(simulation, polity_id, issue, targets.get(issue, ""))),
