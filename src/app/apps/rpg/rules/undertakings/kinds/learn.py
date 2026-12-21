@@ -78,7 +78,7 @@ def _agrees(simulation: Mapping[str, Any], aim: Mapping[str, Any], leader: str) 
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.aspirations import lessons, trades
+    from app.apps.rpg.rules.aspirations import lessons, trades, turns
     from app.apps.rpg.rules.settings import social
     from app.apps.rpg.rules.social import ties
 
@@ -99,7 +99,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
         return T.ended(undertaking, today, "dropped", {"no_hour": True})
     level = [] if trade in trades.levels(simulation, pupil) else [
         TradeLevelMoved(npc_id=pupil, trade=trade, level="learning", why={"teacher": teacher}, day=today)]
-    tie = ties.kept_word(simulation, pupil, teacher, "teaching", today) if social(simulation) else []
+    tie = [*ties.kept_word(simulation, pupil, teacher, "teaching", today),
+           *turns.master_cools(simulation, pupil, teacher, today)] if social(simulation) else []
     return [LessonsAgreed(lesson=lesson), *level, *tie,
             *T.ended(undertaking, today, "worked", {"agreed": teacher, "trade": trade})]
 

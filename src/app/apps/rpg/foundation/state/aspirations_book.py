@@ -10,8 +10,8 @@
   "undertaking", "days", "last"}}``, ``LESSONS_MOST``; a teacher has fewer than ``PUPILS_MOST`` pupils and a pupil one
   teacher.
 - ``turned``: each settlement's last day a life turned there (section 5).
-- ``known``: what the hero was told (``told``, by person) and the day and minute they last left each settlement
-  (``left``, the last ``LEFT_MOST``).
+- ``known``: what the hero was told (``told``, by person, with the hero's last ``word`` on it) and the day and minute
+  they last left each settlement (``left``, the last ``LEFT_MOST``).
 """
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ PAST_MOST = 6
 TRIED_MOST = 6
 LEFT_MOST = 12
 SHARES = ("freely", "when_trusted", "never")
+WORDS = ("encouraged", "discouraged")  # the hero's word, kept on the told row
 
 
 class AspirationsRefused(ValueError):
@@ -164,8 +165,12 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
         if out[LESSONS].pop(change.lesson_id, None) is None:
             raise AspirationsRefused(f"no lesson {change.lesson_id}")
     elif isinstance(change, AspirationLearned):
-        out[KNOWN]["told"][change.npc_id] = {"aspiration": change.aspiration_id, "how": change.how,
-                                             "source": change.source, "day": change.day}
+        told = out[KNOWN]["told"]
+        if change.how in WORDS:  # the hero's word on it: kept beside what they learned, once a season
+            told[change.npc_id] = {**dict(_d(told.get(change.npc_id))), "word": {"how": change.how, "day": change.day}}
+        else:
+            told[change.npc_id] = {"aspiration": change.aspiration_id, "how": change.how, "source": change.source,
+                                   "day": change.day}
     elif isinstance(change, SettlementLeft):
         left = out[KNOWN]["left"]
         left.pop(change.settlement, None)
@@ -183,4 +188,4 @@ def lesson_of(part: Mapping[str, Any], pupil: str) -> dict[str, Any]:
 
 __all__ = ["ENDED", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST", "PEOPLE",
            "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SHARES", "STATES", "TRADES", "TRADES_MOST",
-           "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "AspirationsRefused", "apply", "lesson_of", "part_of"]
+           "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "WORDS", "AspirationsRefused", "apply", "lesson_of", "part_of"]

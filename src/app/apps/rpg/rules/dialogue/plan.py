@@ -55,6 +55,7 @@ _DEFEAT = re.compile(r"\b(defeat|slay|kill|hunt|drive off|destroy)\b")
 WORK, WARES = "work", "wares"  # the topics of asking for work, and of asking what they sell and for how much
 WEATHER = "weather"  # the topic of asking a local what the weather will do
 ASPIRATION = "aspiration"  # what someone wants from life (npc-lives.md, section 8)
+URGE, DISSUADE = "urge_aspiration", "dissuade_aspiration"  # the hero's word on what they want (npc-lives.md, 8)
 FRIENDLY_TRUST = 50
 
 
@@ -112,6 +113,7 @@ class DialoguePlan:
     # Asked what they want from life (npc-lives.md, section 8): code's answer in words, or that they keep it to
     # themselves, or are content; and what telling it changes. ``now`` is code's line of what they do now (section 7).
     aspiration: str = ""
+    aspiration_word: str = ""
     aspiration_changes: tuple[StateChange, ...] = ()
     now: str = ""
 
@@ -134,6 +136,7 @@ class DialoguePlan:
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
             **({"now": self.now} if self.now else {}),
             **({"asked_what_they_want_from_life": self.aspiration} if self.aspiration else {}),
+            **({"how_they_take_your_word_on_what_they_want": self.aspiration_word} if self.aspiration_word else {}),
             "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
             "keeps_back_until_trusted": self.held_back, "offers_quest": self.quest_offer,
             "heros_quests": [dict(quest) for quest in self.hero_quests],
@@ -432,6 +435,11 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         return []
     found = [(WORK, "work, a job, a task, help they need"),
              (ASPIRATION, "what they want from life, what they hope for in the long run")]
+    from app.apps.rpg.rules.aspirations.view import known
+
+    if known(simulation, speaker_id):
+        found += [(URGE, "urging them on in what they want from life"),
+                  (DISSUADE, "talking them out of what they want from life")]
     if news_here(simulation, routines.hero_location(simulation)):
         found.append((NEWS, "news, rumours, what is going about"))
     if _local_sky(simulation, speaker_id, npc):
@@ -588,6 +596,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                                 *text_goals(simulation, speaker_id, npc.get("goals"))])
     background = sayable(_s(npc.get("description")), secrets)
     aspiration, aspiration_changes = _aspiration(simulation, speaker_id, asked, terms.brushed)
+    aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
 
@@ -618,7 +627,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         romance=_romance_told(simulation, speaker_id),
         heard_of_hero=_heard_of_hero(simulation, speaker_id),
         coins=_currency.units(_sections.world_model_of(simulation)),
-        aspiration=aspiration, aspiration_changes=tuple(aspiration_changes),
+        aspiration=aspiration, aspiration_word=aspiration_word,
+        aspiration_changes=(*aspiration_changes, *word_changes),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
 
@@ -639,6 +649,18 @@ def _aspiration(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset
             simulation, speaker_id, wish):
         return "they would rather keep that to themselves for now", []
     return "nothing in particular: they are content with their life as it is", []
+
+
+def _word(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str], brushed: bool
+          ) -> tuple[str, list[StateChange]]:
+    """The hero urges them on in what they want, or talks them out of it: code decides how they take it."""
+    if brushed or not ({URGE, DISSUADE} & asked) or {URGE, DISSUADE} <= asked:
+        return "", []
+    from app.apps.rpg.foundation.state import kinship as _kinship
+    from app.apps.rpg.rules.aspirations import turns
+
+    return turns.word(simulation, speaker_id, turns.ENCOURAGE if URGE in asked else turns.DISCOURAGE,
+                      _kinship.today(simulation))
 
 
 def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
@@ -820,6 +842,6 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
     return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
 
 
-__all__ = ["ASPIRATION", "WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
+__all__ = ["ASPIRATION", "DISSUADE", "URGE", "WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
            "line_names_the_wares", "common_knowledge", "names_an_amount", "offer_key", "offerable",
            "plan_changes", "speaker_topics", "stance_toward_hero"]

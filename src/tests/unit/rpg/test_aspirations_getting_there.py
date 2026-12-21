@@ -188,10 +188,11 @@ def test_a_way_that_failed_goes_into_tried_and_that_teacher_isn_t_asked_again(mo
                    "why": {"aspiration": f"aspiration:{BRINDLE}:1", "need": "teacher"},
                    "aim": {"trade": "masonry", "teacher": ORIK, "pupil": BRINDLE}}
     settled = [c.UndertakingSettled(undertaking_id="undertaking:1:0", result="failed", cause={"refused": ORIK}, day=4)]
-    [tried] = D.after_undertaking(_sim(document), undertaking, settled, 4)
+    tried, *turned = D.after_undertaking(_sim(document), undertaking, settled, 4)
     assert tried.tried == {"need": "teacher", "with": ORIK, "cause": "refused", "day": 4,
                            "undertaking": "undertaking:1:0"}
-    after = _apply(document, [tried])
+    assert [ch.state for ch in turned] == ["given_up"]  # no teacher left, and a counter-keeper has no neighbour
+    after = _apply(document, [tried, *turned])
     assert not [row for row in choose._candidates(_sim(after), SQUARE, [BRINDLE], 5, never=set(), recent={})
                 if row[2].get("aspiration")]  # Orik was the only one able in masonry
 

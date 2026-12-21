@@ -20,6 +20,7 @@ from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
+from app.apps.rpg.rules.aspirations import turns
 
 DAY = 1440
 WORKED_DAYS = 30
@@ -128,6 +129,10 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 out.append(moved(simulation, npc_id, row, day, state="pursued", turn="resumed", until=None,
                                  cause={"waited": True}))
             continue
+        gone = turns.impossible(simulation, npc_id, row, day)
+        if gone:
+            out += gone
+            continue
         if reached(simulation, npc_id, row, day):
             out.append(moved(simulation, npc_id, row, day, state="reached", turn="reached", cause={}))
             out += _after(simulation, npc_id, row, day)
@@ -140,7 +145,8 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             continue
         if wants == "better_work" and A.job_is_better(simulation, npc_id, of) and _at_work(simulation, npc_id, day):
             out.append(moved(simulation, npc_id, row, day, worked=int(row.get("worked") or 0) + 1))
-    return out
+    turned = {change.npc_id for change in out if isinstance(change, AspirationMoved)}
+    return [*out, *(change for change in turns.events(simulation, day) if change.npc_id not in turned)]
 
 
 def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], changes: list[StateChange],
@@ -165,10 +171,8 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
                         "go_between": "between"}.get(need, "")))
     tried = {"need": need, "with": other, "cause": next(iter(sorted(settled.cause)), ""), "day": day,
              "undertaking": _s(undertaking.get("id"))}
-    from app.apps.rpg.rules.aspirations.turns import failed
-
-    return [moved(simulation, npc_id, row, day, turn="tried", tried=tried), *failed(simulation, npc_id, row, tried,
-                                                                                    day)]
+    return [moved(simulation, npc_id, row, day, turn="tried", tried=tried),
+            *turns.failed(simulation, npc_id, row, tried, day, undertaking)]
 
 
 __all__ = ["after_undertaking", "lessons_day", "lives_day", "moved", "next_id", "reached", "rows"]

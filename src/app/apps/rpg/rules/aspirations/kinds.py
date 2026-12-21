@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange
@@ -120,8 +120,11 @@ def job_is_better(simulation: Mapping[str, Any], npc_id: str, of: Mapping[str, A
     return _better(simulation, of, _s(row.get("for")), _s(row.get("where")))
 
 
-def _tried(row: Mapping[str, Any]) -> set[tuple[str, str]]:
-    return {(_s(_d(one).get("need")), _s(_d(one).get("with"))) for one in _l(row.get("tried"))}
+def _tried(row: Mapping[str, Any], day: int) -> set[tuple[str, str]]:
+    """The ways that still count as tried: a refusal more than 180 days old may be asked again (section 6)."""
+    from app.apps.rpg.rules.aspirations.turns import recent
+
+    return {(_s(one.get("need")), _s(one.get("with"))) for one in recent(row, day)}
 
 
 def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any]) -> tuple[str, str, str]:
@@ -158,12 +161,14 @@ def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any
     return "", "", ""
 
 
-def _ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str, kind: str, about: str,
-          wish: Mapping[str, Any], module: Any) -> list[tuple[str, list[str]]]:
-    """The ways the kind could take here for this need, less those already tried with that person or place."""
+def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str, kind: str, about: str,
+         wish: Mapping[str, Any], module: Any, day: int) -> list[tuple[str, list[str]]]:
+    """The ways the kind could take here for this need, less those already tried with that person or place, and a
+    teacher at odds with their master when they won't go against him."""
+    from app.apps.rpg.rules.aspirations.turns import goes_to_rival
     from app.apps.rpg.rules.undertakings.people import residents
 
-    tried = _tried(wish)
+    tried = _tried(wish, day)
     if need == "pupil":
         found = []
         for pupil in residents(simulation).get(settlement) or ():
@@ -181,7 +186,8 @@ def _ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str
     trades = module.means(simulation, npc_id, settlement)
     if need == "teacher":
         return [(trade, people) for trade, people in trades if trade == about and people
-                and (need, people[0]) not in tried and L.will_teach(simulation, people[0], npc_id, trade)]
+                and (need, people[0]) not in tried and L.will_teach(simulation, people[0], npc_id, trade)
+                and goes_to_rival(simulation, npc_id, people[0])]
     if need == "place":
         return [(place, people) for place, people in trades if people and (need, place) not in tried
                 and _better(simulation, _d(wish.get("of")), people[0], place)]
@@ -212,12 +218,12 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
     if kind in ("venture", "employment") and (not settlement_due(simulation, settlement, day)
                                               or essential_alone(simulation, npc_id, settlement)):
         return []
-    ways = _ways(simulation, npc_id, settlement, need, kind, about, wish, module)
-    if not ways:
+    found = ways(simulation, npc_id, settlement, need, kind, about, wish, module, day)
+    if not found:
         return []
     row = {"id": "", "who": npc_id, "kind": _s(wish.get("wants")), "about": _s(_d(wish.get("of")).get("with")),
            "sum": 0, "state": "open", "aspiration": _s(wish.get("id")), "need": need, "wish": dict(wish)}
-    return [(row, module, ways)]
+    return [(row, module, found)]
 
 
 def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, settlement: str, day: int
@@ -234,4 +240,4 @@ def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, set
 
 
 __all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone",
-           "job_is_better", "keep_past", "met", "next_need", "person_due", "settlement_due"]
+           "job_is_better", "keep_past", "met", "next_need", "person_due", "settlement_due", "ways"]

@@ -518,6 +518,24 @@ kept in `tried` and isn't asked again. Departures from the plan: `pass_it_on` is
 the undertakings and the world day. A hundred days of the test town with ambitions on: 11.6 s, the slowest day 0.15 s,
 every coin kept.
 
+**Step 3 as built (2026-12-21).** `rules/aspirations/turns.py`. A failed way (`after_undertaking`) with another open
+keeps the aspiration; two failed within 180 days, or none left at all (`kinds.ways` finds nothing), and the cautious
+(caution 4) set it aside for 180 days or give it up, the rest take a neighbour (the table of section 6, what it is of
+from today; a counter-keeper has none), else set it aside or give it up. A refusal older than 180 days no longer counts
+as tried. The one they wanted peace with dead is given up (`lives_day`). The hero seen spoiling a step of it leaves a
+`wronged` trouble about the hero (`troubles.grudge`); a refusal leaves none; a common hour not found is waiting
+(`dropped`), not failing. `events` reads the day: out of the cells (`crime.others.held_now`), a death in the family
+(grief begun), a quarrel begun with whoever they work for (`occupation.work_of(...).for_`) and a quarrel that lapsed;
+one in three turn, under the limits of section 5, once for each thing (its key kept in `because`). A teacher at odds
+with their master (the master at -2 or colder toward the teacher): the cautious with a tie of 2 to the master pass
+them over (left out of the ways, not written into `tried`); the rest go, and the master's side drops a step when the
+lessons are agreed (`went_to_rival`). The hero's word: dialogue topics `urge_aspiration` and `dissuade_aspiration`,
+offered only for an aspiration the hero knows; trust 20 and once a season (90 days, kept on the told row as `word`);
+urging resumes one set aside, talking out sets a pursued one aside when they are cautious or trust the hero 40, never
+in the middle of their lessons; the plan carries how they took it (`how_they_take_your_word_on_what_they_want`). Not
+built: a great loss as a cause, a lie or a broken agreement as sabotage, others' ties as the cause of a wrong, and
+"they remember" (section 8): both wait for step 4's telling. Model gate owed for the two topics.
+
 **The whole order:** undertakings 1 to 5; social life 1 to 3; undertakings' work and debts; this note 1 to 4; the other
 later kinds; this note's 5.
 
