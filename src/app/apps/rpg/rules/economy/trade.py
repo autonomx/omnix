@@ -116,7 +116,8 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
-            and not (provider_id in people and stall_shut(simulation, provider_id, today))]
+            and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
+                                                          today))]  # the heir's creed, for a counter handed on
 
 
 def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -238,8 +239,10 @@ def _paid_to(simulation: Mapping[str, Any], provider: Mapping[str, Any], fallbac
 
     kept = kinship.kept_stall(simulation, provider_id)
     own = market_trade.payee(simulation, provider_id, fallback)
-    heir = kept["heir"] if kept else handed(simulation, provider_id)  # a counter handed on pays who keeps it now
-    return market_trade.payee(simulation, heir, own) if heir else own
+    if kept:
+        return market_trade.payee(simulation, kept["heir"], own)
+    heir = handed(simulation, provider_id)  # a counter handed on pays who keeps it now, or their household
+    return market_trade.household_of_person(simulation, heir, own) if heir else own
 
 
 def _purse(simulation: Mapping[str, Any]) -> int:

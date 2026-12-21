@@ -90,15 +90,15 @@ def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, un
     keeper's hours (a span the jobs book keeps, else a stall's)."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.economy.ventures import job_row
-    from app.apps.rpg.rules.occupation import trades_from, work_of
+    from app.apps.rpg.rules.occupation import job_hours, trades_from, work_of
+    from app.apps.rpg.rules.undertakings import figures as F
 
     place = trades_from(_d(_sections.world_model_of(simulation)), keeper)
     if not place or not heir:
         return []
-    work = work_of(simulation, keeper)
-    hours = next(([start, end] for start, end in (work.hours if work else ()) if 0 <= start < end <= 24 and end - start < 24), None)
+    hours = list(job_hours(work_of(simulation, keeper), F.VENTURE_HOURS))
     row = job_row(simulation, heir, place, day, undertaking_id)
-    return [WorkChanged(npc_id=heir, row={**row, "what": "hand", "for": keeper, **({"hours": hours} if hours else {})})]
+    return [WorkChanged(npc_id=heir, row={**row, "what": "hand", "for": keeper, "hours": hours})]
 
 
 def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:

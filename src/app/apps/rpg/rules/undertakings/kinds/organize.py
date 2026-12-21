@@ -136,10 +136,12 @@ def _crowd(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], polity
     settlement = _s(undertaking.get("settlement"))
     if count < CROWD or not settlement:
         return []
-    hero = hero_location(simulation)  # told where the hero stands when they are in the town, so they hear it then
-    places = [hero] if hero and settlement_of(simulation, hero) == settlement else public_places(simulation, settlement)[:1]
+    hero = hero_location(simulation)
+    places = public_places(simulation, settlement)[:1]  # told at a public place, and heard at once by the hero in town
     if not places:
         return []
+    if hero and hero not in places and settlement_of(simulation, hero) == settlement:
+        places.append(hero)
     name = _s(polity.get("name")) or "their rulers"
     made, _ = R.told(simulation, f"crowd:{_s(undertaking.get('id'))}", f"A crowd of {count} pressed {name} on "
                      f"{ISSUE_WORDS.get(issue, issue)}.", places, source="politics", weight=2, day=today,

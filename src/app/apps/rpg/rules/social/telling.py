@@ -120,7 +120,7 @@ def _weakened(row: Mapping[str, Any], teller: str, key: str) -> dict[str, Any]:
             "first": _s(row.get("first")) or teller}
 
 
-def _involved(record: Mapping[str, Any], item: Mapping[str, Any]) -> set[str]:
+def involved(record: Mapping[str, Any], item: Mapping[str, Any]) -> set[str]:
     """Whose matter a thing known is: its subject, the other in it, both sides of a quarrel, the one a trouble is
     against (read from the trouble in ``record``, so a second telling keeps them out of it too)."""
     about = _s(item.get("about"))
@@ -146,7 +146,7 @@ def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -
     out = []
     for item in [*_own(simulation, teller, day), *_passed_on(simulation, teller, day)]:
         subject = _s(item.get("subject"))
-        if listener in _involved(record, item) or subject in minors or item["need"] > openness:
+        if listener in involved(record, item) or subject in minors or item["need"] > openness:
             continue
         if not item.get("own") and _harms(simulation, teller, subject):
             continue
@@ -295,5 +295,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "leads", "room_for_hero", "settled", "tells_to", "told",
+__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "room_for_hero", "settled", "tells_to", "told",
            "worth"]

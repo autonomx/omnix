@@ -521,12 +521,14 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.foundation.state import social_book as SB
     from app.apps.rpg.rules.settings import social
     from app.apps.rpg.rules.social import telling
+    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     if not social(simulation):
         return []
     names = names_of(simulation)
     day = here.minute // 1440
     have = {(_s(row.get("about")), _s(row.get("what"))) for row in telling.heard_by(simulation, SB.HERO)}
+    record = troubles(simulation)
     out = []
     people = sorted(here.locals)
     for lead in people:
@@ -538,12 +540,12 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                 about = (_s(item.get("about")), _s(item.get("what")))
                 if not said or about in have:
                     continue
-                sides = _s(item.get("about")).partition("|")[::2] if about[1] == "fallen_out" else ()
-                parties = {_s(item.get("subject")), _s(item.get("with")), *sides} - {"", lead, other}
+                parties = telling.involved(record, item) - {lead, other}
                 if parties & here.present:
                     continue  # never of someone in their hearing (section 3)
                 if not telling.room_for_hero(simulation, f"heard:{about[0]}:{about[1]}"):
                     continue  # said only where the hero comes to know it (section 8)
+                have.add(about)  # one pair a thing
                 out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
                                   pair=(lead, other), must_say=said, subjects=frozenset(parties),
                                   row={"item": dict(item), "day": day}))

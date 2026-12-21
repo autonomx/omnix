@@ -45,11 +45,11 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     from app.apps.rpg.rules import meeting_places as M
     from app.apps.rpg.rules.crime import places as P
     from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.occupation import keepers_at, trades_from, work_of
+    from app.apps.rpg.rules.occupation import handed_from, keepers_at, trades_from, work_of
 
     world = _d(_sections.world_model_of(simulation))
-    if trades_from(world, npc_id) or ventures.sells(simulation, npc_id):
-        return []  # whoever sells from a place already has their counter (section 5)
+    if trades_from(world, npc_id) or ventures.sells(simulation, npc_id) or handed_from(simulation, npc_id):
+        return []  # whoever sells from a place already has their counter (section 5), a handed one included
     mine = work_of(simulation, npc_id)
     found = []
     for place in sorted(_d(world.get("locations"))):
@@ -82,14 +82,13 @@ follows = T.follows
 
 def _row(simulation: Mapping[str, Any], npc_id: str, place: str, keeper: str, day: int, uid: str) -> dict[str, Any]:
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import guessed_step, jobs_of, marked, work_of
+    from app.apps.rpg.rules.occupation import guessed_step, job_hours, jobs_of, marked, work_of
 
     before = work_of(simulation, npc_id)
     left = [_d(row) for row in _l(_d(jobs_of(simulation).get(npc_id)).get("left"))]
     if before is not None and not before.guessed and before.place:
         left = [*left, {"where": before.place, "for": before.for_, "day": day, "how": "well"}][-3:]
-    theirs = work_of(simulation, keeper)
-    start, end = theirs.hours[0] if theirs and theirs.hours else (8, 17)
+    start, end = job_hours(work_of(simulation, keeper), (8, 17))  # a span the jobs book keeps
     schedule = routines.written_days(_d(_sections.world_model_of(simulation))).get(npc_id) or []
     return {"what": "hand", "where": place, "for": keeper, "hours": [start, end], "since": day, "undertaking": uid,
             "replaces": [] if marked(schedule) else list(guessed_step(schedule) or ()), "left": left}

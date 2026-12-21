@@ -40,9 +40,10 @@ def weight(character: Any) -> int:
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Whether it can be done here at all: an economy, someone who doesn't sell yet, a trade the market takes."""
     from app.apps.rpg.rules.economy import market_trade, ventures
+    from app.apps.rpg.rules.occupation import handed_from
 
-    if not market_trade.active(simulation) or ventures.sells(simulation, npc_id):
-        return []
+    if not market_trade.active(simulation) or ventures.sells(simulation, npc_id) or handed_from(simulation, npc_id):
+        return []  # who was handed a counter keeps it (relocate)
     return ventures.trades(simulation, settlement)
 
 

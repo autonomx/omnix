@@ -117,11 +117,64 @@ def test_a_counter_keeper_leaves_only_by_handing_the_counter_to_one_of_their_hou
 
 
 def test_a_handed_counter_keeps_hours_the_jobs_book_takes(monkeypatch) -> None:
+    from app.apps.rpg.foundation.state import jobs_book
     from app.apps.rpg.rules import occupation
+    from app.apps.rpg.rules.undertakings.kinds import employment
 
-    work = occupation.Work(npc_id=MIRI, what="stall", place="place:counter", hours=((0, 24),))
-    monkeypatch.setattr(occupation, "trades_from", lambda _w, _npc: "place:counter")
-    monkeypatch.setattr(occupation, "work_of", lambda _s, _npc: work)
-    [change] = relocate._counter(_sim(_document()), MIRI, SERAPHINE, 35, "undertaking:34:0")
-    start, end = change.row["hours"]
-    assert 0 <= start < end <= 24 and end - start < 24
+    for hours in (((0, 24),), ((22, 25),)):  # a step with no hours written; a floor past midnight
+        work = occupation.Work(npc_id=MIRI, what="stall", place="place:counter", hours=hours)
+        monkeypatch.setattr(occupation, "trades_from", lambda _w, _npc: "place:counter")
+        monkeypatch.setattr(occupation, "work_of", lambda _s, _npc, work=work: work)
+        [change] = relocate._counter(_sim(_document()), MIRI, SERAPHINE, 35, "undertaking:34:0")
+        hired = employment._row(_sim(_document()), ELARA, "place:counter", MIRI, 35, "undertaking:34:1")
+        for npc, row in ((change.npc_id, change.row), (ELARA, hired)):  # the book takes both, nothing refused
+            jobs_book.apply({}, c.WorkChanged(npc_id=npc, row=row))
+
+
+def _handed_over(monkeypatch, hired_before: str = "") -> tuple[dict, str]:
+    """Miri hands her counter to Seraphine and moves away; ``hired_before`` was taken on there before she went."""
+    from app.apps.rpg.rules import acquaintance
+    from app.apps.rpg.rules.occupation import trades_from
+
+    monkeypatch.setattr(talk, "talks", _steps)
+    monkeypatch.setattr(relocate, "ADULTS_LEAST", 0)
+    monkeypatch.setattr(acquaintance, "household", lambda _s, one, other: {one, other} == {MIRI, SERAPHINE})
+    counter = trades_from(_sim(_document())["world_model"], MIRI)
+    document = _document()
+    if hired_before:
+        row = {"what": "hand", "where": counter, "for": MIRI, "hours": [8, 17], "since": 10, "undertaking": "u:10:0"}
+        document = _apply(document, [c.WorkChanged(npc_id=hired_before, row=row)])
+    trouble = {"id": "trouble:1:out", "who": MIRI, "kind": "wants_out", "about": "", "sum": 0,
+               "cause": {"from": "ordinary"}, "since": 1}
+    document = _apply(document, [c.TroubleBegan(trouble=trouble)])
+    record = relocate.begun(_sim(document), npc_id=MIRI, trouble=trouble, settlement=SQUARE, day=34,
+                            trade=(VALECOURT, [ELARA]), undertaking_id="undertaking:34:0")
+    changes = relocate.settled(_sim(document), _talked(record), 35)
+    return _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes])), counter
+
+
+def test_the_heir_is_who_was_handed_the_counter_not_a_hand_hired_before(monkeypatch) -> None:
+    from app.apps.rpg.rules.occupation import handed, handed_from, keepers_at
+
+    after, counter = _handed_over(monkeypatch, hired_before=TOMAS)
+    assert handed(after, MIRI) == SERAPHINE and handed_from(after, SERAPHINE) == MIRI
+    assert not handed_from(after, TOMAS) and keepers_at(after, counter) == [SERAPHINE]
+
+
+def test_the_heir_keeps_the_counter_opens_it_and_is_paid_for_it(monkeypatch) -> None:
+    from app.apps.rpg.rules import meeting_places
+    from app.apps.rpg.rules.economy import market_trade, trade
+    from app.apps.rpg.rules.undertakings.kinds import employment, venture
+
+    after, counter = _handed_over(monkeypatch)
+    # No other work takes the heir from it: not hired elsewhere, no stall of their own
+    assert employment.means(after, SERAPHINE, SQUARE) == [] and venture.means(after, SERAPHINE, SQUARE) == []
+    assert trade._paid_to(after, {"provider_id": MIRI}) == market_trade.household_of_person(after, SERAPHINE, "")
+    minute = 40 * 1440 + 12 * 60
+    awake = {SERAPHINE: True, MIRI: True}
+    monkeypatch.setattr(meeting_places, "_serves", lambda _place: True)  # an inn's counter: open while its keeper is up
+    from app.apps.rpg.rules.crime import places as P
+
+    monkeypatch.setattr(P, "access", lambda _w, _p: "public")
+    assert meeting_places.open_for(after, counter, minute, awake=awake)
+    assert not meeting_places.open_for(after, counter, minute, awake={SERAPHINE: False, MIRI: True})
