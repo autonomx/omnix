@@ -3831,6 +3831,176 @@
         "title": "AskMet",
         "type": "object"
       },
+      "AspirationLearned": {
+        "additionalProperties": false,
+        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``). The only one of the aspirations' changes a turn's report carries.",
+        "properties": {
+          "aspiration_id": {
+            "minLength": 1,
+            "title": "Aspiration Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "default": "told",
+            "title": "How",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "aspiration_learned",
+            "default": "aspiration_learned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "aspiration_id",
+          "day",
+          "type",
+          "how",
+          "source"
+        ],
+        "title": "AspirationLearned",
+        "type": "object"
+      },
+      "AspirationMoved": {
+        "additionalProperties": false,
+        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
+        "properties": {
+          "because": {
+            "additionalProperties": true,
+            "title": "Because",
+            "type": "object"
+          },
+          "cause": {
+            "additionalProperties": true,
+            "title": "Cause",
+            "type": "object"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "keep_past": {
+            "default": 6,
+            "maximum": 6,
+            "minimum": 1,
+            "title": "Keep Past",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "of": {
+            "additionalProperties": true,
+            "title": "Of",
+            "type": "object"
+          },
+          "replaces": {
+            "default": "",
+            "title": "Replaces",
+            "type": "string"
+          },
+          "settlement": {
+            "default": "",
+            "title": "Settlement",
+            "type": "string"
+          },
+          "state": {
+            "default": "pursued",
+            "title": "State",
+            "type": "string"
+          },
+          "tried": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tried"
+          },
+          "turn": {
+            "default": "taken",
+            "title": "Turn",
+            "type": "string"
+          },
+          "type": {
+            "const": "aspiration_moved",
+            "default": "aspiration_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "wants": {
+            "minLength": 1,
+            "title": "Wants",
+            "type": "string"
+          },
+          "worked": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worked"
+          }
+        },
+        "required": [
+          "npc_id",
+          "id",
+          "wants",
+          "day",
+          "type",
+          "state",
+          "turn",
+          "settlement",
+          "replaces",
+          "keep_past"
+        ],
+        "title": "AspirationMoved",
+        "type": "object"
+      },
       "AssetClass": {
         "enum": [
           "crypto",
@@ -11583,6 +11753,43 @@
           "kind"
         ],
         "title": "ChangePercentSource",
+        "type": "object"
+      },
+      "ChangesSeen": {
+        "additionalProperties": false,
+        "description": "What the hero saw had changed among people they had met, coming back to a settlement after 14 days or more\n(npc-lives.md, section 8): up to three ``{\"npc_id\", \"what\", \"since\"}``, only what can be seen. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "seen": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Seen",
+            "type": "array"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "changes_seen",
+            "default": "changes_seen",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement",
+          "day",
+          "type"
+        ],
+        "title": "ChangesSeen",
         "type": "object"
       },
       "ChannelTarget-Input": {
@@ -21780,7 +21987,8 @@
               "spoiled",
               "left",
               "robbed_first",
-              "turning"
+              "turning",
+              "absent"
             ],
             "title": "What",
             "type": "string"
@@ -37038,6 +37246,93 @@
         "title": "LegitimacyMoved",
         "type": "object"
       },
+      "LessonsAgreed": {
+        "additionalProperties": false,
+        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``. Never sent.",
+        "properties": {
+          "lesson": {
+            "additionalProperties": true,
+            "title": "Lesson",
+            "type": "object"
+          },
+          "type": {
+            "const": "lessons_agreed",
+            "default": "lessons_agreed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "LessonsAgreed",
+        "type": "object"
+      },
+      "LessonsCounted": {
+        "additionalProperties": false,
+        "description": "A day of practice for each lesson named, counted once at the day's turn-over (npc-lives.md, section 4). Never\nsent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "type": {
+            "const": "lessons_counted",
+            "default": "lessons_counted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "LessonsCounted",
+        "type": "object"
+      },
+      "LessonsEnded": {
+        "additionalProperties": false,
+        "description": "An arrangement to teach ends (npc-lives.md, section 4): ``why`` learned, lapsed, gone (one of them dead or\naway). Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "lesson_id": {
+            "minLength": 1,
+            "title": "Lesson Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "lessons_ended",
+            "default": "lessons_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "day",
+          "type",
+          "why"
+        ],
+        "title": "LessonsEnded",
+        "type": "object"
+      },
       "LevelBudget": {
         "additionalProperties": false,
         "description": "What a hero of ``level`` should meet, carry and earn.",
@@ -41708,6 +42003,37 @@
         "title": "MechanismRiskScores",
         "type": "object"
       },
+      "MeetingsPlanned": {
+        "additionalProperties": false,
+        "description": "The day's meetings (social-life.md, section 4): each ``{\"id\", \"reason\", \"who\", \"at\", \"from\", \"to\", \"seen\",\n\"visited\"}``; they replace the day before's, whose people are kept so nobody meets two days running. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "meetings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Meetings",
+            "type": "array"
+          },
+          "type": {
+            "const": "meetings_planned",
+            "default": "meetings_planned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "MeetingsPlanned",
+        "type": "object"
+      },
       "MemberChanged": {
         "additionalProperties": false,
         "description": "Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``.",
@@ -43681,6 +44007,20 @@
       "NpcGoal": {
         "additionalProperties": false,
         "properties": {
+          "aspires": {
+            "default": "",
+            "enum": [
+              "",
+              "none",
+              "learn_trade",
+              "better_work",
+              "own_place",
+              "pass_it_on",
+              "make_peace"
+            ],
+            "title": "Aspires",
+            "type": "string"
+          },
           "beats": {
             "default": [],
             "items": {
@@ -43710,12 +44050,30 @@
             "title": "Location Id",
             "type": "string"
           },
+          "of": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Of",
+            "type": "object"
+          },
           "priority": {
             "default": 1,
             "maximum": 5,
             "minimum": 1,
             "title": "Priority",
             "type": "integer"
+          },
+          "shares": {
+            "default": "",
+            "enum": [
+              "",
+              "freely",
+              "when_trusted",
+              "never"
+            ],
+            "title": "Shares",
+            "type": "string"
           },
           "summary": {
             "maxLength": 300,
@@ -43738,7 +44096,9 @@
           "priority",
           "topics",
           "location_id",
-          "beats"
+          "beats",
+          "aspires",
+          "shares"
         ],
         "title": "NpcGoal",
         "type": "object"
@@ -55039,6 +55399,47 @@
         "title": "PriceSource",
         "type": "object"
       },
+      "PrivateHeard": {
+        "additionalProperties": false,
+        "description": "A private thing someone now knows, or no longer keeps (social-life.md, section 6): ``heard`` is the row\n``{\"id\", \"about\", \"what\", \"subject\", \"from\", \"first\", \"sure\", \"day\", \"knows\"}`` (``sure`` one of ``saw``, ``told``,\n``they_say``), and ``dropped`` the ids that go (forgotten, or making room). ``npc_id`` may be ``hero``. Never sent but\nthe hero's own.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "heard": {
+            "additionalProperties": true,
+            "title": "Heard",
+            "type": "object"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "private_heard",
+            "default": "private_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type"
+        ],
+        "title": "PrivateHeard",
+        "type": "object"
+      },
       "ProactiveDeliveryRequest": {
         "properties": {
           "content": {
@@ -65905,7 +66306,7 @@
         "type": "object"
       },
       "RpgLoreEntryView": {
-        "description": "What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a\nperson, also how they and the hero stand (``with_you``).",
+        "description": "What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a\nperson, also how they and the hero stand (``with_you``) and the turns in their life the hero knows of\n(``since_you_met``).",
         "properties": {
           "entry_id": {
             "title": "Entry Id",
@@ -65931,6 +66332,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "since_you_met": {
+            "items": {
+              "$ref": "#/components/schemas/RpgLoreSinceYouMet"
+            },
+            "title": "Since You Met",
+            "type": "array"
           },
           "with_you": {
             "$ref": "#/components/schemas/RpgLoreWithYou"
@@ -66309,6 +66717,30 @@
           "world_id"
         ],
         "title": "RpgLoreReviewResponse",
+        "type": "object"
+      },
+      "RpgLoreSinceYouMet": {
+        "description": "A turn in a person's life the hero knows of (npc-lives.md, section 8): when, in words, and how they know.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "text",
+          "how"
+        ],
+        "title": "RpgLoreSinceYouMet",
         "type": "object"
       },
       "RpgLoreStorage": {
@@ -78972,6 +79404,48 @@
         "title": "SettingsSaveResponse",
         "type": "object"
       },
+      "SettlementLeft": {
+        "additionalProperties": false,
+        "description": "The hero's place stopped belonging to a settlement (npc-lives.md, section 8): the day and the world's minute,\nto tell what changed there when they come back. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "tick": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Tick",
+            "type": "integer"
+          },
+          "type": {
+            "const": "settlement_left",
+            "default": "settlement_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement",
+          "day",
+          "minute",
+          "type",
+          "tick"
+        ],
+        "title": "SettlementLeft",
+        "type": "object"
+      },
       "SettlementWoke": {
         "additionalProperties": false,
         "description": "A settlement has its days from now on (section 4): the hero has come to it.",
@@ -87523,6 +87997,86 @@
         "title": "ThreatAnswered",
         "type": "object"
       },
+      "TieMoved": {
+        "additionalProperties": false,
+        "description": "How one person feels toward another, or a way they know each other, moved (social-life.md, section 3): the\ntwo's row, written only when something moved it. ``warmth`` is ``npc_id``'s new warmth toward ``other_id``, and\n``start`` where it began (kept the first time, for fading back and for dropping the row); ``kept`` adds a kept word\nand ``unkept`` lets one go; ``replaces`` names the row dropped to make room. Never sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "kept": {
+            "default": "",
+            "title": "Kept",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "other_id": {
+            "minLength": 1,
+            "title": "Other Id",
+            "type": "string"
+          },
+          "replaces": {
+            "default": "",
+            "title": "Replaces",
+            "type": "string"
+          },
+          "start": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Start",
+            "type": "integer"
+          },
+          "type": {
+            "const": "tie_moved",
+            "default": "tie_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "unkept": {
+            "default": "",
+            "title": "Unkept",
+            "type": "string"
+          },
+          "warmth": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": -3,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warmth"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "other_id",
+          "day",
+          "type",
+          "start",
+          "kept",
+          "unkept",
+          "why",
+          "replaces"
+        ],
+        "title": "TieMoved",
+        "type": "object"
+      },
       "TimeAdvanced": {
         "additionalProperties": false,
         "description": "The turn's ticks of the campaign clock, and the in-game minutes they took (the world tick moves the clock).",
@@ -87627,6 +88181,57 @@
           "result"
         ],
         "title": "ToolResult",
+        "type": "object"
+      },
+      "TradeLevelMoved": {
+        "additionalProperties": false,
+        "description": "What someone can do at a trade changed (npc-lives.md, section 4): ``level`` one of learning, able, master, or\nNone when the row goes (death, or a year unpractised while learning); ``why`` how (a teacher's id, the days).\nNever sent.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "trade": {
+            "minLength": 1,
+            "title": "Trade",
+            "type": "string"
+          },
+          "type": {
+            "const": "trade_level_moved",
+            "default": "trade_level_moved",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "additionalProperties": true,
+            "title": "Why",
+            "type": "object"
+          }
+        },
+        "required": [
+          "npc_id",
+          "trade",
+          "day",
+          "type"
+        ],
+        "title": "TradeLevelMoved",
         "type": "object"
       },
       "TradeRemembered": {
@@ -91948,6 +92553,8 @@
                   "ask_granted": "#/components/schemas/AskGranted",
                   "ask_made": "#/components/schemas/AskMade",
                   "ask_met": "#/components/schemas/AskMet",
+                  "aspiration_learned": "#/components/schemas/AspirationLearned",
+                  "aspiration_moved": "#/components/schemas/AspirationMoved",
                   "attributes_worn": "#/components/schemas/AttributesWorn",
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
@@ -91980,6 +92587,7 @@
                   "cases_compacted": "#/components/schemas/CasesCompacted",
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "challenger_met": "#/components/schemas/ChallengerMet",
+                  "changes_seen": "#/components/schemas/ChangesSeen",
                   "character_kept": "#/components/schemas/CharacterKept",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "child_born": "#/components/schemas/ChildBorn",
@@ -92109,6 +92717,9 @@
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
                   "legitimacy_moved": "#/components/schemas/LegitimacyMoved",
+                  "lessons_agreed": "#/components/schemas/LessonsAgreed",
+                  "lessons_counted": "#/components/schemas/LessonsCounted",
+                  "lessons_ended": "#/components/schemas/LessonsEnded",
                   "level_reached": "#/components/schemas/LevelReached",
                   "licence_bought": "#/components/schemas/LicenceBought",
                   "lie_exposed": "#/components/schemas/LieExposed",
@@ -92128,6 +92739,7 @@
                   "match_declined": "#/components/schemas/MatchDeclined",
                   "match_made": "#/components/schemas/MatchMade",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
+                  "meetings_planned": "#/components/schemas/MeetingsPlanned",
                   "member_changed": "#/components/schemas/MemberChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
@@ -92173,6 +92785,7 @@
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
                   "pressures_moved": "#/components/schemas/PressuresMoved",
+                  "private_heard": "#/components/schemas/PrivateHeard",
                   "profile_extended": "#/components/schemas/ProfileExtended",
                   "promotion_offered": "#/components/schemas/PromotionOffered",
                   "promotion_withdrawn": "#/components/schemas/PromotionWithdrawn",
@@ -92217,6 +92830,7 @@
                   "service_reserved": "#/components/schemas/ServiceReserved",
                   "service_used": "#/components/schemas/ServiceUsed",
                   "settings_changed": "#/components/schemas/SettingsChanged",
+                  "settlement_left": "#/components/schemas/SettlementLeft",
                   "settlement_woke": "#/components/schemas/SettlementWoke",
                   "site_found": "#/components/schemas/SiteFound",
                   "sitting_announced": "#/components/schemas/SittingAnnounced",
@@ -92236,7 +92850,9 @@
                   "subject_closed": "#/components/schemas/SubjectClosed",
                   "taboo_broken": "#/components/schemas/TabooBroken",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
+                  "tie_moved": "#/components/schemas/TieMoved",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
+                  "trade_level_moved": "#/components/schemas/TradeLevelMoved",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "treasury_requested": "#/components/schemas/TreasuryRequested",
                   "trip_closed": "#/components/schemas/TripClosed",
@@ -92264,6 +92880,7 @@
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "wed": "#/components/schemas/Wed",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "window_opened": "#/components/schemas/WindowOpened",
                   "word_caravans_read": "#/components/schemas/WordCaravansRead",
                   "word_dropped": "#/components/schemas/WordDropped",
                   "word_heard": "#/components/schemas/WordHeard",
@@ -93331,6 +93948,42 @@
                 },
                 {
                   "$ref": "#/components/schemas/DoubtActed"
+                },
+                {
+                  "$ref": "#/components/schemas/WindowOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/TieMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/MeetingsPlanned"
+                },
+                {
+                  "$ref": "#/components/schemas/PrivateHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/AspirationMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/TradeLevelMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/LessonsAgreed"
+                },
+                {
+                  "$ref": "#/components/schemas/LessonsCounted"
+                },
+                {
+                  "$ref": "#/components/schemas/LessonsEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/AspirationLearned"
+                },
+                {
+                  "$ref": "#/components/schemas/SettlementLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangesSeen"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"
@@ -98147,6 +98800,44 @@
           "activity"
         ],
         "title": "WhereaboutsEffect",
+        "type": "object"
+      },
+      "WindowOpened": {
+        "additionalProperties": false,
+        "description": "Its window has begun with the hero in it (section 11): taking part (``part``) or lying in wait (``in_wait``),\nat the place at its start. It stays open to its end, and the hero's turns there are played while it is: the act's\nminute is the turn that does it, or the end. Never sent.",
+        "properties": {
+          "how": {
+            "enum": [
+              "part",
+              "in_wait"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "type": {
+            "const": "window_opened",
+            "default": "window_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "undertaking_id": {
+            "minLength": 1,
+            "title": "Undertaking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "undertaking_id",
+          "how",
+          "minute",
+          "type"
+        ],
+        "title": "WindowOpened",
         "type": "object"
       },
       "WordCaravansRead": {
