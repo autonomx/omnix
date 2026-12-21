@@ -37,10 +37,6 @@ export interface RpgUndertakingCard {
   moves: RpgUndertakingMove[];
 }
 
-const FACT_LABELS: Record<string, string> = {
-  who: 'Who', what: 'What', where: 'Where', when: 'When', why: 'Why', how: 'How',
-};
-
 const STATE_WORDS: Record<string, string> = { confirmed: 'confirmed', contradicted: 'doubtful' };
 
 /** The cards the server made of what the hero knows; nothing else of anyone's plans ever reaches the page. */
@@ -70,7 +66,7 @@ export function buildUndertakingCards(session: RpgSession | undefined): RpgUnder
       }),
       ...(result ? { over: { result, why: firstString(over?.why) ?? '' } } : {}),
       ...(firstString(card.part) ? { part: firstString(card.part) } : {}),
-      signs: firstArray(card.signs).flatMap((sign) => (firstString(sign) ? [firstString(sign) as string] : [])),
+      signs: firstArray(card.signs).map((sign) => firstString(sign)).filter(Boolean) as string[],
       moves: firstArray(card.moves).flatMap((item) => {
         const move = recordValue(item);
         const name = firstString(move?.move);
@@ -119,7 +115,7 @@ export function RpgUndertakingCards({ cards, onChanged, sessionId }: {
           <ul className="rpg-undertaking-facts">
             {card.facts.map((fact, index) => (
               <li data-state={fact.state} key={`${fact.fact}:${index}`}>
-                <strong>{FACT_LABELS[fact.fact] ?? fact.fact}:</strong> {fact.text}
+                <strong>{fact.fact.charAt(0).toUpperCase() + fact.fact.slice(1)}:</strong> {fact.text}
                 <small> ({fact.from}{STATE_WORDS[fact.state] ? `, ${STATE_WORDS[fact.state]}` : ''})</small>
               </li>
             ))}

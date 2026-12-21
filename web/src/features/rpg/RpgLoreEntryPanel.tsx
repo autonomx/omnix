@@ -8,8 +8,7 @@ import './RpgLoreEntryPanel.css';
 
 type LoreEntry = components['schemas']['RpgLoreEntryView'];
 type WithYou = components['schemas']['RpgLoreWithYou'];
-type SinceYouMet = components['schemas']['RpgLoreSinceYouMet'];
-type WhoTheyKnow = components['schemas']['RpgLoreWhoTheyKnow'];
+
 
 const LORE_LABELS: Record<string, string> = {
   role: 'Role', description: 'About', appearance: 'Appearance', background: 'Background', region_name: 'Region',
@@ -66,34 +65,14 @@ function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
   );
 }
 
-/** Turns in a person's life the hero knows of (npc-lives.md, section 8), newest first, each with how they know. */
-function SinceYouMetSection({ rows }: { rows: SinceYouMet[] }) {
-  return (
-    <section className="rpg-lore-entry-since" aria-label="Since you met">
-      <h4>Since you met</h4>
-      <ul>
-        {rows.map((row) => (
-          <li key={`${row.day}:${row.text}`}>
-            <span className="rpg-lore-entry-day">Day {row.day}</span> {row.text} <small>({row.how})</small>
-          </li>
-        ))}
-      </ul>
+/** What the hero knows of a person's life and ties (npc-lives.md 8, social-life.md 8), each with how they know. */
+function KnownSection({ title, lines }: { title: string; lines: [ReactNode, string][] }) {
+  return lines.length ? (
+    <section className="rpg-lore-entry-known" aria-label={title}>
+      <h4>{title}</h4>
+      <ul>{lines.map(([line, how], index) => <li key={index}>{line} <small>({how})</small></li>)}</ul>
     </section>
-  );
-}
-
-/** Whom a person knows, as the hero knows it (social-life.md, section 8): plain to see, or heard. */
-function WhoTheyKnowSection({ rows }: { rows: WhoTheyKnow[] }) {
-  return (
-    <section className="rpg-lore-entry-who" aria-label="Who they know">
-      <h4>Who they know</h4>
-      <ul>
-        {rows.map((row) => (
-          <li key={`${row.name}:${row.how}`}><RpgLinkedText text={row.name} />: {row.how} <small>({row.known})</small></li>
-        ))}
-      </ul>
-    </section>
-  );
+  ) : null;
 }
 
 const KNOWN_AS: Record<string, string> = { visited: 'You have been here.', met: 'You have met them.', heard_of: 'You have heard of it.' };
@@ -171,8 +150,8 @@ export function RpgLoreEntryPanel({ actions, backTo, badge, onBack }: RpgLoreEnt
             ))}
           </dl>
           {entry.with_you ? <WithYouSection name={entry.name} withYou={entry.with_you} /> : null}
-          {entry.since_you_met?.length ? <SinceYouMetSection rows={entry.since_you_met} /> : null}
-          {entry.who_they_know?.length ? <WhoTheyKnowSection rows={entry.who_they_know} /> : null}
+          <KnownSection title="Since you met" lines={(entry.since_you_met ?? []).map((row) => [`Day ${row.day} ${row.text}`, row.how])} />
+          <KnownSection title="Who they know" lines={(entry.who_they_know ?? []).map((row) => [`${row.name}: ${row.how}`, row.known])} />
           {learned && (learned.known_as || learned.told.length || learned.facts.length) ? (
             <section className="rpg-lore-entry-learned" aria-label="What you have learned">
               <h4>What you have learned</h4>
