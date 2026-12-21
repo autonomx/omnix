@@ -744,7 +744,8 @@ NODES = [
          "their polity: OthersPetitioned); relocate (a move to kin or a friend elsewhere: HomeMoved in the homes part, "
          "rules/homes.py, read by person_settlement, routines and the market's households). rob (a caravan on a road "
          "through their region: CaravanRobbed) and fence (goods a theft carried off, sold at a third to the town's "
-         "richest stall; people's goods in homes, crime.others' haul). "
+         "richest stall; people's goods in homes, crime.others' haul) and smuggle (goods carried past a customs post "
+         "into another region and sold at full price, or seized). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
          [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
           A + "foundation/state/undertakings_book.py"],

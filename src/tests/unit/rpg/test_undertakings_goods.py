@@ -10,9 +10,11 @@ from app.apps.rpg.rules.crime.chest import stall_of
 from app.apps.rpg.rules.crime.others import HAUL_MOST, stock_at
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.homes import goods_of, room_for
-from app.apps.rpg.rules.undertakings.kinds import fence, talk
+from app.apps.rpg.rules.undertakings import bent
+from app.apps.rpg.rules.undertakings.kinds import fence, smuggle, talk
+from tests.unit.rpg.test_aspirations_getting_there import _character
 from tests.unit.rpg.test_occupation import SQUARE
-from tests.unit.rpg.test_undertakings_finding_out import _steps, _talked
+from tests.unit.rpg.test_undertakings_finding_out import VALECOURT, _steps, _talked
 from tests.unit.rpg.test_undertakings_law import ELARA, _apply, _document, _sim
 
 HOUSEHOLDS = f"households:{SQUARE}"
@@ -66,3 +68,50 @@ def test_the_fence_buys_at_a_third_into_its_stock_and_pays_the_household(monkeyp
     assert market_trade.book_of(after)["holders"][stall]["counts"][SQUARE][definition] == before_stock + 3
     assert after["world_economy"]["households"][HOUSEHOLDS]["cash"] == before_cash + 3 * each
     assert fence.means(after, ELARA, SQUARE) == []  # nothing left to sell
+
+
+def _post(monkeypatch) -> None:
+    monkeypatch.setattr(smuggle, "posts_entering", lambda _s, place: [{"faction": "faction:x"}] if place == VALECOURT
+                        else [])
+
+
+def test_goods_are_smuggled_only_past_a_post_into_another_region_with_a_greedy_companion(monkeypatch) -> None:
+    monkeypatch.setattr(bent, "character_of", _character(greed=5))
+    simulation = _sim(_holding(3))
+    assert smuggle.ways(simulation, ELARA, SQUARE) == []  # no customs post on the way: that is only trade
+    _post(monkeypatch)
+    [(place, good)] = smuggle.ways(simulation, ELARA, SQUARE)
+    assert place == VALECOURT and good in goods_of(simulation, ELARA)
+    [(way, [along])] = smuggle.means(simulation, ELARA, SQUARE)
+    assert way == f"{VALECOURT}|{good}" and along != ELARA
+    monkeypatch.setattr(bent, "character_of", _character(greed=3))
+    assert smuggle.means(simulation, ELARA, SQUARE) == []
+
+
+def test_past_the_post_the_far_stall_pays_full_price_and_caught_the_goods_are_seized(monkeypatch) -> None:
+    monkeypatch.setattr(bent, "character_of", _character(greed=5))
+    monkeypatch.setattr(talk, "talks", _steps)
+    _post(monkeypatch)
+    trouble = {"id": "trouble:1:short", "who": ELARA, "kind": "short", "about": "", "sum": 1,
+               "cause": {"from": "ordinary"}, "since": 1}
+    document = _apply(_holding(3), [c.TroubleBegan(trouble=trouble)])
+    simulation = _sim(document)
+    [trade] = smuggle.means(simulation, ELARA, SQUARE)
+    record = smuggle.begun(simulation, npc_id=ELARA, trouble=trouble, settlement=SQUARE, day=2, trade=trade,
+                           undertaking_id="undertaking:2:0")
+    far = stall_of(simulation, VALECOURT)
+    definition = record["aim"]["goods"]
+    each = market_trade.ask_for(simulation, far, definition, 1, 0)
+    monkeypatch.setattr(talk, "roll", lambda *_: 0)
+    changes = smuggle.settled(simulation, _talked(record), 3)
+    assert [change.how for change in changes if isinstance(change, c.TroubleSettled)] == ["paid"]
+    before = simulation["world_economy"]["households"][HOUSEHOLDS]["cash"]
+    after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes]))
+    assert goods_of(after, ELARA) == {}
+    assert after["world_economy"]["households"][HOUSEHOLDS]["cash"] == before + 3 * each
+    assert market_trade.book_of(after)["holders"][far]["counts"][VALECOURT][definition] >= 3
+    monkeypatch.setattr(talk, "roll", lambda *_: smuggle.THROUGH_IN[100])  # just caught
+    caught = smuggle.settled(simulation, _talked(record), 3)
+    assert [change.type for change in caught][0] == "goods_held" and caught[-1].type == "undertaking_ended"
+    after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *caught]))
+    assert goods_of(after, ELARA) == {} and after["world_economy"]["households"][HOUSEHOLDS]["cash"] == before

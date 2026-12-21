@@ -437,14 +437,16 @@ The four strict xfails in the playthrough suite:
   Step 6, more crime, built: `sabotage` (a wronger's place spoiled) and `blackmail` (paid, refused, or reported as a
   threat); `rob` (a caravan on a road through their region, the economy's `CaravanRobbed`; Q-735 open: no case on the
   road); people's own goods (document version 67, the `homes` part): a theft carries off a stall's stock, a sabotage
-  spoils it, and `fence` sells what was carried off at a third to the town's richest stall. Not built: `smuggle`,
-  which has no buyer but the hero (Q-736, open). Q-718 to Q-722 open, all built as recommended but `smuggle`.
+  spoils it, and `fence` sells what was carried off at a third to the town's richest stall. `smuggle` carries
+  goods a person holds past a customs post into another region and sells them at full price there, or loses them
+  (Q-736, open: the duty is smuggled, never a forbidden good, which has no buyer but the hero). Q-718 to Q-722 open,
+  all built as recommended.
   Step 6, lives that change (`design/lives-that-change.md`, Q-723 to Q-730 open), built on the recommendations:
   `courtship` (two talks for a pair World lives chose, warmer or hurt, cold kin mind); `organize` (three with one
   grievance press their polity, politics' `OthersPetitioned`); `relocate` (a move to kin or a friend elsewhere,
   `HomeMoved` in the `homes` part, read by where people belong, their days and the market's households). Not built:
   allegiance and belief following a move, organize's crowd of five. Gates for the step 6 groups: their focused files
-  (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`) with the undertakings, crime, version,
+  (`test_undertakings_organize.py`, `_rob.py`, `_relocate.py`, `_goods.py`, smuggle included) with the undertakings, crime, version,
   owners and reducer files, the golden unchanged, lint, ruff, a 100-day probe at 11.5 s.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, not merged; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
