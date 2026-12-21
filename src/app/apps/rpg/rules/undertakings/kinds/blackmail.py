@@ -82,7 +82,7 @@ def _paid(simulation: Mapping[str, Any], leader: str, doer: str, want: int) -> t
     to = market_trade.household_of_person(simulation, leader, "")
     amount = min(max(0, want), _book.cash_of(book, source)) if source else 0
     if not amount or source == to or not to:
-        return [], amount
+        return [], 0  # nothing moved, so nothing is paid: one household's coin is one account
     return [MarketGoodsMoved(transfers=[{"from": source, "to": to, "amount": amount, "why": "paid to keep quiet"}])], \
         amount
 
@@ -124,7 +124,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     want = int(trouble.get("sum") or 0)
     moved, amount = _paid(simulation, leader, doer, want)
     out: list[StateChange] = list(moved)
-    if amount >= want:
+    if amount and amount >= want:
         out.append(TroubleSettled(trouble_id=_s(trouble.get("id")), how="paid", day=today))
     return [*out, *T.ended(undertaking, today, "worked", {"paid": amount})]
 

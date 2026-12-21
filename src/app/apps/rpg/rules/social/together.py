@@ -17,7 +17,7 @@ trouble that needs coin, goods, a search, a journey or a job: help answers only 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -160,12 +160,13 @@ def _enjoyed(simulation: Mapping[str, Any], npc_id: str, key: str) -> bool:
     return stable_sub_index(f"social:enjoyed:{key}:{npc_id}") % 2 == 0
 
 
-def _got_on(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> list[StateChange]:
-    out: list[StateChange] = []
-    for npc, them in ((one, other), (other, one)):
-        if _enjoyed(simulation, npc, key) and ties.warmth(simulation, npc, them) < GOT_ON_MOST:
-            out += ties.moved(simulation, npc, them, 1, "got_on", day)
-    return out
+Step = Callable[[Mapping[str, Any]], list[StateChange]]
+
+
+def _got_on_side(simulation: Mapping[str, Any], npc: str, them: str, day: int, key: str) -> list[StateChange]:
+    if _enjoyed(simulation, npc, key) and ties.warmth(simulation, npc, them) < GOT_ON_MOST:
+        return ties.moved(simulation, npc, them, 1, "got_on", day)
+    return []
 
 
 def _helped(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[StateChange]:
@@ -182,57 +183,70 @@ def _helped(simulation: Mapping[str, Any], one: str, other: str, day: int) -> li
     return []
 
 
-def _argued(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[StateChange]:
+def _argued_side(simulation: Mapping[str, Any], npc: str, them: str, why: str, day: int) -> list[StateChange]:
+    after = ties.warmth(simulation, npc, them) - 1
+    moved = ties.moved(simulation, npc, them, -1, why, day, quarrel=after <= -2)
+    if moved and after <= -2 and not _quarrel(simulation, npc, them):
+        return [*moved, TroubleBegan(trouble={"id": f"trouble:{day}:{npc}:quarrel:{them}", "who": npc,
+                                              "kind": "quarrel", "about": them,
+                                              "cause": {"from": "argued", "why": why.split(":", 1)[1]},
+                                              "since": day})]
+    return moved
+
+
+def _argued(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[Step]:
     why = f"argued:{_reason(simulation, one, other)}"
     first = min((one, other), key=lambda npc: (ties.warmth(simulation, npc, other if npc == one else one),
                                                -_character(simulation, npc).trait("temper"), npc))
     second = other if first == one else one
-    out: list[StateChange] = []
-    for npc, them in ((first, second), (second, first)):
-        if npc == second and _character(simulation, npc).trait("temper") < HOT:
-            continue  # the other took no offence
-        after = ties.warmth(simulation, npc, them) - 1
-        moved = ties.moved(simulation, npc, them, -1, why, day, quarrel=after <= -2)
-        out += moved
-        if moved and after <= -2 and not _quarrel(simulation, npc, them):
-            out.append(TroubleBegan(trouble={"id": f"trouble:{day}:{npc}:quarrel:{them}", "who": npc,
-                                             "kind": "quarrel", "about": them,
-                                             "cause": {"from": "argued", "why": why.split(":", 1)[1]},
-                                             "since": day}))
+    sides = [(first, second)]
+    if _character(simulation, second).trait("temper") >= HOT:  # else the other took no offence
+        sides.append((second, first))
+    return [lambda now, npc=npc, them=them: _argued_side(now, npc, them, why, day) for npc, them in sides]
+
+
+def _made_up_side(simulation: Mapping[str, Any], npc: str, them: str, day: int) -> list[StateChange]:
+    quarrel = _quarrel(simulation, npc, them)
+    warm = _character(simulation, npc).trait("warmth") >= 3
+    if not (warm or (quarrel and day - int(quarrel.get("since") or 0) >= MONTH)):
+        return []
+    out = ties.moved(simulation, npc, them, 0, "made_up", day, to=0) if ties.warmth(simulation, npc, them) < 0 else []
+    if quarrel:
+        out.append(TroubleSettled(trouble_id=_s(quarrel.get("id")), how="forgiven", day=day))
     return out
 
 
-def _made_up(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[StateChange]:
-    out: list[StateChange] = []
-    for npc, them in ((one, other), (other, one)):
-        quarrel = _quarrel(simulation, npc, them)
-        warm = _character(simulation, npc).trait("warmth") >= 3
-        if not (warm or (quarrel and day - int(quarrel.get("since") or 0) >= MONTH)):
-            continue
-        if ties.warmth(simulation, npc, them) < 0:
-            out += ties.moved(simulation, npc, them, 0, "made_up", day, to=0)
-        if quarrel:
-            out.append(TroubleSettled(trouble_id=_s(quarrel.get("id")), how="forgiven", day=day))
-    return out
-
-
-def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[StateChange]]:
-    """What came of the two being together: the outcome's name and its changes."""
+def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[Step]]:
+    """What came of the two being together: the outcome's name, and its steps, each to be read on the world as the
+    one before it left it (``foundation/state/trial.py``)."""
     picked = _pick(simulation, one, other, day, key)
+    both = ((one, other), (other, one))
     if picked == "got_on":
-        return picked, _got_on(simulation, one, other, day, key)
+        return picked, [lambda now, npc=npc, them=them: _got_on_side(now, npc, them, day, key) for npc, them in both]
     if picked == "told":
         from app.apps.rpg.rules.social.telling import told
 
-        first = told(simulation, one, other, day, key)
-        return picked, first or told(simulation, other, one, day, key)
+        return picked, [lambda now: told(now, one, other, day, key) or told(now, other, one, day, key)]
     if picked == "helped":
-        return picked, _helped(simulation, one, other, day)
+        return picked, [lambda now: _helped(now, one, other, day)]
     if picked == "argued":
         return picked, _argued(simulation, one, other, day)
     if picked == "made_up":
-        return picked, _made_up(simulation, one, other, day)
+        return picked, [lambda now, npc=npc, them=them: _made_up_side(now, npc, them, day) for npc, them in both]
     return "chat", []
+
+
+def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[StateChange]]:
+    """What came of the two being together: the outcome's name and its changes, each side read after the other."""
+    from app.apps.rpg.foundation.state.trial import Trial
+
+    picked, steps = _steps(simulation, one, other, day, key)
+    trial, out = Trial(simulation), []
+    for step in steps:
+        made = step(trial.now)
+        trial.fold(made)
+        out += made
+    return picked, out
 
 
 # -- the day that ended ----------------------------------------------------------------------------------------------
@@ -270,38 +284,50 @@ def encounters(simulation: Mapping[str, Any], day: int, settlement: str, people:
 
 
 def came_of(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """What came of ``day``'s meetings that happened and its chance encounters, each read against the world as it was
-    before it: a side moves once a day at most, and a trouble begins or ends once."""
+    """What came of ``day``'s meetings that happened and its chance encounters, each read on the world as the one
+    before it left it (a trial fold, so two of them never claim one free row or settle one trouble): a side moves
+    once a day at most, and a trouble begins or ends once."""
     from app.apps.rpg.foundation.state.changes import PrivateHeard, TieMoved
+    from app.apps.rpg.foundation.state.trial import Trial
 
     seen: set[tuple[str, ...]] = set()
     out: list[StateChange] = []
-    for _, _, changes in outcomes(simulation, day):
-        for change in changes:
-            mark = ((change.npc_id, change.other_id) if isinstance(change, TieMoved)
-                    else ("heard", change.npc_id) if isinstance(change, PrivateHeard)
-                    else ("began", _s(change.trouble.get("id"))) if isinstance(change, TroubleBegan)
-                    else ("settled", change.trouble_id) if isinstance(change, TroubleSettled) else ())
-            if mark and mark in seen:
-                continue
-            seen.add(mark)
-            out.append(change)
+    trial = Trial(simulation)
+    for key, one, other in pairs(simulation, day):
+        for step in _steps(trial.now, one, other, day, key)[1]:
+            made: list[StateChange] = []
+            for change in step(trial.now):
+                mark = ((change.npc_id, change.other_id) if isinstance(change, TieMoved)
+                        else ("heard", change.npc_id) if isinstance(change, PrivateHeard)
+                        else ("began", _s(change.trouble.get("id"))) if isinstance(change, TroubleBegan)
+                        else ("settled", change.trouble_id) if isinstance(change, TroubleSettled) else ())
+                if mark and mark in seen:
+                    continue
+                seen.add(mark)
+                made.append(change)
+            trial.fold(made)
+            out += made
     return out
 
 
 def outcomes(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, list[StateChange]]]:
-    """(key, outcome, changes) for each pair together on ``day``, against ``simulation`` as it stands."""
+    """(key, outcome, changes) for each pair together on ``day``, each against ``simulation`` as it stands."""
+    return [(key, *outcome(simulation, one, other, day, key)) for key, one, other in pairs(simulation, day)]
+
+
+def pairs(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, str]]:
+    """(key, one, other) for each pair together on ``day``: its meetings that happened, then its chance encounters."""
     from app.apps.rpg.rules.undertakings.people import residents
 
     looked: dict[int, Any] = {}
     out_of_it = M.unavailable(simulation, day)
-    pairs: list[tuple[str, str, str]] = []
+    found: list[tuple[str, str, str]] = []
     rows = [row for row in M.planned(simulation) if int(row.get("from") or 0) // DAY == day]
     for row in rows:
         who = [npc for npc in map(_s, row.get("who") or ()) if npc not in out_of_it]
         for other in who[1:]:
             if together(simulation, who[0], other, int(row.get("from") or 0), met=True, looked=looked):
-                pairs.append((f"{row.get('id')}:{other}", who[0], other))
+                found.append((f"{row.get('id')}:{other}", who[0], other))
     people = residents(simulation)
     from app.apps.rpg.rules.undertakings.choose import active
 
@@ -310,8 +336,8 @@ def outcomes(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, li
         named = M.adults(simulation, settlement, people.get(settlement) or ())
         for index, (one, other, minute) in enumerate(
                 encounters(simulation, day, settlement, named, count, out_of_it, looked)):
-            pairs.append((f"chance:{day}:{settlement}:{index}:{minute}", one, other))
-    return [(key, *outcome(simulation, one, other, day, key)) for key, one, other in pairs]
+            found.append((f"chance:{day}:{settlement}:{index}:{minute}", one, other))
+    return found
 
 
-__all__ = ["OUTCOMES", "came_of", "close_place", "encounters", "outcome", "outcomes", "together"]
+__all__ = ["OUTCOMES", "came_of", "close_place", "encounters", "outcome", "outcomes", "pairs", "together"]

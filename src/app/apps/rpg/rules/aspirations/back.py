@@ -61,7 +61,9 @@ def _changed(simulation: Mapping[str, Any], settlement: str, since: int, met: se
 
     gone = {npc for npc in met if npc.startswith("npc:") and not K.alive(simulation, npc)
             and person_settlement(simulation, npc) == settlement}
-    for row in _d(K.family_of(simulation).get("grief")).values():  # a death is dated by the grief it began
+    griefs = sorted((_d(row) for row in _d(K.family_of(simulation).get("grief")).values()),
+                    key=lambda row: (int(row.get("since") or 0), _s(row.get("for"))))
+    for row in griefs:  # a death is dated by the first grief it began
         dead, day = _s(_d(row).get("for")), int(_d(row).get("since") or 0)
         if dead in gone and day > since:
             found.append(("gone", dead, day))
@@ -92,9 +94,12 @@ def seen_on_return(simulation: Mapping[str, Any], settlement: str, day: int) -> 
         if (npc, what, since) not in already]
     changed.sort(key=lambda row: (ORDER.index(row[0]), -_with_hero(simulation, row[1]), row[1]))
     picked: list[dict[str, Any]] = []
+    kept = set(_d(_known(simulation).get("seen")))
     for what, npc, since in changed:
         if any(row["npc_id"] == npc for row in picked):
             continue  # one thing a person
+        if npc not in kept and len(kept) + sum(row["npc_id"] not in kept for row in picked) >= B.PEOPLE_MOST:
+            continue  # no room to keep it: only those already kept are told
         picked.append({"npc_id": npc, "what": what, "since": since})
         if len(picked) == B.SEEN_AT_ONCE:
             break

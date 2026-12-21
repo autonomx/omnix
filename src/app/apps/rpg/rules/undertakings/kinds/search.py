@@ -98,8 +98,8 @@ def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[Stat
     because the one missing is free again or dead."""
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
-    from app.apps.rpg.rules.crime.others import held_now
-    from app.apps.rpg.rules.undertakings.troubles import open_of
+    from app.apps.rpg.rules.crime.others import acts, held_now
+    from app.apps.rpg.rules.undertakings.troubles import open_of, troubles
     from app.apps.rpg.rules.word.reputation import person_settlement
     from app.apps.rpg.rules.word.travel import settlement_of
 
@@ -109,7 +109,17 @@ def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[Stat
     for row in opened:
         if _s(row.get("kind")) == "missing" and _s(row.get("about")) not in held:
             out.append(TroubleSettled(trouble_id=_s(row.get("id")), how="lapsed", day=day))
-    have = {(_s(row.get("who")), _s(row.get("about"))) for row in opened if _s(row.get("kind")) == "missing"}
+    until: dict[str, int] = {}
+    for row in acts(simulation).values():
+        for npc, doer in _d(row.get("doers")).items():
+            if _s(_d(doer).get("state")) == "held" and int(_d(doer).get("until") or 0) > day:
+                until[npc] = max(until.get(npc, 0), int(_d(doer).get("until") or 0))
+    # one trouble a kin for each stay in the cells, open or already answered: a search that found them isn't begun
+    # again while they are still held (the stay is known by the day it ends)
+    have = {(_s(row.get("who")), _s(row.get("about"))) for row in opened if _s(row.get("kind")) == "missing"} | {
+        (_s(row.get("who")), _s(row.get("about"))) for row in troubles(simulation).values()
+        if _s(row.get("kind")) == "missing" and _s(row.get("about")) in until
+        and int(_d(row.get("cause")).get("until") or -1) == until[_s(row.get("about"))]}
     room = TROUBLES_OPEN - len(opened) - pending  # ``pending`` already being made today
     world = _d(_sections.world_model_of(simulation))
     for missing, jail in sorted(held.items()):
@@ -122,7 +132,8 @@ def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[Stat
                 continue
             out.append(TroubleBegan(trouble={"id": f"trouble:{day}:{kin}:missing:{missing}", "who": kin,
                                              "kind": "missing", "about": missing, "sum": 0,
-                                             "cause": {"from": "held"}, "since": day}))
+                                             "cause": {"from": "held", "until": until.get(missing, 0)},
+                                             "since": day}))
             room -= 1
     return out
 

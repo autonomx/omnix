@@ -75,13 +75,14 @@ def _moved(out: dict[str, Any], change: Any) -> None:
         raise AspirationsRefused("the aspirations are full")
     row = dict(row or {})
     past = [dict(_d(one)) for one in _l(row.get("past"))]
+    tried = [dict(_d(one)) for one in _l(row.get("tried"))]  # a way that failed isn't asked again for a new one either
     if row and _s(row.get("id")) != change.id:  # another aspiration takes the row; the old one goes into the past
         if _s(row.get("state")) not in ENDED:
             past.append({"id": _s(row.get("id")), "wants": _s(row.get("wants")), "of": dict(_d(row.get("of"))),
                          "became": "changed", "day": change.day, "cause": dict(change.cause)})
         row = {}
     if not row:
-        row = {"id": change.id, "of": dict(change.of), "past": past, "since": change.day, "tried": [],
+        row = {"id": change.id, "of": dict(change.of), "past": past, "since": change.day, "tried": tried,
                "wants": change.wants, "worked": 0, "because": dict(change.because)}
     row["state"] = change.state
     if change.until is not None:

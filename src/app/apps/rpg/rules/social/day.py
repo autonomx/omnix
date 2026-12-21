@@ -22,8 +22,11 @@ def ended(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
     if not social(simulation):
         return []
+    from app.apps.rpg.foundation.state.trial import Trial
+
     came = came_of(simulation, day - 1) if day > 0 else []
-    return [*came, *ties.faded(simulation, day), *forgotten(simulation, day)]
+    now = Trial(simulation).fold(came)  # what fades is read after what came of the day: a side renewed today doesn't
+    return [*came, *ties.faded(now, day), *forgotten(now, day)]
 
 
 def begun(simulation: Mapping[str, Any], day: int) -> list[StateChange]:

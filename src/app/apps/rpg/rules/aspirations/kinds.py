@@ -39,6 +39,20 @@ def _part(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.aspirations_of(simulation))
 
 
+def room(simulation: Mapping[str, Any], npc_id: str) -> str | None:
+    """Room for someone's row: "" when they have one or the part isn't full; else the row it replaces (a dead
+    person's first, then one whose aspiration ended, the oldest first); None when there is none to drop."""
+    from app.apps.rpg.foundation.state import kinship as K
+
+    people = _d(_part(simulation).get(B.PEOPLE))
+    if npc_id in people or len(people) < B.PEOPLE_MOST:
+        return ""
+    gone = sorted((K.alive(simulation, _s(key)), int(_d(row).get("since") or 0), _s(key))
+                  for key, row in people.items()
+                  if not K.alive(simulation, _s(key)) or _s(_d(row).get("state")) in B.ENDED)
+    return gone[0][2] if gone else None
+
+
 def met(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
@@ -213,7 +227,7 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
     if not ambitions(simulation):
         return []
     wish = N.aspiration_of(simulation, npc_id)
-    if not wish or _s(wish.get("state")) != "pursued":
+    if not wish or _s(wish.get("state")) != "pursued" or room(simulation, npc_id) is None:
         return []
     if not wish.get("kept"):
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)
@@ -245,8 +259,8 @@ def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, set
                             of=dict(_d(wish.get("of"))), because=dict(_d(wish.get("because"))), turn="acting",
                             cause={"undertaking": kind, "need": _s(row.get("need"))},
                             settlement=settlement if kind in ("venture", "employment") else "",
-                            keep_past=keep_past(simulation, npc_id), day=day)]
+                            replaces=room(simulation, npc_id) or "", keep_past=keep_past(simulation, npc_id), day=day)]
 
 
 __all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone",
-           "job_is_better", "keep_past", "met", "next_need", "person_due", "settlement_due", "ways"]
+           "job_is_better", "keep_past", "met", "next_need", "person_due", "room", "settlement_due", "ways"]

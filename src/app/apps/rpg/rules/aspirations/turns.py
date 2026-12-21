@@ -54,7 +54,8 @@ def _turned(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], 
                            because={**({"after": _s(row.get("id"))} if row.get("id") else {}),
                                     **({"key": key} if key else {})},
                            turn="changed" if row else "taken", cause=dict(cause), settlement=settlement,
-                           keep_past=A.keep_past(simulation, npc_id), day=day)
+                           replaces=A.room(simulation, npc_id) or "", keep_past=A.keep_past(simulation, npc_id),
+                           day=day)
 
 
 def neighbour(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int,
@@ -99,7 +100,8 @@ def failed(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], t
         out += grudge(simulation, undertaking, npc_id, why="spoiled", day=day, key=_s(undertaking.get("id")))
     after = {**row, "tried": [*_l(row.get("tried")), dict(tried)]}
     impossible = not _left(simulation, npc_id, after, day)
-    if not impossible and len(recent(after, day)) < FAILED_MOST:
+    mine = [one for one in recent(after, day) if int(one.get("day") or 0) > int(row.get("since") or -1)]  # its own
+    if not impossible and len(mine) < FAILED_MOST:
         return out  # another way is open: the same aspiration, the other way
     cause = {"failed": "impossible" if impossible else "twice"}
     if _cautious(simulation, npc_id):
@@ -152,15 +154,15 @@ def _happened(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, s
         if _s(row.get("state")) == "open" and int(row.get("since") or -1) in (day - 1, day):
             work = occupation.work_of(simulation, who)
             if work is not None and about and work.for_ == about and about != who:
-                found.append((who, "fell_out", key, {"kind": "better_work", "of": {"way": "away_from", "from": about}}))
+                found.append((who, "fell_out", f"{key}:fell_out", {"kind": "better_work", "of": {"way": "away_from", "from": about}}))
         settled = _d(row.get("settled"))
         if _s(settled.get("how")) == "lapsed" and int(settled.get("day") or -1) in (day - 1, day):
-            found.append((who, "unmended", key, {"kind": "make_peace", "of": {"with": about}}))
+            found.append((who, "unmended", f"{key}:unmended", {"kind": "make_peace", "of": {"with": about}}))
     for key, row in sorted(troubles(simulation).items()):
         who, about = _s(row.get("who")), _s(row.get("about"))
         if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and about.startswith("npc:")
                 and about != who and int(row.get("since") or -1) in (day - 1, day) and _sorry(simulation, about)):
-            found.append((about, "wronged", key, {"kind": "be_forgiven", "of": {"with": who}}))
+            found.append((about, "wronged", f"{key}:wronged", {"kind": "be_forgiven", "of": {"with": who}}))
     return found
 
 
@@ -202,7 +204,7 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if _s(_d(row.get("because")).get("key")) == key:
             continue  # already turned by it
         settlement = N.settlement_of(simulation, npc_id)
-        if not settlement or not A.due(simulation, npc_id, settlement, day):
+        if not settlement or not A.due(simulation, npc_id, settlement, day) or A.room(simulation, npc_id) is None:
             continue
         if N.roll(simulation, "turn", f"{npc_id}|{key}").randrange(NEW_IN) != 0:
             continue

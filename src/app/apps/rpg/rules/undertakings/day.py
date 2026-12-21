@@ -57,21 +57,30 @@ def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    """What has everything opens, what failed ends; and what follows one already done runs its days (a haul kept)."""
+    """What has everything opens, what failed ends; and what follows one already done runs its days (a haul kept).
+    Each is read on the world as the ones before it left it (a trial fold): two settles never both take a teacher's
+    last place or settle one trouble."""
+    from app.apps.rpg.foundation.state.trial import Trial
+
     out: list[StateChange] = []
-    for row in S.live(simulation).values():
+    trial = Trial(simulation)
+    for undertaking_id in list(S.live(simulation)):
+        now = trial.now
+        row = _d(S.live(now).get(undertaking_id))
         module = C.KINDS.get(_s(row.get("kind")))
         if module is None:
             continue
+        made: list[StateChange] = []
         if not row.get("end"):
-            settled = module.settled(simulation, row, day)
-            out += settled
-            if _s(_d(row.get("why")).get("aspiration")) and settled:  # begun for what someone wants from life
+            made = module.settled(now, row, day)
+            if _s(_d(row.get("why")).get("aspiration")) and made:  # begun for what someone wants from life
                 from app.apps.rpg.rules.aspirations.day import after_undertaking
 
-                out += after_undertaking(simulation, row, settled, day)
+                made = [*made, *after_undertaking(now, row, made, day)]
         elif hasattr(module, "follows"):
-            out += module.follows(simulation, row, day)
+            made = module.follows(now, row, day)
+        trial.fold(made)
+        out += made
     return out
 
 

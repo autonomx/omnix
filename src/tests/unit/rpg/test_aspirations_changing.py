@@ -63,7 +63,7 @@ def test_the_rest_take_a_neighbour_of_it_and_a_counter_keeper_has_none_so_sets_i
     assert (turned.wants, turned.turn, turned.id) == ("better_work", "changed", f"aspiration:{ELARA}:2")
     after = _apply(twice, [turned])
     row = nature.row_of(_sim(after), ELARA)
-    assert row["wants"] == "better_work" and row["tried"] == [] and "changed" in [p["became"] for p in row["past"]]
+    assert row["wants"] == "better_work" and [one["with"] for one in row["tried"]] == ["npc:somebody"] and "changed" in [p["became"] for p in row["past"]]
     monkeypatch.setattr(nature, "keeps_counter", lambda *_: True)
     [aside] = turns.failed(_sim(twice), ELARA, nature.row_of(_sim(twice), ELARA), _tried("npc:another", 20), 20)
     assert aside.state == "set_aside"

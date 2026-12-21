@@ -92,6 +92,13 @@ def able(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
     return LEVEL_RANK.get(levels(simulation, npc_id).get(trade, ""), 0) >= LEVEL_RANK["able"]
 
 
+def room(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
+    """Whether someone's row for a trade is kept already or a new one fits: three a person, and the part's limit in
+    all (what they came with is read from the world, not kept)."""
+    rows = _d(_d(_d(_sections.aspirations_of(simulation)).get(B.TRADES)))
+    return trade in _d(rows.get(npc_id)) or len(_d(rows.get(npc_id))) < B.PERSON_TRADES_MOST and sum(len(_d(one)) for one in rows.values()) < B.TRADES_MOST
+
+
 def master(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
     return levels(simulation, npc_id).get(trade, "") == "master"
 
@@ -111,4 +118,4 @@ def taught_in(simulation: Mapping[str, Any], settlement: str) -> dict[str, list[
     return found
 
 
-__all__ = ["LEVEL_RANK", "MAKES", "WORDS", "able", "able_in", "came_with", "levels", "master", "of_job", "taught_in"]
+__all__ = ["LEVEL_RANK", "MAKES", "WORDS", "able", "able_in", "came_with", "levels", "master", "of_job", "room", "taught_in"]

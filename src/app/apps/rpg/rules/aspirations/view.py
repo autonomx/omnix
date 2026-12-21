@@ -165,13 +165,16 @@ def told_changes(simulation: Mapping[str, Any], npc_id: str, today: int) -> tupl
         return "", []
     changes: list[Any] = []
     if not aspiration.get("kept"):  # the moment it matters: its row is written, and what it is of settled
+        from app.apps.rpg.rules.aspirations.kinds import room
+
         of = N.of_for(simulation, npc_id, _s(aspiration.get("wants")), aspiration.get("of"), today)
-        if not of:
+        if not of or room(simulation, npc_id) is None:
             return "", []
+        replaces = room(simulation, npc_id) or ""
         aspiration = {**aspiration, "of": of}
         changes.append(AspirationMoved(npc_id=npc_id, id=_s(aspiration.get("id")), wants=_s(aspiration.get("wants")),
                                        of=of, because=dict(_d(aspiration.get("because"))), turn="taken",
-                                       cause={"told": "hero"}, day=today))
+                                       cause={"told": "hero"}, replaces=replaces, day=today))
     if _s(told_row(simulation, npc_id).get("aspiration")) != _s(aspiration.get("id")):
         changes.append(AspirationLearned(npc_id=npc_id, aspiration_id=_s(aspiration.get("id")), how="told",
                                          day=today))

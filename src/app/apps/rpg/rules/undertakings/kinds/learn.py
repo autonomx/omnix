@@ -66,13 +66,18 @@ follows = T.follows
 
 
 def _agrees(simulation: Mapping[str, Any], aim: Mapping[str, Any], leader: str) -> bool:
-    from app.apps.rpg.rules.aspirations.lessons import has_teacher, will_teach
+    from app.apps.rpg.foundation.state import aspirations_book as B
+    from app.apps.rpg.rules.aspirations import trades
+    from app.apps.rpg.rules.aspirations.lessons import has_teacher, pupils_of, will_teach
     from app.apps.rpg.rules.aspirations.nature import aspiration_of
+    from app.apps.rpg.rules.social import ties
 
     teacher, pupil, trade = _s(aim.get("teacher")), _s(aim.get("pupil")) or leader, _s(aim.get("trade"))
     if leader == teacher:  # asked from the other side: the pupil says yes when it is what they want
         wanted = aspiration_of(simulation, pupil)
-        return (not has_teacher(simulation, pupil) and _s(wanted.get("wants")) == "learn_trade"
+        still_free = (trades.able(simulation, teacher, trade) and len(pupils_of(simulation, teacher)) < B.PUPILS_MOST
+                      and ties.warmth(simulation, teacher, pupil) >= 0)  # others may have taken them on meanwhile
+        return (still_free and not has_teacher(simulation, pupil) and _s(wanted.get("wants")) == "learn_trade"
                 and _s(_d(wanted.get("of")).get("trade")) in ("", trade))
     return will_teach(simulation, teacher, pupil, trade)
 
@@ -98,6 +103,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
                                  to="master" if trades.able(simulation, pupil, trade) else "")
     if lesson is None:  # no hour both can keep: waiting, not failing (section 6)
         return T.ended(undertaking, today, "dropped", {"no_hour": True})
+    if not trades.room(simulation, pupil, trade):
+        return T.ended(undertaking, today, "dropped", {"no_room": True})  # no room to keep what they learn
     level = [] if trade in trades.levels(simulation, pupil) else [
         TradeLevelMoved(npc_id=pupil, trade=trade, level="learning", why={"teacher": teacher}, day=today)]
     tie = [*ties.kept_word(simulation, pupil, teacher, "teaching", today),
