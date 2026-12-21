@@ -405,7 +405,10 @@ know, then one roof or one counter among people the hero has met; what the hero 
 met*. The talk-lines gate on the topic (2026-12-21, Haiku low): it first showed people naming
 themselves in the third person, so one's own matter is now said as "I am short of coin" or "Archon Malrec and I have
 fallen out" (`telling.statement`'s `by`), while what the hero is told of it stays in the third; then 5 of 5 private
-matters and 41 of 45 plans written, 33 at the first call. Not yet: a festival or a service taking the evening's place.
+matters and 41 of 45 plans written, 33 at the first call. Read one by one, 4 of the 45 had someone speak of themselves by
+name, so the check refuses that now (chatter's own rule), a name a line merely opens with is dropped, and the prompt
+(`rpg.talk_lines` 5) says who says each line to whom. Two runs since: 39 and 34 of 45, private matters 5 and 4 of 5,
+nobody shown naming themselves; what still fails is mostly a number or a time nobody gave. Not yet: a festival or a service taking the evening's place.
 
 ### Gates
 

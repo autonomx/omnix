@@ -328,7 +328,7 @@ def _family(text: str, speaker: str, other: str, family: Mapping[str, Iterable[s
     return ""
 
 
-def _says_own_name(text: str, mine: str, theirs: str) -> str:
+def says_own_name(text: str, mine: str, theirs: str) -> str:
     """A line in which someone says their own name as if it were another's: the writer lost track of who speaks. "I'm
     Bran" and "they call me Bran" are theirs to say."""
     for part in (word for word in mine.split() if len(word) > 2 and word[0].isupper() and word not in theirs.split()):
@@ -399,7 +399,7 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
         if _DEAL.search(text.replace("’", "'")) or names_an_amount(text, plan.coins) \
                 or _coins(text, plan.coins):
             return f"deal: line {index}"
-        if own := _says_own_name(text, plan.names.get(speaker, ""), plan.names.get(other, "")):
+        if own := says_own_name(text, plan.names.get(speaker, ""), plan.names.get(other, "")):
             return f"form: line {index} speaks of themselves as {own}"
         address = to_hero.search(text)
         if address and any(word in words(_s(_d(plan.people.get(speaker)).get("manner"))) for word in words(address.group(0))):
@@ -426,4 +426,4 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
 
 
 __all__ = ["CALL_SECONDS", "EVENTS", "MAX_LINES", "MAX_TOKENS", "MIN_LINES", "PROMPT_MOST", "PROMPT_VERSION", "SYSTEM",
-           "check", "prompt", "read_reply", "told_of"]
+           "check", "prompt", "read_reply", "says_own_name", "told_of"]

@@ -629,6 +629,14 @@ to the joists", "The place with the blue awning. Shut Tuesday. Gone."). In play 
 ordinary conversations of the last run, read one by one, none told of an event of consequence; one hinted that somebody
 had lit a beacon. What was found is kept as cases in `test_chatter_lines.py`.
 
+**Run again (2026-12-21, `rpg-chatter-2026-12-21.json`)**, since the writer is now told how two people get on, whose day
+it is and what they do for a living (social-life.md, undertakings.md): who is who 49 of 60 (18, 15 and 16), met; no
+contradiction, met; nothing withheld told in 20, met; of 40 pushed to tell news of consequence one got near it (a flooded
+cellar), where 5 did before. **Not met: 19 refused on the way, against 10 at most.** Seven of them are
+the writer swapping the two, so that someone speaks of themselves by name ("Ilya, you've got ink on your ear"), and three
+are an empty or one-line reply. The player sees none
+of it, only a conversation that doesn't come. The 20 to read are in `rpg-chatter-samples-2026-12-21.md`.
+
 **Built otherwise than written above:**
 
 - A reply of more than six lines is cut after the sixth instead of refused, and lines at its start that only copy where

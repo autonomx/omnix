@@ -486,3 +486,17 @@ def test_an_also_line_that_only_says_the_speaker_stays_quiet_is_no_line() -> Non
         assert also == "" and "ALSO" not in rest, quiet
     assert _also_split('"Aye."\nALSO: "Aye."')[1] == "Aye."  # quoted, it is said
     assert _also_split('"Aye."\nALSO: So Liora says, anyway.')[1] == "So Liora says, anyway."  # unquoted words still count
+
+
+def test_nobody_calls_themselves_by_name() -> None:
+    """Measured 2026-12-21: 4 of 45 conversations had the first speaker hail themselves, the writer having lost who A
+    is. The name is dropped where the line opens with it, since the line was meant for the other, else it is refused."""
+    toll = "The reeve's man doubled the bridge toll."
+    hailed = f"A: Liora, you look tired. {toll}\nB: Doubled?"
+    assert _lines(hailed)[0]["text"].startswith("You look tired.") and _check(hailed) == ""
+    assert _check(f"A: Liora's got that look again. {toll}\nB: Doubled?") == (
+        "line 1: Liora is the one saying it, so it is I and my, never Liora")
+    assert _check(f"A: Orik, you look tired. {toll}\nB: Doubled, Liora?") == ""  # each calls the other
+    plan = {**PLAN, "must_say": {"speaker": A, "text": "Liora owes Orik"}, "may_say": {A: [], B: []}}
+    assert check(plan, read_reply("A: Liora owes Orik, they say.\nB: So I hear.", plan), names=NAMES,
+                 world=WORLD) == ""  # what they were given to say has their name in it

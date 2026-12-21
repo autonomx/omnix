@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "4"
+PROMPT_VERSION = "5"
 MIN_LINES, MAX_LINES = 2, 6
 TIMEOUT_SECONDS = 45.0
 SYSTEM = prompt_template(
@@ -51,7 +51,8 @@ _PROMPT = prompt_template(
     "How they say it is yours. This is talk, not a report: lines are uneven, some are two words, none is over 25. People "
     "come at a thing sideways, answer half of what was said, doubt, tease, grumble, trail off. B has no news to add, so B "
     "has an attitude to it: their own, out of who they are. B never just repeats A's words back as a question. They rarely use each "
-    "other's names and never their own, and don't explain what both already know. MOMENT is what is going on between them. Let each sound "
+    "other's names and don't explain what both already know. WHO_SPEAKS says who says each line and to whom: whatever "
+    "concerns the one speaking they say with I and my, never by their own name, as nobody does. MOMENT is what is going on between them. Let each sound "
     "like themselves, and the two different: manner and temperament show in how they say things, and how they are just "
     "now (now) colours that. the_other_is shows and is never stated. Nobody recites the place or who they are. No stage "
     "directions, no quotation marks.\n"
@@ -175,9 +176,20 @@ def without_directions(text: str) -> str:
     return re.sub(r"\s+([,.!?;:])(?!\.)", r"\1", " ".join(said.split()))  # "Aye (shrugs)." leaves no gap
 
 
+def _not_hailing_themselves(text: str, mine: str, theirs: str) -> str:
+    """A line without its speaker's own name where it opens by calling it ("Brindle, you're at it again"): it was
+    meant for the other, and is once the name is gone. A name shared with the other stays."""
+    for name in (mine, *(word for word in mine.split() if len(word) > 2 and word not in theirs.split())):
+        opening = f"{name}, "
+        if name and name != theirs and text.startswith(opening) and (rest := text[len(opening):].strip()):
+            return rest[0].upper() + rest[1:]
+    return text
+
+
 def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:
     """The reply's lines, each with its speaker's id (``A`` the lead, ``B`` the other); a line of neither is kept as
     a speaker of none, so the check refuses the reply."""
+    names = _d(plan.get("names"))
     lead = _s(plan.get("lead_speaker"))
     other = next((_s(npc) for npc in _l(plan.get("speakers")) if _s(npc) != lead), "")
     found: list[dict[str, str]] = []
@@ -189,8 +201,10 @@ def read_reply(text: str, plan: Mapping[str, Any]) -> list[dict[str, str]]:
             found.append({"speaker": "", "text": raw.strip()})
             continue
         said = without_directions(match.group(2)).strip('"').strip("“”").strip()
+        speaker, listener = (lead, other) if match.group(1) == "A" else (other, lead)
+        said = _not_hailing_themselves(said, _s(names.get(speaker)), _s(names.get(listener)))
         if said:
-            found.append({"speaker": lead if match.group(1) == "A" else other, "text": said})
+            found.append({"speaker": speaker, "text": said})
     return found
 
 
@@ -227,6 +241,7 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
           world: WorldWords = NO_WORLD) -> str:
     """Why the lines fail the conversation's plan, or "" when they pass (section 8). ``hour`` is the time of day the
     writer was told (``WHEN``): saying it adds nothing."""
+    from app.apps.rpg.narration.chatter_lines import says_own_name
     from app.apps.rpg.rules.dialogue.plan import names_an_amount
     from app.apps.rpg.rules.secrets import names_a_secret
 
@@ -265,6 +280,9 @@ def check(plan: Mapping[str, Any], lines: Sequence[Mapping[str, str]], *, names:
             return f"line {index} tells a secret"
         if names_an_amount(text, coins) or _FORBIDDEN.search(text.casefold()):
             return f"line {index} names a price, a promise, an offer or a threat"
+        own = says_own_name(text, _s(names.get(speaker)), _s(names.get(other if speaker == lead else lead)))
+        if own and own.casefold() not in " ".join([must_text, *map(_s, _l(may.get(speaker)))]).casefold():
+            return f"line {index}: {own} is the one saying it, so it is I and my, never {own}"
         # B saying MUST_SAY is A's line taken, unless B's own list holds it too (small talk's weather, a deed both
         # saw): measured on what MUST_SAY says beyond the common ground (the speakers' names, the place, the hour)
         if speaker == other and must and _covered(must, mine) >= 0.6 and not b_holds:
@@ -355,6 +373,10 @@ def prompt(plan: Mapping[str, Any], *, profiles: Mapping[str, Any], place: str, 
     # The refusal's reason quotes the refused lines' words: it goes before the fenced data, as the dialogue writer's
     # does, never after it.
     retry = f"YOUR LAST LINES WERE REFUSED: {reason}. Write them again, keeping to the rules.\n" if reason else ""
+    # Who is who, last before the data's end and in the data (names are the world's text): the writer lost track of it
+    # in one conversation in seven, and had someone fall out with themselves.
+    conversation["WHO_SPEAKS"] = {"A:": f"{_s(names.get(lead))}, to {_s(names.get(other))}",
+                                  "B:": f"{_s(names.get(other))}, to {_s(names.get(lead))}"}
     return labelled_prompt(_PROMPT, conversation, mark="CONVERSATION: ", retry=retry)
 
 
