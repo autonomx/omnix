@@ -41,29 +41,37 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
 
 def _closest(simulation: Mapping[str, Any], npc_id: str, people: list[str]) -> list[str]:
     from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings.people import never_picked
 
-    return sorted((one for one in people if one != npc_id), key=lambda one: (-ties.warmth(simulation, npc_id, one),
+    never = never_picked(simulation, lawless=False) | {npc_id}
+    return sorted((one for one in people if one not in never), key=lambda one: (-ties.warmth(simulation, npc_id, one),
                                                                              -ties.warmth(simulation, one, npc_id),
                                                                              one))
 
 
 def destinations(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[str]:
-    """Settlements other than theirs where close kin of theirs live, or someone warm toward them."""
+    """Settlements other than theirs, whose households the economy keeps, where close kin of theirs live, or someone
+    warm toward them."""
+    from app.apps.rpg.foundation.state import coin_book as B
     from app.apps.rpg.foundation.state import kinship as K
+    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.people import residents
 
     kin = set(K.close_kin(simulation, npc_id))
+    book = market_trade.book_of(simulation)
     return [place for place, people in residents(simulation).items() if place != settlement
-            and any(one in kin or ties.warmth(simulation, one, npc_id) >= 1 for one in people)]
+            and B.part_of(book, B.households_of(place)) and any(one in kin or ties.warmth(simulation, one, npc_id) >= 1 for one in people)]
 
 
 def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
     """Q-727's limits for someone leaving ``settlement`` on ``day``."""
     from app.apps.rpg.rules.aspirations import kinds as A
     from app.apps.rpg.rules.aspirations import nature as N
-    from app.apps.rpg.rules.homes import living
+    from app.apps.rpg.rules.homes import living, room_to_move
 
+    if not room_to_move(simulation, npc_id):
+        return False
     if N.keeps_counter(simulation, npc_id) or A.essential_alone(simulation, npc_id, settlement):
         return False
     if A.adults(simulation, settlement) - 1 < ADULTS_LEAST:

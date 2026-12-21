@@ -31,6 +31,8 @@ CONTRACTS = "contracts"  # a hauling contract's account holds the hero's deposit
 WORK = "work"  # the hours the hero worked today, by employer (section 13)
 COUNTERS = "counters"
 LEDGER = "ledger"
+LEDGER_TRIPS = "caravans"  # the ledger's count of caravans' fates (rules/economy/caravans.TRIPS)
+LOSSES_KEPT_DAYS = 60  # how long an owner remembers a caravan lost (rules/economy/figures.WILL_MEMORY_DAYS)
 NOTABLE = "notable"
 EVENTS = "events"  # the economic events under way, scheduled and lately ended (section 11)
 LICENCES = "licences"  # the markets whose licence the hero holds (section 12)
@@ -228,7 +230,7 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
 __all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "BROKER_RESERVES", "RESERVE_PREFIX", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "DUES", "DUES_OWED", "DUES_PREFIX", "ACCRUED_DUES", "MARKET_TAX", "OBLIGATIONS", "POLITY",
            "TAX_TODAY", "WORLD_START", "dues_of",
            "EVENTS", "HERO", "POTS", "POT_PREFIX", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
-           "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
+           "LEDGER", "LEDGER_TRIPS", "LICENCES", "LOSSES_KEPT_DAYS", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
            "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of", "closed", "opened",
            "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record", "transfer", "treasury_of",
            "with_record", "world_coin"]

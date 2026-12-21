@@ -127,7 +127,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     if T.roll(simulation, "smuggle", _s(undertaking.get("id")), today) >= chance:  # seized at the post
         return [GoodsHeld(npc_id=leader, group=definition, delta=-held, why="seized", day=today),
                 *T.ended(undertaking, today, "failed", {"seized": held})]
-    each = max(1, market_trade.ask_for(simulation, buyer, definition, 1, 0))
+    each = max(1, market_trade.asking_at(simulation, buyer, place, definition, 1))
     units = min(held, B.cash_of(book, buyer) // each)
     if units <= 0:
         return T.ended(undertaking, today, "dropped", {"no_way": True})

@@ -139,7 +139,19 @@ def _hours(steps: Sequence[Mapping[str, Any]]) -> tuple[tuple[int, int], ...]:
 
 
 def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
-    """Someone's work before whom it is for and with whom are asked."""
+    """Someone's work before whom it is for and with whom are asked; none left behind in a town they moved from
+    (lives-that-change.md, Q-726: as ``routines.days_of``)."""
+    from app.apps.rpg.rules.homes import moved_to
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    work = _raw_written(simulation, npc_id)
+    home = moved_to(simulation, npc_id)
+    if work is not None and home and settlement_of(_world(simulation), work.place) != home:
+        return None
+    return work
+
+
+def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
     from app.apps.rpg.rules import routines
 
     world = _world(simulation)

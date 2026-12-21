@@ -45,7 +45,7 @@ TRAVELLING, WAITING, RETURNING, ARRIVED, LOST = "travelling", "waiting", "return
 UNDER_WAY = (TRAVELLING, WAITING, RETURNING)
 LOST_SINK = f"{_book.SINK}caravan_lost"
 ROUTINE = ("caravan_departed", "caravan_arrived")  # counted in the ledger, not kept as notable moves
-TRIPS = "caravans"  # the ledger's count of caravans departed, arrived, come home and lost, and departures by route
+TRIPS = _book.LEDGER_TRIPS  # the ledger's count of caravans departed, arrived, come home and lost, and departures by route
 
 
 def _int(value: Any) -> int:

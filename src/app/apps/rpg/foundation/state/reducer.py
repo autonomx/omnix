@@ -1084,9 +1084,14 @@ def _caravan_robbed(book: dict[str, Any], change: CaravanRobbed) -> dict[str, An
     counters = copy_state(dict(out.get(_book.COUNTERS) or {}))
     losses = dict(counters.get("losses") or {})
     key = f"{row.get('owner') or ''}|{row.get('route') or ''}"
-    losses[key] = [*[int(when) for when in losses.get(key) or ()][-9:], change.day]  # the economy forgets old ones
+    losses[key] = [*[int(when) for when in losses.get(key) or () if change.day - int(when) < _book.LOSSES_KEPT_DAYS],
+                   change.day]  # the economy forgets old ones, as caravans._lose does
     counters["losses"] = dict(sorted(losses.items()))
-    return {**out, _book.COUNTERS: counters}
+    ledger = copy_state(dict(out.get(_book.LEDGER) or {}))
+    trips = dict(ledger.get(_book.LEDGER_TRIPS) or {})  # every caravan's fate so far: a robbed one is lost
+    trips["caravan_lost"] = int(trips.get("caravan_lost") or 0) + 1
+    ledger[_book.LEDGER_TRIPS] = dict(sorted(trips.items()))
+    return {**out, _book.COUNTERS: counters, _book.LEDGER: ledger}
 
 
 def _event_started(book: dict[str, Any], change: EconomicEventStarted) -> dict[str, Any]:

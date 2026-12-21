@@ -108,7 +108,7 @@ def household_of_person(simulation: Mapping[str, Any], npc_id: str, fallback: st
     from app.apps.rpg.rules.homes import moved_to
 
     if moved_to(simulation, npc_id):  # who moved is paid in their new town (lives-that-change.md, Q-728)
-        return _book.households_of(moved_to(simulation, npc_id))
+        return payee(simulation, _book.households_of(moved_to(simulation, npc_id)), fallback)
     from app.apps.rpg.rules.survival import land_of
 
     world = _d(_sections.world_model_of(simulation))
@@ -165,6 +165,12 @@ def is_market_offer(offer: Mapping[str, Any]) -> bool:
 
 def holder_count(simulation: Mapping[str, Any], holder: str, definition: str) -> int:
     return quotes.count_of(book_of(simulation), holder, market_here(simulation), definition)
+
+
+def asking_at(simulation: Mapping[str, Any], holder: str, market: str, definition: str, quantity: int) -> int:
+    """What ``holder`` asks in its own ``market`` for ``quantity`` units at its full price, no tax: the worth a person
+    of the world is paid for goods a stall takes in (undertakings.md, Q-720)."""
+    return quotes.hero_buys(model_of(simulation), book_of(simulation), market, definition, holder, quantity, F.K)
 
 
 def ask_split(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int
@@ -287,7 +293,7 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
                                                                               group: left_over}})
 
 
-__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "book_of", "class_of_person", "holder_count",
+__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "book_of", "class_of_person", "holder_count",
            "household_of_person", "with_margins",
            "is_market_offer", "licence_bought", "licence_due", "market_here", "model_of", "payee", "reward_paid",
            "service_level", "stall_draw", "stall_price", "taxed", "today"]

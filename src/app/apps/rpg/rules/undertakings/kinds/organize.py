@@ -59,11 +59,12 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
 
 def _grieved(simulation: Mapping[str, Any], settlement: str, issue: str) -> list[str]:
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.undertakings.people import residents
+    from app.apps.rpg.rules.undertakings.people import never_picked, residents
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
+    never = never_picked(simulation, lawless=False)
     return [npc for npc in residents(simulation).get(settlement) or () if not K.is_minor(simulation, npc)
-            and any(issue_of(simulation, row) == issue for row in open_of(simulation, npc))]
+            and npc not in never and any(issue_of(simulation, row) == issue for row in open_of(simulation, npc))]
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:

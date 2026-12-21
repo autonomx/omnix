@@ -57,7 +57,7 @@ def test_the_fence_buys_at_a_third_into_its_stock_and_pays_the_household(monkeyp
     record = fence.begun(simulation, npc_id=ELARA, trouble=trouble, settlement=SQUARE, day=2, trade=trade,
                          undertaking_id="undertaking:2:0")
     stall = stall_of(simulation, SQUARE)
-    each = max(1, market_trade.ask_for(simulation, stall, definition, 1, 0) // fence.SHARE)
+    each = max(1, market_trade.asking_at(simulation, stall, SQUARE, definition, 1) // fence.SHARE)
     changes = fence.settled(simulation, _talked(record), 3)
     assert [change.how for change in changes if isinstance(change, c.TroubleSettled)] == ["paid"]
     book = market_trade.book_of(simulation)
@@ -101,7 +101,7 @@ def test_past_the_post_the_far_stall_pays_full_price_and_caught_the_goods_are_se
                            undertaking_id="undertaking:2:0")
     far = stall_of(simulation, VALECOURT)
     definition = record["aim"]["goods"]
-    each = market_trade.ask_for(simulation, far, definition, 1, 0)
+    each = market_trade.asking_at(simulation, far, VALECOURT, definition, 1)
     monkeypatch.setattr(talk, "roll", lambda *_: 0)
     changes = smuggle.settled(simulation, _talked(record), 3)
     assert [change.how for change in changes if isinstance(change, c.TroubleSettled)] == ["paid"]

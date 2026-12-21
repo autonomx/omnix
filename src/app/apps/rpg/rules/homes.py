@@ -45,4 +45,10 @@ def room_for(simulation: Mapping[str, Any], npc_id: str, group: str) -> int:
     return max(0, B.UNITS_MOST - rows.get(group, 0))
 
 
-__all__ = ["goods_of", "living", "moved_to", "room_for"]
+def room_to_move(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the part has room for ``npc_id``'s home: one who moved before always has (``LIVING_MOST``)."""
+    rows = _d(_part(simulation).get(B.LIVING))
+    return npc_id in rows or len(rows) < B.LIVING_MOST
+
+
+__all__ = ["goods_of", "living", "moved_to", "room_for", "room_to_move"]

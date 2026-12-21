@@ -87,7 +87,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     book = market_trade.book_of(simulation)
     if not held or not buyer or buyer == to or not B.part_of(book, to):
         return T.ended(undertaking, today, "dropped", {"no_buyer": True})
-    each = max(1, market_trade.ask_for(simulation, buyer, definition, 1, 0) // SHARE)
+    each = max(1, market_trade.asking_at(simulation, buyer, settlement, definition, 1) // SHARE)
     units = min(held, B.cash_of(book, buyer) // each)
     if units <= 0:
         return T.ended(undertaking, today, "dropped", {"no_buyer": True})

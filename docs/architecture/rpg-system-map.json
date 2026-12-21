@@ -1584,7 +1584,8 @@
         "src/tests/unit/rpg/test_undertakings_organize.py",
         "src/tests/unit/rpg/test_undertakings_rob.py",
         "src/tests/unit/rpg/test_undertakings_relocate.py",
-        "src/tests/unit/rpg/test_undertakings_goods.py"
+        "src/tests/unit/rpg/test_undertakings_goods.py",
+        "src/tests/unit/rpg/test_lives_review_goods.py"
       ],
       "docs": [
         "docs/rpg/design/undertakings.md",

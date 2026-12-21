@@ -31,10 +31,10 @@ intimate is shown or told.
 ## 3. Relocate (a new part)
 
 **Built (2026-12-21) on the recommendations, Q-726 to Q-728 open:** `rules/undertakings/kinds/relocate.py` answers a
-`wants_out`, or a `wronged` whose doer is free and of the same settlement, when a settlement elsewhere has someone
-close kin or tied to them. One farewell talk with their closest person at home, then `HomeMoved` in the new part
+`wants_out`, or a `wronged` whose doer is free and of the same settlement, when a settlement elsewhere, whose households
+the economy keeps, has someone close kin or tied to them. One farewell talk with their closest person at home, then `HomeMoved` in the new part
 `homes` (document version 67; `rules/homes.py`): `person_settlement` and so `residents` read it first, `routines`
-gives them a day at home there with their old work left behind, and the market pays their new town's households.
+gives them a day at home there with their old work left behind (`occupation.work_of` too), and the market pays their new town's households.
 The limits are Q-727's: one a month from a settlement, never below six named adults, never one who keeps a counter
 or is the only one who heals, mends or officiates, and never anyone undertakings may not take (the watch, a quest's, the story's).
 Not built: allegiance and belief following them (Q-728's second half), and someone taking over a counter.

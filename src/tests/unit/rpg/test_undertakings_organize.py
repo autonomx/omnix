@@ -6,7 +6,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.undertakings.kinds import organize, talk
-from app.apps.rpg.rules.undertakings.people import residents
+from app.apps.rpg.rules.undertakings.people import never_picked, residents
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _town
 from tests.unit.rpg.test_undertakings_finding_out import _steps, _talked
 
@@ -25,7 +25,8 @@ def test_three_short_of_coin_press_it_together_and_it_weighs_at_the_next_sitting
     monkeypatch.setattr(talk, "talks", _steps)
     document = _governed()
     town = _town(document)
-    people = sorted(residents(_sim(document))[town])[:3]
+    never = never_picked(_sim(document), lawless=False)  # a councillor doesn't petition the council
+    people = sorted(set(residents(_sim(document))[town]) - never)[:3]
     assert organize.means(_sim(document), people[0], town) == []  # nobody shares it
     document, rows = _shorts(document, people)
     simulation = _sim(document)
