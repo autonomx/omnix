@@ -38,9 +38,11 @@ gives them a day at home there with their old work left behind (`occupation.work
 The limits are Q-727's: one a month from a settlement, never below six named adults, never one who works a broker's
 floor or is the only one who heals, mends or officiates, and never anyone undertakings may not take (the watch, a
 quest's, the story's). One who keeps a counter of the world's leaves only by handing it to an adult of their household
-who keeps none (`relocate.successor`): the heir's work is that counter from the day they go (`WorkChanged`, a `stall`
-row at the keeper's hours), and the keeper keeps no counter where they live now; one with a stall of their own making
-stays. Q-728: allegiance is a settlement's, not a person's, so nothing of it moves; their creed goes with them (it is
+who keeps none (`relocate.successor`): the heir's work is that counter from the day they go (`WorkChanged`, a `hand`
+row there for the keeper, at the keeper's hours when the jobs book can keep them, else a stall's), and the keeper keeps
+no counter where they live now. The counter is the heir's from then (`occupation.handed`, `keepers_at`): it sells while
+the heir is there and pays them, its hours are the heir's, and the heir stays while they keep it; one with a stall of
+their own making stays. Q-728: allegiance is a settlement's, not a person's, so nothing of it moves; their creed goes with them (it is
 their first home's), and they go to its service where they live now (`belief.days.at_service`).
 
 Someone `wants_away` (after a wrong, a lost home, no work, a pressure on the town) goes to a settlement

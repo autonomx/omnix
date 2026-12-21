@@ -86,7 +86,8 @@ def successor(simulation: Mapping[str, Any], keeper: str, settlement: str) -> st
 
 def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, undertaking_id: str
              ) -> list[StateChange]:
-    """The counter handed over: the heir's work from today is the keeper's counter, at the keeper's hours."""
+    """The counter handed over: the heir's work from today is a hand at the keeper's counter, for the keeper, at the
+    keeper's hours (a span the jobs book keeps, else a stall's)."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.economy.ventures import job_row
     from app.apps.rpg.rules.occupation import trades_from, work_of
@@ -95,9 +96,9 @@ def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, un
     if not place or not heir:
         return []
     work = work_of(simulation, keeper)
-    hours = next(([start, end] for start, end in (work.hours if work else ()) if 0 <= start < end <= 24), None)
+    hours = next(([start, end] for start, end in (work.hours if work else ()) if 0 <= start < end <= 24 and end - start < 24), None)
     row = job_row(simulation, heir, place, day, undertaking_id)
-    return [WorkChanged(npc_id=heir, row={**row, **({"hours": hours} if hours else {})})]
+    return [WorkChanged(npc_id=heir, row={**row, "what": "hand", "for": keeper, **({"hours": hours} if hours else {})})]
 
 
 def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
@@ -113,6 +114,10 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
     if broker_state.worker_of(simulation, npc_id)[0]:  # a broker's floor is in their town (as a counter keeper)
         return False
     from app.apps.rpg.rules.economy import ventures
+    from app.apps.rpg.rules.occupation import handed_from
+
+    if handed_from(simulation, npc_id):  # who was handed a counter keeps it
+        return False
 
     if N.keeps_counter(simulation, npc_id) and (ventures.own_stall(simulation, npc_id)
                                                 or not successor(simulation, npc_id, settlement)):

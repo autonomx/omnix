@@ -45,8 +45,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     from app.apps.rpg.rules import meeting_places as M
     from app.apps.rpg.rules.crime import places as P
     from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.occupation import trades_from, traders_at, work_of
+    from app.apps.rpg.rules.occupation import keepers_at, trades_from, work_of
 
     world = _d(_sections.world_model_of(simulation))
     if trades_from(world, npc_id) or ventures.sells(simulation, npc_id):
@@ -59,8 +58,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
         location = _d(_d(world.get("locations")).get(place))
         if P.access(world, place) != "shop" and not M._serves(location):
             continue
-        keepers = [npc for npc in (traders_at(world, place) or P.workers(world, place))
-                   if npc != npc_id and npc in _d(world.get("npcs")) and not moved_to(simulation, npc)]
+        keepers = [npc for npc in keepers_at(simulation, place) if npc != npc_id and npc in _d(world.get("npcs"))]
         if keepers and len(_hands(simulation, place)) < HANDS_MOST:
             found.append((place, keepers[:1]))
     return found

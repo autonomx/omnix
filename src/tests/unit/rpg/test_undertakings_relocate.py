@@ -96,7 +96,32 @@ def test_a_counter_keeper_leaves_only_by_handing_the_counter_to_one_of_their_hou
     changes = relocate.settled(_sim(document), _talked(record), 35)
     [handed] = [change for change in changes if isinstance(change, c.WorkChanged)]
     counter = trades_from(_sim(document)["world_model"], MIRI)
-    assert (handed.npc_id, handed.row["what"], handed.row["where"]) == (SERAPHINE, "stall", counter)
+    # A hand at the keeper's counter, for the keeper: not a stall of the heir's own making (section 3).
+    assert (handed.npc_id, handed.row["what"], handed.row["where"], handed.row["for"]) == (SERAPHINE, "hand", counter,
+                                                                                          MIRI)
     after = _sim(_apply(document, [c.UndertakingBegan(undertaking=record), *changes]))
     assert not N.keeps_counter(after, MIRI)  # the counter is another's now
-    assert SERAPHINE in traders_at(after["world_model"], counter, jobs_of(after))
+    assert SERAPHINE not in traders_at(after["world_model"], counter, jobs_of(after))
+    from app.apps.rpg.rules.economy import trade, ventures
+    from app.apps.rpg.rules.occupation import handed as handed_to, keepers_at
+
+    assert handed_to(after, MIRI) == SERAPHINE and keepers_at(after, counter) == [SERAPHINE]
+    assert N.keeps_counter(after, SERAPHINE) and not ventures.own_stall(after, SERAPHINE)
+    assert not relocate.may_leave(after, SERAPHINE, SQUARE, 70)  # who was handed a counter keeps it
+    # The counter still sells, while the heir is there, and pays the heir.
+    shop = {**after, "player_state": {**after["player_state"], "location_id": counter},
+            "present_npc_state": {**after.get("present_npc_state", {}), "present_npc_ids": [SERAPHINE]}}
+    assert MIRI in {row.get("provider_id") for row in trade._providers_here(shop)}
+    away = {**shop, "present_npc_state": {"present_npc_ids": [ELARA]}}
+    assert MIRI not in {row.get("provider_id") for row in trade._providers_here(away)}
+
+
+def test_a_handed_counter_keeps_hours_the_jobs_book_takes(monkeypatch) -> None:
+    from app.apps.rpg.rules import occupation
+
+    work = occupation.Work(npc_id=MIRI, what="stall", place="place:counter", hours=((0, 24),))
+    monkeypatch.setattr(occupation, "trades_from", lambda _w, _npc: "place:counter")
+    monkeypatch.setattr(occupation, "work_of", lambda _s, _npc: work)
+    [change] = relocate._counter(_sim(_document()), MIRI, SERAPHINE, 35, "undertaking:34:0")
+    start, end = change.row["hours"]
+    assert 0 <= start < end <= 24 and end - start < 24

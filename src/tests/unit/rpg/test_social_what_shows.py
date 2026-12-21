@@ -78,7 +78,7 @@ def test_a_private_thing_is_overheard_once_and_said_as_code_writes_it(monkeypatc
     item = next(item for item in telling.worth(simulation, ELARA, ORIK, 6) if item["what"] == "wronged")
     assert telling.statement(item, names) == f"{names[ELARA]} holds a wrong against someone"
     assert telling.statement({**item, "knows": []}, names) == ""  # the name dropped out: nothing to say
-    here = SimpleNamespace(locals=[ELARA, ORIK], minute=6 * DAY + 600)
+    here = SimpleNamespace(locals=[ELARA, ORIK], present={ELARA, ORIK}, minute=6 * DAY + 600)
     [topic] = ambient_talk._private(simulation, here)
     assert topic.pair[0] in (ELARA, ORIK) and topic.must_say
     [change] = ambient_talk._hearing(simulation, topic, topic.pair[0], revision=3)[0]
@@ -99,3 +99,33 @@ def test_the_card_says_whom_they_know_only_as_the_hero_knows_it(monkeypatch) -> 
     [card] = who_they_know(_sim(_hero_heard(document, row)), ELARA)
     names = ambient_talk.names_of(simulation)
     assert card == {"npc_id": TOMAS, "name": names[TOMAS], "how": "fallen out", "known": f"{names[MIRI]} told you"}
+
+
+def test_nobody_is_told_their_own_quarrel_at_second_hand(monkeypatch) -> None:
+    monkeypatch.setattr(bent, "character_of", _character(candour=5))
+    row = {"id": "heard:q", "about": B.key(ELARA, TOMAS), "what": "fallen_out", "subject": TOMAS, "from": ORIK,
+           "first": ORIK, "sure": "told", "day": 6, "knows": ["name"]}
+    document = _friends(_apply(_document(), [c.PrivateHeard(npc_id=MIRI, heard=row, day=6)]), (MIRI, ELARA),
+                        (MIRI, TOMAS), (MIRI, ORIK))
+    simulation = _sim(document)
+    for listener in (ELARA, TOMAS):  # both sides of it, the subject and the other
+        assert not [item for item in telling.worth(simulation, MIRI, listener, 7) if item["what"] == "fallen_out"]
+
+
+def test_a_private_thing_is_never_said_of_someone_in_earshot(monkeypatch) -> None:
+    monkeypatch.setattr(bent, "character_of", _character(candour=5))
+    simulation = _sim(_robbed(_document()))
+    near = SimpleNamespace(locals=[ORIK, MIRI], present={ORIK, MIRI, ELARA}, minute=6 * DAY + 600)
+    away = SimpleNamespace(locals=[ORIK, MIRI], present={ORIK, MIRI}, minute=6 * DAY + 600)
+    monkeypatch.setattr(telling, "_own", lambda _s, teller, _d: [] if teller != ORIK else [
+        {"about": "trouble:5:x", "what": "wronged", "subject": ELARA, "need": 1, "knows": ["name"], "sure": "told"}])
+    assert all(ELARA not in topic.subjects for topic in ambient_talk._private(simulation, near))
+    assert [topic.subjects for topic in ambient_talk._private(simulation, away)] == [frozenset({ELARA})]
+
+
+def test_the_card_tells_no_seen_tie_of_someone_the_hero_never_met(monkeypatch) -> None:
+    from app.apps.rpg.rules.social import view
+
+    monkeypatch.setattr(view, "_met", lambda _s: {TOMAS})
+    monkeypatch.setattr(ties, "seen_how", lambda _s, _one, _other: "they live under one roof")
+    assert who_they_know(_sim(_document()), ELARA) == []

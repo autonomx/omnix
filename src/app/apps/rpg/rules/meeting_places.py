@@ -96,7 +96,7 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     """Whether a place is open to meet in at ``minute``: a shop in its hours; an inn or tavern with whoever serves there
     awake; a home with one of its household awake; out of doors, not in bad weather unless it serves."""
     from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.occupation import awake_at, traders_at
+    from app.apps.rpg.rules.occupation import awake_at, keepers_at
 
     world = _world(simulation)
     place = _d(_d(world.get("locations")).get(place_id))
@@ -113,10 +113,7 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     if kind == "private" and not any(up(npc) for npc in P.household(world, place_id)):
         return False
     if _serves(place):
-        from app.apps.rpg.rules.homes import moved_to
-
-        servers = [npc for npc in traders_at(world, place_id) if not moved_to(simulation, npc)] or P.workers(
-            world, place_id)  # a keeper who moved away serves here no more
+        servers = keepers_at(simulation, place_id)  # a keeper who moved away serves here no more; their heir does
         if servers and not any(up(npc) for npc in servers):
             return False
     if not P.building(world, place_id) and not _serves(place) and bad_weather(simulation, place_id, minute):

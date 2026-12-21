@@ -120,18 +120,33 @@ def _weakened(row: Mapping[str, Any], teller: str, key: str) -> dict[str, Any]:
             "first": _s(row.get("first")) or teller}
 
 
+def _involved(record: Mapping[str, Any], item: Mapping[str, Any]) -> set[str]:
+    """Whose matter a thing known is: its subject, the other in it, both sides of a quarrel, the one a trouble is
+    against (read from the trouble in ``record``, so a second telling keeps them out of it too)."""
+    about = _s(item.get("about"))
+    found = {_s(item.get("subject")), _s(item.get("with"))}
+    if _s(item.get("what")) == "fallen_out":
+        found |= set(about.partition("|")[::2])
+    trouble = _d(record.get(about))
+    found |= {_s(trouble.get("who")), _s(trouble.get("about"))}
+    return found - {""}
+
+
 def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -> list[dict[str, Any]]:
     """What ``teller`` would tell ``listener`` now, best first: never about the listener, a child, or anyone telling it
     would harm; never more than the teller's openness allows; nothing the listener already has as surely."""
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
     openness = tells_to(simulation, teller, listener)
     if not openness or listener in K.minors(simulation) or teller in K.minors(simulation):
         return []
     have = {(_s(row.get("about")), _s(row.get("what"))): _s(row.get("sure")) for row in heard_by(simulation, listener)}
     minors = K.minors(simulation)
+    record = troubles(simulation)
     out = []
     for item in [*_own(simulation, teller, day), *_passed_on(simulation, teller, day)]:
         subject = _s(item.get("subject"))
-        if listener in (subject, _s(item.get("with"))) or subject in minors or item["need"] > openness:
+        if listener in _involved(record, item) or subject in minors or item["need"] > openness:
             continue
         if not item.get("own") and _harms(simulation, teller, subject):
             continue
@@ -193,6 +208,11 @@ def _room(simulation: Mapping[str, Any], listener: str, new_id: str) -> tuple[bo
     if not free:
         return False, []
     return True, [_s(free[0].get("id"))]
+
+
+def room_for_hero(simulation: Mapping[str, Any], row_id: str) -> bool:
+    """Whether the hero would keep a private thing they overheard."""
+    return _room(simulation, B.HERO, row_id)[0]
 
 
 def told(simulation: Mapping[str, Any], teller: str, listener: str, day: int, key: str) -> list[StateChange]:
@@ -275,5 +295,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "leads", "settled", "tells_to", "told",
+__all__ = ["STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "leads", "room_for_hero", "settled", "tells_to", "told",
            "worth"]

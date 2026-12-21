@@ -510,6 +510,9 @@ def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topi
     return out
 
 
+PRIVATE_MOST = 3  # private things put forward at a place a turn, one a pair
+
+
 def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     """One local telling another a private thing (social-life.md, sections 6 and 8; step 4): what the lead would tell
     the other (``telling.worth``, every rule of who tells whom and what is never told), about someone who isn't
@@ -535,12 +538,17 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                 about = (_s(item.get("about")), _s(item.get("what")))
                 if not said or about in have:
                     continue
-                parties = {_s(item.get("subject")), *_s(item.get("about")).partition("|")[::2]} - {"", lead, other}
+                sides = _s(item.get("about")).partition("|")[::2] if about[1] == "fallen_out" else ()
+                parties = {_s(item.get("subject")), _s(item.get("with")), *sides} - {"", lead, other}
+                if parties & here.present:
+                    continue  # never of someone in their hearing (section 3)
+                if not telling.room_for_hero(simulation, f"heard:{about[0]}:{about[1]}"):
+                    continue  # said only where the hero comes to know it (section 8)
                 out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
                                   pair=(lead, other), must_say=said, subjects=frozenset(parties),
                                   row={"item": dict(item), "day": day}))
                 break
-            if out:
+            if len(out) >= PRIVATE_MOST:
                 return out
     return out
 

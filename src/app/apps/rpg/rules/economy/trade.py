@@ -84,13 +84,17 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The sellers where the hero stands: those here and present, a market's stalls at its market place (they stand
     there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
     needs.md)."""
+    from app.apps.rpg.rules.homes import living, moved_to
+    from app.apps.rpg.rules.occupation import handed
     from app.apps.rpg.rules.survival import land_of
+    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     closed = closed_providers(simulation)  # a seller the world's facts closed (rules/consequences.py)
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+    moved = set(living(simulation))  # who moved (lives-that-change.md, section 3)
 
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
         kept = kinship.kept_stall(simulation, provider_id)  # a dead seller's stall run for their child (family.md, 5):
@@ -98,6 +102,10 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             return bool(kept["runner"]) and _s(provider.get("location_id")) == location
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
+        if provider_id in moved and moved_to(simulation, provider_id) != settlement_of(
+                world, _s(provider.get("location_id"))):  # a counter whose keeper moved away: their heir keeps it
+            heir = handed(simulation, provider_id)
+            return bool(heir) and _s(provider.get("location_id")) == location and (not present or heir in present)
         if provider.get("stands") is True:
             return _s(provider.get("location_id")) == location
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
@@ -226,9 +234,12 @@ def _paid_to(simulation: Mapping[str, Any], provider: Mapping[str, Any], fallbac
     else ``fallback`` (a sink for what is paid, a source for what is earned). A stall kept for a dead seller's child
     pays the child's account (family.md, section 5), where the estate opened one."""
     provider_id = _s(provider.get("provider_id"))
+    from app.apps.rpg.rules.occupation import handed
+
     kept = kinship.kept_stall(simulation, provider_id)
     own = market_trade.payee(simulation, provider_id, fallback)
-    return market_trade.payee(simulation, kept["heir"], own) if kept else own
+    heir = kept["heir"] if kept else handed(simulation, provider_id)  # a counter handed on pays who keeps it now
+    return market_trade.payee(simulation, heir, own) if heir else own
 
 
 def _purse(simulation: Mapping[str, Any]) -> int:

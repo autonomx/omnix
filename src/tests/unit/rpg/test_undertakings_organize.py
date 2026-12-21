@@ -75,6 +75,9 @@ def test_a_crowd_of_five_is_noticed_and_word_of_it_goes_round_naming_none(monkey
     changes = organize.settled(simulation, _talked(record), 4)
     [word] = [change for change in changes if isinstance(change, c.WordMade)]
     assert word.word["text"].startswith("A crowd of 5 pressed") and word.word["subjects"] == []
+    from app.apps.rpg.rules.meeting_places import settlement_of
+
+    assert [settlement_of(simulation, place) for place in word.word["told_at"]] == [town]  # a place in the town
     names = {_sim(document)["world_model"]["npcs"][npc].get("name") for npc in people}
     assert not any(name and name in str(word.word) for name in names)
     three = organize.settled(simulation, _talked({**record, "aim": {**record["aim"], "joined": joined[:2]}}), 4)

@@ -56,8 +56,8 @@ def who_they_know(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, 
             continue
         seen.add(them)
         out.append({"npc_id": them, "name": names[them], "how": "fallen out", "known": _how(row, names)})
-    met = _met(simulation) | {npc_id}
-    if npc_id in met:
+    met = _met(simulation)
+    if npc_id in met:  # only of someone the hero has met, among others they have met
         for them in sorted(met - {npc_id} - seen):
             plain = ties.seen_how(simulation, npc_id, them)
             if plain and names.get(them):

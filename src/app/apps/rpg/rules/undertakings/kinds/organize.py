@@ -128,15 +128,22 @@ def _crowd(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], polity
            count: int, today: int) -> list[StateChange]:
     """A crowd of five or more pressing their polity is noticed (Q-730): word released where they live, naming none
     of them."""
+    from app.apps.rpg.rules.meeting_places import public_places, settlement_of
     from app.apps.rpg.rules.politics.day import ISSUE_WORDS
+    from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.word import records as R
 
     settlement = _s(undertaking.get("settlement"))
     if count < CROWD or not settlement:
         return []
+    hero = hero_location(simulation)  # told where the hero stands when they are in the town, so they hear it then
+    places = [hero] if hero and settlement_of(simulation, hero) == settlement else public_places(simulation, settlement)[:1]
+    if not places:
+        return []
     name = _s(polity.get("name")) or "their rulers"
     made, _ = R.told(simulation, f"crowd:{_s(undertaking.get('id'))}", f"A crowd of {count} pressed {name} on "
-                     f"{ISSUE_WORDS.get(issue, issue)}.", [settlement], source="politics", weight=2, day=today)
+                     f"{ISSUE_WORDS.get(issue, issue)}.", places, source="politics", weight=2, day=today,
+                     hero_at=hero)
     return made
 
 

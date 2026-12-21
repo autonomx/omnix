@@ -103,6 +103,43 @@ def traders_at(world: Mapping[str, Any], place_id: str, jobs: Mapping[str, Mappi
     return sorted(npc for npc in found if npc)
 
 
+def _moved_off(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> bool:
+    """Whether someone moved away from the town ``place_id`` is in (lives-that-change.md, section 3)."""
+    from app.apps.rpg.rules.homes import moved_to
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    home = moved_to(simulation, npc_id)
+    return bool(home) and settlement_of(_world(simulation), place_id) != home
+
+
+def handed(simulation: Mapping[str, Any], keeper: str) -> str:
+    """Who keeps the counter of a keeper who moved away (relocate's handover, Q-727): the one whose work is a hand
+    there for them; ``""`` when the keeper stayed or nobody does."""
+    place = trades_from(_world(simulation), keeper)
+    if not place or not _moved_off(simulation, keeper, place):
+        return ""
+    return next((npc for npc, row in sorted(jobs_of(simulation).items()) if _s(row.get("what")) == "hand"
+                 and _s(row.get("where")) == place and _s(row.get("for")) == keeper), "")
+
+
+def handed_from(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """The keeper who moved away and left ``npc_id`` their counter, else ``""``."""
+    row = _d(jobs_of(simulation).get(npc_id))
+    keeper = _s(row.get("for"))
+    return keeper if _s(row.get("what")) == "hand" and keeper and handed(simulation, keeper) == npc_id else ""
+
+
+def keepers_at(simulation: Mapping[str, Any], place_id: str) -> list[str]:
+    """Who keeps a place's counter now: the world's providers there who still live in its town, and in place of a
+    keeper who moved away, whoever they handed it to."""
+    found: list[str] = []
+    for npc in traders_at(_world(simulation), place_id):
+        keeper = handed(simulation, npc) if _moved_off(simulation, npc, place_id) else npc
+        if keeper and keeper not in found:
+            found.append(keeper)
+    return found
+
+
 def guessed_step(schedule: Sequence[Any]) -> tuple[int, int] | None:
     """The step a day with no marks has taken for its work: its longest waking step of six hours or more, the first
     of equals; a whole day's step is work from eight to six."""
@@ -292,5 +329,6 @@ def awake_at(simulation: Mapping[str, Any], npc_id: str, hour: float) -> bool:
 
 
 __all__ = ["FREE_EVENING", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NONE", "WORKING", "Work", "awake_at",
-           "free_hours", "guessed_step", "jobs_of", "marked", "role_of", "trades_from", "traders_at", "work_of",
+           "free_hours", "guessed_step", "handed", "handed_from", "jobs_of", "keepers_at", "marked", "role_of",
+           "trades_from", "traders_at", "work_of",
            "workmates", "written_for"]

@@ -53,14 +53,14 @@ def mark_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 def keeps_counter(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.economy import ventures
     from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.occupation import trades_from
+    from app.apps.rpg.rules.occupation import handed_from, trades_from
     from app.apps.rpg.rules.word.travel import settlement_of
 
     trade = trades_from(_world(simulation), npc_id)
     home = moved_to(simulation, npc_id)
     if home and (not trade or settlement_of(_world(simulation), trade) != home):
         return ventures.own_stall(simulation, npc_id)  # the counter they left behind is another's (relocate.successor)
-    return bool(trade) or ventures.sells(simulation, npc_id)
+    return bool(trade) or ventures.sells(simulation, npc_id) or bool(handed_from(simulation, npc_id))
 
 
 def _works_late(simulation: Mapping[str, Any], npc_id: str) -> bool:
