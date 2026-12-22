@@ -7,11 +7,12 @@ write makes. Pure: it returns the changes, and the reducer gives the numbers (``
   master's (``rules/later_game_master.py``).
 - :class:`FactPass`: the turn's contract for what facts lead to. It holds the facts as the pass before left them and
   the changes since, and only :meth:`FactPass.run` fires the one-time effects and the ``fact:`` levers between them.
-- :func:`causes_learned`: why, for the hero alone, on the turn they learn it.
+- :func:`causes_learned`: why, for the hero alone, on the turn they learn it: a :class:`Cause`, which is kept out of
+  all that another person is told.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -248,6 +249,7 @@ class FactPass:
 
     def __init__(self, simulation: Mapping[str, Any]) -> None:
         self.first = _picture(simulation)
+        self.knew = facts_book.facts_as_known(_facts(simulation))  # by the hero, as the turn found them
         self._before = self.first
         self._since: list[StateChange] = []
 
@@ -256,8 +258,10 @@ class FactPass:
         """One made late, for a caller with only what was applied: the facts ``applied`` wrote count as new."""
         applied = list(applied)
         written = {change.fact_id for change in applied if isinstance(change, FactSet)}
+        learned = written | {change.fact_id for change in applied if isinstance(change, (FactClaimed, FactLearned))}
         made = cls(simulation)
         made.first = made._before = {fact: row for fact, row in made.first.items() if fact not in written}
+        made.knew = {fact: row for fact, row in made.knew.items() if fact not in learned}
         made.note(applied)
         return made
 
@@ -297,15 +301,26 @@ def known_all(simulation: Mapping[str, Any], fact_ids: Iterable[str]) -> bool:
     return all(facts_book.known_as_it_is(facts.get(fact)) for fact in fact_ids)
 
 
-def causes_learned(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[str]:
-    """Why each fact came about, said to the hero on the turn they learned it. It is theirs alone: no word tells it,
-    and no one in the scene knows it."""
-    learned = [change.fact_id for change in applied
-               if isinstance(change, FactLearned) or isinstance(change, (FactSet, FactClaimed)) and change.known]
-    known = facts_book.facts_as_known(_facts(simulation))
-    causes = [known[fact]["because"] for fact in dict.fromkeys(learned) if fact in known]
-    return [f"You know why: {cause}" for cause in dict.fromkeys(causes) if cause]
+class Cause(str):
+    """Why a fact came about, as the hero is told it: theirs alone, so what the people here are told of the turn
+    leaves it out (``session/turn/run.py``)."""
+
+    __slots__ = ()
 
 
-__all__ = ["FactPass", "HERO", "WORD", "causes_learned", "changed_by", "claims_told", "days_of", "is_later",
+def causes_learned(simulation: Mapping[str, Any], knew: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """Why each fact came about that the hero knows otherwise than they ``knew`` it as the turn began, and only then:
+    the same news heard again, or old news of what they know better, tells no cause. It is theirs alone: no word tells
+    it, and no one in the scene knows it."""
+    causes = [row["because"] for fact, row in facts_book.facts_as_known(_facts(simulation)).items()
+              if not _known_so(_d(knew.get(fact)), row)]
+    return [Cause(f"You know why: {cause}") for cause in dict.fromkeys(causes) if cause]
+
+
+def _known_so(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
+    return bool(before) and facts_book.same_value(before.get("value"), now.get("value")) \
+        and before.get("because") == now.get("because")
+
+
+__all__ = ["Cause", "FactPass", "HERO", "WORD", "causes_learned", "changed_by", "claims_told", "days_of", "is_later",
            "known_all", "landings", "row_id", "rows_waiting", "sort_rows", "words_kept", "write"]

@@ -184,10 +184,11 @@ def test_needs_alive_drops_a_row_whose_person_died() -> None:
 
 def test_one_that_is_told_to_the_hero_is_known_on_its_day_with_its_cause() -> None:
     document = _deed(_document([_row("dear", days=2, told_at="hero")]))[0]
+    knew = facts_book.facts_as_known(document["simulation_state"].get("world_facts"))
     document, made, lines = _days(document, 2)
     assert "Bread is dear." in lines
     assert consequences.what_has_changed(document["simulation_state"]) == ["Bread is dear. You let the barge go."]
-    assert later.causes_learned(document["simulation_state"], made) == ["You know why: You let the barge go."]
+    assert later.causes_learned(document["simulation_state"], knew) == ["You know why: You let the barge go."]
     assert not any(isinstance(change, c.WordMade) and change.word["id"].startswith("later:") for change in made)
 
 
@@ -218,6 +219,29 @@ def _hears(document: dict, word_id: str, day: int = 30) -> dict:
     simulation = document["simulation_state"]
     return _fold(document, records.hear(simulation, words.word(simulation, word_id), settlement=VILLAGE, day=day,
                                         how="asked")[0])
+
+
+def _why(before: dict, after: dict) -> list[str]:
+    """The causes a turn that made ``after`` of ``before`` tells the hero."""
+    return later.causes_learned(after["simulation_state"], later.FactPass(before["simulation_state"]).knew)
+
+
+def test_a_cause_is_told_when_the_hero_comes_to_know_the_fact_and_not_when_they_hear_of_it_again() -> None:
+    document, word_id = _days(_deed(_document([_row("dear", days=1)]))[0])[0], f"later:{STEP}#dear"
+    first = _hears(document, word_id)
+    assert _why(document, first) == ["You know why: You let the barge go."]
+    # The same news from someone nearer, better told: heard again, and nothing new to know.
+    again = _fold(first, [c.WordHeard(word_id=word_id, band="here", named=True, day=31, settlement=VALECOURT),
+                          c.FactLearned(fact_id="bread", word_id=word_id)])
+    assert _why(first, again) == []
+
+
+def test_old_news_of_a_fact_the_hero_knows_better_tells_no_cause() -> None:
+    document, word_id = _days(_deed(_document([_row("dear", days=1)]))[0])[0], f"later:{STEP}#dear"
+    document = _fold(document, [c.FactSet(fact_id="bread", value="usual", source="quest:other", known=True,
+                                          told="Bread is usual.", because="The charter ran out.")])
+    assert _why(document, _hears(document, word_id)) == []
+    assert _why(document, _set(document, "cheap")) == []  # changed again, and the hero has not heard
 
 
 def _journal(document: dict) -> list[str]:
@@ -384,6 +408,18 @@ def test_a_report_holds_nothing_of_what_waits_or_of_what_landed_unheard() -> Non
     report = _report(changes, after, landed)
     assert not any(line in text for text in (waiting, report) for line in ("Bread is dear", "the barge go", "#dear"))
     assert '"delta": -30' in report and '"source": "bread"' not in report  # the number moves, the reason waits
+    # Nor does what the world does with that word later on: passed on, dropped, or in a caravan's cargo.
+    word_id = f"later:{STEP}#dear"
+    gone = json.loads(json.dumps(landed))
+    del gone["simulation_state"]["word"]["words"][word_id]
+    cargo = {"origin": VILLAGE, "words": [{"word": word_id}, {"word": "death:npc:a"}]}
+    report = _report([c.WordTransmitted(word_id=word_id, transmission={"kind": "release"}),
+                      c.WordTransmitted(word_id="death:npc:a", transmission={"kind": "release"}),
+                      c.WordDropped(word_ids=[word_id]), c.WordDropped(word_ids=["death:npc:b", word_id]),
+                      c.WordCaravansRead(through=3, taken={"caravan:1": cargo}),
+                      c.DeedCounted(source="deed:bread-given", deed="gave", npc_id=LIORA)], landed, gone)
+    assert "later:" not in report and "bread-given" not in report
+    assert report.count("death:npc:a") == 2 and report.count("death:npc:b") == 1 and report.count("word_dropped") == 1
     here = _deed(_document([_row("dear", days=2, told_at=[GROVE])], [effect]))[0]
     landed, changes, _ = _days(here, 2)
     assert "Bread is dear" in _report(changes, here, landed)

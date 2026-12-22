@@ -230,17 +230,28 @@ _NOW = r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|today|these\s+days|this|sin
 _GOODS = (r"bread|loaf|loaves|grain|flour|wheat|corn|barley|food|meat|fish|salt|ale|beer|wine|cloth|wool|leather|timber|"
           r"wood|iron|steel|tools?|weapons?|medicines?|herbs|oil|fuel|power|water|parts|repairs|goods|wares|supplies|"
           r"provisions|rooms?|lodgings?")
+_OF_LATE = r"(?:now|again|today|lately|these\s+days|of\s+late|suddenly)"
+
+
+def _is_now(degree: str, words: str) -> str:
+    """Something that "is dear" is only described; that it "is dear now", or "is suddenly dear", says it changed."""
+    return (rf"{_TO_BE}(?:{_ADVERB}\s+(?:{degree}\s+)?(?:{words})\b(?=[^.,;:]*\b{_OF_LATE}\b)|"
+            rf"{_ADVERB}\s+{_OF_LATE}{_ADVERB}\s+(?:{degree}\s+)?(?:{words}))")
+
+
 _COSTS = r"prices?|costs?|rents?|fares?|tolls?"  # what itself rises and falls: the water rises too, and is no dearer
 _WENT_UP = rf"{_HAS}{_ADVERB}\s+(?:gone\s+up|doubled|tripled)"
 _WENT_DOWN = rf"{_HAS}{_ADVERB}\s+(?:gone\s+down|(?:come|gone)\s+back\s+down|come\s+down|halved)"
 _ROSE = (rf"(?:{_HAS}{_ADVERB}\s+(?:risen|climbed|soared|jumped|shot\s+up|crept\s+up)|went\s+up|rose|climbed|doubled|"
-         rf"tripled|soared|jumped|(?:are|is){_ADVERB}\s+(?:rising|climbing|up|higher|high))")
+         rf"tripled|soared|jumped|(?:are|is){_ADVERB}\s+(?:rising|climbing|up|higher)|{_is_now('(?:so|very|too)', 'high')})")
 _FELL = (rf"(?:{_HAS}{_ADVERB}\s+(?:fallen|dropped|sunk|eased)|went\s+down|came(?:\s+back)?\s+down|fell|dropped|halved|"
-         rf"(?:are|is){_ADVERB}\s+(?:falling|down|lower|low))")
-_IS_DEAR = (rf"(?:{_TO_BE}{_ADVERB}\s+(?:(?:more|so|very|too|terribly)\s+)?(?:dear|dearer|costly|costlier|expensive)|"
-            rf"costs?{_ADVERB}\s+(?:more|double|twice|dear(?:ly)?))")
-_IS_CHEAP = (rf"(?:{_TO_BE}{_ADVERB}\s+(?:(?:so|very)\s+)?(?:cheap|cheaper|less\s+expensive)|"
-             rf"costs?{_ADVERB}\s+(?:less|half))")
+         rf"(?:are|is){_ADVERB}\s+(?:falling|down|lower)|{_is_now('(?:so|very)', 'low')})")
+_THAN = r"(?!\s+than\s+(?!it|they|last|before|usual|ever|yesterday))"  # not "costs more than she has"
+_IS_DEAR = (rf"(?:{_TO_BE}{_ADVERB}\s+(?:dearer|costlier|more\s+(?:dear|costly|expensive)){_THAN}|"
+            rf"{_is_now('(?:so|very|too|terribly)', 'dear|costly|expensive')}|"
+            rf"costs?{_ADVERB}\s+(?:more|double|twice){_THAN})")
+_IS_CHEAP = (rf"(?:{_TO_BE}{_ADVERB}\s+(?:cheaper|less\s+(?:dear|costly|expensive)){_THAN}|"
+             rf"{_is_now('(?:so|very)', 'cheap')}|costs?{_ADVERB}\s+(?:less|half){_THAN})")
 _GAP = r"(?:\s+(?!and\b|or\b)[\w'\u2019-]+){0,6}?"  # "the price of bread in Oxmere has gone up"
 _TIE = r"(?:in|at|across|throughout|around|all\s+over)"
 _PLACE = re.compile(rf"\b(?i:{_TIE})\s+(?:(?i:the)\s+)?([A-Z][\w'\u2019-]*)")
@@ -253,6 +264,10 @@ _SHOP = (r"(?:stall|shop|store|forge|smithy|bakery|counter|booth|business|worksh
          r"trade|kitchen|bar)")
 _REOPENED = rf"(?:\s+(?:his|her|their|its|the)\s+(?:{_SHOP}|doors)\b|{_NOW})"  # not "reopened the old mill road"
 _TOWN = r"(?:town|the\s+(?:town|city|village|district|region|valley|country))"
+# The place itself, not the first word of something in it ("the village green", "the town hall").
+_PLACE_ENDS = (r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|already|today|yesterday|tonight|at|in|on|by|for|from|with|"
+               r"without|and|or|after|before|this|last|some|an?|two|three|days?|weeks?|long|early|alone|together|"
+               r"quietly|behind|altogether|entirely|to|here|there)\b)")
 _PATTERNS = {
     SHUT: (rf"(?:{_HAS}{_ADVERB}\s+(?:closed\s+(?:up\s+shop|its\s+doors|(?:his|her|their|the)\s+(?:shop|stall|doors))|"
            rf"shut\s+up\s+shop|shut\s+down|stopped\s+(?:trading|selling){_NOW}|gone\s+out\s+of\s+business)|"
@@ -307,7 +322,7 @@ def _others(clause: str, name: str, held: Mapping[str, Any]) -> list[tuple[re.Ma
         if direction not in what:
             continue
         subject = rf"(?:{owner}|{_named(name)})" if direction in (SHUT, OPEN) else _named(name)
-        verb = pattern.replace("PLACE", rf"(?:{towns})")
+        verb = pattern.replace("PLACE", rf"(?:{towns}){_PLACE_ENDS}")
         found += [(match, direction) for match in re.finditer(rf"{subject}\s*(?i:{verb})", clause)]
         if direction == SHUT:
             found += [(match, direction) for match in re.finditer(rf"{owner}\s*(?i:{_SHOP_SHUT})", clause)]

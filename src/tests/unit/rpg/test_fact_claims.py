@@ -121,6 +121,14 @@ def test_in_the_market_what_a_good_costs_bears_the_claim_out_and_nowhere_else() 
     "Captain Rhea Sunward would have left town.",
     "Rhea is back in her chair.",
     "At dawn Tobb Sunward has left town.",  # another of her family
+    "Captain Rhea Sunward left the village green and went inside.",
+    "Captain Rhea Sunward left the town hall an hour ago.",
+    "Captain Rhea Sunward has returned to the village well with two buckets.",
+    "Captain Rhea Sunward has fled Valecourt's market.",
+    "The rooms in Valecourt are cheap and clean.",  # so they are; nothing says they weren't
+    "Prices in Valecourt are high, as the painted board shows.",
+    "Wine in Valecourt was dear and sour.",
+    "A room in Valecourt costs more than she has.",
 ])
 def test_a_doubtful_sentence_passes(text: str) -> None:
     assert _claims(_document(VILLAGE), text) == []
@@ -130,6 +138,11 @@ def test_a_doubtful_sentence_passes(text: str) -> None:
     ("The price of bread across the Meridian Heartland has doubled.", "Meridian Heartland: prices up"),
     ("Bread is dearer in Valecourt now.", "Valecourt: prices up"),
     ("Prices in Valecourt have fallen.", "Valecourt: prices down"),
+    ("Bread is dear in Valecourt now.", "Valecourt: prices up"),
+    ("Bread in Valecourt is suddenly very expensive.", "Valecourt: prices up"),
+    ("Prices in Valecourt are low again.", "Valecourt: prices down"),
+    ("Bread in Valecourt costs more than it did.", "Valecourt: prices up"),
+    ("Captain Rhea Sunward left Valecourt two days ago.", "Captain Rhea Sunward: gone away"),
     ("Liora Fen has closed up shop.", "Liora Fen: closed"),
     ("Liora Fen's stall is shut for good.", "Liora Fen: closed"),
     ("Captain Rhea Sunward has left town.", "Captain Rhea Sunward: gone away"),

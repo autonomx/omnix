@@ -27,6 +27,13 @@ def test_the_scene_so_far_is_the_last_two_turns_before_this_one_oldest_first() -
     assert scene_so_far(session, "i9") == ["You hand him the licence.", "This turn's own narration."]
 
 
+def test_a_person_is_not_told_the_turn_that_told_the_hero_why() -> None:
+    told = {**_row("i1", "Bread is dear: you let the barge go."), "told_cause": True}
+    session = _session(told, _row("i2", "You sit down."))
+    assert scene_so_far(session, "") == ["Bread is dear: you let the barge go.", "You sit down."]
+    assert scene_so_far(session, "", to_a_person=True) == ["You sit down."]
+
+
 def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a_name() -> None:
     scene = 'He leans in. "Your frame," he says, "has gone bad." He taps the glass.'
     session = _session(

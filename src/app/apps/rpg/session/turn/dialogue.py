@@ -488,7 +488,7 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
              **_small_talk_joined(plan.speaker_id)}
     # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
     # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
-    told = scene_so_far(session, "")
+    told = scene_so_far(session, "", to_a_person=True)
     if told:
         scene = {**scene, "scene_so_far": told}
     name = _s(hero.get("name"))

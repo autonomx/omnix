@@ -19,12 +19,13 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     AspirationLearned,
     AspirationMoved,
     CharacterKept,
+    DeedCounted,
     LessonsAgreed,
     LessonsCounted,
     LessonsEnded,
@@ -67,13 +68,16 @@ from app.apps.rpg.foundation.state.changes import (
     VentureOpened,
     WhereaboutsChanged,
     WindowOpened,
+    WordCaravansRead,
+    WordDropped,
     WordMade,
+    WordTransmitted,
     WorkChanged,
     WorldTicked,
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 from app.apps.rpg.foundation.state.facts_book import known_as_it_is
-from app.apps.rpg.rules.word.state import heard
+from app.apps.rpg.rules.word.state import heard, words
 
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
@@ -85,7 +89,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
-          LaterFactSet, LaterFactSettled)  # and what waits for its day (delayed-consequences.md, section 3)
+          LaterFactSet, LaterFactSettled,  # and what waits for its day (delayed-consequences.md, section 3)
+          DeedCounted)  # a deed that will lead to something, by its author's name for it (section 5)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -111,6 +116,10 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     places = {place for place in (_here(before), _here(after)) if place}
     told = _d(_sections.simulation_state_of(_d(after)))
     facts = _d(_sections.world_facts_of(told))
+    unheard = {_s(change.word.get("id")) for change in changes if isinstance(change, WordMade)
+               and change.word.get("facts")} | {word_id for document in (before, after) for word_id, word in words(
+                   _d(_sections.simulation_state_of(_d(document)))).items() if word.get("facts")}
+    unheard = {word_id for word_id in unheard if not heard(told, word_id)}
     out: list[StateChange] = []
     ticked: list[WorldTicked] = []
     tick_at = -1
@@ -122,8 +131,11 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
                 fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
             out.append(change.model_copy(update={"source": ""}))  # the number moves on the day, the reason waits
             continue
-        if isinstance(change, WordMade) and change.word.get("facts") and not heard(told, _s(change.word.get("id"))):
-            continue  # word of a fact is its line, and the hero hasn't heard it (delayed-consequences.md, section 3)
+        if isinstance(change, (WordMade, WordTransmitted, WordDropped, WordCaravansRead)):
+            kept = _of_words_known(change, unheard)
+            if kept is not None:
+                out.append(kept)
+            continue
         if isinstance(change, WorldTicked):
             if tick_at < 0:
                 tick_at = len(out)
@@ -145,6 +157,22 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     if ticked:
         out.insert(tick_at, _one_tick(ticked))
     return out
+
+
+def _of_words_known(change: WordMade | WordTransmitted | WordDropped | WordCaravansRead, unheard: set[str]
+                    ) -> StateChange | None:
+    """A change of the world's word without the words of a fact the hero hasn't heard: such a word is its fact's line,
+    and its id names the deed that waited (delayed-consequences.md, section 3). None when nothing is left of it."""
+    if isinstance(change, WordMade):
+        return None if _s(change.word.get("id")) in unheard else change
+    if isinstance(change, WordTransmitted):
+        return None if change.word_id in unheard else change
+    if isinstance(change, WordDropped):
+        ids = [word_id for word_id in change.word_ids if word_id not in unheard]
+        return change if ids == change.word_ids else change.model_copy(update={"word_ids": ids}) if ids else None
+    taken = {caravan: {**load, "words": [row for row in _l(load.get("words")) if _s(_d(row).get("word")) not in unheard]}
+             for caravan, load in change.taken.items()}
+    return change.model_copy(update={"taken": taken})
 
 
 def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:

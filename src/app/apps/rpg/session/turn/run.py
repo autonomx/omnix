@@ -19,7 +19,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import known as known_abilities
-from app.apps.rpg.rules.later import FactPass, causes_learned
+from app.apps.rpg.rules.later import Cause, FactPass, causes_learned
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -262,7 +262,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
                                                   player=player),
-                 lambda simulation: ([], causes_learned(simulation, [*applied, *changes]))):
+                 lambda simulation: ([], causes_learned(simulation, facts.knew))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)
@@ -422,7 +422,8 @@ def run_planned_turn(
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
-                           story=" ".join(_story(lines)))
+                           # what a person here is told of it holds no cause: the hero alone knows it
+                           story=" ".join(line for line in _story(lines) if not isinstance(line, Cause)))
         document, _ = reduce(document, [journal])
         applied.append(journal)
 
@@ -475,6 +476,8 @@ def run_planned_turn(
         # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
         **next(({"small_talk": {"with": change.npc_id}} for change in applied
                 if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),
+        # A turn that told the hero why something came about marks its own, too: no one else is told it as it was told.
+        **({"told_cause": True} if any(isinstance(line, Cause) for line in lines) else {}),
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.

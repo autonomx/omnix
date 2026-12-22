@@ -73,6 +73,7 @@ def commit_turn_interaction(
             "action_type": _first_text(sources, "action_type", "semantic_action_type"),
             "semantic_family": _first_text(sources, "semantic_family"),
             "small_talk": _dict(result.get("small_talk")),
+            "told_cause": True if result.get("told_cause") is True else None,
             "created_at": utc_now().isoformat(),
         }
     )

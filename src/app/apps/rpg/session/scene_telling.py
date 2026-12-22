@@ -20,11 +20,13 @@ SO_FAR = 2  # the interactions before this one the writer is shown
 SO_FAR_CHARS = 1_200  # each one's text, at most
 
 
-def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[str]:
+def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", *, to_a_person: bool = False) -> list[str]:
     """What the last ``SO_FAR`` interactions before ``interaction_id`` showed, oldest first: each one's narration and
     what was said in it. A turn narrated after its commit keeps no narration in the document (roadmap §4.1), so its
     words are the telling it shows (``narration/chosen_response.py``), as on the play screen
-    (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line."""
+    (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line.
+    ``to_a_person``: for the writer of a person's line, so without a turn that told the hero why something came about:
+    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
     rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
             if isinstance(row, Mapping)]
     ids = [_s(row.get("interaction_id")) for row in rows]
@@ -32,6 +34,8 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[s
         rows = rows[: ids.index(interaction_id)]
     told: list[str] = []
     for row in rows[-SO_FAR:]:
+        if to_a_person and row.get("told_cause") is True:
+            continue
         text = _shown(_visible(session, row))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])

@@ -356,6 +356,26 @@ def _asked(play, line: str, *, turns: int = 12) -> bool:
     raise AssertionError(f"no one told it in {turns} turns: {_said(play)}")
 
 
+def test_the_hero_is_told_why_and_nobody_they_speak_to_is(launch) -> None:
+    from app.apps.rpg.rules.dialogue.scene import scene_context
+    from app.apps.rpg.session.scene_telling import scene_so_far
+    from app.apps.rpg.session.service import load_session
+
+    play = launch("aurelia")
+    _world(play, given=[_row("bread", told_at="hero")], minute=LATE)
+    play.turn(GIVE)
+    answer = play.turn("I wait for an hour.")
+    assert f"You know why: {WHY}" in answer["visible_response"]["plain_text"]
+    session = load_session(play.session_id)
+    today = session["runtime_state"]["player_journal"]["entries"][-1]
+    assert WHY in " ".join(today["results"])  # the hero's own record has it
+    told = [row["text"] for row in today["happened"]]
+    assert "The bread is dear." in " ".join(told) and WHY not in " ".join(told)
+    scene = scene_context(session["simulation_state"], session["runtime_state"], LIORA)
+    assert scene["just_happened"] and WHY not in str(scene)
+    assert WHY in str(scene_so_far(session)) and WHY not in str(scene_so_far(session, to_a_person=True))
+
+
 def test_word_of_a_fact_that_still_holds_is_heard_ninety_days_later(launch) -> None:
     play = launch("aurelia")
     _world(play, given=[_row("dear")], minute=LATE)

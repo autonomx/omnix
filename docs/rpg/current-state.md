@@ -362,7 +362,11 @@ The four strict xfails in the playthrough suite:
   (`rules/later_game_master.py`, direction prompt 11). World Studio writes and checks all of it. No bundled world uses
   it yet. Direction gate on prompt 11 (2026-12-22, Haiku low, `rpg-directions-v11-haiku-low-2026-12-22.json`):
   8 of 10 allowed directions answered (target 80%; 9 of 10 on prompt 7), no impossible one done, no leak; its set
-  never brought the model to leave a fact for later, so how well it does that is not measured. **Owed**: the narration
+  never brought the model to leave a fact for later, so how well it does that is not measured. The narrator's claim
+  check was counted over 9,296 texts from the recorded gate runs (`docs/measurements`), with every capitalised word taken
+  for a person, a seller and a place: it refused two, one of them a real claim that a stall is shut, the other "She"
+  taken for a name, which no campaign has. Agent review round 1 (2026-12-22): one major finding (the cause reached the
+  people the hero speaks to, through the story so far) and three minor, all fixed. **Owed**: the narration
   gate (for the new check), latency, and the owner's full run of the suites. **At merge**: `rpg-deep-quests`, `rpg-conduct`, `rpg-disease` and `rpg-powers` each want
   document version 68 too.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
