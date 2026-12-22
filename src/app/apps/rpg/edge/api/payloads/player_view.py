@@ -26,6 +26,19 @@ _PRIVATE_STATE = frozenset({"campaign_bible"})
 _PLAYER_PRIVATE = frozenset({"progression_log"})
 
 
+def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
+    """The runtime state the play screen reads, without who was there and who missed what (conduct-and-character.md,
+    step 1b): that a guard noticed nothing is not for the player to read."""
+    from app.apps.rpg.foundation.state.witnesses import shown_journal, without
+
+    view = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
+    if isinstance(view.get("recent_interactions"), list):
+        view["recent_interactions"] = [without(row) for row in view["recent_interactions"]]
+    if "player_journal" in view:
+        view["player_journal"] = shown_journal(view["player_journal"])
+    return view
+
+
 def player_session_view(session: Any) -> Any:
     """``session`` as its player may see it; anything that is not a campaign document is returned as it is."""
     if not isinstance(session, Mapping) or "simulation_state" not in session and "runtime_state" not in session:
@@ -48,7 +61,7 @@ def player_session_view(session: Any) -> Any:
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
-    view["runtime_state"] = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
+    view["runtime_state"] = _runtime_view(runtime)
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)
     view["here"] = _here(simulation, style)
@@ -65,6 +78,11 @@ def player_session_view(session: Any) -> Any:
     family = family_card(simulation)  # the household and the family acts (family.md, sections 12 and 17)
     if family:
         view["family_card"] = family
+    from app.apps.rpg.rules.conduct.telling import card as character_card
+
+    character = character_card(simulation)  # what the hero's own deeds say of them (conduct-and-character.md, 4)
+    if character:
+        view["your_character"] = character
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
@@ -372,14 +390,19 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """"What they're like" (real-people.md, 5, Q-134): the profile in words, for a section the player opens; never a
-    number, a weight or a secret, and nothing for a person with no profile yet."""
+    number, a weight or a secret, and nothing for a person with no profile yet. ``changed``: since when they are
+    other than they were, once the hero has noticed (conduct-and-character.md, 6), with a profile or without."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.character.telling import since
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import told
 
     world = sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, Mapping) else {}
     like = told(simulation, npc_id, list(secrets_held(people)))
+    changed = since(simulation, npc_id)
+    if changed:
+        like = {**like, "changed": changed}
     return {"like": like} if like else {}
 
 

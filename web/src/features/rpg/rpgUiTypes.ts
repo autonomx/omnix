@@ -21,6 +21,22 @@ export interface RpgHeroSummaryPreview {
   pointsWaiting: number;
   /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
   gearSheet?: RpgGearSheet;
+  /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
+  yourCharacter?: RpgYourCharacterPreview;
+}
+
+/** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
+export interface RpgCharacterWord {
+  word: string;
+  acts: { text: string; when: string }[];
+  /** A world's own scale (conduct-and-character.md, 5): what it runs between, the low end first. */
+  ends?: string[];
+}
+
+export interface RpgYourCharacterPreview {
+  words: RpgCharacterWord[];
+  /** The day it counts from: "day 1". */
+  since: string;
 }
 
 export interface RpgAttributePreview {
@@ -206,6 +222,8 @@ export interface RpgPersonAskPreview {
 
 export interface RpgPersonLikePreview {
   bio?: string;
+  /** "Changed since autumn", once the hero has noticed. */
+  changed?: string;
   temperament?: string;
   interests?: string[];
   values?: string[];
@@ -232,6 +250,8 @@ export interface RpgQuickActionPreview {
   group?: '' | 'story' | 'go' | 'more';
   /** The quest a story card serves (its title), shown beside it in the Story menu. */
   quest?: string;
+  /** Why a story card is there at all: the hero's conduct opened it ("Because you are merciful"). */
+  reason?: string;
   /** In a fight, what it takes of the hero's points, and why they can't pay it (action-points.md, 8). */
   price?: number;
   refused?: string;
@@ -386,6 +406,8 @@ export interface RpgStoryMessagePreview {
   tone: 'player' | 'npc' | 'narrator';
   /** The outcome card's facts (RQ-7.2): what the turn changed. */
   facts?: RpgOutcomeFactPreview[];
+  /** The campaign's last page (conduct-and-character.md, 4): the words that hold of the hero as it ends. */
+  characterWords?: RpgCharacterWord[];
   /** Who speaks it (EV-13): a person's id, or "narrator". */
   speakerId?: string;
   /** The quotes inside a narration and who speaks each (EV-13). */

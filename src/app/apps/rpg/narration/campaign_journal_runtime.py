@@ -4,6 +4,7 @@ import re
 from copy import deepcopy
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
+from app.apps.rpg.foundation.state.witnesses import WITNESSED
 
 CAMPAIGN_CALENDAR_VERSION = "campaign_calendar_v1"
 PLAYER_JOURNAL_VERSION = "player_journal_v2"
@@ -637,7 +638,9 @@ def advance_campaign_journal_for_turn(
         seen = _safe_dict(happened)
         text = _clean_journal_text(seen.get("text"), max_len=700)
         entry["happened"] = (_safe_list(entry.get("happened")) + (
-            [{"place": _safe_str(seen.get("place")), "text": text}] if text else []))[-24:]
+            [{"place": _safe_str(seen.get("place")), "text": text,
+              # who was there and who missed something in it (conduct-and-character.md, step 1b)
+              **({WITNESSED: deepcopy(seen[WITNESSED])} if seen.get(WITNESSED) else {})}] if text else []))[-24:]
     else:
         entry_actions = _safe_list(entry.get("actions"))
         entry_results = _safe_list(entry.get("results"))

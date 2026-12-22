@@ -40,3 +40,22 @@ describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('That takes 5 points, and you have 4.');
   });
 });
+
+describe('RpgSuggestionMenus, a story card the hero’s conduct opened (conduct-and-character.md, 5)', () => {
+  it('says why it is there, and stays apart from one that reads alike and plays another way of the step', () => {
+    const warned = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onAction = vi.fn();
+    const ask = (step: string): RpgQuickActionPreview => ({ label: 'Ask Juno about The Ledger', icon: '✦', group: 'story',
+      command: 'I ask Juno about The Ledger.', quest: 'The Ledger', card: { family: 'talk', target_id: 'npc:juno', slots: { step } } });
+    const marked = { ...ask('q|s1|0'), reason: 'Because you are merciful' };
+    render(<RpgSuggestionMenus actions={[marked, ask('q|s1|1')]} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: /Story/ }));
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent?.includes('Because you are merciful'))).toEqual([true, false]);
+    fireEvent.click(items[0]);
+    expect(onAction).toHaveBeenCalledWith(marked);
+    expect(warned).not.toHaveBeenCalled(); // no two children with one key
+    warned.mockRestore();
+  });
+});

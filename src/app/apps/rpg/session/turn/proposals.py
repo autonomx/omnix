@@ -96,7 +96,9 @@ class FoldRecord:
     changes: tuple[StateChange, ...] = field(default=())
     replayed: bool = False  # folded from a turn row's recorded set, not from the store (``replay_folded``)
     session_id: str = ""
-    # the facts as the turn found them, before anything folded in, with what was (delayed-consequences.md, 3)
+    # the facts as the campaign was loaded, before anything folded in (``FactPass.first``), with what was folded in
+    # (delayed-consequences.md, 3; conduct-and-character.md, 6, Q-858); None where no load recorded them. Never
+    # reported, and no reason to call a record of nothing something.
     facts: FactPass | None = None
 
     def facts_of(self, session_id: str, document: Mapping[str, Any]) -> FactPass:
@@ -229,8 +231,10 @@ def fold_at_load(session_id: str, document: dict[str, Any]) -> dict[str, Any]:
 
 def take_folded() -> FoldRecord:
     """What this turn's load folded in, once: a second turn in the same context starts from nothing."""
-    record = _FOLDED.get() or FoldRecord()
+    record = _FOLDED.get()
     _FOLDED.set(None)
+    if record is None:  # not "or": a record of nothing folded in is false, and still says what the facts were
+        record = FoldRecord()
     return record
 
 

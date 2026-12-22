@@ -261,7 +261,8 @@ class NarrativeValidator:
         seen_text: set[str] = set()
         quote_speakers = {ref for record in evidence for ref in record.entity_refs} | {
             str(value) for value in request.metadata.get("quote_speakers") or ()}
-        # The party's members who did not react this turn: never quoted, though they may be described (party.md, 8).
+        # The party's members who did not react this turn, whoever is asleep and whoever noticed nothing of what the
+        # hero did: never quoted, though they may be described (party.md, 8; conduct-and-character.md, step 1b).
         quiet = {str(value) for value in request.metadata.get("quiet_members") or ()}
 
         for block in blocks:
@@ -285,8 +286,9 @@ class NarrativeValidator:
             if quoted - valid_speakers - quote_speakers:
                 issues.append(ValidationIssue("invalid_quote_speaker", "A quote is marked to someone not in the scene.", block.block_id))
             if quoted & quiet:
-                issues.append(ValidationIssue("quiet_member_quoted", "A party member who did not react this turn is "
-                                              "quoted; describe them instead.", block.block_id))
+                issues.append(ValidationIssue("quiet_member_quoted", "Someone who says nothing this turn (a companion who did "
+                                              "not react, someone asleep, someone who noticed nothing) is quoted; "
+                                              "describe them instead.", block.block_id))
             unknown_evidence = set(block.evidence_refs).difference(evidence_ids)
             if unknown_evidence:
                 issues.append(ValidationIssue("unknown_evidence", f"Unknown evidence references: {sorted(unknown_evidence)}", block.block_id))

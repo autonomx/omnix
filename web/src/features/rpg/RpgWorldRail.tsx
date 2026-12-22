@@ -209,6 +209,7 @@ function RpgHereLike({ person, sessionId }: { person: RpgPersonHerePreview; sess
     }}>
       <summary>What {person.name} is like</summary>
       {like.bio ? <p>{like.bio}</p> : null}
+      {like.changed ? <p className="rpg-here-changed">{like.changed}.</p> : null}
       {like.temperament ? <p>{like.temperament}</p> : null}
       {like.manner ? <p>{like.manner}</p> : null}
       {like.interests?.length ? <p>Cares about: {like.interests.join(', ')}.</p> : null}

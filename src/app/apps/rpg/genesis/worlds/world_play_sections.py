@@ -19,7 +19,7 @@ launch readiness can say so.
 
 - ``canon.fact_effects``: what the world's facts change (evolution roadmap EV-1, ``rules/consequences.py``): each a
   condition on facts and one effect (a price, an offer given free once, a seller closed, a place's line, a group's
-  standing, a quest opened or closed).
+  standing, a quest opened or closed, who a person is moved one step).
 - ``canon.deed_facts``: the facts the hero's deeds outside a quest leave (delayed-consequences.md, 5; ``rules/deeds.py``):
   each a deed of a closed list, whom it is done to, and its ``sets``.
 - ``canon.group_members``: who answers for each group, where the lore does not say.
@@ -592,7 +592,7 @@ class QuestWay(_Section):
     it leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to
     (who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or
     someone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears
-    on (``concerns``)."""
+    on (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5)."""
 
     conditions: tuple[QuestCondition, ...] = Field(min_length=1, max_length=8)
     told: str = Field(default="", max_length=600)
@@ -604,11 +604,12 @@ class QuestWay(_Section):
     gives: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda gives: not gives)
     price: Price | None = Field(default=None, exclude_if=lambda price: price is None)
     concerns: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda concerns: not concerns)
+    conduct: dict[str, str] = Field(default_factory=dict, max_length=1, exclude_if=lambda conduct: not conduct)
 
     def marks(self) -> dict[str, Any]:
         """The marks as the canon keeps them, beside the way's conditions."""
         return {key: value for key, value in self.model_dump(
-            mode="json", include={"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"}).items()}
+            mode="json", include={"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"}).items()}
 
 
 class QuestStep(_Section):
@@ -690,7 +691,26 @@ class QuestEffect(_Section):
         return self
 
 
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure")
+class CharacterEffect(_Section):
+    """Who someone is moved one step (conduct-and-character.md, 6): a trait up or down by one, or a leaning towards
+    ``for`` or ``against``, once each time the condition comes to hold."""
+
+    npc: str = Field(min_length=1)
+    trait: Literal["", "warmth", "caution", "greed", "candour", "temper"] = ""
+    delta: Literal[-1, 0, 1] = 0
+    leaning: Literal["", "mercy", "honesty", "law", "freedom", "gain", "loyalty", "daring", "caution"] = ""
+    stance: Literal["", "for", "against"] = ""
+
+    @model_validator(mode="after")
+    def _one_step(self) -> "CharacterEffect":
+        if bool(self.trait) == bool(self.leaning):
+            raise ValueError("character_effect_moves_one_trait_or_one_leaning")
+        if bool(self.trait) != bool(self.delta) or bool(self.leaning) != bool(self.stance):
+            raise ValueError("character_effect_is_one_step")
+        return self
+
+
+_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character")
 
 
 class FactEffect(_Section):
@@ -706,13 +726,14 @@ class FactEffect(_Section):
     standing: StandingEffect | None = None
     quest: QuestEffect | None = None
     pressure: PressureEffect | None = None
+    character: CharacterEffect | None = None
     told: str = Field(default="", max_length=600)
 
     @model_validator(mode="after")
     def _one_effect(self) -> "FactEffect":
         if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
             raise ValueError("fact_effect_has_one_effect")
-        if (self.standing is not None or self.quest is not None or self.pressure is not None) and not self.when:
+        if (self.standing or self.quest or self.pressure or self.character) and not self.when:
             raise ValueError("fact_effect_once_needs_a_condition")
         return self
 
@@ -917,6 +938,23 @@ def _word_dump(words: WordWords) -> dict[str, Any]:
     return words.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
 
 
+class ConductLabel(_Section):
+    """A world's own single scale for what the hero's deeds say of them (conduct-and-character.md, 5; Q-794): its two
+    ends, the low one first, up to three words on each side, the mildest first, and how much each of the four scales
+    counts in it (below 0: the other way). Worked out from the four each time, never stored."""
+
+    ends: tuple[Annotated[str, Field(min_length=1, max_length=40)], Annotated[str, Field(min_length=1, max_length=40)]]
+    low: tuple[Annotated[str, Field(min_length=1, max_length=60)], ...] = Field(min_length=1, max_length=3)
+    high: tuple[Annotated[str, Field(min_length=1, max_length=60)], ...] = Field(min_length=1, max_length=3)
+    counts: dict[Literal["mercy", "honesty", "generosity", "loyalty"], Annotated[int, Field(ge=-10, le=10)]]
+
+    @model_validator(mode="after")
+    def _counts_something(self) -> "ConductLabel":
+        if not any(self.counts.values()):
+            raise ValueError("conduct_label_counts_nothing")
+        return self
+
+
 class WorldPlaySections(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
@@ -936,6 +974,7 @@ class WorldPlaySections(_Section):
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
+    conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
     authored: tuple[str, ...] = ()
 
@@ -1057,6 +1096,13 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
             authored.append("word")
         except ValidationError as error:
             findings.append(f"play_section_invalid:word:{_error_code(error)}")
+    conduct = canon.get("conduct")
+    if isinstance(conduct, Mapping) and conduct:
+        try:
+            parsed["conduct"] = ConductLabel.model_validate(dict(conduct))
+            authored.append("conduct")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:conduct:{_error_code(error)}")
     belief = canon.get("belief")
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
         parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
@@ -1170,6 +1216,8 @@ def play_section_findings(
             place("fact_effects", effect.whereabouts.location)
             if effect.whereabouts.npc not in npc_ids:
                 unknown.append(f"play_section_unknown_person:fact_effects:{effect.whereabouts.npc}")
+        if effect.character is not None and effect.character.npc not in npc_ids:
+            unknown.append(f"play_section_unknown_person:fact_effects:{effect.character.npc}")
         if effect.standing is not None and effect.standing.group not in group_ids:
             unknown.append(f"play_section_unknown_group:fact_effects:{effect.standing.group}")
         if effect.pressure is not None and effect.pressure.id not in {pressure.pressure_id for pressure in sections.pressures}:
@@ -1294,6 +1342,8 @@ class PlaySectionsDraft(_Section):
     travel: dict[str, Any] | None = None
     # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
     word: WordWords | None = None
+    # Its own scale for the hero's conduct (conduct-and-character.md, 5); None leaves the canon's.
+    conduct: ConductLabel | None = None
     # Its creeds, cultures and places' shares (belief-and-culture.md, 13); None leaves the canon's, empty removes them.
     belief: dict[str, Any] | None = None
 
@@ -1342,6 +1392,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "brokers": [_dump(row) for row in sections.brokers],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
         **({"word": _word_dump(sections.word)} if sections.word else {}),
+        **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
     }
 
@@ -1392,6 +1443,8 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["word"] = _word_dump(draft.word)
         else:
             canon.pop("word", None)
+    if draft.conduct is not None:
+        canon["conduct"] = _dump(draft.conduct)
     if draft.belief is not None:  # the world's creeds and cultures (belief-and-culture.md, section 13)
         if draft.belief:
             canon["belief"] = dict(draft.belief)

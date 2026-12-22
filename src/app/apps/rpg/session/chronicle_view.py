@@ -48,8 +48,11 @@ def grouped(simulation: Mapping[str, Any], rows: list[dict[str, Any]]) -> list[d
 
 
 def chronicle(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
-    """The page: ``{"ended", "seasons": [{"label", "rows": [{"day", "kind", "act", "text", "cause"}]}]}``."""
+    """The page: ``{"ended", "seasons": [{"label", "rows": [{"day", "kind", "act", "text", "cause"}]}],
+    "your_character"}``. The last is the campaign's last page, once it has ended: what the hero's deeds said of them,
+    read from their conduct each time and never a row of the chronicle (conduct-and-character.md, section 4)."""
     from app.apps.rpg.rules.chronicle import as_read, known
+    from app.apps.rpg.rules.conduct.telling import page
     from app.apps.rpg.rules.word import state as word_state
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
@@ -65,7 +68,7 @@ def chronicle(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
         logger.warning("rpg_chronicle_read_failed session=%s", session_id, exc_info=True)
         rows = []
     shown = known(as_read(simulation, rows), set(word_state.part(simulation, word_state.HEARD)), ended=over)
-    return {"ended": over, "seasons": grouped(simulation, shown)}
+    return {"ended": over, "seasons": grouped(simulation, shown), "your_character": page(simulation) if over else []}
 
 
 __all__ = ["SHOWN_MOST", "chronicle", "ended", "grouped"]

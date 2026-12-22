@@ -61,7 +61,7 @@ def _campaign_of(map_instance_id: str) -> str:
 
 def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, command: str,
                action: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
     from app.apps.rpg.session.turn.tactical import hero_on_map
 
     campaign_id = _campaign_of(map_instance_id)
@@ -98,6 +98,7 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
         "suggestions": _d_list(presentation.get("suggestions")),
         **({"turn_id": str(payload["turn_id"])} if payload.get("turn_id") else {}),
         **({"rolls": rolls} if rolls else {}),
+        **character_of_turn(payload),
     }
 
 

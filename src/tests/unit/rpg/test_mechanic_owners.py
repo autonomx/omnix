@@ -65,6 +65,7 @@ MECHANIC_OWNERS = {
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
     "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
+    "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -78,7 +79,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
                "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
-               "app.apps.rpg.rules.later")  # facts whose day has come (delayed-consequences.md, 3)
+               "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
+               "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -88,6 +90,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.character.company",  # what the members saw of them (the same, 7)
+                      "app.apps.rpg.rules.conduct.counting",  # the hero's own deeds (conduct-and-character.md, 3)
                       "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
                       "app.apps.rpg.rules.family.outcomes",  # ties from vows and endings (family.md, 3)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
@@ -408,6 +412,12 @@ def _examples(doc: dict) -> list:
         (c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3), joined),
         (c.UltimatumAnswered(kept=npc, leaving="npc:a"),
          reduce(joined, [c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3)])[0]),
+        (c.ConductMoved(day=3, deeds=[c.ConductDeed(kind="attacked", target=npc)], attacked=[npc]), doc),
+        (c.CharacterChanged(npc_id=npc, trait="warmth", was=3, now=2, because={"event": "robbed"}, day=3,
+                            settlement=here, year=1, quarter=0, swayed=True), doc),
+        (c.CharacterNoted(day=3, noticed=[npc], events=[{"id": f"robbed:a:{npc}", "person": npc, "event": "robbed"}],
+                          thefts=[c.CharacterTheft(npc_id=npc, act_id="a", day=3)]), doc),
+        (c.CompanionSaw(tallies=[c.CompanionTally(npc_id=npc, scale="mercy", good=1)]), joined),
         (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
         (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
         (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
@@ -1037,6 +1047,9 @@ HARMLESS = frozenset({
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
+    "conduct_moved",  # what the hero's own deeds say of them: it names whom a deed was done to and moves nobody else
+    # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
+    "character_changed", "character_noted", "companion_saw",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)

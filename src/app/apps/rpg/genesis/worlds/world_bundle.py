@@ -20,9 +20,11 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # a watch; a world that uses none of them still exports as version 2, which older installs read.
 # Version 4 (action-points.md, 3): its things may name what they cost in points and how often a turn holds them, and
 # its creatures their attacks; an older install refuses it, rather than dropping what it doesn't know.
-WORLD_BUNDLE_VERSION = 4
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4})
-_WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"})
+# Version 5 (conduct-and-character.md, 8): a quest's ways may be open to one conduct alone, and a world may have its own
+# scale for it. An older install would open such a way to everyone.
+WORLD_BUNDLE_VERSION = 5
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
+_WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
 MAX_WORLD_BUNDLE_BYTES = 512 * 1024 * 1024
@@ -229,12 +231,31 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 4 when it names a price in points,
+    """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
+    itself has a conduct, or a fact changes who someone is (conduct-and-character.md); 4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if _has_conduct(data):
+        return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
+
+
+def _has_conduct(value: Any) -> bool:
+    """Whether a way is marked with a conduct (``{"mercy": "merciful"}``), the world has a scale of its own for it
+    (``counts``), or a fact's effect changes who someone is (``character``)."""
+    if isinstance(value, list):
+        return any(_has_conduct(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    conduct = value.get("conduct")
+    if isinstance(conduct, Mapping) and set(conduct) & {"mercy", "honesty", "generosity", "loyalty", "counts"}:
+        return True
+    character = value.get("character")
+    if isinstance(character, Mapping) and character.get("npc") and (character.get("trait") or character.get("leaning")):
+        return True
+    return any(_has_conduct(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
 def _names_points(value: Any) -> bool:

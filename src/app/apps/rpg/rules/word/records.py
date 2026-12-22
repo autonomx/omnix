@@ -294,17 +294,20 @@ def lie_weight(simulation: Mapping[str, Any], lie_id: str) -> int:
 
 
 def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int, *,
-           pending: Sequence[StateChange] = (), minute: int | None = None) -> list[StateChange]:
+           pending: Sequence[StateChange] = (), minute: int | None = None,
+           at_once: bool = False) -> list[StateChange]:
     """A lie (or a denial, ``deny:<word>``) exposed at ``settlement`` on its own evidence (section 7): stored with
     its day; its one ``lied`` word made there, at the lie's weight and at least 2, or given an ``exposed``
-    transmission from there where it hasn't already arrived. [] when it is exposed there already."""
+    transmission from there where it hasn't already arrived. [] when it is exposed there already. ``at_once``: a
+    denial that failed as it was told, so the hero's lie as well as its finding out (conduct-and-character.md, 3)."""
     from app.apps.rpg.rules.word.reputation import exposed_day
 
     if exposed_day(simulation, lie_id, settlement, day) is not None or any(
             isinstance(change, LieExposed) and change.lie_id == lie_id and change.settlement == settlement
             for change in pending):
         return []
-    changes: list[StateChange] = [LieExposed(lie_id=lie_id, settlement=settlement, day=day)]
+    changes: list[StateChange] = [LieExposed(lie_id=lie_id, settlement=settlement, day=day,
+                                             at_once=at_once)]
     lied_id = f"lie:{lie_id}"
     weight = max(BASE_WEIGHT["lied"], lie_weight(simulation, lie_id))
     if not exists(simulation, lied_id, pending):

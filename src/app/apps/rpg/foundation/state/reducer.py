@@ -37,6 +37,10 @@ from .changes import (
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
+    CharacterChanged,
+    CharacterNoted,
+    CompanionSaw,
+    ConductMoved,
     BriefLapsed,
     BriefPending,
     BriefRefused,
@@ -1403,6 +1407,34 @@ def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_CONDUCT = ("simulation_state", "conduct")
+
+
+def _conduct(writer: _Writer, change: ConductMoved) -> None:
+    """What the hero's deeds did to their conduct (conduct-and-character.md, section 3): the ``conduct`` part's, by
+    its own arithmetic."""
+    from app.apps.rpg.foundation.state import conduct_book as _conduct_book
+
+    try:
+        writer.set(_CONDUCT, _conduct_book.apply(writer.get(_CONDUCT) or {}, change))
+    except _conduct_book.ConductRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+_CHARACTERS = ("simulation_state", "characters")
+
+
+def _characters(writer: _Writer, change: CharacterChanged | CharacterNoted | CompanionSaw) -> None:
+    """What events have made of people (conduct-and-character.md, section 6): the ``characters`` part's, by its own
+    book."""
+    from app.apps.rpg.foundation.state import character_book as _character_book
+
+    try:
+        writer.set(_CHARACTERS, _character_book.apply(writer.get(_CHARACTERS) or {}, change))
+    except _character_book.CharacterRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2117,6 +2149,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _aspirations(writer, change)
     elif isinstance(change, (HomeMoved, GoodsHeld)):
         _homes(writer, change)
+    elif isinstance(change, ConductMoved):
+        _conduct(writer, change)
+    elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
+        _characters(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
@@ -2303,6 +2339,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                      if isinstance(row, dict)]
         exchanges.append({"player": change.player_line, "npc": change.npc_line,
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                          **({"present": list(change.present)} if change.present else {}),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,

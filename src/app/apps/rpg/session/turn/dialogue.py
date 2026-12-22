@@ -39,7 +39,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "29",
+    "rpg.ai_compact_dialogue.plan", "30",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -74,7 +74,9 @@ _LINE_PROMPT = prompt_template(
     "they carry themselves and what they want now. Let it, more than their work, shape what they say and how: they "
     "have their own mind and may ask something back, bring up a worry or an interest of theirs, change the subject, "
     "joke, sulk or be short. They name their role only when asked who they are; a way of speaking shows at most once "
-    "in a line, and not in every line. Nobody helps a stranger for nothing: when wants_first holds something, "
+    "in a line, and not in every line. what_has_become_of_them, when set, came later and is truer than who_they_are "
+    "wherever the two differ: let it colour how they speak, and let them name the reason only when it comes up. "
+    "Nobody helps a stranger for nothing: when wants_first holds something, "
     "they ask that first, in their own words, at the price its terms give and no other (never another amount, item "
     "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "
@@ -444,6 +446,14 @@ def _joined_topics(speaker_id: str, topics: tuple[str, ...]) -> tuple[str, ...]:
     if not joining or joining.get("addressee") != speaker_id or not about or about in topics:
         return topics
     return (*topics, about)
+
+
+def _also_joining(speaker_id: str) -> str:
+    """Who else may add a word on a turn that joins a conversation, speaking to ``speaker_id``; "" when no one may."""
+    joining = _JOINING.get()
+    return _s(_d(joining.get("also")).get("speaker_id")) if joining.get("addressee") == speaker_id else ""
+
+
 _REPLIES = ThreadPoolExecutor(max_workers=4, thread_name_prefix="rpg-held-reply")
 
 
@@ -481,14 +491,17 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
 
 def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], plan: DialoguePlan,
                     hero: Mapping[str, str]) -> dict[str, Any]:
-    """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128)."""
+    """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128). It holds only
+    what they were there for and missed nothing in, and the person who may add a word too, since one call writes both
+    (conduct-and-character.md, step 1b)."""
     from app.apps.rpg.session.scene_telling import scene_so_far
 
-    scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id),
+    also_id = _s(_d(plan.joining.get("also")).get("speaker_id"))
+    scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id, also_id),
              **_small_talk_joined(plan.speaker_id)}
     # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
     # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
-    told = scene_so_far(session, "", to_a_person=True)
+    told = scene_so_far(session, "", [plan.speaker_id, also_id], to_a_person=True)
     if told:
         scene = {**scene, "scene_so_far": told}
     name = _s(hero.get("name"))
@@ -630,7 +643,8 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
     # Small talk the hero joined, and what is only its own (npc-chatter.md, 6): an uncle called as a porter is, whom the
     # hero has never heard of, is no question about the porter.
-    talk = shown_to(simulation, _d(_sections.runtime_state_of(session)), speaker_id, overheard=overheard())
+    talk = shown_to(simulation, _d(_sections.runtime_state_of(session)), speaker_id, overheard=overheard(),
+                    also_id=_also_joining(speaker_id))
     topics, only_talk = own_topics(talk, topics)
     idle = talk.joins or bool(only_talk) or (talk.goes_on and not topics and not step and not _JOINING.get())
     plan = _joined(build_plan(simulation, speaker_id, text, topics=_joined_topics(speaker_id, topics),
@@ -675,6 +689,7 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     marked = mark_small_talk(simulation, talk, answer=f"{scene_text}\n{line}", told=told_of, taken=only_talk)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
                                                       npc_line=line, step=plan.step,
+                                                      present=_hearing(simulation, speaker_id, also.get("speaker_id", "")),
                                                       manner=manner if manner in MANNERS else "",
                                                       small_talk=marked if idle else None),
                *([heard] if heard else []), *joined]
@@ -688,6 +703,16 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
                                           told=told_of, hero_name=_s(hero.get("name"))))
     return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, scene=scene_text,
                               replies=shown.replies if keeps else (), also=also)
+
+
+def _hearing(simulation: Mapping[str, Any], *speakers: str) -> tuple[str, ...]:
+    """Who hears an exchange: those speaking, whoever is there and awake, and the companions with the hero
+    (conduct-and-character.md, step 1b: the game has no whispering)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.noticing import awake
+    from app.apps.rpg.rules.word.deeds import presence
+
+    return tuple(sorted({*speakers, *awake(simulation, presence(simulation)), *routines.with_hero(simulation)} - {""}))
 
 
 def _also(simulation: Mapping[str, Any], plan: DialoguePlan, words: str) -> dict[str, str]:

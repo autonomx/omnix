@@ -27,6 +27,7 @@ import { RpgMapViewportSurface } from './RpgMapViewportSurface';
 import './RpgMapSurface.css';
 import { isRedesignableInterior, RpgInteriorRedesign } from './RpgInteriorRedesign';
 import { coins } from './rpgCoins';
+import { showRpgTurnCharacter } from './rpgTurnUiStore';
 
 interface RpgMapSurfaceProps {
   mapId: string;
@@ -119,6 +120,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
       if (question) setAsked({ capability, means, question });
     },
     onSuccess: (response) => {
+      showRpgTurnCharacter(sessionId, response.your_character ?? null);
       const overlayResponse: RpgMapOverlayResponse = {
         ok: true,
         map_id: response.map_id,

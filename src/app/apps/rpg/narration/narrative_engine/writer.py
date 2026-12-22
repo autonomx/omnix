@@ -216,14 +216,27 @@ def writer_payload(
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}
-        # The party's members who did not react this turn (party.md, 8): described, never quoted; the validator
-        # checks it (``quiet_member_quoted``).
+        # The party's members who did not react this turn (party.md, 8), whoever is asleep, and whoever noticed nothing
+        # of what the hero did (conduct-and-character.md, step 1b): described, never quoted; the validator checks it
+        # (``quiet_member_quoted``).
         quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
         if quiet:
             payload["quiet_members"] = quiet
             payload["forbidden_rules"].append(
-                "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
-                "evidence holds, and never quote them or give them words.")
+                "quiet_members say nothing this turn (companions who did not react, people asleep, people who noticed "
+                "nothing): describe them only by what the evidence holds, and never quote them or give them words.")
+        unaware = [dict(row) for row in request.metadata.get("unaware") or () if isinstance(row, Mapping)]
+        if unaware:
+            payload["unaware"] = unaware
+            payload["forbidden_rules"].append(
+                "unaware people are here and noticed nothing of what was done unseen this turn: they go on with what "
+                "they were doing. Give them no look, pause, turn of the head, unease or suspicion over it, and no words.")
+        fooled = [dict(row) for row in request.metadata.get("unaware_of_lie") or () if isinstance(row, Mapping)]
+        if fooled:
+            payload["unaware_of_lie"] = fooled
+            payload["forbidden_rules"].append(
+                "unaware_of_lie people heard what the hero said this turn and do not know that it was a lie: they may "
+                "answer it as the truth, and show no doubt, knowing look or suspicion.")
         romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
         if romances:
             payload["member_romances"] = romances

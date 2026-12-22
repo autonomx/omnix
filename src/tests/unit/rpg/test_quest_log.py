@@ -28,7 +28,7 @@ def test_an_active_quest_is_set_aside_and_taken_up_again_with_no_time_and_no_eve
 
 def test_giving_up_a_quest_costs_its_givers_regard_and_one_of_the_worlds_own_only_ends() -> None:
     given_up = manage_quest(_simulation(_quest("quest:a", "inactive")), "quest:a", "abandon")
-    assert given_up.changes[0] == QuestStatusChanged(quest_id="quest:a", status="abandoned", by_log=True)
+    assert given_up.changes[0] == QuestStatusChanged(quest_id="quest:a", status="abandoned", by_log=True, cause="given_up")
     assert isinstance(given_up.changes[1], RegardChanged) and given_up.changes[1].delta == -10
     worlds = manage_quest(_simulation(_quest("quest:a", "active", giver_id="world")), "quest:a", "abandon")
     assert [type(change) for change in worlds.changes] == [QuestStatusChanged]

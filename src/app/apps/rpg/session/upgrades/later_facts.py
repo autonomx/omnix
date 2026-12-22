@@ -1,4 +1,4 @@
-"""Version 68 (docs/rpg/design/delayed-consequences.md, section 7): the ``later_facts`` part, empty. Nothing waits yet,
+"""Version 69 (docs/rpg/design/delayed-consequences.md, section 7): the ``later_facts`` part, empty. Nothing waits yet,
 and the world's facts keep their rows as they are: one with no number counts as the oldest.
 
 Deterministic and idempotent: a simulation that has the part is left alone.

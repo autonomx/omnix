@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
+import { conductProblem } from './rpgConductSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
@@ -36,6 +37,7 @@ type PlayFieldKind =
   | { key: string; label: string; kind: 'bool' }
   | { key: string; label: string; kind: 'price'; nullable?: boolean }
   | { key: string; label: string; kind: 'lever' }
+  | { key: string; label: string; kind: 'conduct' }
   | { key: string; label: string; kind: 'subject'; by: string }
   | { key: string; label: string; kind: 'list'; rows: PlayRows }
   | { key: string; label: string; kind: 'group'; fields: PlayField[]; blank: () => PlayRow };
@@ -456,6 +458,7 @@ const WAYS: PlayRows = {
   fields: [
     { key: 'conditions', label: 'All of', kind: 'list', rows: CONDITIONS },
     { key: 'told', label: 'What came of it, told when it is done this way (an ending, a choice)', kind: 'textarea' },
+    { key: 'conduct', label: 'Open only to a hero who is', kind: 'conduct' },
     { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
   ],
   blank: () => ({ conditions: [CONDITIONS.blank([])] }),
@@ -493,7 +496,17 @@ const EFFECT_KINDS: Array<[string, string]> = [
   ['price', 'Prices move'], ['waive', 'An offer given free once'], ['closes', 'A seller stops trading'],
   ['place', 'A line added to a place'], ['whereabouts', 'A person keeps to one place, or is gone'],
   ['standing', 'A group’s standing moves'], ['quest', 'A quest opens or closes'],
+  ['character', 'A person changes, one step'],
 ];
+
+const TRAIT_OPTIONS: Array<[string, string]> = [
+  ['', 'None'], ['warmth', 'Warmth'], ['caution', 'Caution'], ['greed', 'Greed'], ['candour', 'Candour'], ['temper', 'Temper'],
+];
+const LEANING_OPTIONS: Array<[string, string]> = [
+  ['', 'None'], ['mercy', 'Mercy'], ['honesty', 'Honesty'], ['law', 'The law'], ['freedom', 'Freedom'], ['gain', 'Gain'],
+  ['loyalty', 'Loyalty'], ['daring', 'Daring'], ['caution', 'Caution'],
+];
+const STANCE_OPTIONS: Array<[string, string]> = [['', 'None'], ['for', 'For it'], ['against', 'Against it']];
 
 /** What the world's facts change (EV-1), one effect a row; the form keeps the effect's kind beside its fields. */
 const FACT_EFFECTS: PlayRows = {
@@ -506,10 +519,13 @@ const FACT_EFFECTS: PlayRows = {
     { key: 'offer', label: 'Offer key (free offer)', kind: 'text' },
     { key: 'location', label: 'Place (a line, whereabouts)', kind: 'ref', refs: ['places'], optional: 'None' },
     { key: 'line', label: 'The line (place)', kind: 'textarea' },
-    { key: 'npc', label: 'Person (whereabouts)', kind: 'ref', refs: ['people'], optional: 'None' },
+    { key: 'npc', label: 'Person (whereabouts, a person changes)', kind: 'ref', refs: ['people'], optional: 'None' },
     { key: 'activity', label: 'Doing (whereabouts)', kind: 'text' },
     { key: 'group', label: 'Group (standing)', kind: 'text' },
-    { key: 'delta', label: 'By (standing)', kind: 'number', min: -100, max: 100 },
+    { key: 'delta', label: 'By (standing; 1 or -1 for a trait)', kind: 'number', min: -100, max: 100 },
+    { key: 'trait', label: 'Trait (a person changes)', kind: 'select', options: TRAIT_OPTIONS },
+    { key: 'leaning', label: 'Or leaning (a person changes)', kind: 'select', options: LEANING_OPTIONS },
+    { key: 'stance', label: 'Towards (a leaning)', kind: 'select', options: STANCE_OPTIONS },
     { key: 'opens', label: 'Opens quest', kind: 'ref', refs: ['quests'], optional: 'None' },
     { key: 'closes_quest', label: 'Closes quest', kind: 'ref', refs: ['quests'], optional: 'None' },
     { key: 'told', label: 'Told when it comes to hold', kind: 'textarea' },
@@ -527,7 +543,7 @@ function factsLabel(value: unknown): string {
 const EFFECT_FIELDS: Record<string, string[]> = {
   price: ['provider', 'region', 'percent'], waive: ['provider', 'offer'], closes: ['provider'],
   place: ['location', 'line'], whereabouts: ['npc', 'location', 'activity'], standing: ['group', 'delta'],
-  quest: ['opens', 'closes_quest'],
+  quest: ['opens', 'closes_quest'], character: ['npc', 'trait', 'delta', 'leaning', 'stance'],
 };
 
 /** A stored fact effect (``{when, <kind>: {...}, told}``) as the form's flat row, and back. */
@@ -671,6 +687,10 @@ export function describeFinding(finding: string, name: NameOf): string {
   };
   if (later[code]) return `${later[code]}: ${[section, ...rest].filter(Boolean).join(':')}`;
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '').replace(/_/g, ' ') : 'A section';
+  // ``play_section_bad_marks:quests:<quest>:<step>:<way>:<problem>``, both counted from 0.
+  const [, quest, step, way, problem = ''] = /^(.+):(\d+):(\d+):([^:]+)$/.exec(subject) ?? [];
+  const conduct = code === 'play_section_bad_marks' ? conductProblem(problem) : '';
+  if (conduct) return `${label} ${name(quest)}, step ${Number(step) + 1}, way ${Number(way) + 1}: ${conduct}`;
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;
   return finding.replace(/^play_section_invalid:/, 'Not valid: ');
 }

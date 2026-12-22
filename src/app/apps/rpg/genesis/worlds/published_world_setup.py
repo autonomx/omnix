@@ -628,6 +628,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # Its words for word (news-and-reputation.md, 12): fame levels, traits, the crier, its means of word.
         **({"word_words": sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)}
            if sections.word and sections.word.written() else {}),
+        # Its own scale for the hero's conduct (conduct-and-character.md, 5), shown to the player alone.
+        **({"conduct_label": sections.conduct.model_dump(mode="json")} if sections.conduct else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.

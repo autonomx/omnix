@@ -238,6 +238,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
                  secrets: Iterable[str], minor: bool) -> dict[str, Any]:
     """What the writer is told of one speaker (section 5.1), with everything withheld taken out. With a child or a
     youth in the talk: who they are to each other and how they speak, and nothing they carry about with them."""
+    from app.apps.rpg.rules.character.telling import line as changed_since
     from app.apps.rpg.rules.dialogue.disposition import state_of_mind
     from app.apps.rpg.rules.dialogue.profiles import told
 
@@ -260,6 +261,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
             "values": [clean(_s(row)) for row in _l(profile.get("values"))],
             "wants": "" if has_work else clean(_s(profile.get("wants"))),
             "now": state_of_mind(simulation, npc_id),
+            "what_has_become_of_them": clean(changed_since(simulation, npc_id, list(secrets))),
         }
     return {key: value for key, value in found.items() if value}
 
@@ -272,7 +274,8 @@ def how_they_speak(simulation: Mapping[str, Any], npc_id: str, other: str, secre
     held = [*secrets, *withheld(simulation)]
     told = _person_told(simulation, npc_id, other, names=talk.names_of(simulation), clean=lambda text: sayable(text, held),
                         secrets=held, minor=any(K.is_minor(simulation, npc) for npc in (npc_id, other)))
-    return {key: told[key] for key in ("manner", "temperament", "the_other_is", "now") if told.get(key)}
+    return {key: told[key] for key in ("manner", "temperament", "what_has_become_of_them", "the_other_is", "now")
+            if told.get(key)}
 
 
 def _role_of(simulation: Mapping[str, Any], npc_id: str) -> str:

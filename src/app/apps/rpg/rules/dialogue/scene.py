@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.noticing import heard, may_have
 
 SCENE_TICKS = 8  # exchanges this recent, with someone still here, are this scene's
 SCENE_LINES = 6  # the most of this scene's exchanges the writer is told
@@ -48,9 +49,13 @@ def _mood(simulation: Mapping[str, Any], spoken_here: int, with_them: int) -> st
     return f"{when}; {talk}"
 
 
-def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str,
+                    also_id: str = "") -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The kept exchanges the writer of ``speaker_id``'s line is shown, oldest first: this scene's, with anyone still
-    here, and the last of their own talks with the hero before it. Each is ``{"npc_id", "row"}``."""
+    here, and the last of their own talks with the hero before it. Each is ``{"npc_id", "row", "recent"}``, ``recent``
+    when it is among the scene's last ``SCENE_LINES``. Only those they were there for, and ``also_id`` too when the
+    same call writes a line of theirs (conduct-and-character.md, step 1b); one left out is not made up for."""
+    listeners = [person for person in (speaker_id, also_id) if person]
     tick = int(simulation.get("tick") or 0)
     present = {_s(npc_id) for npc_id in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))}
     exchanges = _d(_d(_sections.dialogue_of(simulation)).get("exchanges"))
@@ -63,38 +68,45 @@ def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str) -> tuple[lis
             elif npc_id == speaker_id:
                 earlier.append({"npc_id": npc_id, "row": _d(row)})
     here.sort(key=lambda item: int(item["row"].get("tick") or 0))  # stable: one person's lines keep their order in a tick
-    return here, earlier[-EARLIER_LINES:]
+    here = [{**item, "recent": index >= len(here) - SCENE_LINES} for index, item in enumerate(here)]
+    return tuple([item for item in rows if all(heard(item["row"], item["npc_id"], person) for person in listeners)]
+                 for rows in (here, earlier[-EARLIER_LINES:]))  # type: ignore[return-value]
 
 
 def _as_small_talk(row: Mapping[str, Any]) -> dict[str, str]:
     return {"small_talk": SMALL_TALK} if row.get("small_talk") is not None else {}
 
 
-def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
+def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_id: str,
+                  also_id: str = "") -> dict[str, Any]:
     """What the writer of ``speaker_id``'s line is told of the scene: ``this_scene`` (the recent exchanges with anyone
     still here, oldest first, each with who answered), ``earlier_with_them`` (their talks with the hero before this
-    scene), ``just_happened`` (the game's account of the hero's last turns) and ``mood``; empty parts are left out."""
+    scene), ``just_happened`` (the game's account of the hero's last turns) and ``mood``; empty parts are left out. It
+    holds only what they were there for, a turn's account only when they missed nothing in it, and only what
+    ``also_id`` may have as well when the call writes a line of theirs too (conduct-and-character.md, step 1b)."""
     names = _names(simulation)
-    here, before = exchanges_shown(simulation, speaker_id)
+    here, before = exchanges_shown(simulation, speaker_id, also_id)
+    talked = exchanges_shown(simulation, speaker_id)[0]
     earlier = [{"hero": _s(shown["row"].get("player")), "they": _s(shown["row"].get("npc")), **_as_small_talk(shown["row"])}
                for shown in before]
     this_scene = [{"to": "them" if shown["npc_id"] == speaker_id else names.get(shown["npc_id"], "someone here"),
                    "hero_said": _s(shown["row"].get("player")), "answer": _s(shown["row"].get("npc")),
-                   **_as_small_talk(shown["row"])} for shown in here[-SCENE_LINES:]]
+                   **_as_small_talk(shown["row"])} for shown in here if shown["recent"]]
     journal = _d(_sections.player_journal_of(runtime))
     today = _d((_l(journal.get("entries")) or [{}])[-1])
     # What happened here since the hero came, without quest notices: the last rows at this place, back to where they
     # were elsewhere (real-people.md, 4: an errand told elsewhere is no business of theirs). Older rows have no place.
     hero_at = routines.hero_location(simulation)
-    since: list[str] = []
+    since: list[dict[str, Any]] = []
     for row in reversed(_l(today.get("happened"))):
         if _s(_d(row).get("place")) != hero_at or not hero_at:
             break
-        since.insert(0, _s(_d(row).get("text")))
-    happened = [text for text in since[-JUST_HAPPENED:] if text]
-    with_them = sum(1 for shown in here if shown["npc_id"] == speaker_id)
+        since.insert(0, _d(row))
+    present = [person for person in (speaker_id, also_id) if person]
+    happened = [_s(row.get("text")) for row in since[-JUST_HAPPENED:] if _s(row.get("text")) and may_have(row, present)]
+    with_them = sum(1 for shown in talked if shown["npc_id"] == speaker_id)
     return {key: value for key, value in {
-        "mood": _mood(simulation, len(here), with_them),
+        "mood": _mood(simulation, len(talked), with_them),
         "this_scene": this_scene,
         "earlier_with_them": earlier,
         "just_happened": happened,

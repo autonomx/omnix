@@ -294,6 +294,21 @@ def test_a_death_sends_news_before_its_ties_end_and_it_lands_on_its_day():
     assert state_of_mind(document["simulation_state"], "npc:bryn") == "grieving"
 
 
+@pytest.mark.parametrize(("state", "blamed"), [("awake", True), ("asleep", False)])
+def test_kin_are_told_whose_doing_a_killing_was_only_by_someone_awake_to_see_it(state, blamed):
+    from app.apps.rpg.rules.family.news import news_of
+
+    people = {**copy.deepcopy(HOUSE), "npc:orl": _person("npc:orl")}
+    sim = _simulation(people)
+    sim["world_model"]["locations"] = {"loc:square": {"name": "Square"}}
+    sim["world_model"]["routines"] = [{"npc_id": "npc:orl", "schedule": [
+        {"from_hour": 0, "to_hour": 24, "location_id": "loc:square", "state": state}]}]
+    sim["player_state"] = {"location_id": "loc:square"}
+    sim["present_npc_state"] = {"location_id": "loc:square", "present_npc_ids": ["npc:orl"]}
+    sent = news_of(sim, [c.PersonFinished(npc_id="npc:ada", name="Ada")])[0]
+    assert sent.records and {row["blamed"] for row in sent.records} == {blamed}
+
+
 def test_news_of_a_killing_blames_the_hero_and_may_swear_a_feud():
     from app.apps.rpg.rules.family.news import FeudEnded, _landing
 

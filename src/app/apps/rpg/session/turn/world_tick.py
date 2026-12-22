@@ -198,6 +198,10 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
     work.fold(social.begun(work.simulation, day))  # the new day's meetings, in the hours left (social-life.md, 11)
+    from app.apps.rpg.rules.character.day import character_day
+
+    # last, who has become a little other than they were (conduct-and-character.md, 6)
+    work.fold(character_day(work.simulation, day))
 
 
 def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:

@@ -124,22 +124,28 @@ def _hearers(simulation: Mapping[str, Any], person: str) -> list[tuple[str, str]
     return sorted(close, key=lambda row: (_ORDER.get(row[1], 9), row[0]))[:HEARERS_MOST]
 
 
-def _witnessed(simulation: Mapping[str, Any], victim: str) -> bool:
-    """Whether anyone saw the hero do it (a witness's memory names them): someone present besides the victim."""
-    from app.apps.rpg.rules.routines import companions, present_now
+def _witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], victim: str,
+               seen: Mapping[str, Any] | None) -> bool:
+    """Whether anyone saw the hero do it (a witness's memory names them): someone there and awake besides the victim,
+    not of the party (``seen``: as in ``people_memory.witnessed``)."""
+    from app.apps.rpg.rules.noticing import onlookers
+    from app.apps.rpg.rules.routines import companions
+    from app.apps.rpg.rules.word.deeds import presence
 
     party = set(companions(simulation))
-    return any(other not in party and other != victim for other in present_now(simulation)[1])
+    return any(other not in party and other != victim
+               for other in onlookers(simulation, changes, presence(simulation) if seen is None else seen))
 
 
-def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[tuple[str, str, bool]]:
+def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange],
+            seen: Mapping[str, Any] | None) -> list[tuple[str, str, bool]]:
     """The turn's news: (person, event, the hero blamed), each person once, a death first."""
     found: dict[str, tuple[str, bool]] = {}
     for change in changes:
         if change.type in DEATH_CHANGES:
             person = _s(getattr(change, "npc_id", ""))
             found[person] = ("killed" if change.type == "person_finished" else "died",
-                             change.type == "person_finished" and _witnessed(simulation, person))
+                             change.type == "person_finished" and _witnessed(simulation, changes, person, seen))
     for change in changes:
         if isinstance(change, RegardChanged) and change.reason == "attacked" and change.npc_id not in found:
             found[change.npc_id] = ("attacked", True)
@@ -152,10 +158,12 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
     return [(person, event, blamed) for person, (event, blamed) in found.items() if person]
 
 
-def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
+def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
+            seen: Mapping[str, Any] | None = None) -> list[StateChange]:
     """The turn's news sent to kin, then the dead's ties ended (``simulation`` as the turn leaves it: a death's ties
     still stand, since only family's own changes end them). A death that carries where and when it happened
-    (``PersonDied``, living-world.md section 4) is dated from them, not from the hero's place at the turn's end."""
+    (``PersonDied``, living-world.md section 4) is dated from them, not from the hero's place at the turn's end.
+    ``seen`` is who was there and awake as the turn was resolved, who alone can say whose doing a killing was."""
     today, here = K.today(simulation), _hero_place(simulation)
     where = {_s(change.npc_id): (_s(getattr(change, "place", "")) or here, int(getattr(change, "day", today)))
              for change in changes if change.type == "person_died"}
@@ -163,7 +171,7 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
     untied: list[StateChange] = []
     sent = set(_d(_family(simulation).get("news")))  # one record an event a day: a second the same day adds nothing
     ending: set[str] = set()  # two deaths in a turn that share a tie end it once
-    for person, event, blamed in _events(simulation, changes):
+    for person, event, blamed in _events(simulation, changes, seen):
         place, day = where.get(person, (here, today))
         for other, tie in _hearers(simulation, person):
             record_id = f"news:{event}:{person}:{other}:{day}"

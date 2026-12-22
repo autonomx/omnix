@@ -201,7 +201,8 @@ def abandon_jobs(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple
     lost = 0
     for _job_id, job in S.running_jobs(simulation, _s(row.get("id"))):
         quest = S.quest_of(simulation, _s(job.get("quest_id")))
-        changes.append(QuestStatusChanged(quest_id=_s(job.get("quest_id")), status="abandoned"))
+        changes.append(QuestStatusChanged(quest_id=_s(job.get("quest_id")), status="abandoned",
+                                          cause="given_up"))
         changes += giver_failed(simulation, quest, "abandoned")
         if not job.get("open"):
             lost += -L.failed_renown(L.index_of(row, _s(job.get("grade"))))
