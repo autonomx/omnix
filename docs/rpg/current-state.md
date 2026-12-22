@@ -473,9 +473,9 @@ The four strict xfails in the playthrough suite:
   `be_forgiven` (amends through `make_peace`) and `mastery` (60 more days with a master); Q-731 to Q-734 open; the
   rest wait for their owners. The agent review of the branch (social life, work and debts, NPC lives, the later kinds) passed in three rounds (2026-12-21, SATISFIED): the day's meetings and settles are decided one after another on a trial fold, and every capped row makes room or isn't written. Vesper-9's people have trades and three wishes (2026-12-21, Claude's, for the owner's review; new campaigns only); the topics' intent gate 17 of 17 on Haiku. Owed: marks for Aurelia and The Market Road, if wanted.
 - **Conduct and character** (`design/conduct-and-character.md`, ninth draft, Q-784 to Q-808, Q-839 to Q-841, Q-844 to
-  Q-846 and Q-849 to Q-864 decided as recommended; branch `rpg-conduct`, worktree `omnix-conduct`, **not on `main`
-  yet**; document version 68). Built 2026-12-21, every step; an agent's review satisfied in its third round. The hero's conduct: four scales (mercy, honesty,
-  generosity, loyalty) moved by what was committed, seen or not, told to the player in words on the You card and at a
+  Q-846 and Q-849 to Q-864 decided as recommended; on `main` since 2026-12-22; document version 68).
+  Built 2026-12-21, every step; an agent's review satisfied in its third round. The hero's conduct: four scales (mercy,
+  honesty, generosity, loyalty) moved by what was committed, seen or not, told to the player in words on the You card and at a
   tale's end, and in no prompt (`rules/conduct/`, `rules/deeds.py`); *Let them go* as a turn of its own (`spare`). Who
   noticed: each turn keeps who was there and who missed something, and talk, narration and word ask it
   (`rules/noticing.py`). Ways of a quest a world marks with a word. People changed by great events, by their own
