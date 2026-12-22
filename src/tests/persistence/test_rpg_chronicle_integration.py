@@ -136,6 +136,19 @@ def test_record_revision_and_rows_on_a_raw_connection(database, campaign) -> Non
     assert _line(database, context, campaign_id, 7) == ["archived"]
 
 
+def test_a_facts_row_keeps_whom_it_is_about_where_and_why(database, campaign) -> None:
+    """delayed-consequences.md, section 7 (migration 0236): why a world fact came about, kept with its row."""
+    context, campaign_id = campaign
+    row = {**_row("Bread costs double."), "kind": "fact", "act": "landed", "subjects": ["npc:baker"],
+           "settlement": "place:town", "cause": "You let the barge go."}
+    _commit(database, context, campaign_id, 1, [row, _row("no cause")])
+    with unit_of_work(database) as work:
+        plain, kept = work.rpg_chronicle.on_line(context, campaign_id, 1)
+        work.rollback()
+    assert {key: kept[key] for key in row} == row
+    assert (plain["cause"], plain["subjects"]) == ("", [])
+
+
 def test_a_newborns_naming_claims_two_calls_at_most(database, campaign) -> None:
     """living-world.md, section 4: the budget of two, kept in omnix_rpg_lives_names (migration 0228)."""
     context, campaign_id = campaign

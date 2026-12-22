@@ -71,7 +71,7 @@ def insert_rows(connection: Any, workspace_id: str, campaign_id: str, revision: 
         cursor = connection.execute(
             "INSERT INTO omnix_rpg_chronicle (workspace_id, campaign_id, revision, ordinal, day, minute, kind, act,"
             " subjects, settlement, text, weight, word_id, source, witnessed, cause)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)"
             " ON CONFLICT (workspace_id, campaign_id, revision, ordinal) DO NOTHING",
             (workspace_id, campaign_id, int(revision), ordinal, row["day"], row["minute"], row["kind"], row["act"],
              json.dumps(row["subjects"]), row["settlement"], row["text"], row["weight"], row["word_id"],
