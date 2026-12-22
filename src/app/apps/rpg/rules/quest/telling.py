@@ -7,7 +7,7 @@ an answer, who minds, a loose end that isn't in the log, or that there is more t
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -75,12 +75,17 @@ def for_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"odd": strange, **({"questions": asked} if asked else {}), **({"in_sight": seen} if seen else {})}
 
 
-def read_before_shown(simulation: Mapping[str, Any]) -> bool:
+# The changes that close a question: the scene that tells it is the quest's, though no question is on after it.
+_CLOSES = frozenset({"layer_settled", "question_let_lie", "question_lost", "quest_bottom_reached"})
+
+
+def read_before_shown(simulation: Mapping[str, Any], changed: Iterable[str] = ()) -> bool:
     """Whether a scene told here is one of a deep quest's, read once more before it is shown (Q-848): the hero is on
-    one of its questions, or stands where things are looked for with its clues in hand."""
+    one of its questions, or closed one with this turn (``changed``: the types of its changes), or stands where things
+    are looked for with its clues in hand."""
     from app.apps.rpg.rules import routines
 
-    return bool(questions(simulation)) or (
+    return bool(questions(simulation)) or not _CLOSES.isdisjoint(changed) or (
         spots.keeps_spots(simulation, routines.hero_location(simulation)) and bool(odd(simulation)))
 
 

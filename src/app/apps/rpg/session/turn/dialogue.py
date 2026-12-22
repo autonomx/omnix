@@ -593,14 +593,24 @@ class _Answer:
     also: str = ""  # the other speaker's added words, as written (checked by ``_also``)
 
 
-def _less_odd(answer: _Answer, odd: tuple[str, ...]) -> _Answer:
-    """The answer without the sentences that tell the ``odd`` things, and with nothing to say next, which may ask
-    after them; not ``shown`` when no words are left."""
-    from app.apps.rpg.narration.odd_check import without
+_REVEAL_LOST = 0.3  # of the meaning words of a thing the plan has them tell, gone with a cut: it isn't told any more
 
+
+def _less_odd(plan: DialoguePlan, answer: _Answer, odd: tuple[str, ...]) -> _Answer:
+    """The answer without the sentences that tell the ``odd`` things, without the other speaker's added words when
+    they tell one, and with nothing to say next, which may ask after them. Not ``shown`` when no words are left, or
+    when something the plan has them tell went too: the turn records it as told."""
+    from app.apps.rpg.narration.odd_check import without
+    from app.apps.rpg.rules.secrets import meaning_overlap
+
+    if not odd:
+        return answer
     left = without(answer.scene, odd)
+    also = answer.also if without(answer.also, odd) == answer.also.strip() else ""
     words = " ".join(part.strip() for part in _QUOTED.findall(left) if part.strip()).rstrip(",;: ")
-    return replace(answer, scene=left, words=words, shown=bool(words), replies=()) if odd else answer
+    told = all(meaning_overlap(reveal, answer.scene) - meaning_overlap(reveal, left) < _REVEAL_LOST
+               for reveal in plan.reveals)
+    return replace(answer, scene=left, words=words, shown=bool(words) and told, replies=(), also=also)
 
 
 def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str | None,
@@ -614,7 +624,8 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
     from app.apps.rpg.narration.odd_check import odd_things
 
     def odd_in(answer: _Answer) -> tuple[str, ...]:
-        return odd_things(answer.scene, {**plan.context(), **scene, **found}, text) if found is not None else ()
+        told = "\n\n".join(filter(None, (answer.scene, answer.also)))
+        return odd_things(told, {**plan.context(), **scene, **found}, text) if found is not None else ()
 
     tries: list[tuple[str, _Answer]] = []
     beyond: tuple[str, ...] = ()
@@ -631,7 +642,8 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         fault, beyond = _fault(plan, written, words, reading, scene)
         shown = _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text), also)
         if not fault and (beyond := odd_in(shown)):
-            fault, shown = "odd", _less_odd(shown, beyond)
+            less = _less_odd(plan, shown, beyond)  # only the other speaker's words told it: they go, the answer stands
+            fault, shown = "" if less.scene == shown.scene.strip() else "odd", less
         attach_outcome("refused" if fault else "accepted", fault)
         tries.append((fault, shown))
         if not fault:
@@ -641,7 +653,7 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
             if fault != allowed:
                 continue
             if fault in {"wares", "offers"}:  # not read yet
-                shown = _less_odd(shown, odd_in(shown))
+                shown = _less_odd(plan, shown, odd_in(shown))
             if shown.shown:
                 return shown
     return _Answer()

@@ -732,6 +732,8 @@ def _nothing_odd(
     validator: NarrativeValidator,
     repairer: NarrativeRepairer,
     written: ValidatedWriterResult,
+    *,
+    revised: bool,
 ) -> tuple[ValidatedWriterResult | None, ValidationReport]:
     """The scene with nothing odd in it that its writer wasn't given: as it was written, else written once more told
     what was odd, else less the sentences that tell it. None when too little is left to show."""
@@ -741,21 +743,24 @@ def _nothing_odd(
     if not odd:
         return written, written.validation
     told = ValidationReport(passed=False, issues=(ValidationIssue(ODD_THING, f"It told: {' | '.join(odd)}"),))
-    if "provider_revision_with_feedback" not in written.validation.repair_history:  # one revision a turn
+    tries = [(written, odd)]
+    if not revised:  # one revision a turn
         again = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, told)
         if again is not None:
-            written, odd = again, _odd_in(request, plan, evidence, again.writer_result.blocks)
+            odd = _odd_in(request, plan, evidence, again.writer_result.blocks)
             if not odd:
-                return written, written.validation
-    cut = [block if text == block.text else replace(block, text=text, claims=(), metadata=_reanchored(block, text))
-           for block in written.writer_result.blocks if (text := without(block.text, odd))]
-    blocks = infer_claims(request, plan, evidence, cut)
-    report = _AnyLength(validator).validate(request, plan, evidence, blocks)
-    if not report.passed:
-        return None, told
-    history = (*written.validation.repair_history, "odd_thing_left_out")
-    return replace(written, writer_result=replace(written.writer_result, blocks=blocks),
-                   validation=replace(report, repair_history=history)), report
+                return again, again.validation
+            tries.insert(0, (again, odd))
+    for scene, odd in tries:
+        cut = [block if text == block.text else replace(block, text=text, claims=(), metadata=_reanchored(block, text))
+               for block in scene.writer_result.blocks if (text := without(block.text, odd))]
+        blocks = infer_claims(request, plan, evidence, cut)
+        report = _AnyLength(validator).validate(request, plan, evidence, blocks)
+        if report.passed:
+            history = (*scene.validation.repair_history, "odd_thing_left_out")
+            return replace(scene, writer_result=replace(scene.writer_result, blocks=blocks),
+                           validation=replace(report, repair_history=history)), report
+    return None, told
 
 
 @model_call("narrator")
@@ -804,10 +809,14 @@ def write_validate_repair(
 
     validated, failed = _validate_and_repair(request, plan, evidence, result, validator, repairer)
     _record_outcome(validated, failed)
-    if validated is None and result.source == "structured_provider":
+    revised = validated is None and result.source == "structured_provider"
+    if revised:
         validated = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, failed)
+        if validated is None:  # a first writing whose only fault was its length still beats the rules' own words
+            validated, _ = _validate_and_repair(request, plan, evidence, result, validator, repairer, any_length=True)
     if validated is not None and result.source == "structured_provider" and _read_for_odd(request):
-        validated, failed = _nothing_odd(request, plan, evidence, writer, validator, repairer, validated)
+        validated, failed = _nothing_odd(
+            request, plan, evidence, writer, validator, repairer, validated, revised=revised)
     if validated is not None:
         return validated
     repaired_report = failed

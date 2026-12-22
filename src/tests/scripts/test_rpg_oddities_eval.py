@@ -120,10 +120,12 @@ def test_what_was_read_is_kept_after_every_scene_and_can_be_gone_on_from(tmp_pat
 def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -> None:
     first = {"role": "narrative_writer", "prompt": "the door", "ms": 9000}
     read, again = {"role": "odd_check", "ms": 1500.4}, {"role": "narrative_writer", "ms": 8000,
-                                                        "prompt": 'the door "revision_feedback": a small cross'}
-    line = {"role": "person_line", "prompt": "the PLAN\nAGAIN: your last answer told a small cross", "ms": 7000}
+                                                        "prompt": 'the door "revision_feedback": odd_thing_told a small cross'}
+    line = {"role": "person_line", "prompt": "the PLAN\nAGAIN: your last answer told what told_but_not_so lists: a small cross", "ms": 7000}
     assert odd.given([first, read, again, read]) == "the door" and odd.given([read, line]) == line["prompt"]
     assert odd.given([read]) == "" and odd.checked([first]) == {"reads": 0, "reads_ms": 0, "again": 0, "again_ms": 0}
+    longer = {"role": "narrative_writer", "ms": 5000, "prompt": 'the door "revision_feedback": word_budget_exceeded'}
+    assert odd.checked([first, longer, read])["again"] == 0, "written again for its length: not what the check costs"
     assert odd.checked([first, read, again, read]) == {"reads": 2, "reads_ms": 3001, "again": 1, "again_ms": 8000}
     rows = [scene(read={"counted": []}, checked=odd.checked(calls)) for calls in ([first], [first, read], [first, read, again, read])]
     summary = odd.report(rows)
@@ -134,6 +136,7 @@ def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -
 def test_a_scene_told_in_the_rules_own_words_is_no_narrated_scene() -> None:
     assert all(odd.by_rules(told) for told in (
         {"generation": {"source": "deterministic_writer"}}, {"generation": {"source": "rpg_turn_pipeline_clarify_v1"}}, None))
+    assert odd.by_rules({"generation": {"source": "compact_dialogue_provider", "metadata": {"deterministic_fallback_used": True}}})
     assert not any(odd.by_rules({"generation": {"source": source}}) for source in ("structured_provider", "compact_dialogue_provider"))
     rows = [scene(read={"counted": []}, by_rules=False), scene(by_rules=True)]
     summary = odd.report(rows)

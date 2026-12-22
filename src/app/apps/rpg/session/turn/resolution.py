@@ -868,7 +868,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
-                   "scene": answer.scene, **({"also": dict(answer.also)} if answer.also else {})}
+                   "scene": answer.scene, "written_by_model": answer.written_by_model, **({"also": dict(answer.also)} if answer.also else {})}
                   if answer.line else None)
         from app.apps.rpg.rules.quest.leads import note_lead
 

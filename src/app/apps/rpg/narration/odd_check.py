@@ -3,8 +3,9 @@
 Whoever plays such a quest looks closely, so a scratch the writer adds for colour becomes a clue with nothing behind
 it. Being told not to add any doesn't bring them to none, so a second, small call reads the scene beside what its
 writer was given and names what is odd in it and wasn't given. The scene is then written once more, told what, and what
-is still odd in it is left out (``without``). The reader is given what the writer was given and nothing else: not what
-the hero hasn't found, so its answer can't tell it. When it can't be asked, the scene is shown as it was written.
+is still odd in it is left out (``without``). The reader is given what the writer was given, and for a person's answer
+what the hero has found as well: never what the hero hasn't found, so its answer can't tell it. When it can't be asked,
+the scene is shown as it was written.
 """
 from __future__ import annotations
 
@@ -80,15 +81,32 @@ def _named(raw: str) -> list[str] | None:
     return [_s(row) for row in _l(rows) if _s(row).strip()] if isinstance(rows, list) else None
 
 
+_APART = 200  # characters: the pieces of a quote that leaves words out stand no further from one another
+
+
+def _words(piece: str) -> str:
+    """The pattern of the words of ``piece``, whatever stands between them; "" for none."""
+    words = re.findall(r"\w+", piece)
+    return r"\b" + r"[\W_]+".join(map(re.escape, words)) + r"\b" if words else ""
+
+
 def _spans(text: str, quote: str) -> list[tuple[int, int]]:
-    """Where ``text`` holds the words of ``quote``, whatever its punctuation, and whatever it left out ("...")."""
-    spans = []
-    for part in re.split(r"\.\.\.|…", quote):
-        words = re.findall(r"\w+", part)
-        if words:
-            spans += [match.span() for match in re.finditer(r"\b" + r"[\W_]+".join(map(re.escape, words)) + r"\b", text,
-                                                            flags=re.IGNORECASE)]
-    return spans
+    """Where ``text`` holds the words of ``quote``, whatever its punctuation: all of them in a row, so that halting
+    speech ("I... I heard") is found as it stands, or else the pieces round what it left out ("a cat ... a lock"), all
+    of them, in order and near one another."""
+    whole = _words(quote)
+    if not whole:
+        return []
+    if found := [match.span() for match in re.finditer(whole, text, flags=re.IGNORECASE)]:
+        return found
+    pieces = [piece for part in re.split(r"\.\.\.|…", quote) if (piece := _words(part))]
+    if len(pieces) < 2:
+        return []
+    apart = r".{0,%d}?" % _APART
+    # Looked for from every place its first piece stands: the closest together is the one it means.
+    near = min(re.finditer(f"(?={apart.join(f'({piece})' for piece in pieces)})", text, flags=re.IGNORECASE | re.DOTALL),
+               key=lambda match: match.end(len(pieces)) - match.start(1), default=None)
+    return [near.span(at) for at in range(1, len(pieces) + 1)] if near else []
 
 
 # A sentence ends at its mark and any quotation mark or bracket after it, unless the next words go on in lower case

@@ -511,7 +511,9 @@ def run_planned_turn(
             # Their answer is one scene, every quote in it theirs (scene-prose.md, 2).
             "visible_response": {"scene": str(speech.get("scene") or ""), "npc": dict(result["npc"]),
                                  "aftermath": aftermath},
-            "first_call_grounding_diagnostics": {"provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1"},
+            "first_call_grounding_diagnostics": {
+                "provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1",
+                **({"written_by_model": False} if speech.get("written_by_model") is False else {})},
         }
         # What the turn shows, as the interaction event stores it at the commit (before the line is adopted as the
         # canonical response): the scene, its quotes and their words.

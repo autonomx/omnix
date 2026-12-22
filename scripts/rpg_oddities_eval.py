@@ -262,18 +262,21 @@ WRITERS = ("narrative_writer", "turn_narration", "dialogue", "person_line")
 
 def checked(calls: list[dict[str, Any]]) -> dict[str, Any]:
     """What reading the scene before it was shown did (``narration/odd_check.py``): how often it was read and how long
-    that took, and how often it was written again and how long that took."""
+    that took, and how often it was written again for something odd and how long that took."""
     reads = [call for call in calls if call.get("role") == "odd_check"]
     again = [call for call in calls if call.get("role") in WRITERS and "prompt" in call and (
-        '"revision_feedback"' in call["prompt"] or "AGAIN: your last answer" in call["prompt"])]
+        "odd_thing_told" in call["prompt"] or "AGAIN: your last answer told what told_but_not_so" in call["prompt"])]
     return {"reads": len(reads), "reads_ms": round(sum(call.get("ms") or 0 for call in reads)),
             "again": len(again), "again_ms": round(sum(call.get("ms") or 0 for call in again))}
 
 
 def by_rules(told: Any) -> bool:
-    """Whether the player was shown the rules' own words: the game asked something back, or the narrator failed twice.
-    No narrated scene, though a model may have been called. Only a source known to be a model's is one."""
-    return ((told or {}).get("generation") or {}).get("source") not in ("structured_provider", "compact_dialogue_provider")
+    """Whether the player was shown the rules' own words: the game asked something back, the narrator failed twice, or
+    no answer of a person's could stand. No narrated scene, though a model may have been called. Only a source known to
+    be a model's is one."""
+    generation = (told or {}).get("generation") or {}
+    return (generation.get("source") not in ("structured_provider", "compact_dialogue_provider")
+            or (generation.get("metadata") or {}).get("deterministic_fallback_used") is True)
 
 
 class Player:
@@ -300,10 +303,11 @@ class Player:
             calls = self.runner.calls()[before:]
             told = given(calls)
             if response.status_code == 200 and text.strip() and (told or self.scripted):
-                scenes += 1
+                by_the_rules = by_rules(body.get("canonical_narrative_response"))
+                scenes += not by_the_rules
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
                        "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
-                       "by_rules": by_rules(body.get("canonical_narrative_response")),
+                       "by_rules": by_the_rules,
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
                 print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code}) for {step['command']!r}, "
@@ -319,7 +323,7 @@ class Player:
             before = wanted
             session_id = self.runner.worlds.launch("vesper-9", scenario_hint="black-rain-rising")
             for scene in self.campaign("juno", "vesper-9", session_id, lambda now: juno_steps(now, rng), wanted, TURNS):
-                wanted -= 1
+                wanted -= not scene["by_rules"]
                 yield scene
             if wanted == before:
                 raise SystemExit("a whole campaign of Juno's was played without one narrated scene")
@@ -451,11 +455,14 @@ def main(argv: list[str] | None = None) -> int:
 
     judge = None if args.provider == "scripted" else Other(args.judge, args.judge_effort)
     held = json.loads(args.output.read_text(encoding="utf-8")) if args.resume and args.output and args.output.exists() else {}
+    asked = ({"model": args.model, "effort": args.effort}, {"model": args.judge, "effort": args.judge_effort})
+    if held and (held.get("narrator"), held.get("judge")) != asked:
+        parser.error("--output holds the scenes of another narrator or judge")
     rows: list[dict[str, Any]] = list(held.get("scenes") or ())
     player, started = Player(args), time.perf_counter() - float(held.get("elapsed_s") or 0)
     summary = report(rows)
     for kind, asked_for in (("juno", args.juno), ("ordinary", args.ordinary)):
-        wanted = asked_for - sum(row["kind"] == kind for row in rows)
+        wanted = asked_for - sum(row["kind"] == kind and not row.get("by_rules") for row in rows)
         for row in getattr(player, kind)(wanted, SEED + len(rows)):
             if judge is not None and not row["by_rules"]:
                 try:
@@ -465,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
             rows.append(row)
             summary = report(rows)
             keep(args, rows, summary, time.perf_counter() - started)
-            print(f"{kind} {len([r for r in rows if r['kind'] == kind])}/{asked_for}: {row['typed'][:50]} | "
+            print(f"{kind} {len([r for r in rows if r['kind'] == kind and not r.get('by_rules')])}/{asked_for}: {row['typed'][:50]} | "
                   f"{[odd['quote'] for odd in row.get('read', {}).get('counted') or ()]}", file=sys.stderr, flush=True)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0

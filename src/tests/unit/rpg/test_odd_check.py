@@ -88,6 +88,19 @@ def test_the_sentence_that_tells_it_goes_and_the_rest_stands(text, quote, left) 
     assert without(text, (quote,)) == left
 
 
+HALTING = 'Dell rubs his neck. "I worked that shift. I... I heard somebody in the cab. Ask Wil, I say." The crane creaks.'
+
+
+@pytest.mark.parametrize(("text", "quote", "left"), [
+    (HALTING, "I... I heard somebody in the cab.", 'Dell rubs his neck. "I worked that shift. Ask Wil, I say." The crane creaks.'),
+    (HALTING, "I heard ... in the cab", 'Dell rubs his neck. "I worked that shift. I... Ask Wil, I say." The crane creaks.'),
+    ("The rain falls. The glove is dry.", "The ... bloodied glove", "The rain falls. The glove is dry."),
+    ("A lock hangs broken. A cat sits.", "a cat ... broken", "A lock hangs broken. A cat sits."),
+])
+def test_a_quote_that_leaves_words_out_takes_only_the_sentence_it_means(text, quote, left) -> None:
+    assert without(text, (quote,)) == left
+
+
 def test_two_pieces_of_speech_keep_their_own_marks() -> None:
     text = '"No. Somebody was here." She turns. "Go on. He ran. Leave me."'
     assert without(text, ("somebody was here", "he ran")) == '"No." She turns. "Go on. Leave me."'
@@ -212,7 +225,34 @@ def test_a_scene_far_too_long_is_written_once_more_and_then_shown(monkeypatch) -
     assert f"at most {most} are wanted" in told
 
 
-def test_the_flag_reaches_the_narrator() -> None:
+class _FailsTheSecondTime(_Writer):
+    def write(self, request, plan, evidence) -> WriterResult:
+        if self.requests:
+            self.requests.append(request)
+            raise TimeoutError
+        return super().write(request, plan, evidence)
+
+
+def test_a_scene_only_too_long_stands_when_its_second_writing_fails(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    read = _reads(monkeypatch, "Rain3 falls.")
+    writer = _FailsTheSecondTime(" ".join(f"Rain{at} falls." for at in range(plan.word_budget[1])))
+    result = write_validate_repair(request, plan, evidence, writer=writer)
+    assert not result.fallback_used and "Rain2 falls." in _text(result) and "Rain3 falls." not in _text(result)
+    assert len(read) == 1 and len(writer.requests) == 2, "read all the same, and never written a third time"
+
+
+def test_the_first_writing_is_cut_when_the_second_has_nothing_left(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    names = ["A latch hangs loose."]
+    monkeypatch.setattr(odd_check, "odd_things", lambda text, *_: (
+        ("A latch hangs loose.",) if "latch" in text else tuple(part for part in ("Bran looks up. A stain spreads.",) if part in text)))
+    result = write_validate_repair(request, plan, evidence, writer=_Writer(*names, "A stain spreads."))
+    assert not result.fallback_used and "Bran looks up." in _text(result)
+    assert not {"latch", "stain"} & set(_text(result).replace(".", "").split())
+
+
+def test_the_flag_is_no_part_of_a_requests_identity() -> None:
     assert "read_for_odd" in _PRESENTATION_CONTEXT
 
 
@@ -257,6 +297,23 @@ def test_an_answer_that_was_only_odd_is_not_shown(monkeypatch) -> None:
     assert not dialogue._answer(PLAN, {}, "who?", 'Juno nods. "Somebody was here last night."', {"looked_into": {}}).shown
 
 
+def test_the_other_speakers_word_goes_when_it_is_odd_and_the_answer_stands(monkeypatch) -> None:
+    plan = DialoguePlan(speaker_id="npc:juno", speaker_name="Juno Vale", joining={"also": {"speaker": "Dell"}})
+    _reads(monkeypatch, "That lock looks forced.")
+    asked = _answers(monkeypatch)
+    shown = dialogue._answer(plan, {}, "who?", 'Juno nods. "I sell bolts."\nALSO: That lock looks forced.', {"looked_into": {}})
+    assert shown.shown and shown.words == "I sell bolts." and shown.also == "" and not asked
+
+
+def test_an_answer_is_never_cut_of_what_the_turn_records_as_told(monkeypatch) -> None:
+    """The plan's own line then tells it."""
+    plan = DialoguePlan(speaker_id="npc:juno", speaker_name="Juno Vale", reveals=("Tarrow slept in the crane cab.",))
+    told = 'Juno nods. "Tarrow slept up in that crane cab. I sell bolts."'
+    _reads(monkeypatch, "Tarrow slept up in that crane cab.")
+    _answers(monkeypatch, told)
+    assert not dialogue._answer(plan, {}, "who?", told, {"looked_into": {}}).shown
+
+
 def test_an_answer_outside_a_deep_quests_scenes_is_not_read(monkeypatch) -> None:
     read = _reads(monkeypatch, "Somebody was here last night.")
     asked = _answers(monkeypatch)
@@ -273,3 +330,10 @@ def test_the_scenes_of_a_deep_quest_are_read(monkeypatch, questions, odd, spots,
     monkeypatch.setattr(telling, "odd", lambda _simulation: odd)
     monkeypatch.setattr(telling.spots, "keeps_spots", lambda *_args: spots)
     assert telling.read_before_shown({}) is read
+
+
+def test_the_scene_that_closes_the_last_question_is_read(monkeypatch) -> None:
+    monkeypatch.setattr(telling, "questions", lambda _simulation: [])
+    monkeypatch.setattr(telling, "odd", lambda _simulation: ["mark"])
+    monkeypatch.setattr(telling.spots, "keeps_spots", lambda *_args: False)
+    assert telling.read_before_shown({}, ["layer_settled"]) and not telling.read_before_shown({}, ["time_passed"])
