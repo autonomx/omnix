@@ -187,6 +187,14 @@ SETTINGS: tuple[Setting, ...] = (
             "How fast a story's adversary moves while you leave its current part untouched. Waits: never.",
             (Option("waits", "Waits", NEVER), Option("slow", "Slow", 3), Option("normal", "Normal", 2),
              Option("fast", "Fast", 1)), harder=-1),
+    Setting("story_depth", "world", "How deep stories go",
+            "Some quests are a question with another one under it. Kept short, each stops at its first answer.",
+            (Option("deep", "As deep as they go", 1), Option("short", "Keep them short", 0)),
+            default="deep", harder=0),
+    Setting("written_layers", "world", "Deeper questions written in play",
+            "The game master may write what lies under a quest's last answer, when you take it up.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0, advanced=True,
+            hint="An experiment: what it writes is uneven"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("memory_per_person", "world", "How much each person remembers of you",
@@ -495,6 +503,16 @@ def social(simulation: Mapping[str, Any]) -> bool:
     return settings(simulation)["social"] == "on"
 
 
+def story_depth(simulation: Mapping[str, Any]) -> str:
+    """``deep``, or ``short``: a quest's first question only, and no loose ends (deep-quests.md, 8)."""
+    return settings(simulation)["story_depth"]
+
+
+def written_layers(simulation: Mapping[str, Any]) -> bool:
+    """Whether a quest's deeper layers may be written in play (deep-quests.md, 5; off until Q-843 is answered)."""
+    return settings(simulation)["written_layers"] == "on"
+
+
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people plan crimes among themselves (undertakings.md, section 13)."""
     return settings(simulation)["crime_among_people"] == "on"
@@ -631,4 +649,4 @@ __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", 
            "amount", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change"]
+           "your_character", "people_change", "story_depth", "written_layers"]

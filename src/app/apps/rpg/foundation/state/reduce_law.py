@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from . import coin_book as _book, broker_book as _broker_book, law_book as _law_book
 from .changes import (
     BoardLapsed, BoardPosted, BriefLapsed, BriefPending, BriefRefused, BrokerFaded, BrokerKeeperSet,
@@ -211,7 +212,12 @@ def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
                                                           count))
     elif change.to == "floor" and change.place_id:
         ground = _ground(writer, change.place_id)
+        place = writer.get(_WORLD + ("locations", change.place_id))
+        kept = {_s(spot.get("id")) for spot in (place if isinstance(place, dict) else {}).get("spots") or ()
+                if isinstance(spot, dict) and spot.get("gone") is not True}
         for stack in taken:
+            if stack.get("spot") not in kept:  # what it lay in is no more: on the floor, then
+                stack = {key: value for key, value in stack.items() if key != "spot"}
             original = str(stack.get("item_id") or "").split("!", 1)[0]
             clean = {key: value for key, value in stack.items()
                      if key not in {"stolen_from", "stolen_owner", "act_id", "owner"}}

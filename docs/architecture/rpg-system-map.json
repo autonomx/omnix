@@ -958,12 +958,13 @@
       "id": "narrative_engine",
       "label": "Narrative engine",
       "layer": "narration",
-      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line; among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, from the request's life_facts and rules/family/claims.py, outside spoken lines, and a change a world fact can make, prices, a closed seller or somebody gone, that nothing the hero knows, sees or was told this turn bears out, from fact_claims and rules/fact_claims.py), and stores an immutable response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player chose, else the canonical response.",
+      "summary": "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes them through the narrator's model, validates claims against the outcome (repair, else the fallback line; among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, from the request's life_facts and rules/family/claims.py, outside spoken lines, and a change a world fact can make, prices, a closed seller or somebody gone, that nothing the hero knows, sees or was told this turn bears out, from fact_claims and rules/fact_claims.py), and stores an immutable response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player chose, else the canonical response. A deep quest's scene is read once more before it is shown (odd_check.py): what is odd in it and wasn't given is asked for again without it, then left out.",
       "paths": [
         "src/app/apps/rpg/narration/narrative_engine/",
         "src/app/apps/rpg/narration/narrative_*",
         "src/app/apps/rpg/narration/persistence/",
-        "src/app/apps/rpg/narration/chosen_response.py"
+        "src/app/apps/rpg/narration/chosen_response.py",
+        "src/app/apps/rpg/narration/odd_check.py"
       ],
       "key_files": [
         "src/app/apps/rpg/narration/narrative_engine/service.py",
@@ -1849,7 +1850,7 @@
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
-      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py).",
+      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given).",
       "paths": [
         "src/app/apps/rpg/rules/quest/",
         "src/app/apps/rpg/rules/arc/",
@@ -1860,16 +1861,21 @@
       "key_files": [
         "src/app/apps/rpg/rules/quest/progress.py",
         "src/app/apps/rpg/rules/quest/story.py",
+        "src/app/apps/rpg/rules/quest/layers.py",
+        "src/app/apps/rpg/rules/quest/written.py",
         "src/app/apps/rpg/rules/arc/turn.py",
         "src/app/apps/rpg/rules/direction.py"
       ],
       "tests": [
         "src/tests/unit/rpg/test_quest_steps.py",
         "src/tests/unit/rpg/test_story_arc.py",
-        "src/tests/unit/rpg/test_story_pacing.py"
+        "src/tests/unit/rpg/test_story_pacing.py",
+        "src/tests/unit/rpg/test_deep_quest_rules.py",
+        "src/tests/unit/rpg/test_deep_quest_written.py"
       ],
       "docs": [
         "docs/rpg/design/quests.md",
+        "docs/rpg/design/deep-quests.md",
         "docs/rpg/design/main-story.md",
         "docs/rpg/design/dynamic-quests.md"
       ]
@@ -3618,7 +3624,7 @@
         },
         {
           "node": "narrative_engine",
-          "action": "Plans beats from the committed outcome, writes them, checks the claims (else the fallback line)",
+          "action": "Plans beats from the committed outcome, writes them, checks the claims (else the fallback line); a deep quest's scene is read once more, with no live draft",
           "files": [
             "src/app/apps/rpg/narration/narrative_engine/planner.py",
             "src/app/apps/rpg/narration/narrative_engine/writer.py",
@@ -3770,7 +3776,7 @@
         },
         {
           "node": "dialogue",
-          "action": "settle_held_reply: the line kept to the plan (no secret, no wrong price, nothing it does not hold), else discarded",
+          "action": "settle_held_reply: the line kept to the plan (no secret, no wrong price, nothing it does not hold), else discarded; in a deep quest's scene read once more for what is odd and wasn't given",
           "files": [
             "src/app/apps/rpg/session/turn/dialogue.py"
           ],
@@ -4793,6 +4799,7 @@
     "src/app/apps/rpg/narration/narration_style.py": "presentation",
     "src/app/apps/rpg/narration/narrative_*": "narrative_engine",
     "src/app/apps/rpg/narration/narrative_engine/": "narrative_engine",
+    "src/app/apps/rpg/narration/odd_check.py": "narrative_engine",
     "src/app/apps/rpg/narration/persistence/": "narrative_engine",
     "src/app/apps/rpg/narration/presentation/": "presentation",
     "src/app/apps/rpg/narration/scene_grounding.py": "presentation",

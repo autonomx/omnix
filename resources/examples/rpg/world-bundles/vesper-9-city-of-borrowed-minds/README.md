@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `f69506171f31f1b4a0c8b6e81bb6bcc9f6d0064962d6d07c4a1dae099bcf0da7`
+Bundle SHA-256: `415daf965eec99a2d54b3f35d5484d6f61a99694252419b31bd1f8d90ee88025`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -27,7 +27,9 @@ Three files beside the catalogue are applied when the bundle is built (`material
   consumables (the Stim Patch and the Ration Bar) and the Clean Licence Frame Oren Pike sells. A gentle opening for new players, Last Call at the Undertone, and
   its intro quest, A Clean Signal. The first quests of the main story for the other two openings: A Day for a Bunk
   (Dex Marlowe was paid with a certified day of a stranger's life, at Black Rain Station) and A Shift Nobody Worked
-  (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks).
+  (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks). That one is a question with
+  two more under it (`docs/rpg/design/deep-quests.md`, section 3): its layers, the five people of the docks who know
+  something of it, the five spots of Tidebreak Docks that can be searched, a child's red mitten, and the Union Meal Chit she pays with.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,

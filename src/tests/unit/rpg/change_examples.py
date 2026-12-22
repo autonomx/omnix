@@ -357,6 +357,51 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *_deep_quest_examples(),
+    ]
+
+
+def _deep_quest_examples() -> list:
+    """A quest's questions (deep-quests.md, section 8): from its first one opened to its bottom."""
+    from tests.unit.rpg import deep_quest_world as deep
+
+    row = {"quest_id": deep.QUEST, "layer_id": "who"}
+    untaken, _ = reduce(deep.world(taken=False), [c.QuestStatusChanged(quest_id=deep.QUEST, status="active")])
+    opened = deep.world()
+    note = next(clue["gives"] for clue in deep.layer(opened, "who")["clues"] if clue["id"] == "note")
+    found, _ = reduce(opened, [c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE)])
+    answered = deep.find(opened, "who", "seen", "note")
+    lost, _ = reduce(opened, [c.QuestionLost(**row)])
+    taken, _ = reduce(answered, [c.LooseEndTaken(**row)])
+    last = deep.layered_quest()
+    last["layers"] = last["layers"][:1]
+    alone, _ = reduce(deep.find(deep.world(last), "who", "seen", "note"), [c.LooseEndTaken(**row)])
+    picked, _ = reduce(found, [c.ItemPickedUp(item_id=note["item_id"], location_id=deep.HERE)])
+    asked, _ = reduce(deep.world(deep.minded()), [c.QuestionHeard(**row, npc_ids=[deep.CULPRIT]),
+                                                  c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE)])
+    move = {**row, "npc_id": deep.CULPRIT, "move_id": "coin", "act": "offer"}
+    offered, _ = reduce(asked, [c.PushedBack(**move)])
+    return [
+        (c.QuestionHeard(**row, npc_ids=[deep.CULPRIT]), opened), (c.PushedBack(**move), asked),
+        (c.PushedBack(**{**move, "move_id": "clear", "act": "destroy", "takes": deep.SHED}), offered),
+        (c.MarkSeen(**row, move_id="coin", line="She holds out a purse."), offered), (c.OfferMoved(**row, move_id="coin"), offered),
+        (c.QuestionOpened(**row), untaken), (c.ClueFound(**row, clue_id="seen", said_by=deep.WITNESS), opened),
+        (c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE), opened),
+        (c.ClueFound(**row, clue_id="note", gives=note), opened),
+        (c.ClueLost(**row, source_id=deep.WITNESS, act="killed", by_hero=True), opened),
+        (c.QuestionAnswered(**row), opened), (c.QuestionLost(**row), opened), (c.QuestionLetLie(**row), lost),
+        (c.LooseEndTaken(**row), answered), (c.LooseEndCold(**row), taken),
+        (c.LayerAdded(quest_id=deep.QUEST, layer={"id": "next", "question": "And then?"}), alone),
+        (c.LayerWriting(quest_id=deep.QUEST, under="who", state="drafted", draft={"question": "And then?"}), alone),
+        (c.SpotAdded(location_id=deep.HERE, spot={"id": "spot:new:bin", "name": "the ash bin"}), opened),
+        (c.LayerSettled(**row, ending_id="tell"), answered), (c.EndingShut(**row, ending_id="press"), answered),
+        (c.QuestBottomReached(quest_id=deep.QUEST, reason="last"), answered),
+        (c.QuestPaid(quest_id=deep.QUEST, profile="full"), answered),
+        (c.SpotSearched(location_id=deep.HERE, spot_id=deep.SHED), opened),
+        (c.SightSeen(item_id=note["item_id"]), found), (c.SightSeen(item_id=note["item_id"]), picked),
+        (c.ItemRemoved(item_id=note["item_id"], act="destroyed"), picked),
+        (c.KnowledgeForgotten(npc_id=deep.WITNESS, fact_ids=["x"]), reduce(opened, [c.KnowledgeAdded(
+            npc_id=deep.WITNESS, facts=[{"fact_id": "x", "text": "The door was open."}])])[0]),
     ]
 
 

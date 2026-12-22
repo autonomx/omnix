@@ -124,6 +124,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
         carried = [safe_dict(item) for item in safe_list(store.get("items")) if safe_dict(item)]
         losable = [item for item in carried if safe_str(item.get("item_id") or item.get("id")) not in worn
                    and item.get("equipped") is not True and item.get("quest_item") is not True
+                   and not safe_str(item.get("clue"))  # what a quest's clue is in is never lost to a defeat
                    and safe_str(item.get("category")).casefold() != "quest"
                    and safe_str(safe_dict(item.get("gear")).get("kind")) != "quest"
                    and "quest" not in {safe_str(tag).casefold() for tag in safe_list(item.get("tags"))}]

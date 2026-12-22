@@ -150,6 +150,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
         canon,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
+        locations=locations,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
                                 regions) + _kin_findings(canon) + ward_findings(canon, locations)
 

@@ -429,6 +429,33 @@
      "relationships": {
       "npc:bryn": "an old friend"
      }
+    },
+    {
+     "id": "npc:wenna",
+     "name": "Wenna",
+     "roams": true,
+     "species": "human",
+     "role": "shepherd at the old fold in the brush",
+     "location_id": "location:market-road:brushland",
+     "biography": "Wenna says she minds the sheep at the old fold, and there are four of them, and they don't seem to know her. She keeps her back to a wall and her eyes on the trail. She came lately, and she hasn't been into town.",
+     "personality": [
+      "watchful",
+      "plain-spoken",
+      "stubborn",
+      "slow to trust"
+     ],
+     "speech_style": "short and level; answers a question with a question; goes quiet when the watch is mentioned",
+     "goals": [
+      "stay out of the watch's way until the road is safe to leave by",
+      "find out whether anybody else came away from the mill"
+     ],
+     "secrets": [
+      "she is Wenna Stroud, one of the two caravan guards the watch is looking for; the other, Ib Colley, has gone over the pass to his sister in Frost Haven"
+     ],
+     "relationships": {
+      "npc:aldric": "believes the watch sent her wagons to the bandits, and wants to be wrong",
+      "npc:tomas": "he passed her on the road one night, and she wonders whom he has told"
+     }
     }
    ],
    "items": [
@@ -1339,6 +1366,47 @@
        ]
       }
      ]
+    },
+    {
+     "npc_id": "npc:wenna",
+     "job": {
+      "for": "npc:wenna"
+     },
+     "schedule": [
+      {
+       "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:brushland",
+       "activity": "sleeping lightly against the wall of the fold",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 20,
+       "location_id": "location:market-road:brushland",
+       "activity": "minding four sheep and watching the trail",
+       "kind": "work"
+      },
+      {
+       "from_hour": 20,
+       "to_hour": 24,
+       "location_id": "location:market-road:brushland",
+       "activity": "sitting by the fold without a fire",
+       "kind": "home"
+      }
+     ],
+     "goals": [
+      {
+       "goal_id": "goal:wenna:unseen",
+       "summary": "Stay out of the watch's sight.",
+       "priority": 3,
+       "topics": [
+        "watch",
+        "guards",
+        "mill"
+       ]
+      }
+     ]
     }
    ],
    "watch": [
@@ -1503,8 +1571,6 @@
       {
        "fact_id": "fact:aldric:missing-guards",
        "text": "Two caravan guards went missing near the old mill last week; their horses came back without them.",
-       "shares": "when_trusted",
-       "trust_needed": 30,
        "topics": [
         "missing",
         "guards",
@@ -1631,6 +1697,35 @@
        ]
       }
      ]
+    },
+    {
+     "npc_id": "npc:wenna",
+     "facts": [
+      {
+       "fact_id": "fact:wenna:trails",
+       "text": "The brush trail comes out by the culvert on the northern road. Wolves use it from dusk, so walk it by day.",
+       "topics": [
+        "trail",
+        "brush",
+        "wolves",
+        "road",
+        "sheep"
+       ]
+      },
+      {
+       "fact_id": "fact:wenna:ib",
+       "text": "Ib Colley went over the pass to his sister in Frost Haven. He wanted her to come, and she wouldn't leave without knowing.",
+       "shares": "when_trusted",
+       "trust_needed": 30,
+       "topics": [
+        "ib",
+        "colley",
+        "frost haven",
+        "other guard",
+        "alone"
+       ]
+      }
+     ]
     }
    ],
    "fact_effects": [
@@ -1751,6 +1846,26 @@
      "standing": {
       "group": "faction:market-road:town-council",
       "delta": 20
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "mill_order": "owned"
+     },
+     "place": {
+      "location": "location:market-road:northern-road",
+      "line": "The rope is down from the old wagon stop, and there are fresh ruts in it."
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "mill_order": "read_out"
+     },
+     "place": {
+      "location": "location:market-road:market-square",
+      "line": "Somebody has chalked UNTIL THE FAIR on the door of the watch post."
      },
      "told": ""
     }
@@ -2122,7 +2237,581 @@
      ],
      "rewards": [
       "10 silver",
+      "60 xp",
       "Captain Aldric's trust"
+     ],
+     "giver_id": "npc:aldric",
+     "open": true,
+     "may_use": [
+      "npc:bran"
+     ],
+     "layers": [
+      {
+       "id": "ride",
+       "question": "What happened to the two caravan guards?",
+       "about": "the two caravan guards, the night they went missing, their horses, and which way they went",
+       "answer": "Nobody killed them. They turned their own horses loose for town, and left the road on foot by the brush trail.",
+       "parts": {
+        "A": "Nobody attacked them on the road.",
+        "B": "They turned their horses loose themselves.",
+        "C": "They left the road on foot, by the brush trail."
+       },
+       "scope": "personal",
+       "clues": [
+        {
+         "id": "saddles",
+         "line": "Two caravan saddles, dry and whole, without a cut or a stain on them. Each pair of reins is knotted up short on the neck, the way you tie them so that a loose horse won't tread on them.",
+         "log": "The guards' saddles are dry and whole. The reins were knotted up short, so that a loose horse wouldn't tread on them.",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:tack-rail",
+           "way": "search"
+          }
+         ],
+         "proof": "spot:market-road:tack-rail",
+         "shows": {
+          "A": "there is no blood on the saddles and nothing is cut",
+          "B": "somebody tied the reins up with care before letting the horses go"
+         }
+        },
+        {
+         "id": "came-in",
+         "line": "\"They walked in at first light. Both horses, not a scratch on either. I have been over that road as far as the spur, twice. No blood. No bodies. No witnesses.\"",
+         "topics": [
+          "the horses",
+          "the missing guards",
+          "the road"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:aldric",
+           "way": "talk",
+           "shares": "freely",
+           "line": "The guards' horses walked in at first light. Both of them, not a scratch on either. I have been over that road as far as the spur, twice. No blood. No bodies. No witnesses."
+          }
+         ],
+         "shows": {
+          "A": "the horses weren't hurt, and there is no blood on the road"
+         }
+        },
+        {
+         "id": "tabards",
+         "line": "Two caravan tabards, folded square and weighted with a stone. Inside one collar somebody has inked W. STROUD. Two pairs of boots go from here into the brush, side by side, not running.",
+         "log": "Two tabards folded under a stone, one inked W. STROUD. Two pairs of boots go into the brush, side by side, not running.",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:culvert",
+           "way": "search"
+          }
+         ],
+         "gives": {
+          "clue": "thing:guards-tabard",
+          "item_id": "item:caravan-tabard",
+          "name": "caravan guard's tabard",
+          "qty": 1,
+          "description": "A caravan guard's tabard, folded square. W. STROUD is inked inside the collar."
+         },
+         "proof": "thing:guards-tabard",
+         "shows": {
+          "A": "nobody folds their coat in a fight",
+          "C": "two pairs of boots go into the brush, walking"
+         }
+        },
+        {
+         "id": "tomas-passed",
+         "line": "\"All right. I was out late, never mind why. Two of them, on foot, leading their horses, no lantern. They stood off to let my cart by and said good evening. Then they slapped the horses on toward town and went off into the brush. I thought, that's no way to treat a horse.\"",
+         "log": "\"Two of them, on foot, no lantern. They slapped the horses on toward town and went off into the brush.\"",
+         "topics": [
+          "the missing guards",
+          "the horses",
+          "the northern road at night"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:tomas",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "I was out late, never mind why. I passed two guards on foot, leading their horses, with no lantern. They stood off to let my cart by and said good evening. Then they slapped the horses on toward town and went off into the brush.",
+           "trust_needed": 15,
+           "early": "I wouldn't know. I'm in bed by dark. Ask anybody."
+          }
+         ],
+         "shows": {
+          "B": "he saw them slap the horses on toward town",
+          "C": "he saw them go off into the brush"
+         }
+        }
+       ],
+       "endings": [
+        {
+         "id": "tell-aldric",
+         "label": "Tell Captain Aldric they walked off",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric writes it in the watch book. \"Left their post,\" he says as he writes, and underlines it. Then he looks at what he has underlined, and shuts the book.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "walked_off",
+           "told": "The two missing caravan guards are alive, and are down in the watch book as having left their post."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": 10
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": -15
+           }
+          }
+         ]
+        },
+        {
+         "id": "say-dead",
+         "label": "Tell Captain Aldric they are dead",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "check": {
+          "kind": "deceive",
+          "target": "npc:aldric"
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric takes his hat off. He asks where they are lying, and you tell him the river. Then he asks if you know of any family he should write to, and waits for you to answer.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "dead_in_the_book",
+           "told": "The two missing caravan guards are dead, by the watch's book."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 15
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Told me both of the guards were dead, and in the river."
+           }
+          }
+         ],
+         "failure": {
+          "as": "shut",
+          "told": "\"Those reins were tied up,\" Aldric says. \"I can tie a knot as well as you can. Come back when you want to tell me who tied that one.\"",
+          "effects": [
+           {
+            "regard": {
+             "npc": "npc:aldric",
+             "delta": -15
+            }
+           },
+           {
+            "remembers": {
+             "npc": "npc:aldric",
+             "line": "Told me the guards were dead, and it wasn't so."
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "find-first",
+         "label": "Find them before you tell anybody",
+         "needs": {
+          "here": [
+           "npc:wenna"
+          ]
+         },
+         "pays": "none",
+         "served": false,
+         "told": "You ask her what became of the two horses. She has a crossbow on you before you have finished asking. She looks past you, back along the trail, for a long time. \"You came by yourself,\" she says, and lowers it.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "found",
+           "told": ""
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 15
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:wenna",
+            "line": "Found me at the fold, and hadn't told the watch."
+           }
+          }
+         ]
+        }
+       ],
+       "let_lie": {
+        "line": "Two horses came back. You leave it at that."
+       },
+       "loose_end": {
+        "line": "They sent back two good horses they could have sold. They had the whole road to town in front of them, and they didn't take it.",
+        "about": [
+         "npc:wenna",
+         "npc:aldric"
+        ],
+        "at": [
+         "location:market-road:brushland"
+        ]
+       }
+      },
+      {
+       "id": "order",
+       "question": "Why wouldn't they come back to town?",
+       "about": "why the guards kept away from the town and the watch, how the wagons came to be at the mill, and who sent them there",
+       "answer": "The watch's own order had put their wagons in the mill yard, where the bandits were, so they took the watch for part of it. The order was only meant to keep wagons from stopping below the quarry light. Aldric signed it because the council asked him to, and he didn't know who was camped at the mill.",
+       "parts": {
+        "A": "It was the watch's own order that put their wagons in the mill yard.",
+        "B": "The order was meant to keep wagons from stopping where they would see the quarry light.",
+        "C": "Aldric signed it because the council asked him to, and didn't know anybody was at the mill."
+       },
+       "scope": "local",
+       "clues": [
+        {
+         "id": "mill-order",
+         "line": "Under the wagon's seat, scorched along one edge, is a paper with the watch's stamp: \"By order of the watch: wagons benighted on the north road are to lie in the mill yard, and not below the quarry. Until the fair.\"",
+         "log": "A scorched paper with the watch's stamp: \"By order of the watch: wagons benighted on the north road are to lie in the mill yard, and not below the quarry. Until the fair.\"",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:burnt-wagon",
+           "way": "search"
+          }
+         ],
+         "gives": {
+          "clue": "thing:mill-order",
+          "item_id": "item:scorched-order",
+          "name": "scorched paper",
+          "qty": 1,
+          "description": "A paper with the watch's stamp, scorched along one edge. It sends benighted wagons to the mill yard."
+         },
+         "proof": "thing:mill-order",
+         "shows": {
+          "A": "it orders wagons to lie in the mill yard, and it has the watch's stamp",
+          "B": "it says not below the quarry"
+         }
+        },
+        {
+         "id": "wenna-tells",
+         "line": "\"There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. We hadn't got the teams out when they came at us, and they came from inside. So you tell me. Who should we have gone to?\"",
+         "log": "\"There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. They came at us from inside.\"",
+         "topics": [
+          "the night at the mill",
+          "the wagons",
+          "the watch",
+          "why she hides"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:wenna",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. We hadn't got the teams out when they came at us, and they came from inside. So who should we have gone to?",
+           "trust_needed": 15,
+           "early": "I mind sheep. I don't go up by the mill."
+          }
+         ],
+         "proof": "npc:wenna",
+         "shows": {
+          "A": "the watch's man sent them up to the mill, by order"
+         }
+        },
+        {
+         "id": "old-stop",
+         "line": "A rope is tied across the old wagon stop, and a board on it says CLOSED BY THE WATCH UNTIL THE FAIR. There is nothing wrong with the ground. Stand where the wagons used to stand, and you look straight up at the rim of the quarry.",
+         "log": "The watch has roped off the old wagon stop until the fair. There is nothing wrong with the ground. It looks straight up at the quarry.",
+         "sources": [
+          {
+           "kind": "place",
+           "id": "location:market-road:northern-road",
+           "way": "notice"
+          }
+         ],
+         "shows": {
+          "B": "the one thing wrong with the stop it closed is what you can see from it"
+         }
+        },
+        {
+         "id": "aldric-tells",
+         "line": "\"The council asked me for quiet about the quarry until the fair was over. Wagons stopped under it every night, and every carter had a story by morning. So I moved the stop.\" He straightens the book on the table. \"The mill was empty. I had it looked at. In the spring.\"",
+         "log": "\"The council asked me for quiet about the quarry until the fair. So I moved the stop. The mill was empty. I had it looked at. In the spring.\"",
+         "topics": [
+          "the order",
+          "the mill yard",
+          "the wagon stop",
+          "the council"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:aldric",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "The council asked me for quiet about the quarry until the fair was over. Wagons stopped under it every night, and every carter had a story by morning. So I moved the stop to the mill yard. The mill was empty. I had it looked at, in the spring.",
+           "trust_needed": 35,
+           "opens": {
+            "clues": 1
+           },
+           "early": "Where wagons stop is the watch's business."
+          }
+         ],
+         "proof": "npc:aldric",
+         "shows": {
+          "B": "he moved the stop so that carters wouldn't see the quarry",
+          "C": "the council asked him, and he thought the mill was empty"
+         }
+        },
+        {
+         "id": "bran-tells",
+         "line": "\"The fair feeds this town all winter. We told him, no talk of lights before it. He said he could move the wagons down to the mill, it was standing empty. And nobody at the table told him different.\" Bran goes on wiping a cup that is already dry.",
+         "log": "\"We told him, no talk of lights before the fair. He said he could move the wagons to the mill, it was standing empty. And nobody at the table told him different.\"",
+         "topics": [
+          "the council",
+          "the order",
+          "the mill",
+          "the fair"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:bran",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "The fair feeds this town all winter. The council told Aldric, no talk of lights before it. He said he could move the wagons down to the mill, it was standing empty. And nobody at the table told him different.",
+           "trust_needed": 25,
+           "early": "Council talk stays at the council's table."
+          }
+         ],
+         "proof": "npc:bran",
+         "shows": {
+          "B": "it was done so that there would be no talk of lights",
+          "C": "the council asked for it, and Aldric said the mill was empty"
+         }
+        }
+       ],
+       "endings": [
+        {
+         "id": "tell-him",
+         "label": "Tell Aldric what his order did",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric says nothing for some time. Then he goes out to the road, by himself, and cuts the rope down. \"Did anybody get their names?\" he asks you afterwards. \"The ones with the wagons.\"",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "owned",
+           "told": "Captain Aldric has taken back the order that put benighted wagons in the mill yard, and says that it was his."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": 5
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:bran",
+            "delta": -10
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Told me to my face what my order did, and not in the street."
+           }
+          }
+         ]
+        },
+        {
+         "id": "read-out",
+         "label": "Read the order out in public",
+         "needs": {
+          "show": [
+           "mill-order"
+          ]
+         },
+         "pays": "experience",
+         "served": false,
+         "lacking": "\"Says who?\" somebody calls. \"Show us.\"",
+         "told": "Nobody speaks at first. Then a woman whose brother drove one of the wagons asks you to read it again, slower. By evening two of the watch have handed in their badges, and nobody is sure who is on the gate.",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "read_out",
+           "told": "It was the watch's own order that put the lost wagons in the mill yard. It has been read out in public."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": -35
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:bran",
+            "delta": -20
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 10
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Read my order out in the street before they said a word to me."
+           }
+          },
+          {
+           "learns": {
+            "npc": "npc:wenna",
+            "fact": "wenna-read-out",
+            "text": "The watch's order was read out in public. Everybody knows now why nobody came back from the mill.",
+            "topics": [
+             "the order",
+             "the watch",
+             "the mill"
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "id": "clear-them",
+         "label": "Have the guards cleared, and leave the order out of it",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "check": {
+          "kind": "persuade",
+          "target": "npc:aldric"
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric takes down the watch book and writes \"alive, and released from their post\" against two names. He doesn't ask you what you know. You can see him not asking. The rope stays where it is until the fair.",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "kept_quiet",
+           "told": "The two missing caravan guards are alive, and the watch has cleared them of leaving their post."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 20
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": -5
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Knows about the mill order, and let me keep it out of the book."
+           }
+          },
+          {
+           "learns": {
+            "npc": "npc:wenna",
+            "fact": "wenna-cleared",
+            "text": "The watch has cleared her and Ib of leaving their post. Nobody has told her why.",
+            "topics": [
+             "the watch",
+             "her name",
+             "Ib"
+            ]
+           }
+          }
+         ],
+         "failure": {
+          "as": "shut",
+          "told": "\"Released by whom?\" Aldric says. \"I would have to write that down as well.\"",
+          "effects": [
+           {
+            "regard": {
+             "npc": "npc:aldric",
+             "delta": -10
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "let_lie": {
+        "line": "They had a reason. You leave them to it."
+       },
+       "minds": [
+        {
+         "npc": "npc:bran",
+         "until": "bran-tells",
+         "aside": "Bran says the council's business is dull, and asks what they are drinking.",
+         "moves": [
+          {
+           "id": "after-the-fair",
+           "do": "offer",
+           "silver": 10,
+           "line": "Bran puts ten silver on the counter and keeps two fingers on it. \"After the fair,\" he says. \"That's all. It'll be just as true after the fair.\""
+          }
+         ]
+        }
+       ],
+       "loose_end": {
+        "line": "Nobody at that table told Aldric the mill wasn't empty. It was being told in the taproom, for two silver.",
+        "about": [
+         "npc:bran"
+        ],
+        "at": [
+         "location:market-road:rusty-flagon"
+        ]
+       }
+      }
      ]
     },
     {
@@ -2736,6 +3425,14 @@
     {
      "id": "location:market-road:market-square",
      "name": "Market Square",
+     "spots": [
+      {
+       "id": "spot:market-road:tack-rail",
+       "name": "the tack rail by the watch post",
+       "check_difficulty": 9,
+       "first_sight": "Two caravan saddles hang at the end of the rail, and nobody has claimed them."
+      }
+     ],
      "region_id": "region:market-road:town",
      "strongbox": {
       "keeper": "npc:elara"
@@ -2759,6 +3456,14 @@
     {
      "id": "location:market-road:northern-road",
      "name": "Northern Road",
+     "spots": [
+      {
+       "id": "spot:market-road:culvert",
+       "name": "the culvert where the brush trail leaves the road",
+       "check_difficulty": 12,
+       "first_sight": "The brush trail starts here, behind the culvert, where you wouldn't see it from a saddle."
+      }
+     ],
      "region_id": "region:market-road:trade-road",
      "map_id": "map:market-road:northern-road",
      "environment": {
@@ -2779,6 +3484,14 @@
     {
      "id": "location:market-road:old-mill",
      "name": "Old Mill",
+     "spots": [
+      {
+       "id": "spot:market-road:burnt-wagon",
+       "name": "the burnt wagon in the mill yard",
+       "check_difficulty": 11,
+       "first_sight": "A wagon burnt down to its axles, drawn up neatly along the yard wall."
+      }
+     ],
      "region_id": "region:market-road:trade-road",
      "map_id": "map:market-road:old-mill",
      "environment": {

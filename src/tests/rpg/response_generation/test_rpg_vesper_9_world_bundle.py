@@ -21,10 +21,10 @@ EXPECTED_COUNTS = {
     "places": 7,
     "groups": 6,
     "cultures": 4,
-    "actors": 12,  # with the three Black Rain Station people and the fixer of lore-additions.json
+    "actors": 17,  # with lore-additions.json's three at Black Rain Station, the fixer, and Juno's five at the docks
     "networks": 4,
     "technology_augmentations": 6,
-    "equipment_vehicles": 16,  # with the Stim Patch, the Ration Bar, the Clean Licence Frame, two guns (ammunition.md, Q-647) and three writings (powers.md, 9)
+    "equipment_vehicles": 17,  # with Juno's Union Meal Chit, the Stim Patch, the Ration Bar, the Clean Licence Frame, two guns (ammunition.md, Q-647) and three writings (powers.md, 9)
     "roles_archetypes": 5,
     "threats": 6,
     "economy_law": 4,
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 109  # 91 of the catalogue, 18 of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 115  # 91 of the catalogue, 24 of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]

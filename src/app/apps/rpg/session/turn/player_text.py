@@ -51,6 +51,13 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     if model.question:  # its answers are cards for what it asks about (whom to attack, where to go, whom to talk to)
         reason = f"unclear:{model.question_about}" if model.question_about else "unclear"
         return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question), unread
+    if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
+        from app.apps.rpg.rules.quest.matters import out_of_reach
+
+        meant = tuple(row for row in model.between if row.family != "settle"
+                      or not out_of_reach(simulation, row.target_id or ""))
+        model = replace(model, between=meant if len(meant) > 1 else (),
+                        reading=meant[0] if len(meant) == 1 else model.reading if meant else model.between[0])
     if model.between:
         options = tuple(command_for(candidate, scene) for candidate in model.between)
         return PlannedAction(mechanic="clarify", ticks=0, reason="two_readings",

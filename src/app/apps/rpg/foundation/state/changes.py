@@ -83,6 +83,12 @@ from .changes_play import (
     standing_band as standing_band, STANDING_BANDS as STANDING_BANDS, StandingChanged, TimeAdvanced, TurnCounted,
     TurnPlayed, WhereaboutsChanged, WordCaravansRead, WordDropped, WordHeard, WordHushed, WordMade, WordTransmitted,
 )
+from .changes_quests import (
+    SourceAct as SourceAct, Pays as Pays, PushAct as PushAct, ClueFound, ClueLost, EndingShut, KnowledgeForgotten,
+    LayerAdded, LayerSettled, LayerWriting, LooseEndCold, LooseEndTaken, MarkSeen, OfferMoved, PushedBack,
+    QuestBottomReached, QuestPaid, QuestionAnswered, QuestionHeard, QuestionLetLie, QuestionLost, QuestionOpened,
+    SightSeen, SpotAdded, SpotSearched,
+)
 from .changes_story import (
     ARC_SCOPES as ARC_SCOPES, ARC_SIDE_THREADS as ARC_SIDE_THREADS, ARC_UNRESOLVED as ARC_UNRESOLVED, ArcActLinked,
     ArcCandidateDropped, ArcCandidateKept, ArcCrossed, ArcDormant, ArcEnded, ArcFaded, ArcFormed, ArcGroundChanged,
@@ -102,7 +108,6 @@ from .changes_world import (
     ServiceReserved, SittingAnnounced, StockTaken, TradeRemembered, TreasuryRequested, WarMoved, WorkDone,
     WORLD_TICK_SECTIONS as WORLD_TICK_SECTIONS, WorldTicked,
 )
-
 
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
@@ -165,6 +170,11 @@ StateChange = Annotated[
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
+    # a deep quest's changes (deep-quests.md, section 8)
+    | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
+    | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
+       | LooseEndCold | LayerAdded | LayerWriting | SpotAdded | LayerSettled | EndingShut | QuestBottomReached
+       | QuestPaid | SpotSearched | SightSeen | KnowledgeForgotten)
     # the hero's conduct, and what changes people (conduct-and-character.md, sections 3, 6 and 7)
     | (ConductMoved | CharacterChanged | CharacterNoted | CompanionSaw)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)

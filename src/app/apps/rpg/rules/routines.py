@@ -241,7 +241,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
               for npc in _l(_d(place).get("present_npcs")) if _s(_d(npc).get("id"))}  # where the world put them
     party = set(with_hero(simulation))
     left = waiting(simulation)
-    moved = {**moved_people(simulation),  # a day the world's facts replaced (rules/consequences.py, EV-1)
+    moved = {**moved_people(simulation, minute),  # a day the world's facts replaced (rules/consequences.py, EV-1)
              **beat_moves(simulation)}  # and one a beat of their goals did (EV-4)
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)

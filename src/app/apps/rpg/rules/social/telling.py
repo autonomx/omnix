@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PrivateHeard, StateChange
+from app.apps.rpg.foundation.state.quest_layers import ASKED
 from app.apps.rpg.rules.social import ties
 
 KEPT_DAYS = 30
@@ -103,7 +104,9 @@ def _own(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str,
                 found.append({"about": f"{undertaking_id}:{_s(step.get('step'))}", "what": "seen",
                               "subject": _s(step.get("who")), "need": 1, "knows": list(DETAILS), "sure": "saw",
                               "place": _s(step.get("at")), "hour": int(step.get("from") or 0)})
-    return found
+    from app.apps.rpg.rules.quest.minding import words
+
+    return found + words(simulation, teller)
 
 
 def _passed_on(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str, Any]]:
@@ -187,6 +190,10 @@ def settled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
         return ties.warmth(simulation, one, other) > -2 and ties.warmth(simulation, other, one) > -2
     if about.startswith("undertaking:"):
         return ":".join(about.split(":")[:3]) not in live(simulation)
+    if about.startswith(ASKED):  # the hero asking a question somebody minds (deep-quests.md, 2)
+        from app.apps.rpg.rules.quest.minding import word_stands
+
+        return not word_stands(simulation, about)
     if about.startswith("act:"):
         return _s(_d(acts(simulation).get(about)).get("state")) in ("closed", "")
     trouble = troubles(simulation).get(about)

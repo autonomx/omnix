@@ -14987,6 +14987,135 @@
         "title": "ClosesEffect",
         "type": "object"
       },
+      "ClueFound": {
+        "additionalProperties": false,
+        "description": "A clue of an open question found: its line, who said it or where it was. ``gives``: the thing that was hidden\nand is a thing from now on, put where it was (``at``, a place's ground, with its spot) or in the hero's hands.",
+        "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
+          "clue_id": {
+            "minLength": 1,
+            "title": "Clue Id",
+            "type": "string"
+          },
+          "from_id": {
+            "default": "",
+            "title": "From Id",
+            "type": "string"
+          },
+          "gives": {
+            "additionalProperties": true,
+            "title": "Gives",
+            "type": "object"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "title": "Line",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "said_by": {
+            "default": "",
+            "title": "Said By",
+            "type": "string"
+          },
+          "type": {
+            "const": "clue_found",
+            "default": "clue_found",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "clue_id",
+          "type",
+          "line",
+          "said_by",
+          "from_id",
+          "at"
+        ],
+        "title": "ClueFound",
+        "type": "object"
+      },
+      "ClueLost": {
+        "additionalProperties": false,
+        "description": "Something a layer's clue or ending needed is out of reach for good: a person dead, a thing destroyed. Kept\nwith whose act it was, for the line that tells it and the rule on who caused a loss (section 8). Never told to\nthe player when they hadn't found it.",
+        "properties": {
+          "act": {
+            "default": "",
+            "enum": [
+              "",
+              "killed",
+              "died",
+              "left",
+              "gave",
+              "sold",
+              "used",
+              "destroyed",
+              "taken",
+              "forgot"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
+          "by_hero": {
+            "default": false,
+            "title": "By Hero",
+            "type": "boolean"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "source_id": {
+            "minLength": 1,
+            "title": "Source Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "clue_lost",
+            "default": "clue_lost",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "source_id",
+          "type",
+          "act",
+          "by_hero",
+          "name"
+        ],
+        "title": "ClueLost",
+        "type": "object"
+      },
       "CodexAuthStatus": {
         "properties": {
           "auth_mode": {
@@ -24233,6 +24362,53 @@
           "came_from"
         ],
         "title": "EncounterSpotted",
+        "type": "object"
+      },
+      "EndingShut": {
+        "additionalProperties": false,
+        "description": "An ending tried and failed: gone for good, and nothing settled. Kept on the quest's row.",
+        "properties": {
+          "ending_id": {
+            "minLength": 1,
+            "title": "Ending Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "type": {
+            "const": "ending_shut",
+            "default": "ending_shut",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "ending_id",
+          "type",
+          "label",
+          "told"
+        ],
+        "title": "EndingShut",
         "type": "object"
       },
       "EntryMet": {
@@ -36871,6 +37047,19 @@
         "additionalProperties": false,
         "description": "Taken from the pack's stack (used, sold, given); the stack goes when it is empty.",
         "properties": {
+          "act": {
+            "default": "",
+            "enum": [
+              "",
+              "gave",
+              "sold",
+              "used",
+              "destroyed",
+              "taken"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
           "definition_id": {
             "default": "",
             "title": "Definition Id",
@@ -36911,6 +37100,7 @@
           "quantity",
           "to_npc",
           "definition_id",
+          "act",
           "worth"
         ],
         "title": "ItemRemoved",
@@ -38357,6 +38547,36 @@
         "title": "KnowledgeFact",
         "type": "object"
       },
+      "KnowledgeForgotten": {
+        "additionalProperties": false,
+        "description": "Something taken out of a person's head: they know it no longer, and can tell nobody.",
+        "properties": {
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "knowledge_forgotten",
+            "default": "knowledge_forgotten",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "KnowledgeForgotten",
+        "type": "object"
+      },
       "KnowledgeShared": {
         "additionalProperties": false,
         "description": "Something a person knows, now known to the hero.",
@@ -38558,6 +38778,165 @@
           "type"
         ],
         "title": "LawRecorded",
+        "type": "object"
+      },
+      "LayerAdded": {
+        "additionalProperties": false,
+        "description": "A written layer joins a quest's row, undisclosed until its question opens. Private: never reported.",
+        "properties": {
+          "layer": {
+            "additionalProperties": true,
+            "title": "Layer",
+            "type": "object"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "layer_added",
+            "default": "layer_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "type"
+        ],
+        "title": "LayerAdded",
+        "type": "object"
+      },
+      "LayerSettled": {
+        "additionalProperties": false,
+        "description": "The hero settled a layer by one of its endings; ``failed``, its check fell badly and it is settled all the\nsame. The unsettled layers above it close.",
+        "properties": {
+          "band": {
+            "default": "",
+            "title": "Band",
+            "type": "string"
+          },
+          "ending_id": {
+            "minLength": 1,
+            "title": "Ending Id",
+            "type": "string"
+          },
+          "failed": {
+            "default": false,
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "served": {
+            "default": true,
+            "title": "Served",
+            "type": "boolean"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "type": {
+            "const": "layer_settled",
+            "default": "layer_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "ending_id",
+          "type",
+          "label",
+          "told",
+          "band",
+          "failed",
+          "served"
+        ],
+        "title": "LayerSettled",
+        "type": "object"
+      },
+      "LayerWriting": {
+        "additionalProperties": false,
+        "description": "How the writing of a quest's next layer stands (section 5): ``asked`` for on ``revision``, one ``drafted`` and\nwaiting for its question, ``failed`` today, or a draft ``dropped`` because the world has moved on from it. Private:\nnever reported.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "title": "Draft",
+            "type": "object"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Reason",
+            "type": "string"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "asked",
+              "drafted",
+              "failed",
+              "dropped"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "layer_writing",
+            "default": "layer_writing",
+            "title": "Type",
+            "type": "string"
+          },
+          "under": {
+            "minLength": 1,
+            "title": "Under",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "under",
+          "state",
+          "type",
+          "day",
+          "revision",
+          "reason"
+        ],
+        "title": "LayerWriting",
         "type": "object"
       },
       "LeadNoted": {
@@ -42318,6 +42697,70 @@
         "title": "LockOpened",
         "type": "object"
       },
+      "LooseEndCold": {
+        "additionalProperties": false,
+        "description": "No layer can come of a loose end that was taken up: it stays a thing that never added up. ``by_world``: the\nworld closed the way down, and it leaves the log.",
+        "properties": {
+          "by_world": {
+            "default": false,
+            "title": "By World",
+            "type": "boolean"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "loose_end_cold",
+            "default": "loose_end_cold",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "by_world"
+        ],
+        "title": "LooseEndCold",
+        "type": "object"
+      },
+      "LooseEndTaken": {
+        "additionalProperties": false,
+        "description": "The hero took up what never added up under a layer; the next question opens, now or when it is written.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "loose_end_taken",
+            "default": "loose_end_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type"
+        ],
+        "title": "LooseEndTaken",
+        "type": "object"
+      },
       "LootDrop": {
         "additionalProperties": false,
         "properties": {
@@ -42718,6 +43161,47 @@
           "type"
         ],
         "title": "MapStateProjected",
+        "type": "object"
+      },
+      "MarkSeen": {
+        "additionalProperties": false,
+        "description": "The hero saw or heard the mark an act against their question left.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "title": "Line",
+            "type": "string"
+          },
+          "move_id": {
+            "default": "",
+            "title": "Move Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "mark_seen",
+            "default": "mark_seen",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "move_id",
+          "line"
+        ],
+        "title": "MarkSeen",
         "type": "object"
       },
       "MarkdownProjectionResponse": {
@@ -46059,6 +46543,51 @@
           "type"
         ],
         "title": "OffenceSettled",
+        "type": "object"
+      },
+      "OfferMoved": {
+        "additionalProperties": false,
+        "description": "Coin offered to the hero to leave a question alone, taken; or taken and the question asked on (``broken``).",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "move_id": {
+            "default": "",
+            "title": "Move Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "state": {
+            "default": "taken",
+            "enum": [
+              "taken",
+              "broken"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "offer_moved",
+            "default": "offer_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "move_id",
+          "state"
+        ],
+        "title": "OfferMoved",
         "type": "object"
       },
       "OfficeFilled": {
@@ -59819,6 +60348,72 @@
         "title": "PushSubscriptionWrite",
         "type": "object"
       },
+      "PushedBack": {
+        "additionalProperties": false,
+        "description": "Who minds a question did something about it (deep-quests.md, section 2, People push back). ``takes`` is the\nspot taken down, with all that lay in it, or the thing gone; ``whom`` the person warned. Kept for the inspector:\nthe hero reads of it when they come on its mark.",
+        "properties": {
+          "act": {
+            "default": "warn",
+            "enum": [
+              "warn",
+              "offer",
+              "threaten",
+              "away",
+              "destroy"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "move_id": {
+            "minLength": 1,
+            "title": "Move Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "takes": {
+            "default": "",
+            "title": "Takes",
+            "type": "string"
+          },
+          "type": {
+            "const": "pushed_back",
+            "default": "pushed_back",
+            "title": "Type",
+            "type": "string"
+          },
+          "whom": {
+            "default": "",
+            "title": "Whom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "npc_id",
+          "move_id",
+          "type",
+          "act",
+          "takes",
+          "whom"
+        ],
+        "title": "PushedBack",
+        "type": "object"
+      },
       "QuestAdded": {
         "additionalProperties": false,
         "description": "A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a\nturn's report names it by id only (dynamic-quests.md, 3 and 4).",
@@ -59874,6 +60469,41 @@
           "archived"
         ],
         "title": "QuestArchived",
+        "type": "object"
+      },
+      "QuestBottomReached": {
+        "additionalProperties": false,
+        "description": "No deeper layer can come: the fourth layer, the author's last, a way closed, a loose end gone cold, or a\nquestion let lie without an answer. Sent once a quest. Private: never reported.",
+        "properties": {
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "fourth",
+              "last",
+              "let_lie",
+              "closed",
+              "cold"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_bottom_reached",
+            "default": "quest_bottom_reached",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "reason",
+          "type"
+        ],
+        "title": "QuestBottomReached",
         "type": "object"
       },
       "QuestChapterAdded": {
@@ -60060,6 +60690,40 @@
           "type"
         ],
         "title": "QuestOffered",
+        "type": "object"
+      },
+      "QuestPaid": {
+        "additionalProperties": false,
+        "description": "A layered quest's one payment, by its profile. A second is refused, and the turn with it.",
+        "properties": {
+          "profile": {
+            "enum": [
+              "full",
+              "experience",
+              "none",
+              "half"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_paid",
+            "default": "quest_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "profile",
+          "type"
+        ],
+        "title": "QuestPaid",
         "type": "object"
       },
       "QuestPlaceReached": {
@@ -60466,6 +61130,208 @@
           "concerns"
         ],
         "title": "QuestWay",
+        "type": "object"
+      },
+      "QuestionAnswered": {
+        "additionalProperties": false,
+        "description": "Every part of a layer's answer is shown by what the hero found; its loose end comes into the log.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "loose_end": {
+            "default": "",
+            "title": "Loose End",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_answered",
+            "default": "question_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "question",
+          "loose_end"
+        ],
+        "title": "QuestionAnswered",
+        "type": "object"
+      },
+      "QuestionHeard": {
+        "additionalProperties": false,
+        "description": "Somebody knows the hero is asking a layer's question: they were asked it, or stood by. What whoever minds can\ncome to hear. Kept for the inspector.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_heard",
+            "default": "question_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "npc_ids",
+          "type"
+        ],
+        "title": "QuestionHeard",
+        "type": "object"
+      },
+      "QuestionLetLie": {
+        "additionalProperties": false,
+        "description": "One question closed without an ending: by the hero, or by the world (``by_world``, its loose end gone too).",
+        "properties": {
+          "by_world": {
+            "default": false,
+            "title": "By World",
+            "type": "boolean"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "title": "Line",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_let_lie",
+            "default": "question_let_lie",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "question",
+          "line",
+          "by_world"
+        ],
+        "title": "QuestionLetLie",
+        "type": "object"
+      },
+      "QuestionLost": {
+        "additionalProperties": false,
+        "description": "Some part of the answer can't be shown any more; ``back``, what was missing came back.",
+        "properties": {
+          "back": {
+            "default": false,
+            "title": "Back",
+            "type": "boolean"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_lost",
+            "default": "question_lost",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "question",
+          "back"
+        ],
+        "title": "QuestionLost",
+        "type": "object"
+      },
+      "QuestionOpened": {
+        "additionalProperties": false,
+        "description": "A layer's question comes into the log (section 2). What the hero knows already counts at once.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_opened",
+            "default": "question_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "question"
+        ],
+        "title": "QuestionOpened",
         "type": "object"
       },
       "QuoteResponse": {
@@ -64436,6 +65302,16 @@
               }
             ],
             "title": "Joining"
+          },
+          "matter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgMatterMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message": {
             "anyOf": [
@@ -70130,6 +71006,22 @@
           }
         },
         "title": "RpgMaterializeDeferredLocationRequestBody",
+        "type": "object"
+      },
+      "RpgMatterMove": {
+        "additionalProperties": true,
+        "properties": {
+          "matter_id": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Matter Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "matter_id"
+        ],
+        "title": "RpgMatterMove",
         "type": "object"
       },
       "RpgModelCall": {
@@ -82060,6 +82952,29 @@
         "title": "ShopOffer",
         "type": "object"
       },
+      "SightSeen": {
+        "additionalProperties": false,
+        "description": "The hero looked closely at a thing (kept on the thing, wherever it is).",
+        "properties": {
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "sight_seen",
+            "default": "sight_seen",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "type"
+        ],
+        "title": "SightSeen",
+        "type": "object"
+      },
       "SiteFound": {
         "additionalProperties": false,
         "description": "A hidden place found by exploring (EV-10, ``rules/exploration.py``): it joins the roads, and the hero can go.",
@@ -83067,6 +83982,69 @@
           }
         },
         "title": "SpeechPerformancePlan",
+        "type": "object"
+      },
+      "SpotAdded": {
+        "additionalProperties": false,
+        "description": "Somewhere to search that a written layer adds to a place there already is. Private: never reported.",
+        "properties": {
+          "location_id": {
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "spot": {
+            "additionalProperties": true,
+            "title": "Spot",
+            "type": "object"
+          },
+          "type": {
+            "const": "spot_added",
+            "default": "spot_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "type"
+        ],
+        "title": "SpotAdded",
+        "type": "object"
+      },
+      "SpotSearched": {
+        "additionalProperties": false,
+        "description": "A place's spot gone through: what is in plain sight there can be seen and used from now on.",
+        "properties": {
+          "location_id": {
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "spot_id": {
+            "minLength": 1,
+            "title": "Spot Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "spot_searched",
+            "default": "spot_searched",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "spot_id",
+          "type",
+          "name"
+        ],
+        "title": "SpotSearched",
         "type": "object"
       },
       "StallKept": {
@@ -95181,6 +96159,8 @@
                   "child_expected": "#/components/schemas/ChildExpected",
                   "child_named": "#/components/schemas/ChildNamed",
                   "closeness_changed": "#/components/schemas/ClosenessChanged",
+                  "clue_found": "#/components/schemas/ClueFound",
+                  "clue_lost": "#/components/schemas/ClueLost",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
                   "combat_started": "#/components/schemas/CombatStarted",
@@ -95238,6 +96218,7 @@
                   "encounter_ended": "#/components/schemas/EncounterEnded",
                   "encounter_opened": "#/components/schemas/EncounterOpened",
                   "encounter_spotted": "#/components/schemas/EncounterSpotted",
+                  "ending_shut": "#/components/schemas/EndingShut",
                   "entry_met": "#/components/schemas/EntryMet",
                   "escort_changed": "#/components/schemas/EscortChanged",
                   "estate_settled": "#/components/schemas/EstateSettled",
@@ -95308,10 +96289,14 @@
                   "kin_tied": "#/components/schemas/KinTied",
                   "kin_untied": "#/components/schemas/KinUntied",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
+                  "knowledge_forgotten": "#/components/schemas/KnowledgeForgotten",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
                   "later_fact_set": "#/components/schemas/LaterFactSet",
                   "later_fact_settled": "#/components/schemas/LaterFactSettled",
                   "law_recorded": "#/components/schemas/LawRecorded",
+                  "layer_added": "#/components/schemas/LayerAdded",
+                  "layer_settled": "#/components/schemas/LayerSettled",
+                  "layer_writing": "#/components/schemas/LayerWriting",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
                   "legitimacy_moved": "#/components/schemas/LegitimacyMoved",
@@ -95329,8 +96314,11 @@
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
                   "lock_opened": "#/components/schemas/LockOpened",
+                  "loose_end_cold": "#/components/schemas/LooseEndCold",
+                  "loose_end_taken": "#/components/schemas/LooseEndTaken",
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
+                  "mark_seen": "#/components/schemas/MarkSeen",
                   "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
                   "marriage_asked": "#/components/schemas/MarriageAsked",
                   "marriage_ended": "#/components/schemas/MarriageEnded",
@@ -95348,6 +96336,7 @@
                   "news_heard": "#/components/schemas/NewsHeard",
                   "offence_identified": "#/components/schemas/OffenceIdentified",
                   "offence_settled": "#/components/schemas/OffenceSettled",
+                  "offer_moved": "#/components/schemas/OfferMoved",
                   "office_filled": "#/components/schemas/OfficeFilled",
                   "opportunities_compacted": "#/components/schemas/OpportunitiesCompacted",
                   "opportunity_claimed": "#/components/schemas/OpportunityClaimed",
@@ -95403,14 +96392,22 @@
                   "promotion_withdrawn": "#/components/schemas/PromotionWithdrawn",
                   "purse_changed": "#/components/schemas/PurseChanged",
                   "push_applied": "#/components/schemas/PushApplied",
+                  "pushed_back": "#/components/schemas/PushedBack",
                   "quest_added": "#/components/schemas/QuestAdded",
                   "quest_archived": "#/components/schemas/QuestArchived",
+                  "quest_bottom_reached": "#/components/schemas/QuestBottomReached",
                   "quest_chapter_added": "#/components/schemas/QuestChapterAdded",
                   "quest_offered": "#/components/schemas/QuestOffered",
+                  "quest_paid": "#/components/schemas/QuestPaid",
                   "quest_place_reached": "#/components/schemas/QuestPlaceReached",
                   "quest_progressed": "#/components/schemas/QuestProgressed",
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
+                  "question_answered": "#/components/schemas/QuestionAnswered",
+                  "question_heard": "#/components/schemas/QuestionHeard",
+                  "question_let_lie": "#/components/schemas/QuestionLetLie",
+                  "question_lost": "#/components/schemas/QuestionLost",
+                  "question_opened": "#/components/schemas/QuestionOpened",
                   "rebanded_told": "#/components/schemas/RebandedTold",
                   "regard_changed": "#/components/schemas/RegardChanged",
                   "relation_caused": "#/components/schemas/RelationCaused",
@@ -95444,9 +96441,12 @@
                   "settings_changed": "#/components/schemas/SettingsChanged",
                   "settlement_left": "#/components/schemas/SettlementLeft",
                   "settlement_woke": "#/components/schemas/SettlementWoke",
+                  "sight_seen": "#/components/schemas/SightSeen",
                   "site_found": "#/components/schemas/SiteFound",
                   "sitting_announced": "#/components/schemas/SittingAnnounced",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
+                  "spot_added": "#/components/schemas/SpotAdded",
+                  "spot_searched": "#/components/schemas/SpotSearched",
                   "stall_kept": "#/components/schemas/StallKept",
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "standing_lost": "#/components/schemas/StandingLost",
@@ -96651,6 +97651,72 @@
                 },
                 {
                   "$ref": "#/components/schemas/GoodsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/PushedBack"
+                },
+                {
+                  "$ref": "#/components/schemas/MarkSeen"
+                },
+                {
+                  "$ref": "#/components/schemas/OfferMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/ClueFound"
+                },
+                {
+                  "$ref": "#/components/schemas/ClueLost"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionLost"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionLetLie"
+                },
+                {
+                  "$ref": "#/components/schemas/LooseEndTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/LooseEndCold"
+                },
+                {
+                  "$ref": "#/components/schemas/LayerAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/LayerWriting"
+                },
+                {
+                  "$ref": "#/components/schemas/SpotAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/LayerSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/EndingShut"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestBottomReached"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestPaid"
+                },
+                {
+                  "$ref": "#/components/schemas/SpotSearched"
+                },
+                {
+                  "$ref": "#/components/schemas/SightSeen"
+                },
+                {
+                  "$ref": "#/components/schemas/KnowledgeForgotten"
                 },
                 {
                   "$ref": "#/components/schemas/ConductMoved"
@@ -101569,6 +102635,19 @@
             "title": "Activity",
             "type": "string"
           },
+          "from_hour": {
+            "anyOf": [
+              {
+                "maximum": 23,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Hour"
+          },
           "location": {
             "default": "",
             "title": "Location",
@@ -101578,6 +102657,19 @@
             "minLength": 1,
             "title": "Npc",
             "type": "string"
+          },
+          "to_hour": {
+            "anyOf": [
+              {
+                "maximum": 24,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Hour"
           }
         },
         "required": [

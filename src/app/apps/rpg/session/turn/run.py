@@ -29,10 +29,11 @@ from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, 
 from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 from .consequences import (
-    _journal, _knowledge, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _story, turn_consequences,
+    _journal, _knowledge, _named_to_the_player, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _story, turn_consequences,
     turn_still_open,
 )
 from .health_told import health_told, stops_at
+from .matter import matter_turn
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee, replace_reading
 from .told import (
     _ACTION_TYPE, _chronicled, _FAMILY, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
@@ -198,13 +199,14 @@ def run_planned_turn(
         applied.append(journal)
 
     outcome = "clarification_required" if planned.mechanic == "clarify" else "refused" if resolution.refused else "success"
+    mechanic, target_id = _named_to_the_player(session, planned, resolution.refused)
     resolved = {
         "ok": True,
         "outcome": outcome,
-        "action_type": _ACTION_TYPE[planned.mechanic],
-        "semantic_action_type": _ACTION_TYPE[planned.mechanic],
-        "semantic_family": _FAMILY[planned.mechanic],
-        "target_id": planned.target_id,
+        "action_type": _ACTION_TYPE[mechanic],
+        "semantic_action_type": _ACTION_TYPE[mechanic],
+        "semantic_family": _FAMILY[mechanic],
+        "target_id": target_id,
         "summary": " ".join(lines),
         "outcome_lines": lines,
         "turn_id": turn_id,
@@ -228,7 +230,7 @@ def run_planned_turn(
         "causal_world_runtime": causal,
         "turn_pipeline": {
             "kind": request.kind,
-            "mechanic": planned.mechanic,
+            "mechanic": mechanic,
             "planned": planned.model_dump(mode="json"),
             "intent": reading_record(reading),
             "changes": _reported(applied),
@@ -267,7 +269,9 @@ def run_planned_turn(
             # Their answer is one scene, every quote in it theirs (scene-prose.md, 2).
             "visible_response": {"scene": str(speech.get("scene") or ""), "npc": dict(result["npc"]),
                                  "aftermath": aftermath},
-            "first_call_grounding_diagnostics": {"provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1"},
+            "first_call_grounding_diagnostics": {
+                "provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1",
+                **({"written_by_model": False} if speech.get("written_by_model") is False else {})},
         }
         # What the turn shows, as the interaction event stores it at the commit (before the line is adopted as the
         # canonical response): the scene, its quotes and their words.
@@ -723,6 +727,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _story_arc_turn(ctx, session, action)
     if action.get("type") == "undertaking":
         return _undertaking_turn(ctx, session, action, count)
+    if action.get("type") == "matter":
+        return matter_turn(ctx, session, action)
     try:
         _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         turn, resolution = grid_command(session, snapshot, action=action,

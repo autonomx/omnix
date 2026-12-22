@@ -98,7 +98,13 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if stories_today(simulation) >= STORIES_PER_DAY:
         return refused("the day's new story is made already")
     try:
-        changes = _check_package(document, lead_id, lead, _d(payload.get("package")))
+        package = _d(payload.get("package"))
+        if _d(package.get("layer")):  # told as a question with more under it (deep-quests.md, Q-819)
+            from app.apps.rpg.rules.quest.writing import first
+
+            changes = first(document, lead_id, lead, package)
+        else:
+            changes = _check_package(document, lead_id, lead, package)
         weave = _s(payload.get("weave"))  # asked to tie into a story thread: the thread's rule judges it (main-story.md, 5)
         if weave:
             from app.apps.rpg.rules.arc.growth import weave_free
@@ -273,12 +279,20 @@ def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 # -- what leaves the server --------------------------------------------------------------------------------------
 
-def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
+def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = None, *,
+               played: int = 0) -> dict[str, Any] | None:
     """A quest row as it may leave the server (section 4): an authored quest as it is; a story quest with only its
     title, premise, giver, places, the stages done and the current one (its summary and its ways' labels), and a
     deadline once it runs; a held one not at all. An authored quest's ways marked with a conduct stay behind: the
-    player hears of one by its card, and nobody else does (conduct-and-character.md, 5)."""
-    if row.get("story") is not True:
+    player hears of one by its card, and nobody else does (conduct-and-character.md, 5). A quest with layers, whoever
+    wrote it, shows its log and no more (quest/log.py): ``simulation`` is the campaign its buttons are worked out from,
+    ``played`` its turns so far."""
+    from app.apps.rpg.rules.quest import log
+    from app.apps.rpg.rules.quest.layers import layered
+
+    if layered(row) and row.get("status") != "held":
+        return log.row(row, simulation, played=played)
+    if row.get("story") is not True and not layered(row):
         return _without_marked_ways(row)
     if row.get("status") == "held":
         if _s(row.get("director")):  # a director's quest waits for its giver in the log (director-quests.md)
@@ -346,6 +360,7 @@ def public_change(change: StateChange) -> StateChange:
         BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, QuestOffered, QuestStepCompleted,
         RevisionRestored,
     )
+    from app.apps.rpg.rules.quest import log
 
     # Which way of a step it was goes unsaid: a number with a gap before it would tell of a way the author marked with
     # a conduct (conduct-and-character.md, section 5). The quest's own row carries the ways left, numbered as shown.
@@ -357,6 +372,9 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"quest": public_row(change.quest) or {}}) if change.quest else change
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
+    if isinstance(change, tuple(log.SENT)):
+        return log.change(change)
+    change = log.unmarked(change)  # a thing in it that holds a clue doesn't say so (deep-quests.md, 6)
     if isinstance(change, QuestChapterAdded):
         return change.model_copy(update={"steps": []})
     if isinstance(change, (SecretAdded, SecretRevealed)):
@@ -392,14 +410,14 @@ def public_change(change: StateChange) -> StateChange:
     return change
 
 
-def public_rows(rows: Any) -> list[Any]:
+def public_rows(rows: Any, simulation: Mapping[str, Any] | None = None, *, played: int = 0) -> list[Any]:
     """The log's rows as they may leave the server."""
     if not isinstance(rows, list):
         return rows
     shown = []
     for row in rows:
         if isinstance(row, Mapping):
-            public = public_row(row)
+            public = public_row(row, simulation, played=played)
             if public is not None:
                 shown.append(public)
         else:

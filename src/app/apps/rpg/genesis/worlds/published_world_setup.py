@@ -13,6 +13,7 @@ opening instead, so the engine plays in the world that was published:
 """
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any, Iterable, Mapping
 
@@ -71,6 +72,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "recruitable": clean_text(character.get("recruitable")) if clean_text(character.get("recruitable"))
                 in RECRUITABLE else "",
                 "personal_story": clean_text(character.get("personal_story")),
+                # keeps to a wild place and lives nowhere: the place stays wild (encounters.md; routines.is_wild)
+                "roams": character.get("roams") is True,
                 # the law that wants them, and its reward (crime-and-law.md, 14)
                 "wanted_by": dict(_mapping(character.get("wanted_by"))),
                 # the creed and devotion its author gave them (belief-and-culture.md, section 4, step 1.2): "none" is
@@ -164,6 +167,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),
+            # The parts of the place anybody there can see, which can be searched (deep-quests.md, 2).
+            **({"spots": spots} if (spots := place_spots(row)) else {}),
             # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
             **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
         }
@@ -536,8 +541,31 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
            if quest.get(key)},
         **({"objective": _to_the_hero(clean_text(_mapping(quest["steps"][0]).get("summary")) or clean_text(quest.get("objective")))}
            if quest.get("steps") else {}),
+        # A question with layers under it (deep-quests.md): what the log shows of it is the question it is on, and its
+        # words are kept as its author wrote them. ``open``: a layer may be written under its last, and its writer may
+        # use the secrets of whoever ``may_use`` names.
+        **({"layers": copy.deepcopy(list(quest["layers"])), "objective": clean_text(_mapping(quest["layers"][0]).get("question")),
+            **({"open": True} if quest.get("open") is True else {}),
+            **({"may_use": list(quest["may_use"])} if quest.get("may_use") else {})} if quest.get("layers") else {}),
         "source": "published_world",
     }
+
+
+def place_spots(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A place's spots as the campaign keeps them: what lies in them is on the place's ground (``spot_things``)."""
+    return [{key: value for key, value in _mapping(spot).items() if key != "things"} for spot in _rows(row.get("spots"))]
+
+
+def spot_things(revision: Any) -> dict[str, list[dict[str, Any]]]:
+    """What lies in the world's spots on its first day, by the place whose ground holds it."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for row in _locations(revision):
+        things = [{"qty": 1, **_mapping(thing), "item_id": clean_text(_mapping(thing).get("item_id") or _mapping(thing).get("id")),
+                   "spot": clean_text(_mapping(spot).get("id"))}
+                  for spot in _rows(row.get("spots")) for thing in _rows(_mapping(spot).get("things"))]
+        if things:
+            found[clean_text(row.get("id"))] = things
+    return found
 
 
 def _to_the_hero(text: str) -> str:

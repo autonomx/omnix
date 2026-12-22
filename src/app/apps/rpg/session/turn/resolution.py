@@ -281,6 +281,27 @@ def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
                       action_result={"kind": "check", **done.record} if done.record else None)
 
 
+def _look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
+    """A look or a search aimed at a spot here or at a thing with a clue in it (deep-quests.md, 2): a look at a spot is
+    a search of it, with its roll; a thing is looked at closely, with none. None for every other look and check."""
+    from app.apps.rpg.rules.quest import searching, spots
+
+    if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
+        return None
+    simulation = _d(_sections.simulation_state_of(session))
+    if spots.spot_here(simulation, planned.target_id):
+        if planned.mechanic == "look" or planned.reason == "notice":
+            return _resolve_turn(planned.model_copy(update={"mechanic": "check", "reason": "search", "ticks": 1}),
+                                 session, "")
+        return None
+    found = searching.look_closely(simulation, planned.target_id)
+    if found is None:
+        return None
+    changes, lines = found
+    return Resolution(timed_changes(session, changes, MINUTES_PER_TICK), lines, minutes=MINUTES_PER_TICK,
+                      needs="standard_turn", action_result={"kind": "look", "target_id": planned.target_id}, paced=True)
+
+
 def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     mechanic = planned.mechanic
     slots = planned.slots
@@ -289,6 +310,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return refusal
     if mechanic == "act":
         return free_action(session)
+    if mechanic in {"look", "check"} and planned.target_id and (closer := _look_closer(planned, session)) is not None:
+        return closer
     if mechanic in {"look", "wait", "clarify"}:
         if mechanic == "look" and planned.target_id:  # a person looked at must be here (N1: one away failed the turn)
             away = _not_here(session, _d(_sections.simulation_state_of(session)), planned.target_id)
@@ -421,6 +444,20 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], made.lines, refused=True, told=False)
         minutes = UF.MOVE_MINUTES.get(planned.reason, 10)
         return Resolution(timed_changes(session, made.changes, minutes), made.lines, minutes=minutes, rolls=made.rolls)
+    if mechanic == "settle":  # a deep quest's question settled, let lie or followed (deep-quests.md, 2 and 4)
+        from app.apps.rpg.rules.quest.matters import act as matter_act
+        from app.apps.rpg.session.turn.suggestions import card
+
+        closed = matter_act(_d(_sections.simulation_state_of(session)), planned.target_id, turn_key=str(next_turn(session).turn_count),
+                            confirmed=planned.confirmed)
+        if closed.refused or not closed.changes:
+            sure = card(f"Yes: {closed.asks}", f"yes, {closed.asks}", "settle", planned.target_id) if closed.asks else None
+            asked = (sure.model_copy(update={"action": {**sure.action, "confirm_supplies": True}}),) if sure else ()
+            return Resolution([next_turn(session)], closed.lines, refused=True, told=False, choices=asked)
+        settled = planned.reason == "settle"  # an ending is told; a question let lie or taken up is the log's own line
+        return Resolution(timed_changes(session, closed.changes, closed.minutes), closed.lines, minutes=closed.minutes,
+                          told=settled, rolls=closed.rolls,
+                          action_result={"kind": "settle", "move": planned.reason, "detail": " ".join(closed.lines)})
     if mechanic == "treat":  # care for the hurt and ill (disease-and-medicine.md, 5 and 6)
         return _treated(planned, session)
     if mechanic == "rite":  # an act of faith (belief-and-culture.md, 6)
@@ -665,7 +702,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
-                   "scene": answer.scene, **({"also": dict(answer.also)} if answer.also else {})}
+                   "scene": answer.scene, "written_by_model": answer.written_by_model, **({"also": dict(answer.also)} if answer.also else {})}
                   if answer.line else None)
         from app.apps.rpg.rules.quest.leads import note_lead
 

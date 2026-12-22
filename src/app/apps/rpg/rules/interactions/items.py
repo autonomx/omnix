@@ -341,17 +341,23 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
 def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
             everything: bool = False) -> ItemOutcome:
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    ground = [_d(item) for item in _l(_d(_d(simulation.get("world_items")).get("by_location")).get(location))]
+    from app.apps.rpg.rules.quest import spots
+
+    reach = spots.within_reach(simulation)  # the open floor and the searched spots (deep-quests.md, 2)
+    ground = [row for _, row in reach]
     item = _find(ground, item_id)
     if not item:
         return ItemOutcome(lines=["Nothing by that name lies here to pick up."], refused=True)
-    owner = floor_owner(simulation, location)
-    if owner:  # an owned floor (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
+    location = next(place for place, row in reach if row is item)
+    owner = spots.owner_of_thing(simulation, location, item)
+    if owner:  # an owned floor or spot (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
         mine = next((row for row in ground if _id(row) == _id(item) and _s(row.get("owner")) == "hero"), None)
         if mine is None:
-            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {owner}'s, not yours."],
+            whose = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(owner)).get("name")) or owner
+            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {whose}'s, not yours."],
                                refused=True)
         item = mine
+        location = next(place for place, row in reach if row is item)
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,

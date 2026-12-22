@@ -13,16 +13,23 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
+    ClueFound,
     CombatAdvanced,
     ConditionsChanged,
+    EndingShut,
     ExperienceGained,
     HpChanged,
     ItemAdded,
     ItemDropped,
     ItemPickedUp,
     ItemRemoved,
+    LayerSettled,
     LevelReached,
     PurseChanged,
+    QuestionAnswered,
+    QuestionLetLie,
+    QuestionLost,
+    QuestionOpened,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -119,6 +126,11 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     stories = {_s(_d(row).get("quest_id")): _d(row) for row in _l(_d(_sections.quest_state_of(
         _d(_sections.simulation_state_of(document)))).get("quests")) if _d(row).get("story") is True}
 
+    rows = [_d(row) for row in _l(_d(_sections.quest_state_of(_d(_sections.simulation_state_of(document)))).get("quests"))]
+    finished = {_s(row.get("quest_id")) for row in rows if row.get("finished") is True}
+    taken_now = {change.quest_id for change in changes if isinstance(change, QuestStatusChanged)
+                 and change.status == "active" and change.quest_id not in finished}
+
     def item(item_id: str) -> str:
         return items.get(item_id) or item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
 
@@ -163,10 +175,28 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         elif isinstance(change, QuestStatusChanged) and change.quest_id in stories and (
                 change.status == "available" or stories[change.quest_id].get("offered_at_minute") is None):
             continue
+        elif isinstance(change, QuestStatusChanged) and change.by_log and change.quest_id in finished:
+            continue  # a finished quest with something left to follow, taken up again: its loose end says it
         elif isinstance(change, QuestStatusChanged):
             words = {"active": "taken on", "completed": "complete", "failed": "failed"}.get(change.status, change.status)
             facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: {words}",
                                      tone="loss" if change.status == "failed" else "gain"))
+        elif isinstance(change, ClueFound):  # a deep quest's (deep-quests.md, 4): what the log now holds
+            facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: something new in your log", tone="gain"))
+        elif isinstance(change, QuestionAnswered):
+            facts.append(OutcomeFact(kind="quest", text=f"Answered: {change.question}", tone="gain"))
+        elif isinstance(change, QuestionOpened) and change.quest_id not in taken_now:
+            facts.append(OutcomeFact(kind="quest", text=f"A new question: {change.question}"))
+        elif isinstance(change, QuestionLost):
+            facts.append(OutcomeFact(kind="quest", text=f"{'Within reach again' if change.back else 'Out of reach'}: "
+                                     f"{change.question}", tone="gain" if change.back else "loss"))
+        elif isinstance(change, QuestionLetLie):
+            facts.append(OutcomeFact(kind="quest", text=f"Let lie: {change.question}"))
+        elif isinstance(change, LayerSettled):
+            facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: {change.label}",
+                                     tone="loss" if change.failed else "gain"))
+        elif isinstance(change, EndingShut):
+            facts.append(OutcomeFact(kind="quest", text=f"No longer open to you: {change.label}", tone="loss"))
         elif isinstance(change, CheckResolved):
             facts.append(OutcomeFact(
                 kind="check", text=(f"{change.kind.replace('_', ' ').capitalize()}: d20 {change.natural} "

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
+from app.apps.rpg.foundation.safe_values import copy_state, safe_str as _s
 from . import coin_book as _book
 from .changes import (
     ExperienceGained, HpChanged, ItemAdded, ItemDropped, ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped,
@@ -14,6 +14,7 @@ from .changes import (
     AugmentInstalled, AugmentRemoved, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
 )
 
+from .reduce_layers import _clue_thing_gone
 from .reduce_shown import _show_cooldowns, _show_party, _show_progression, _show_worn, NEED_MOST
 from .reduce_writer import (
     _book_moved, _copper, _d_inventory, _ground, _items, _key, _member_gear, _member_row, _PLAYER, _purse, _put,
@@ -47,13 +48,17 @@ def apply_pack(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
         _write_items(writer, items)
     elif isinstance(change, ItemRemoved):
         items = _items(writer)
-        _take(items, change.item_id, change.quantity)
+        taken = _take(items, change.item_id, change.quantity)
         _write_items(writer, items)
         _water_held(writer, change.item_id, items)
+        if _s(taken.get("clue")):
+            _clue_thing_gone(writer, _s(taken["clue"]), change.act or ("gave" if change.to_npc else "used"),
+                             str(taken.get("name") or ""))
     elif isinstance(change, ItemDropped):
         items = _items(writer)
         taken = _take(items, change.item_id, change.quantity)
         ground = _ground(writer, change.location_id)
+        taken = {key: value for key, value in taken.items() if key != "spot"}  # it lies in the open now
         _put(ground, {**taken, "owner": change.owner} if change.owner else taken)
         _write_items(writer, items)
         writer.set(("simulation_state", "world_items", "by_location", change.location_id), ground)

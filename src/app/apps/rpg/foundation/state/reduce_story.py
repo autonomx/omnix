@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import copy_state
 from . import facts_book as _facts_book
 from .changes import (
     QuestPlaceReached, QuestProgressed, QUEST_ENDED, ArcActLinked, ArcCandidateDropped, ArcCandidateKept, ArcCrossed,
@@ -17,6 +16,7 @@ from .changes import (
     KnowledgeShared, QuestOffered, StandingChanged, LaterFactSet, LaterFactSettled, DeedCounted,
 )
 
+from .reduce_layers import _deep_quest, _DEEP_QUEST_CHANGES, _layered_status, _quest_rows, _write_quests
 from .reduce_shown import _show_standing, _show_what_has_changed
 from .reduce_writer import _DIRECTION, _FACTS, _WORD, _WORLD, _Writer, ChangeRejected
 
@@ -32,15 +32,6 @@ _GOALS = ("simulation_state", "npc_goal_state")
 _RUMOURS = ("simulation_state", "active_rumors")
 _LAYER = ("simulation_state", "lore_layer", "entries")
 RUMOURS_KEPT, WORD_SHOWN = 40, 12  # the rumours a campaign keeps going about, and those heard the sheet shows (EV-4)
-
-
-def _quest_rows(writer: _Writer, quest_id: str) -> tuple[list[dict[str, Any]], int]:
-    quests = writer.get(("simulation_state", "quest_state", "quests"))
-    rows = [dict(row) for row in quests] if isinstance(quests, list) else []
-    for index, row in enumerate(rows):
-        if quest_id in (row.get("quest_id"), row.get("id")):
-            return rows, index
-    raise ChangeRejected(f"no quest {quest_id}")
 
 
 def _lead_revision(lead_id: str) -> int:
@@ -62,17 +53,12 @@ def _add_knowledge(writer: _Writer, npc_id: str, facts: list[dict[str, Any]]) ->
     writer.set(_WORLD + ("knowledge",), known)
 
 
-def _write_quests(writer: _Writer, rows: list[dict[str, Any]]) -> None:
-    writer.set(("simulation_state", "quest_state", "quests"), rows)
-    writer.set(("state", "quests"), copy_state(rows))  # the play screen's projection
-
-
 def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
     """Quests, the leads to them, and what a campaign adds to its story. ``False`` for a change that is not of these."""
     if isinstance(change, QuestStatusChanged):
         rows, index = _quest_rows(writer, change.quest_id)
         before = rows[index].get("status")
-        rows[index] = {**rows[index], "status": change.status}
+        rows[index] = _layered_status(rows[index], change)
         environment = writer.get(("simulation_state", "environment"))
         minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
         if change.status == "active" and rows[index].get("accepted_at_minute") is None:
@@ -87,6 +73,8 @@ def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
             # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
             rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
         _write_quests(writer, rows)
+    elif isinstance(change, _DEEP_QUEST_CHANGES):
+        _deep_quest(writer, change)
     elif isinstance(change, QuestAdded):
         quests = writer.get(("simulation_state", "quest_state", "quests"))
         rows = [dict(row) for row in quests] if isinstance(quests, list) else []

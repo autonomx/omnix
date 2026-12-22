@@ -379,30 +379,32 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
 
 
 def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
-    """A thing lying on the floor of an owned place, the owner's (not one the hero put down), or {}."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import places as P
+    """A thing lying on the floor of an owned place, or in somebody's spot (deep-quests.md, 2): the owner's, not one
+    the hero put down; or {}."""
+    return _owned_thing(simulation, item_id)[1]
 
-    here = routines.hero_location(simulation)
-    if not item_id or not P.owner_of(L.world_of(simulation), here):
-        return {}
-    ground = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
-    return next((_d(row) for row in ground if _s(_d(row).get("owner")) != "hero"
-                 and _s(_d(row).get("item_id") or _d(row).get("id") or _d(row).get("name")) == item_id), {})
+
+def _owned_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict[str, Any], str]:
+    """The place whose ground holds it, its row, and whose it is."""
+    from app.apps.rpg.rules.quest import spots
+
+    for place, row in spots.within_reach(simulation) if item_id else ():
+        if _s(row.get("item_id") or row.get("id") or row.get("name")) == item_id:
+            owner = spots.owner_of_thing(simulation, place, row)
+            if owner:
+                return place, row, owner
+    return "", {}, ""
 
 
 def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A thing taken from an owned place's floor: moved into the pack under its own marked id (section 6)."""
     from app.apps.rpg.foundation.state.changes import ItemPickedUp
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import places as P
 
-    row = owned_floor_thing(simulation, item_id)
+    kept, row, owner = _owned_thing(simulation, item_id)
     if not row:
         return _refused("Nothing like that lies here to take.")
     here = routines.hero_location(simulation)
-    world = L.world_of(simulation)
-    owner = P.owner_of(world, here)
     who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key)
     act_id = act_id_for(turn_key, n)
     name = _s(row.get("name")) or item_id
@@ -412,7 +414,7 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
         count = int(row.get("qty", row.get("quantity", 1)) or 1)
         new_id = stolen_id(item_id, act_id)
         marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
-        changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=here, new_item_id=new_id,
+        changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=kept, new_item_id=new_id,
                                     marks=marks))
         from app.apps.rpg.rules.interactions import ammunition
 

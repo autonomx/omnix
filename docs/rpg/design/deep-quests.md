@@ -1,8 +1,9 @@
 # Deep quests: a quest is something to find out, and it goes as deep as the hero digs
 
 Status: **eighth draft, 2026-12-21; the owner asked on 2026-12-21 for the plan to be built, which takes Q-818 to Q-838,
-Q-842, Q-843 and Q-848 as recommended (section 11); being built on branch `rpg-deep-quests`.** Four
-forwarded reviews approved the design and asked for changes, and agents read the third, the fifth and the seventh
+Q-842, Q-843 and Q-848 as recommended (section 11); built 2026-12-22 on branch `rpg-deep-quests`, document version 71 (68 on that branch),
+not merged.** Section 13 says where the build differs from the plan. Layers written in play are built and off (Q-843).
+Four forwarded reviews approved the design and asked for changes, and agents read the third, the fifth and the seventh
 against the code. The last looked at five areas only and found the plan ready for step 1 after fixes, which are made
 here. What each said and what was done is in [deep-quests-reviews.md](deep-quests-reviews.md). Checked against `main` at
 document version 67 by reading the code and the Vesper-9 bundle; section 2's states were run through by a script, and
@@ -18,7 +19,7 @@ what each ending changes. The model writes the next truth when the author hasn't
 played.
 
 Section 3 works one shipped quest through in full: Juno Rask's *A Shift Nobody Worked*. **It spoils that quest and one
-of Juno's secrets.** The next free question number is Q-864. The numbers missing here belong to
+of Juno's secrets.** The next free question number is Q-901. The numbers missing here belong to
 [conduct-and-character.md](conduct-and-character.md).
 
 ## 0. Why: what the engine has today
@@ -603,13 +604,13 @@ usually minutes to write it. It is never on the turn.
   changes.
 - **What code can't judge:** whether the new truth contradicts an old one, whether a clue really shows the part it
   lists, whether a secret has slipped through reworded, and whether any of it surprises. A second, small call looks for
-  the first two and may refuse. It is given each new line about an existing person beside that person's whole record,
+  the first two and may refuse. It reads the answer part by part, each beside only the clues said to show it. It is given each new line about an existing person beside that person's whole record,
   secrets left out, and asked whether both can be true. For the third, the rule on what a new truth may name is the real
   guard, since the model can't reword what it was never shown. **Its silence proves nothing.** It lowers the number of
   bad layers, and the quality gate measures how many are left.
 - A detail that was only ever in the narrator's prose isn't in the record, so neither check can see it. Section 6 says
   how few of those there should be and what becomes of them.
-- **Two tries,** the second told why the first was refused. After that, a new try the next campaign day if the hero is
+- **Three tries,** each told why the one before was refused, all of it at once. After that, a new try the next campaign day if the hero is
   still asking. **After three such days the loose end is cold for good,** and no more is asked for. If the hero had
   taken a finished quest up again to follow it, and nothing else in it is left to do, the quest is finished again.
 
@@ -1029,3 +1030,93 @@ Step 1 alone shows whether this is more fun than a list of steps, with one quest
 5. Nobody can tell from the game which layers an author wrote and which were written in play.
 6. A player finds something in an ordinary place, knows it for what it is much later, and feels that they made the
    connection themselves, not that the game sent them back to it.
+
+## 13. As built
+
+What the plan left open, or the code settled another way.
+
+**Who minds (step 2, `rules/quest/minding.py`):**
+
+- A layer's `minds` names one person, what they say to being asked (`aside`), one or two `moves` in order, and the clue
+  that calms them (`until`): the one they told the hero themselves. A group that minds does so through one person of it.
+- The first move answers the asking and the second the hero's asking on after it. An offer or a threat is made face to
+  face. The rest takes an hour, is done while the hero is elsewhere, and its mark is told when they come back.
+- A threat costs 10 regard. Coin taken and asked on costs 15, once. Somebody warned wants 20 more trust, or twice the
+  price, and says they were told not to talk about it.
+- Before anything is taken away the code works out every question of every quest without it. An act that would leave one
+  with no answer or no way to settle it isn't done. Other things lying in a spot that is taken are left on the ground.
+- A `whereabouts` effect may name hours (`from_hour`, `to_hour`). Imre, with his stool folded, works off his skiff from
+  17:00 to midnight; by day nobody finds him, and he doesn't count as gone.
+- Trying to settle a question by word with nobody there who could be told gets *You know. Whoever you would settle it
+  with isn't here.*
+
+**Layers written in play (step 3, `rules/quest/writing.py`, `written.py`, `record.py`,
+`narration/game_master/layer_call.py`):**
+
+- They are off until the setting *Deeper questions written in play* is turned on, campaign by campaign. Q-843 keeps it
+  so: nobody gets them without asking while the owner hasn't read what step 0 produced.
+- With them on, a story from the hero's own talk is told as a question from the start, its first layer written with the
+  same rules and the same second call. A companion's own story keeps its steps, since the party's rules read them.
+- A draft waits on the quest and is told to nobody. The rules read it when it comes back, and again when the hero
+  follows the loose end.
+- An author marks a quest `open`, and may let its writer read named secrets (`may_use`). Those people and places can then
+  be named in the new truth.
+- What a written layer can't have, though an authored one can: false clues, a first sight before its question opens, and
+  somebody who takes a clue away or destroys it. Each needs an author's care to be fair.
+- At most two of its clues are things the hero already knows, and never enough on their own to answer it.
+- A layer brings at most two people and one place, and all of a quest's layers together at most five and two.
+- `rests_on` takes the ids of facts the writer was given: a row of somebody's record, a clue already found, or the
+  answer of a layer above it.
+
+**Step 0's trials.** Three were run on 2026-12-22, each asking for the same 18 deeper questions of six quests. Another
+model read every written one cold, with only the clues, and judged it. **None passed, so written layers stay off.**
+Q-843 is the owner's.
+
+| Measure | Asked for | Haiku, first | Haiku, with sharper prompts | Sonnet, same prompts |
+|---|---|---|---|---|
+| Taken by the rules, of 18 (at the first try) | | 3 (0) | 10 (5) | 14 (4) |
+| Median time to write one | | 128 s | 172 s | 98 s |
+| Smallest clue sets that gave a cold reader the whole answer | every one | 0 of 11 | 7 of 39 | 17 of 57 |
+| Questions where every set did | all | 0 of 3 | 0 of 10 | 0 of 14 |
+| Changes the meaning, 1 to 5 | 4 | 2.7 | 2.3 | 3.1 |
+| Fair clues | 4 | 3.3 | 2.9 | 3.1 |
+| Endings that cost something | 4 | 2.0 | 2.0 | 2.2 |
+| A shape of its own | 4 | 3.0 | 2.5 | 2.9 |
+| Truths spread over the world | 4 | 4.0 | 3.2 | 4.0 |
+
+- The deciding fault is the deduction. A reader who has one smallest set of clues seldom gets the whole answer from it.
+- The judge's most frequent complaint is the endings: one is plainly right and costs nobody much. The next is somebody
+  who says the answer outright, so nothing is left to work out.
+- A stronger writer helps and isn't enough. The files are `docs/measurements/rpg-layers-*.md`, and each written
+  question can be read there as a player would meet it.
+
+**Growth, and a second shipped quest (step 4, `rules/arc/growth.py`):**
+
+- A quest with layers is asked once, at its bottom, whether it grows into a thread. An author's quest may, the same as a
+  story from the hero's talk. A quest finished short of its bottom isn't asked.
+- The Market Road's *The Missing Guards* has two layers. It is marked `open`, and its writer may use Bran's secret, since
+  its last loose end is about him.
+- **An author's check that the plan didn't have:** an open quest whose last loose end is about somebody with a secret is
+  refused unless `may_use` names them. Otherwise the writer would be asked to explain something it isn't told, and would
+  have to be refused every time.
+- Aurelia's *A Page Cut from the Registry* keeps its steps.
+
+**A thing somebody holds (`rules/quest/spots.py`, `layers.py`):**
+
+- A proof in the hero's pack doesn't depend on the spot it came from. The spot can burn down and the thing still counts.
+- What the law holds as evidence isn't gone, since it can be got back. A question that needs it stays open, and an ending
+  that needs it reads as *not now* and not as shut. Whoever minds can't take it from the chest.
+- What the hero lent a friend to wear or carry isn't gone either: the friend gives it back when asked, or on leaving.
+  It counts as the law's evidence does, *not now* until the hero has it.
+- A thing given back goes into the spot it was taken from, or onto the ground there if the spot is gone.
+- A search of the area for a hidden place says *Nothing stands out* too, where the place has spots.
+
+**What must not be said early (`withheld_lines`):** besides unfound clues, the lines checked against everything told
+hold each part of the answer, each ending's name, what each ending or failed try would say, and a minder's first words.
+
+**A guard in the brush.** *The Missing Guards* put a person, Wenna, in the Brushland. A place somebody lives in isn't
+wild, so for a while no beast, stranger or bounty hunter was met there. She is marked `roams` now
+([encounters.md](encounters.md)).
+
+**Ordinary quests, when somebody they need dies (Q-838, `rules/quest/progress.py`):** the rule and its limits are in
+[quests.md](quests.md), under *Somebody the quest needs dies*.

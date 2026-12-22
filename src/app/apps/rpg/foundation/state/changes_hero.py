@@ -46,6 +46,9 @@ class ItemRemoved(_Change):
     quantity: int = Field(default=1, ge=1)
     to_npc: str = ""  # whom it was given to, when it was (a quest's ``give`` step; dynamic-quests.md, 8)
     definition_id: str = ""  # what it was made from: a quest's give, a favour and a gift read it (the row may be gone)
+    # How it left the hero, when a rule says so: a thing a quest's clue is in is out of reach with it, and what was
+    # done with it is told (deep-quests.md, section 8). The reducer reads the clue from the row it takes.
+    act: Literal["", "gave", "sold", "used", "destroyed", "taken"] = ""
     # What was given is worth in copper, all of it, read before the stack goes (conduct-and-character.md, 3): 0 for a
     # thing the world has no definition of, and for a stolen one handed to the one it was taken from.
     worth: int = Field(default=0, ge=0)

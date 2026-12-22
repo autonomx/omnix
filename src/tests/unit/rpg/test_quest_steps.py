@@ -75,6 +75,41 @@ def test_a_deadline_gone_by_fails_the_quest_and_costs_the_givers_trust() -> None
     assert [(change.npc_id, change.delta) for change in changes if change.type == "regard_changed"] == [("npc:bran", -10)]
 
 
+def _with_dead(quest: dict, *dead: str) -> dict:
+    document = _document(quest)
+    document["simulation_state"]["world_model"]["npcs"] = {
+        npc_id: {"name": name, **({"dead": True} if npc_id in dead else {})}
+        for npc_id, name in (("npc:bran", "Bran"), ("npc:mira", "Mira"), ("npc:orik", "Orik"))}
+    return document
+
+
+def test_a_step_only_the_dead_could_help_with_fails_the_quest_and_says_why() -> None:
+    """Q-838: another way of the step if there is one, else the quest fails and says why."""
+    either = {**RATS, "steps": [{"id": "ask", "summary": "Ask Bran or Mira", "any_of": [
+        {"talk": "npc:bran"}, {"all_of": [{"give": "item:key", "target": "npc:mira"}], "told": "Mira nods."}]}]}
+    document, _, lines = _advance(_with_dead(either, "npc:bran"), [])
+    assert _quest(document)["status"] == "active" and not lines, "Mira can still be asked"
+    document, changes, lines = _advance(_with_dead(either, "npc:bran", "npc:mira"), [])
+    assert _quest(document)["status"] == "failed"
+    assert lines == ["Cellar Rats has failed: Bran and Mira are dead, and it can't be done without any of them."]
+    only = {**RATS, "giver_id": "npc:orik", "steps": [{"id": "ask", "summary": "Ask Bran", "all_of": [{"talk": "npc:bran"}]}]}
+    document, changes, lines = _advance(_with_dead(only, "npc:bran"), [])
+    assert lines == ["Cellar Rats has failed: Bran is dead, and it can't be done without them."]
+    assert [(change.npc_id, change.delta) for change in changes if change.type == "regard_changed"] == [("npc:orik", -10)]
+
+
+def test_what_the_dead_gave_first_counts_and_a_later_step_is_judged_when_it_comes() -> None:
+    document, _, lines = _advance(_with_dead(RATS, "npc:bran"), [])
+    assert _quest(document)["status"] == "active" and not lines, "the rats come first"
+    last = {**RATS, "steps": [{"id": "ask", "summary": "Ask Bran", "all_of": [{"talk": "npc:bran"}]}]}
+    document, _, _ = _advance(_with_dead(last, "npc:bran"), [DialogueExchanged(npc_id="npc:bran")])
+    assert _quest(document)["status"] == "completed", "said in the turn they died"
+    thought = {**RATS, "steps": [{"id": "earn", "summary": "Earn Bran's regard and reach the inn", "all_of": [
+        {"regard": "npc:bran", "at_least": 0}, {"reach": "loc:mill"}]}]}
+    document, _, _ = _advance(_with_dead(thought, "npc:bran"), [])
+    assert _quest(document)["status"] == "active", "what they thought of the hero is settled already"
+
+
 def test_a_talk_about_something_needs_the_line_to_answer_its_step() -> None:
     """EV-3: a step that asks something particular of someone is done by a line whose reading names it (its address,
     accepted by the plan); talking to them of anything else does not do it, and no word of the line is matched."""

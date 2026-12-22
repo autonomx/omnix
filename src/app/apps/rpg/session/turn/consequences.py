@@ -68,6 +68,19 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
             "choices": answers}
 
 
+def _named_to_the_player(session: Mapping[str, Any], planned: PlannedAction, refused: bool) -> tuple[str, str | None]:
+    """The mechanic and target the turn's report names: its own, but for an ending of a deep quest tried in words
+    before it can be taken. That there is such an ending stays on the server (deep-quests.md, 6): the turn is the
+    hero's own try, at whoever they were speaking to."""
+    from app.apps.rpg.rules.quest.matters import out_of_reach
+
+    if (planned.mechanic != "settle" or not refused
+            or not out_of_reach(_d(_sections.simulation_state_of(session)), planned.target_id or "")):
+        return planned.mechanic, planned.target_id
+    focus = _s(_d(_d(_sections.runtime_state_of(session)).get("dialogue_focus")).get("target_id"))
+    return "act", focus or None
+
+
 def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
     """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1)."""
     from app.apps.rpg.rules.exploration import rooms_cleared
@@ -136,8 +149,11 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
+    from app.apps.rpg.rules.quest.layer_steps import bottoms, judged, layer_turn
+    from app.apps.rpg.rules.quest.minding import minding
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
+    from app.apps.rpg.rules.quest.writing import asking, opening
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.wayside import settle as settle_wayside
@@ -156,6 +172,13 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),
                  lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
+                 # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
+                 lambda simulation: layer_turn(simulation, applied),
+                 lambda simulation: (opening(document), []),  # a layer written in play joins as its question opens
+                 judged,
+                 lambda simulation: (asking(simulation, revision), []),  # and the one under it is asked for
+                 # who minds the hero asking, what they do about it, and the marks of it (deep-quests.md, 2)
+                 lambda simulation: minding(simulation, applied),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: turn_facts(simulation, [*applied, *changes]),
@@ -181,6 +204,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
                  # crime-and-law.md, 0b)
                  law_turn,
+                 # a quest with layers that has nothing left in it, after the turn's last change to any quest
+                 bottoms,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the

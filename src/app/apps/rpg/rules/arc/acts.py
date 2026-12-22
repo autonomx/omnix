@@ -23,6 +23,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.quest_layers import layers_of
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     ArcActLinked,
@@ -203,6 +204,10 @@ def story_cast(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple
             people.append(_s(routine.get("npc_id")))
     made = [entry_id for entry_id, row in world_entries(simulation).items()
             if _s(_d(row.get("provenance")).get("package")) == quest_id and row.get("family") == "person"]
+    for layer in layers_of(quest):  # a deep quest's people: who its questions the hero met rest on
+        if _s(layer.get("state")):
+            people += [_s(_d(source).get("id")) for clue in _l(layer.get("clues")) for source in _l(_d(clue).get("sources"))
+                       if _s(_d(source).get("kind")) == "person"]
     cast = _cast(people[0], people[1], [], [], {}, stages) + [person for person in people[2:] + made if person]
     places = [*_places([], stages), *(_s(place) for place in _l(quest.get("locations")) if _s(place))]
     return list(dict.fromkeys(person for person in cast if person)), list(dict.fromkeys(places))

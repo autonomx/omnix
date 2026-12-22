@@ -369,9 +369,10 @@ NODES = [
          "can make, prices, a closed seller or somebody gone, that nothing the hero knows, sees or was told this turn "
          "bears out, from fact_claims and rules/fact_claims.py), and stores an immutable "
          "response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player "
-         "chose, else the canonical response.",
+         "chose, else the canonical response. A deep quest's scene is read once more before it is shown "
+         "(odd_check.py): what is odd in it and wasn't given is asked for again without it, then left out.",
          [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/",
-          A + "narration/chosen_response.py"],
+          A + "narration/chosen_response.py", A + "narration/odd_check.py"],
          key_files=[A + "narration/narrative_engine/service.py", A + "narration/narrative_engine/planner.py",
                     A + "narration/narrative_engine/writer.py", A + "narration/narrative_engine/validation.py",
                     A + "narration/narrative_engine/claims.py", A + "narration/narrative_provider.py",

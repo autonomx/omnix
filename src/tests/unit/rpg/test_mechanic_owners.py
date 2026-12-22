@@ -43,6 +43,7 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
+    "settle": "app.apps.rpg.rules.quest.matters",  # a deep quest's ending, let lie, looked into (deep-quests.md)
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
     "learn_power": "app.apps.rpg.rules.powers.learning",  # a power learned from a teacher (powers.md, 9)
@@ -134,6 +135,7 @@ FOLD_IN_OWNERS = {
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
+    "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",  # deep-quests.md, 5
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
@@ -164,6 +166,8 @@ CHANGE_WRITES = {
     "fact_set": {"facts", "later_facts"}, "fact_claimed": {"facts", "later_facts"},
     "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
     "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
+    # what they did, and the spot or thing it took, the hero's pack included (deep-quests.md, 2)
+    "pushed_back": {"quests", "world", "inventory"},
     "person_born": {"family", "world"},  # a world child, a new person, then family's record (living-world.md, 4)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
@@ -176,6 +180,10 @@ CHANGE_WRITES = {
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
+    # a deep quest's clue may be a thing, put where it lay or in the pack; a thing given away, sold or used is kept on
+    # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
+    "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
+    "sight_seen": {"inventory", "world"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back
@@ -311,6 +319,8 @@ HARMLESS = frozenset({
     "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
+    # a deep quest's (deep-quests.md): a line learnt, a person put out of reach by another change, a memory taken
+    "clue_found", "clue_lost", "knowledge_forgotten", "question_heard", "pushed_back",
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "member_power_used", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",

@@ -5,9 +5,10 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.state.bond import tier
+from app.apps.rpg.foundation.state.quest_layers import begun
 from .published_world_setup import (
     bestiary_mechanics, companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
-    picked_starting_items, session_world_model,
+    picked_starting_items, session_world_model, spot_things,
 )
 
 
@@ -355,7 +356,8 @@ def _apply_published_opening_state(
             "current_location_name": location_name,
             "summary": description,
             # The quest the opening starts on is taken up now: a deadline it has runs from the opening's clock.
-            "quests": [{**quest, "accepted_at_minute": int(environment.get("absolute_minutes") or 0)}
+            "quests": [begun({**quest, "accepted_at_minute": int(environment.get("absolute_minutes") or 0)},
+                             int(environment.get("absolute_minutes") or 0))
                        if quest["status"] == "active" else quest
                        for quest in opening_quests(revision, scenario, lead_seed_id=lead_seed_id,
                                                    story_running=story_running, arc_opening=arc_opening)],
@@ -461,6 +463,12 @@ def _apply_published_opening_state(
             },
         }
     )
+    lying = spot_things(revision)
+    if lying:  # what the world's spots hold (deep-quests.md, 2): on the ground, each row naming its spot
+        items = _record(simulation.get("world_items"))
+        ground = _record(items.get("by_location"))
+        simulation["world_items"] = {**items, "by_location": {
+            **ground, **{place: [*(ground.get(place) or ()), *rows] for place, rows in lying.items()}}}
     from app.apps.rpg.world.npc_evolution_state import apply_npc_evolution_event
 
     for npc_id, trust in companion_candidates(world_model).items():

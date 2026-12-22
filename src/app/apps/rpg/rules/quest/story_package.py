@@ -759,9 +759,27 @@ def _endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], oppos
             raise _Refused(f"ending {title!r} needs two ways of one stage, and the hero takes one")
 
 
+def _reward(simulation: Mapping[str, Any], raw: Any) -> dict[str, Any]:
+    """What a story pays, within the hero's level's budget."""
+    from app.apps.rpg.rules.budgets import budget
+
+    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+    reward, rewards = _d(raw), budget(simulation, level).quest_reward
+    xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or reward.get("coin") or 0)
+    if not rewards.xp.holds(xp) or not rewards.copper.holds(copper):
+        raise _Refused(f"its reward is outside the level's budget ({rewards.xp.low}-{rewards.xp.high} xp, "
+                       f"{rewards.copper.low}-{rewards.copper.high} copper)")
+    return {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}
+
+
+def _lead_quest_id(document: Mapping[str, Any], lead_id: str) -> str:
+    """An id that names no part of the story (its changes are seen before it is offered): the lead's revision."""
+    revision = _s(lead_id).split(":")[1] if _s(lead_id).count(":") >= 2 else _slug(lead_id)
+    return f"gm:{_campaign(document)}:story-{revision}"
+
+
 def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any],
                    raw: Mapping[str, Any]) -> list[StateChange]:
-    from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.direction import allows, counted
     from app.apps.rpg.rules.routines import clock
 
@@ -769,9 +787,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     title = _text(raw.get("title"), 120)
     if not title:
         raise _Refused("a story has a title")
-    # An id that names no part of the story (its changes are seen before it is offered): the lead's revision.
-    revision = _s(lead_id).split(":")[1] if _s(lead_id).count(":") >= 2 else _slug(lead_id)
-    quest_id = f"gm:{_campaign(document)}:story-{revision}"
+    quest_id = _lead_quest_id(document, lead_id)
     logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     if quest_id in logged:
         raise _Refused(f"{title!r} is already in the log")
@@ -798,12 +814,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     if chapters == 1:
         _endings_reachable(quest_id, stages, opposition, endings)
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
-    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
-    reward, rewards = _d(raw.get("reward")), budget(simulation, level).quest_reward
-    xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or 0)
-    if not rewards.xp.holds(xp) or not rewards.copper.holds(copper):
-        raise _Refused(f"its reward is outside the level's budget ({rewards.xp.low}-{rewards.xp.high} xp, "
-                       f"{rewards.copper.low}-{rewards.copper.high} copper)")
+    reward = _reward(simulation, raw.get("reward"))
     # The truth is told only where it comes out: the reveal stage's ways and the keeper's secret (section 3).
     reveal_tells = {_s(way.get("told")) for way in ([stages[reveal]] if "all_of" in stages[reveal]
                                                     else _l(stages[reveal].get("any_of")))}
@@ -830,7 +841,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
            **({"fail_when": fail_when} if fail_when else {}), "locations": places,
            # By id: what is shown of them is the places of the stages the hero has come to (public_row).
            "place_names": {entry_id: name for entry_id, name in names.items() if name},
-           "reward": {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}}
+           "reward": reward}
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret
