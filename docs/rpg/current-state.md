@@ -526,7 +526,7 @@ The four strict xfails in the playthrough suite:
   councils; illnesses in worlds, the editor and the World Forge; the play screen's lines. Gates run: the focused files
   (`test_health_*.py`, `test_chatter_sickness.py`, `test_illness_forge.py`), the published-world golden, one playthrough
   file (`test_health.py`), web tests and build. Owed: the full suites, the model gates (intent, narrator, chatter, World
-  Forge), the balance simulation of the plan's section 12, the owner's review of the shipped worlds' illnesses.
+  Forge), the bands of the plan's section 12 other than the hero's level (measured, inside its band), the owner's review of the shipped worlds' illnesses.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, on `main` since 2026-12-21; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

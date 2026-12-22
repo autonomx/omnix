@@ -30,8 +30,18 @@ def _board(play) -> list[str]:
     return [job["title"] for card in brokers_view(play.simulation()) for job in card["board"]["jobs"] if not job["taken"]]
 
 
+def _no_sickness(play) -> None:
+    """What wolves' bites and beatings leave (disease-and-medicine.md) would make eight hunts about medicine."""
+    from app.apps.rpg.session.service import load_session, save_session
+
+    session = load_session(play.session_id)
+    session["simulation_state"]["campaign_rules"]["settings"]["sickness"] = "off"
+    save_session(session, compact=False)
+
+
 def test_a_side_quest_from_a_pressure_is_offered_done_and_eases_it(launch) -> None:
     play = launch("aurelia")
+    _no_sickness(play)
     play.turn("look around")
     play.turn("go to Starfall Village")
     assert not any(row["title"] == TITLE for row in play.public()["quests"])  # the guild's request, not the captain's

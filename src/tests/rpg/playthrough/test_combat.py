@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.apps.rpg.rules.health.injuries import BEATEN
 from tests.rpg.playthrough.campaigns import POSTGRES, in_worlds
 
 pytestmark = POSTGRES
@@ -65,7 +66,8 @@ def _minutes(play) -> int:
 @pytest.mark.parametrize("world", in_worlds("aurelia"))
 def test_fight_to_defeat_is_a_setback(launch, world) -> None:
     """A lost fight (docs/rpg/design/stakes.md): the hero wakes where they last rested, eight hours later, at a
-    quarter of their strength and battered, a fifth of the purse gone; a night's rest ends being battered."""
+    quarter of their strength and battered, a fifth of the purse gone; a night's rest ends being battered. A beating may
+    leave one injury besides (disease-and-medicine.md, 3), which takes weeks, not a night."""
     play, foe = launch(world), FOES[world][1]
     play.turn("go to Starfall Village")
     play.turn("I rent a room for the night from Orik Stonewake.")
@@ -82,7 +84,8 @@ def test_fight_to_defeat_is_a_setback(launch, world) -> None:
     assert not play.combat().get("active") and play.combat()["ended_reason"] == "party_side_defeated"
     assert play.location() == "location:aurelia:starfall-village"  # back where they last rested
     assert play.hp() == 100 // 4
-    assert [condition["kind"] for condition in state.get("conditions") or ()] == ["battered"]
+    battered, *injuries = [condition["kind"] for condition in state.get("conditions") or ()]
+    assert battered == "battered" and len(injuries) <= 1 and set(injuries) <= set(BEATEN)
     assert play.purse() == purse - max(1, purse // 5)
     assert _minutes(play) >= minutes + 8 * 60
     assert state.get("defeats") == 1
@@ -91,7 +94,7 @@ def test_fight_to_defeat_is_a_setback(launch, world) -> None:
 
     play.turn("I rent a room for the night from Orik Stonewake.")  # a full rest ends being battered
     play.turn("I go to my room and sleep for the night.")
-    assert not play.player_state().get("conditions")
+    assert [condition["kind"] for condition in play.player_state().get("conditions") or ()] == injuries
 
 
 @pytest.mark.parametrize("world", in_worlds("aurelia"))
