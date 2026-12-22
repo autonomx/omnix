@@ -29,7 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
-from app.apps.rpg.rules.routines import HOME
+from app.apps.rpg.rules.routines import HOME, clock
 
 # How many named people a unit holds, its author's included (Q-26: a setting of the world, by default by size).
 DEFAULT_COUNT = {"hamlet": 5, "village": 10, "town": 30, "district": 25, "city": 80}
@@ -528,7 +528,8 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
             if not reason:
                 profiled.append(PersonProfiled(npc_id=_s(person.get("id")), profile=profile, provenance="generated"))
     return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,  # type: ignore[list-item]
-                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped),
+                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped,
+                                    minute=clock(simulation)),
                    *profiled, *_sellers_opened(document, rows)])
 
 

@@ -190,6 +190,8 @@ class BestiaryPlay(BaseModel):
     power_user: PowerSource | None = None
     # The type of shots it carries and may leave a few of (ammunition.md, 6); one that shoots by its nature has none.
     ammunition: str = Field(default="", max_length=80)
+    # The kind of illness its bite may give (disease-and-medicine.md, 13); "none" where its lore says one and it has none.
+    carries: Literal["bite", "none"] | None = None
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":

@@ -162,7 +162,7 @@ def apply_hero(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
         checks = writer.get(("simulation_state", "checks"))
         checks = dict(checks) if isinstance(checks, dict) else {}
         # An aimed check's ask and subject are kept only when set (real-people.md, 2): a plain check's record is as it was.
-        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject", "edge", "other")
+        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject", "treatment", "edge", "other")
                                                                       if not getattr(change, key))}),
                   "tick": int(writer.get(("simulation_state", "tick")) or 0)}
         history = [row for row in checks.get("history") or () if isinstance(row, dict)]

@@ -18,6 +18,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules.health import words as health_words
+from app.apps.rpg.rules.routines import clock
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -213,7 +215,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     lines = []
     if "health" in topics:
         hp = _d(_d(player.get("resources")).get("hp"))
-        conditions = [_s(_d(condition).get("kind")) for condition in _l(player.get("conditions"))]
+        conditions = health_words.told(simulation, _l(player.get("conditions")), clock(simulation))
         lines.append(f"You have {int(hp.get('current') or 0)} of {int(hp.get('max') or 0)} health"
                      + (f"; you are {' and '.join(conditions)}." if conditions else "."))
     if "progress" in topics:

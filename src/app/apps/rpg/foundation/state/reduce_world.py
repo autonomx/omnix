@@ -336,7 +336,8 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     writer.set(_WORLD + ("routines",), routines)
     slices[str(change.slice)] = len(added)
     record.update(anchor=change.anchor, places=list(change.places), digest=change.digest, slices=slices,
-                  slice_count=change.slice_count, people=[*(str(npc) for npc in record.get("people") or ()), *added])
+                  slice_count=change.slice_count, people=[*(str(npc) for npc in record.get("people") or ()), *added],
+                  minute=change.minute)
     if change.slice == 0:
         record["crowd"] = {place: dict(counts) for place, counts in change.crowd.items()}
     writer.set(("simulation_state", "population", change.unit_id), record)

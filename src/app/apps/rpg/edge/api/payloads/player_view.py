@@ -45,6 +45,7 @@ def player_session_view(session: Any) -> Any:
         return session
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
+    from app.apps.rpg.edge.api.payloads.health_view import with_shown_bodies, with_shown_sheet
     from app.apps.rpg.world.looks import campaign_style
 
     style = campaign_style(session)  # how people, creatures and items look (looks.md)
@@ -55,9 +56,11 @@ def player_session_view(session: Any) -> Any:
         view["state"] = _with_party_looks(view["state"], simulation, style)
         view["state"] = _with_powers_to_learn(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
+        view["state"] = with_shown_sheet(simulation, view["state"])
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
+    view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
     _redact_quests(view)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
@@ -240,6 +243,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
     them, and what each remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.edge.api.payloads.health_view import ailing
     from app.apps.rpg.rules import routines
     from app.apps.rpg.world.looks import person_look
 
@@ -250,7 +254,7 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
                 "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id)),
-                **_heard_of_you(simulation, str(npc_id))}
+                **_heard_of_you(simulation, str(npc_id)), **ailing(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,

@@ -28,7 +28,8 @@ def _listed(assignment: Any, rows: list[str]) -> str:
 
 
 def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str, target: str, *, turn_key: str,
-         segment: str, gone: int = 0, edge: Any = None, choice: Choice = DEFAULT) -> TravelResolution:
+         segment: str, gone: int = 0, edge: Any = None, choice: Choice = DEFAULT,
+         stop_at: int | None = None) -> TravelResolution:
     """One road, from ``current`` to the neighbouring ``target``: the waterskin filled where water is free, the road
     walked (``walk``: meals, camps), and its changes (the turn counted, when ``counted`` is given) and what the hero
     sees there; or, when the body can go no further, a stop on the road (``stopped``, at the ``wayside_id`` spot as
@@ -77,7 +78,8 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     march = marching_minutes(road) if spot is None else max(1, round(marching_minutes(road) * (1 - start)))
     driven = _drive(reduce(dict(document), filled)[0] if filled else document, assignment, choice, route=route,
                     edge=edge, way=way, start=start, march=march, now=now, turn_key=turn_key, segment=segment,
-                    under=under, road=(start_end, target), route_id=route_id, current=current, goal=name)
+                    under=under, road=(start_end, target), route_id=route_id, current=current, goal=name,
+                    stop_at=stop_at)
     walked = driven.walked
     minutes = walked.minutes
     body = [*rejoined, *filled, *walked.changes, *_nights(assignment, walked, driven.dropped)]
@@ -92,7 +94,7 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
                    PresenceChanged(location_id=here, present_npc_ids=()), passing]
         return TravelResolution(changes, [*ride_lines, *_road_lines(walked)], minutes=minutes, destination=here,
                                 target=target, critical_at=walked.critical_at, ride_lines=ride_lines, halted=True)
-    if walked.stopped:
+    if walked.stopped or walked.ill:
         return _stopped(document, counted, body, passing, walked, current, (start_end, target), driven.along, name,
                         route_id)
     if walked.died:
@@ -166,7 +168,7 @@ def _fuel_used(simulation: Mapping[str, Any], assignment: Any, minutes: int) -> 
 
 def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, route: Mapping[str, Any], edge: Any,
            way: str, start: float, march: int, now: int, turn_key: str, segment: str, under: Any,
-           road: tuple[str, str], route_id: str, current: str, goal: str) -> _Driven:
+           road: tuple[str, str], route_id: str, current: str, goal: str, stop_at: int | None = None) -> _Driven:
     """The road's ``march`` minutes by the party's means (sections 7 and 8): walked as ``walk`` does, each body at its
     own activity, and each powered ride burning fuel by the minutes it is operated. A tank that empties on the way, or
     a wagon or vehicle that breaks down (phase 3, Q-339), splits the road there: the ride is parked at the wayside
@@ -194,9 +196,9 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
         stop_in, stop_row, broke = min(stops) if stops else (left_march + 1, "", False)
         first_march = min(left_march, max(1, stop_in))
         walked = walk(doc, march=first_march, now=at, turn_key=turn_key, segment=piece, under=under,
-                      activity=means_now.activity(HERO), member_activities=means_now.activities())
+                      activity=means_now.activity(HERO), member_activities=means_now.activities(), stop_at=stop_at)
         fuel = _fuel_used(simulation, means_now, walked.marched)
-        if stop_in >= left_march or walked.stopped or walked.died or walked.marched < first_march:
+        if stop_in >= left_march or walked.stopped or walked.ill or walked.died or walked.marched < first_march:
             pieces.append(replace(walked, changes=[*walked.changes, *fuel]))
             return _Driven(_joined(pieces), here_share + (1 - here_share) * walked.marched / max(1, left_march), lines,
                            dropped=tuple(dropped))
@@ -245,7 +247,7 @@ def _joined(pieces: list[Walked]) -> Walked:
         camp_at += done.camp_at
     last = pieces[-1]
     return Walked(changes, minutes, camps, last.died, used, critical, stopped=last.stopped, marched=marched,
-                  camp_at=tuple(camp_at))
+                  camp_at=tuple(camp_at), ill=last.ill)
 
 
 def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> list[tuple[int, str]]:
@@ -373,6 +375,10 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
         moved = [LocationChanged(location_id=here, location_name=f"The road between {first} and {second}"),
                  PresenceChanged(location_id=here, present_npc_ids=())]
     changes = [*([counted] if counted is not None else []), *body, *moved, passing]
+    if walked.ill and not walked.stopped:  # why is the illness's own line to say (rules/health/day.py)
+        return TravelResolution(changes, [f"You set out for {goal}, and stop on the road, {_took(walked.minutes)} on.",
+                                          *_road_lines(walked)], minutes=walked.minutes, destination=here,
+                                target=road[1], critical_at=walked.critical_at, ill=True)
     stages = survival.stages(_d(_sections.simulation_state_of(reduce(dict(document), changes)[0])))
     need = max(stages, key=lambda key: (stages[key], key == "thirst"))
     state = {"hunger": "starving", "thirst": "parched"}[need]

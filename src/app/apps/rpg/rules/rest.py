@@ -21,8 +21,10 @@ from app.apps.rpg.foundation.state.changes import (
     ServiceUsed,
     StateChange,
 )
-from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions, healing
+from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.wording import in_sentence
 
 # kind: (minutes, fatigue, share of missing HP restored, a full rest)
@@ -66,9 +68,10 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> list[str]:
     return lines
 
 
-def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateChange]:
-    """Each of the party: battered ends, and a wound is a night nearer healing; the members get back ``share`` of
-    their missing health, as the hero does, half while wounded (party.md, 4)."""
+def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends: int) -> list[StateChange]:
+    """Each of the party: battered ends, a wound is a night nearer healing, and a fresh concussion mends sooner; the
+    members get back ``share`` of their missing health, as the hero does, half while wounded (party.md, 4) and what an
+    illness allows (disease-and-medicine.md, 3). ``began`` and ``ends`` are the rest's own minutes."""
     player = _d(_sections.player_state_of(simulation))
     from app.apps.rpg.rules.party.members import active_members
 
@@ -77,21 +80,13 @@ def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateC
     changes: list[StateChange] = []
     for actor_id, actor in party:
         held = conditions(actor)
-        kept = []
-        for condition in held:
-            if condition.get("kind") == BATTERED:
-                continue
-            if condition.get("kind") == WOUNDED:
-                left = int(condition.get("rests_left") or WOUND_RESTS) - 1
-                if left <= 0:
-                    continue
-                condition = {**condition, "rests_left": left}
-            kept.append(condition)
+        eased = [injuries.a_rest_less(row, at=ends) for row in held if row.get("kind") != BATTERED]
+        kept = injuries.rested([row for row in eased if row is not None], began=began)
         if kept != held:
             changes.append(ConditionsChanged(actor_id=actor_id, conditions=tuple(kept)))
         if actor_id != "player" and actor.get("max_hp") is not None:
             most, now = int(actor.get("max_hp") or 0), int(actor.get("hp") or 0)
-            back = healing(dict(simulation), actor_id, int((most - now) * share))
+            back = healing(dict(simulation), actor_id, int((most - now) * share)) * effects.healing_share(held, began) // 100
             if back > 0:
                 changes.append(CompanionHpChanged(npc_id=actor_id, hp=min(most, now + back)))
     return changes
@@ -130,7 +125,8 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
         changes.append(RestTaken(location_id=location))
-        changes.extend(_full_rest(simulation, share))
+        began = clock(simulation)
+        changes.extend(_full_rest(simulation, share, began=began, ends=began + minutes))
     hours = round(minutes / 60)
     duration = f"{hours} hour{'s' if hours != 1 else ''}"
     said = {
@@ -181,7 +177,7 @@ def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 10
     fatigue = fatigue - camped.amount if camped is not None else fatigue
     player = _d(_sections.player_state_of(simulation))
     hp = _d(_d(player.get("resources")).get("hp"))
-    healing = survival.healing_share(simulation)
+    healing = survival.healing_share(simulation, minute)
     restored = int((int(hp.get("max") or 0) - int(hp.get("current") or 0)) * share * healing * share_of_night
                    // 10_000)
     eased = survival.rest_relief(simulation, fatigue) * share_of_night // 100
@@ -214,7 +210,8 @@ def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: 
     ``minute``, its start (now when ``None``)."""
     changes, _restored_hp = _restored(simulation, kind, share_of_night, under=under, minute=minute)
     if share_of_night >= 100 and RESTS[kind][3]:
-        changes.extend(_full_rest(simulation, RESTS[kind][2]))
+        began = clock(simulation) if minute is None else minute
+        changes.extend(_full_rest(simulation, RESTS[kind][2], began=began, ends=began + RESTS[kind][0]))
     return RestOutcome(changes, camp_lines(_camp_weather(simulation, kind, under, minute)), kind=kind)
 
 

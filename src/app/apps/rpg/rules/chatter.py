@@ -102,6 +102,9 @@ class ChatterPlan:
     # Code's words when the two really have something going (undertakings.md, section 8): shown beside their lines,
     # never told the writer, and saying nothing of what.
     cue: str = ""
+    # The one real sickness the talk is given, if any (rules/health/talk.py), and what a healer's day left to be told.
+    sickness: Any = None
+    today: str = ""
 
 
 @dataclass(frozen=True)
@@ -239,7 +242,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     """What the writer is told of one speaker (section 5.1), with everything withheld taken out. With a child or a
     youth in the talk: who they are to each other and how they speak, and nothing they carry about with them."""
     from app.apps.rpg.rules.character.telling import line as changed_since
-    from app.apps.rpg.rules.dialogue.disposition import state_of_mind
+    from app.apps.rpg.rules.dialogue.disposition import mood
     from app.apps.rpg.rules.dialogue.profiles import told
 
     person = talk.person_of(simulation, npc_id)
@@ -260,7 +263,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
             "likes": [clean(_s(row)) for row in _l(profile.get("interests"))],
             "values": [clean(_s(row)) for row in _l(profile.get("values"))],
             "wants": "" if has_work else clean(_s(profile.get("wants"))),
-            "now": state_of_mind(simulation, npc_id),
+            "now": mood(simulation, npc_id),  # never that they are ill: a talk is given its one sickness itself
             "what_has_become_of_them": clean(changed_since(simulation, npc_id, list(secrets))),
         }
     return {key: value for key, value in found.items() if value}
@@ -324,7 +327,8 @@ def _own_life(simulation: Mapping[str, Any], here: talk.PeopleHere, npc_id: str,
         found.append((f"wants:{npc_id}", f"{name} wants: {_s(told.get('wants'))}"))
     if not talk.offerable_ids(simulation, npc_id):
         found += [(f"worry:{npc_id}:{topic.about}", f"on {name}'s mind: {clean(topic.must_say)}")
-                  for topic in talk.worries(simulation, replace(here, pool=[npc_id])) if clean(topic.must_say)]
+                  for topic in talk.worries(simulation, replace(here, pool=[npc_id])) if clean(topic.must_say)
+                  and not topic.about.startswith("ill:")]  # the one sickness of a talk is given apart
     return found
 
 
@@ -357,7 +361,7 @@ def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) 
     day = day_of(simulation)
     for word_id, row in W.words(simulation).items():
         heard = W.heard(simulation, word_id)
-        if heard and not W.about_hero(row):
+        if heard and not W.about_hero(row) and _s(row.get("act")) not in {"outbreak", "brought_sickness"}:
             found.append((f"word:{word_id}", Tl.line(simulation, row, heard, settlement=_s(heard.get("settlement")),
                                                      day=day)))
     return [(about, clean(text)) for about, text in found if clean(text)]
@@ -464,6 +468,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.scene import part_of_day
     from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules.health import talk as sick_talk
     from app.apps.rpg.rules.secrets import sayable
 
     world = _d(_sections.world_model_of(simulation))
@@ -525,7 +530,8 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
         moment=rng.choice(_YOUNG_MOMENTS if minor else MOMENTS),
         opens_with=rng.choice(OPENINGS), hero_names=hero_names,
         family={npc: frozenset(_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
-        withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair))
+        withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair),
+        sickness=sick_talk.sickness_for(simulation, pair, here.place), today=sick_talk.healer_note(simulation, pair))
 
 
 def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:

@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `aace3e937196b83107a92e4fe665b5546b82c45ba1fa35a0121725739052a5d4`
+Bundle SHA-256: `18ea7e47266309121887121f5b855110e245655a1f7971d1d86b8b25d3b45ba9`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -25,6 +25,8 @@ Aurelia's author wrote its people's days (`play-sections.json`): where each of t
 The author also wrote its pressures, how its creatures fight (the deeper the place, the stronger what lives there: the pass's Sky Mantas at level 4, the ashen Glass Wights at 5, the Loom's Rootbound Knights at 6, the Hollow Archon at 10), and every quest's steps: the first night ends with a companion chosen, the phone is mended and its voice followed and named, Orik's daughter's memory is won back past the Loom's knights (and pays the Moonroot Key), and the finale needs that key, the descent, Malrec, the Archon, and a choice of the gate's fate. Its main story (`main-story.json`) starts at Gateborn on *First Night in Aurelia*; the other two openings begin it on their own first quests (`openings`, Q-144, carried in by `lore-additions.json`): *A Page Cut from the Registry* at the Wayfarers' Guild (Guild Initiation) and *The Lost Scholar's Notes* at the Moonroot Ruins (Moonroot Expedition). Its economy and knowledge are still played from its lore. Its four roads leave Valecourt, Cinderhold and the Hollow Meridian unreached; a launch joins each to them (`lore_sections.joined_routes`).
 
 Liora Fen's profile (who she is apart from her job: real-people.md, 1) is her author's, set by `lore-additions.json`'s `amend` on her character row; it brings her willingness to join a newcomer's party to **give** (party.md, 1), and waits for the owner's review. Her leanings (mercy, honesty and loyalty, all for: party.md, 2) are set the same way, and her own story is *The Wardens' Last Patrol* (`personal_story`, party.md, 7): the warden's cord at the grove, the patrol log under the Skybridge Pass's oldest cairn, and what its last entry says. Both wait for the owner's review.
+
+What makes its people ill (disease-and-medicine.md, section 13): `play-sections.json`'s `illnesses` names echo fever, moonwell flux and echo-bite, which an Echo Wolf's bite carries, and its pressure *Echo fever in the March* breaks out in a settlement of the Starfall March once it grows bad enough. Naia of the Open Hand treats the sick (`heals`), and every bloc with a polity has a leaning on sickness, which decides whether its council shuts a stricken settlement (both in `lore-additions.json`). All of it is Claude's, and waits for the owner's review.
 
 The sections are written in the way a world author writes them, by the world library's own lifecycle: `author_play_sections.py` imports the bundle into a disposable database, saves and publishes the sections (a new world revision, each opening pinned to it), exports the world, and writes its `world.json` into the source parts, the checksum above and this README.
 

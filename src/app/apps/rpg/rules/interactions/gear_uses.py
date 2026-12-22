@@ -12,7 +12,9 @@ from typing import Any
 
 from app.apps.rpg.rules.interactions import gear
 
-EFFECT_KINDS = ("heal", "restore", "boost", "throw", "nourish", "cure")
+EFFECT_KINDS = ("heal", "restore", "boost", "throw", "nourish", "cure", "dress", "set", "remedy")
+# What treats, in health's hands (disease-and-medicine.md, 5): a remedy names its illness (``remedy:<kind>``) or none.
+TREATS = {"bandage": "dress", "splint": "set", "remedy": "remedy"}
 POOLS = ("mana", "stamina")
 BOOST_STATS = ("accuracy", "defense")
 CURES = ("sick",)
@@ -42,6 +44,7 @@ _BOOST_TARGETS: dict[str, tuple[str, ...]] = {
     "haggle": ("bargaining", "haggling"),
     "pick_lock": ("fingers", "touch"),
     "recall_lore": ("memory", "mind", "recall", "wits"),
+    "medicine": (),  # only an author's ``use`` gives it
     "accuracy": ("aim", "accuracy"),
     "defense": ("skin", "guard", "defence", "defense"),
 }
@@ -60,8 +63,12 @@ def _any(words: list[str], phrases: tuple[str, ...]) -> bool:
 def known(effect: str) -> bool:
     """Whether ``effect`` is one of the closed list's (``restore:<pool>``, ``boost:<target>``, ``cure:<what>``)."""
     name, _, target = str(effect or "").partition(":")
-    if name in {"heal", "throw", "nourish"}:
+    if name in {"heal", "throw", "nourish", "dress", "set"}:
         return not target
+    if name == "remedy":
+        from app.apps.rpg.rules.health.kits import KITS
+
+        return not target or target in KITS
     if name == "restore":
         return target in POOLS
     if name == "boost":
@@ -84,6 +91,8 @@ def derive(*, kind: str, name: str, effect: str = "", authored: Any = None) -> d
         return {"effect": "nourish", "from": "kind"}
     if kind in {"bomb", "thrown"}:
         return {"effect": "throw", "from": "kind"}
+    if kind in TREATS:
+        return {"effect": TREATS[kind], "from": "kind"}
     sentence = gear.tokens(effect)
     words = [*sentence, *gear.tokens(name)]
     if _any(words, _CURE_WORDS):
@@ -118,4 +127,4 @@ def amounts(effect: str, rarity: str) -> dict[str, Any]:
     return out
 
 
-__all__ = ["BOOST_AMOUNT", "EFFECT_KINDS", "HEAL_SHARE", "POINTS_AMOUNT", "QUICKENS", "RESTORE_SHARE", "THROW_DAMAGE", "amounts", "derive", "known"]
+__all__ = ["BOOST_AMOUNT", "EFFECT_KINDS", "HEAL_SHARE", "POINTS_AMOUNT", "QUICKENS", "RESTORE_SHARE", "THROW_DAMAGE", "TREATS", "amounts", "derive", "known"]

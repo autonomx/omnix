@@ -348,6 +348,7 @@ def _examples(doc: dict) -> list:
         *_law_examples(doc, npc, bread, market),
         *_travel_examples(doc),
         *_talk_examples(doc),
+        *_health_examples(doc, npc),
         *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
@@ -724,6 +725,29 @@ def _belief_examples(doc: dict, npc: str) -> list:
                                   "seceding_settlements": ["p"], "share": 500, "seed": 1, "day": 3}), doc),
         (c.FuneralAttended(death=npc, day=2, place="p", recipients=["kin:a"]), doc),
         (c.FuneralRemembered(death=npc, npc_id="kin:a"), attended),
+    ]
+
+
+def _health_examples(doc: dict, npc: str) -> list:
+    """The world's sick, their healers' day and the outbreaks (disease-and-medicine.md, sections 5 to 7)."""
+    course = {"kind": "illness", "illness": "fever", "caught": 1440, "shows": 2880, "recovers": 7200, "ends": 10080}
+    outbreak = {"id": "outbreak:x:fever:2", "kind": "fever", "settlement": "x", "severity": 2, "begins": 2, "peak": 7,
+                "wanes": 12, "ends": 22, "basis": 40, "cases": 0, "ill": 0, "source": "season", "reached": [],
+                "exposed": {}, "last_day": 1}
+    sick, _ = reduce(doc, [c.PersonFellSick(npc_id=npc, course=course)])
+    begun, _ = reduce(doc, [c.OutbreakBegan(outbreak=outbreak)])
+    return [
+        (c.PersonFellSick(npc_id=npc, course=course), doc),
+        (c.PersonCourseChanged(npc_id=npc, row={**course, "known": True}), sick),
+        (c.PersonRecovered(npc_id=npc, illness="fever", caught=1440, immune_until=90000), sick),
+        (c.HealthNoted(healer_id=npc, day=2, times=1, supply="bandage"), doc),
+        (c.TreatmentGiven(patient=npc, by="player", treatment="nurse", illness="fever", caught=1440, healed=True), sick),
+        (c.OutbreakBegan(outbreak=outbreak), doc),
+        (c.OutbreakSpread(outbreak_id=outbreak["id"], settlement="y"), begun),
+        (c.OutbreakExposed(outbreak_id=outbreak["id"], actor_id=npc, day=3), begun),
+        (c.OutbreakPeopled(outbreak_id=outbreak["id"], basis=60, cases=1), begun),
+        (c.OutbreakEnded(outbreak_id=outbreak["id"], day=22), begun),
+        (c.HealthDayKept(day=3, outbreaks={outbreak["id"]: {"cases": 1, "ill": 1, "last_day": 3}}, people={npc: []}), begun),
     ]
 
 

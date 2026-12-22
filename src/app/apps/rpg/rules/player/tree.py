@@ -16,6 +16,7 @@ import re
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.combat.points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
 from app.apps.rpg.rules.powers import contract
 
@@ -42,7 +43,7 @@ AUTHORED_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_st
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
-               "notice", "steal")
+               "notice", "steal", "medicine")
 # A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
 # is under the stealth skill).
 CHECK_COVERED_BY = {"steal": "sneak"}
@@ -400,7 +401,25 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
             elif amount and (amount < 0) != (FOE_BLOW in EFFECT_CHECKS[name]):
                 errors.append(f"{where}: a modify_next_check amount on {name} is "
                               + ("negative (it hinders the foe)" if amount > 0 else "positive (it helps the hero)"))
+        for op in (_d(item) for item in _l(row.get("effect_ops")) if _s(_d(item).get("op")) == "clear_status"):
+            if _s(op.get("status")) and not clears(op) and not contract.clears({"effect_ops": [op]}):
+                errors.append(f"ability {row.get('ability_id')}: clear_status's status must be one of "
+                              + ", ".join((*afflictions.KINDS, *clearable())))
     return errors
+
+
+def clearable() -> tuple[str, ...]:
+    """What an ability's ``clear_status`` may name besides a fight's conditions (``contract.clears``) for a rule to keep
+    it (disease-and-medicine.md, 8, Q-504): an open wound, or a kind of illness."""
+    from app.apps.rpg.rules.health.kits import KITS
+
+    return ("wounded", *KITS)
+
+
+def clears(op: Mapping[str, Any]) -> str:
+    """The wound or illness a ``clear_status`` effect acts on by a rule, or "" for anything else."""
+    status = _s(op.get("status"))
+    return status if _s(op.get("op")) == "clear_status" and status in clearable() else ""
 
 
 strikes = contract.strikes

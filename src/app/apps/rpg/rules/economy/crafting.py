@@ -39,6 +39,7 @@ SHAPES: dict[str, tuple[str, int, dict[str, int]]] = {
 USED_UP_SHAPES: dict[str, tuple[str, int, dict[str, int]]] = {
     "potion": (TABLE, 2, {"medicine": 700, "materials": 300}),
     "herb": (TABLE, 1, {"materials": 1000}),
+    "remedy": (TABLE, 2, {"medicine": 700, "materials": 300}),  # disease-and-medicine.md, 5
     "bomb": (TABLE, 2, {"materials": 500, "fuel": 500}),
     "food": (HEARTH, 1, {"food": 1000}),
     "drink": (HEARTH, 2, {"drink": 1000}),

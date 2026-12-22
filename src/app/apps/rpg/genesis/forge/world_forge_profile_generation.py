@@ -183,6 +183,7 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
         _field("terrain", "enum", required=True, values=TERRAINS),
         _field("site_kind", "enum", values=SITE_KINDS),
         _field("how_common", "enum", required=True, values=tuple(WEIGHT_WORDS)),
+        _field("carries", "enum", values=("none", "bite")),  # an illness its bite gives (disease-and-medicine.md, 13)
         _field("master_of", "entity_ref", targets=("regions",)),
         _field("lair_place_id", "entity_ref", targets=("places",)),
     )

@@ -9,7 +9,7 @@ player's return) and a ``structured_action`` (the play screen's buttons and grid
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Callable
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange, TimeAdvanced, TurnCounted, TurnPlayed
@@ -22,7 +22,7 @@ from app.apps.rpg.rules.later import Cause
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
+from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, next_turn, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, members_said
@@ -32,6 +32,7 @@ from .consequences import (
     _journal, _knowledge, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _story, turn_consequences,
     turn_still_open,
 )
+from .health_told import health_told, stops_at
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee, replace_reading
 from .told import (
     _ACTION_TYPE, _chronicled, _FAMILY, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
@@ -48,14 +49,22 @@ def run_planned_turn(
     planned: PlannedAction,
     reading: IntentCandidate,
     resolution: Resolution,
+    resolve: Callable[[PlannedAction], Resolution | None] | None = None,
+    folded: Any = None,
 ) -> dict[str, Any]:
-    """Apply one resolved turn to the turn-start campaign and let the world tick; the result for the commit."""
+    """Apply one resolved turn to the turn-start campaign and let the world tick; the result for the commit.
+
+    ``resolve`` resolves the plan again on the same campaign: a wait or a journey whose minutes turn out to hold the
+    start of a grave illness is played again up to it, and nothing of the first playing is kept
+    (disease-and-medicine.md, section 3). ``folded`` is that second playing's, already taken by the first."""
     from dataclasses import replace
 
     from app.apps.rpg.session.turn.proposals import take_folded
 
-    folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
-    facts = folded.facts_of(request.session_id, session)  # as the turn found them, and what was written since
+    if folded is None:
+        folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
+    # as the turn found them, and what was written since; its own copy, for a turn may be played twice
+    facts = folded.facts_of(request.session_id, session).copy()
     resolution = _paced(session, resolution)
     # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
     # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
@@ -73,6 +82,7 @@ def run_planned_turn(
     tick_changes: list[StateChange] = []
     causal: dict[str, Any] = {}
     seen: list[str] = []
+    notices: list[str] = []  # the game's own fixed lines, shown word for word beside the story
     # step 6a: what the turn's time did to the hero's body; a setback's hours or a forced sleep run the turn on
     lived = lived_through(document, minutes=resolution.minutes, stepped=resolution.stepped, needs=resolution.needs,
                           changes=resolution.changes, now=clock_minute(session), turn_key=turn_id)
@@ -88,6 +98,13 @@ def run_planned_turn(
         road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
                                                 facts=facts)
+        health = causal.pop("health", {})
+        stop_at = stops_at(session, planned, resolution, health.get("grave_from")) if resolve is not None else None
+        again = resolve(planned.model_copy(update={"stop_at": stop_at})) if stop_at is not None else None
+        if again is not None:
+            return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=again,
+                                    folded=folded)
+        notices += health.get("notices") or []
         document, _ = reduce(document, tick_changes, owned=True)
     # a settlement left or come back to: what the hero sees had changed among people they met (npc-lives.md, 8)
     from app.apps.rpg.rules.aspirations.back import moved as came_and_went
@@ -157,6 +174,9 @@ def run_planned_turn(
     if projected is not None:
         document, _ = reduce(document, [projected], owned=True)
         applied.append(projected)
+    document, ailing, told_of = health_told(document)  # the turn's last step, with minutes or without
+    applied += ailing
+    notices += told_of
     # On every turn but a rewind (which puts an earlier game back, and in which nothing happened): the world's day may
     # have passed on a refused one, and a death noted by no one is lost.
     if planned.mechanic != "rewind":
@@ -170,9 +190,9 @@ def run_planned_turn(
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
-        journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
+        journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join([*lines, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
-                           story=" ".join(line for line in _story(lines) if not isinstance(line, Cause)),
+                           story=" ".join([*(line for line in _story(lines) if not isinstance(line, Cause)), *notices]),
                            witnessed=kept_of_it)
         document, _ = reduce(document, [journal], owned=True)
         applied.append(journal)
@@ -218,7 +238,7 @@ def run_planned_turn(
             "presentation": {**_offered(document, planned, resolution.choices, replies=resolution.replies,
                                         replying_to=_s((resolution.speech or {}).get("speaker_id")),
                                         written=[*maps_made, *map_events]),
-                             "rolls": list(resolution.rolls)},
+                             "rolls": list(resolution.rolls), **({"notices": notices} if notices else {})},
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
@@ -296,7 +316,13 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     if not asked:  # time away stops short of what the hero means to be at (undertakings.md, section 11)
         from app.apps.rpg.rules.undertakings.played import expected_at
 
+        from app.apps.rpg.rules.health.day import next_roll_at
+
         now = clock_minute(session)
+        # ... and short of a roll nobody was there for: a wound that may turn, a death warned of (Q-743)
+        rolled = next_roll_at(_d(_sections.simulation_state_of(session)), now)
+        if rolled is not None:
+            ticks = min(ticks, max(0, (rolled - now - 1) // MINUTES_PER_TICK))
         expected = expected_at(_d(_sections.simulation_state_of(session)), now)
         if expected is not None:
             ticks = min(ticks, max(0, (expected - now) // MINUTES_PER_TICK - 1))
@@ -308,6 +334,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     turn_id = f"turn:{tick}:world"
     causal: dict[str, Any] = {}
     seen: list[str] = []
+    notices: list[str] = []
     tick_changes: list[StateChange] = []
     if ticks:
         lived = body_step(document, spans=[(ticks * MINUTES_PER_TICK, "none")], turn_key=turn_id,
@@ -316,7 +343,8 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         changes.extend(lived.changes)
         facts.note(lived.changes)
         tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id,
-                                                facts=facts)
+                                                away=not asked, facts=facts)  # exposed only in time the player asked for (Q-743)
+        notices += causal.pop("health", {}).get("notices") or []
         document, _ = reduce(document, tick_changes, owned=True)
         changes.extend(tick_changes)
         tick_changes = [*lived.changes, *tick_changes]
@@ -335,6 +363,9 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         seen = [*seen, *quest_lines]
     document, known = _knowledge(document, changes)
     changes.extend(known)
+    document, ailing, told_of = health_told(document)
+    changes.extend(ailing)
+    notices += told_of
     document, changed_people = _people_changed(session, document, changes, turn_id=turn_id, facts=facts.first)
     changes.extend(changed_people)
     place = outcome_lines(PlannedAction(mechanic="look"), document)[0].removeprefix("You look around ").rstrip(".")
@@ -348,7 +379,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
                    else f"You return to {place}; little time has passed.")
     # A return with nothing to tell, the hero not having acted since the last return, adds no line: the recap
     # already in the story stands (the world still moves on).
-    recap = "" if not asked and not seen and _returned_last(session) else " ".join([opening, *seen])
+    recap = "" if not asked and not seen and not notices and _returned_last(session) else " ".join([opening, *seen])
     resolved = {"ok": True, "outcome": "success", "action_type": "world_tick", "semantic_action_type": "world_tick",
                 "semantic_family": "world", "summary": recap, "outcome_lines": [recap] if recap else [],
                 "turn_id": turn_id,
@@ -360,7 +391,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         "causal_world_runtime": causal, "world_tick": {"elapsed_seconds": seconds, "ticks": ticks},
         "turn_pipeline": {"kind": "world_tick", "mechanic": "world_tick", "changes": _reported(changes),
                           **({"proposals": folded.reported()} if folded else {}),
-                          "presentation": _offered(document, None)},
+                          "presentation": {**_offered(document, None), **({"notices": notices} if notices else {})}},
         # a world tick's own turn took no presence: none of its words is the hero's sight (living-world.md, 5)
         **_chronicled(session, document, changes, seen_taken=False),
         **_told_cause(seen),
@@ -390,7 +421,8 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
 
     verb, member = _s(action.get("action")), _s(action.get("target"))
     mechanic = _LOADOUT[verb]
-    rule = {"use": use_item, "equip": equip_item, "drop": drop_item, "unequip": unequip_item,
+    turn_key = str(next_turn(session).turn_count)
+    rule = {"use": lambda simulation, item_id: use_item(simulation, item_id, turn_key=turn_key), "equip": equip_item, "drop": drop_item, "unequip": unequip_item,
             "hand": lambda simulation, item_id: hand_to_member(simulation, item_id, member),
             "take_back": lambda simulation, item_id: take_back(simulation, item_id, member)}[verb]
     simulation = _d(_sections.simulation_state_of(session))
@@ -417,7 +449,7 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     else:
         resolution = Resolution(
             timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
-            needs="standard_turn" if outcome.minutes else None, told=False, action_result=answer)
+            needs="standard_turn" if outcome.minutes else None, told=False, action_result=answer, rolls=outcome.rolls)
     planned = PlannedAction(mechanic=mechanic, ticks=0, reason="loadout")  # type: ignore[arg-type]
     reading = IntentCandidate(family=mechanic, confidence=1.0, reason="loadout")  # type: ignore[arg-type]
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
@@ -601,6 +633,11 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     if held(_d(_sections.simulation_state_of(session))):  # the cells hold the hero (crime-and-law.md, 10)
         return {"ok": False, "error": "map_travel_refused", "status_code": 409,
                 "detail": "You are in the cells. Wait out the day, serve the rest, or try to get out."}
+    from app.apps.rpg.session.turn import bed
+
+    ill = bed.refusal(session, planned)
+    if ill:  # too ill for the road (disease-and-medicine.md, section 8)
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": ill}
 
     door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
     if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
@@ -625,18 +662,23 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     from app.apps.rpg.rules.routines import hero_location
 
     # A visit left behind ends; the law comes first, as on any turn (an arrest waiting, a stop, a report).
-    resolution = law_around(planned, session, lambda current: trespassed(current, journey(current, travel, told=False),
-                                                                         planned))
-    if resolution is None:  # never: a journey always resolves
+    def went(plan: PlannedAction, way: Any) -> Resolution | None:
+        done = law_around(plan, session, lambda current: trespassed(current, journey(current, way, told=False), plan))
+        if done is None:  # never: a journey always resolves
+            return None
+        ended, _ = reduce(dict(session), done.changes)  # where the hero is: arrived, or taken in after a death
+        return replace(done, action_result={
+            "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
+            "detail": " ".join(done.lines)})
+
+    resolution = went(planned, travel)
+    if resolution is None:
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
-    ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
-    resolution = replace(resolution, action_result={
-        "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
-        "detail": " ".join(resolution.lines)})
     reading = IntentCandidate(family="move", target_id=planned.target_id, target_kind="place", confidence=1.0,
                               reason="map_travel")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
-    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution,
+                            resolve=lambda plan: went(plan, resolve_travel(plan, session)))
 
 
 def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
@@ -772,7 +814,8 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         ctx.resolved = True
         return ctx
     request = TurnRequest(kind="player_text", session_id=ctx.session_id, text=text)
-    ctx.result = run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+    ctx.result = run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution,
+                                  resolve=lambda plan: resolve_turn(plan, session, text))
     if small_talk:  # recorded with the turn's command, so a replay has the lines without the table
         ctx.result["small_talk_joined"] = small_talk
     if held:  # how the reply written beside the intent call went: used, or discarded and counted apart (F3)
@@ -826,7 +869,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if offer is not None:
         return offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=text, action=action)
-    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution,
+                            resolve=lambda plan: resolve_turn(plan, session, text))
 
 
 def _preference_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:

@@ -68,4 +68,14 @@ def never_picked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     return found - {"", K.HERO}
 
 
-__all__ = ["never_picked", "residents"]
+def unasked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
+    """Whom nobody begins an undertaking with today: the never picked, and anyone unwell (their illness showing or
+    not: disease-and-medicine.md, section 7), who may be asked again once they are over it."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.health.sick import unwell
+
+    today = int(routines.clock(simulation)) // routines.MINUTES_PER_DAY
+    return never_picked(simulation, lawless=lawless) | unwell(simulation, today)
+
+
+__all__ = ["never_picked", "residents", "unasked"]

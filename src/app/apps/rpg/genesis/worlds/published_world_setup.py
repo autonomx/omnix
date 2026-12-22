@@ -89,6 +89,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 # the powers they teach, each with its author's own price and hours or none (powers.md, section 9)
                 "teaches_powers": _teaches(character.get("teaches_powers")),
             }.items() if value},
+            # whether they heal, or don't, whatever their work is called (disease-and-medicine.md, 6)
+            **({"heals": character["heals"]} if isinstance(character.get("heals"), bool) else {}),
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
     # cannot stand is left out, and the person is written one in play.

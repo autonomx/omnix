@@ -424,16 +424,19 @@ def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         return []
     made: list[StateChange] = []
     if on(simulation):
+        from app.apps.rpg.rules.health.sick import laid_up
+
         out = excluded(simulation)
+        apart = out | laid_up(simulation, day)  # no match and no wedding for the laid up; age asks nothing of it
         level = activity(simulation)
         reserved: set[str] = set()
         for settlement, people in places.items():
             if settlement not in cursors or cursors[settlement] >= season["index"]:
                 continue  # a baseline, or done this season: no rolls
             counts = _counts(simulation, settlement, set(people), season, day)
-            made += _pairing(simulation, settlement, people, out, PAIRS[level] - counts["pairs"], season, day, reserved)
+            made += _pairing(simulation, settlement, people, apart, PAIRS[level] - counts["pairs"], season, day, reserved)
             couples = _couples(simulation, set(people), out)
-            made += _weddings(simulation, settlement, couples, WEDDINGS[level] - counts["weddings"], season, day,
+            made += _weddings(simulation, settlement, _couples(simulation, set(people), apart), WEDDINGS[level] - counts["weddings"], season, day,
                               reserved)
             made += _terms(simulation, settlement, couples, BIRTHS[level] - counts["births"], len(people),
                            counts["open"], season, day)

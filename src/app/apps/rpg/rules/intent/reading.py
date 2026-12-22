@@ -20,7 +20,7 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking",
+    "rite", "undertaking", "treat",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking"]
@@ -89,6 +89,10 @@ class ReadingSlots(BaseModel):
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather"] = ""
+    # Care for someone hurt or ill (disease-and-medicine.md, 5), aimed at the patient (the hero when at no one; the
+    # second target is the healer asked), and the illness or limb as the line names it.
+    treatment: Literal["", "dress", "set", "nurse", "dose", "examine"] = ""
+    ailment: str = Field(default="", max_length=60)
     # The hero hunts for a creature to fight (enemies.md, 15, Q-193): an explore reading, aimed at the creature when
     # the line names one. Hunting for food is provisioning, not this.
     hunt: bool = False

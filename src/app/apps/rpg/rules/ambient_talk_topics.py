@@ -274,6 +274,7 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
 
 
 def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+    from app.apps.rpg.rules.health.talk import shows
     from app.apps.rpg.rules.party.members import member
     from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
 
@@ -295,6 +296,9 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                         "fatigue": "they are worn out"}.get(need, f"their {need} is at its worst")
                 found.append(_Topic(kind="worry", key=f"need:{npc_id}:{need}", about=f"need:{need}", holder=npc_id,
                                     must_say=said))
+        if ill := shows(simulation, npc_id):
+            found.append(_Topic(kind="worry", key=f"ill:{npc_id}:{ill}", about=f"ill:{npc_id}", holder=npc_id,
+                                must_say=f"they are {ill}"))
     return found
 
 

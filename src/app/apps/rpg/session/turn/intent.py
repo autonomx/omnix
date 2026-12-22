@@ -120,20 +120,24 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+    "treat": ("care for someone hurt or ill (the hero themself when aimed at no one): dress a wound, set a broken "
+              "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
+              "do it", frozenset({"", "person"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "39",
+    "rpg.turn_intent.readings", "40",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
     "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
-    "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for an "
-    "ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
+    "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for "
+    "treat, the healer here who is asked to do it (never the one treated: that is target_id, left out when it is the "
+    "hero); for an ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
     "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
     "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
@@ -150,6 +154,8 @@ _PROMPT = prompt_template(
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
+    "and treatment (dress, set, nurse, dose or examine, for the treat family) with ailment (the illness or the limb, as "
+    "the line names it), "
     "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "

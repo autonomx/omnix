@@ -14197,6 +14197,11 @@
             "title": "Total",
             "type": "integer"
           },
+          "treatment": {
+            "default": "",
+            "title": "Treatment",
+            "type": "string"
+          },
           "type": {
             "const": "check_resolved",
             "default": "check_resolved",
@@ -14219,6 +14224,7 @@
           "minute",
           "ask_id",
           "subject",
+          "treatment",
           "edge"
         ],
         "title": "CheckResolved",
@@ -18629,6 +18635,21 @@
               }
             ],
             "title": "Behaviour"
+          },
+          "carries": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bite",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carries"
           },
           "champion_names": {
             "default": [],
@@ -31764,6 +31785,129 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthDayKept": {
+        "additionalProperties": false,
+        "description": "The health of the world's day at its close (section 7): each open outbreak's cases and how many are ill, the\npeople whose rows moved (an empty list: none left), and the ended outbreaks forgotten.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forgotten": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Forgotten",
+            "type": "array"
+          },
+          "outbreaks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Outbreaks",
+            "type": "object"
+          },
+          "people": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "title": "People",
+            "type": "object"
+          },
+          "type": {
+            "const": "health_day_kept",
+            "default": "health_day_kept",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type",
+          "forgotten"
+        ],
+        "title": "HealthDayKept",
+        "type": "object"
+      },
+      "HealthNoted": {
+        "additionalProperties": false,
+        "description": "What a healer gave the hero on a day (their time, a bandage, a splint, a remedy by its name), or that they were\n``busy`` with the sick or ``out`` of what was asked for, and who was there for it (sections 6 and 9).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "healer_id": {
+            "minLength": 1,
+            "title": "Healer Id",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "enum": [
+              "",
+              "busy",
+              "out"
+            ],
+            "title": "Note",
+            "type": "string"
+          },
+          "present": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Present",
+            "type": "array"
+          },
+          "supply": {
+            "default": "",
+            "title": "Supply",
+            "type": "string"
+          },
+          "times": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Times",
+            "type": "integer"
+          },
+          "type": {
+            "const": "health_noted",
+            "default": "health_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "healer_id",
+          "day",
+          "type",
+          "times",
+          "supply",
+          "note",
+          "minute",
+          "present"
+        ],
+        "title": "HealthNoted",
         "type": "object"
       },
       "Heatmap": {
@@ -46919,6 +47063,164 @@
         "title": "OthersPetitioned",
         "type": "object"
       },
+      "OutbreakBegan": {
+        "additionalProperties": false,
+        "description": "An illness broke out in a settlement: its record whole, its days rolled (section 7).",
+        "properties": {
+          "outbreak": {
+            "additionalProperties": true,
+            "title": "Outbreak",
+            "type": "object"
+          },
+          "type": {
+            "const": "outbreak_began",
+            "default": "outbreak_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outbreak",
+          "type"
+        ],
+        "title": "OutbreakBegan",
+        "type": "object"
+      },
+      "OutbreakEnded": {
+        "additionalProperties": false,
+        "description": "An outbreak is over.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "outbreak_id": {
+            "minLength": 1,
+            "title": "Outbreak Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "outbreak_ended",
+            "default": "outbreak_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outbreak_id",
+          "day",
+          "type"
+        ],
+        "title": "OutbreakEnded",
+        "type": "object"
+      },
+      "OutbreakExposed": {
+        "additionalProperties": false,
+        "description": "The hero's or a companion's exposure to an outbreak was rolled for a day.",
+        "properties": {
+          "actor_id": {
+            "minLength": 1,
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "outbreak_id": {
+            "minLength": 1,
+            "title": "Outbreak Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "outbreak_exposed",
+            "default": "outbreak_exposed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outbreak_id",
+          "actor_id",
+          "day",
+          "type"
+        ],
+        "title": "OutbreakExposed",
+        "type": "object"
+      },
+      "OutbreakPeopled": {
+        "additionalProperties": false,
+        "description": "A settlement got its people in the middle of an outbreak: how many it has now, and how many of them count as\nhave been taken as its cases, ``ill`` of them still so.",
+        "properties": {
+          "basis": {
+            "minimum": 0,
+            "title": "Basis",
+            "type": "integer"
+          },
+          "cases": {
+            "minimum": 0,
+            "title": "Cases",
+            "type": "integer"
+          },
+          "ill": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Ill",
+            "type": "integer"
+          },
+          "outbreak_id": {
+            "minLength": 1,
+            "title": "Outbreak Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "outbreak_peopled",
+            "default": "outbreak_peopled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outbreak_id",
+          "basis",
+          "cases",
+          "type",
+          "ill"
+        ],
+        "title": "OutbreakPeopled",
+        "type": "object"
+      },
+      "OutbreakSpread": {
+        "additionalProperties": false,
+        "description": "An outbreak was carried to another settlement, which has or will have its own.",
+        "properties": {
+          "outbreak_id": {
+            "minLength": 1,
+            "title": "Outbreak Id",
+            "type": "string"
+          },
+          "settlement": {
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "outbreak_spread",
+            "default": "outbreak_spread",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outbreak_id",
+          "settlement",
+          "type"
+        ],
+        "title": "OutbreakSpread",
+        "type": "object"
+      },
       "OutcomeFact": {
         "additionalProperties": false,
         "properties": {
@@ -53459,6 +53761,41 @@
         "title": "PersonBorn",
         "type": "object"
       },
+      "PersonCourseChanged": {
+        "additionalProperties": false,
+        "description": "One condition row of one of the world's people, as care or time left it, or ``gone``; a mark may be new.",
+        "properties": {
+          "gone": {
+            "default": false,
+            "title": "Gone",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "type": {
+            "const": "person_course_changed",
+            "default": "person_course_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "row",
+          "type",
+          "gone"
+        ],
+        "title": "PersonCourseChanged",
+        "type": "object"
+      },
       "PersonDeepened": {
         "additionalProperties": false,
         "description": "A light person made full (population.md, 6): their light mark cleared, their goals, secret and knowledge\nadded beside it.",
@@ -53587,6 +53924,35 @@
         "title": "PersonDied",
         "type": "object"
       },
+      "PersonFellSick": {
+        "additionalProperties": false,
+        "description": "One of the world's people caught an illness, its whole course rolled (disease-and-medicine.md, sections 3, 7).",
+        "properties": {
+          "course": {
+            "additionalProperties": true,
+            "title": "Course",
+            "type": "object"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_fell_sick",
+            "default": "person_fell_sick",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "course",
+          "type"
+        ],
+        "title": "PersonFellSick",
+        "type": "object"
+      },
       "PersonFinished": {
         "additionalProperties": false,
         "description": "A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they\nare dead, and nowhere from now on (``routines.whereabouts``).",
@@ -53694,6 +54060,46 @@
           "used"
         ],
         "title": "PersonRead",
+        "type": "object"
+      },
+      "PersonRecovered": {
+        "additionalProperties": false,
+        "description": "One of the world's people is well again, and immune to that illness until ``immune_until``.",
+        "properties": {
+          "caught": {
+            "title": "Caught",
+            "type": "integer"
+          },
+          "illness": {
+            "minLength": 1,
+            "title": "Illness",
+            "type": "string"
+          },
+          "immune_until": {
+            "minimum": 0,
+            "title": "Immune Until",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_recovered",
+            "default": "person_recovered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "illness",
+          "caught",
+          "immune_until",
+          "type"
+        ],
+        "title": "PersonRecovered",
         "type": "object"
       },
       "PersonWhereabouts": {
@@ -54308,6 +54714,18 @@
             },
             "title": "Group Members",
             "type": "array"
+          },
+          "illnesses": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Illnesses"
           },
           "knowledge": {
             "default": [],
@@ -54926,6 +55344,12 @@
             "title": "Digest",
             "type": "string"
           },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
           "people": {
             "items": {
               "additionalProperties": true,
@@ -54976,7 +55400,8 @@
           "slice",
           "slice_count",
           "type",
-          "anchor"
+          "anchor",
+          "minute"
         ],
         "title": "PopulationFolded",
         "type": "object"
@@ -56994,6 +57419,14 @@
             "title": "Location Name",
             "type": "string"
           },
+          "notices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
           "refused": {
             "default": false,
             "title": "Refused",
@@ -57023,7 +57456,8 @@
           "facts",
           "suggestions",
           "choices",
-          "rolls"
+          "rolls",
+          "notices"
         ],
         "title": "PresentationHints",
         "type": "object"
@@ -93879,6 +94313,72 @@
         "title": "TreasuryRequested",
         "type": "object"
       },
+      "TreatmentGiven": {
+        "additionalProperties": false,
+        "description": "Someone was treated: who, by whom (``player``, or a healer asked), what for, and whether it was the first care of\nthat illness, given by the hero to one outside the party (``healed``, a deed told of: section 5). Writes nothing.",
+        "properties": {
+          "by": {
+            "minLength": 1,
+            "title": "By",
+            "type": "string"
+          },
+          "caught": {
+            "default": 0,
+            "title": "Caught",
+            "type": "integer"
+          },
+          "healed": {
+            "default": false,
+            "title": "Healed",
+            "type": "boolean"
+          },
+          "illness": {
+            "default": "",
+            "title": "Illness",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "patient": {
+            "minLength": 1,
+            "title": "Patient",
+            "type": "string"
+          },
+          "treatment": {
+            "enum": [
+              "dress",
+              "set",
+              "nurse",
+              "dose",
+              "examine"
+            ],
+            "title": "Treatment",
+            "type": "string"
+          },
+          "type": {
+            "const": "treatment_given",
+            "default": "treatment_given",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient",
+          "by",
+          "treatment",
+          "type",
+          "illness",
+          "caught",
+          "healed",
+          "minute"
+        ],
+        "title": "TreatmentGiven",
+        "type": "object"
+      },
       "TrendlineAlertPoint-Input": {
         "additionalProperties": false,
         "properties": {
@@ -94762,6 +95262,8 @@
                   "grade_changed": "#/components/schemas/GradeChanged",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
+                  "health_day_kept": "#/components/schemas/HealthDayKept",
+                  "health_noted": "#/components/schemas/HealthNoted",
                   "held_returned": "#/components/schemas/HeldReturned",
                   "hero_kin_made": "#/components/schemas/HeroKinMade",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
@@ -94855,6 +95357,11 @@
                   "other_act_moved": "#/components/schemas/OtherActMoved",
                   "other_doer_moved": "#/components/schemas/OtherDoerMoved",
                   "others_petitioned": "#/components/schemas/OthersPetitioned",
+                  "outbreak_began": "#/components/schemas/OutbreakBegan",
+                  "outbreak_ended": "#/components/schemas/OutbreakEnded",
+                  "outbreak_exposed": "#/components/schemas/OutbreakExposed",
+                  "outbreak_peopled": "#/components/schemas/OutbreakPeopled",
+                  "outbreak_spread": "#/components/schemas/OutbreakSpread",
                   "owed_collected": "#/components/schemas/OwedCollected",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
@@ -94862,12 +95369,15 @@
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
                   "person_born": "#/components/schemas/PersonBorn",
+                  "person_course_changed": "#/components/schemas/PersonCourseChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "person_delivered": "#/components/schemas/PersonDelivered",
                   "person_died": "#/components/schemas/PersonDied",
+                  "person_fell_sick": "#/components/schemas/PersonFellSick",
                   "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
                   "person_read": "#/components/schemas/PersonRead",
+                  "person_recovered": "#/components/schemas/PersonRecovered",
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
@@ -94958,6 +95468,7 @@
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "trail_changed": "#/components/schemas/TrailChanged",
                   "treasury_requested": "#/components/schemas/TreasuryRequested",
+                  "treatment_given": "#/components/schemas/TreatmentGiven",
                   "trip_closed": "#/components/schemas/TripClosed",
                   "trip_event_resolved": "#/components/schemas/TripEventResolved",
                   "trip_moved": "#/components/schemas/TripMoved",
@@ -96209,6 +96720,39 @@
                 },
                 {
                   "$ref": "#/components/schemas/FuneralRemembered"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonFellSick"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonCourseChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonRecovered"
+                },
+                {
+                  "$ref": "#/components/schemas/HealthNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/TreatmentGiven"
+                },
+                {
+                  "$ref": "#/components/schemas/OutbreakBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/OutbreakSpread"
+                },
+                {
+                  "$ref": "#/components/schemas/OutbreakExposed"
+                },
+                {
+                  "$ref": "#/components/schemas/OutbreakPeopled"
+                },
+                {
+                  "$ref": "#/components/schemas/OutbreakEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/HealthDayKept"
                 }
               ]
             },

@@ -14,6 +14,7 @@ from .changes import (
     AffectionChanged, RomanceEnded, RomanceScene, RomanceStageChanged,
 )
 
+from .reduce_health import _health_moved
 from .reduce_shown import _show_dead, _show_party, _show_regard, _show_worn, NEED_MOST
 from .reduce_writer import (
     _d_inventory, _items, _key, _member_gear, _member_row, _PLAYER, _put, _STORE, _take, _unowned, _WORLD, _write_items,
@@ -130,6 +131,7 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
                            "joined_for": change.joined_for, "joined_at": change.joined_at,
                            "warned_at": 0, "offer_made": False})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+        _health_moved(writer, change.npc_id, joins=True)
         _show_party(writer)
     elif isinstance(change, CompanionDied):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
@@ -139,6 +141,7 @@ def apply_companions(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
         writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
         _show_dead(writer, str(person.get("name") or change.name))
     elif isinstance(change, CompanionLeft):
+        _health_moved(writer, change.npc_id, joins=False)
         _leave_party(writer, change.npc_id)
     elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})

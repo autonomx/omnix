@@ -173,6 +173,9 @@ def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:
     from app.apps.rpg.rules.word.day import daily as word_daily
 
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
+    from app.apps.rpg.rules.health.outbreaks import daily as health_daily
+
+    work.fold(*health_daily(work.simulation, day=day))  # the sick towns' day (disease-and-medicine.md, 10)
     work.lead_on()
 
 
@@ -252,6 +255,7 @@ def world_tick(
     minutes: int,
     turn_key: str,
     on_road: int = 0,
+    away: bool = False,
     facts: FactPass | None = None,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
@@ -284,6 +288,8 @@ def world_tick(
     moved: dict[str, Any] = {}
     receipt: dict[str, Any] = {}
     events: list[str] = []
+    notices: list[str] = []  # health's fixed lines, kept apart from what a narrator retells
+    grave_from: int | None = None  # the first minute a grave stage began for one the turn may stop for
     for segment_start, segment_end in zip(cuts, cuts[1:]):
         # the segment's end: the clock (the regions' skies checkpointed there, Q-298), people, who is present
         environment = advance_environment_time(_environment(work.document), elapsed_minutes=segment_end - segment_start,
@@ -314,6 +320,13 @@ def world_tick(
 
         work.fold(*word_segment(work.simulation, before=segment_start, after=segment_end))  # held word (news, 13)
         work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
+        from app.apps.rpg.rules.health.day import segment as health_segment
+
+        ill = health_segment(work.simulation, before=segment_start, after=segment_end,  # (disease-and-medicine.md, 10)
+                             road_until=before + max(0, on_road), away=away)
+        work.fold(ill.changes, ill.lines)
+        notices += ill.notices
+        grave_from = ill.grave_from if grave_from is None else grave_from
         ticked, raised = _causal(work, segment_start, segment_end)
         receipt = ticked or receipt  # the turn's last tick's receipt
         events += raised
@@ -341,6 +354,8 @@ def world_tick(
     receipt.pop("runtime", None)
     if receipt:
         receipt["event_ids"] = events
+    if notices or grave_from is not None:  # handed to the turn, which takes it out of the receipt
+        receipt["health"] = {"notices": notices, "grave_from": grave_from}
     return work.changes, receipt, seen
 
 

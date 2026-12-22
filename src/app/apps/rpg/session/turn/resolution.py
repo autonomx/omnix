@@ -57,7 +57,7 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
     if travel.died:
         return replace(_fell(session, travel.changes, travel.lines, travel.died, travel.minutes, told=told),
                        action_result=action_result)
-    if travel.stopped:  # stopped on the road, too far gone to go on: nothing bars the way there
+    if travel.stopped or travel.ill:  # stopped on the road, too far gone or too ill to go on: nothing bars the way there
         return Resolution(travel.changes, travel.lines, minutes=travel.minutes, needs="journey", told=told,
                           stepped=travel.minutes, action_result=action_result)
     changes, lines, fought, rolls = met_on_the_road(session, travel)
@@ -196,7 +196,7 @@ def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id:
 
 # What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
 _IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
-                           "let_go", "grow", "talk", "act"})
+                           "let_go", "grow", "talk", "act", "treat"})
 # What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
 _THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "let_go",
                              "grow"})
@@ -225,6 +225,11 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                                                      "to get out."], refused=True, told=False,
                               choices=_law_cards(simulation))
         return _resolve_turn(planned, session, text)
+    from app.apps.rpg.session.turn import bed
+
+    ill = bed.refusal(session, planned)
+    if ill:  # too ill for it (disease-and-medicine.md, section 8)
+        return Resolution([next_turn(session)], [ill], refused=True, told=False, choices=tuple(bed.cards(session) or ()))
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
     return law_around(planned, session, lambda current: _resolve_turn(planned, current, text))
@@ -253,6 +258,29 @@ def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolu
                       refused=True, told=False)
 
 
+def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
+    """One treatment, by the hero or a healer here (``rules/health/treat.py``). A refusal may still leave a note of who
+    was turned away and why."""
+    from app.apps.rpg.rules.health import healers, treat
+
+    simulation = _d(_sections.simulation_state_of(session))
+    patient, healer = planned.target_id, planned.second_target_id
+    here = treat.here(simulation)
+    for someone in (patient, healer):
+        away = _not_here(session, simulation, someone) if someone and someone not in here else None
+        if away is not None:
+            return away
+    if patient and not healer and healers.is_healer(simulation, patient) and not treat.wanted(simulation, patient):
+        patient, healer = "", patient  # "have the healer see to my arm", read as aimed at the healer
+    done = treat.treat(simulation, planned.reason, patient=patient, healer=healer, ailment=planned.slots.ailment,
+                       turn_key=str(next_turn(session).turn_count))
+    if done.refused:
+        return Resolution([next_turn(session), *done.changes], list(done.lines), refused=True, told=False)
+    return Resolution(timed_changes(session, list(done.changes), done.minutes), list(done.lines), minutes=done.minutes,
+                      needs="standard_turn", paced=True, rolls=done.rolls,
+                      action_result={"kind": "check", **done.record} if done.record else None)
+
+
 def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     mechanic = planned.mechanic
     slots = planned.slots
@@ -275,6 +303,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             minutes = wait_for(slots.wait_minutes, slots.until_hour, clock_minute(session) % 1440,
                                tomorrow=slots.tomorrow)
             expected = _expected_within(session, minutes)  # what the hero means to be at (undertakings.md, 11)
+            if planned.stop_at is not None:  # a grave illness begins inside it (disease-and-medicine.md, 3)
+                minutes, named, expected = planned.stop_at - clock_minute(session), True, 0
             if expected:
                 minutes, named = expected, True
             if named:  # a named wait stops where a need reaches a new stage (needs.md)
@@ -391,6 +421,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             return Resolution([next_turn(session)], made.lines, refused=True, told=False)
         minutes = UF.MOVE_MINUTES.get(planned.reason, 10)
         return Resolution(timed_changes(session, made.changes, minutes), made.lines, minutes=minutes, rolls=made.rolls)
+    if mechanic == "treat":  # care for the hurt and ill (disease-and-medicine.md, 5 and 6)
+        return _treated(planned, session)
     if mechanic == "rite":  # an act of faith (belief-and-culture.md, 6)
         from app.apps.rpg.rules.belief.acts import act as rite_act
         from app.apps.rpg.session.turn.suggestions import card
@@ -576,7 +608,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             item = next((row for row in inventory_items(simulation) if _s(row.get("item_id")) == planned.target_id), {})
             return spent_in_a_fight(session, outcome, use=item if mechanic == "use_item" else None)
         return Resolution(timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
-                          refused=outcome.refused, told=not outcome.refused)
+                          refused=outcome.refused, told=not outcome.refused, rolls=outcome.rolls,
+                          action_result={"kind": "check", **outcome.record} if outcome.record else None)
     if mechanic in {"quest", "practice", "status", "party", "order", "romance", "kin"}:
         if mechanic in {"party", "romance", "kin"} and _d(_sections.combat_state_of(simulation)).get("active") is True:
             # who travels with the hero, and what is between them, waits for the fight's end (a member gone mid-fight

@@ -24,7 +24,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
                 "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
-                "undertaking": "undertaking", "spare": "spare"}
+                "undertaking": "undertaking", "spare": "spare", "treat": "treat"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -36,7 +36,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
            "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith", "undertaking": "social", "spare": "combat"}
+           "rite": "faith", "undertaking": "social", "spare": "combat", "treat": "survival"}
 
 
 _TOLD_IN_PART = (DialogueExchanged, WorldTicked, PressuresMoved, EconomyAdvanced, JournalWritten)

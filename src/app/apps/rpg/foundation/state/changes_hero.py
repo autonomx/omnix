@@ -390,6 +390,9 @@ class CheckResolved(_Change):
     # the check makes and resolves against on the same turn.
     ask_id: str = ""
     subject: str = ""
+    # What a medicine check did, and to which wound, limb or illness (disease-and-medicine.md, 5): tried again, it is
+    # the same attempt only on the same thing. Unset for every other check.
+    treatment: str = ""
     # Rolled twice (edge-reactions-and-sustain.md, 2.1): which edge it had, and the die not kept; unset for one die.
     edge: Literal["", "advantage", "disadvantage"] = ""
     other: int | None = None

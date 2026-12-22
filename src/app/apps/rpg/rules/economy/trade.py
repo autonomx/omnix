@@ -112,11 +112,14 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     from app.apps.rpg.rules.belief.days import stall_shut
+    from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
+    ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
     # A believer's stall is shut on a no-work day of their creed (belief-and-culture.md, 8, Q-526); others trade.
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
             if here(provider_id, _d(provider)) and provider_id not in closed
+            and not (provider_id in people and ill and (handed(simulation, provider_id) or provider_id) in ill)
             and not (provider_id in people and stall_shut(simulation, handed(simulation, provider_id) or provider_id,
                                                           today))]  # the heir's creed, for a counter handed on
 

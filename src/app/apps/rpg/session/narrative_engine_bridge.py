@@ -101,6 +101,16 @@ def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"life_facts": found} if found else {}
 
 
+def _health(session: Mapping[str, Any]) -> dict[str, Any]:
+    """The party's conditions and the place's outbreak for the writer, and who is ill or over it for the claim check
+    (disease-and-medicine.md, section 9)."""
+    from app.apps.rpg.rules.health.claims import facts, telling
+
+    simulation = _mapping(_sections.simulation_state_of(session))
+    told = telling(simulation)
+    return {"health_facts": facts(simulation), **({"health_told": told} if told else {})}
+
+
 def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
     claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
@@ -414,6 +424,7 @@ def _request(
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
+            **_health(_mapping(result.get("session"))),
             **_fact_claims(_mapping(result.get("session"))),
             **_known_stories(result),
             **_reputation_here(result),

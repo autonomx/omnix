@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -86,6 +86,24 @@ ROLE_WORDS = {"coach": ("coach", "stagecoach", "stage", "bus"), "caravan": ("car
               "air": ("flight", "airship", "plane", "shuttle"), "cab": ("cab", "taxi", "autocab")}
 
 
+def _gates(simulation: Mapping[str, Any], here: str, to: str, *, line: Mapping[str, Any] | None = None,
+           trip: Mapping[str, Any] | None = None, stops: Sequence[str] = ()) -> str:
+    """The stop a quarantine shuts to a line (disease-and-medicine.md, section 7): the one it leaves, the one it goes
+    to, or a night stop between; "" when none, or when the ride never leaves its own settlement. A line goes by a
+    quarantined stop on its way without a night there."""
+    from app.apps.rpg.rules.politics.effective import quarantined
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    shut = quarantined(simulation)
+    world = _d(_sections.world_model_of(simulation))
+    if not shut or settlement_of(world, here) == settlement_of(world, to):
+        return ""
+    nights = [_s(call.get("stop")) for call in (_service_calls(line, trip) if line and trip else [])
+              if _s(call.get("stop")) in stops
+              and int(call.get("leave") or 0) - int(call.get("arrive") or 0) > _lines.DWELL]
+    return next((stop for stop in (here, to, *nights) if settlement_of(world, stop) in shut), "")
+
+
 def line_named(planned: PlannedAction, simulation: Mapping[str, Any], current: str) -> tuple[dict[str, Any], str]:
     """The line the line's words name (``slots.by``, section 11), as the action's means fields; or why none can
     take the hero there. ({}, "") when the words name no line: passage is never bought unasked (Q-331)."""
@@ -150,38 +168,47 @@ def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
 
 
 # -- boarding -------------------------------------------------------------------------------------------------------
-def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+@dataclass(frozen=True)
+class _Terms:
+    """What boarding a scheduled line now would take: its departure, who and what goes aboard, and the fare."""
+
+    direction: str
+    departure: _lines.Departure
+    legs: list[list[dict[str, Any]]]
+    heads: list[str]
+    aboard: list[str]
+    left: list[str]
+    price: int
+
+
+def _terms(simulation: Mapping[str, Any], line: Mapping[str, Any], current: str, destination: str, now: int
+           ) -> _Terms | str:
+    """The terms of boarding ``line`` at ``current`` for ``destination`` (section 10, steps 1 to 3), or why it can't be done."""
     from app.apps.rpg.rules.economy.carrying import load
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.rides import definition_of, ride_id_of, rides_with_party
     from app.apps.rpg.rules.waiting import LONGEST_WAIT
 
-    simulation = _sim(document)
-    current = _here(simulation)
-    line = _lines.line_of(simulation, planned.line_id)
-    if not line:
-        return _refused(counted, "There is no such line here.")
-    name = _s(line.get("name"))
-    if _s(line.get("service")) == "on_demand":
-        return _call(planned, document, counted)
-    destination = planned.stop_id or planned.target_id
-    goal = _place(simulation, destination)
+    name, goal = _s(line.get("name")), _place(simulation, destination)
     direction = _lines.serves(line, current, destination)
     if not direction:
-        return _refused(counted, f"{name} does not go from here to {goal}.")
-    now = clock_minute(document)
+        return f"{name} does not go from here to {goal}."
     departure = _lines.next_departure(line, direction, current, destination, now)
     if departure is None:
-        return _refused(counted, f"{name} has no departure from here to {goal}.")
-    wait = departure.leaves - now
-    if wait > LONGEST_WAIT:
+        return f"{name} has no departure from here to {goal}."
+    instance = {"instance": {"direction": direction, "departs": departure.departs}}
+    stops, legs = _lines.journey(line, direction, current, destination)
+    shut = _gates(simulation, current, destination, line=line, trip=instance, stops=stops[1:-1])
+    if shut:
+        return f"{_place(simulation, shut)} is under quarantine: {name} neither calls nor leaves there."
+    if departure.leaves - now > LONGEST_WAIT:
         days = max(1, departure.leaves // 1440 - now // 1440)
         when = _date(simulation, departure.leaves)
-        return _refused(counted, f"{name} leaves in {days} day{'s' if days != 1 else ''}"
-                                 + (f", on {when}" if when else "") + f", at {_clock(departure.leaves)}.")
+        return (f"{name} leaves in {days} day{'s' if days != 1 else ''}"
+                + (f", on {when}" if when else "") + f", at {_clock(departure.leaves)}.")
     heads = _heads(simulation)
     if len(heads) > int(line.get("capacity") or 0):
-        return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
+        return f"{name} takes {line.get('capacity')}; your party is {len(heads)}."
     # Rides aboard within its ride space, in the party's order; the rest stay at the stop (section 10, step 1).
     aboard: list[str] = []
     space = int(line.get("ride_space") or 0) if int(line.get("ride_fare_k", -1)) >= 0 else 0
@@ -195,21 +222,53 @@ def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
             size += bulk
         else:
             left.append(_s(row.get("item_id")))
-    parking = [RideMoved(item_id=row, place="parked", place_id=current) for row in left]
     cargo = int(line.get("cargo") or 0) * len(heads) + sum(
         int(definition_of(simulation, ride_id_of(row)).get("cargo") or 0)
         for row in rides_with_party(simulation) if _s(row.get("item_id")) in aboard)
     goods = load(simulation)
     if goods > cargo:  # goods fit what the line takes (section 6's rule)
-        return _refused(counted, f"Your goods are {goods} bulk; {name} takes {cargo}: sell, drop or leave some first.")
-    stops, legs = _lines.journey(line, direction, current, destination)
-    walking = _lines.walking_minutes(legs)
-    price = _lines.fare(line, walking, len(heads), size)
+        return f"Your goods are {goods} bulk; {name} takes {cargo}: sell, drop or leave some first."
+    price = _lines.fare(line, _lines.walking_minutes(legs), len(heads), size)
     if purse(simulation) < price:
-        return _refused(counted, f"The fare to {goal} is {coins(price, simulation)}; you have "
-                                 f"{coins(purse(simulation), simulation)}.")
+        return f"The fare to {goal} is {coins(price, simulation)}; you have {coins(purse(simulation), simulation)}."
+    return _Terms(direction, departure, legs, heads, aboard, left, price)
+
+
+def reached_by_line(simulation: Mapping[str, Any], origin: str, now: int) -> dict[str, int]:
+    """The stops a scheduled line would take the party to as they are, fare and all, were they at ``origin`` at
+    ``now``, each with the minute the soonest gets there (the one journey to help, disease-and-medicine.md, 8)."""
+    found: dict[str, int] = {}
+    for line in _lines.lines_of(simulation):
+        for stop in [] if line.get("service") == "on_demand" else map(_s, _l(line.get("stops"))):
+            terms = _terms(simulation, line, origin, stop, now)
+            if not isinstance(terms, str):
+                found[stop] = min(found.get(stop, terms.departure.arrives), terms.departure.arrives)
+    return found
+
+
+def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+    from app.apps.rpg.rules.economy.trade import coins
+
+    simulation = _sim(document)
+    current = _here(simulation)
+    line = _lines.line_of(simulation, planned.line_id)
+    if not line:
+        return _refused(counted, "There is no such line here.")
+    name = _s(line.get("name"))
+    if _s(line.get("service")) == "on_demand":
+        return _call(planned, document, counted)
+    destination = planned.stop_id or planned.target_id
+    goal = _place(simulation, destination)
+    now = clock_minute(document)
+    terms = _terms(simulation, line, current, destination, now)
+    if isinstance(terms, str):
+        return _refused(counted, terms)
+    direction, departure, legs, price = terms.direction, terms.departure, terms.legs, terms.price
+    heads, aboard, left = terms.heads, terms.aboard, terms.left
+    parking = [RideMoved(item_id=row, place="parked", place_id=current) for row in left]
+    walking = _lines.walking_minutes(legs)
     left_names = [_s(_d(_row(simulation, row)).get("name")).casefold() for row in left]
-    if wait > ASK_WAIT_OVER and not planned.confirmed:  # a long wait is asked first
+    if departure.leaves - now > ASK_WAIT_OVER and not planned.confirmed:  # a long wait is asked first
         return _asked(simulation, counted, line, destination, departure, price, left_names)
     trip_id = f"{_lines.instance_key(_s(line['id']), departure)}|{counted.turn_count}"
     moving = sum(int(edge.get("published") or 1) for leg in legs for edge in leg)
@@ -366,6 +425,15 @@ def _ride(document: Mapping[str, Any], counted: TurnCounted, trip: dict[str, Any
     for leg_index in range(leg, len(legs)):
         here = stops[leg_index]
         if edge == 0 and share == 0:
+            shut = _gates(_sim(doc), here if leg_index == leg else _s(trip.get("from")), _s(trip.get("to")),
+                          line=line, trip=trip, stops=stops[leg_index + 1:-1])
+            if shut:  # a quarantine decreed since they boarded: held as by a season's closure
+                held = {"status": passage.HELD, "at": {"stop": here}, "delay_minutes": max(0, delay),
+                        "fare_minutes_travelled": travelled}
+                changes += [TripMoved(trip_id=trip["trip_id"], fields=held)]
+                told.append(f"{name} cannot go on from {_place(simulation, here)}: {_place(simulation, shut)} is under "
+                            f"quarantine. It waits here; go on when that is over, or give up your passage.")
+                return _ended(doc, changes, told, start, at, here, trip, passed, arrived=False)
             closed = _closed_ahead(_sim(doc), graph, line, legs[leg_index], at)
             if closed:  # held at this stop, the trip and its fare kept (section 10, step 8)
                 held = {"status": passage.HELD, "at": {"stop": here}, "delay_minutes": max(0, delay),
@@ -614,8 +682,14 @@ def _rejoin(document: Mapping[str, Any], counted: TurnCounted, trip: Mapping[str
     simulation = _sim(document)
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return _refused(counted, "You are in a fight: it must end before you can rejoin.")
-    settled, said = wayside.holdup_left(simulation, turn_key=str(counted.turn_count), now=clock_minute(document))
     leg, edge, share = _position(trip, line)
+    stops, _ = _lines.journey(line, _s(_d(trip.get("instance")).get("direction")), _s(trip.get("from")),
+                              _s(trip.get("to")))
+    last = _s(trip.get("to"))
+    if leg >= len(stops) - 2 and _gates(simulation, _s(trip.get("from")), last) == last:
+        return _refused(counted, f"{_s(line.get('name'))} goes no further: {_place(simulation, last)} is under "
+                                 "quarantine.")
+    settled, said = wayside.holdup_left(simulation, turn_key=str(counted.turn_count), now=clock_minute(document))
     moved = [*settled, TripMoved(trip_id=_s(trip.get("trip_id")), fields={"status": "riding"})]
     return _ride(document, counted, {**dict(trip), "status": "riding"}, line, moved, said, leg=leg, edge=edge,
                  share=share, leaves=clock_minute(document), delay=int(trip.get("delay_minutes") or 0))
@@ -646,6 +720,9 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     goal = _place(simulation, target)
     if not target or target == current:
         return _refused(counted, f"Where should {name} take you?")
+    shut = _gates(simulation, current, target)
+    if shut:
+        return _refused(counted, f"{_place(simulation, shut)} is under quarantine: {name} takes no one in or out.")
     heads = _heads(simulation)
     if len(heads) > int(line.get("capacity") or 0):
         return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
@@ -740,6 +817,8 @@ def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: 
         name = _s(line.get("name"))
         if line.get("service") == "on_demand":
             for place in exits:
+                if _gates(simulation, current, place):
+                    continue
                 made = card(f"Call {name} to {_place(simulation, place)}",
                             f"I call {name} to {_place(simulation, place)}.", "move", place, group="go")
                 cards.append(made.model_copy(update={"action": {**made.action, "means": "line",
@@ -749,7 +828,7 @@ def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: 
         for stop in [_s(stop) for stop in _l(line.get("stops")) if not to or _s(stop) == to]:
             direction = _lines.serves(line, current, stop)
             departure = _lines.next_departure(line, direction, current, stop, now) if direction else None
-            if departure is None:
+            if departure is None or _gates(simulation, current, stop):
                 continue
             _, legs = _lines.journey(line, direction, current, stop)
             price = _lines.fare(line, _lines.walking_minutes(legs), heads)

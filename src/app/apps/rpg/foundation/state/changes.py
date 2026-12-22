@@ -35,6 +35,10 @@ from .changes_family import (
     MatchDeclined, MatchMade, MilestoneReached, NewsHeard, PersonBorn, PersonDied, RebandedTold, RelationCaused,
     StallKept, StrainCounted, Wed, WordPassed,
 )
+from .changes_health import (
+    HealthDayKept, HealthNoted, OutbreakBegan, OutbreakEnded, OutbreakExposed, OutbreakPeopled, OutbreakSpread,
+    PersonCourseChanged, PersonFellSick, PersonRecovered, TreatmentGiven,
+)
 from .changes_hero import (
     AbilityEnded, AbilityHeld, AbilityUsed, AttributesWorn, AugmentInstalled, AugmentRemoved, BodyClocked,
     CampaignEnded, CheckResolved, ConditionsChanged, DefeatRecorded, DeviceUsed, EffectEnded, EffectGained,
@@ -166,7 +170,10 @@ StateChange = Annotated[
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared
-       | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered),
+       | AnathemaLifted | CreedFounded | SchismRecorded | FuneralAttended | FuneralRemembered)
+    # illness, outbreaks and medicine, grouped (disease-and-medicine.md, section 10)
+    | (PersonFellSick | PersonCourseChanged | PersonRecovered | HealthNoted | TreatmentGiven | OutbreakBegan
+       | OutbreakSpread | OutbreakExposed | OutbreakPeopled | OutbreakEnded | HealthDayKept),
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

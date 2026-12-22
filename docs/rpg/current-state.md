@@ -50,6 +50,9 @@ The four strict xfails in the playthrough suite:
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
+- Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
+  (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
+  their illnesses, carriers, healers and the blocs' stances on sickness.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -402,8 +405,8 @@ The four strict xfails in the playthrough suite:
   time away did the same) and two minor, fixed: the narrator is now told in so many words that the cause is the hero's
   alone (a rule sent only on such a turn and the two after it); round 3: SATISFIED, its two minor points fixed (a gift
   that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
-  gate (for the new check), latency, and the owner's full run of the suites. **At their merges**: `rpg-deep-quests` and `rpg-disease` take
-  the document versions after 69.
+  gate (for the new check), latency, and the owner's full run of the suites. **At its merge**: `rpg-deep-quests` takes
+  the document version after 70 (`rpg-disease` took 70).
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
   (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
   the days: a 6-day journey took about 6 s, 12 days over 20 s, 28 days minutes and much memory.
@@ -515,6 +518,15 @@ The four strict xfails in the playthrough suite:
   heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
   keeping apart walks active settlements only. Q-737 (owner, 2026-12-21, yes): the one told an
   overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 674000 bytes (measured 672058).
+- **Disease and medicine** (`design/disease-and-medicine.md`, ninth draft, every question decided; built 2026-12-21 on branch
+  `rpg-disease`, all six steps; document version 70). Illnesses as courses rolled once and read from the clock; lasting
+  injuries and wounds that turn; the `treat` act (dress, set, nurse, dose, look over), supplies at the medicine stalls
+  and healers for a fee; gravely ill, only the way to help stays open, and a wait or a journey stops where a grave stage
+  begins; outbreaks in a settlement with named people laid up, carried by the hero and by caravans, and the gates shut by
+  councils; illnesses in worlds, the editor and the World Forge; the play screen's lines. Gates run: the focused files
+  (`test_health_*.py`, `test_chatter_sickness.py`, `test_illness_forge.py`), the published-world golden, one playthrough
+  file (`test_health.py`), web tests and build. Owed: the full suites, the model gates (intent, narrator, chatter, World
+  Forge), the balance simulation of the plan's section 12, the owner's review of the shipped worlds' illnesses.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, on `main` since 2026-12-21; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,

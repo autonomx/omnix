@@ -67,6 +67,7 @@ MECHANIC_OWNERS = {
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
     "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
+    "treat": "app.apps.rpg.rules.health.treat",  # care by the hero's hands or a healer's (disease-and-medicine.md, 5)
     "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
 }
 
@@ -82,6 +83,7 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
                "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
+               "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -154,6 +156,7 @@ FOLD_IN_OWNERS = {
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
 CHANGE_WRITES = {
     **{kind: {CHANGE_SECTIONS[kind]} for kind in CHANGE_TYPES},
+    "treatment_given": {"(no section)"},  # read by the word of what the hero did (disease-and-medicine.md, 5)
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
@@ -175,7 +178,8 @@ CHANGE_WRITES = {
     "resources_changed": {"player"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
-    "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
+    # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back
+    "companion_left": {"party", "inventory", "health"}, "companion_joined": {"party", "health"},
     "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
     "ability_used": {"player"}, "ability_held": {"player"}, "ability_ended": {"player"},
     # crime and law (crime-and-law.md, 16): the evidence chest moves things out of and back into the pack; a return
@@ -322,6 +326,9 @@ HARMLESS = frozenset({
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
+    # a child can fall sick and get well, never gravely, and care harms nobody (disease-and-medicine.md, 3 and 5)
+    "person_fell_sick", "person_course_changed", "person_recovered", "health_noted", "treatment_given",
+    "outbreak_exposed", "health_day_kept",
     "conduct_moved",  # what the hero's own deeds say of them: it names whom a deed was done to and moves nobody else
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",

@@ -104,6 +104,7 @@ class PopulationFolded(_Change):
     people: list[dict[str, Any]] = Field(default_factory=list)
     crowd: dict[str, dict[str, int]] = Field(default_factory=dict)
     skipped: list[str] = Field(default_factory=list)
+    minute: int = Field(default=0, ge=0)  # the clock's, when this slice came (disease-and-medicine.md, 7)
 
 
 class PersonDeepened(_Change):

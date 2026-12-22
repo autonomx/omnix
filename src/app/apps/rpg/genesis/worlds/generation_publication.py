@@ -18,6 +18,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
 )
 from app.apps.rpg.genesis.forge.world_forge_quality import apply_world_forge_quality_audit
 from app.apps.rpg.genesis.forge.world_forge_belief import forged_belief
+from app.apps.rpg.genesis.forge.world_forge_illnesses import forged_illnesses
 from app.apps.rpg.genesis.forge.world_forge_polities import forged_polities
 from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
 
@@ -245,6 +246,8 @@ def compile_world_generation_publication(
     # what its people believe: the cultures' and faiths' closed blocks, kept to what the import holds, refused for words
     # harming a child (belief-and-culture.md, section 13); before its polities, which may name a creed
     canon = forged_belief(canon, topology)
+    # what its people call their illnesses, on the game's kinds (disease-and-medicine.md, section 13)
+    canon = forged_illnesses(canon)
     # who governs it: the faction stage's polity blocks, kept to what the world holds (politics.md, section 23)
     canon = forged_polities(canon, topology)
     entity_manifest = {

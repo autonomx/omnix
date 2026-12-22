@@ -47,7 +47,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
+from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, downed, lasting, sickened, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
 from app.apps.rpg.rules.combat.fighters import (
     blow_price,
@@ -528,6 +528,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     won: list[str] = []
     after: list[StateChange] = []
     taken_lines: list[str] = []
+    down = downed(combat) if ended else set()
     if ended == "victory":  # a boss beaten is left no longer
         left = _d(combat.get("left"))
         for row in _d(combat.get("participants")).values():
@@ -552,6 +553,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         after, won = [*after, *back], [*won, *told]
     recorded.extend(learned(combat, log_start, report))
     came_round, mortal = come_round(simulation, combat, conditions, ended, scene.rolls) if ended else ([], [])
+    if ended:
+        came_round = [*came_round, *lasting(simulation, combat, conditions, ended, down, mortal)]
+        sickened(simulation, combat, conditions, mortal)
     let_slip = held_abilities.leave(simulation, combat, over=combat.get("active") is not True)
     worn_off = quickened.leave(simulation, combat, over=combat.get("active") is not True)
     changes.append(CombatAdvanced(combat_state=combat))

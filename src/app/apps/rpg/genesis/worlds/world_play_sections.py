@@ -89,6 +89,7 @@ class WorldPlaySections(_Section):
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
     belief: dict[str, Any] | None = None  # its creeds and cultures (belief-and-culture.md, 13), checked by rules/belief
+    illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
     authored: tuple[str, ...] = ()
 
 
@@ -111,7 +112,7 @@ def _error_code(error: ValidationError) -> str:
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition")
+                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -219,6 +220,10 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if isinstance(belief, Mapping) and belief:  # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
         parsed["belief"] = dict(belief)  # checked against the world's places by ``play_section_findings``
         authored.append("belief")
+    illnesses = canon.get("illnesses")
+    if illnesses:  # checked by ``play_section_findings``, with the kits' own rule
+        parsed["illnesses"] = dict(_mapping(illnesses))
+        authored.append("illnesses")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -370,6 +375,9 @@ def play_section_findings(
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]
+    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
+
+    unknown += [f"play_section_invalid:illnesses:{problem}" for problem in illnesses_checked(canon.get("illnesses"))[1]]
     return tuple(sorted(set((*findings, *unknown))))
 
 
@@ -427,6 +435,7 @@ class CreaturePlay(_Section):
     powers: tuple[CreaturePower, ...] = Field(default=(), max_length=4)  # its powers, or the source it has one of
     power_user: PowerSource | None = None
     ammunition: str = Field(default="", max_length=80)  # the shots it may leave (ammunition.md, 6)
+    carries: Literal["bite", "none"] | None = None  # what its bite may give (disease-and-medicine.md, 13)
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":
@@ -461,6 +470,8 @@ class PlaySectionsDraft(_Section):
     conduct: ConductLabel | None = None
     # Its creeds, cultures and places' shares (belief-and-culture.md, 13); None leaves the canon's, empty removes them.
     belief: dict[str, Any] | None = None
+    # Its illnesses in its own words, by kind (disease-and-medicine.md, 13); None leaves the canon's, empty removes them.
+    illnesses: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -509,6 +520,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"word": _word_dump(sections.word)} if sections.word else {}),
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
         **({"belief": dict(sections.belief)} if sections.belief else {}),
+        **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
     }
 
 
@@ -565,6 +577,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["belief"] = dict(draft.belief)
         else:
             canon.pop("belief", None)
+    if draft.illnesses is not None:  # the world's illnesses (disease-and-medicine.md, section 13)
+        if draft.illnesses:
+            canon["illnesses"] = dict(draft.illnesses)
+        else:
+            canon.pop("illnesses", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

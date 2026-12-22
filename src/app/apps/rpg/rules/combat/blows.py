@@ -14,12 +14,10 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat.stakes import (
-    WOUND_RESTS,
-    WOUNDED,
-    WOUNDED_PENALTY,
-    WOUNDING_SHARE,
-)
+from app.apps.rpg.rules.combat.stakes import WOUNDING_SHARE, wounded
+from app.apps.rpg.rules.health import injuries, kits
+from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
+from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost
 from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, lost_turns, points
@@ -71,7 +69,9 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
 
     rolled_d20 = rolls.d20(seed("hit"), causes=causes)
     roll = rolled_d20.natural
-    body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
+    held = conditions.get(actor_id, ())
+    body = [*rolls.condition_terms(held, "attack", clock(simulation)), *_two_handed(simulation, actor_id, held),
+            *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
     terms = [*(own.terms if own
                else hero_accuracy_terms(simulation, held_abilities.blow_help(simulation, combat, ranged=ranged))
@@ -110,6 +110,8 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             from app.apps.rpg.rules.settings import percent_of
 
             damage = percent_of(simulation, "damage_taken", damage)
+        if _s(target.get("side")) == "party" and kits.carried(simulation, participant(combat, actor_id)):
+            target["bitten"] = kits.carried(simulation, participant(combat, actor_id))  # rolled once, at the fight's end
     after = max(0, before - damage)
     target["hp"] = after
     if after <= 0:
@@ -128,9 +130,11 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         held_abilities.lose_hold(combat, "heavy_blow" if heavy else "downed")
     if heavy and _s(target.get("side")) == "party":
         rows = conditions.setdefault(target_id, [])
-        if not any(row.get("kind") == WOUNDED for row in rows):
-            rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
-                         "rests_left": WOUND_RESTS, "until": "healed", "source": "heavy_blow", "actor_id": target_id})
+        if not any(injuries.open_wound(row) for row in rows):
+            rows.append(wounded(target_id, source="heavy_blow", fight=_s(combat.get("encounter_id")),
+                                at=clock(simulation)))
+        if damage * 2 > int(target.get("max_hp") or 20):  # a crushing blow may leave more, at the fight's end
+            target["crushed"] = True
         blow["wounded"] = True
     combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
@@ -178,6 +182,14 @@ def _power_record(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
             **({"harm_untouched": True} if stance == "untouched" else {"harm_resisted": True} if stance == "resisting" else {}),
             **({"aside": True} if used.aside else {}), **({"strong": True} if strong else {}), **({"mark": mark} if mark else {}),
             **({"conditions": landed} if landed else {})}
+
+
+def _two_handed(simulation: Mapping[str, Any], actor_id: str, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """What a weapon that needs both hands costs the hero further on a broken arm (Q-509: companions keep no hand)."""
+    if actor_id != "player" or not any(row.get("kind") == injuries.BROKEN_ARM for row in rows):
+        return []
+    handling = _l(project_equipment_stats(dict(simulation), actor_id=actor_id).get("handling"))
+    return [rolls.term("Two-handed, one arm broken", -injuries.TWO_HANDED)] if "two_handed" in handling else []
 
 
 def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *, kind: str,

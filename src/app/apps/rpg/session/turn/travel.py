@@ -29,7 +29,72 @@ from .travel_means import (
 def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer_stock: bool = True) -> TravelResolution:
     """The journey's changes and the facts the narrator is told, or a refusal (a counted turn; nothing else changes):
     asked first when the pack will not see it through, offering to stock up here when ``offer_stock`` and the
-    provisions stall is here."""
+    provisions stall is here. A companion too ill to walk who waits here is taken along on the way to help
+    (disease-and-medicine.md, section 8; ``session/turn/bed.py``)."""
+    from app.apps.rpg.session.turn import bed
+
+    bring, said = bed.brought(document, planned.target_id)
+    if bring:
+        from app.apps.rpg.foundation.state.reducer import reduce
+
+        document = reduce(dict(document), bring)[0]
+    went = _through_gates(planned, document, _resolve_travel(planned, document, offer_stock=offer_stock))
+    if went.refused:
+        return went
+    if bring or said:  # taken along, or told that no way takes them too
+        return replace(went, changes=[went.changes[0], *bring, *went.changes[1:]], lines=[*said, *went.lines])
+    if went.died or went.destination != planned.target_id:
+        return went
+    along, said = bed.moved_along(document, went.destination, clock_minute(document) + int(went.minutes or 0))
+    return replace(went, changes=[*went.changes, *along], lines=[*went.lines, *said]) if along else went
+
+
+def _through_gates(planned: PlannedAction, document: Mapping[str, Any], went: TravelResolution) -> TravelResolution:
+    """A journey by the party's own means into or out of a settlement under quarantine (disease-and-medicine.md,
+    section 7, Q-533): asked about once, going in as going out, then made; leaving is an offence
+    (``rules/crime/quarantine.py``), going in is none. The one journey a grave illness leaves is neither asked about
+    nor an offence. A journey already asked about for the pack tells it with that, and one answer serves for both."""
+    from app.apps.rpg.rules.crime.law import law_at
+    from app.apps.rpg.rules.crime.quarantine import broke_out
+    from app.apps.rpg.rules.politics.effective import quarantined
+    from app.apps.rpg.rules.word.travel import settlement_of
+    from app.apps.rpg.session.turn import bed
+    from app.apps.rpg.session.turn.suggestions import card
+
+    simulation = _d(_sections.simulation_state_of(document))
+    shut = quarantined(simulation)
+    asked = went.refused and any(_d(row.action).get("confirm_supplies") for row in went.choices)
+    if not shut or (went.refused and not asked) or planned.means == "line" or planned.trip_act or any(
+            change.type in {"trip_opened", "trip_moved"} for change in went.changes):  # a line has its own rule
+        return went
+    world = _d(_sections.world_model_of(simulation))
+    here = settlement_of(world, _s(_d(_sections.player_state_of(simulation)).get("location_id")))
+    there = settlement_of(world, planned.target_id if went.refused else went.destination or planned.target_id)
+    leaving, entering = here != there and here in shut, here != there and there in shut
+    if not (leaving or entering) or bed.to_help(document):
+        return went
+    if not went.refused and (planned.confirmed or planned.stop_at is not None):
+        if not leaving:
+            return went
+        out = broke_out(simulation, turn_key=str(_sections.turn_count_of(document) + 1))
+        return replace(went, changes=[went.changes[0], *out, *went.changes[1:]],
+                       lines=["You leave a town under quarantine: that is an offence.", *went.lines] if out
+                       else went.lines)
+    lawful = bool(law_at(simulation))
+    told = ("This town is under quarantine: no one may leave until the sickness here is over"
+            + (", and going would be an offence." if lawful else ".")) if leaving else (
+        "The town ahead is under quarantine: you may go in, but leaving before the sickness is over will be "
+        "an offence.")
+    if went.refused:
+        return replace(went, lines=[told, *went.lines])
+    goal = _place_name(simulation, planned.target_id)
+    go = card(f"Go on to {goal} anyway", f"go to {goal} anyway", "move", planned.target_id)
+    go = go.model_copy(update={"action": {**go.action, "confirm_supplies": True, **means_action(planned)}})
+    counted = next(change for change in went.changes if isinstance(change, TurnCounted))
+    return TravelResolution([counted], [told], refused=True, choices=(go,), target=planned.target_id)
+
+
+def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer_stock: bool = True) -> TravelResolution:
     from app.apps.rpg.session.turn.passage_ride import line_named, resolve_line
 
     if not planned.means and planned.slots.by:  # the line's words name a line (travel-modes.md, section 11)
@@ -96,6 +161,8 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
                                                 f"{name} from here."], refused=True)
     else:
         sent = []
+    # An act played again up to a grave illness's minute was asked about when it was first played, as a whole.
+    planned = planned if planned.stop_at is None else planned.model_copy(update={"confirmed": True})
     if not planned.confirmed:  # a tank that will run dry on the way is asked first (section 8)
         low = _fuel_first(simulation, counted, assignment, found, name, target, planned)
         if low is not None:
@@ -118,10 +185,10 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
                 refused=True)
         document = after
     if len(found.edges) > 1:
-        went = _journey(document, graph, counted, current, target, memo=memo, choice=choice)
+        went = _journey(document, graph, counted, current, target, memo=memo, choice=choice, stop_at=planned.stop_at)
     else:
         went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0",
-                    edge=found.edges[0], choice=choice)
+                    edge=found.edges[0], choice=choice, stop_at=planned.stop_at)
     if leaving and not went.refused:
         went = replace(went, changes=[went.changes[0], *leaving, *went.changes[1:]],
                        lines=[*left_lines, *went.lines])
@@ -466,9 +533,10 @@ DAYS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
 
 
 def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, current: str,
-             target: str, *, memo: Any = None, choice: Choice = DEFAULT) -> TravelResolution:
+             target: str, *, memo: Any = None, choice: Choice = DEFAULT, stop_at: int | None = None
+             ) -> TravelResolution:
     """The way to a place further off, one turn: road by road, stopping where a quest's place is reached or the road
-    is barred (a dangerous road's creature where the hero would pass), or after ``MOST_ROADS`` roads."""
+    is barred (a dangerous road's creature where the hero would pass), after ``MOST_ROADS`` roads, or at ``stop_at``."""
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.exploration import room_waits
     from app.apps.rpg.rules.pressures import road_encounter
@@ -489,6 +557,11 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     for index in range(MOST_ROADS):
         # each road again at the minute the hero reaches it: a pass shut for the season stops the way (2.9)
         on = _d(_sections.simulation_state_of(travelled))
+        if index and stop_at is not None and setting_out + minutes >= stop_at:  # a grave illness begins here
+            return TravelResolution(changes, [f"You set out for {goal} and stop at {passed}, {_took(minutes)} on.",
+                                              *ride_lines, *seen, *quest_lines], minutes=minutes, destination=here,
+                                    quest_lines=quest_lines, target=target, critical_at=critical,
+                                    ride_lines=ride_lines, ill=True)
         road = _next_edge(graph, on, here, target, setting_out + minutes, memo, choice)
         step = road.to_location if road is not None else ""
         if not step:
@@ -497,7 +570,7 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                 told = f"You set out for {goal} and stop at {passed}, {_took(minutes)} on. {closed}"
             break
         leg = _leg(travelled, None, here, step, turn_key=str(counted.turn_count), segment=f"road{index}",
-                   gone=minutes, edge=road, choice=choice)
+                   gone=minutes, edge=road, choice=choice, stop_at=stop_at)
         if index:  # unasked, a later road that reaches a new stage (death too) waits for the hero's word
             was = survival.stages(_d(_sections.simulation_state_of(travelled)))
             now = survival.stages(_d(_sections.simulation_state_of(reduce(dict(travelled), leg.changes)[0])))
@@ -513,10 +586,10 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
                                     critical_at={need: at + minutes - leg.minutes for need, at in leg.critical_at.items()})
         for need, at in leg.critical_at.items():
             critical.setdefault(need, minutes + at)
-        if leg.stopped or leg.halted:
+        if leg.stopped or leg.halted or leg.ill:
             return TravelResolution([*changes, *leg.changes], [*leg.lines, *quest_lines], minutes=minutes + leg.minutes,
                                     destination=leg.destination, quest_lines=quest_lines, target=target,
-                                    critical_at=critical, stopped=leg.stopped, halted=leg.halted,
+                                    critical_at=critical, stopped=leg.stopped, halted=leg.halted, ill=leg.ill,
                                     ride_lines=[*ride_lines, *leg.ride_lines])
         changes += leg.changes
         quest_lines += leg.quest_lines

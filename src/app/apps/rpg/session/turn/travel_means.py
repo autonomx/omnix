@@ -36,6 +36,7 @@ class TravelResolution:
     ride_lines: list[str] = field(default_factory=list)  # who rode or drove what, rides waiting at doors (section 13)
     verb: str = "travel"  # how the hero went: "ride", "drive" or "travel" (on foot, or carried)
     halted: bool = False  # the journey ends short at ``destination`` (a ride ran dry with no one left to go on)
+    ill: bool = False  # stopped at ``destination`` where a grave illness begins (disease-and-medicine.md, section 3)
 
 
 # -- the body on the road (docs/rpg/design/needs.md, Q-76) ---------------------------------------------------------
@@ -56,6 +57,7 @@ class Walked:
     stopped: bool = False  # the body could go no further (a journey never kills, owner 2026-12-08)
     marched: int = 0  # the minutes of road walked
     camp_at: tuple[int, ...] = ()  # the minute each camp began (the night ledger: travel-modes.md, section 9)
+    ill: bool = False  # the march stopped where a grave illness begins (disease-and-medicine.md, section 3)
 
 
 def marching_minutes(road_minutes: int) -> int:
@@ -69,7 +71,7 @@ def marching_minutes(road_minutes: int) -> int:
 
 def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, segment: str,
          under: Any = None, activity: str = "road", member_activities: Mapping[str, str] | None = None,
-         sleep: str = "camp", aboard: bool = False) -> Walked:
+         sleep: str = "camp", aboard: bool = False, stop_at: int | None = None) -> Walked:
     """``march`` minutes of road from ``now``: in stops of at most four hours, eating and drinking from the pack
     before each so no need ends one past warning, and camping a night once the hero has been awake sixteen hours
     while more than four hours of road remain. Stops where the body can go no further (``survival.elapse``'s
@@ -77,7 +79,8 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
     sky over ``under`` (``weather.Under``: the road's region) reaches each hour and each camp. On the move the hero's
     body is at ``activity`` (``road`` walking or riding, ``awake`` driving or carried) and each member's at theirs
     (``member_activities``: travel-modes.md, section 7). Carried by a line, a night is slept aboard (``sleep``:
-    ``room`` in a berth, ``camp`` without one), ``aboard`` under the line's roof when it has one."""
+    ``room`` in a berth, ``camp`` without one), ``aboard`` under the line's roof when it has one. ``stop_at``: the
+    minute the march is stopped at, short of its end (``ill``), needs on or off."""
     from app.apps.rpg.foundation.safe_values import copy_state
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
@@ -94,12 +97,18 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
     while left > 0 and step < MOST_STOPS:
         sim = _d(_sections.simulation_state_of(doc))
         body = survival.body_of(sim)
+        till = left if stop_at is None else max(0, stop_at - now - ran)  # the minutes left before the stop
+        if till <= 0 or (body.get("enabled") is False and till < left):
+            return Walked(changes, ran + till, camps, "", used, critical, marched=march - left + till,
+                          camp_at=tuple(camp_at), ill=True)
         if body.get("enabled") is False:  # needs off: the road is only its time
             return Walked(changes, ran + left, camps, "", used, critical, marched=march, camp_at=tuple(camp_at))
         awake = body["awake_minutes"]
         spent = survival.going_without(sim) > 0 and body["fatigue"] >= survival.SURVIVAL_MAX  # Q-80: sleeps
         camp = spent or (awake >= CAMP_AFTER and left > LAST_PUSH)
         minutes = NIGHT_MINUTES if camp else min(STOP, left, *([max(60, CAMP_AFTER - awake)] if left > LAST_PUSH else []))
+        night_cut = camp and stop_at is not None and till < minutes
+        minutes = minutes if stop_at is None else min(minutes, till)
         doing = "asleep" if camp else activity
         sky = under if not camp or under is None or aboard else replace(under, sheltered=False)  # a camp: the open
         key = f"{turn_key}:{segment}:{step}"
@@ -114,7 +123,7 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
         doc, _ = reduce(doc, lived.changes, owned=True)
         rested: list[StateChange] = []
         if camp and not lived.died:  # a camp cut short gives its share of the night
-            share = max(1, lived.minutes * 100 // minutes) if lived.stopped else 100
+            share = max(1, lived.minutes * 100 // NIGHT_MINUTES) if lived.stopped or night_cut else 100
             rested = night(_d(_sections.simulation_state_of(doc)), kind=sleep, share_of_night=share, under=sky,
                            minute=now + ran).changes
             doc, _ = reduce(doc, rested, owned=True)
@@ -293,7 +302,8 @@ def _means(simulation: Mapping[str, Any], assignment: Any = None, current: str =
         here = current or _s(_d(_sections.player_state_of(simulation)).get("location_id"))
         assignment = _assignment(simulation, here)
     hero = weather.protection(simulation)
-    on_foot = Means(protects=assign(simulation, walk=True, rows=[]).protects(hero))
+    walking = assign(simulation, walk=True, rows=[])
+    on_foot = Means(protects=walking.protects(hero), pace_on=walking.pace_on)
     if not assignment.used:
         return on_foot
     world = _d(_sections.world_model_of(simulation))

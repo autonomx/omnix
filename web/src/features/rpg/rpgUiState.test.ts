@@ -277,6 +277,7 @@ describe('rpg UI state', () => {
             party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 },
               { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' },
               { name: 'Kit', role: 'scout', hp: 0, max_hp: 12, body: ['hungry', 'weary'], learn: 1,
+                conditions: [{ kind: 'illness', label: 'feverish and weak', stage: 'grave' }, { kind: 'injury', label: 'scarred' }],
                 powers: [{ ability_id: 'mend', name: 'Mend', description: 'Closes a wound.', told: {}, used_today: true }],
                 can_learn: [{ ability_id: 'spark', name: 'Spark', description: '', told: { source: 'Magic', shape: 'one foe' } }] }],
             quests: [{ title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }],
@@ -311,6 +312,7 @@ describe('rpg UI state', () => {
     expect(state.partyMembers[0].wage).toBeUndefined();
     expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' });
     expect(state.partyMembers[2]).toMatchObject({ name: 'Kit', down: true, body: 'Hungry, weary' });  // party.md, 4
+    expect(state.partyMembers[2].conditions).toEqual([{ label: 'feverish and weak', grave: true }, { label: 'scarred' }]);
     expect(state.partyMembers[2].powers).toEqual([{ id: 'mend', name: 'Mend', lines: ['Closes a wound.'], usedToday: true }]);  // powers.md, 8
     expect(state.partyMembers[2].canLearn).toEqual([{ id: 'spark', name: 'Spark', lines: ['Magic · one foe'], usedToday: false }]);
     expect(state.partyMembers[1].down).toBeUndefined();

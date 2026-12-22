@@ -272,6 +272,8 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
             found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
         if own and own not in quest_ids:  # party.md, 7: one of the world's quests
             found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
+        if character.get("heals") is not None and not isinstance(character.get("heals"), bool):
+            found.append(f"play_section_bad_heals:characters:{character.get('id')}")  # disease-and-medicine.md, 6
         wanted_by = character.get("wanted_by")
         if wanted_by is not None and not _wanted_by_ok(wanted_by, sections):  # crime-and-law.md, 14
             found.append(f"play_section_bad_wanted_by:characters:{character.get('id')}")

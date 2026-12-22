@@ -1,4 +1,31 @@
 {
+  "illnesses": {
+    "fever": {
+      "name": "drift flu",
+      "description": "It rides the recycled air of the towers and burns for days.",
+      "symptoms": "flushed and shivering"
+    },
+    "cough": {
+      "name": "condenser lung",
+      "description": "It comes of breathing what the old coolers breathe out, and it is slow to leave.",
+      "symptoms": "coughing and short of breath"
+    },
+    "enteric": {
+      "name": "canal gut",
+      "description": "It comes with unfiltered water and leaves the body dry.",
+      "symptoms": "cramped and unable to keep water down"
+    },
+    "rot": {
+      "name": "the Sump Rot",
+      "description": "It passes by touch on the lower decks, and nothing heals while it lasts.",
+      "symptoms": "covered in sores that will not close"
+    },
+    "infection": {
+      "name": "a septic wound",
+      "description": "A wound left undressed turns fast in the damp.",
+      "symptoms": "hot and aching around a wound"
+    }
+  },
   "economy": {
     "currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]},
     "providers": [

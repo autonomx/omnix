@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
     PersonFinished,
     QuestStatusChanged,
     StateChange,
+    TreatmentGiven,
     YieldedSettled,
 )
 from app.apps.rpg.rules.deeds import ROBBING, spared
@@ -196,6 +197,10 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
             # one word a recipient a day: a string of trifles is one gift talked of, not fame by the handful
             maker.make(f"gave:{change.to_npc}:{maker.day}", "gave", subjects=[change.to_npc],
                        witnesses=[*maker.present, change.to_npc], onlookers=maker.present)
+        elif isinstance(change, TreatmentGiven) and change.healed and seen is not None:
+            # the first care of the hero's that eased an outsider's illness (disease-and-medicine.md, 5): once a course
+            maker.make(f"healed:{change.patient}:{change.illness}:{change.caught}", "healed", subjects=[change.patient],
+                       witnesses=[*maker.present, change.patient], onlookers=maker.present)
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
             quest = _quest(simulation, change.quest_id)
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))

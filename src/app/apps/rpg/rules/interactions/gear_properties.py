@@ -9,7 +9,8 @@ place add one to its first property with a number. ``reserve`` raises a pool's f
 ``material`` and ``unique`` are what a piece is, never a bonus.
 
 No world's names are here: a world adds its own words (``property_words``) and materials (``item_materials``) in its
-world model's ``gear_words``. ``points`` (action-points.md, 2) is the author's alone: no words give it, none is picked.
+world model's ``gear_words``. ``points`` (action-points.md, 2) and a ward against an illness that spreads
+(``wards:<kind>``: disease-and-medicine.md, 7) are the author's alone: no words give them, none is picked.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.rules.budgets import bonus_most
+from app.apps.rpg.rules.health.kits import KITS, SPREADS
 from app.apps.rpg.rules.interactions import gear
 
 
@@ -45,6 +47,8 @@ _CHECK_WORDS: dict[str, tuple[str, ...]] = {
     "recall_lore": ("scholar", "sage", "lorekeeper"),
 }
 POINTS = "points"  # a point more in the wearer's every turn of a fight
+WARDS = tuple(f"wards:{name}" for name, kit in KITS.items() if kit.spread in SPREADS)  # halves the chance to catch it
+_AUTHORED_ONLY = frozenset({POINTS, *WARDS})
 _TABLE: tuple[Property, ...] = (
     Property("keen", "combat", 1, stat="accuracy_bonus", words=("keen", "true", "sure", "hawk")),
     Property("swift", "combat", 2, stat="initiative_bonus", words=("swift", "quick", "wind", "fleet")),
@@ -55,6 +59,7 @@ _TABLE: tuple[Property, ...] = (
     Property("reserve:mana", "reserve", 10, words=("wellspring", "arcane", "mana")),
     Property("reserve:stamina", "reserve", 10, words=("enduring", "tireless", "stalwart")),
     Property(POINTS, "points", 1),
+    *(Property(name, "ward", 1) for name in WARDS),
     Property("unique", ""),
 )
 PROPERTIES: dict[str, Property] = {prop.name: prop for prop in _TABLE}
@@ -85,6 +90,8 @@ def allowed(kind_name: str, prop: str) -> bool:
         return prop.removeprefix("check:") in _CHECK_WORDS and (worn or name == "cloak" or jewel or family == gear.TOOL)
     if prop.startswith("reserve:"):
         return prop.removeprefix("reserve:") in RESERVE_POOLS and (name == "cloak" or jewel or name == "focus")
+    if prop.startswith("wards:"):
+        return prop in WARDS and (worn or name == "cloak" or jewel)
     rules = {
         "keen": family == gear.WEAPON or jewel,
         "swift": family == gear.WEAPON or name in {"light_armour", "cloak"} or jewel,
@@ -104,7 +111,7 @@ def known(prop: str) -> bool:
 def _lexicon(world_words: Mapping[str, Any], materials: Iterable[str]) -> list[tuple[str, str]]:
     """(phrase, property), the world's words and materials before the engine's."""
     world = [(str(word), str(prop)) for word, prop in (world_words or {}).items()
-             if known(str(prop)) and str(prop) != POINTS]
+             if known(str(prop)) and str(prop) not in _AUTHORED_ONLY]
     world_materials = [(str(name), f"material:{gear.tokens(str(name)) and ' '.join(gear.tokens(str(name)))}")
                        for name in materials if gear.tokens(str(name))]
     engine = [(word, prop.name) for prop in _TABLE for word in prop.words]
@@ -143,7 +150,8 @@ def _from_words(words: list[str], lexicon: list[tuple[str, str]], kind: str, use
 def _picked(kind: str, have: list[str], count: int, seed: str) -> list[str]:
     """``count`` more properties the kind may carry, picked by a hash of ``seed`` (the world and the definition), so a
     world's item has the same ones wherever it is derived."""
-    pool = [prop.name for prop in _TABLE if prop.kind and prop.name != POINTS and allowed(kind, prop.name) and prop.name not in have]
+    pool = [prop.name for prop in _TABLE if prop.kind and prop.name not in _AUTHORED_ONLY and allowed(kind, prop.name)
+            and prop.name not in have]
     out: list[str] = []
     for index in range(max(0, count)):
         if not pool:
@@ -256,10 +264,15 @@ def reserve_of(bonuses: Mapping[str, int]) -> dict[str, int]:
     return {name.removeprefix("reserve:"): int(value) for name, value in bonuses.items() if name.startswith("reserve:")}
 
 
+def wards_of(bonuses: Mapping[str, int]) -> set[str]:
+    """The illnesses a piece's properties ward against."""
+    return {name.removeprefix("wards:") for name in bonuses if name.startswith("wards:")}
+
+
 def steps_of(place: float) -> int:
     """The steps above the middle an item's place stands at (rarity, "+N", tiers)."""
     return max(0, round((float(place) - 0.5) * 8))
 
 
-__all__ = ["Derived", "MATERIALS", "POINTS", "PROPERTIES", "Property", "RARITY_COUNT", "RESERVE_POOLS", "allowed", "checks_of",
-           "combat_of", "derive", "known", "reserve_of", "steps_of", "strengths"]
+__all__ = ["Derived", "MATERIALS", "POINTS", "PROPERTIES", "Property", "RARITY_COUNT", "RESERVE_POOLS", "WARDS", "allowed", "checks_of",
+           "combat_of", "derive", "known", "reserve_of", "steps_of", "strengths", "wards_of"]

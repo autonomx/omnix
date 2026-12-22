@@ -105,6 +105,8 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
         chosen["regions"] = regions
     if clean_text(row.get("how_common")) in WEIGHT_WORDS:
         chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
+    if clean_text(row.get("carries")) == "bite":  # what its bite gives (disease-and-medicine.md, 13)
+        chosen["carries"] = "bite"
     return chosen
 
 
@@ -193,6 +195,8 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["power_user"] = play.power_user
         if play is not None and play.ammunition:  # the shots it may leave (ammunition.md, 6)
             creature["ammunition"] = play.ammunition
+        if play is not None and play.carries == "bite":  # what its bite gives (disease-and-medicine.md, 13)
+            creature["carries"] = play.carries
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:
