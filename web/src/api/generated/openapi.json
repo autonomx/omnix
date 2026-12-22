@@ -20,7 +20,8 @@
               "fight_over",
               "rested",
               "ran_out",
-              "spent"
+              "spent",
+              "silenced"
             ],
             "title": "Cause",
             "type": "string"
@@ -109,6 +110,11 @@
             "title": "On",
             "type": "string"
           },
+          "power": {
+            "default": false,
+            "title": "Power",
+            "type": "boolean"
+          },
           "started_at": {
             "minimum": 0,
             "title": "Started At",
@@ -129,7 +135,8 @@
           "type",
           "name",
           "on",
-          "cooldown"
+          "cooldown",
+          "power"
         ],
         "title": "AbilityHeld",
         "type": "object"
@@ -52314,6 +52321,48 @@
         "title": "PersonProfiled",
         "type": "object"
       },
+      "PersonRead": {
+        "additionalProperties": false,
+        "description": "What a power read of a person, in this talk: what they openly want, a help to the next try with them; ``used``:\nthat try was made.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_read",
+            "default": "person_read",
+            "title": "Type",
+            "type": "string"
+          },
+          "used": {
+            "default": false,
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "place_id",
+          "day",
+          "used"
+        ],
+        "title": "PersonRead",
+        "type": "object"
+      },
       "PersonWhereabouts": {
         "additionalProperties": false,
         "properties": {
@@ -52485,6 +52534,59 @@
           "line"
         ],
         "title": "PlaceEffect",
+        "type": "object"
+      },
+      "PlaceRead": {
+        "additionalProperties": false,
+        "description": "What a power read of a place (``rules/powers/finding.py``; powers.md, section 6), for the day: that it was read\nfor hidden things, the room whose danger surprises no one now, the creature whose fresh tracks help the next hunt\nhere (``followed``: a hunt used them).",
+        "properties": {
+          "danger": {
+            "default": "",
+            "title": "Danger",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "followed": {
+            "default": false,
+            "title": "Followed",
+            "type": "boolean"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "tracks": {
+            "default": "",
+            "title": "Tracks",
+            "type": "string"
+          },
+          "type": {
+            "const": "place_read",
+            "default": "place_read",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "day",
+          "type",
+          "hidden",
+          "danger",
+          "tracks",
+          "followed"
+        ],
+        "title": "PlaceRead",
         "type": "object"
       },
       "PlanChanged": {
@@ -93134,9 +93236,11 @@
                   "person_died": "#/components/schemas/PersonDied",
                   "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
+                  "person_read": "#/components/schemas/PersonRead",
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
                   "pilgrimage_ended": "#/components/schemas/PilgrimageEnded",
+                  "place_read": "#/components/schemas/PlaceRead",
                   "plan_changed": "#/components/schemas/PlanChanged",
                   "pocket_tried": "#/components/schemas/PocketTried",
                   "points_refunded": "#/components/schemas/PointsRefunded",
@@ -93617,6 +93721,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/AreaDetailed"
+                },
+                {
+                  "$ref": "#/components/schemas/PlaceRead"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonRead"
                 },
                 {
                   "$ref": "#/components/schemas/SiteFound"
@@ -99308,7 +99418,8 @@
               "there",
               "overheard",
               "messenger",
-              "traveller"
+              "traveller",
+              "power"
             ],
             "title": "How",
             "type": "string"

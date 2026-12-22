@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import afflictions, distance, points
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_movement_cost
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint
@@ -160,6 +160,8 @@ class TacticalField:
 
     def heros_ways(self, combat: Mapping[str, Any], *, most: int | None = None
                    ) -> dict[GridPoint, tuple[int, GridPoint | None]]:
+        if afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned"):
+            return {self.hero: (0, None)}
         return self.ways(self.hero, {*self._people(hero=False), *self.standing(combat).values()}, most=most)
 
     def way_to(self, combat: Mapping[str, Any], to: GridPoint) -> Way | None:
@@ -295,7 +297,7 @@ class TacticalField:
         for actor in distance.in_turn_order(combat):
             row = _d(_d(combat.get("participants")).get(actor))
             at = foes.get(actor)
-            if at is None or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
+            if at is None or afflictions.has(row, "pinned") or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
                 continue
             walk = self._walk(row, at, taken - {at}, toward)
             if walk is not None:

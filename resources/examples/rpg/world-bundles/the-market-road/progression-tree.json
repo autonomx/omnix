@@ -1205,7 +1205,6 @@
    "power_source": "magic",
    "purpose": "economic_advantage",
    "dimensions": [
-    "information",
     "position"
    ],
    "level_required": 6,
@@ -1229,12 +1228,6 @@
      "check": "sneak",
      "amount": 4,
      "duration_turns": 1
-    },
-    {
-     "dimension": "information",
-     "op": "reveal_clue",
-     "clue_tag": "hidden_route",
-     "strength": 1
     }
    ],
    "hooks": [],
@@ -1684,9 +1677,10 @@
    "effect_ops": [
     {
      "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 2
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 2,
+     "duration_turns": 1
     }
    ],
    "hooks": [],
@@ -1738,7 +1732,7 @@
    "ability_id": "ballad_of_rumours",
    "name": "Ballad of Rumours",
    "icon": "⌘",
-   "description": "Sing, and listen to what they sing back.",
+   "description": "Sing, and listen to what they sing back: the old songs remember.",
    "kind": "active",
    "path_id": "bard",
    "tier": 2,
@@ -1764,9 +1758,10 @@
    "effect_ops": [
     {
      "dimension": "information",
-     "op": "reveal_clue",
-     "clue_tag": "local_rumor",
-     "strength": 1
+     "op": "modify_next_check",
+     "check": "recall_lore",
+     "amount": 3,
+     "duration_turns": 1
     }
    ],
    "hooks": [],
@@ -1808,12 +1803,6 @@
      "check": "persuade",
      "amount": 5,
      "duration_turns": 2
-    },
-    {
-     "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 4
     }
    ],
    "hooks": [],

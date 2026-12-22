@@ -11,6 +11,30 @@
    "label": "Aether"
   }
  },
+ "powers": [
+  {
+   "source": "magic",
+   "name": "Aether"
+  }
+ ],
+ "harm_kinds": [
+  {
+   "kind": "heat",
+   "name": "fire"
+  },
+  {
+   "kind": "blast",
+   "name": "force"
+  },
+  {
+   "kind": "toxin",
+   "name": "briar-venom"
+  },
+  {
+   "kind": "shock",
+   "name": "storm-light"
+  }
+ ],
  "paths": [
   {
    "path_id": "gatewarden",
@@ -197,6 +221,7 @@
    "skill_id": "brandfire",
    "name": "Brandfire",
    "role": "power",
+   "attribute": "charisma",
    "description": "The school of direct force and heat; it feeds on anger and pride.",
    "ranks": [
     {
@@ -379,6 +404,7 @@
    "skill_id": "waystep",
    "name": "Waystep",
    "role": "power",
+   "attribute": "dexterity",
    "description": "The school of movement and spatial tricks; it leaves you homesick.",
    "ranks": [
     {
@@ -437,6 +463,7 @@
    "skill_id": "weavecraft",
    "name": "Weavecraft",
    "role": "power",
+   "attribute": "wisdom",
    "description": "The school of barriers, healing and enchantment; it soaks up others' feelings.",
    "ranks": [
     {
@@ -608,6 +635,7 @@
    "skill_id": "echo_art",
    "name": "Echo Art",
    "role": "power",
+   "attribute": "intelligence",
    "description": "Remembered Earth knowledge, manifest for a while as a skill or a tool.",
    "ranks": [
     {
@@ -855,6 +883,9 @@
      "amount": -14
     }
    ],
+   "power": "magic",
+   "harm": "heat",
+   "carried_by": "weapon",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -904,7 +935,7 @@
    "ability_id": "searing_arc",
    "name": "Searing Arc",
    "icon": "☄",
-   "description": "A sweep of fire, wide and bright.",
+   "description": "A sweep of fire, wide and bright, through everyone beside you.",
    "kind": "active",
    "path_id": "gatewarden",
    "tier": 2,
@@ -937,6 +968,11 @@
      "amount": -20
     }
    ],
+   "power": "magic",
+   "harm": "heat",
+   "carried_by": "itself",
+   "shape": "around",
+   "rolls_with": "brandfire",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -994,7 +1030,7 @@
    "ability_id": "gatebearer",
    "name": "Gatebearer",
    "icon": "✪",
-   "description": "The fire of a gate opening, held in one blow.",
+   "description": "The force of a gate opening, held in one blow.",
    "kind": "active",
    "path_id": "gatewarden",
    "tier": 4,
@@ -1036,6 +1072,9 @@
      "duration_turns": 2
     }
    ],
+   "power": "magic",
+   "harm": "blast",
+   "carried_by": "weapon",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1091,7 +1130,7 @@
    "ability_id": "trail_sense",
    "name": "Trail Sense",
    "icon": "⌕",
-   "description": "Read the road: who passed, and how long ago.",
+   "description": "Lay a hand on the road: it remembers who passed, and how long ago.",
    "kind": "active",
    "path_id": "wayfarer",
    "tier": 1,
@@ -1105,7 +1144,7 @@
    "rank": 1,
    "max_rank": 1,
    "resource_cost": {
-    "stamina": 5
+    "mana": 5
    },
    "cooldown_turns": 1,
    "prerequisites": [],
@@ -1123,6 +1162,7 @@
      "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1200,6 +1240,7 @@
      "duration_turns": 2
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1250,7 +1291,7 @@
    "ability_id": "far_step",
    "name": "Far Step",
    "icon": "⇥",
-   "description": "Arrive behind them, bow already drawn.",
+   "description": "Arrive behind them, bow already drawn, before they have turned.",
    "kind": "active",
    "path_id": "wayfarer",
    "tier": 3,
@@ -1289,8 +1330,15 @@
      "target": "target",
      "resource": "hp",
      "amount": -16
+    },
+    {
+     "dimension": "position",
+     "op": "apply_status",
+     "status": "off_guard"
     }
    ],
+   "power": "magic",
+   "carried_by": "weapon",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1299,7 +1347,7 @@
    "ability_id": "road_between",
    "name": "The Road Between",
    "icon": "◎",
-   "description": "Walk the road between places, as the saint did.",
+   "description": "Walk the road between places, as the saint did, and see what lies along it.",
    "kind": "active",
    "path_id": "wayfarer",
    "tier": 4,
@@ -1307,7 +1355,7 @@
    "power_source": "magic",
    "purpose": "mobility",
    "dimensions": [
-    "access",
+    "information",
     "narrative"
    ],
    "level_required": 9,
@@ -1333,20 +1381,56 @@
      "duration_turns": 2
     },
     {
-     "dimension": "access",
-     "op": "unlock_scene_affordance",
-     "affordance": "hidden_route"
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_route",
+     "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
   },
   {
+   "ability_id": "loose_thread",
+   "name": "Loose Thread",
+   "icon": "∿",
+   "description": "A thread of Aether let go at one end: it cracks like a whip, as often as you like.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 1,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "power": "magic",
+   "harm": "blast",
+   "carried_by": "itself",
+   "rolls_with": "weavecraft",
+   "range": 6,
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "plain": true
+  },
+  {
    "ability_id": "mending_weave",
    "name": "Mending Weave",
    "icon": "✚",
-   "description": "Knit a wound closed with Aether.",
+   "description": "Knit a wound closed with Aether, yours or a friend's.",
    "kind": "active",
    "path_id": "weaver",
    "tier": 1,
@@ -1377,8 +1461,14 @@
      "target": "self",
      "resource": "hp",
      "amount": 14
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "bleeding"
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1387,7 +1477,7 @@
    "ability_id": "ward_weave",
    "name": "Ward Weave",
    "icon": "◇",
-   "description": "A thin barrier of woven light.",
+   "description": "A thin barrier of woven light, bright in their eyes.",
    "kind": "active",
    "path_id": "weaver",
    "tier": 1,
@@ -1411,12 +1501,13 @@
    "effect_ops": [
     {
      "dimension": "position",
-     "op": "modify_next_check",
-     "check": "enemy_attack",
-     "amount": -2,
-     "duration_turns": 2
+     "op": "apply_status",
+     "status": "dimmed"
     }
    ],
+   "power": "magic",
+   "rolls_with": "weavecraft",
+   "range": 6,
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1463,6 +1554,7 @@
      "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1471,7 +1563,7 @@
    "ability_id": "deep_mending",
    "name": "Deep Mending",
    "icon": "✚",
-   "description": "Mend what a quick weave cannot.",
+   "description": "Mend what a quick weave cannot, and draw the poison out.",
    "kind": "active",
    "path_id": "weaver",
    "tier": 2,
@@ -1501,8 +1593,19 @@
      "target": "self",
      "resource": "hp",
      "amount": 20
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "poisoned"
+    },
+    {
+     "dimension": "resources",
+     "op": "clear_status",
+     "status": "bleeding"
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1511,7 +1614,7 @@
    "ability_id": "thornwall",
    "name": "Thornwall",
    "icon": "☘",
-   "description": "Living thorns between you and them.",
+   "description": "Living thorns, in a line between you and them; what they catch, they hold.",
    "kind": "active",
    "path_id": "weaver",
    "tier": 3,
@@ -1539,20 +1642,23 @@
    "targeting": {},
    "effect_ops": [
     {
-     "dimension": "position",
-     "op": "modify_next_check",
-     "check": "enemy_attack",
-     "amount": -3,
-     "duration_turns": 2
-    },
-    {
      "dimension": "resources",
      "op": "resource_delta",
      "target": "target",
      "resource": "hp",
      "amount": -12
+    },
+    {
+     "dimension": "position",
+     "op": "apply_status",
+     "status": "pinned"
     }
    ],
+   "power": "magic",
+   "harm": "toxin",
+   "carried_by": "itself",
+   "shape": "line",
+   "rolls_with": "weavecraft",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1601,9 +1707,44 @@
      "amount": 20
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "remembered_spark",
+   "name": "Remembered Spark",
+   "icon": "ϟ",
+   "description": "The snap of a socket, a doorknob, a storm at home: small, and always there.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "power": "magic",
+   "harm": "shock",
+   "carried_by": "itself",
+   "rolls_with": "echo_art",
+   "range": 6,
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "plain": true
   },
   {
    "ability_id": "remembered_tool",
@@ -1639,6 +1780,7 @@
      "duration_turns": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1647,7 +1789,7 @@
    "ability_id": "earth_knowledge",
    "name": "Earth Knowledge",
    "icon": "✧",
-   "description": "Something here looks like something from home.",
+   "description": "Something here looks like something from home, and the Echo shows you what it hides.",
    "kind": "active",
    "path_id": "echoborn",
    "tier": 1,
@@ -1679,6 +1821,7 @@
      "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1714,12 +1857,6 @@
    "effect_ops": [
     {
      "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 3
-    },
-    {
-     "dimension": "relationships",
      "op": "modify_next_check",
      "check": "persuade",
      "amount": 3,
@@ -1742,8 +1879,7 @@
    "power_source": "magic",
    "purpose": "access_bypass",
    "dimensions": [
-    "access",
-    "position"
+    "access"
    ],
    "level_required": 3,
    "rank": 1,
@@ -1763,14 +1899,11 @@
      "dimension": "access",
      "op": "unlock_scene_affordance",
      "affordance": "mechanism"
-    },
-    {
-     "dimension": "position",
-     "op": "modify_next_check",
-     "check": "pick_lock",
-     "amount": 3,
-     "duration_turns": 1
     }
+   ],
+   "power": "magic",
+   "opens": [
+    "locks"
    ],
    "hooks": [],
    "influence_tags": [],
@@ -1780,7 +1913,7 @@
    "ability_id": "shared_resonance",
    "name": "Shared Resonance",
    "icon": "♫",
-   "description": "Your Echo and theirs, in tune for a moment.",
+   "description": "Your Echo and theirs, in tune for a moment: you hear what they want.",
    "kind": "active",
    "path_id": "echoborn",
    "tier": 3,
@@ -1788,6 +1921,7 @@
    "power_source": "magic",
    "purpose": "social_manipulation",
    "dimensions": [
+    "information",
     "relationships"
    ],
    "level_required": 6,
@@ -1805,19 +1939,20 @@
    "targeting": {},
    "effect_ops": [
     {
-     "dimension": "relationships",
-     "op": "modify_next_check",
-     "check": "persuade",
-     "amount": 4,
-     "duration_turns": 2
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "social_leverage",
+     "strength": 1
     },
     {
      "dimension": "relationships",
-     "op": "modify_relationship",
-     "relationship": "local_contacts",
-     "amount": 3
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 3,
+     "duration_turns": 2
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1866,6 +2001,7 @@
      "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []

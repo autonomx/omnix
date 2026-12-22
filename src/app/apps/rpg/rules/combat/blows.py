@@ -22,7 +22,7 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.survival import boost
 from app.apps.rpg.rules.combat.tactics import guard_of
-from app.apps.rpg.rules.combat import distance, lost_turns, points
+from app.apps.rpg.rules.combat import afflictions, distance, lost_turns, points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
 
@@ -78,10 +78,11 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
                if actor_id == "player"
                else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - pressed)]),
              rolls.term("Ability", sharper), rolls.term("Engaged", pressed),
+             rolls.term("Dimmed", afflictions.to_hit(participant(combat, actor_id))),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
     defense = (int(target.get("defense") or 10) + max(0, cover) + int(target.get("unspent") or 0)
-               - (distance.CHARGE_DEFENCE if target.get("charging") else 0))
+               - (distance.CHARGE_DEFENCE if target.get("charging") else 0) + afflictions.defence(target))
     if target_id == "player":
         defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
@@ -119,7 +120,8 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
             **({"critical": True} if critical else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True, "material": material} if hit and blunted else {}),
-            **(_power_record(target, power, strong=hit and harms_it and (critical or total - defense >= harms.STRONG_HIT))
+            **(_power_record(simulation, combat, actor_id, target_id, power, hit=hit,
+                             strong=hit and harms_it and (critical or total - defense >= harms.STRONG_HIT))
                if power is not None else {}), **rolls.edge_record(rolled_d20)}
     heavy = hit and after > 0 and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE
     if target_id == "player" and (heavy or after <= 0):  # what the hero holds, they hold no more (Q-630)
@@ -144,19 +146,34 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         blow = {**blow, "dice": shown}
     if kind == "reaction":
         blow["reaction"] = True
-    if after > 0 and _s(target.get("side")) == "enemy":
-        phase_entered(simulation, combat, target_id)
+    if after > 0 and _s(target.get("side")) == "enemy" and phase_entered(simulation, combat, target_id):
+        for row in _l(blow.get("conditions")):  # they landed first, and the phase took them with the rest (powers.md, 5)
+            row["cleared"] = True
+        if blow.get("mark") == "corroded":
+            blow.pop("mark")
     return blow
 
 
-def _power_record(target: dict[str, Any], used: power_blow.PowerBlow, *, strong: bool) -> dict[str, Any]:
-    """What a record keeps of the power in a blow, and the mark a strong hit leaves on whoever still stands."""
+def _power_record(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str, target_id: str,
+                  used: power_blow.PowerBlow, *, hit: bool, strong: bool) -> dict[str, Any]:
+    """What a record keeps of the power in a blow, and what it leaves on whoever still stands: the condition written on
+    it with any hit, and what a strong one of its kind of harm adds; the same condition once."""
+    target = participant(combat, target_id)
     power, stance = used.power, harms.stance(target, used.power.harm)
-    mark = power_blow.left_by(target, power.harm) if strong and power.harm and not power.plain and int(target.get("hp") or 0) > 0 else ""
+    stands = int(target.get("hp") or 0) > 0
+    leaves = strong and bool(power.harm) and not power.plain and stands
+    mark = power_blow.left_by(target, power.harm) if leaves else ""
+    kinds = [power.condition, afflictions.by_strong_hit(power.harm, target) if leaves else ""] if hit and stands else []
+    landed = [] if stance == "untouched" else [
+        {"kind": kind, "result": afflictions.land(combat, target_id, kind, source_id=actor_id, strength=power.strength, aside=used.aside)}
+        for kind in dict.fromkeys(kinds) if kind]
+    if target_id == "player" and any(row["kind"] == "silenced" and row["result"] == "landed" for row in landed):
+        held_abilities.silenced(simulation, combat)
     return {"power": power.ability_id, "power_name": power.name, "carried_by": power.carrier,
             **({"harm": power.harm} if power.harm else {}),
             **({"harm_untouched": True} if stance == "untouched" else {"harm_resisted": True} if stance == "resisting" else {}),
-            **({"aside": True} if used.aside else {}), **({"strong": True} if strong else {}), **({"mark": mark} if mark else {})}
+            **({"aside": True} if used.aside else {}), **({"strong": True} if strong else {}), **({"mark": mark} if mark else {}),
+            **({"conditions": landed} if landed else {})}
 
 
 def _causes(combat: dict[str, Any], actor_id: str, target: Mapping[str, Any], *, kind: str,
@@ -183,9 +200,9 @@ def weapon_material(simulation: Mapping[str, Any]) -> str:
               or _d(item.get("fields")).get("material")).casefold()
 
 
-def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> None:
+def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> bool:
     """A boss below a phase's share of its health enters it, once (EV-2): harder, an ally called, its weakness
-    bare."""
+    bare, and nothing left on it of what powers had put there (powers.md, 5). Whether it entered one."""
     actor = participant(combat, actor_id)
     hp, most = int(actor.get("hp") or 0), max(1, int(actor.get("max_hp") or 1))
     entered = int(actor.get("phase") or 0)
@@ -221,6 +238,10 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
                 combat["initiative_order"] = order
                 entry["ally_id"] = ally_id
         combat.setdefault("combat_log", []).append(entry)
+    if int(actor.get("phase") or 0) == entered:
+        return False
+    afflictions.phase_opened(combat, actor_id)
+    return True
 
 
 def weakness_of(combat: dict[str, Any], target_id: str, used: str) -> dict[str, Any] | None:

@@ -97,15 +97,21 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
         return None
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
-    if not fighting and effect.strikes and not planned.second_target_id:
+    against = effect.strikes or effect.aimed
+    if not fighting and against and not planned.second_target_id:
         return Resolution([next_turn(session)], [f"{_s(ability.get('name'))} needs a foe to aim at."], refused=True,
                           told=False)
-    if not fighting and not effect.strikes:
-        used = ability_use.out_of_fight(session, ability)
+    if not fighting and not against:
+        turn_key = str(next_turn(session).turn_count)
+        used = ability_use.out_of_fight(session, ability, target=planned.second_target_id, turn_key=turn_key)
         if used.refused:
             return Resolution([next_turn(session)], used.lines, refused=True, told=False)
-        return Resolution(timed_changes(session, used.changes, ABILITY_MINUTES), used.lines, minutes=ABILITY_MINUTES,
-                          paced=True,
+        changes, lines, minutes = list(used.changes), list(used.lines), ABILITY_MINUTES
+        # Whoever saw it open a lock may act on it, as on a pick (crime-and-law.md, 9).
+        reacted = _crime_reaction(session, changes, arrest=used.arrest, attacker=used.attacker, turn_key=turn_key)
+        if reacted is not None:
+            changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+        return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True,
                           needs="standard_turn")
     refusal = ability_use.not_ready(session, ability) or (ability_use.gives_nothing(session, ability) if fighting else "")
     if refusal:
@@ -864,15 +870,17 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if hunted.refused:
             return Resolution([next_turn(session)], hunted.lines, refused=True, told=False)
         from app.apps.rpg.rules.ecology import compose_encounter
+        from app.apps.rpg.rules.powers.finding import followed
         from app.apps.rpg.rules.routines import hero_location
 
+        used_up = followed(simulation)  # the tracks a power read here (powers.md, 6)
         found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
                                   among=(hunted.found,)) if hunted.found else None
         met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
         if met is None or met.refused:
-            return Resolution(timed_changes(session, [], hunted.minutes), hunted.lines, minutes=hunted.minutes,
+            return Resolution(timed_changes(session, used_up, hunted.minutes), hunted.lines, minutes=hunted.minutes,
                               needs="standard_turn", paced=True, rolls=hunted.rolls)
-        return Resolution(timed_changes(session, met.changes, hunted.minutes + met.minutes), [*hunted.lines, *met.lines],
+        return Resolution(timed_changes(session, [*used_up, *met.changes], hunted.minutes + met.minutes), [*hunted.lines, *met.lines],
                           minutes=hunted.minutes + met.minutes, needs="standard_turn",
                           rolls=(*hunted.rolls, *(met.report.get("rolls") or ())))
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call

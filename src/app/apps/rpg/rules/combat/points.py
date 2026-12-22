@@ -12,6 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat.conditions import actor_has_condition
 
 # -- how many (section 2) ------------------------------------------------------------------------------------------------
 BASE, MOST_FROM_DEXTERITY, MOST = 8, 12, 14
@@ -65,9 +66,20 @@ def heros(modifier: int, *, worn: int = 0, augments: int = 0, quickened: int = 0
     return out
 
 
-def foes(row: Mapping[str, Any]) -> int:
-    """A foe's, a companion's or an ally's: eight, unless its definition says otherwise."""
-    return _kept(_whole(row.get("points"), BASE), FOE_LEAST, FOE_MOST)
+def foes(row: Mapping[str, Any], *, least: int | None = None) -> int:
+    """A foe's, a companion's or an ally's: eight, unless its definition says otherwise; fewer when ``slowed``.
+    ``least``: what its cheapest blow costs, when that isn't by its own attacks (a companion's weapon)."""
+    most = _kept(_whole(row.get("points"), BASE), FOE_LEAST, FOE_MOST)
+    return most - slowed(row, most, least_blow(row) if least is None else least)
+
+
+SLOWED = 2  # what the condition takes of a turn's points (powers.md, 5)
+
+
+def slowed(row: Mapping[str, Any], most: int, least: int) -> int:
+    """How many of a turn's ``most`` points a slowed fighter goes without: never so many that they can't pay for one
+    blow (``least``)."""
+    return min(SLOWED, max(0, most - least)) if actor_has_condition(dict(row), "slowed") else 0
 
 
 def price(authored: Any, default: int, *, least: int = PRICE_LEAST) -> int:
@@ -220,14 +232,17 @@ SOURCE_WORDS = {"base": "everyone", "gear": "what you wear", "augments": "what i
 def told(parts: Sequence[tuple[str, int]]) -> str:
     """"9 points: 8, and 1 from dexterity"."""
     total = sum(amount for _, amount in parts)
-    more = [f"{amount} from {SOURCE_WORDS.get(_s(source), _s(source))}" for source, amount in parts if source != "base"]
+    more = [f"{amount} from {SOURCE_WORDS.get(_s(source), _s(source))}" for source, amount in parts
+            if source != "base" and amount > 0]
+    less = sum(-amount for _, amount in parts if amount < 0)
     base = next((amount for source, amount in parts if source == "base"), 0)
-    return f"{total} points" + (f": {base}, and {' and '.join(more)}" if more else "")
+    made_of = f"{base}, and {' and '.join(more)}" if more else str(base) if less else ""
+    return f"{total} points" + (f": {made_of}" if made_of else "") + (f", less {less} while you are slowed" if less else "")
 
 
 __all__ = ["ABILITY_LEAST", "BARE_HANDS", "CHARGE_SQUARES", "CLOSE_IN", "FOE_HEALTH", "FOE_LEAST",
            "FOE_MOST", "FULL", "HARD_SQUARE", "KIND_PRICES", "MOST", "OPEN_DOOR", "OPEN_GROUND", "PLAIN_FOE_BLOW", "PRICE_LEAST", "PRICE_MOST",
-           "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "RELOAD_OF", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
+           "QUICKENED_MOST", "QUICKENED_TURNS", "RELOAD", "RELOAD_OF", "SLOWED", "SOURCE_WORDS", "SQUARE", "STEP_CLEAR", "TAKE_IN_HAND", "USE_ITEM", "ability_price", "affordable",
            "attack_price", "attacks_of", "attacks_used", "carried_damage", "comes_after", "counted", "damage", "drained", "foes", "for_a_foe",
-           "from_dexterity", "heros", "item_share", "least_blow", "next_from_dexterity", "power_damage", "price", "run", "share", "square", "told", "unspent",
+           "from_dexterity", "heros", "item_share", "least_blow", "next_from_dexterity", "power_damage", "price", "run", "share", "slowed", "square", "told", "unspent",
            "weapon_price", "worst_turn"]

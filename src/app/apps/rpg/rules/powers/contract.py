@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.powers import harm as harms
 
 # The sources a world's powers may have: what its hero's are called is the world's own (``name`` on the row).
@@ -29,12 +30,25 @@ OWN_PRICE = 4  # what a power that carries itself costs in action points, when i
 DAMAGE_PER_BONUS = 4  # health damage is written on the hero's 100-point scale: every 4 is +1 to the blow
 
 # What an ability gains with this contract, which a tree keeps.
-ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain")
+ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain", "opens")
 # What later steps add (section 12). Until its step a tree that names one is refused, by name.
-LATER_ABILITY_FIELDS = ("opens", "needs", "takes", "uses", "had_by", "risk", "shows", "working")
+LATER_ABILITY_FIELDS = ("needs", "takes", "uses", "had_by", "risk", "shows", "working")
 LATER_SOURCE_FIELDS = ("harm_kinds", "had_by", "risk", "shows", "beyond_pool")
 
 _FOE = {"target", "enemy"}
+
+# What a power finds (section 6): the clue its author names, and what the card says of it. Only a power finds; an
+# ordinary ability's stay the story's alone.
+FINDS: dict[str, str] = {
+    "hidden_route": "Finds what is hidden here", "hidden_context": "Finds what is hidden here",
+    "hidden_threat": "Names the next danger of this site, which can't surprise you then",
+    "local_tracks": "Names what lives here and where it went: +2 to your next hunt",
+    "local_rumor": "Brings one true piece of word you had not heard",
+    "social_leverage": "Tells what someone openly wants: +2 to your next try with them"}
+WEAKNESS_CLUE = "weakness"  # of a foe, by any ability (enemies.md, 13b)
+OPENING_OPS = ("unlock_scene_affordance", "unlock_travel_option")
+LOCKS = "locks"
+OPENS_UP_TO = {1: 13, 2: 16, 3: 19}  # the hardest lock each tier opens; the fourth, any
 
 
 @dataclass(frozen=True)
@@ -51,6 +65,14 @@ class Power:
     rolls_with: str = ""  # the power skill it is rolled with
     bonus: int = 0  # what its written harm adds to the blow, before it is doubled against a foe
     plain: bool = False  # used like a weapon's blow, as often as the points allow, and leaves nothing (Q-817)
+    strength: int = 1  # of what it leaves that does harm by the turn: its tier (Q-813)
+    condition: str = ""  # what it leaves on whoever it hits (section 5)
+    finds: tuple[str, ...] = ()
+    opens: tuple[str, ...] = ()
+
+    def can_open(self, difficulty: int) -> bool:
+        """Whether its tier is enough for a lock or a ward this hard."""
+        return difficulty <= OPENS_UP_TO.get(self.strength, difficulty)
 
     @property
     def strikes(self) -> bool:
@@ -99,7 +121,43 @@ def power_of(ability: Mapping[str, Any]) -> Power | None:
     squares = 0 if carrier == WEAPON else AREA_REACH.get(shape) or number(ability.get("range")) or REACH
     return Power(_s(ability.get("ability_id")), _s(ability.get("name")), source, carrier, _s(ability.get("harm")), shape,
                  squares, _s(ability.get("rolls_with")), math.ceil(harm_written(ability) / DAMAGE_PER_BONUS),
-                 ability.get("plain") is True)
+                 ability.get("plain") is True, max(1, min(afflictions.STRENGTH_MOST, number(ability.get("tier")) or 1)),
+                 next((name for name in statuses(ability, "apply_status") if name in afflictions.KINDS), ""),
+                 tuple(dict.fromkeys(tag for tag in _clues(ability) if tag in FINDS)),
+                 tuple(_s(name) for name in _l(ability.get("opens"))) if _opens(ability) else ())
+
+
+def statuses(ability: Mapping[str, Any], op: str) -> list[str]:
+    """The conditions an ability's ``apply_status`` or ``clear_status`` effects name."""
+    return [_s(row.get("status")).strip().casefold() for row in map(_d, _l(ability.get("effect_ops"))) if _s(row.get("op")) == op]
+
+
+def clears(ability: Mapping[str, Any]) -> tuple[str, ...]:
+    """The conditions it ends on whoever it mends; no mark is needed for that (section 6)."""
+    return tuple(name for name in dict.fromkeys(statuses(ability, "clear_status")) if name in afflictions.KINDS)
+
+
+def _clues(ability: Mapping[str, Any]) -> list[str]:
+    return [_s(op.get("clue_tag")) for op in map(_d, _l(ability.get("effect_ops"))) if _s(op.get("op")) == "reveal_clue"]
+
+
+def _opens(ability: Mapping[str, Any]) -> bool:
+    return any(_s(op.get("op")) in OPENING_OPS for op in map(_d, _l(ability.get("effect_ops"))))
+
+
+def kept_effect(ability: Mapping[str, Any], op: Mapping[str, Any]) -> bool:
+    """Whether a rule keeps an effect that is neither a pool's nor a check's: what a power lays on its target, finds or
+    opens, and a condition ended by any ability; the rest is the story's alone."""
+    kind = _s(op.get("op"))
+    if kind == "clear_status":
+        return _s(op.get("status")).strip().casefold() in afflictions.KINDS
+    if kind == "reveal_clue" and _s(op.get("clue_tag")) == WEAKNESS_CLUE:
+        return True
+    power = power_of(ability)
+    if power is None:
+        return False
+    return (kind == "apply_status" and bool(power.condition) or kind == "reveal_clue" and _s(op.get("clue_tag")) in power.finds
+            or kind in OPENING_OPS and bool(power.opens))
 
 
 def strikes(ability: Mapping[str, Any]) -> bool:
@@ -113,12 +171,33 @@ def aimed_at_a_foe(ability: Mapping[str, Any]) -> bool:
     if not is_power(ability):
         return False
     return (strikes(ability) or (_s(ability.get("shape")) or "one") != "one"
-            or any(_s(op.get("target")) in _FOE and not _mends(op) or _s(op.get("check")).startswith("enemy")
+            or bool(statuses(ability, "apply_status"))
+            or any(_s(op.get("target")) in _FOE and not _mends(op) and not _finds_or_opens(op) or _s(op.get("check")).startswith("enemy")
                    for op in map(_d, _l(ability.get("effect_ops")))))
+
+
+def _finds_or_opens(op: Mapping[str, Any]) -> bool:
+    return _s(op.get("op")) in OPENING_OPS or _s(op.get("op")) == "reveal_clue" and _s(op.get("clue_tag")) in FINDS
+
+
+def only_finds_or_opens(ability: Mapping[str, Any]) -> bool:
+    """Whether finding and opening are all a power does: nothing of it is of use in a fight."""
+    ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    return power_of(ability) is not None and not strikes(ability) and bool(ops) and all(_finds_or_opens(op) for op in ops)
 
 
 def _mends(op: Mapping[str, Any]) -> bool:
     return _s(op.get("op")) == "clear_status" or (_s(op.get("op")) == "resource_delta" and (number(op.get("amount")) or 0) > 0)
+
+
+def mends_told(ability: Mapping[str, Any]) -> str:
+    """What an ability's card says of whom it mends and what it ends; "" for one that mends nobody else."""
+    heals = any(_s(op.get("resource")) == "hp" and _mends(op) for op in map(_d, _l(ability.get("effect_ops"))))
+    ends = [name.replace("_", " ") for name in clears(ability)]
+    if not heals and not ends:
+        return ""
+    return " ".join((["Mends you or a companion."] if heals else []) + ([f"Ends {', '.join(ends)} on them."] if ends and heals else
+                    [f"Ends {', '.join(ends)} on you or a companion."] if ends else []))
 
 
 # -- the world's rows ----------------------------------------------------------------------------------------------------
@@ -139,14 +218,19 @@ def told(tree: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:
     power = power_of(ability)
     if power is None:
         return {}
-    shape = {"one": "One target", "burst": "A square and the eight around it", "line": "A line of up to six squares",
+    aimed = aimed_at_a_foe(ability)
+    shape = "" if not aimed else {"one": "One target", "burst": "A square and the eight around it", "line": "A line of up to six squares",
              "around": "Everyone beside you"}[power.shape if power.shape in SHAPES else "one"]
-    reach = ("" if power.shape in AREA_REACH else "as far as your weapon" if not power.own
+    reach = ("" if power.shape in AREA_REACH or not aimed and not mends_told(ability) else "as far as your weapon" if not power.own
              else "within reach of your hand" if power.squares == 1 else f"{power.squares} squares")
     skill = _d(next((row for row in map(_d, _l(tree.get("skills"))) if _s(row.get("skill_id")) == power.rolls_with), {}))
     return {"source": _s(_d(sources(tree).get(power.source)).get("name")) or power.source,
             "carried_by": power.carrier, "shape": shape, "reach": reach,
             "rolls_with": _s(skill.get("name")), **({"plain": True} if power.plain else {}),
+            **({"leaves": afflictions.TOLD[power.condition]} if power.condition else {}),
+            **({"finds": list(dict.fromkeys(FINDS[tag] for tag in power.finds))} if power.finds else {}),
+            **({"opens": "Opens any lock" if power.can_open(99) else
+                f"Opens a lock up to {OPENS_UP_TO[power.strength]}"} if LOCKS in power.opens else {}),
             **({"harm": harm_names(tree).get(power.harm) or power.harm, "harm_kind": power.harm,
                 "harm_does": harms.TOLD.get(power.harm, "")} if power.harm else {})}
 
@@ -202,7 +286,7 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
     where = f"ability {_s(row.get('ability_id')) or '?'}"
     if not is_power(row):
         return [f"{where}: {field} is a power's: say which of the world's powers it belongs to (power)"
-                for field in ("harm", "shape", "carried_by", "rolls_with", "plain") if row.get(field) not in (None, "")]
+                for field in ("harm", "shape", "carried_by", "rolls_with", "plain", "opens") if row.get(field) not in (None, "")]
     errors: list[str] = []
     source, carrier, shape = _s(row.get("power")), _s(row.get("carried_by")), _s(row.get("shape")) or "one"
     harm, reach = _s(row.get("harm")), row.get("range")
@@ -238,6 +322,19 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
     elif row.get("plain") and (_l(row.get("effect_ops")) or any(_d(row.get("resource_cost")).values())
                                or row.get("cooldown_turns") or row.get("a_turn") or row.get("points") not in (None, OWN_PRICE)):
         errors.append(f"{where}: a plain power costs {OWN_PRICE} points and nothing else, and has no effect_ops: it is only its blow")
+    left = statuses(row, "apply_status")
+    if any(name not in afflictions.KINDS for name in left):
+        errors.append(f"{where}: apply_status's status must be one of {', '.join(afflictions.KINDS)}")
+    if len(left) > 1:
+        errors.append(f"{where}: a power leaves one condition of its own")
+    opens = row.get("opens")
+    if opens is not None and (not isinstance(opens, list) or not opens or any(name != LOCKS for name in opens)):
+        errors.append(f"{where}: opens is a list of what it opens: {LOCKS}")
+    if bool(opens) != _opens(row):
+        errors.append(f"{where}: a power that opens says what (opens: [\"{LOCKS}\"]) and has unlock_scene_affordance or "
+                      "unlock_travel_option among its effect_ops")
+    if (opens or any(tag in FINDS for tag in _clues(row))) and aimed_at_a_foe(row):
+        errors.append(f"{where}: a power that finds or opens is aimed at nobody: make the harm another power")
     rolls_with = _s(row.get("rolls_with"))
     if rolls_with:
         skill = _d(skills.get(rolls_with))
@@ -247,6 +344,22 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
             errors.append(f"{where}: skill {rolls_with} names the attribute its powers are rolled with")
     elif carrier != WEAPON and aimed_at_a_foe(row):
         errors.append(f"{where}: a power aimed at a foe names the power skill it is rolled with (rolls_with)")
+    return errors
+
+
+def effect_errors(tree: Mapping[str, Any]) -> list[str]:
+    """The effects a new tree can't have, since no rule would keep them (section 6). Asked of a tree as it is written,
+    never of one adopted before, where they are told only."""
+    errors = []
+    for row in map(_d, _l(tree.get("abilities"))):
+        where, power = f"ability {_s(row.get('ability_id'))}", is_power(row)
+        names = ", ".join((*FINDS, WEAKNESS_CLUE)) if power else WEAKNESS_CLUE
+        errors += [f"{where}: reveal_clue's clue_tag must be one of {names}" + ("" if power else ": only a power finds more")
+                   for tag in _clues(row) if tag != WEAKNESS_CLUE and (not power or tag not in FINDS)]
+        if not power and (_opens(row) or statuses(row, "apply_status")):
+            errors.append(f"{where}: only a power opens things or leaves a condition: say which of the world's powers it belongs to (power)")
+        if any(name not in afflictions.KINDS for name in statuses(row, "clear_status")):
+            errors.append(f"{where}: clear_status's status must be one of {', '.join(afflictions.KINDS)}")
     return errors
 
 
@@ -263,6 +376,6 @@ def one_kind_errors(tree: Mapping[str, Any]) -> list[str]:
     return errors
 
 
-__all__ = ["ABILITY_FIELDS", "CARRIERS", "DAMAGE_PER_BONUS", "ITSELF", "LATER_ABILITY_FIELDS", "LATER_SOURCE_FIELDS",
-           "Power", "REACH", "SHAPES", "SOURCES", "WEAPON", "aimed_at_a_foe", "harm_names", "harm_written", "is_power",
+__all__ = ["ABILITY_FIELDS", "CARRIERS", "DAMAGE_PER_BONUS", "FINDS", "ITSELF", "LATER_ABILITY_FIELDS", "LATER_SOURCE_FIELDS",
+           "LOCKS", "OPENING_OPS", "Power", "REACH", "SHAPES", "SOURCES", "WEAPON", "aimed_at_a_foe", "clears", "effect_errors", "harm_names", "harm_written", "is_power", "kept_effect",
            "later_fields", "one_kind_errors", "power_errors", "power_of", "sources", "strikes", "told", "world_errors"]

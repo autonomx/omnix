@@ -567,7 +567,8 @@ class AbilityUsed(_Change):
 
 
 # Why a held or readied ability ended (edge-reactions-and-sustain.md, 4.4): each start has exactly one end.
-EndedBy = Literal["let_go", "replaced", "stunned", "downed", "heavy_blow", "fight_over", "rested", "ran_out", "spent"]
+EndedBy = Literal["let_go", "replaced", "stunned", "downed", "heavy_blow", "fight_over", "rested", "ran_out", "spent",
+                  "silenced"]
 
 
 class AbilityHeld(_Change):
@@ -583,6 +584,7 @@ class AbilityHeld(_Change):
     started_at: int = Field(ge=0)
     ends_at: int = Field(ge=0)
     cooldown: int = Field(default=0, ge=0)
+    power: bool = False  # it is a power (powers.md), which silence ends
 
 
 class AbilityEnded(_Change):
@@ -1046,7 +1048,7 @@ class WordHeard(_Change):
     named: bool = False
     day: int = Field(default=0, ge=0)
     settlement: str = ""
-    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller"] = "asked"
+    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller", "power"] = "asked"
     line: str = Field(default="", max_length=600)
 
 
@@ -1144,6 +1146,31 @@ class RoomCleared(_Change):
     site_id: str = Field(min_length=1)
     room_id: str = Field(min_length=1)
     how: Literal["beaten", "looted", "passed"] = "beaten"  # passed: the room's hazard met
+
+
+class PlaceRead(_Change):
+    """What a power read of a place (``rules/powers/finding.py``; powers.md, section 6), for the day: that it was read
+    for hidden things, the room whose danger surprises no one now, the creature whose fresh tracks help the next hunt
+    here (``followed``: a hunt used them)."""
+
+    type: Literal["place_read"] = "place_read"
+    place_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    hidden: bool = False
+    danger: str = ""
+    tracks: str = ""
+    followed: bool = False
+
+
+class PersonRead(_Change):
+    """What a power read of a person, in this talk: what they openly want, a help to the next try with them; ``used``:
+    that try was made."""
+
+    type: Literal["person_read"] = "person_read"
+    npc_id: str = Field(min_length=1)
+    place_id: str = ""
+    day: int = Field(default=0, ge=0)
+    used: bool = False
 
 
 class PhaseEntered(_Change):
@@ -4063,7 +4090,7 @@ StateChange = Annotated[
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
     | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
-    | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | SiteFound
+    | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | PlaceRead | PersonRead | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered

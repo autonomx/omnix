@@ -35,12 +35,12 @@ from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_cr
 from app.apps.rpg.rules.combat.exchange_lines import each, exchange, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
 from app.apps.rpg.rules.powers import harm as harms
+from app.apps.rpg.rules.powers.finding import danger_read
 from app.apps.rpg.rules.combat.runtime_core import (
     build_initiative_order,
     current_actor_id,
     deterministic_roll,
     living_enemy_ids,
-    living_party_ids,
     participant,
 )
 from app.apps.rpg.rules.dice import die
@@ -108,7 +108,8 @@ class FightTurn:
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
-           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False) -> dict[str, Any]:
+           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False,
+           expected: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -145,7 +146,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
     if surprised:
         order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
-    elif _s(enemy.get("behaviour")) == "ambushes" or swift or hunting:
+    elif (_s(enemy.get("behaviour")) == "ambushes" or swift or hunting) and not expected:  # a power read it (powers.md, 6)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -242,7 +243,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         room_of = _s(_d(encounter).get("room"))  # a room's own keepers (rules/exploration.rooms_cleared)
         combat = _start(simulation, in_fight_size(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(in_fight_size(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")), surprised=surprised)
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised, expected=danger_read(simulation, room_of))
         distance.begin(combat, seen_first=seen_first)
         if (fine and toll > 0) or (law and not hunters):
             combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
@@ -299,7 +300,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         kept = left.get(_s(enemy.get("left_key")), left.get(_s(enemy.get("definition_id"))))
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
-        combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
+        combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left,
+                        expected=danger_read(simulation, room_of))
         distance.begin(combat, seen_first=seen_first,
                        opened_on=_s(enemy["actor_id"]) if action in {"attack", "ability"} and not shoots else "")
         if room_of:
@@ -346,8 +348,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     turn = {} if still_open else hero_turn.end(combat)
     if not still_open and not scene.ended:  # everyone else, each with a turn of their own
         walks = scene.ground.walks(combat) if scene.on_map else None
-        advance(combat)
-        scene.report["other_turns"], scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
+        begun: list[dict[str, Any]] = []
+        scene.ended = advance(scene.simulation, combat, begun)
+        if not scene.ended:
+            others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
+            begun += others
+        scene.report["other_turns"] = begun
         scene.read()
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
@@ -377,7 +383,7 @@ def _not_now(simulation: Mapping[str, Any], existing: Mapping[str, Any], action:
     if action in {"go_quietly", "bribe"} and not _s(existing.get("law")):
         return "There is no arrest here."
     whole = action in {"sneak", "parley", "go_quietly", "bribe"} or (
-        action == "defend" and bool(_named_ally(existing, target_ref)))
+        action == "defend" and bool(hero_acts.ally_named(existing, target_ref)))
     return hero_acts.WHOLE_TURN if whole and hero_turn.acted(existing) else ""
 
 
@@ -423,7 +429,7 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
             scene.report["reason"] = scene.report.get("reason") or "combat_turn_passed"
         return refusal
     if action in {"defend", "end_turn"}:
-        ward = _named_ally(combat, target_ref) if action == "defend" else ""
+        ward = hero_acts.ally_named(combat, target_ref) if action == "defend" else ""
         hero = participant(combat, "player")
         if ward:  # guarding another of the party: the hero takes the blows aimed at them (EV-2), for the whole turn
             hero["guards"] = ward
@@ -577,15 +583,6 @@ def _practice(simulation: Mapping[str, Any], turn: Mapping[str, Any]) -> tuple[l
         gained, said = progression.practice(simulation, skill, BLOW_PRACTICE)
         changes, lines = [*changes, *gained], [*lines, *said]
     return changes, lines
-
-
-def _named_ally(combat: Mapping[str, Any], target_ref: str) -> str:
-    """The companion in the fight ``target_ref`` names (by id or name); "" for none."""
-    wanted = target_ref.casefold().strip()
-    if not wanted:
-        return ""
-    return next((actor for actor in living_party_ids(dict(combat)) if actor != "player"
-                 and wanted in {actor.casefold(), _s(participant(dict(combat), actor).get("name")).casefold()}), "")
 
 
 __all__ = ["ATTACKED_REGARD", "FOUGHT_BESIDE_REGARD", "FightTurn", "MINUTES_PER_TURN", "WEAKNESS_DAMAGE",

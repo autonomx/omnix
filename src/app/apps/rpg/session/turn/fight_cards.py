@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import aims, distance, hero_acts, hero_turn, offers, points, shots, ways_out
+from app.apps.rpg.rules.combat import afflictions, aims, distance, hero_acts, hero_turn, offers, points, shots, ways_out
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -41,6 +41,14 @@ def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family:
     return offered.model_copy(update={"uses": uses, "price": price, "refused": hero_turn.refusal(combat, price)})
 
 
+def _going(price: int, combat: Mapping[str, Any], label: str, command: str, family: str, target_id: str = "",
+           **more: Any) -> Suggestion:
+    """A card that takes the hero somewhere: refused while they are pinned (powers.md, 5)."""
+    row = _at(price, combat, label, command, family, target_id, **more)
+    pinned = afflictions.has(_d(_d(combat.get("participants")).get("player")), "pinned")
+    return row.model_copy(update={"refused": hero_acts.PINNED}) if pinned else row
+
+
 def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Mapping[str, Any],
           foes: list[dict[str, Any]], written: Sequence[Mapping[str, Any]], *, shoots: bool) -> list[Suggestion]:
     """Getting to a foe, when none is in reach: closing in, and charging. On the hero's map they go to the nearest one
@@ -60,11 +68,11 @@ def _ways(document: Mapping[str, Any], simulation: Mapping[str, Any], combat: Ma
             return []
         price, charges = part.cost, charges and way.cost <= points.CHARGE_SQUARES
     name = _s(foe.get("name"))
-    offered = [_at(price, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack", _ref(foe),
-                   fight_move="close_in")]
+    offered = [_going(price, combat, f"Close in on the {name}", f"I close in on the {name}.", "attack", _ref(foe),
+                      fight_move="close_in")]
     if charges:
-        offered.append(_at(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
-                           _ref(foe), fight_move="charge"))
+        offered.append(_going(hero_turn.most(combat), combat, f"Charge the {name}", f"I charge the {name}.", "attack",
+                              _ref(foe), fight_move="charge"))
     return offered
 
 
@@ -120,9 +128,9 @@ def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
     whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
     offered = [*_strikes(document, simulation, combat, foes, written), _turn_over(combat)]
     if first and distance.engaged_with(combat, "player"):
-        offered.append(_at(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
+        offered.append(_going(whole, combat, "Step clear", "I step clear of them.", "attack", fight_move="step_clear"))
     if first and not any(foe.get("no_escape") for foe in foes):
-        offered.append(_at(whole, combat, "Break away", "I break away and flee.", "flee"))
+        offered.append(_going(whole, combat, "Break away", "I break away and flee.", "flee"))
     if first and not ways_out.blooded(combat):
         offered = _before_blows(simulation, combat, foes, offered)
     for npc_id in routines.with_hero(simulation)[:1]:

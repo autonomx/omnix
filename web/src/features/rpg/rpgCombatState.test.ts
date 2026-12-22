@@ -28,6 +28,14 @@ describe('the fight on the play screen', () => {
     expect(fight?.fighters[0]).toMatchObject({ current: true, percent: 40, conditions: ['hindered'] });
   });
 
+  it('says what each condition does, for how long, and what was worn away or spent', () => {
+    const wolf = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], corroded: 2, reacted: true,
+      status_effects: [{ kind: 'burning', magnitude: 4, duration_turns: 2 }, { kind: 'off_guard', duration_turns: 1 }] };
+    const fight = buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'enemy:creature-echo-wolf:1': wolf } }), 'Wren');
+    expect(fight?.fighters[0].conditions).toEqual(['burning (loses 4 a turn, 2 turns)', 'off guard (easier to hit, 1 turn)',
+      'armour −2 until the fight ends', 'no reaction until its turn']);
+  });
+
   it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
     const participants = {
       player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },

@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import areas, distance, hero_turn, lost_turns, nerve, points, shots
+from app.apps.rpg.rules.combat import afflictions, areas, distance, hero_turn, lost_turns, nerve, points, shots
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_terms, rearmed, weapon_skill
 from app.apps.rpg.rules.combat.others import settle, strikes_early
@@ -25,9 +25,11 @@ from app.apps.rpg.rules.interactions.gear import kind_of
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.blow import WEAKNESS, PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
-from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_enemy_ids, participant
+from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_enemy_ids, living_party_ids, participant
 
 WHOLE_TURN = "That takes your whole turn, and you have already used some of it: do something smaller, or end your turn."
+PINNED = "You are pinned where you stand, and can't move until this turn is over."
+SILENCED = "You are silenced, and can't use a power until this turn is over."
 
 
 @dataclass
@@ -82,6 +84,20 @@ def meant(combat: Mapping[str, Any], target_ref: str) -> list[str]:
         return [ids[wanted]]
     return ([foe for foe, name in names.items() if wanted in {name, _s(participant(dict(combat), foe).get("definition_id")).casefold()}]
             or [foe for foe, name in names.items() if name in wanted or wanted in name])
+
+
+def ally_named(combat: Mapping[str, Any], target_ref: str) -> str:
+    """The companion standing in the fight that ``target_ref`` names (by id or name); "" for none."""
+    wanted = target_ref.casefold().strip()
+    if not wanted:
+        return ""
+    return next((actor for actor in living_party_ids(dict(combat)) if actor != "player"
+                 and wanted in {actor.casefold(), _s(participant(dict(combat), actor).get("name")).casefold()}), "")
+
+
+def held_fast(scene: Scene) -> bool:
+    """The hero is ``pinned``: they walk nowhere, close in on nobody and get away from nobody (powers.md, 5)."""
+    return afflictions.has(participant(scene.combat, "player"), "pinned")
 
 
 def called(combat: Mapping[str, Any], actor_id: str, *, subject: bool = False) -> str:
@@ -303,12 +319,15 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
     """One of the hero's abilities: one that strikes a turn, and each once (action-points.md, 3). A power aimed at a foe
     is that one, whether or not it does harm (powers.md, 4); ``to``: the square a burst is centred on."""
     combat = scene.combat
+    if effect.power and afflictions.has(participant(combat, "player"), "silenced"):
+        return SILENCED
     plain = bool(effect.power and effect.power.plain)  # like a weapon's blow: not the turn's one ability that strikes
     if (effect.strikes or effect.aimed) and not plain and hero_turn.times(combat, "striking_ability"):
         return "One ability that strikes is all a turn holds: strike, or use another kind."
     if effect.aimed and effect.power and effect.power.own:
         return _own_power(scene, target_ref, effect, effect.power, name=name, price=price, to=to)
-    target = target_for(scene, target_ref, effect)
+    mended = ally_named(combat, target_ref) if effect.heal or effect.clears else ""
+    target = target_for(scene, "" if mended else target_ref, effect)
     how = manner(scene, target, effect) if effect.strikes else Manner()
     if hero_turn.times(combat, f"ability:{name}") >= max(1, effect.a_turn):
         return f"You have used {name} already this turn."
@@ -319,7 +338,7 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
     refusal = refusal or hero_turn.refusal(combat, price)
     if refusal:
         return refusal
-    _begun(scene, effect, name)
+    _begun(scene, effect, name, mended=mended)
     if effect.hinder and target and not effect.aimed:  # an adopted tree's own rule: it needs no hit
         _hindered(scene, target, effect)
     if effect.strikes and target:
@@ -340,18 +359,23 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
     return ""
 
 
-def _begun(scene: Scene, effect: FightEffect, name: str) -> None:
-    """An ability let off: counted, logged, and what it does for the hero done."""
+def _begun(scene: Scene, effect: FightEffect, name: str, *, mended: str = "") -> None:
+    """An ability let off: counted, logged, and what it does for the hero, or the companion ``mended``, done
+    (powers.md, 6)."""
     combat = scene.combat
     hero_turn.count(combat, f"ability:{name}")
     scene.report.update(ability=name, opening=scene.opening)
     combat.setdefault("combat_log", []).append({"kind": "ability", "round": int(combat.get("round") or 1),
                                                 "actor_id": "player", "ability": name})
     if effect.heal:
-        hero = participant(combat, "player")
-        before = int(hero.get("hp") or 0)
-        hero["hp"] = min(int(hero.get("max_hp") or before), before + effect.heal)
-        scene.report["healed"] = int(hero["hp"]) - before
+        row = participant(combat, mended or "player")
+        before = int(row.get("hp") or 0)
+        row["hp"] = min(int(row.get("max_hp") or before), before + effect.heal)
+        scene.report["healed"] = int(row["hp"]) - before
+    if effect.clears:
+        scene.report["cleared"] = afflictions.end(combat, mended or "player", effect.clears)
+    if mended:
+        scene.report["mended_id"] = mended
 
 
 def _hindered(scene: Scene, target: str, effect: FightEffect) -> None:
@@ -522,6 +546,8 @@ def step(scene: Scene, to: tuple[int, int] | None) -> str:
     """A walk over the hero's map, a point for each square and two onto difficult ground."""
     if not scene.on_map or to is None:
         return "There is no room to fight this out on the map: say what you do."
+    if held_fast(scene):
+        return PINNED
     way = scene.ground.way_to(scene.combat, to)
     if way is None:
         return "There is no way there."
@@ -561,6 +587,8 @@ def close_in(scene: Scene, target_ref: str) -> str:
         return gets_there(scene, target, ranged=False)[0]
     if distance.in_reach(combat, target):
         return f"You can reach {called(combat, target)} from here: strike it."
+    if held_fast(scene):
+        return PINNED
     if not scene.on_map:
         refusal = hero_turn.refusal(combat, points.CLOSE_IN)
         if refusal:
@@ -595,6 +623,8 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
         return attack(scene, target or target_ref, weakness=weakness)
     if distance.waiting(combat, target):
         return gets_there(scene, target, ranged=False)[0]
+    if held_fast(scene):
+        return PINNED
     if hero_turn.acted(combat):
         return WHOLE_TURN
     if scene.on_map:
@@ -636,6 +666,8 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
     if not distance.parted(combat) if party or not scene.on_map else not distance.engaged_with(combat, "player"):
         return ("No foe stands beside any of you: there is nothing to fall back from." if party or not scene.on_map
                 else "No foe stands beside you: there is nothing to step clear of.")
+    if held_fast(scene) and (scene.on_map or not party):  # in text the party falls back together, and takes them along
+        return PINNED
     if hero_turn.acted(combat):
         return WHOLE_TURN
     if scene.on_map:
@@ -689,9 +721,9 @@ def could_still(scene: Scene, costs: Sequence[int]) -> bool:
         return True
     if scene.on_map:
         return len(scene.ground.heros_ways(combat, most=left)) > 1
-    return points.CLOSE_IN <= left and any(not distance.in_reach(combat, foe) for foe in foes)
+    return points.CLOSE_IN <= left and not held_fast(scene) and any(not distance.in_reach(combat, foe) for foe in foes)
 
 
-__all__ = ["Manner", "NONE_IN_REACH", "Scene", "THROWN_SQUARES", "WHOLE_TURN", "ability", "attack", "called", "charge",
-           "close_in", "could_still", "get_clear", "gets_there", "manner", "meant", "reload", "shoots", "shot_range",
+__all__ = ["Manner", "NONE_IN_REACH", "PINNED", "SILENCED", "Scene", "THROWN_SQUARES", "WHOLE_TURN", "ability",
+           "ally_named", "attack", "called", "charge", "close_in", "could_still", "get_clear", "gets_there", "held_fast", "manner", "meant", "reload", "shoots", "shot_range",
            "step", "target_for", "throw"]

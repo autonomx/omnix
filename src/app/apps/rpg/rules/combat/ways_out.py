@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
 from app.apps.rpg.rules.combat import distance, hero_turn
-from app.apps.rpg.rules.combat.hero_acts import WHOLE_TURN, Scene
+from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import combat_seed, living_enemy_ids, living_party_ids, participant
@@ -241,6 +241,8 @@ def break_away(scene: Scene) -> str:
                                                     "actor_id": "player"})
         _ends(scene, "combat_let_pass", "let_pass")
         return ""
+    if held_fast(scene):
+        return PINNED
     if hero_turn.acted(combat):
         return WHOLE_TURN
     hero = participant(combat, "player")

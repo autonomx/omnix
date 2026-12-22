@@ -35,6 +35,10 @@ EFFECT_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_stat
               "modify_reputation", "modify_faction_alert", "modify_price_modifier", "apply_scene_status", "create_hazard",
               "clear_hazard", "change_location_state", "add_world_rumor", "advance_quest_signal", "complete_objective",
               "grant_temp_affordance", "quicken")
+# What a new tree may write (powers.md, 6; Q-761): the operations a rule keeps. A tree adopted before keeps the others,
+# told only.
+AUTHORED_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_status", "reveal_clue", "unlock_travel_option",
+                "unlock_scene_affordance", "quicken")
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
@@ -386,6 +390,9 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
         if _s(row.get("kind")) not in ("", "active") and _l(row.get("effect_ops")):
             errors.append(f"ability {row.get('ability_id')}: only an active ability has effect_ops; no rule applies a "
                           "passive one's (give it hooks or influence_tags, or make it active)")
+        errors += [f"ability {row.get('ability_id')}: no rule keeps {name}: op must be one of {', '.join(AUTHORED_OPS)}"
+                   for name in dict.fromkeys(_s(_d(op).get("op")) for op in _l(row.get("effect_ops"))) if name in EFFECT_OPS
+                   and name not in AUTHORED_OPS]
         for op in (_d(item) for item in _l(row.get("effect_ops")) if _s(_d(item).get("op")) == "modify_next_check"):
             where, name, amount = f"ability {row.get('ability_id')}", _s(op.get("check")), _number(op.get("amount"))
             if name not in EFFECT_CHECKS:
@@ -409,7 +416,7 @@ def price_errors(tree: Mapping[str, Any]) -> list[str]:
 
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
     """What is wrong with a tree an author wants to adopt, in words a writer can repair; empty when it is valid."""
-    return [*playable_errors(tree), *effect_check_errors(tree), *contract.one_kind_errors(tree)]
+    return [*playable_errors(tree), *effect_check_errors(tree), *contract.effect_errors(tree), *contract.one_kind_errors(tree)]
 
 
 def playable_errors(tree: Mapping[str, Any]) -> list[str]:
@@ -578,7 +585,7 @@ def checked_tree(raw: Mapping[str, Any], *, source: str, power_source: str = "mu
 
 __all__ = [
     "ABILITIES_PER_PATH", "ATTRIBUTES", "BASE_AUGMENT_CAPACITY", "CAPABILITIES", "CAPSTONE_TIER", "CHECK_COVERED_BY", "CHECK_KINDS",
-    "COST_RESOURCES", "DIMENSIONS", "EFFECT_CHECKS", "EFFECT_OPS", "FOE_BLOW", "INSTALL_PRICE_SHARE", "KINDS", "MELEE_BLOW", "PATHS_ALLOWED",
+    "AUTHORED_OPS", "COST_RESOURCES", "DIMENSIONS", "EFFECT_CHECKS", "EFFECT_OPS", "FOE_BLOW", "INSTALL_PRICE_SHARE", "KINDS", "MELEE_BLOW", "PATHS_ALLOWED",
     "POINTS_PER_LEVEL", "RANGED_BLOW",
     "POINT_COST", "POWER_SOURCES", "PURPOSES", "RANK_EFFECTS", "RANK_MAX", "RESPEC_PRICE", "SKILLS_PER_PATH",
     "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree", "counts_on",

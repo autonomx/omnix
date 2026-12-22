@@ -359,6 +359,10 @@ The four strict xfails in the playthrough suite:
   -5.5 and -3 against three (margins 2 to 4), so level 9 against one foe and level 1 against three straddle the 5-point band;
   against a foe that resists the mage's main kind it wins 24.5, 12.5, 12 and 7.5 points fewer than against one that doesn't,
   so level 1 is past the band of 20 (a new mage has one kind of harm).
+  Step 2, built: one list of conditions with a saving roll and an end for each (`slowed`, `dimmed`, `off_guard`, `pinned`,
+  `silenced`, `stunned`, `burning`, `bleeding`, `poisoned`), a power that ends them or mends a companion, a power that finds
+  (a place's hidden things, a person's open want) or opens a lock, and the three bundled worlds' trees rewritten on their
+  own powers and kinds of harm. The owner has the rewritten abilities to read.
 
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).

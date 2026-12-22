@@ -472,6 +472,8 @@ def _examples(doc: dict) -> list:
         *_word_examples(doc, here),
         (c.InventionAdded(entry_id="gm:c:blade", family="item", name="Blade", row={"id": "gm:c:blade", "name": "Blade"},
                           play={"location_id": here}), doc),
+        (c.PlaceRead(place_id=here, day=1, hidden=True), doc),
+        (c.PersonRead(npc_id=npc, place_id=here, day=1), doc),
         (c.AreaDetailed(area_id="region:x", entry_id="lore:region:x:1", kind="lore", told="Old roads."), doc),
         (c.InventionAdded(entry_id="gm:c:hollow", family="place", name="Hollow", row={"name": "Hollow"},
                           play={"roads": [{"to": here}], "site": {"rooms": [{"id": "gm:c:hollow:room-1", "name": "Pit",
@@ -1016,6 +1018,7 @@ HARMLESS = frozenset({
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
+    "person_read",  # what someone openly wants, read by a power (powers.md, 6): it asks nothing of them
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",
     "ultimatum_answered", "ultimatum_opened", "whereabouts_changed", "workers_named", "yielded_settled",

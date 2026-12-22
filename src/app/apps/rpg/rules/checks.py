@@ -24,7 +24,7 @@ from app.apps.rpg.rules import held_abilities, rolls, routines, survival
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import harm as harms
+from app.apps.rpg.rules.powers import finding, harm as harms
 from app.apps.rpg.foundation.state import access as _sections
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
@@ -82,6 +82,11 @@ def _difficulty(record: Mapping[str, Any], kind: str) -> int:
     return DIFFICULTIES.get(_s(value).casefold().replace(" ", "_"), DIFFICULTIES["moderate"])
 
 
+def lock_difficulty(simulation: Mapping[str, Any], target_id: str) -> int:
+    """How hard a lock is of itself, before the campaign's own check difficulty: what a power opens is measured by it."""
+    return _difficulty(_target(simulation, target_id)[1], "pick_lock")
+
+
 def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[list[dict[str, Any]], str]:
     """What the roll adds, term by term (``rules/rolls.py``): the skill, the attribute, the situation, what the
     hero's body takes (conditions, fatigue; a load on the body's checks, armour on sneaking, Q-185), and the party's
@@ -97,6 +102,7 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
         trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
+        terms += finding.wants_terms(simulation, kind, target_id)  # what a power read they want (powers.md, 6)
     from app.apps.rpg.rules.party.callings import help_terms
 
     # the members with the hero whose calling fits the check, and one scouting ahead (party.md, 3)
@@ -238,7 +244,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     margin = total - difficulty
     band = _band(margin, natural)
     changes, lines, extra = _consequence(simulation, kind, band, target_kind, target_id, record)
-    changes = [*held.spent, *changes]  # pass or fail, the readied ability that helped is spent (Q-632)
+    # Pass or fail, the readied ability that helped is spent (Q-632), and so is what a power read of them.
+    changes = [*held.spent, *(finding.wants_used(simulation, kind, target_id) if target_kind == "person" else []), *changes]
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     roll_line = (f"You try to {kind.replace('_', ' ')}"
                  + (f" ({_name(record, target_id)})" if target_id else "")
@@ -262,4 +269,4 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
                         record=result, rolls=(shown,))
 
 
-__all__ = ["DIFFICULTIES", "CheckOutcome", "check"]
+__all__ = ["DIFFICULTIES", "CheckOutcome", "check", "lock_difficulty"]

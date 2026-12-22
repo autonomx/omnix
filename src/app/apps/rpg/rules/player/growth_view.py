@@ -85,6 +85,7 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
         "lasting_help": held_abilities.helps_words(what.sustained or what.readied),
         "story_effects": [_s(_d(op).get("op")) for index, op in enumerate(_l(ability.get("effect_ops"))) if index in what.story],
         "power": contract.told(tree, ability),  # what a power is, in the world's words (powers.md, 4); {} for none
+        "mends": contract.mends_told(ability),  # and whom any ability mends, and of what (section 6)
         "held": held, "ends": _s(holding.get("name")) if what.sustained and holding and not held else "",
         "hotbar_slot": next((slot for slot, held in sorted(hotbar.items()) if _s(held) == ability_id), None),
     }

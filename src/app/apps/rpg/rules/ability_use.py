@@ -14,18 +14,25 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import AbilityUsed, HotbarChanged, HpChanged, ResourcesChanged, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    AbilityUsed,
+    CompanionHpChanged,
+    HotbarChanged,
+    HpChanged,
+    ResourcesChanged,
+    StateChange,
+)
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import contract
+from app.apps.rpg.rules.powers import contract, finding
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost_gained
 
@@ -48,6 +55,7 @@ class FightEffect:
     quickens: int = 0  # points more in each of the hero's next turns (action-points.md, 2)
     powered: bool = False  # it needs nothing of the weapon's: no shot leaves it (``powered``)
     power: contract.Power | None = None  # the power it is, with its own sums, kind of harm and shape (powers.md)
+    clears: tuple[str, ...] = ()  # the conditions it ends on whoever it mends (powers.md, 6)
     aimed: bool = False  # a power for someone unwilling: once a turn, and rolled to hit
 
 
@@ -233,7 +241,7 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
                        hinder_turns=turns, reveals=reveals, reach=reach,
                        squares=squares, power=power, aimed=contract.aimed_at_a_foe(ability),
                        a_turn=AS_POINTS_ALLOW if power and power.plain else max(1, int(ability.get("a_turn") or 1)),
-                       quickens=quickens,
+                       quickens=quickens, clears=contract.clears(ability),
                        restores=restores, powered=powered(ability))
 
 
@@ -286,8 +294,14 @@ def restored_words(change: ResourcesChanged, tree: Mapping[str, Any]) -> str:
 
 def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     """Why using it would do nothing at all, in a fight or out of one: it only gives back stamina or power, and the hero
-    lacks none. "" when it does something."""
+    lacks none; it only finds or opens, and a fight is on; it only ends what a fight lays on someone, and none is. ""
+    when it does something."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True
+    if fighting and contract.only_finds_or_opens(ability):
+        return f"There is no time for {_s(ability.get('name'))} in a fight."
+    if not fighting and ops and all(_s(op.get("op")) == "clear_status" for op in ops) and contract.clears(ability):
+        return f"There is nothing here for {_s(ability.get('name'))} to end."
     only = bool(ops) and all(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) in {"stamina", "mana"} for op in ops)
     return (f"You lack nothing {_s(ability.get('name'))} would give back." if only and restored(document, ability) is None
             else "")
@@ -295,38 +309,99 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
 
 @dataclass(frozen=True)
 class Outcome:
-    """A use, or a hotbar change: the changes, the game's lines, and whether it was refused (nothing changes)."""
+    """A use, or a hotbar change: the changes, the game's lines, and whether it was refused (nothing changes);
+    ``arrest`` and ``attacker``: what whoever saw it open a lock does about it (``rules/crime/locks.py``)."""
 
     changes: list[StateChange]
     lines: list[str]
     refused: bool = False
+    arrest: Mapping[str, Any] = field(default_factory=dict)
+    attacker: str = ""
 
 
-def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Outcome:
-    """The ability used with no fight on: paid for and its cooldown begun; its heal heals the hero, up to their
-    maximum health, and what it restores of their own stamina or mana comes back (the pools keep their maximum).
-    Refused, in the game's words, when it is not ready, not paid for or would give nothing back."""
+def _refused(line: str) -> Outcome:
+    return Outcome([], [line], refused=True)
+
+
+def _companion(simulation: Mapping[str, Any], target: str) -> dict[str, Any]:
+    from app.apps.rpg.rules.combat.fighters import companions
+
+    return next((_d(row) for row in companions(simulation) if target and _s(_d(row).get("npc_id")) == target), {})
+
+
+def _lock_for(simulation: Mapping[str, Any], target: str, power: contract.Power) -> tuple[str, str]:
+    """The lock a power that opens is for (powers.md, 6): the one named, else the only one in reach; or why not."""
+    from app.apps.rpg.rules.crime import locks, places
+
+    if target and locks.lock_of(simulation, target) and not places.locked(simulation, target):
+        return "", "It isn't locked."
+    near = locks.locks_in_reach(simulation)
+    if target and target not in near:
+        return "", "There is no lock like that here to open."
+    if not target and len(near) != 1:
+        return "", ("Which lock do you mean? " + ", ".join(locks.lock_name(simulation, lock) for lock in near) + "."
+                    if near else "There is no lock here to open.")
+    lock = target or near[0]
+    return ("", f"This is beyond {power.name}.") if locks.too_hard(simulation, lock, power) else (lock, "")
+
+
+def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, target: str = "",
+                 turn_key: str = "") -> Outcome:
+    """The ability used with no fight on: paid for and its cooldown begun; its heal heals the hero, or the companion it
+    is for (``target``), up to their maximum health, and what it restores of the hero's own stamina or mana comes back
+    (the pools keep their maximum). A power finds and opens by the rules that own those things (powers.md, 6). Refused,
+    in the game's words, when it is not ready, not paid for, would give nothing back, or can't do what it is asked to;
+    finding nothing is an answer, and costs its cooldown alone."""
     refusal = not_ready(document, ability) or gives_nothing(document, ability)
     if refusal:
-        return Outcome([], [refusal], refused=True)
+        return _refused(refusal)
     name = _s(ability.get("name"))
-    changes = spend(document, ability)
-    player = _d(_sections.player_state_of(_d(_sections.simulation_state_of(document))))
-    pool = _d(_d(player.get("resources")).get("hp"))  # as the fight rule reads it
-    maximum = int(pool.get("max") or player.get("max_hp") or 20)
-    current = int(raw_current if (raw_current := pool.get("current")) is not None else player.get("hp") or maximum)
-    healed = min(in_fight(ability).heal, max(0, maximum - current))
+    simulation = _d(_sections.simulation_state_of(document))
+    effect, power = in_fight(ability), contract.power_of(ability)
+    finds, opens = (power.finds, contract.LOCKS in power.opens) if power else ((), False)
+    mended = _companion(simulation, target) if effect.heal else {}
+    if effect.heal and target not in {"", "player"} and not mended and not finds and not opens:
+        return _refused(f"{name} mends only you and those who travel with you.")
+    alone = power is not None and contract.only_finds_or_opens(ability)
+    lock, beyond = _lock_for(simulation, target, power) if opens and power else ("", "")
+    if beyond and (alone and not finds or target):
+        return _refused(beyond)
+    found = finding.find(document, finds, target=target, turn_key=turn_key) if finds else finding.Found()
+    if found.refused and alone and not lock:
+        return _refused(found.refused)
+    if finds and found.nothing and alone and not lock:  # an answer all the same: what it cost comes back
+        return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}) if isinstance(change, AbilityUsed)],
+                       [f"You use {name}.", *found.lines, "What it would have cost you stays with you."])
+    changes = [*spend(document, ability), *found.changes]
+    if mended:
+        maximum, current = int(mended.get("max_hp") or 16), int(mended.get("hp") or 0)
+    else:
+        player = _d(_sections.player_state_of(simulation))
+        pool = _d(_d(player.get("resources")).get("hp"))  # as the fight rule reads it
+        maximum = int(pool.get("max") or player.get("max_hp") or 20)
+        current = int(raw_current if (raw_current := pool.get("current")) is not None else player.get("hp") or maximum)
+    healed = min(effect.heal, max(0, maximum - current))
     lines = [f"You use {name}."]
     if held_abilities.uses(ability).story:
         lines.append(STORY_ONLY)
     if healed:
-        changes.append(HpChanged(delta=healed))
-        lines[0] = f"You use {name}, and {healed} health comes back to you."
+        changes.append(CompanionHpChanged(npc_id=_s(mended.get("npc_id")), hp=current + healed) if mended
+                       else HpChanged(delta=healed))
+        lines[0] = f"You use {name}, and {healed} health comes back to {_s(mended.get('name')) or 'you'}."
+    lines += [found.refused] if found.refused else found.lines
+    picked = None
+    if lock:
+        from app.apps.rpg.rules.crime.locks import pick
+
+        picked = pick(simulation, lock, turn_key=turn_key, by_power=name)
+        changes += picked.changes
+        lines += picked.lines
     gives = restored(reduce(dict(document), changes)[0], ability)
     if gives is not None:
         changes.append(gives)
         lines.append(restored_words(gives, _d(_d(document.get("state")).get("ability_tree"))))
-    return Outcome(changes, [*lines, *held_abilities.told(changes)])
+    return Outcome(changes, [*lines, *held_abilities.told(changes)], arrest=picked.arrest if picked else {},
+                   attacker=picked.attacker if picked else "")
 
 
 def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") -> Outcome:
@@ -348,7 +423,7 @@ def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") ->
 
 def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     effect = in_fight(ability)
-    return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
+    return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores or bool(effect.clears)
 
 
 __all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known",

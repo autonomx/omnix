@@ -111,6 +111,9 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `power.refused_unspent` | A power that can reach or touch nobody is refused, and nothing is spent | enforced | `rules/combat/aims.py` | `unit/rpg/test_powers.py::test_out_of_range_or_sight_is_refused_and_nothing_is_spent` |  |
 | `power.one_a_turn` | One power aimed at a foe a turn | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_one_power_that_strikes_a_turn` |  |
 | `power.plain` | A plain power is used as often as the points allow, costs nothing else and leaves no mark (Q-817) | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_a_plain_power_is_used_as_often_as_the_points_allow_and_leaves_nothing` |  |
+| `power.mends_others` | A power that mends the hero mends a companion instead, in a fight and out of one | enforced | `rules/ability_use.py` | `unit/rpg/test_finding.py::test_mending_reaches_a_companion_and_no_stranger` |  |
+| `power.nothing_found` | A power that finds nothing says so and costs only its cooldown | enforced | `rules/ability_use.py` | `unit/rpg/test_finding.py::test_nothing_to_find_says_so_and_costs_only_the_cooldown` |  |
+| `power.denials` | No mix of conditions costs anybody two turns running | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_afflictions.py::test_no_mix_of_conditions_costs_a_foe_two_turns_running` |  |
 
 ## What an ability does: one row for each operation, and for each parameter a bundled world uses
 
@@ -132,21 +135,22 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.modify_next_check:stealth` | An ability helps the hero's next sneaking or stealing | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_sneaking_help_covers_stealing_and_stealing_help_not_sneaking` | Readied for one check, or held |
 | `op.modify_next_check:pick_lock` | An ability helps the hero's next lock | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
 | `op.modify_next_check:search` | An ability helps the hero's next search | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
+| `op.modify_next_check:recall_lore` | An ability helps the hero's next recalling | enforced | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_a_readied_ability_is_spent_by_the_next_check_of_its_kind_and_no_other` | Readied for one check, or held |
 | `op.modify_next_check` | Any other check an ability names | partly | `rules/held_abilities.py` | `unit/rpg/test_held_abilities.py::test_an_ability_is_readied_held_or_the_storys_by_its_effects` | Works: deceive, climb, recall_lore, notice, steal. Does not: a name outside the list, in a world installed with one, which is Story only |
 | `op.reveal_clue:weakness` | An ability reveals a foe's weakness | enforced | `rules/combat/fight.py` | `unit/rpg/test_ability_effects.py::test_each_effect_moves_the_number_its_row_says` | In a fight |
-| `op.reveal_clue:hidden_context` | An ability reveals what lies behind something | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:hidden_route` | An ability reveals a hidden way | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:hidden_threat` | An ability reveals a hidden danger | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:local_rumor` | An ability reveals what is said here | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:local_tracks` | An ability reveals tracks | not built |  |  | Story only (Q-631) |
-| `op.reveal_clue:social_leverage` | An ability reveals a hold on someone | not built |  |  | Story only (Q-631) |
+| `op.reveal_clue:hidden_context` | A power finds what is hidden here, without a roll, once a day in a place | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_is_hidden_is_found_without_a_roll_and_once_a_day_here` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:hidden_route` | A power finds what is hidden here, without a roll, once a day in a place | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_is_hidden_is_found_without_a_roll_and_once_a_day_here` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:hidden_threat` | A power names a site's next danger, which can't surprise the party then | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_a_danger_read_is_named_and_surprises_no_one` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:local_rumor` | A power brings one true piece of word the hero had not heard | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_word_brought_is_true_unheard_and_not_of_the_hero` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:local_tracks` | A power names what lives here and helps the next hunt | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_tracks_name_what_lives_here_and_help_one_hunt` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.reveal_clue:social_leverage` | A power tells what someone openly wants and helps the next try with them | enforced | `rules/powers/finding.py` | `unit/rpg/test_finding.py::test_what_someone_openly_wants_helps_the_next_try_with_them_alone` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
 | `op.reveal_clue` | Any other clue an ability reveals | not built |  |  | Story only (Q-631) |
 | `op.modify_relationship` | An ability warms a relationship | not built |  |  | Story only (Q-631) |
-| `op.unlock_scene_affordance` | An ability opens something in the scene | not built |  |  | Story only (Q-631) |
-| `op.apply_status` | An ability puts a condition on someone | not built |  |  | No bundled world uses it. Story only (Q-631) |
-| `op.clear_status` | An ability takes a condition off | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_scene_affordance` | A power opens a lock its tier is enough for, and it is a break-in | enforced | `rules/crime/locks.py` | `unit/rpg/test_finding.py::test_a_lock_opens_to_a_power_of_its_tier_and_is_a_break_in` | Only a power's. An ordinary ability's, in a world installed with one, is Story only. A cell's lock is `cells.escape`'s own |
+| `op.apply_status` | A power leaves one condition on whoever it hits | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_power_leaves_what_is_written_on_it_and_a_strong_hit_what_its_kind_does_once` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
+| `op.clear_status` | An ability ends a condition on the hero or a companion | enforced | `rules/ability_use.py` | `unit/rpg/test_afflictions.py::test_mending_a_companion_and_ending_what_is_on_them` | A condition of a fight; illness and injury are not built |
 | `op.unlock_dialogue_option` | An ability opens something to say | not built |  |  | No bundled world uses it. Story only (Q-631) |
-| `op.unlock_travel_option` | An ability opens a way to go | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.unlock_travel_option` | A power opens a lock its tier is enough for, and it is a break-in | enforced | `rules/crime/locks.py` | `unit/rpg/test_finding.py::test_a_lock_opens_to_a_power_of_its_tier_and_is_a_break_in` | Only a power's. An ordinary ability's, in a world installed with one, is Story only |
 | `op.modify_reputation` | An ability changes a reputation | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.modify_faction_alert` | An ability changes a group's alarm | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.modify_price_modifier` | An ability changes prices | not built |  |  | No bundled world uses it. Story only (Q-631) |
@@ -168,10 +172,15 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 
 | Id | Rule | State | Where | Test | Note |
 |---|---|---|---|---|---|
-| `condition.stunned` | Someone stunned loses their turn | partly | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_stunned_heros_turn_is_lost_as_it_comes_up` | Works: the turn lost, the hero's too. Does not: nothing in play stuns anyone (edge-reactions-and-sustain.md, 2.4) |
-| `condition.bleeding` | Someone bleeding loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
-| `condition.burning` | Someone burning loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
-| `condition.poisoned` | Someone poisoned loses health each turn | partly | `rules/combat/conditions.py` | none yet | Works: the health lost. Does not: nothing in play puts it on anyone |
+| `condition.stunned` | Someone stunned loses their next turn | enforced | `rules/combat/lost_turns.py` | `unit/rpg/test_lost_turns.py::test_a_stunned_heros_turn_is_lost_as_it_comes_up` |  |
+| `condition.bleeding` | Someone bleeding loses health each turn | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_harm_is_worked_out_once_as_it_lands` |  |
+| `condition.burning` | Someone burning loses health each turn, and may die of it | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_the_last_foe_may_burn_to_death_and_the_fight_is_over` |  |
+| `condition.poisoned` | Someone poisoned loses health each turn | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_harm_is_worked_out_once_as_it_lands` |  |
+| `condition.slowed` | Someone slowed has two points fewer, never less than one blow's price | enforced | `rules/combat/points.py` | `unit/rpg/test_afflictions.py::test_slowed_always_leaves_the_price_of_a_blow` |  |
+| `condition.dimmed` | Someone dimmed hits less often | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_number_is_counted_at_the_turns_end_and_not_at_the_end_of_the_turn_it_landed_in` |  |
+| `condition.off_guard` | Someone off guard is easier to hit; it alone lasts two turns on a boss | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_each_begins_at_its_length_once_and_one_on_a_boss` |  |
+| `condition.pinned` | Someone pinned can't move or flee | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_pinned_hero_goes_nowhere_and_a_silenced_one_uses_no_power` |  |
+| `condition.silenced` | Someone silenced can't use a power | enforced | `rules/combat/afflictions.py` | `unit/rpg/test_afflictions.py::test_a_pinned_hero_goes_nowhere_and_a_silenced_one_uses_no_power` |  |
 | `condition.prone` | Someone knocked down | not built |  |  | Creatures name it; no rule reads it |
 
 ## The two dice of advantage and disadvantage: one row for each cause

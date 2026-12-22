@@ -56,7 +56,7 @@ def _tree(*abilities: dict[str, Any], **more: Any) -> dict[str, Any]:
     ({"rolls_with": None}, "names the power skill"),
     ({"rolls_with": "blades"}, "a power skill of its own path"),
     ({"kind": "passive"}, "is an active ability"),
-    ({"opens": "locks"}, "opens can't be used yet"),
+    ({"opens": "locks"}, "opens is a list"),
     ({"plain": True}, "only its blow"),
     ({"plain": True, "effect_ops": [], "shape": "burst"}, "strikes one"),
 ])

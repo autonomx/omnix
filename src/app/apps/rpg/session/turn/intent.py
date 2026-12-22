@@ -125,14 +125,15 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "34",
+    "rpg.turn_intent.readings", "35",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
     "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
-    "archer\"); for something thrown, the foe it is thrown at. "
+    "archer\"); for something thrown, the foe it is thrown at; for an ability, the foe, the companion it mends, the "
+    "person it reads, or the door or strongbox it opens. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
     "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
@@ -382,7 +383,9 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             reason = "check:sneak"
         second = _s(row.get("second_target_id"))
         allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
-        if second and (kinds.get(second) not in allowed or second not in here):
+        # What an ability opens (powers.md, 6) is a door a road away, or a strongbox: the rule says whether it is in reach.
+        opened = family == "ability" and kinds.get(second) in {"place", "strongbox"}
+        if second and not opened and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))

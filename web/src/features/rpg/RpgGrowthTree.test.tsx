@@ -144,6 +144,8 @@ describe('the growth tree', () => {
     expect(abilityPowerLines(ability({ source: 'the Weave', shape: 'One target', reach: '6 squares', rolls_with: 'Weaving', harm: 'fire', harm_does: 'Burns.' })))
       .toEqual(['the Weave · One target · reach: 6 squares · rolled with Weaving', 'fire: Burns.']);
     expect(abilityPowerLines(ability({ source: 'the Weave', harm: 'fire', harm_does: 'Burns.', plain: true })).at(-1)).toContain('leaves no mark');
+    expect(abilityPowerLines(ability({ source: 'Aether', leaves: 'pinned: can’t move, for a turn', finds: ['Finds what is hidden here'], opens: 'Opens any lock' })))
+      .toEqual(['Aether', 'Whoever it hits is pinned: can’t move, for a turn.', 'Finds what is hidden here.', 'Opens any lock, without a check.']);
     expect(abilityPowerLines(ability({}))).toEqual([]);
   });
 

@@ -41,6 +41,10 @@ export interface GrowthPower {
   harmDoes: string;
   /** A small power that costs nothing but points and leaves no mark. */
   plain: boolean;
+  /** The condition it leaves on whoever it hits, what it finds, and what it opens. */
+  leaves: string;
+  finds: string[];
+  opens: string;
 }
 
 export interface GrowthAbility {
@@ -69,6 +73,8 @@ export interface GrowthAbility {
   ends: string;
   /** What a power is, in the world's words (powers.md, 4); none for an ordinary ability. */
   power?: GrowthPower;
+  /** Whom it mends and what it ends on them; '' for one that mends nobody. */
+  mends: string;
   state: GrowthNodeState;
   needs: GrowthNeed[];
   hotbarSlot?: string;
@@ -139,7 +145,8 @@ function growthPower(value: unknown): GrowthPower | undefined {
   const source = firstString(row?.source);
   if (!row || !source) return undefined;
   const said = (key: string) => firstString(row[key]) ?? '';
-  return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true };
+  return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
+    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens') };
 }
 
 function list(value: unknown): unknown[] {
@@ -210,6 +217,7 @@ function parseAbility(raw: unknown): GrowthAbility {
     held: ability.held === true,
     ends: firstString(ability.ends) ?? '',
     power: growthPower(ability.power),
+    mends: firstString(ability.mends) ?? '',
     state: nodeState(ability.state),
     needs: needs(ability.needs),
     hotbarSlot: firstString(ability.hotbar_slot),
@@ -325,7 +333,8 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
 export function abilityPowerLines({ power }: GrowthAbility): string[] {
   if (!power) return [];
   const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
-  return [`${power.source} · ${reach.filter(Boolean).join(' · ')}`, ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : [])];
+  return [[power.source, ...reach].filter(Boolean).join(' · '), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
+    ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : [])];
 }
 
 /** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */

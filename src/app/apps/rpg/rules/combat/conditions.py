@@ -31,6 +31,7 @@ def normalize_status_effect(effect: Dict[str, Any]) -> Dict[str, Any]:
         "stacks": max(1, _safe_int(effect.get("stacks"), 1)),
         "magnitude": max(0, _safe_int(effect.get("magnitude"), 0)),
         "tick_timing": _safe_str(effect.get("tick_timing") or "start_of_turn").strip(),
+        **({"fresh": True} if effect.get("fresh") is True else {}),  # landed in its holder's own turn (powers.md, 5)
     }
 
 

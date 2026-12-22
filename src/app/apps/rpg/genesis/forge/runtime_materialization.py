@@ -29,6 +29,7 @@ from .campaign_lore_store import (
 )
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.combat.afflictions import KINDS
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -52,13 +53,8 @@ _PROMPT_3 = prompt_template('rpg.session_genesis_runtime_materialization.prompt_
             "description. Allowed conditions are bleeding, burning, poisoned, prone, and stunned."
 ))
 
-_SUPPORTED_CONDITIONS = {
-    "bleeding",
-    "burning",
-    "poisoned",
-    "prone",
-    "stunned",
-}
+# What a creature may be immune to: every condition a fight knows (powers.md, section 5), and ``prone``, which none reads.
+_SUPPORTED_CONDITIONS = {*KINDS, "prone"}
 
 
 class RuntimeMaterializationUnavailable(RuntimeError):

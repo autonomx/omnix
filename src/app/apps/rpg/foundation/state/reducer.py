@@ -262,6 +262,8 @@ from .changes import (
     ItemImproved,
     InventionAdded,
     RoomCleared,
+    PersonRead,
+    PlaceRead,
     SiteFound,
     RumourHeard,
     RumourSpread,
@@ -1652,7 +1654,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         kept = writer.get(_PLAYER + ("held_abilities",))
         kept = dict(kept) if isinstance(kept, dict) else {}
         row = {"ability_id": change.ability_id, "name": change.name, "helps": dict(change.helps),
-               "started_at": change.started_at, "ends_at": change.ends_at}
+               "started_at": change.started_at, "ends_at": change.ends_at, **({"power": True} if change.power else {})}
         if change.on:
             readied = dict(kept.get("readied") or {})
             if change.on in readied:
@@ -2299,6 +2301,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
+        read = writer.get(("simulation_state", "dialogue", "read"))
+        if isinstance(read, dict) and read and read.get("npc_id") != change.npc_id:  # that talk is over (powers.md, 6)
+            writer.set(("simulation_state", "dialogue", "read"), {})
         writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,
                                                          "tick": int(writer.get(("simulation_state", "tick")) or 0)})
     elif isinstance(change, HeroNameHeard):
@@ -2383,6 +2388,23 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(("simulation_state", "exploration", "found"), [*found, change.location_id])
     elif isinstance(change, RoomCleared):
         writer.set(("simulation_state", "exploration", "cleared", change.site_id, change.room_id), change.how)
+    elif isinstance(change, PlaceRead):
+        # Rows of other days say nothing any more (powers.md, 6): the day's turn clears them, here as the next is kept.
+        rows = {str(key): dict(row) for key, row in dict(writer.get(("simulation_state", "exploration", "read")) or {}).items()
+                if isinstance(row, dict) and row.get("day") == change.day}
+        read = rows.pop(change.place_id, {"day": change.day})
+        if change.hidden:
+            read["hidden"] = True
+        if change.danger:
+            read["dangers"] = [*(row for row in read.get("dangers") or () if row != change.danger), change.danger]
+        if change.tracks:
+            read["tracks"] = change.tracks
+        if change.followed:
+            read.pop("tracks", None)
+        writer.set(("simulation_state", "exploration", "read"), {**rows, change.place_id: read})
+    elif isinstance(change, PersonRead):
+        writer.set(("simulation_state", "dialogue", "read"), {} if change.used else {
+            "npc_id": change.npc_id, "place_id": change.place_id, "day": change.day})
     elif isinstance(change, RumourSpread):
         rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]
         if any(row["rumour_id"] == change.rumour_id for row in rumours):
@@ -3035,6 +3057,10 @@ def _people_terms(writer: _Writer, change: Any) -> None:
 
 def _people_mood(writer: _Writer, change: Any) -> None:
     """How the hero's manner landed today, and threats answered (real-people.md, 4, version 2)."""
+    if isinstance(change, ConversationEnded):  # what a power read of them goes with the talk (powers.md, 6)
+        read = writer.get(("simulation_state", "dialogue", "read"))
+        if isinstance(read, dict) and read.get("npc_id") == change.npc_id:
+            writer.set(("simulation_state", "dialogue", "read"), {})
     if isinstance(change, MannerLanded):
         held = writer.get(_MANNER + (change.npc_id,))
         held = dict(held) if isinstance(held, dict) and held.get("day") == change.day else {"day": change.day,

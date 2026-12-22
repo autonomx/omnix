@@ -52,6 +52,31 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)} ({left} of {most} left).{_left(combat_state, attack)}"
 
 
+# A condition on whoever carries it, as it lands: of a foe, then of the hero ("{who}" and "{is_}").
+_LANDS = {
+    "burning": "{who} {is_} burning.", "bleeding": "{who} {is_} bleeding.", "poisoned": "{who} {is_} poisoned.",
+    "slowed": "{who} {is_} slowed.", "dimmed": "{who} {is_} dimmed, and strikes less true.", "off_guard": "{who} {is_} off guard.",
+    "pinned": "{who} {is_} pinned, and can't move for a turn.", "silenced": "{who} {is_} silenced: no power for a turn.",
+    "stunned": "{who} {is_} stunned."}
+_WHY_NOT = {"immune": "{who} can't be {kind}.", "recovering": "{who} {is_} still shaking off the last of it, and {is_} not {kind} again.",
+            "untouched": "{who} can't be {kind}.", "already": "{who} {is_} {kind} already."}
+
+
+def _conditions(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
+    """What each condition in a power came to (powers.md, 5), as sentences after its line."""
+    target_id, said = safe_str(blow.get("target_id")), []
+    who = _name(combat_state, target_id, subject=True)
+    is_ = "are" if target_id == "player" else "is"
+    for row in map(safe_dict, safe_list(blow.get("conditions"))):
+        kind, result = safe_str(row.get("kind")), safe_str(row.get("result"))
+        if row.get("cleared") or not result:
+            continue
+        line = _LANDS.get(kind, "") if result == "landed" else "{who} {is_} {kind} still, and for longer." if result == "renewed" else _WHY_NOT.get(result, "")
+        line = line.replace("dimmed, and strikes", "dimmed, and strike") if target_id == "player" else line
+        said.append(line.format(who=who, is_=is_, kind=kind.replace("_", " ")))
+    return "".join(f" {line}" for line in said if line)
+
+
 _MARKS = {"jolted": "{who} is jolted out of its guard.", "corroded": "It eats into {whose} armour."}
 
 
@@ -64,7 +89,7 @@ def _power(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     if not blow.get("hit"):
         return f"{power} misses {target}."
     if not blow.get("carried_by"):  # nothing carries harm: only what is written on it lands
-        return f"{power} takes hold of {target}."
+        return f"{power} takes hold of {target}.{_conditions(combat_state, blow)}"
     dealt = safe_int(blow.get("damage_applied"), 0)
     line = f"{power} {'catches' if blow.get('aside') else 'hits'} {target} for {dealt}"
     if blow.get("defeated"):
@@ -77,13 +102,13 @@ def _power(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
 def _left(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     """The mark a strong hit left, as a sentence after its line; "" for none."""
     target_id = safe_str(blow.get("target_id"))
-    told = _MARKS.get(safe_str(blow.get("mark")), "")
+    told, landed = _MARKS.get(safe_str(blow.get("mark")), ""), _conditions(combat_state, blow)
     if not told:
-        return ""
+        return landed
     whose = "your" if target_id == "player" else f"{_name(combat_state, target_id, subject=False)}'s"
     who = _name(combat_state, target_id, subject=True)
     return " " + ("You are jolted out of your guard." if target_id == "player" and blow.get("mark") == "jolted"
-                  else told.format(who=who, whose=whose))
+                  else told.format(who=who, whose=whose)) + landed
 
 
 def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
@@ -117,6 +142,18 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         far = safe_int(entry.get("squares_left"), 0)
         return (f"You move {_squares(entry)}" + (f" toward {toward}" if toward else "")
                 + (f": {far} more to go." if far else "."))
+    if kind == "condition_harm":  # what burns, bleeds or is poisoned takes as a turn begins (powers.md, 5)
+        by = " and ".join(_TAKES.get(safe_str(name), safe_str(name)) for name in safe_list(entry.get("conditions")))
+        dealt = safe_int(entry.get("damage_applied"), 0)
+        line = f"The {by or 'harm'} takes {dealt} more from {_name(combat_state, safe_str(entry.get('actor_id')), subject=False)}"
+        if not entry.get("defeated"):
+            return f"{line} ({safe_int(entry.get('target_hp_after'), 0)} left)."
+        row = participant(combat_state, safe_str(entry.get("actor_id")))
+        fell = ("you fall" if safe_str(entry.get("actor_id")) == "player" else "they fall unconscious" if safe_str(row.get("side")) == "party"
+                else "they yield" if safe_str(row.get("kind")) == "person" else "it falls")
+        return f"{line}, and {fell}."
+    if kind == "lost_turn" and entry.get("cause") == "pinned":
+        return f"{who} {'are' if who == 'You' else 'is'} pinned with no one in reach, and {'lose your' if who == 'You' else 'loses the'} turn."
     if kind == "lost_turn":  # edge-reactions-and-sustain.md, 2.2: a turn lost, and why
         if who == "You":
             return "You are stunned, and lose your turn."
@@ -152,6 +189,7 @@ def _defeat_lines(defeat: dict[str, Any], foes: str, world_model: Any = None) ->
     return lines
 
 
+_TAKES = {"burning": "fire", "bleeding": "bleeding", "poisoned": "poison"}
 _DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_young": "guarding its young",
           "scavenging": "scavenging", "passing": "passing by"}
 
@@ -281,8 +319,12 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
                 safe_list(combat_result.get("hindered_ids")) or [combat_result.get("hindered_id")] if safe_str(foe)]
     if reason == "combat_ability":
         lines.append(f"You use {safe_str(combat_result.get('ability')) or 'an ability'}.")
+        mended = safe_str(combat_result.get("mended_id"))
+        whom = _name(combat_state, mended, subject=True) if mended else "You"
         if safe_int(combat_result.get("healed"), 0) > 0:
-            lines.append(f"You recover {safe_int(combat_result.get('healed'), 0)} health.")
+            lines.append(f"{whom} {'recovers' if mended else 'recover'} {safe_int(combat_result.get('healed'), 0)} health.")
+        for kind in safe_list(combat_result.get("cleared")):
+            lines.append(f"{whom} {'is' if mended else 'are'} {safe_str(kind).replace('_', ' ')} no more.")
         lines.extend(() if by_a_power else hindered)
     lines.extend(_struck(combat_state, entry)
                  if safe_str(entry.get("actor_id")) == "player" and "hit" in entry and not safe_str(entry.get("power"))

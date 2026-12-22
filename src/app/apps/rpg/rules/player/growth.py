@@ -57,10 +57,6 @@ def _clue(tag: str) -> dict[str, Any]:
     return {"dimension": "information", "op": "reveal_clue", "clue_tag": tag, "strength": 1}
 
 
-def _bond(amount: int, relationship: str = "local_contacts") -> dict[str, Any]:
-    return {"dimension": "relationships", "op": "modify_relationship", "relationship": relationship, "amount": amount}
-
-
 _GENERIC_RAW: dict[str, Any] = {
     "tree_id": "generic_growth_tree",
     "power_source": "mundane",
@@ -130,15 +126,17 @@ _GENERIC_RAW: dict[str, Any] = {
         _ability("ambush", "Ambush", "scout", 2, "damage", "⇥", "Strike from where they never looked.",
                  [_next("ranged_attack", 3), _hp(-16)], cost={"stamina": 14}, cooldown=3, parents=("slip_away",)),
         _ability("read_the_ground", "Read the Ground", "scout", 3, "information_gathering", "⌕",
-                 "Tracks, scuffs, a door used more than the others.", [_clue("hidden_threat"), _clue("local_tracks")],
+                 "Tracks, scuffs, a door used more than the others.", [_next("search", 3, 2, "information"),
+                                                                      _next("notice", 3, 2, "information")],
                  cost={"stamina": 6}, cooldown=2, needs=("investigation", 3)),
         _ability("deadeye", "Deadeye", "scout", 4, "damage", "◎", "The shot people tell stories about.",
                  [_next("ranged_attack", 5), _hp(-30)], cost={"stamina": 22}, cooldown=5, needs=("archery", 4)),
         _ability("call_in_a_favor", "Call in a Favor", "talker", 1, "relationship_building", "☯",
-                 "Someone owes you; now is the time.", [_bond(2)], cost={"stamina": 5}, cooldown=3),
+                 "Someone owes you; now is the time.", [_next("haggle", 2, 1, "relationships")],
+                 cost={"stamina": 5}, cooldown=3),
         _ability("cutting_insight", "Cutting Insight", "talker", 1, "social_manipulation", "✧",
                  "Name the thing they did not want named.",
-                 [_clue("social_leverage"), _next("persuade", 2, 1, "relationships")],
+                 [_next("persuade", 2, 1, "relationships")],
                  cost={"stamina": 6}, cooldown=2, needs=("persuasion", 1)),
         _ability("veiled_threat", "Veiled Threat", "talker", 2, "control", "☗",
                  "Nothing said aloud; everything understood.", [_next("intimidate", 3, 1, "relationships")],
@@ -147,13 +145,15 @@ _GENERIC_RAW: dict[str, Any] = {
                  "A story with no seams in it.", [_next("deceive", 3, 1, "relationships")],
                  cost={"stamina": 8}, cooldown=2, parents=("cutting_insight",)),
         _ability("web_of_contacts", "Web of Contacts", "talker", 3, "information_gathering", "⌘",
-                 "A friend of a friend knows exactly this.", [_bond(3), _clue("local_rumor")],
+                 "A friend of a friend knows exactly this.", [_next("recall_lore", 4, 1, "information"),
+                                                               _next("haggle", 3, 1, "relationships")],
                  cost={"stamina": 10}, cooldown=4, parents=("call_in_a_favor",)),
         _ability("word_of_command", "Word of Command", "talker", 4, "social_manipulation", "♛",
-                 "You speak, and a room listens.", [_next("persuade", 5, 2, "relationships"), _bond(4)],
+                 "You speak, and a room listens.", [_next("persuade", 5, 2, "relationships"),
+                                                    _next("intimidate", 5, 2, "relationships")],
                  cost={"stamina": 16}, cooldown=6, needs=("persuasion", 4)),
         _ability("read_the_room", "Read the Room", "scholar", 1, "information_gathering", "◇",
-                 "Patterns, symbols, and who is nervous.", [_clue("hidden_context")], cost={"mana": 5}),
+                 "Patterns, symbols, and who is nervous.", [_next("notice", 2, 1, "information")], cost={"mana": 5}),
         _ability("field_aid", "Field Aid", "scholar", 1, "healing", "✚", "Clean, bind and steady a wound.",
                  [_hp(14, "self")], cost={"mana": 8}, cooldown=2, needs=("focus", 1)),
         _ability("careful_plan", "Careful Plan", "scholar", 2, "utility", "☼",
@@ -165,7 +165,7 @@ _GENERIC_RAW: dict[str, Any] = {
                  "You have read about this kind of foe.", [_clue("weakness"), _next("attack", 3, 2)],
                  cost={"mana": 12}, cooldown=3, needs=("lore", 3)),
         _ability("master_plan", "Master Plan", "scholar", 4, "utility", "✺",
-                 "Every piece where you want it.", [_next("check", 5, 2, "narrative"), _clue("hidden_route")],
+                 "Every piece where you want it.", [_next("check", 5, 2, "narrative")],
                  cost={"mana": 20}, cooldown=6, needs=("focus", 4)),
     ],
     "augments": [],

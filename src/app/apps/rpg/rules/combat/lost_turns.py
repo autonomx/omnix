@@ -1,7 +1,7 @@
 """A turn lost, and the one lock on what takes one (edge-reactions-and-sustain.md, 2.2; action-points.md, 7).
 
-A lost turn is kept on the fighter who loses it (``loses_turn``): set as a weakness is struck, or as a stunned
-fighter's own turn comes up. It is used up once, as that turn comes. From the moment it is owed until the fighter has
+A lost turn is kept on the fighter who loses it (``loses_turn``): set as a weakness is struck, or as the turn comes up
+of one who is stunned, or whom conditions leave nothing to do (powers.md, 5). It is used up once, as that turn comes. From the moment it is owed until the fighter has
 taken a turn (``owed_a_turn``) nothing can cost them another, so no one is kept from ever acting. A foe whose weakness
 cost it a turn reels, and blows at it have advantage, until the hero's next turn has been resolved (``reeling_until``,
 a round: the hero has one turn a round). Helpers on the fight's section: the fight decides when to call them.
@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.combat.conditions import actor_has_condition
 from app.apps.rpg.rules.combat.runtime_core import participant
 
@@ -35,6 +36,18 @@ def reeling(row: Mapping[str, Any]) -> bool:
     return bool(row.get("reeling_until"))
 
 
+def denied(combat: dict[str, Any], actor_id: str) -> None:
+    """The turn comes up of one whom conditions leave nothing to do: it is lost, unless they are owed one, and then
+    what denies it to them ends instead. One who loses it already loses nothing more."""
+    row = participant(combat, actor_id)
+    if row.get("loses_turn"):
+        return
+    if row.get("owed_a_turn"):
+        afflictions.denied_nothing_to_do(combat, actor_id)
+    else:
+        row["loses_turn"], row["nothing_to_do"] = True, True
+
+
 def lose(combat: dict[str, Any], actor_id: str) -> dict[str, Any] | None:
     """The turn of someone who owes one, as it comes up: lost and logged, and no other is owed until they have taken
     one. ``None`` when they owe none."""
@@ -43,7 +56,7 @@ def lose(combat: dict[str, Any], actor_id: str) -> dict[str, Any] | None:
         return None
     row["owed_a_turn"] = True
     entry = {"kind": "lost_turn", "round": int(combat.get("round") or 1), "actor_id": actor_id,
-             "cause": "reeling" if reeling(row) else "stunned"}
+             "cause": "pinned" if row.pop("nothing_to_do", False) else "reeling" if reeling(row) else "stunned"}
     combat.setdefault("combat_log", []).append(entry)
     return entry
 
@@ -70,4 +83,4 @@ def from_the_old_note(combat: dict[str, Any]) -> None:
         row["loses_turn"] = True
 
 
-__all__ = ["from_the_old_note", "hero_turn_resolved", "locked", "lose", "reel", "reeling", "taken"]
+__all__ = ["denied", "from_the_old_note", "hero_turn_resolved", "locked", "lose", "reel", "reeling", "taken"]
