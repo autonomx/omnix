@@ -75,4 +75,13 @@ def for_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"odd": strange, **({"questions": asked} if asked else {}), **({"in_sight": seen} if seen else {})}
 
 
-__all__ = ["MOST", "for_narrator", "odd", "plain", "questions"]
+def read_before_shown(simulation: Mapping[str, Any]) -> bool:
+    """Whether a scene told here is one of a deep quest's, read once more before it is shown (Q-848): the hero is on
+    one of its questions, or stands where things are looked for with its clues in hand."""
+    from app.apps.rpg.rules import routines
+
+    return bool(questions(simulation)) or (
+        spots.keeps_spots(simulation, routines.hero_location(simulation)) and bool(odd(simulation)))
+
+
+__all__ = ["MOST", "for_narrator", "odd", "plain", "questions", "read_before_shown"]

@@ -363,6 +363,10 @@
     "sha256": "6e7d27ce061ed91a74d7cab632c6904b28f45286f4ac813437cba100d65f4fdd",
     "version": "1"
   },
+  "rpg.ai_compact_dialogue.again_odd": {
+    "sha256": "f1ff045769955732a2497729fa116e09e4a9fbed0e8a1f6bd797c654a2c14493",
+    "version": "1"
+  },
   "rpg.ai_compact_dialogue.again_offers": {
     "sha256": "e5900a03f8932bf68a777c17df392a13c8f0433c2c7527d8f9300044bf81051e",
     "version": "1"

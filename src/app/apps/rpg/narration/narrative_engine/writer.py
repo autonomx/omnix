@@ -214,8 +214,9 @@ def writer_payload(
             "When the hero looks about or asks whether anything is out of place and looked_into.odd and the evidence "
             "hold nothing strange, everything is in its place: describe the ordinary place, and say that nothing "
             "stands out.",
-            "When the hero follows up something the evidence does not hold, it is exactly what it looks like: give it "
-            "a dull, ordinary reason in one sentence and leave it there.",
+            "When the hero follows up something the evidence does not hold, there is no such thing here, or it is "
+            "exactly what it looks like: say so with its dull, ordinary reason in one sentence and leave it there. "
+            "Never show it without that reason.",
         ]
     # What the place has heard of the hero (news-and-reputation.md, 7, Q-416): hearsay that colours the telling,
     # never a claim. Not in a speaker's line: the line writer has the speaker's own reading.

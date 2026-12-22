@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
@@ -20,7 +21,7 @@ from .contracts import (
     ValidationReport,
 )
 from .planner import NarrativePlan
-from .writer import DeterministicNarrativeWriter, NarrativeWriter, WriterResult
+from .writer import DeterministicNarrativeWriter, NarrativeWriter, WriterResult, writer_payload
 
 logger = logging.getLogger(__name__)
 # When a turn requires model-written prose and the model fails at runtime (an error,
@@ -558,6 +559,7 @@ def _validated_fallback(
     )
 
 
+ODD_THING = "odd_thing_told"
 _REVISION_GUIDANCE = {
     "unsupported_claim_text": (
         "A claim's text is not supported by its cited evidence. Each claim must be about what its "
@@ -573,6 +575,11 @@ _REVISION_GUIDANCE = {
     "unplanned_evidence": "Cite only evidence IDs from that beat's approved_evidence.",
     "claim_authority_unsupported": "Give each claim the authority its evidence carries.",
     "duplicate_text": "Do not repeat a sentence in more than one block.",
+    ODD_THING: (
+        "The scene told an odd thing nobody gave you, as named in its problem: a player would look into it, and there "
+        "is nothing behind it. Write the scene again without it and without another in its place. If the player asked "
+        "about it, there is no such thing here, or it is exactly what it looks like for a dull, ordinary reason."
+    ),
 }
 
 
@@ -644,7 +651,8 @@ def _revise_with_feedback(
         metadata={**dict(request.metadata), "narrative_revision_feedback": feedback},
     )
     try:
-        revised = _prepare(revised_request, plan, evidence, writer.write(revised_request, plan, evidence))
+        with _draft_of(request):
+            revised = _prepare(revised_request, plan, evidence, writer.write(revised_request, plan, evidence))
     except Exception:
         logger.warning("rpg narrative revision call failed", exc_info=True)
         return None
@@ -668,6 +676,63 @@ def _revise_with_feedback(
     )
 
 
+def _read_for_odd(request: TurnPresentationRequest) -> bool:
+    """Whether the scene is a deep quest's, which is read once more before it is shown (deep-quests.md, 6; Q-848). A
+    speaker's answer was read where it was written (``session/turn/dialogue.py``)."""
+    return request.metadata.get("read_for_odd") is True and not request.metadata.get("dialogue_quality_context")
+
+
+def _draft_of(request: TurnPresentationRequest) -> Any:
+    from app.apps.rpg.narration.narration_drafts import no_draft
+
+    return no_draft() if _read_for_odd(request) else nullcontext()
+
+
+def _odd_in(
+    request: TurnPresentationRequest, plan: NarrativePlan, evidence: Sequence[EvidenceRecord],
+    blocks: Sequence[NarrativeBlock],
+) -> tuple[str, ...]:
+    from app.apps.rpg.narration.odd_check import odd_things
+
+    given = {key: value for key, value in writer_payload(request, plan, evidence).items()
+             if key not in {"schema_version", "request_id", "turn_id", "player_input", "forbidden_rules", "output_contract"}}
+    return odd_things("\n\n".join(block.text for block in blocks), given, request.player_input)
+
+
+def _nothing_odd(
+    request: TurnPresentationRequest,
+    plan: NarrativePlan,
+    evidence: Sequence[EvidenceRecord],
+    writer: NarrativeWriter,
+    validator: NarrativeValidator,
+    repairer: NarrativeRepairer,
+    written: ValidatedWriterResult,
+) -> tuple[ValidatedWriterResult | None, ValidationReport]:
+    """The scene with nothing odd in it that its writer wasn't given: as it was written, else written once more told
+    what was odd, else less the sentences that tell it. None when too little is left to show."""
+    from app.apps.rpg.narration.odd_check import without
+
+    odd = _odd_in(request, plan, evidence, written.writer_result.blocks)
+    if not odd:
+        return written, written.validation
+    told = ValidationReport(passed=False, issues=(ValidationIssue(ODD_THING, f"It told: {' | '.join(odd)}"),))
+    if "provider_revision_with_feedback" not in written.validation.repair_history:  # one revision a turn
+        again = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, told)
+        if again is not None:
+            written, odd = again, _odd_in(request, plan, evidence, again.writer_result.blocks)
+            if not odd:
+                return written, written.validation
+    cut = [block if text == block.text else replace(block, text=text, claims=(), metadata=_reanchored(block, text))
+           for block in written.writer_result.blocks if (text := without(block.text, odd))]
+    blocks = infer_claims(request, plan, evidence, cut)
+    report = validator.validate(request, plan, evidence, blocks)
+    if not report.passed:
+        return None, told
+    history = (*written.validation.repair_history, "odd_thing_left_out")
+    return replace(written, writer_result=replace(written.writer_result, blocks=blocks),
+                   validation=replace(report, repair_history=history)), report
+
+
 @model_call("narrator")
 def write_validate_repair(
     request: TurnPresentationRequest,
@@ -684,12 +749,9 @@ def write_validate_repair(
     repairer = repairer or NarrativeRepairer()
     fallback_writer = fallback_writer or DeterministicNarrativeWriter()
     try:
-        result = _prepare(
-            request,
-            plan,
-            evidence,
-            writer.write(request, plan, evidence),
-        )
+        with _draft_of(request):
+            written = writer.write(request, plan, evidence)
+        result = _prepare(request, plan, evidence, written)
     except Exception as exc:
         from app.apps.rpg.foundation.model_calls import record_model_failure
 
@@ -717,12 +779,12 @@ def write_validate_repair(
 
     validated, failed = _validate_and_repair(request, plan, evidence, result, validator, repairer)
     _record_outcome(validated, failed)
+    if validated is None and result.source == "structured_provider":
+        validated = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, failed)
+    if validated is not None and result.source == "structured_provider" and _read_for_odd(request):
+        validated, failed = _nothing_odd(request, plan, evidence, writer, validator, repairer, validated)
     if validated is not None:
         return validated
-    if result.source == "structured_provider":
-        revised = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, failed)
-        if revised is not None:
-            return revised
     repaired_report = failed
     if not allow_deterministic_fallback:
         logger.warning(

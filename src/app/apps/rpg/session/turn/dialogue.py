@@ -13,14 +13,15 @@ import json
 import logging
 import re
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import nullcontext
 from contextvars import ContextVar, copy_context
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.model_records import ModelCallRecord, attach_outcome, model_call, settle_records, take_up
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
-from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
+from app.apps.rpg.narration.narration_drafts import narration_draft_active, no_draft, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
@@ -33,6 +34,7 @@ from app.apps.rpg.rules.dialogue.offers import holdings, offered_beyond, read_of
 from app.apps.rpg.rules.dialogue.replies import offered_replies, read_replies
 from app.apps.rpg.rules.contracts import read_memories, remembered
 from app.apps.rpg.rules.hero_knowledge import heard_of
+from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
 from app.apps.rpg.session.chatter_join import overheard
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
@@ -161,8 +163,13 @@ _AGAIN_PRICE = prompt_template(
     "\nAGAIN: your last answer named a price the PLAN does not hold. Write the whole answer again: they name no coin "
     "amount but what wants_first, wares or past_trades_with_hero give, and what gives_for_what_was_met holds is "
     "already paid for.")
+_AGAIN_ODD = prompt_template(
+    "rpg.ai_compact_dialogue.again_odd", "1",
+    "\nAGAIN: your last answer told what told_but_not_so lists: a sign, an event or a hint the PLAN does not hold, "
+    "which the player would look into, and there is nothing behind it. Write the whole answer again without it and "
+    "without another in its place: asked about such a thing, they know nothing of it and say so.")
 _AGAIN = {"no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT, "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES,
-          "price": _AGAIN_PRICE}
+          "price": _AGAIN_PRICE, "odd": _AGAIN_ODD}
 MAX_LINE = 800  # the spoken words
 MAX_SCENE = 2000  # the whole answer: what they do, then their words
 _LINE_OPTIONS = {"temperature": 0.55, "chat_template_kwargs": {"enable_thinking": False}}  # max_tokens: the style's
@@ -233,7 +240,7 @@ def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held
                 again: str = "", offered: tuple[str, ...] = ()) -> str | None:
     """The line the model writes from the plan; ``held``: written beside the intent call, not shown as it grows (it
     may be discarded, EV-9); ``again``: why the last answer could not be used (``_AGAIN``), and ``offered``: what it
-    offered beyond the plan. ``None`` when the model could not be reached."""
+    offered, or told, beyond the plan. ``None`` when the model could not be reached."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 
     gateway = build_app_llm_gateway()
@@ -242,8 +249,8 @@ def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held
     context = {**plan.context(), **scene}  # the plan, and the scene it is said in (storytelling.md, 6)
     # What they may offer, numbered for the OFFERS line (rules/dialogue/offers.py decides from it).
     context["holds_to_offer"] = {str(number): entry for number, entry in enumerate(holdings(plan), start=1)}
-    if offered:  # what the last answer offered beyond the plan, as data: its words may echo the world's
-        context["offered_but_not_theirs"] = list(offered)
+    if offered:  # what the last answer offered, or told, beyond the plan, as data: its words may echo the world's
+        context["told_but_not_so" if again == "odd" else "offered_but_not_theirs"] = list(offered)
     length, max_tokens = DIALOGUE_LENGTHS[current_narration_style()]  # the player's Narration setting
     also = ALSO_TOKENS if plan.joining.get("also") else 0
     options = {**_LINE_OPTIONS, "max_tokens": max_tokens + OFFERS_TOKENS + REMEMBERS_TOKENS + REPLIES_TOKENS + also}
@@ -433,8 +440,6 @@ def _joined(plan: DialoguePlan | None) -> DialoguePlan | None:
     joining = _JOINING.get()
     if plan is None or not joining or joining.get("addressee") != plan.speaker_id:
         return plan
-    from dataclasses import replace
-
     return replace(plan, joining={key: value for key, value in joining.items() if key != "addressee"})
 
 
@@ -588,11 +593,29 @@ class _Answer:
     also: str = ""  # the other speaker's added words, as written (checked by ``_also``)
 
 
-def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str | None) -> _Answer:
+def _less_odd(answer: _Answer, odd: tuple[str, ...]) -> _Answer:
+    """The answer without the sentences that tell the ``odd`` things, and with nothing to say next, which may ask
+    after them; not ``shown`` when no words are left."""
+    from app.apps.rpg.narration.odd_check import without
+
+    left = without(answer.scene, odd)
+    words = " ".join(part.strip() for part in _QUOTED.findall(left) if part.strip()).rstrip(",;: ")
+    return replace(answer, scene=left, words=words, shown=bool(words), replies=()) if odd else answer
+
+
+def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str | None,
+            found: Mapping[str, Any] | None = None) -> _Answer:
     """The answer to show, from the model's first: one that cannot stand is asked for once more, told why
     (``_AGAIN``). The better of the two is shown: one with no fault, else one that only leaves out the wares (the
     wares card lists the prices), else one that offers too much (it changes nothing: only the rules give the hero
-    anything); not ``shown`` when neither may be, or the model could not be reached."""
+    anything); not ``shown`` when neither may be, or the model could not be reached. ``found``: in a deep quest's scene,
+    what the hero has found of it; the answer is then read once more, and what is odd in it that nobody gave its writer
+    is asked for again without it, then left out (deep-quests.md, 6)."""
+    from app.apps.rpg.narration.odd_check import odd_things
+
+    def odd_in(answer: _Answer) -> tuple[str, ...]:
+        return odd_things(answer.scene, {**plan.context(), **scene, **found}, text) if found is not None else ()
+
     tries: list[tuple[str, _Answer]] = []
     beyond: tuple[str, ...] = ()
     for attempt in range(2):
@@ -606,14 +629,20 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         written = _clean(answer, plan.speaker_name)
         scene_text, words = _scene(written)
         fault, beyond = _fault(plan, written, words, reading, scene)
+        shown = _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text), also)
+        if not fault and (beyond := odd_in(shown)):
+            fault, shown = "odd", _less_odd(shown, beyond)
         attach_outcome("refused" if fault else "accepted", fault)
-        tries.append((fault, _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text),
-                                     also)))
+        tries.append((fault, shown))
         if not fault:
             break
-    for allowed in ("", "wares", "offers"):
+    for allowed in ("", "odd", "wares", "offers"):
         for fault, shown in reversed(tries):  # the second answer, told why, before the first
-            if fault == allowed:
+            if fault != allowed:
+                continue
+            if fault in {"wares", "offers"}:  # not read yet
+                shown = _less_odd(shown, odd_in(shown))
+            if shown.shown:
                 return shown
     return _Answer()
 
@@ -642,7 +671,10 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         return None
     scene = _scene_as_known(simulation, session, plan, hero)
     taken, held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
-    shown = _answer(plan, scene, text, held if taken else _write_line(plan, scene, text))
+    # A deep quest's scene is read once more before it is shown, so no draft of it is (deep-quests.md, 6).
+    found = {"looked_into": for_narrator(simulation)} if read_before_shown(simulation) else None
+    with no_draft() if found else nullcontext():
+        shown = _answer(plan, scene, text, held if taken else _write_line(plan, scene, text), found)
     keeps, line, scene_text, proposed = shown.shown, shown.words, shown.scene, list(shown.proposed)
     if not keeps:  # the plan's own line: nothing proposed with it, and no replies
         line, proposed = plan.fallback_line(), []

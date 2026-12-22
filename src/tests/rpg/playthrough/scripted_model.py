@@ -48,6 +48,7 @@ _TEMPLATE_ROLES: tuple[tuple[str, Role], ...] = (
     ("rpg.ai_world_scene_narrator_prompts.prompt_2", Role.WORLD),
     ("rpg.ai_world_scene_narrator_prompts.prompt_3", Role.CHOICES),
     ("rpg.ai_world_scene_narrator_prompts.", Role.NARRATION),
+    ("rpg.narration_odd_check", Role.AUDIT),  # a deep quest's scene read before it is shown (deep-quests.md, 6)
     ("rpg.narration_", Role.NARRATION),
     ("rpg.narrative_", Role.NARRATION),
     ("rpg.session_genesis_", Role.LORE),

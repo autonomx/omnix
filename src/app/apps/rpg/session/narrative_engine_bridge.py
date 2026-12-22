@@ -425,11 +425,12 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
 def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
     """What is odd here as far as the hero can see it, and what is in plain sight (deep-quests.md, section 6), for
-    the writer; none, no key."""
-    from app.apps.rpg.rules.quest.telling import for_narrator
+    the writer, and whether the scene is read once more before it is shown (Q-848); none, no key."""
+    from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
 
-    told = for_narrator(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
-    return {"looked_into": told} if told else {}
+    simulation = _mapping(_sections.simulation_state_of(_mapping(result.get("session"))))
+    told = for_narrator(simulation)
+    return {**({"looked_into": told} if told else {}), **({"read_for_odd": True} if read_before_shown(simulation) else {})}
 
 
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:

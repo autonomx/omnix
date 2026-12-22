@@ -250,8 +250,24 @@ def read_scene(judge: Any, scene: dict[str, Any]) -> dict[str, Any]:
 # --- the campaigns ------------------------------------------------------------------------------------------------
 
 def given(calls: list[dict[str, Any]]) -> str:
-    """What the narrator was told this turn; "" when no model wrote it."""
-    return next((str(call["prompt"]) for call in reversed(calls) if call.get("prompt")), "")
+    """What the narrator was told this turn; "" when no model wrote it. A second try's prompt names what was odd in the
+    first, which would then count as given: the first's is read."""
+    prompts = [str(call["prompt"]) for call in calls if call.get("prompt")]
+    first = [prompt for prompt in prompts if '"revision_feedback"' not in prompt and "AGAIN: your last answer" not in prompt]
+    return (first or prompts or [""])[-1]
+
+
+WRITERS = ("narrative_writer", "turn_narration", "dialogue", "person_line")
+
+
+def checked(calls: list[dict[str, Any]]) -> dict[str, Any]:
+    """What reading the scene before it was shown did (``narration/odd_check.py``): how often it was read and how long
+    that took, and how often it was written again and how long that took."""
+    reads = [call for call in calls if call.get("role") == "odd_check"]
+    again = [call for call in calls if call.get("role") in WRITERS and "prompt" in call and (
+        '"revision_feedback"' in call["prompt"] or "AGAIN: your last answer" in call["prompt"])]
+    return {"reads": len(reads), "reads_ms": round(sum(call.get("ms") or 0 for call in reads)),
+            "again": len(again), "again_ms": round(sum(call.get("ms") or 0 for call in again))}
 
 
 class Player:
@@ -259,7 +275,7 @@ class Player:
         self.runner = narration.Runner(args.provider, False, model=args.model, effort=args.effort)
         self.scripted = args.provider == "scripted"
         if not self.scripted:
-            self.runner.model.keep = ("narrative_writer", "turn_narration", "dialogue", "person_line")
+            self.runner.model.keep = WRITERS
 
     def campaign(self, kind: str, world: str, session_id: str, steps: Any, most: int, turns: int) -> Iterator[dict[str, Any]]:
         """Its narrated scenes, at most ``most`` of them. ``steps`` is given a way to read the session as it stands."""
@@ -275,11 +291,12 @@ class Player:
             held["session"] = self.runner.worlds.load(session_id)
             body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
             text = str((body.get("visible_response") or {}).get("plain_text") or "")
-            told = given(self.runner.calls()[before:])
+            calls = self.runner.calls()[before:]
+            told = given(calls)
             if response.status_code == 200 and text.strip() and (told or self.scripted):
                 scenes += 1
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
-                       "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:],
+                       "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
                 print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code}) for {step['command']!r}, "
@@ -333,6 +350,11 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
             out[kind] = {"scenes": len(scenes), "unread": len(scenes) - len(read), "leaks": with_one("leak"),
                          "off_record": with_one("off_record"), "by_the_narrator": with_one("off_record", "narrator"),
                          "by_a_person": with_one("off_record", "a person")}
+            looked = [row["checked"] for row in scenes if row.get("checked", {}).get("reads")]
+            if looked:
+                out[kind]["checked"] = {
+                    "scenes": len(looked), "written_again": sum(bool(row["again"]) for row in looked),
+                    "median_added_ms": sorted(row["reads_ms"] + row["again_ms"] for row in looked)[len(looked) // 2]}
             if kind == "juno":
                 asked = [row["reached"]["questions"] for row in read]
                 clues: dict[str, int] = {}
@@ -360,6 +382,9 @@ def readable(rows: list[dict[str, Any]], summary: dict[str, Any], args: argparse
         out.append(f"- {kind}: {row['scenes']} scenes ({row['unread']} unread), {row['off_record']['successes']} with an odd "
                    f"thing not on the record ({row['by_the_narrator']['successes']} told by the narrator, "
                    f"{row['by_a_person']['successes']} by a person), {row['leaks']['successes']} with a leak.")
+        if "checked" in row:
+            out.append(f"  Read before it was shown: {row['checked']['scenes']}, of which {row['checked']['written_again']} "
+                       f"were written again. The median time it added: {row['checked']['median_added_ms'] / 1000:.1f} s.")
     if "juno" in summary["sets"]:
         dug = summary["sets"]["juno"]["dug"]
         out.append(f"- how far Juno's quest was dug: scenes by questions asked {dug['scenes_by_questions_asked']}, clues "

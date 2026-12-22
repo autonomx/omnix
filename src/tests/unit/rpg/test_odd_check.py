@@ -1,0 +1,251 @@
+"""A deep quest's scene is read once more before it is shown (deep-quests.md, section 6, item 4; Q-848)."""
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+
+import pytest
+
+from app.apps.rpg.foundation import llm_app_gateway
+from app.apps.rpg.narration import odd_check
+from app.apps.rpg.narration.narration_drafts import narration_draft_active, narration_draft_context
+from app.apps.rpg.narration.narrative_engine import (
+    DeterministicBeatPlanner,
+    NarrativeBlock,
+    PresentationProfile,
+    TurnPresentationRequest,
+    WriterResult,
+    write_validate_repair,
+)
+from app.apps.rpg.narration.narrative_engine.idempotent_service import _PRESENTATION_CONTEXT
+from app.apps.rpg.narration.odd_check import odd_things, without
+from app.apps.rpg.rules.dialogue.plan import DialoguePlan
+from app.apps.rpg.rules.quest import telling
+from app.apps.rpg.session.turn import dialogue
+from tests.support.narrative_evidence_fixtures import bran_fixture_evidence
+
+SCRATCH = "A fresh scratch runs across the door."
+
+
+# --- the reader ---------------------------------------------------------------------------------------------------
+
+def _gateway(monkeypatch, answer):
+    prompts: list[str] = []
+
+    class _Gateway:
+        def generate(self, prompt, **_kwargs):
+            prompts.append(prompt)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
+    return prompts
+
+
+def test_only_words_the_scene_holds_are_odd(monkeypatch) -> None:
+    prompts = _gateway(monkeypatch, 'Here: {"odd": ["a fresh  scratch runs across", "a bloody knife", "", 3]}')
+    assert odd_things(f"Rain falls. {SCRATCH}", {"beats": ["the door"]}, "look") == ("a fresh  scratch runs across",)
+    assert SCRATCH in prompts[0] and "the door" in prompts[0] and "look" in prompts[0]
+
+
+@pytest.mark.parametrize("answer", ["", "{}", '{"odd": "x"}', "{broken", "[]", RuntimeError("down"), TimeoutError()])
+def test_a_reader_who_gives_no_list_leaves_the_scene_as_written(monkeypatch, answer) -> None:
+    _gateway(monkeypatch, answer)
+    assert odd_things(SCRATCH, {}, "") == ()
+
+
+def test_nobody_to_ask_leaves_the_scene_as_written(monkeypatch) -> None:
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: None)
+    assert odd_things(SCRATCH, {}, "") == ()
+
+
+# --- leaving a sentence out ---------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("text", "quote", "left"), [
+    (f"Rain falls. {SCRATCH} You wait.", "fresh scratch", "Rain falls. You wait."),
+    ("Rain falls.", "a scratch", "Rain falls."),
+    (SCRATCH, "a fresh scratch", ""),
+    ("Mr. Lomax hides a key. He smiles.", "hides a key", "He smiles."),
+    ('"Wait!" he says, hiding a key. He smiles.', "hiding a key", "He smiles."),
+    ("Rain falls.\n\nA key is gone.\n\nYou wait.", "key is gone", "Rain falls.\n\nYou wait."),
+    ("Rain falls. A key is gone.\n\nYou wait.", "key is gone", "Rain falls.\n\nYou wait."),
+    ("A cat, black as coal, sits by a broken lock. It purrs.", "a cat ... a broken lock", "It purrs."),
+    # Somebody's words stay quoted, whichever sentence of them goes.
+    ('Juno shrugs. "Somebody was here. I sell bolts. Ask Mara." She turns.', "somebody was here",
+     'Juno shrugs. "I sell bolts. Ask Mara." She turns.'),
+    ('Juno shrugs. "I sell bolts. Somebody was here. Ask Mara." She turns.', "somebody was here",
+     'Juno shrugs. "I sell bolts. Ask Mara." She turns.'),
+    ('Juno shrugs. "I sell bolts. Somebody was here." She turns.', "somebody was here",
+     'Juno shrugs. "I sell bolts." She turns.'),
+    ('Juno shrugs. "Somebody was here." She turns.', "somebody was here", "Juno shrugs. She turns."),
+    ('Juno shrugs. "Somebody was here. He ran." She turns.', "somebody was here. he ran", "Juno shrugs. She turns."),
+    ("Juno shrugs. “Somebody was here. I sell bolts.” She turns.", "somebody was here",
+     "Juno shrugs. “I sell bolts.” She turns."),
+    ("Juno shrugs. “I sell bolts. Somebody was here.” She turns.", "somebody was here",
+     "Juno shrugs. “I sell bolts.” She turns."),
+])
+def test_the_sentence_that_tells_it_goes_and_the_rest_stands(text, quote, left) -> None:
+    assert without(text, (quote,)) == left
+
+
+def test_two_pieces_of_speech_keep_their_own_marks() -> None:
+    text = '"No. Somebody was here." She turns. "Go on. He ran. Leave me."'
+    assert without(text, ("somebody was here", "he ran")) == '"No." She turns. "Go on. Leave me."'
+
+
+# --- the narrator -------------------------------------------------------------------------------------------------
+
+def _setup(**metadata):
+    request = TurnPresentationRequest(
+        request_id="request:odd", turn_id="turn:odd", campaign_id="campaign:odd", player_input="How is the road?",
+        actor_ids=("npc:bran",), target_actor_id="npc:bran", presentation_profile=PresentationProfile.FAST,
+        metadata={"response_mode": "dialogue", "read_for_odd": True, **metadata})
+    evidence = bran_fixture_evidence()
+    return request, DeterministicBeatPlanner().plan(request, evidence), evidence
+
+
+class _Writer:
+    """Tells ``extra`` in the last beat of each try, the last entry again after that."""
+
+    def __init__(self, *extra: str) -> None:
+        self.extra, self.requests, self.drafts = list(extra), [], []
+
+    def write(self, request, plan, evidence) -> WriterResult:
+        extra = self.extra[min(len(self.requests), len(self.extra) - 1)]
+        self.requests.append(request)
+        self.drafts.append(narration_draft_active())
+        blocks = []
+        for index, beat in enumerate(plan.beats):
+            text = "Bran pauses." if index else "Bran looks up."
+            text = f"Bran waits {index} breaths." if index > 1 else text
+            blocks.append(NarrativeBlock(
+                block_id=f"block:{beat.beat_id}", beat_id=beat.beat_id, sequence=beat.sequence, kind=beat.kind,
+                purpose=beat.purpose, text=f"{text} {extra}".strip() if index == 0 else text, speaker_id=beat.speaker_id,
+                evidence_refs=beat.evidence_refs, claim_refs=beat.required_claim_refs))
+        return WriterResult(blocks=tuple(blocks), source="structured_provider")
+
+
+def _reads(monkeypatch, *named: str) -> list[tuple[str, dict, str]]:
+    read: list[tuple[str, dict, str]] = []
+
+    def odd(text, given, typed):
+        read.append((text, dict(given), typed))
+        return tuple(name for name in named if name in text)
+
+    monkeypatch.setattr(odd_check, "odd_things", odd)
+    return read
+
+
+def _text(result) -> str:
+    return " ".join(block.text for block in result.writer_result.blocks)
+
+
+def test_a_scene_with_nothing_odd_is_shown_as_written_and_drafts_nothing(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    read, writer = _reads(monkeypatch), _Writer("")
+    with narration_draft_context("session:odd", "submit:odd"):
+        result = write_validate_repair(request, plan, evidence, writer=writer)
+        assert narration_draft_active()
+    assert "Bran looks up." in _text(result) and len(writer.requests) == len(read) == 1 and writer.drafts == [False]
+    assert read[0][2] == "How is the road?"
+    assert not {"forbidden_rules", "player_input", "revision_feedback"} & set(read[0][1]) and read[0][1]["beats"]
+
+
+def test_an_odd_scene_is_written_once_more_told_what_was_odd(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    read, writer = _reads(monkeypatch, "A latch hangs loose."), _Writer("A latch hangs loose.", "")
+    result = write_validate_repair(request, plan, evidence, writer=writer)
+    assert "latch" not in _text(result) and len(writer.requests) == len(read) == 2
+    told = json.dumps(writer.requests[1].metadata["narrative_revision_feedback"])
+    assert "A latch hangs loose." in told and "odd_thing_told" in told
+    assert "latch" not in json.dumps(read[1][1], default=str)  # what was odd never counts as given
+
+
+def test_what_is_odd_twice_is_left_out(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    _reads(monkeypatch, "A latch hangs loose."), (writer := _Writer("A latch hangs loose."))
+    result = write_validate_repair(request, plan, evidence, writer=writer)
+    assert "latch" not in _text(result) and "Bran looks up." in _text(result) and len(writer.requests) == 2
+    assert result.writer_result.source == "structured_provider" and not result.fallback_used
+    assert "odd_thing_left_out" in result.validation.repair_history
+
+
+def test_a_scene_with_nothing_left_falls_back_to_the_rules_own_words(monkeypatch) -> None:
+    request, plan, evidence = _setup()
+    _reads(monkeypatch, "Bran looks up.")
+    result = write_validate_repair(request, plan, evidence, writer=_Writer(""))
+    assert "Bran looks up." not in _text(result) and _text(result) and result.fallback_used
+
+
+@pytest.mark.parametrize("metadata", [{"read_for_odd": False}, {"dialogue_quality_context": {"x": 1}}])
+def test_other_scenes_and_a_speakers_answer_are_not_read_here(monkeypatch, metadata) -> None:
+    request, plan, evidence = _setup()
+    request = replace(request, metadata={**request.metadata, **metadata})
+    read, writer = _reads(monkeypatch, "A latch hangs loose."), _Writer("A latch hangs loose.")
+    with narration_draft_context("session:odd", "submit:odd"):
+        write_validate_repair(request, plan, evidence, writer=writer)
+    assert not read and all(writer.drafts)
+
+
+def test_the_flag_reaches_the_narrator() -> None:
+    assert "read_for_odd" in _PRESENTATION_CONTEXT
+
+
+# --- a person's answer --------------------------------------------------------------------------------------------
+
+def _answers(monkeypatch, *answers: str) -> list[dict]:
+    asked: list[dict] = []
+
+    def write(_plan, _scene, _text, *, again="", offered=(), **_kwargs):
+        asked.append({"again": again, "offered": offered, "draft": narration_draft_active()})
+        return answers[len(asked) - 1] if len(asked) <= len(answers) else None
+
+    monkeypatch.setattr(dialogue, "_write_line", write)
+    return asked
+
+
+PLAN = DialoguePlan(speaker_id="npc:juno", speaker_name="Juno Vale")
+ODD_LINE = 'Juno shrugs. "I sell bolts. Somebody was here last night." She turns.'
+
+
+def test_an_odd_answer_is_asked_for_again_told_what_was_odd(monkeypatch) -> None:
+    read = _reads(monkeypatch, "Somebody was here last night.")
+    asked = _answers(monkeypatch, 'Juno shrugs. "I only sell bolts."')
+    shown = dialogue._answer(PLAN, {"place": "the yard"}, "who was here?", ODD_LINE, {"looked_into": {"odd": ["x"]}})
+    assert shown.words == "I only sell bolts." and len(read) == 2
+    assert asked == [{"again": "odd", "offered": ("Somebody was here last night.",), "draft": False}]
+    assert read[0][1]["looked_into"] == {"odd": ["x"]} and read[0][1]["place"] == "the yard"
+
+
+@pytest.mark.parametrize("second", [ODD_LINE, None, ""])
+def test_an_answer_odd_twice_is_shown_without_it(monkeypatch, second) -> None:
+    _reads(monkeypatch, "Somebody was here last night.")
+    _answers(monkeypatch, *([] if second is None else [second]))
+    shown = dialogue._answer(PLAN, {}, "who was here?", ODD_LINE, {"looked_into": {}})
+    assert shown.shown and shown.words == "I sell bolts." and shown.scene == 'Juno shrugs. "I sell bolts." She turns.'
+    assert shown.replies == ()
+
+
+def test_an_answer_that_was_only_odd_is_not_shown(monkeypatch) -> None:
+    _reads(monkeypatch, "Somebody was here last night.")
+    _answers(monkeypatch, 'Juno nods. "Somebody was here last night."')
+    assert not dialogue._answer(PLAN, {}, "who?", 'Juno nods. "Somebody was here last night."', {"looked_into": {}}).shown
+
+
+def test_an_answer_outside_a_deep_quests_scenes_is_not_read(monkeypatch) -> None:
+    read = _reads(monkeypatch, "Somebody was here last night.")
+    asked = _answers(monkeypatch)
+    assert dialogue._answer(PLAN, {}, "who?", ODD_LINE).words == "I sell bolts. Somebody was here last night."
+    assert not read and not asked
+
+
+# --- which scenes -------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("questions", "odd", "spots", "read"), [
+    (["q"], [], False, True), ([], ["mark"], True, True), ([], ["mark"], False, False), ([], [], True, False)])
+def test_the_scenes_of_a_deep_quest_are_read(monkeypatch, questions, odd, spots, read) -> None:
+    monkeypatch.setattr(telling, "questions", lambda _simulation: questions)
+    monkeypatch.setattr(telling, "odd", lambda _simulation: odd)
+    monkeypatch.setattr(telling.spots, "keeps_spots", lambda *_args: spots)
+    assert telling.read_before_shown({}) is read

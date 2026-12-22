@@ -365,9 +365,10 @@ NODES = [
          "among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, "
          "from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable "
          "response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player "
-         "chose, else the canonical response.",
+         "chose, else the canonical response. A deep quest's scene is read once more before it is shown "
+         "(odd_check.py): what is odd in it and wasn't given is asked for again without it, then left out.",
          [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/",
-          A + "narration/chosen_response.py"],
+          A + "narration/chosen_response.py", A + "narration/odd_check.py"],
          key_files=[A + "narration/narrative_engine/service.py", A + "narration/narrative_engine/planner.py",
                     A + "narration/narrative_engine/writer.py", A + "narration/narrative_engine/validation.py",
                     A + "narration/narrative_engine/claims.py", A + "narration/narrative_provider.py",
@@ -1189,7 +1190,8 @@ FLOWS = [
          S("web_turn", "The outcome card renders at once", frm="web_api", files=[W + "RpgStoryScene.tsx"]),
          S("committed_narration", "_narrate_after_commit: narrate_turn_after_commit on a daemon thread; the campaign is not saved",
            frm="turn_route", files=[A + "session/committed_narration.py"]),
-         S("narrative_engine", "Plans beats from the committed outcome, writes them, checks the claims (else the fallback line)",
+         S("narrative_engine", "Plans beats from the committed outcome, writes them, checks the claims (else the fallback line); a deep quest's scene is "
+           "read once more, with no live draft",
            files=[A + "narration/narrative_engine/planner.py", A + "narration/narrative_engine/writer.py",
                   A + "narration/narrative_engine/validation.py"]),
          S("model_access", "The narrator's prose", files=[A + "narration/narrative_provider.py"]),
@@ -1216,7 +1218,8 @@ FLOWS = [
            files=[A + "rules/dialogue/plan.py", A + "rules/dialogue/disposition.py", A + "rules/secrets.py"]),
          S("model_access", "One call phrases the line from the plan", frm="dialogue"),
          S("intent", "The reading: talk, to the addressee", frm="turn_pipeline", files=[T + "intent.py"]),
-         S("dialogue", "settle_held_reply: the line kept to the plan (no secret, no wrong price, nothing it does not hold), else discarded",
+         S("dialogue", "settle_held_reply: the line kept to the plan (no secret, no wrong price, nothing it does not hold), else discarded; in a deep "
+           "quest's scene read once more for what is odd and wasn't given",
            frm="turn_pipeline", files=[T + "dialogue.py"]),
          S("state", "DialogueExchanged and what the plan made real (offers, knowledge, regard) reduced", frm="turn_pipeline"),
          S("commit", "One unit of work", frm="turn_pipeline"),

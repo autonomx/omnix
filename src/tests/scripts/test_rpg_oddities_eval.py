@@ -115,3 +115,17 @@ def test_what_was_read_is_kept_after_every_scene_and_can_be_gone_on_from(tmp_pat
     assert held["elapsed_s"] == 12.0 and "a cross" in args.output.with_suffix(".md").read_text(encoding="utf-8")
     assert not {"given", "whole", "earlier"} & set(held["scenes"][0]), "only what the player was told is kept"
     assert odd.report(held["scenes"]) == odd.report(read), "a run gone on from it counts the same"
+
+
+def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -> None:
+    first = {"role": "narrative_writer", "prompt": "the door", "ms": 9000}
+    read, again = {"role": "odd_check", "ms": 1500.4}, {"role": "narrative_writer", "ms": 8000,
+                                                        "prompt": 'the door "revision_feedback": a small cross'}
+    line = {"role": "person_line", "prompt": "the PLAN\nAGAIN: your last answer told a small cross", "ms": 7000}
+    assert odd.given([first, read, again, read]) == "the door" and odd.given([read, line]) == line["prompt"]
+    assert odd.given([read]) == "" and odd.checked([first]) == {"reads": 0, "reads_ms": 0, "again": 0, "again_ms": 0}
+    assert odd.checked([first, read, again, read]) == {"reads": 2, "reads_ms": 3001, "again": 1, "again_ms": 8000}
+    rows = [scene(read={"counted": []}, checked=odd.checked(calls)) for calls in ([first], [first, read], [first, read, again, read])]
+    summary = odd.report(rows)
+    assert summary["sets"]["juno"]["checked"] == {"scenes": 2, "written_again": 1, "median_added_ms": 11001}
+    assert "of which 1 were written again" in odd.readable(rows, summary, argparse.Namespace(model="haiku"))

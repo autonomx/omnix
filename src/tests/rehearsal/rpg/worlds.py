@@ -124,6 +124,8 @@ class ScriptedModel:
             return "canon_dossier"
         if "first-call semantic intent router" in text or "Read what the player means" in text:
             return "semantic_intent"  # the intent call (session/turn/intent.py), when the grammar is unsure
+        if "You check one scene of a text role-playing game" in text:
+            return "odd_check"  # a deep quest's scene read before it is shown (narration/odd_check.py)
         if "Omnix RPG Narrative Writer" in text:
             return "narrative_writer"
         if "Answer as the speaker in the PLAN" in text:
