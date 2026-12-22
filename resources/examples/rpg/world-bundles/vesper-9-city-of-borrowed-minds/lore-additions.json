@@ -423,6 +423,7 @@
               "level": "able"
             }
           ],
+          "power_user": "technology",
           "teaches_powers": [
             "iris_overlay"
           ]

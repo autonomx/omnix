@@ -123,7 +123,7 @@ def _effect_check_meaning(name: str) -> str:
 # Section 9's ways, risks and showing (docs/rpg/design/powers.md), as the model is told them.
 WAYS_TOLD = {
     contract.DRILL: "training alone, as any ability", contract.STUDY: "each has to be found first: taught by someone, or read",
-    contract.GEAR: "each has to be found first, and needs a tool, a supply or a device of its own",
+    contract.GEAR: "needs a tool, a supply or a device of its own",
     contract.BOND: "lent by a creed the hero holds, for as long as they stand well with it",
     contract.GIFT: "born with it: nobody teaches it, and it always has a risk"}
 RISKS_TOLD = {

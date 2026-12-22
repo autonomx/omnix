@@ -239,44 +239,47 @@ def _whereabouts(simulation: Mapping[str, Any], npc_id: str) -> str:
     return found.location_id or (_s(person.get("location_id")) if found.activity else "")
 
 
-def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> str:
-    """The place a thing of the world is at: with the party, where it lies, or where somebody sells it."""
+def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> list[str]:
+    """The places a thing of the world is at: with the party, then where one lies, then where one is sold."""
     from app.apps.rpg.rules.interactions.items import inventory_items
     from app.apps.rpg.rules.powers.learning import sellers_of
 
     packs = [_d(row) for each in companions(simulation) for row in _l(_d(_d(each).get("inventory")).get("items"))]
-    if any(things.is_it(row, item_id) for row in (*inventory_items(simulation), *packs)):
-        return hero_location(simulation)
+    held = any(things.is_it(row, item_id) for row in (*inventory_items(simulation), *packs))
     lying = _d(_d(simulation.get("world_items")).get("by_location"))
-    place = next((place for place, rows in sorted(lying.items()) if any(things.is_it(_d(row), item_id) for row in _l(rows))), "")
-    if place:
-        return place
+    lies = [place for place, rows in sorted(lying.items()) if any(things.is_it(_d(row), item_id) for row in _l(rows))]
     world = _d(_sections.world_model_of(simulation))
     people, stalls = _d(world.get("npcs")), _d(world.get("providers"))
-    sold = (_whereabouts(simulation, seller) if seller in people else _s(_d(stalls.get(seller)).get("location_id"))
-            for seller in sellers_of(world, item_id))
-    return next((where for where in sold if where), "")
+    sold = [_whereabouts(simulation, seller) if seller in people else _s(_d(stalls.get(seller)).get("location_id"))
+            for seller in sellers_of(world, item_id)]
+    return [place for place in dict.fromkeys([hero_location(simulation) if held else "", *lies, *sold]) if place]
 
 
 def _found(simulation: Mapping[str, Any], work: Working) -> str:
-    """Where it is, by the settlement or the site it is in; the one answer for every reason there is none."""
+    """Where it is, by the settlement or the site it is in; the one answer for every reason there is none. Of a thing there
+    are several of, the first in this region that can be told, else the first beyond it: one hidden or too far hides no other."""
     from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.ways import indoors
 
     world = _d(_sections.world_model_of(simulation))
     places = _d(world.get("locations"))
-    place = _whereabouts(simulation, work.target) if work.target in _d(world.get("npcs")) else _whereabouts_of_thing(simulation, work.target)
-    row = _d(places.get(place))
-    site = _d(places.get(_s(row.get("site_id")))) or row
-    near = _s(row.get("region_id")) == _s(_d(places.get(hero_location(simulation))).get("region_id"))
-    if not row or True in (row.get("hidden"), site.get("hidden")) or not near and work.power.strength < FAR_REACHING:
+    here = _s(_d(places.get(hero_location(simulation))).get("region_id"))
+    told: list[tuple[bool, str, dict[str, Any], dict[str, Any]]] = []
+    for place in ([_whereabouts(simulation, work.target)] if work.target in _d(world.get("npcs"))
+                  else _whereabouts_of_thing(simulation, work.target)):
+        row = _d(places.get(place))
+        site, far = _d(places.get(_s(row.get("site_id")))) or row, _s(row.get("region_id")) != here
+        if row and True not in (row.get("hidden"), site.get("hidden")) and (not far or work.power.strength >= FAR_REACHING):
+            told.append((far, place, row, site))
+    if not told:
         return NOTHING_FOUND
+    far, place, row, site = min(told, key=lambda one: one[0])
     named = _s(_d(places.get(settlement_of(world, place))).get("name"))
     if not named and (site is not row or not indoors(world, place)):
         named = _s(site.get("name"))
     # A house that belongs to no settlement: the region, since the very house is never given away.
     named = named or _s(_d(_d(world.get("regions")).get(_s(row.get("region_id")))).get("name"))
-    return f"{work.on} is in {named or 'this region'} now." if named or near else NOTHING_FOUND
+    return f"{work.on} is in {named or 'this region'} now." if named or not far else NOTHING_FOUND
 
 
 # -- against a ward -----------------------------------------------------------------------------------------------------------

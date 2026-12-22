@@ -1,7 +1,7 @@
 # Powers: magic, hacking, faith and gear on one set of rules, and each world's own way of having them
 
 Status: **thirteenth draft, 2026-12-21. The owner accepted every recommendation in section 18 the same day (Q-751 to Q-783 and Q-809 to Q-817);
-built on branch `rpg-powers`, all five steps.** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
+built on branch `rpg-powers`, all five steps, and the code reviewed on 2026-12-22 (two rounds, satisfied).** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
 games; agents read each draft from the second on, but for the fifth, against the code. Their points are taken in here or answered in the review
 record. A reviewer new to it read the whole eleventh draft, then the changes in the twelfth and in this one, and is satisfied with all five steps
 as ready to build. Checked against `main` at document version 67, by reading; nothing was run or played for it. The owner asked on 2026-12-21
@@ -837,8 +837,9 @@ never gains finding, a risk or a law in the middle of its story (Q-776).
   they teach (the same field, on the person), with a price and hours of their own if the author gives any; a writing's own price is the item's.
   (A person's `teaches` is taken: it says who they give lessons in a trade to, `rules/aspirations/lessons.py`. Neither field changes the other.)
   What was found stays found through a respec.
-  - **It can always be found**, checked before play: for every `study` power there is a teacher or a writing. For tier 2 it is in the starting region,
-    and for later tiers in a place that open roads reach from the start: none that needs a permit, or waits on the story (`permits._open_from_start`).
+  - **It can always be found**, checked before play: for every `study` power there is a teacher or a writing. For tier 2 it is in the starting region
+    of the world's own opening. For later tiers, and for a hero who begins at another of its openings, it is in a place that open roads reach from
+    the start: none that needs a permit, or waits on the story (`permits._open_from_start`).
   - **If the last way to it is lost** (its only teacher is dead or gone for good, or its only writing is no longer where the author put it, and the
     party neither knows it nor has the writing), a writing of it is for sale from the next dawn at the market nearest to where that was. This is worked
     out from the world as it stands, and nothing is stored for it.
@@ -1078,6 +1079,7 @@ road it bars; none is every road), `holds: {"fact", "text"}`, and `also` (a `key
 - *Refused* before play: a ward written wrong, one that holds a person's secret, and a main story whose step needs what is behind one with no other way.
   An opening that isn't the main story's is left out where a ward stops it. *Noted* only: a ward of a source the tree lacks, and one with no other way
   that no story needs. A key or a copy the world places nowhere counts as one that can be had.
+- A seeking for a thing there are several of names the first in the hero's region that can be told, else the first beyond it.
 - A seeking is asked for by typing whom to seek; it has no card, since a card would name everybody the hero has heard of.
 - An opening's band is always `success` to those who notice, and no power opens a cell's lock.
 - **Not built:** the game master placing a teacher, a writing or a warded place (section 11): its designs have no field for one. `cleanse` waits for the

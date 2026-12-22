@@ -93,7 +93,7 @@ def _offer(world: Mapping[str, Any], stall: str, thing: str) -> dict[str, Any]:
     made = gear_items.instance_row(holder, row, level=1)
     return {"offer_id": f"{stall}:{thing}", "offer_key": thing, "provider_id": stall, "label": made["name"], "service_kind": STAPLES_KIND,
             "staple": True, "quality": "plain", "stock": None,
-            "price": Purse.of_copper(max(1, int(_d(made.get("gear")).get("value") or 1))).model_dump(),
+            "price": Purse.of_copper(max(1, gear_items.value_of(holder, made))).model_dump(),
             "effects": {"items_added": [{"item_id": thing, "name": made["name"], "quantity": 1, "type": made["category"],
                                          **({"device_uses": row["device_uses"]} if row.get("device_uses") else {})}]}}
 

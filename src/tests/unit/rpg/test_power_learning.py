@@ -15,6 +15,7 @@ from app.apps.rpg.rules import acquaintance
 from app.apps.rpg.rules.economy.staples import with_stalls
 from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.interactions import items
+from app.apps.rpg.rules.interactions.gear_items import copper_of
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.player import progression, services
 from app.apps.rpg.rules.powers import bond, learning, things
@@ -239,6 +240,15 @@ def test_a_companion_learns_a_study_power_only_once_the_party_found_it() -> None
     assert picks(reduce(document, [c.PowerFound(ability_id="quell", at=1)])[0]) == ["quell"]
 
 
+def test_a_named_thing_no_author_priced_costs_what_such_a_thing_is_worth() -> None:
+    lens = {"id": "item:lens", "name": "Odd Lens", "type": "curio"}
+    document = _document(SAGE, wares=(lens,), needs={"tool": "item:lens"})
+    world, tree = _sim(document)["world_model"], document["state"]["ability_tree"]
+    after, _pack = with_things(world, tree, path_id="", known=[], pack=[])
+    offer = next(row for row in after["offers"]["stall:town"] if row["offer_key"] == "item:lens")
+    assert copper_of(offer["price"]) > 10
+
+
 # -- what a path sets out with -----------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(("asks", "given"), [
     ({"needs": {"tool": "focus"}}, True), ({"takes": {"device": "item:deck"}}, True), ({"takes": {"device": "instrument"}}, True),
@@ -257,6 +267,7 @@ def test_a_path_sets_out_with_its_tool_and_the_first_stall_always_sells_one(asks
             assert pack[0]["device_uses"] == (4 if asked == "item:deck" else PLAIN_USES)
         assert not with_things(after, tree, path_id=path, known=known, pack=pack)[1]  # one is enough
     offers = [offer for offer in after["offers"]["stall:town"] if offer["offer_key"] not in {row["offer_key"] for row in world["offers"]["stall:town"]}]
+    assert copper_of(offers[0]["price"]) > 1
     assert len(offers) == 1 and offers[0]["stock"] is None and after["offers"]["stall:hill"] == world["offers"]["stall:hill"]
     sold = {**_sim(document), "world_model": after}
     bought = trade.bought_items(sold, offers[0]["effects"]["items_added"][0], label="one", count=1, offer_copper=5)[0]

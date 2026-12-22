@@ -10,12 +10,12 @@ import pytest
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.foundation.state import access as _sections, changes as c, reduce
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
-from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, foe_powers
+from app.apps.rpg.rules.combat import afflictions, blows, companion_powers, distance, foe_powers
 from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, member_power_dice
 from app.apps.rpg.rules.crime import consequences
 from app.apps.rpg.rules.party import member_powers, orders, paths, powers
 from app.apps.rpg.rules.party.members import member
-from app.apps.rpg.rules.powers import things
+from app.apps.rpg.rules.powers import contract, things
 from tests.unit.rpg import test_crime_places as places
 from tests.unit.rpg.test_foe_powers import BRAM, HAG, MIRA, ONE, STORM, Play, _met, _of
 from tests.unit.rpg.test_party_growth import _dace, _with_dace
@@ -127,6 +127,13 @@ def _used(report: dict[str, Any]) -> list[dict[str, Any]]:
     return [row for row in _of(report, MIRA) if row.get("power") or row.get("kind") == "ability"]
 
 
+def _dealt(monkeypatch: pytest.MonkeyPatch, rolled: int) -> list[tuple[int, int]]:
+    """Every blow's damage rolls this; returns the (least, most) each was asked for."""
+    asked: list[tuple[int, int]] = []
+    monkeypatch.setattr(blows, "deterministic_roll", lambda seed, low, high: asked.append((low, high)) or rolled)
+    return asked
+
+
 def test_her_sums_are_her_callings_and_her_levels_with_nothing_of_her_weapon() -> None:
     play = _party(SURE, DART)
     simulation = play.document["simulation_state"]
@@ -142,17 +149,38 @@ def test_her_sums_are_her_callings_and_her_levels_with_nothing_of_her_weapon() -
     assert member_power_dice(simulation, MIRA) > lower
 
 
-def test_her_blow_adds_up_term_by_term() -> None:
+def test_her_blow_adds_up_term_by_term(monkeypatch: pytest.MonkeyPatch) -> None:
+    dealt = _dealt(monkeypatch, 7)
     play = _party({**SURE, "armor": 0}, DART)
     play.who()["preparing"] = {"power": 0, "name": "x", "target_id": "player", "names": ["player"], "lost": 0, "told": True}
     play.who()["powers"] = [deepcopy(STORM)]
-    low, high = member_power_dice(play.document["simulation_state"], MIRA)
+    simulation = play.document["simulation_state"]
+    sums, dice = member_accuracy(simulation, MIRA), member_power_dice(simulation, MIRA)
     blow = _used(play.turn("end_turn"))[0]
     assert blow["power_name"] == "Fire Dart" and blow["hit"]
-    # four points of a blow that costs four: the whole of the blade's roll and the power's own fifth
-    least, most = low + 4, high + 4
-    double = 2 if blow.get("strong") else 1
-    assert least <= blow["damage_applied"] <= most * double
+    assert blow["attack_total"] - blow["attack_roll"] == sums == 5
+    # the whole of the blade's roll, at four points of a blow that costs four, and the power's own part, doubled against a foe
+    power = contract.power_of(DART)
+    assert power and dice in dealt and blow["damage_applied"] == 7 + 2 * power.bonus == 17
+
+
+def test_her_area_does_the_whole_to_the_one_aimed_at_and_half_to_the_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    dealt = _dealt(monkeypatch, 8)
+    play = _party({**SURE, "armor": 0}, BURST, count=2)
+    dice = member_power_dice(play.document["simulation_state"], MIRA)
+    aimed, other = _used(play.turn("end_turn"))
+    assert (aimed["power_name"], bool(aimed.get("aside")), bool(other.get("aside"))) == ("Fireball", False, True)
+    assert aimed["hit"] and other["hit"] and dealt.count(dice) == 2
+    assert other["damage_applied"] == aimed["damage_applied"] // 2 > 0
+
+
+def test_a_foe_on_guard_takes_her_power_for_the_one_it_guards() -> None:
+    play = _party({**SURE, "armor": 0}, DART, count=2)
+    play.who(TWO)["tactics"], play.who(ONE)["leads"] = "protect", True
+    play.who(ONE)["preparing"] = {"power": 0, "name": "x", "target_id": "player", "names": ["player"], "lost": 0, "told": True}
+    play.who(ONE)["powers"] = [deepcopy(STORM)]
+    blow = _used(play.turn("end_turn"))[0]
+    assert (blow["target_id"], blow["guarded_by"]) == (TWO, TWO)
 
 
 # -- by themselves -------------------------------------------------------------------------------------------------------

@@ -286,14 +286,30 @@ def test_a_thing_is_sought_at_every_seller_and_in_every_pack(monkeypatch: pytest
     monkeypatch.setattr(learning, "sellers_of", lambda model, item: [ORIK, "stall:lenses", HILDE])
     world["npcs"][ORIK]["dead"] = True
     world.setdefault("providers", {})["stall:lenses"] = {"location_id": SQUARE}
-    assert workings._whereabouts_of_thing(simulation, thing) == SQUARE  # the dead sell nothing; a stall is where it stands
+    assert workings._whereabouts_of_thing(simulation, thing)[0] == SQUARE  # the dead sell nothing; a stall is where it stands
     world["providers"].pop("stall:lenses")
-    assert workings._whereabouts_of_thing(simulation, thing) == workings._whereabouts(simulation, HILDE) != ""
+    assert workings._whereabouts_of_thing(simulation, thing) == [workings._whereabouts(simulation, HILDE)] != [""]
     monkeypatch.setattr(learning, "sellers_of", lambda model, item: [])
-    assert workings._whereabouts_of_thing(simulation, thing) == ""
+    assert workings._whereabouts_of_thing(simulation, thing) == []
     monkeypatch.setattr(workings, "companions", lambda state: [{"npc_id": HILDE, "inventory": {"items": [{"item_id": thing}]}}])
-    assert workings._whereabouts_of_thing(simulation, thing) == workings.hero_location(simulation)
+    assert workings._whereabouts_of_thing(simulation, thing) == [workings.hero_location(simulation)]
 
+
+def test_one_hidden_or_too_far_hides_no_other_of_the_same_thing(monkeypatch: pytest.MonkeyPatch) -> None:
+    simulation = _town()["simulation_state"]
+    places, thing = simulation["world_model"]["locations"], "item:odd_lens"
+    here = places[workings.hero_location(simulation)]
+    places["place:cellar"] = {"id": "place:cellar", "name": "A Cellar", "region_id": here.get("region_id"), "hidden": True}
+    places["place:afar"] = {"id": "place:afar", "name": "Farmarch", "kind": "ruin", "region_id": "region:afar"}
+    powers = [contract.power_of(_working(kind="seek", tier=tier)) for tier in (1, 3)]
+    asked, strong = [workings.Working(power, contract.SEEKING, 60, 10, thing, "The odd lens") for power in powers if power]
+    monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:cellar", "place:afar"])
+    assert workings._found(simulation, asked) == workings.NOTHING_FOUND
+    monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:cellar", "place:afar", SQUARE])
+    near = workings._found(simulation, asked)
+    assert near != workings.NOTHING_FOUND and workings._found(simulation, strong) == near  # the nearer, for one who could tell both
+    monkeypatch.setattr(workings, "_whereabouts_of_thing", lambda state, item: ["place:afar"])
+    assert workings._found(simulation, strong) == "The odd lens is in Farmarch now."
 
 # -- what an author writes ----------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(("change", "said"), [

@@ -401,3 +401,17 @@ satisfied (two minor findings); the one on fights wasn't (four major, one minor)
 | Minor. A companion's power aimed at a companion or the hero was told as "the Bram" and "the You" | One rule names a fighter everywhere (`exchange_lines.fighter_name`) |
 | Minor. Seeking a thing looked only at its first seller, never at a stall or a companion's pack | Every seller, a stall where it stands, and the companions' packs |
 | Minor. A world couldn't write its powers as `mundane`, though section 9's table says so | It may |
+
+**Agent review, round 2**, of the fixes and of what round 1 hadn't reached, by the same two reviewers. Verdict: **both satisfied**, with nothing
+blocking or major. The fights reviewer played fights saved by the code before this branch, in both the old and the new code: 60 of 60 came out the
+same, roll for roll. With old-style stuns and weaknesses added, 86 of 90 did, and the other four differ as intended (a companion already down no longer
+logs a lost turn). The world reviewer found no secret in any prompt or view. The six minor findings are fixed; nobody has read those fixes since.
+
+| Finding | Answer |
+|---|---|
+| Minor. A seeking for a thing stopped at the first one it found, so one that was hidden or too far hid another close by | It goes by the first that can be told, one in the hero's region before any beyond it |
+| Minor. Vesper's field deck has no price of its own, and the first stall sold it for 1 copper | A thing without a price costs what such a thing is worth (`gear_items.value_of`) |
+| Minor. Some tier 2 powers are taught in no place of the starting region when the hero begins at another opening (Aurelia's ruins; Vesper's docks and club) | The rule is for the world's own opening; from the others open roads lead to one. Section 9 now says so |
+| Minor. The Forge's model was told a `gear` power has to be found first | It isn't told so |
+| Minor. Two teachers weren't marked as having powers: Liora Fen and Brother Static | They are |
+| Minor. No test held a companion's sums in a fight: to hit, the dice, the half at the side of an area, the guard | Three tests do |

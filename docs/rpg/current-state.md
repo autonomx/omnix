@@ -351,7 +351,8 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
-- **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; being built on branch `rpg-powers`).
+- **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; built on branch `rpg-powers`, reviewed by
+  agents in two rounds and satisfied, 2026-12-22; not merged).
   Step 1, built: a world's powers and its two to six kinds of harm in its ability tree, a power's own roll and damage,
   areas (`burst`, `line`, `around`), marks and weaknesses by kind, plain powers, and the Market Road's mage rewritten on them.
   Measured with `scripts/rpg_power_fights.py` at 200 seeds a side (looking, not a gate: the note asks for 2,000): the mage's
