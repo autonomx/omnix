@@ -155,6 +155,13 @@ def _unheard(simulation: Mapping[str, Any]) -> list[str]:
             if _s(row.get("text")) and not W.heard(simulation, word_id)]
 
 
+def _clues_unfound(simulation: Mapping[str, Any]) -> list[str]:
+    """What nobody has told or shown the hero of a deep quest: its clues, its answers and its loose ends."""
+    from app.apps.rpg.rules.quest.layers import withheld_lines
+
+    return withheld_lines(simulation)
+
+
 def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
     """Quests the hero doesn't have: their titles and objectives."""
     log = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("status"))
@@ -168,7 +175,7 @@ def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
 def withheld(simulation: Mapping[str, Any]) -> tuple[str, ...]:
     """What the game would have given the hero, and hasn't: never handed to a writer and refused in a line."""
     return tuple(dict.fromkeys(text for text in (*_untold_facts(simulation), *_unheard(simulation),
-                                                 *_work_untaken(simulation)) if text))
+                                                 *_work_untaken(simulation), *_clues_unfound(simulation)) if text))
 
 
 # -- what a person is -------------------------------------------------------------------------------------------------

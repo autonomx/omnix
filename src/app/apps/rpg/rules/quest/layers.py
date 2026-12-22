@@ -73,6 +73,25 @@ def found(clue: Mapping[str, Any]) -> bool:
     return clue.get("found") is not None
 
 
+def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
+    """Every line of a layered quest that the hero hasn't come to: the clues not found, the answers not reached, the
+    questions not asked and the loose ends not in the log. For whoever must not say them."""
+    out: list[str] = []
+    for quest in quests(simulation):
+        for layer in layers_of(quest):
+            for clue in clues_of(layer):
+                if not found(clue):
+                    out += [_s(clue.get("line")), _s(clue.get("log"))]
+                    out += [_s(_d(source).get("line")) for source in _l(clue.get("sources"))]
+            if not _s(layer.get("state")):
+                out.append(_s(layer.get("question")))
+            if layer.get("answered_at") is None:
+                out.append(_s(layer.get("answer")))
+            if not loose_state(layer):
+                out.append(_s(_d(layer.get("loose_end")).get("line")))
+    return list(dict.fromkeys(filter(None, out)))
+
+
 def out_of_world(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a person is gone for good: dead, left the world, or kept nowhere by the world's facts. Somebody away and
     expected back, or held by the law, isn't."""
@@ -327,4 +346,4 @@ __all__ = ["AGAINST", "ANSWERED", "CLOSED", "IRREVERSIBLE", "LOST", "OPEN", "RUN
            "answerable", "answered", "blamed", "can_let_lie", "clues_of", "endings_of", "ever_finished", "found",
            "giver_of", "giver_stands", "later_layer", "layer_named", "leads_down", "layered", "layered_quests", "layers_of",
            "left_to_follow", "loose_ends", "loose_state", "missing_for", "out_of_world", "possible", "quest_id_of",
-           "quest_named", "quests", "served", "settleable", "shown", "standing"]
+           "quest_named", "quests", "served", "settleable", "shown", "standing", "withheld_lines"]

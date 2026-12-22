@@ -149,7 +149,8 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
         layers[at] = {**layer, "state": OPEN, "opened_at": minute}
         if at:
             layers[at - 1] = _loose(layers[at - 1], FOLLOWED)
-        return {**row, "layers": layers, "clue_turn": turn}
+        # Every reader of a quest's objective reads the question it is on, as a step's summary is for the others.
+        return {**row, "layers": layers, "clue_turn": turn, "objective": _s(layer.get("question"))}
     if isinstance(change, ClueFound):
         clues = [_d(clue) for clue in _l(layer.get("clues"))]
         found = next((n for n, clue in enumerate(clues) if _s(clue.get("id")) == change.clue_id), -1)

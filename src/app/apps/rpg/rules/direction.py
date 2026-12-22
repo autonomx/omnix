@@ -73,7 +73,7 @@ ACTIVITY: dict[str, Activity] = {
     **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
                      "talk", "fight", "ability", "check", "growth_service", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking"), "busy"),
+                     "word", "rite", "undertaking", "settle"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).

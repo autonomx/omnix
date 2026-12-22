@@ -405,6 +405,7 @@ def _request(
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_looked_into(result),
             **_reputation_here(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
@@ -420,6 +421,15 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What is odd here as far as the hero can see it, and what is in plain sight (deep-quests.md, section 6), for
+    the writer; none, no key."""
+    from app.apps.rpg.rules.quest.telling import for_narrator
+
+    told = for_narrator(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
+    return {"looked_into": told} if told else {}
 
 
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:

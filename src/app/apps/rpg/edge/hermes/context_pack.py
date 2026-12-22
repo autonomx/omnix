@@ -35,6 +35,13 @@ def _stable_player_stats(state: dict[str, Any]) -> dict[str, Any]:
     return {key: stats[key] for key in sorted(stats)}
 
 
+def _unmarked(rows: Any) -> Any:
+    """What the hero carries, with nothing in it saying that a quest's clue is in a thing (deep-quests.md, 6)."""
+    from app.apps.rpg.rules.quest.spots import unmarked
+
+    return unmarked(rows)
+
+
 def _truncate_pack(pack: dict[str, Any], char_budget: int) -> dict[str, Any]:
     text = repr(pack)
     if len(text) <= char_budget:
@@ -76,7 +83,7 @@ def build_hermes_rpg_context_pack(
         "session_id": string_text(source.get("session_id")) or string_text(source.get("id")),
         "current_location": string_text(location.get("name")) or string_text(state.get("current_location")) or string_text(state.get("location")),
         "player_stats": _stable_player_stats(state),
-        "inventory": _bounded_list(state.get("inventory"), item_limit),
+        "inventory": _bounded_list(_unmarked(state.get("inventory")), item_limit),
         "party": _bounded_list(state.get("party"), item_limit),
         "active_quests": _bounded_list(_live_quests(state.get("active_quests") or state.get("quests")), item_limit),
         "recent_events": _bounded_list(state.get("recent_events") or state.get("events"), item_limit),
