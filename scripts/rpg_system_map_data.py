@@ -846,6 +846,54 @@ NODES = [
                 "src/tests/unit/rpg/test_aspirations_back.py",
                 "src/tests/unit/rpg/test_aspirations_later.py"],
          docs=["docs/rpg/design/npc-lives.md"]),
+    node("conduct", "The hero's conduct, and who noticed", "rules",
+         "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the "
+         "hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). "
+         "counting.py says which of them count and for what; the arithmetic, the words and the acts kept behind them "
+         "are the part's own (foundation/state/conduct_book.py: four scales of -100 to 100 in tenths, a day's limits, "
+         "whom the hero struck, what each theft took). It runs as a turn's last step (_people_changed in "
+         "session/turn/run.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, "
+         "the turn's your_character line, a finished tale's last page. ways.py opens the ways of a quest an author "
+         "marked with a word (conduct), and takes the closed ones out of whatever leaves the server. Letting someone "
+         "who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed "
+         "something is kept with each turn (rules/noticing.py, foundation/state/witnesses.py), and every reader that "
+         "tells a person what happened, talk, narration and word among them, asks it first.",
+         [A + "rules/conduct/", A + "rules/deeds.py", A + "rules/noticing.py", A + "foundation/state/conduct_book.py",
+          A + "foundation/state/witnesses.py", A + "session/upgrades/conduct.py"],
+         key_files=[A + "rules/deeds.py", A + "rules/conduct/counting.py", A + "rules/conduct/ways.py",
+                    A + "rules/noticing.py", A + "foundation/state/conduct_book.py"],
+         invariants=["Conduct belongs to the player and to conditions code checks: no prompt of any kind holds it, and "
+                     "no person, creed or law reads it.",
+                     "Every deed is read from a committed change, never from the player's words or a model's reading.",
+                     "A person is told of an act only if they noticed it, or learned of it since.",
+                     "A quest's way that isn't open is offered to nobody, does nothing, and leaves the server only "
+                     "once taken."],
+         tests=["src/tests/unit/rpg/test_conduct_counting.py", "src/tests/unit/rpg/test_conduct_sparing.py",
+                "src/tests/unit/rpg/test_conduct_telling.py", "src/tests/unit/rpg/test_conduct_ways.py",
+                "src/tests/unit/rpg/test_noticing.py", "src/tests/rpg/playthrough/test_conduct.py"],
+         docs=["docs/rpg/design/conduct-and-character.md"]),
+    node("character", "What events make of people", "rules",
+         "The world's people changed, rarely, by great events (conduct-and-character.md, sections 6 and 7). events.py "
+         "notes them from a turn's committed changes as they happen (a death in the family, the cells, being let go, a "
+         "robbery, a wish reached or given up, a quarrel never mended, three thefts nobody answered for), in the turn's "
+         "last step and on every turn but a rewind. day.py goes through what is held once a day, in the world tick "
+         "(last in the day, _undertakings_day), the gravest first: a seeded roll, a year between a person's changes and a quarter "
+         "between a settlement's. table.py says what each may change: one trait by one, or one leaning by one step. "
+         "company.py keeps what each companion has seen the hero do and may let it change them. author.py is a world "
+         "fact's own effect (character in its consequence). now.py says who someone is by now: undertakings, crime, "
+         "talk and the party read people through it, never the profile alone. telling.py words it: to the writer as "
+         "what_has_become_of_them, on the person's card once the hero has spoken with them again.",
+         [A + "rules/character/", A + "foundation/state/character_book.py"],
+         key_files=[A + "rules/character/events.py", A + "rules/character/day.py", A + "rules/character/table.py",
+                    A + "rules/character/now.py", A + "rules/character/company.py", A + "rules/character/telling.py",
+                    A + "foundation/state/character_book.py"],
+         invariants=["The kept profile and bent are never rewritten: a change is a row of its own, laid over them.",
+                     "Never a child, someone passing through, or whom their author marked settled.",
+                     "A change has a reason, and one that names a secret is shown without it.",
+                     "No writer is told a leaning's name."],
+         tests=["src/tests/unit/rpg/test_character_changing.py", "src/tests/unit/rpg/test_character_company.py",
+                "src/tests/rpg/playthrough/test_character.py"],
+         docs=["docs/rpg/design/conduct-and-character.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
@@ -1113,6 +1161,12 @@ EDGE_ROWS = [
     ("people_rules", "occupation", "calls", "days_of reads the record of work; role_of answers what someone's work is"),
     ("occupation", "state", "uses", "WorkChanged; the jobs part"),
     ("turn_pipeline", "undertakings", "calls", "the day's troubles, choice and stalls; steps in each piece"),
+    ("turn_pipeline", "conduct", "calls", "_people_changed, a turn's last step; who was there kept with the turn"),
+    ("turn_pipeline", "character", "calls", "events noted in the last step; the day's changes in the world tick"),
+    ("conduct", "state", "uses", "ConductMoved; who was there, and unaware, kept with each turn"),
+    ("character", "state", "uses", "CharacterNoted, CharacterChanged, CharacterTheft, CompanionTally, CompanionSaw"),
+    ("undertakings", "character", "calls", "who someone is by now, over their profile or bent"),
+    ("party", "conduct", "calls", "the one reader of the hero's deeds"),
     ("undertakings", "occupation", "calls", "work_of and free hours for planning; WorkChanged for a stall's keeper"),
     ("undertakings", "economy", "calls", "a pot in the coin book; a person's stall in the market's day"),
     ("undertakings", "state", "uses", "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."),

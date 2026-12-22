@@ -67,6 +67,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.rite` | Acts of faith count for their creed | enforced | `rules/belief/acts.py` | `unit/rpg/test_belief_rites.py::test_an_offering_moves_coin_to_the_places_holder_and_counts_for_its_creed` |  |
 | `mechanic.undertaking` | The hero takes a hand in what someone is up to: listening closer, and the moves of section 9 by button or typed words | enforced | `rules/undertakings/moves.py` | `unit/rpg/test_undertakings_moves.py::test_a_move_is_a_turn_of_the_undertaking_mechanic_and_one_it_cant_take_takes_none` | *Take it over* waits for social life's ties; *be there* for step 5 |
 | `mechanic.act` | Anything else the hero tries | narrated | `session/turn/resolution.py` |  | Told as an attempt, with what is here; nothing it claims is kept |
+| `mechanic.spare` | Someone who yielded is let go by the hero's word: a turn of its own, about that one person | enforced | `rules/combat/yielded.py` | `unit/rpg/test_conduct_sparing.py::test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done` |  |
 
 ## Checks: one row for each kind
 
@@ -409,6 +410,61 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `aspiration.mastery` | One already able learns more only from a master; 60 more days of practice make them master; it comes after learning a trade, of a trade a master in their settlement has | enforced | `rules/aspirations/lessons.py` | `unit/rpg/test_aspirations_later.py::test_one_already_able_learns_more_only_from_a_master_and_sixty_more_days_make_them_one` | Step 5; nature doesn't give it yet (Q-733) |
 | `aspiration.since_you_met` | The card: what the hero saw and was told, newest first, six at most | enforced | `rules/aspirations/back.py` | `unit/rpg/test_aspirations_back.py::test_since_you_met_is_what_the_hero_saw_and_was_told_newest_first` | On the person's lore entry; the web doesn't show it yet |
 | `aspiration.seen_refused` | What was seen names only the world's people, three at once | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_back.py::test_what_was_seen_names_only_the_world_s_people_three_at_once` |  |
+
+## What the hero's deeds say of them
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), sections 3 to 5.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `conduct.scale` | An act moves a scale by its weight and by what is left between the scale and its end; four plain acts earn the first word | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_four_plain_acts_earn_the_first_word_eleven_the_second_and_twenty_four_the_third` |  |
+| `conduct.repeat` | The same kind of act counts half the second time in a day, and then not until tomorrow | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_the_same_kind_counts_half_the_second_time_and_then_not_until_tomorrow` |  |
+| `conduct.day` | Good and bad acts are limited apart in a day | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_good_and_bad_acts_are_limited_apart_in_a_day` |  |
+| `conduct.word` | A word goes five below where it came | enforced | `foundation/state/conduct_book.py` | `unit/rpg/test_conduct_counting.py::test_a_word_goes_five_below_where_it_came` |  |
+| `conduct.harmless` | Striking someone harmless counts once; a danger, one wanted and one the world doesn't hold are not harmless | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_danger_a_wanted_one_and_a_stranger_to_the_world_are_not_harmless` |  |
+| `conduct.mercy` | Mercy is a yielded one let go by choice or walked on from, never one the hero struck first | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_mercy_is_chosen_or_walked_on_from_and_never_for_one_the_hero_struck_first` |  |
+| `conduct.finish` | Finishing the yielded is grave, whoever began it | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_finishing_the_yielded_is_grave_whoever_began_it` |  |
+| `conduct.theft` | A theft is one theft whoever saw it, and a failed one only tried | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_theft_is_one_theft_and_a_failed_one_only_tried` |  |
+| `conduct.give_back` | Giving back counts by the share of what was taken, and moves honesty only | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_giving_back_is_the_share_of_what_was_taken_and_moves_honesty_only` |  |
+| `conduct.gift` | A gift is measured in meals at that place's prices, and what was asked for is none | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_gift_is_measured_in_meals_and_what_is_asked_for_is_none` |  |
+| `conduct.promise` | A promise counts once a quest, and is broken only when the hero answers for it | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_a_promise_counts_once_a_quest_and_broken_only_when_the_hero_answers_for_it` |  |
+| `conduct.inform` | Informing is a betrayal only of those who let the hero in, and only the first time | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_informing_is_a_betrayal_only_of_those_who_let_the_hero_in_and_only_the_first_time` |  |
+| `conduct.off` | With the setting off nothing counts, and whom the hero struck is remembered all the same | enforced | `rules/conduct/counting.py` | `unit/rpg/test_conduct_counting.py::test_off_counts_nothing_and_still_remembers_whom_the_hero_struck` |  |
+| `conduct.private` | The hero's conduct is shown to the player in a field of its own, and no prompt holds it | enforced | `rules/conduct/telling.py` | `playthrough/test_conduct.py::test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them` |  |
+| `conduct.way` | A quest's marked way is open to its word or a stronger one on its side, and to nobody with the setting off | enforced | `rules/conduct/ways.py` | `unit/rpg/test_conduct_ways.py::test_a_marked_way_is_open_to_that_word_or_a_stronger_on_its_side` |  |
+| `conduct.way_closed` | A way that isn't open is offered to nobody, does nothing, and is never sent to the player | enforced | `rules/conduct/ways.py` | `unit/rpg/test_conduct_ways.py::test_no_marked_way_leaves_the_server_and_the_branches_taken_are_renumbered` |  |
+
+## Who noticed
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), section 4.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `noticing.theft` | A theft nobody noticed is kept from everyone but the hero's companions | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_theft_nobody_noticed_is_kept_from_all_but_the_companions` |  |
+| `noticing.quiet` | A passed sneak or lock-picking was missed by those there, and a failed one was not | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_quiet_check_that_passed_was_missed_and_one_that_failed_was_not` |  |
+| `noticing.asleep` | A sleeper and a newcomer know nothing of what was done or said before | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_sleeper_and_a_newcomer_know_nothing_of_a_bribe_or_a_threat` |  |
+| `noticing.lie` | Nobody but a companion is told that a lie that worked was one | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_nobody_but_a_companion_is_told_that_a_lie_that_worked_was_one` |  |
+| `noticing.confided` | What was confided isn't heard by who walks in after | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_what_someone_confided_is_not_heard_by_who_walks_in_after` |  |
+
+## What events make of people
+
+The reasons are in [conduct-and-character.md](design/conduct-and-character.md), sections 6 and 7.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `character.event` | A great event is noted once, as the turn that brought it commits, and never with the setting off | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_an_event_is_noted_once_and_a_second_with_its_id_is_refused` |  |
+| `character.never` | Children, whoever roams, and those an author fixed never change | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_some_never_change` |  |
+| `character.robbed` | A robbery counts when its victim comes to know of it, and only once | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_a_robbery_counts_when_its_victim_comes_to_know_of_it_and_only_once` |  |
+| `character.rate` | One event in four leaves a mark, one in two for a child's or a partner's death; Rare halves both | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_how_often_an_event_leaves_a_mark` |  |
+| `character.year` | A person changes once in a year of the world at most, and one event waits for them | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_a_person_changes_once_in_a_year_and_one_event_waits_for_them` |  |
+| `character.quarter` | A settlement sees one such change a quarter; the graver goes first and the rest wait | enforced | `rules/character/day.py` | `unit/rpg/test_character_changing.py::test_the_graver_goes_first_and_the_rest_of_the_settlement_waits` |  |
+| `character.step` | A leaning never turns over at once, and a trait keeps within 1 to 5 | enforced | `rules/character/now.py` | `unit/rpg/test_character_changing.py::test_a_leaning_never_turns_over_at_once_and_a_trait_keeps_within_its_bounds` |  |
+| `character.thefts` | Three thefts nobody answered for make one event, and are used up | enforced | `rules/character/events.py` | `unit/rpg/test_character_changing.py::test_three_thefts_nobody_answered_for_make_one_event_and_are_used_up` |  |
+| `character.author` | A fact's own effect moves someone once, while its condition holds | enforced | `rules/character/author.py` | `unit/rpg/test_character_changing.py::test_an_authors_effect_moves_them_once_while_its_condition_holds` |  |
+| `character.secret` | A change whose reason names a secret shows without its reason | enforced | `rules/character/telling.py` | `unit/rpg/test_character_changing.py::test_a_reason_that_names_a_secret_stays_out_and_the_change_shows` |  |
+| `character.shown` | It shows on their card once the hero has spoken with them again, and never of someone they never met | enforced | `rules/character/telling.py` | `unit/rpg/test_character_changing.py::test_the_card_says_so_once_the_hero_has_spoken_with_them_again` |  |
+| `character.company` | A companion is changed after sixty days, as a friend, by eight deeds they saw, three in four the same way | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_it_takes_sixty_days_a_friend_and_eight_deeds_three_in_four_the_same_way` |  |
+| `character.company_says` | They say so once, at the next rest, and only of themselves | enforced | `rules/character/company.py` | `unit/rpg/test_character_company.py::test_they_say_so_once_at_the_next_rest_and_only_about_themselves` |  |
 
 ## Not our rules
 

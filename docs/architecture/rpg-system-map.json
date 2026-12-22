@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 73,
-      "edges": 156,
+      "nodes": 75,
+      "edges": 162,
       "flows": 10
     }
   },
@@ -1664,6 +1664,77 @@
       ]
     },
     {
+      "id": "conduct",
+      "label": "The hero's conduct, and who noticed",
+      "layer": "rules",
+      "summary": "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). counting.py says which of them count and for what; the arithmetic, the words and the acts kept behind them are the part's own (foundation/state/conduct_book.py: four scales of -100 to 100 in tenths, a day's limits, whom the hero struck, what each theft took). It runs as a turn's last step (_people_changed in session/turn/run.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, the turn's your_character line, a finished tale's last page. ways.py opens the ways of a quest an author marked with a word (conduct), and takes the closed ones out of whatever leaves the server. Letting someone who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed something is kept with each turn (rules/noticing.py, foundation/state/witnesses.py), and every reader that tells a person what happened, talk, narration and word among them, asks it first.",
+      "paths": [
+        "src/app/apps/rpg/rules/conduct/",
+        "src/app/apps/rpg/rules/deeds.py",
+        "src/app/apps/rpg/rules/noticing.py",
+        "src/app/apps/rpg/foundation/state/conduct_book.py",
+        "src/app/apps/rpg/foundation/state/witnesses.py",
+        "src/app/apps/rpg/session/upgrades/conduct.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/deeds.py",
+        "src/app/apps/rpg/rules/conduct/counting.py",
+        "src/app/apps/rpg/rules/conduct/ways.py",
+        "src/app/apps/rpg/rules/noticing.py",
+        "src/app/apps/rpg/foundation/state/conduct_book.py"
+      ],
+      "invariants": [
+        "Conduct belongs to the player and to conditions code checks: no prompt of any kind holds it, and no person, creed or law reads it.",
+        "Every deed is read from a committed change, never from the player's words or a model's reading.",
+        "A person is told of an act only if they noticed it, or learned of it since.",
+        "A quest's way that isn't open is offered to nobody, does nothing, and leaves the server only once taken."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_conduct_counting.py",
+        "src/tests/unit/rpg/test_conduct_sparing.py",
+        "src/tests/unit/rpg/test_conduct_telling.py",
+        "src/tests/unit/rpg/test_conduct_ways.py",
+        "src/tests/unit/rpg/test_noticing.py",
+        "src/tests/rpg/playthrough/test_conduct.py"
+      ],
+      "docs": [
+        "docs/rpg/design/conduct-and-character.md"
+      ]
+    },
+    {
+      "id": "character",
+      "label": "What events make of people",
+      "layer": "rules",
+      "summary": "The world's people changed, rarely, by great events (conduct-and-character.md, sections 6 and 7). events.py notes them from a turn's committed changes as they happen (a death in the family, the cells, being let go, a robbery, a wish reached or given up, a quarrel never mended, three thefts nobody answered for), in the turn's last step and on every turn but a rewind. day.py goes through what is held once a day, in the world tick (last in the day, _undertakings_day), the gravest first: a seeded roll, a year between a person's changes and a quarter between a settlement's. table.py says what each may change: one trait by one, or one leaning by one step. company.py keeps what each companion has seen the hero do and may let it change them. author.py is a world fact's own effect (character in its consequence). now.py says who someone is by now: undertakings, crime, talk and the party read people through it, never the profile alone. telling.py words it: to the writer as what_has_become_of_them, on the person's card once the hero has spoken with them again.",
+      "paths": [
+        "src/app/apps/rpg/rules/character/",
+        "src/app/apps/rpg/foundation/state/character_book.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/character/events.py",
+        "src/app/apps/rpg/rules/character/day.py",
+        "src/app/apps/rpg/rules/character/table.py",
+        "src/app/apps/rpg/rules/character/now.py",
+        "src/app/apps/rpg/rules/character/company.py",
+        "src/app/apps/rpg/rules/character/telling.py",
+        "src/app/apps/rpg/foundation/state/character_book.py"
+      ],
+      "invariants": [
+        "The kept profile and bent are never rewritten: a change is a row of its own, laid over them.",
+        "Never a child, someone passing through, or whom their author marked settled.",
+        "A change has a reason, and one that names a secret is shown without it.",
+        "No writer is told a leaning's name."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_character_changing.py",
+        "src/tests/unit/rpg/test_character_company.py",
+        "src/tests/rpg/playthrough/test_character.py"
+      ],
+      "docs": [
+        "docs/rpg/design/conduct-and-character.md"
+      ]
+    },
+    {
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
@@ -2957,6 +3028,48 @@
       "to": "undertakings",
       "kind": "calls",
       "label": "the day's troubles, choice and stalls; steps in each piece"
+    },
+    {
+      "id": "turn_pipeline->conduct:calls",
+      "from": "turn_pipeline",
+      "to": "conduct",
+      "kind": "calls",
+      "label": "_people_changed, a turn's last step; who was there kept with the turn"
+    },
+    {
+      "id": "turn_pipeline->character:calls",
+      "from": "turn_pipeline",
+      "to": "character",
+      "kind": "calls",
+      "label": "events noted in the last step; the day's changes in the world tick"
+    },
+    {
+      "id": "conduct->state:uses",
+      "from": "conduct",
+      "to": "state",
+      "kind": "uses",
+      "label": "ConductMoved; who was there, and unaware, kept with each turn"
+    },
+    {
+      "id": "character->state:uses",
+      "from": "character",
+      "to": "state",
+      "kind": "uses",
+      "label": "CharacterNoted, CharacterChanged, CharacterTheft, CompanionTally, CompanionSaw"
+    },
+    {
+      "id": "undertakings->character:calls",
+      "from": "undertakings",
+      "to": "character",
+      "kind": "calls",
+      "label": "who someone is by now, over their profile or bent"
+    },
+    {
+      "id": "party->conduct:calls",
+      "from": "party",
+      "to": "conduct",
+      "kind": "calls",
+      "label": "the one reader of the hero's deeds"
     },
     {
       "id": "undertakings->occupation:calls",
@@ -4456,10 +4569,13 @@
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
+    "src/app/apps/rpg/foundation/state/character_book.py": "character",
+    "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
+    "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
     "src/app/apps/rpg/foundation/stoppable_call.py": "chatter",
     "src/app/apps/rpg/foundation/turn_stream.py": "tracing",
     "src/app/apps/rpg/genesis/": "creator",
@@ -4518,11 +4634,14 @@
     "src/app/apps/rpg/rules/aspirations/": "aspirations",
     "src/app/apps/rpg/rules/belief/": "belief",
     "src/app/apps/rpg/rules/budgets.py": "hero",
+    "src/app/apps/rpg/rules/character/": "character",
     "src/app/apps/rpg/rules/chatter.py": "chatter",
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
+    "src/app/apps/rpg/rules/conduct/": "conduct",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
+    "src/app/apps/rpg/rules/deeds.py": "conduct",
     "src/app/apps/rpg/rules/designs.py": "combat",
     "src/app/apps/rpg/rules/dialogue/": "people_rules",
     "src/app/apps/rpg/rules/direction.py": "quests",
@@ -4536,6 +4655,7 @@
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
+    "src/app/apps/rpg/rules/noticing.py": "conduct",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
@@ -4611,6 +4731,7 @@
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
     "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
+    "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
