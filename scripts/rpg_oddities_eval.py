@@ -271,8 +271,9 @@ def checked(calls: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def by_rules(told: Any) -> bool:
-    """Whether the player was shown the rules' own words, the narrator's having failed twice: no narrated scene."""
-    return ((told or {}).get("generation") or {}).get("source") == "deterministic_writer"
+    """Whether the player was shown the rules' own words: the game asked something back, or the narrator failed twice.
+    No narrated scene, though a model may have been called. Only a source known to be a model's is one."""
+    return ((told or {}).get("generation") or {}).get("source") not in ("structured_provider", "compact_dialogue_provider")
 
 
 class Player:

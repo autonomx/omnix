@@ -132,8 +132,9 @@ def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -
 
 
 def test_a_scene_told_in_the_rules_own_words_is_no_narrated_scene() -> None:
-    assert odd.by_rules({"generation": {"source": "deterministic_writer"}})
-    assert not odd.by_rules({"generation": {"source": "structured_provider"}}) and not odd.by_rules(None)
+    assert all(odd.by_rules(told) for told in (
+        {"generation": {"source": "deterministic_writer"}}, {"generation": {"source": "rpg_turn_pipeline_clarify_v1"}}, None))
+    assert not any(odd.by_rules({"generation": {"source": source}}) for source in ("structured_provider", "compact_dialogue_provider"))
     rows = [scene(read={"counted": []}, by_rules=False), scene(by_rules=True)]
     summary = odd.report(rows)
     juno = summary["sets"]["juno"]
