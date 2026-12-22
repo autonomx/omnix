@@ -6,6 +6,7 @@ import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, f
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
+import { questQuestions } from './RpgQuestQuestions';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -548,7 +549,9 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
     // A story the game master made but no one has offered yet is not the hero's to see (dynamic-quests.md, 3).
     if (firstString(record.status) === 'held') return [];
     const title = firstString(record.title, record.name, record.id) ?? `Quest ${index + 1}`;
-    const detail = firstString(record.detail, record.description, record.objective, record.next_step, record.summary) ?? '';
+    const asked = questQuestions(record);
+    const detail = firstString(...(asked.questions ? [record.objective] : []), record.detail, record.description,
+      record.objective, record.next_step, record.summary) ?? '';
     const id = firstString(record.quest_id, record.id);
     const giverId = firstString(record.giver_id, record.offered_by);
     const giver = firstString(record.giver_name, record.offered_by_name) ?? (giverId ? people.get(giverId) : undefined);
@@ -563,6 +566,7 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
       ...(where.length ? { places: where } : {}),
       ...questProgress(record),
       ...questRewards(record),
+      ...asked,
     }];
   });
 }

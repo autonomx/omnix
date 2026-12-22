@@ -131,6 +131,32 @@ export interface RpgQuestPreview {
   done?: string[];
   /** What it promises, as the world words it. */
   rewards?: string[];
+  /** A quest that is a question: each one asked so far, the first first (docs/rpg/design/deep-quests.md, 4). */
+  questions?: RpgQuestQuestion[];
+  /** Who or what might know more, when the hero has got nowhere for a while. */
+  hints?: string[];
+  /** It has been finished once: it can be left or gone on with, and not given up. */
+  finished?: boolean;
+}
+
+/** Something the hero can do with a question, as the log offers it: the id is sent back as it came. */
+export interface RpgQuestEnding {
+  id: string;
+  label: string;
+  warning?: string;
+}
+
+/** One question of a quest: what was found of it, what the hero knows, and what they can do about it now. */
+export interface RpgQuestQuestion {
+  question: string;
+  state: string;
+  clues: Array<{ line: string; from?: string }>;
+  answer?: string;
+  settled?: string;
+  settle: RpgQuestEnding[];
+  note?: string;
+  letLie?: string;
+  looseEnd?: { line: string; id?: string; note?: string };
 }
 
 /** Who is here and where the paths lead, by name (the player view's). */
