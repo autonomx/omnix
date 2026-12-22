@@ -9,9 +9,15 @@ last knew it. A row from before has no numbers and counts as 0.
 
 ``later_facts``: ``{"made": [ids], "order": the last number given, "rows": {id: row}}``. ``made`` keeps the address of
 each counted deed (``deed:<id>``) beside the rows' ids (``<address>#<id>``): both are made once in a campaign.
+
+The game master's rows (section 6) are named here, ``game_master:<order>``, and are not kept in ``made``: an order is
+never given twice. What it had dropped stays in ``dropped`` for ``DROPPED_DAYS``, ``[{"fact", "told", "day"}]``, so
+that it is not proposed again at once; there while there is one. It is cleaned as each one is added, and since at most
+three wait at a time, each for two days or more, it never holds more than 45.
 """
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -25,7 +31,9 @@ from app.apps.rpg.foundation.state.changes import (
     LaterFactSettled,
 )
 
-MADE, ORDER, ROWS = "made", "order", "rows"
+MADE, ORDER, ROWS, DROPPED = "made", "order", "rows", "dropped"
+GAME_MASTER = "game_master"  # the source of every fact the game master proposed
+DROPPED_DAYS = 30
 _TOLD_BY = ("value", "told", "because")  # what a word carries of a fact, and what the hero keeps of one
 
 
@@ -44,6 +52,13 @@ def same_value(one: Any, other: Any) -> bool:
 
 def holds_already(row: Any, value: Any) -> bool:
     return isinstance(row, Mapping) and "value" in row and same_value(row["value"], value)
+
+
+def words_alike(text: Any) -> str:
+    """A name or a line as it is compared (section 6): without case, punctuation or spaces. "" for one with none but
+    those, which is like no other."""
+    folded = unicodedata.normalize("NFKC", _s(text)).casefold()
+    return "".join(char for char in folded if unicodedata.category(char)[0] not in "PZC")
 
 
 def known_as_it_is(row: Any) -> bool:
@@ -144,7 +159,13 @@ def carried(word: Mapping[str, Any], facts: Any) -> dict[str, Any]:
 def part_of(part: Any) -> dict[str, Any]:
     raw = _d(part)
     return {MADE: [_s(row) for row in _l(raw.get(MADE))], ORDER: _int(raw.get(ORDER)),
-            ROWS: {_s(key): dict(_d(row)) for key, row in sorted(_d(raw.get(ROWS)).items())}}
+            ROWS: {_s(key): dict(_d(row)) for key, row in sorted(_d(raw.get(ROWS)).items())},
+            **({DROPPED: [dict(_d(row)) for row in _l(raw[DROPPED])]} if raw.get(DROPPED) else {})}
+
+
+def dropped_lately(part: Any, day: int) -> list[dict[str, Any]]:
+    """What the game master had dropped in the ``DROPPED_DAYS`` before ``day``."""
+    return [_d(row) for row in _l(_d(part).get(DROPPED)) if day - _int(_d(row).get("day")) < DROPPED_DAYS]
 
 
 def next_order(part: Any) -> int:
@@ -162,13 +183,20 @@ def apply(part: Any, change: LaterFactSet | LaterFactSettled | DeedCounted) -> d
     if isinstance(change, LaterFactSettled):
         if change.row_id not in out[ROWS]:
             raise FactsRefused(f"no later fact {change.row_id} waits")
-        del out[ROWS][change.row_id]
+        row = out[ROWS].pop(change.row_id)
+        if row.get("source") == GAME_MASTER and change.outcome == "dropped":
+            out[DROPPED] = [*dropped_lately(out, change.day),
+                            {"fact": _s(row.get("fact")), "told": _s(row.get("told")), "day": change.day}]
         return out
+    if bool(change.row_id) == (change.source == GAME_MASTER):
+        raise FactsRefused("a later fact is named by its author, and the game master's by its order")
     if change.row_id in out[MADE]:
         return out
     out[ORDER] += 1
-    out[MADE].append(change.row_id)
-    out[ROWS][change.row_id] = {
+    identity = change.row_id or f"{GAME_MASTER}:{out[ORDER]}"
+    if change.row_id:
+        out[MADE].append(change.row_id)
+    out[ROWS][identity] = {
         "source": change.source, "fact": change.fact_id, "value": change.value, "due": change.due,
         "told": change.told, "because": change.because, "told_at": change.told_at, "silent": change.silent,
         "unless": dict(change.unless), "needs_alive": change.needs_alive, "order": out[ORDER]}

@@ -3,7 +3,8 @@ write makes. Pure: it returns the changes, and the reducer gives the numbers (``
 
 - :func:`write` and :func:`sort_rows`: a value the fact has already is a ``FactClaimed``, a row with ``after_days`` a
   ``LaterFactSet``, everything else a ``FactSet``. Every writer of facts asks one of them.
-- :func:`landings`: what comes due as a day begins, before anything else that day.
+- :func:`landings`: what comes due as a day begins, before anything else that day: the deeds', then one of the game
+  master's (``rules/later_game_master.py``).
 - :class:`FactPass`: the turn's contract for what facts lead to. It holds the facts as the pass before left them and
   the changes since, and only :meth:`FactPass.run` fires the one-time effects and the ``fact:`` levers between them.
 - :func:`causes_learned`: why, for the hero alone, on the turn they learn it.
@@ -177,12 +178,15 @@ def landings(look: Callable[[], Mapping[str, Any]], day: int, *, hero_at: str | 
     """What comes due as ``day`` begins, the newest deed first (section 3, Landing): each step is to be folded before
     the next is asked for, and ``look`` gives the world as folded. ``hero_at``: where the hero counts as being
     (``""``: on the road, nowhere)."""
+    from app.apps.rpg.rules import later_game_master
+
     began = look()
     before = _facts(began)
     before = {fact: _d(row).get("value") for fact, row in before.items()}
     for identity, row in rows_waiting(began):
-        if int(row.get("due") or 0) > day or identity not in dict(rows_waiting(look())):
-            continue  # not yet, or dropped with an earlier one of its source
+        if row.get("source") == facts_book.GAME_MASTER or int(row.get("due") or 0) > day or \
+                identity not in dict(rows_waiting(look())):
+            continue  # the game master's, not yet, or dropped with an earlier one of its source
         reason = _stopped(began, before, row)
         held = _d(_facts(look()).get(_s(row.get("fact"))))
         if not reason and int(held.get("order") or 0) > int(row.get("order") or 0):
@@ -191,6 +195,11 @@ def landings(look: Callable[[], Mapping[str, Any]], day: int, *, hero_at: str | 
             yield _drop(look(), identity, row, reason, day), []
             continue
         yield from _land(look, identity, row, held, day, hero_at=hero_at)
+    for identity, row, reason in later_game_master.due(look, day):
+        if reason:
+            yield [LaterFactSettled(row_id=identity, outcome="dropped", reason=reason, day=day)], []
+        else:
+            yield from _land(look, identity, row, {}, day, hero_at=hero_at)
 
 
 def _stopped(simulation: Mapping[str, Any], before: Mapping[str, Any], row: Mapping[str, Any]) -> str:

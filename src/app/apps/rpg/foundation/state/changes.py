@@ -887,10 +887,11 @@ class FactClaimed(_Change):
 class LaterFactSet(_Change):
     """A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,
     with the order of the deed that wrote it, which the reducer gives. ``told_at``: ``"hero"``, or the places it is
-    told at; nothing for a ``silent`` row. An id is made once in a campaign."""
+    told at; nothing for a ``silent`` row. An id is made once in a campaign. The game master's row has none here: the
+    reducer names it by its order (section 6)."""
 
     type: Literal["later_fact_set"] = "later_fact_set"
-    row_id: str = Field(min_length=1)
+    row_id: str = ""
     source: str = Field(min_length=1)
     fact_id: str = Field(min_length=1)
     value: str | int | bool

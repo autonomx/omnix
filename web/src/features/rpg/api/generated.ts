@@ -10731,7 +10731,8 @@ export interface components {
          * LaterFactSet
          * @description A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,
          *     with the order of the deed that wrote it, which the reducer gives. ``told_at``: ``"hero"``, or the places it is
-         *     told at; nothing for a ``silent`` row. An id is made once in a campaign.
+         *     told at; nothing for a ``silent`` row. An id is made once in a campaign. The game master's row has none here: the
+         *     reducer names it by its order (section 6).
          */
         LaterFactSet: {
             /**
@@ -10748,7 +10749,10 @@ export interface components {
              * @default
              */
             needs_alive: string;
-            /** Row Id */
+            /**
+             * Row Id
+             * @default
+             */
             row_id: string;
             /**
              * Silent

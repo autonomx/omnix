@@ -356,8 +356,10 @@ def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
 
 def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
     """A fact the game master proposes (EV-0), or a consequence brought forward: folded in when its id is a fact's,
-    it contradicts no fact that holds (by id and value), and its line names no secret; within the day's limit."""
+    it contradicts no fact that holds (by id and value), it is no fact or line proposed before, and its line names no
+    secret; within the day's limit. One with ``after_days`` waits for its day (delayed-consequences.md, section 6)."""
     from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.direction import allows, counted
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -374,10 +376,18 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
         return refused(f"{fact_id} is an outcome the world's author left to the hero")
     if names_a_secret_here(simulation, told):
         return refused("its line names a secret")
+    waits = later_game_master.is_later(payload)
+    wrong = later_game_master.told_before(simulation, fact_id, told) or (
+        later_game_master.wrong(simulation, payload) if waits else "")
+    if wrong:
+        return refused(wrong)
     answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
     limit = allows(simulation, "fact", answering=answering)
     if limit:
         return refused(limit)
+    if waits:
+        return Folded([later_game_master.left_for_its_day(simulation, payload),
+                       counted(simulation, "fact", answering=answering)])
     return Folded([*later.write(simulation, fact_id, value, source="game_master",
                                 known=payload.get("known") is not False, told=told)[0], counted(simulation, "fact", answering=answering)])
 
