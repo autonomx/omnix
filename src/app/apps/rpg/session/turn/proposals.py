@@ -9,7 +9,7 @@ the turn row, and replay folds exactly that set in again (``fold_in``), whatever
 from __future__ import annotations
 
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import importlib
 import logging
 from typing import Any, Callable, Iterable, Mapping
@@ -94,6 +94,9 @@ class FoldRecord:
     dropped: tuple[tuple[Proposal, str], ...] = ()
     changes: tuple[StateChange, ...] = field(default=())
     replayed: bool = False  # folded from a turn row's recorded set, not from the store (``replay_folded``)
+    # the world's facts as the campaign was loaded, before anything was folded in (conduct-and-character.md, section 6,
+    # Q-858); None where no load recorded them. Never reported, and no reason to call a record of nothing something.
+    facts: Mapping[str, Any] | None = None
 
     def reported(self) -> dict[str, Any]:
         return {"folded": [proposal.recorded() for proposal in self.folded],
@@ -210,17 +213,20 @@ def fold_at_load(session_id: str, document: dict[str, Any]) -> dict[str, Any]:
     none_pending = hint is not None and hint == (session_id, False)
     proposals = (replayed if replayed is not None else [] if none_pending
                  else pending_proposals(session_id, document) if session_id else [])
+    from app.apps.rpg.rules.consequences import world_facts
+
+    facts = world_facts(_d(_sections.simulation_state_of(document)))
     document, record = fold_in(document, proposals) if proposals else (document, FoldRecord())
-    if replayed is not None:
-        record = FoldRecord(folded=record.folded, dropped=record.dropped, changes=record.changes, replayed=True)
-    _FOLDED.set(record)
+    _FOLDED.set(replace(record, facts=facts, replayed=replayed is not None))
     return document
 
 
 def take_folded() -> FoldRecord:
     """What this turn's load folded in, once: a second turn in the same context starts from nothing."""
-    record = _FOLDED.get() or FoldRecord()
+    record = _FOLDED.get()
     _FOLDED.set(None)
+    if record is None:  # not "or": a record of nothing folded in is false, and still says what the facts were
+        record = FoldRecord()
     return record
 
 

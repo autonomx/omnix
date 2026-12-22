@@ -4089,6 +4089,77 @@ class ConductMoved(_Change):
     settled: list[str] = Field(default_factory=list)
 
 
+class CharacterChanged(_Change):
+    """Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one
+    (``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the
+    event, of whom, its cause, and what the dead were to them. ``uses``: it used up their year and the settlement's
+    quarter (every cause but an author's). ``spoken``: the hero had spoken with them by then; ``bent``: laid over a
+    bent, for want of a profile; ``swayed``: by the hero's example, once for good. Never sent as it stands."""
+
+    type: Literal["character_changed"] = "character_changed"
+    npc_id: str = Field(min_length=1)
+    trait: str = ""
+    leaning: str = ""
+    was: int | str = ""
+    now: int | str = ""
+    because: dict[str, str] = Field(default_factory=dict)
+    day: int = Field(default=0, ge=0)
+    settlement: str = ""
+    year: int = 0
+    quarter: int = Field(default=0, ge=0, le=3)
+    uses: bool = True
+    spoken: bool = False
+    bent: bool = False
+    swayed: bool = False
+
+
+class CharacterTheft(BaseModel):
+    """One of someone's own thefts, as ``characters.crimes`` keeps it: whose, which act ("" for all), its day."""
+
+    model_config = ConfigDict(extra="forbid")
+    npc_id: str = Field(min_length=1)
+    act_id: str = ""
+    day: int = Field(default=0, ge=0)
+
+
+class CharacterNoted(_Change):
+    """What happened to people, noted, looked at, left to wait or done with (conduct-and-character.md, section 6):
+    ``events`` the new ones whole, ``gone`` and ``waits`` by id; thefts begun, ``struck`` off, ``counted`` as
+    unanswered, and the counts ``spent`` in a pattern (section 7); ``noticed`` whom the hero has now spoken with since
+    their change; ``emptied`` when the setting is off. Never sent."""
+
+    type: Literal["character_noted"] = "character_noted"
+    day: int = Field(default=0, ge=0)
+    events: list[dict[str, Any]] = Field(default_factory=list)
+    gone: list[str] = Field(default_factory=list)
+    waits: list[str] = Field(default_factory=list)
+    thefts: list[CharacterTheft] = Field(default_factory=list)
+    struck: list[CharacterTheft] = Field(default_factory=list)
+    counted: list[CharacterTheft] = Field(default_factory=list)
+    spent: list[str] = Field(default_factory=list)
+    noticed: list[str] = Field(default_factory=list)
+    emptied: bool = False
+
+
+class CompanionTally(BaseModel):
+    """How many of the turn's deeds a companion saw go each way on one scale."""
+
+    model_config = ConfigDict(extra="forbid")
+    npc_id: str = Field(min_length=1)
+    scale: str = Field(min_length=1)
+    good: int = Field(default=0, ge=0)
+    bad: int = Field(default=0, ge=0)
+
+
+class CompanionSaw(_Change):
+    """What the turn's deeds of the hero's showed the companions who saw them (conduct-and-character.md, section 7),
+    and ``left``: whose tally goes, companions no more. Never sent."""
+
+    type: Literal["companion_saw"] = "companion_saw"
+    tallies: list[CompanionTally] = Field(default_factory=list)
+    left: list[str] = Field(default_factory=list)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -4149,7 +4220,8 @@ StateChange = Annotated[
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
-    | (ConductMoved)  # the hero's conduct (conduct-and-character.md, section 3)
+    # the hero's conduct, and what changes people (conduct-and-character.md, sections 3, 6 and 7)
+    | (ConductMoved | CharacterChanged | CharacterNoted | CompanionSaw)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

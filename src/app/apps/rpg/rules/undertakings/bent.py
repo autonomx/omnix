@@ -50,11 +50,19 @@ def kept(simulation: Mapping[str, Any]) -> set[str]:
     return {_s(npc) for npc in _l(_d(_sections.undertakings_of(simulation)).get("bents")) if _s(npc)}
 
 
+def on_bent(simulation: Mapping[str, Any]) -> set[str]:
+    """Everyone read through their bent: those it is kept for, and those a change of character was laid over theirs
+    (conduct-and-character.md, section 6; Q-850), however many are kept."""
+    from app.apps.rpg.rules.character.now import on_a_bent
+
+    return kept(simulation) | on_a_bent(simulation)
+
+
 def character_of(simulation: Mapping[str, Any], npc_id: str) -> Bent:
     """The character the choice reads: their written profile where they have one, else their bent."""
     from app.apps.rpg.rules.dialogue.profiles import has_profile, profile_of
 
-    if has_profile(simulation, npc_id) or npc_id in kept(simulation):
+    if has_profile(simulation, npc_id) or npc_id in on_bent(simulation):
         profile = profile_of(simulation, npc_id)
         leaning = next((row for row in profile.leanings if row[0] in F.BENT_LEANINGS), None)
         return Bent(dict(profile.temperament), leaning)
@@ -64,7 +72,7 @@ def character_of(simulation: Mapping[str, Any], npc_id: str) -> Bent:
 def folded(simulation: Mapping[str, Any], npc_id: str, raw: Mapping[str, Any]) -> dict[str, Any]:
     """A profile coming into this campaign for someone in ``bents``: its temperament the bent's five numbers, its
     leanings giving way to the bent's one where the two disagree. As it was for anyone else."""
-    if npc_id not in kept(simulation):
+    if npc_id not in on_bent(simulation):
         return dict(raw)
     bent = bent_of(simulation, npc_id)
     out = {**raw, "temperament": dict(bent.temperament)}
@@ -74,4 +82,4 @@ def folded(simulation: Mapping[str, Any], npc_id: str, raw: Mapping[str, Any]) -
     return out
 
 
-__all__ = ["Bent", "TRAITS", "bent_of", "character_of", "folded", "kept"]
+__all__ = ["Bent", "TRAITS", "bent_of", "character_of", "folded", "kept", "on_bent"]

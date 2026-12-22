@@ -222,6 +222,8 @@ export interface RpgPersonAskPreview {
 
 export interface RpgPersonLikePreview {
   bio?: string;
+  /** "Changed since autumn", once the hero has noticed. */
+  changed?: string;
   temperament?: string;
   interests?: string[];
   values?: string[];

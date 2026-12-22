@@ -44,14 +44,27 @@ def conduct_moved(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     """The turn's ``ConductMoved``, or nothing when it moves nothing. It says nothing."""
     from app.apps.rpg.rules.settings import your_character
 
-    turn = _Turn(simulation, changes, before if before is not None else simulation, player)
-    for deed in read(simulation, changes):
-        turn.take(deed)
+    turn = _taken(simulation, changes, before, player)
     turn.forget()
     deeds = turn.deeds if your_character(simulation) else []
     if not (deeds or turn.struck or turn.settled):
         return [], []
     return [ConductMoved(day=turn.day, deeds=deeds, attacked=turn.struck, settled=turn.settled)], []
+
+
+def counted(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
+            before: Mapping[str, Any] | None = None, player: bool = True) -> list[ConductDeed]:
+    """The turn's deeds that count, whatever the setting: what a companion who saw them learns from (section 7). Read
+    before ``conduct_moved``'s own change is in, which takes the settled off ``attacked``."""
+    return _taken(simulation, changes, before, player).deeds
+
+
+def _taken(simulation: Mapping[str, Any], changes: Sequence[StateChange], before: Mapping[str, Any] | None,
+           player: bool) -> _Turn:
+    turn = _Turn(simulation, changes, before if before is not None else simulation, player)
+    for deed in read(simulation, changes):
+        turn.take(deed)
+    return turn
 
 
 class _Turn:
@@ -289,4 +302,4 @@ def _troubles(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {_s(key): _d(row) for key, row in _d(troubles(simulation)).items()}
 
 
-__all__ = ["CONFESSED_DAYS", "FORGOTTEN_DAYS", "GREAT_GIFT_MEALS", "conduct_moved"]
+__all__ = ["CONFESSED_DAYS", "FORGOTTEN_DAYS", "GREAT_GIFT_MEALS", "conduct_moved", "counted"]

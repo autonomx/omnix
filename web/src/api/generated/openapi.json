@@ -12190,6 +12190,125 @@
         "title": "CharacterAvatarPack",
         "type": "object"
       },
+      "CharacterChanged": {
+        "additionalProperties": false,
+        "description": "Someone is a little other than they were (conduct-and-character.md, section 6): one ``trait`` moved by one\n(``was`` and ``now`` numbers), or one ``leaning`` by one step (``for``, ``against`` or none). ``because``: the\nevent, of whom, its cause, and what the dead were to them. ``uses``: it used up their year and the settlement's\nquarter (every cause but an author's). ``spoken``: the hero had spoken with them by then; ``bent``: laid over a\nbent, for want of a profile; ``swayed``: by the hero's example, once for good. Never sent as it stands.",
+        "properties": {
+          "because": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Because",
+            "type": "object"
+          },
+          "bent": {
+            "default": false,
+            "title": "Bent",
+            "type": "boolean"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "title": "Leaning",
+            "type": "string"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Now"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quarter": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": 0,
+            "title": "Quarter",
+            "type": "integer"
+          },
+          "settlement": {
+            "default": "",
+            "title": "Settlement",
+            "type": "string"
+          },
+          "spoken": {
+            "default": false,
+            "title": "Spoken",
+            "type": "boolean"
+          },
+          "swayed": {
+            "default": false,
+            "title": "Swayed",
+            "type": "boolean"
+          },
+          "trait": {
+            "default": "",
+            "title": "Trait",
+            "type": "string"
+          },
+          "type": {
+            "const": "character_changed",
+            "default": "character_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "uses": {
+            "default": true,
+            "title": "Uses",
+            "type": "boolean"
+          },
+          "was": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Was"
+          },
+          "year": {
+            "default": 0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "trait",
+          "leaning",
+          "was",
+          "now",
+          "day",
+          "settlement",
+          "year",
+          "quarter",
+          "uses",
+          "spoken",
+          "bent",
+          "swayed"
+        ],
+        "title": "CharacterChanged",
+        "type": "object"
+      },
       "CharacterDataActionRequest": {
         "additionalProperties": false,
         "description": "All destructive choices are independent and require typed confirmation.",
@@ -12333,6 +12452,75 @@
           "generated_at"
         ],
         "title": "CharacterDataExport",
+        "type": "object"
+      },
+      "CharacterEffect": {
+        "additionalProperties": false,
+        "description": "Who someone is moved one step (conduct-and-character.md, 6): a trait up or down by one, or a leaning towards\n``for`` or ``against``, once each time the condition comes to hold.",
+        "properties": {
+          "delta": {
+            "default": 0,
+            "enum": [
+              -1,
+              0,
+              1
+            ],
+            "title": "Delta",
+            "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "enum": [
+              "",
+              "mercy",
+              "honesty",
+              "law",
+              "freedom",
+              "gain",
+              "loyalty",
+              "daring",
+              "caution"
+            ],
+            "title": "Leaning",
+            "type": "string"
+          },
+          "npc": {
+            "minLength": 1,
+            "title": "Npc",
+            "type": "string"
+          },
+          "stance": {
+            "default": "",
+            "enum": [
+              "",
+              "for",
+              "against"
+            ],
+            "title": "Stance",
+            "type": "string"
+          },
+          "trait": {
+            "default": "",
+            "enum": [
+              "",
+              "warmth",
+              "caution",
+              "greed",
+              "candour",
+              "temper"
+            ],
+            "title": "Trait",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc",
+          "trait",
+          "delta",
+          "leaning",
+          "stance"
+        ],
+        "title": "CharacterEffect",
         "type": "object"
       },
       "CharacterHermesSyncStatus": {
@@ -12588,6 +12776,93 @@
           "scene_guests"
         ],
         "title": "CharacterLiveCallRuntime",
+        "type": "object"
+      },
+      "CharacterNoted": {
+        "additionalProperties": false,
+        "description": "What happened to people, noted, looked at, left to wait or done with (conduct-and-character.md, section 6):\n``events`` the new ones whole, ``gone`` and ``waits`` by id; thefts begun, ``struck`` off, ``counted`` as\nunanswered, and the counts ``spent`` in a pattern (section 7); ``noticed`` whom the hero has now spoken with since\ntheir change; ``emptied`` when the setting is off. Never sent.",
+        "properties": {
+          "counted": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Counted",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "emptied": {
+            "default": false,
+            "title": "Emptied",
+            "type": "boolean"
+          },
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "noticed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Noticed",
+            "type": "array"
+          },
+          "spent": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spent",
+            "type": "array"
+          },
+          "struck": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Struck",
+            "type": "array"
+          },
+          "thefts": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterTheft"
+            },
+            "title": "Thefts",
+            "type": "array"
+          },
+          "type": {
+            "const": "character_noted",
+            "default": "character_noted",
+            "title": "Type",
+            "type": "string"
+          },
+          "waits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Waits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "day",
+          "emptied"
+        ],
+        "title": "CharacterNoted",
         "type": "object"
       },
       "CharacterPerformance": {
@@ -12893,6 +13168,35 @@
           "updated_at"
         ],
         "title": "CharacterSessionSummary",
+        "type": "object"
+      },
+      "CharacterTheft": {
+        "additionalProperties": false,
+        "description": "One of someone's own thefts, as ``characters.crimes`` keeps it: whose, which act (\"\" for all), its day.",
+        "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "act_id",
+          "day"
+        ],
+        "title": "CharacterTheft",
         "type": "object"
       },
       "CharacterVersionListResponse": {
@@ -15738,6 +16042,73 @@
           "type"
         ],
         "title": "CompanionReturned",
+        "type": "object"
+      },
+      "CompanionSaw": {
+        "additionalProperties": false,
+        "description": "What the turn's deeds of the hero's showed the companions who saw them (conduct-and-character.md, section 7),\nand ``left``: whose tally goes, companions no more. Never sent.",
+        "properties": {
+          "left": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left",
+            "type": "array"
+          },
+          "tallies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanionTally"
+            },
+            "title": "Tallies",
+            "type": "array"
+          },
+          "type": {
+            "const": "companion_saw",
+            "default": "companion_saw",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "CompanionSaw",
+        "type": "object"
+      },
+      "CompanionTally": {
+        "additionalProperties": false,
+        "description": "How many of the turn's deeds a companion saw go each way on one scale.",
+        "properties": {
+          "bad": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Bad",
+            "type": "integer"
+          },
+          "good": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Good",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "scale": {
+            "minLength": 1,
+            "title": "Scale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "scale",
+          "good",
+          "bad"
+        ],
+        "title": "CompanionTally",
         "type": "object"
       },
       "CompanionWageMissed": {
@@ -24835,6 +25206,16 @@
         "additionalProperties": false,
         "description": "What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,\nread by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold.",
         "properties": {
+          "character": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CharacterEffect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "closes": {
             "anyOf": [
               {
@@ -93077,7 +93458,9 @@
                   "challenge_resolved": "#/components/schemas/ChallengeResolved",
                   "challenger_met": "#/components/schemas/ChallengerMet",
                   "changes_seen": "#/components/schemas/ChangesSeen",
+                  "character_changed": "#/components/schemas/CharacterChanged",
                   "character_kept": "#/components/schemas/CharacterKept",
+                  "character_noted": "#/components/schemas/CharacterNoted",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "child_born": "#/components/schemas/ChildBorn",
                   "child_expected": "#/components/schemas/ChildExpected",
@@ -93100,6 +93483,7 @@
                   "companion_paid": "#/components/schemas/CompanionPaid",
                   "companion_picked": "#/components/schemas/CompanionPicked",
                   "companion_returned": "#/components/schemas/CompanionReturned",
+                  "companion_saw": "#/components/schemas/CompanionSaw",
                   "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
                   "conduct_moved": "#/components/schemas/ConductMoved",
@@ -94492,6 +94876,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/ConductMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/CharacterChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/CharacterNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionSaw"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"

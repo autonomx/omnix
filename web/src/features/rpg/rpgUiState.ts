@@ -470,6 +470,7 @@ function buildLike(value: unknown): RpgPersonLikePreview | undefined {
   const texts = (key: string) => firstArray(like[key]).filter((text): text is string => typeof text === 'string' && Boolean(text.trim()));
   const found: RpgPersonLikePreview = {
     ...(firstString(like.bio) ? { bio: firstString(like.bio) } : {}),
+    ...(firstString(like.changed) ? { changed: firstString(like.changed) } : {}),
     ...(firstString(like.temperament) ? { temperament: firstString(like.temperament) } : {}),
     ...(texts('interests').length ? { interests: texts('interests') } : {}),
     ...(texts('values').length ? { values: texts('values') } : {}),

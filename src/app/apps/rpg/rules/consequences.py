@@ -23,7 +23,9 @@ mechanic:
   to hold; a quest's own ``requires`` and ``forbids`` facts gate its offer too (``quest_open``). A story thread's act
   is closed only while held or offered, and its thread writes a replacement (main-story.md, Q-120);
 - ``pressure``: ``{"id": pressure id, "delta": n}``, a pressure moved, once, when the condition comes to hold
-  (``rules/pressures.py``, ``fact_effect_pulls``), carrying the package's source in its cause.
+  (``rules/pressures.py``, ``fact_effect_pulls``), carrying the package's source in its cause;
+- ``character``: ``{"npc": id, "trait": name, "delta": 1 or -1}`` or ``{"npc": id, "leaning": name, "stance": "for" or
+  "against"}``, who someone is moved one step, each time the condition comes to hold (``rules/character/author.py``).
 
 Group standing is shown in words, by band (``standing_band``); a group's members (``group_members``, the play
 section, or ``members`` on the group) answer for it in conversation.
@@ -64,7 +66,8 @@ def fact_value(simulation: Mapping[str, Any], fact_id: str) -> Any:
     return world_facts(simulation).get(fact_id, {}).get("value")
 
 
-def _holds(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> bool:
+def holds(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Whether every fact of ``when`` stands in ``facts`` with its value."""
     return all(fact in facts and facts[fact].get("value") == value for fact, value in when.items())
 
 
@@ -77,7 +80,7 @@ def holding(simulation: Mapping[str, Any], effect: str) -> list[dict[str, Any]]:
     """The ``effect`` of every entry whose condition holds now."""
     facts = world_facts(simulation)
     return [_d(row.get(effect)) for row in fact_effects(simulation)
-            if isinstance(row.get(effect), Mapping) and _holds(_d(row.get("when")), facts)]
+            if isinstance(row.get(effect), Mapping) and holds(_d(row.get("when")), facts)]
 
 
 # -- read by the rules that own each mechanic ------------------------------------------------------------------
@@ -151,7 +154,7 @@ def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}:
         return False
     requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
-    return _holds(requires, facts) and not (forbids and _holds(forbids, facts))
+    return holds(requires, facts) and not (forbids and holds(forbids, facts))
 
 
 def group_members(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -269,7 +272,7 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     quests, logged = _quest_rows(simulation), _logged(simulation)
     for row in fact_effects(simulation):
         when = _d(row.get("when"))
-        if not when or _holds(when, before) or not _holds(when, after):
+        if not when or holds(when, before) or not holds(when, after):
             continue  # one-time effects fire when their condition comes to hold
         if isinstance(row.get("standing"), Mapping):
             effect = _d(row["standing"])

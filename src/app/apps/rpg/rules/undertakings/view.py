@@ -31,6 +31,9 @@ from app.apps.rpg.foundation.state.changes import (
     SettlementLeft,
     CaravanRobbed,
     ChangesSeen,
+    CharacterChanged,
+    CharacterNoted,
+    CompanionSaw,
     ConductMoved,
     GoodsHeld,
     HomeMoved,
@@ -80,7 +83,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
-          ConductMoved)  # the hero's conduct holds the numbers (conduct-and-character.md, section 4)
+          ConductMoved,  # the hero's conduct holds the numbers (conduct-and-character.md, section 4)
+          CharacterChanged, CharacterNoted, CompanionSaw)  # and what changes people says why (section 8)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 

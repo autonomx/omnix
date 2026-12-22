@@ -390,14 +390,19 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """"What they're like" (real-people.md, 5, Q-134): the profile in words, for a section the player opens; never a
-    number, a weight or a secret, and nothing for a person with no profile yet."""
+    number, a weight or a secret, and nothing for a person with no profile yet. ``changed``: since when they are
+    other than they were, once the hero has noticed (conduct-and-character.md, 6), with a profile or without."""
     from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.character.telling import since
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import told
 
     world = sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, Mapping) else {}
     like = told(simulation, npc_id, list(secrets_held(people)))
+    changed = since(simulation, npc_id)
+    if changed:
+        like = {**like, "changed": changed}
     return {"like": like} if like else {}
 
 

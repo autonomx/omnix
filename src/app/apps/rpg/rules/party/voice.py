@@ -4,13 +4,15 @@ On a turn with no reaction to a deed, a member may speak up when the turn gives 
 in its committed changes and the campaign as the turn leaves it:
 
 - ``rival`` (kind 3, a relationship moment): their pair's regard with another member fell below ``pairs.SNIPING``;
+- ``changed`` (kind 3): at a rest or a journey's end, the road with the hero has changed who they are
+  (conduct-and-character.md, 7);
 - ``place`` (kind 4): the party arrived at their home, or at a place they shield;
 - ``shielded`` (kind 4): someone they shield is here, where they were not before this turn;
 - ``need`` (kind 4): one of their needs reached its worst this turn.
 
 One speaker a turn, reactions included: the deed's reaction first (the deeds rule), then by kind, then the member who
 joined earliest. Each cause is spoken of once (``remarked`` on their row: a place once, a person or a need once a day,
-a rival once), so the same arrival or hunger is not told every turn. The narrator is told only the one chosen
+a rival or a change once), so the same arrival or hunger is not told every turn. The narrator is told only the one chosen
 speaker and their reason (``about``), never the candidates.
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.party.members import active_members, person
 
 REMEMBERED = 20  # the causes a member's row keeps as spoken of, the oldest dropped first
-_KIND = {"rival": 3, "place": 4, "shielded": 4, "need": 4}  # party.md, 8: the order kinds are chosen in
+_KIND = {"rival": 3, "changed": 3, "place": 4, "shielded": 4, "need": 4}  # party.md, 8: the order kinds are chosen in
 
 
 def _day(simulation: Mapping[str, Any]) -> int:
@@ -53,6 +55,7 @@ def _place_name(simulation: Mapping[str, Any], location_id: str) -> str:
 def _causes(simulation: Mapping[str, Any], row: Mapping[str, Any],
             changes: Sequence[StateChange]) -> list[tuple[str, str, str]]:
     """This member's causes to speak this turn: (kind, its remembered key, what the narrator is told)."""
+    from app.apps.rpg.rules.character.company import told as changed_by_the_road
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.party.join import home
     from app.apps.rpg.rules.party.pairs import SNIPING
@@ -85,6 +88,9 @@ def _causes(simulation: Mapping[str, Any], row: Mapping[str, Any],
                 if now >= NEED_CRITICAL_AT > now - int(getattr(change, need, 0) or 0):
                     found.append(("need", f"need:{need}:{day}", {"hunger": "being starved", "thirst": "being parched",
                                                                  "fatigue": "being worn out"}.get(need, f"their {need}")))
+    changed = changed_by_the_road(simulation, npc_id, day) if occasion(changes) else ""
+    if changed:
+        found.append(("changed", "changed:example", f"seeing that the road has changed them: they are {changed} now"))
     remarked = set(map(_s, _l(row.get("remarked"))))
     return [cause for cause in dict.fromkeys(found) if cause[1] not in remarked]
 
@@ -101,6 +107,7 @@ def interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) 
         npc_id = _s(row.get("npc_id"))
         name = _s(row.get("name")) or npc_id
         told = {"rival": f"{name} has had about enough of {about.split(' is getting')[0]}.",
+                "changed": f"{name} speaks of how the road has changed them.",
                 "place": f"{name} has something to say about this place.",
                 "shielded": f"{name} has something to say about {about.removeprefix('seeing ').split(',')[0]}.",
                 "need": f"{name} speaks up: they are {about.removeprefix('being ')}."}[kind]

@@ -780,6 +780,19 @@ class ConductSection(Section):
         return cls(conduct=_mapping(read_path(document, ("simulation_state", "conduct"))))
 
 
+class CharactersSection(Section):
+    """What events have made of people (docs/rpg/design/conduct-and-character.md, sections 6 to 8): written by
+    ``CharacterChanged``, ``CharacterNoted`` and ``CompanionSaw`` alone (``foundation/state/character_book.py``)."""
+
+    PATHS = (("simulation_state", "characters"),)
+
+    characters: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> CharactersSection:
+        return cls(characters=_mapping(read_path(document, ("simulation_state", "characters"))))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -830,6 +843,7 @@ SECTIONS: dict[str, type[Section]] = {
     "aspirations": AspirationsSection,
     "homes": HomesSection,
     "conduct": ConductSection,
+    "characters": CharactersSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

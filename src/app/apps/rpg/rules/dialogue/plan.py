@@ -93,6 +93,7 @@ class DialoguePlan:
     weather: str = ""  # what a local, asked, says the weather will do (rules/forecast.told)
     # Who they are (real-people.md, 1): their bio, temperament in words, interests, values, manner and want.
     person: dict[str, Any] = field(default_factory=dict)
+    changed: str = ""  # what has become of them since that was written (conduct-and-character.md, 6), in words
     asking: tuple[dict[str, str], ...] = ()  # what they want first, by subject, with the rules' terms (section 2)
     refusing: tuple[str, ...] = ()  # what they won't tell, by what it is about: trust would change it
     withheld: tuple[str, ...] = ()  # the text of what they keep back: never in the prompt, matched like a secret
@@ -122,7 +123,8 @@ class DialoguePlan:
         never sees, so the line can be shown as it is written (roadmap §7 Q-12); ``line_keeps_the_plan`` still checks
         the written line against them."""
         return {key: value for key, value in {
-            "speaker": self.speaker_name, "who_they_are": dict(self.person), "stance": self.stance,
+            "speaker": self.speaker_name, "who_they_are": dict(self.person),
+            **({"what_has_become_of_them": self.changed} if self.changed else {}), "stance": self.stance,
             "voice": self.voice, "role": self.role,
             "hero": dict(self.hero),
             "brushes_the_hero_off": self.brushed,
@@ -599,6 +601,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
+    from app.apps.rpg.rules.character.telling import line as _changed
 
     return DialoguePlan(
         speaker_id=speaker_id, speaker_name=name, role=role_of(simulation, speaker_id), stance=stance,
@@ -617,7 +620,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         player_said=text, step=carried if settled else "",
         news=tuple(news), heard=tuple(heard),
         weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
-        person=_profiles.told(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
+        person=_profiles.told(simulation, speaker_id, secrets_kept),
+        changed=_changed(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
         refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),

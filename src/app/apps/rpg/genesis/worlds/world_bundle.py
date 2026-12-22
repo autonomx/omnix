@@ -232,7 +232,7 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 def bundle_version(data: Any) -> int:
     """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
-    itself has a conduct (conduct-and-character.md); 4 when it names a price in points,
+    itself has a conduct, or a fact changes who someone is (conduct-and-character.md); 4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
@@ -243,14 +243,17 @@ def bundle_version(data: Any) -> int:
 
 
 def _has_conduct(value: Any) -> bool:
-    """Whether a way is marked with a conduct (``{"mercy": "merciful"}``), or the world has a scale of its own for it
-    (``counts``)."""
+    """Whether a way is marked with a conduct (``{"mercy": "merciful"}``), the world has a scale of its own for it
+    (``counts``), or a fact's effect changes who someone is (``character``)."""
     if isinstance(value, list):
         return any(_has_conduct(row) for row in value)
     if not isinstance(value, Mapping):
         return False
     conduct = value.get("conduct")
     if isinstance(conduct, Mapping) and set(conduct) & {"mercy", "honesty", "generosity", "loyalty", "counts"}:
+        return True
+    character = value.get("character")
+    if isinstance(character, Mapping) and character.get("npc") and (character.get("trait") or character.get("leaning")):
         return True
     return any(_has_conduct(row) for row in value.values() if isinstance(row, (list, Mapping)))
 

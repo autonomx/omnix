@@ -19,7 +19,7 @@ launch readiness can say so.
 
 - ``canon.fact_effects``: what the world's facts change (evolution roadmap EV-1, ``rules/consequences.py``): each a
   condition on facts and one effect (a price, an offer given free once, a seller closed, a place's line, a group's
-  standing, a quest opened or closed).
+  standing, a quest opened or closed, who a person is moved one step).
 - ``canon.group_members``: who answers for each group, where the lore does not say.
 - ``canon.budgets``: the level budgets (EV-2, ``rules/budgets.py``): a row per level, of what a hero of it should meet,
   carry and earn; a level the world leaves out is played from the derived row.
@@ -622,7 +622,26 @@ class QuestEffect(_Section):
         return self
 
 
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure")
+class CharacterEffect(_Section):
+    """Who someone is moved one step (conduct-and-character.md, 6): a trait up or down by one, or a leaning towards
+    ``for`` or ``against``, once each time the condition comes to hold."""
+
+    npc: str = Field(min_length=1)
+    trait: Literal["", "warmth", "caution", "greed", "candour", "temper"] = ""
+    delta: Literal[-1, 0, 1] = 0
+    leaning: Literal["", "mercy", "honesty", "law", "freedom", "gain", "loyalty", "daring", "caution"] = ""
+    stance: Literal["", "for", "against"] = ""
+
+    @model_validator(mode="after")
+    def _one_step(self) -> "CharacterEffect":
+        if bool(self.trait) == bool(self.leaning):
+            raise ValueError("character_effect_moves_one_trait_or_one_leaning")
+        if bool(self.trait) != bool(self.delta) or bool(self.leaning) != bool(self.stance):
+            raise ValueError("character_effect_is_one_step")
+        return self
+
+
+_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure", "character")
 
 
 class FactEffect(_Section):
@@ -638,13 +657,14 @@ class FactEffect(_Section):
     standing: StandingEffect | None = None
     quest: QuestEffect | None = None
     pressure: PressureEffect | None = None
+    character: CharacterEffect | None = None
     told: str = Field(default="", max_length=600)
 
     @model_validator(mode="after")
     def _one_effect(self) -> "FactEffect":
         if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
             raise ValueError("fact_effect_has_one_effect")
-        if (self.standing is not None or self.quest is not None or self.pressure is not None) and not self.when:
+        if (self.standing or self.quest or self.pressure or self.character) and not self.when:
             raise ValueError("fact_effect_once_needs_a_condition")
         return self
 
@@ -1125,6 +1145,8 @@ def play_section_findings(
             place("fact_effects", effect.whereabouts.location)
             if effect.whereabouts.npc not in npc_ids:
                 unknown.append(f"play_section_unknown_person:fact_effects:{effect.whereabouts.npc}")
+        if effect.character is not None and effect.character.npc not in npc_ids:
+            unknown.append(f"play_section_unknown_person:fact_effects:{effect.character.npc}")
         if effect.standing is not None and effect.standing.group not in group_ids:
             unknown.append(f"play_section_unknown_group:fact_effects:{effect.standing.group}")
         if effect.pressure is not None and effect.pressure.id not in {pressure.pressure_id for pressure in sections.pressures}:

@@ -39,7 +39,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "29",
+    "rpg.ai_compact_dialogue.plan", "30",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -74,7 +74,9 @@ _LINE_PROMPT = prompt_template(
     "they carry themselves and what they want now. Let it, more than their work, shape what they say and how: they "
     "have their own mind and may ask something back, bring up a worry or an interest of theirs, change the subject, "
     "joke, sulk or be short. They name their role only when asked who they are; a way of speaking shows at most once "
-    "in a line, and not in every line. Nobody helps a stranger for nothing: when wants_first holds something, "
+    "in a line, and not in every line. what_has_become_of_them, when set, came later and is truer than who_they_are "
+    "wherever the two differ: let it colour how they speak, and let them name the reason only when it comes up. "
+    "Nobody helps a stranger for nothing: when wants_first holds something, "
     "they ask that first, in their own words, at the price its terms give and no other (never another amount, item "
     "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "

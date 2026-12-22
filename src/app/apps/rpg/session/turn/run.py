@@ -162,6 +162,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.belief.course import course as belief_course
     from app.apps.rpg.rules.belief.judging import judging as belief_judging
     from app.apps.rpg.rules.belief.taboos import taboos_broken
+    from app.apps.rpg.rules.character.company import company
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.conduct.counting import conduct_moved
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
@@ -262,6 +263,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: belief_course(simulation, [*applied, *changes], start=start),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
+                 # what those deeds showed them of how the hero acts (conduct-and-character.md, 7); before the
+                 # hero's conduct, which counts the same deeds and then holds them as counted
+                 lambda simulation: company(simulation, [*applied, *changes], before=before, player=player),
                  # what the hero's own deeds say of them, seen or not (conduct-and-character.md, 3)
                  lambda simulation: conduct_moved(simulation, [*applied, *changes], before=before, player=player),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
@@ -283,6 +287,21 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
         changes += made
         lines += said
     return document, changes, lines
+
+
+def _people_changed(session: Mapping[str, Any], document: dict[str, Any], applied: list[StateChange], *, turn_id: str,
+                    facts: Mapping[str, Any] | None) -> tuple[dict[str, Any], list[StateChange]]:
+    """Last of the rules in both kinds of turn, over everything in the turn's list of changes (conduct-and-character.md,
+    6): what happened to people, noted for the day's rule to look at, and the author's word on whom a fact that came
+    to hold has changed, against ``facts``, those the campaign was loaded with."""
+    from app.apps.rpg.rules.character import author, events
+
+    before = _d(_sections.simulation_state_of(session))
+    simulation = _d(_sections.simulation_state_of(document))
+    made = [*events.noted(before, simulation, applied, turn_id=turn_id), *author.written(simulation, facts)]
+    if made:
+        document, _ = reduce(document, made)
+    return document, made
 
 
 def _story(lines: list[str]) -> list[str]:
@@ -423,6 +442,11 @@ def run_planned_turn(
     if projected is not None:
         document, _ = reduce(document, [projected])
         applied.append(projected)
+    # On every turn but a rewind (which puts an earlier game back, and in which nothing happened): the world's day may
+    # have passed on a refused one, and a death noted by no one is lost.
+    if planned.mechanic != "rewind":
+        document, changed_people = _people_changed(session, document, applied, turn_id=turn_id, facts=folded.facts)
+        applied += changed_people
     # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
     from app.apps.rpg.rules.noticing import kept
 
@@ -587,6 +611,8 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         seen = [*seen, *quest_lines]
     document, known = _knowledge(document, changes)
     changes.extend(known)
+    document, changed_people = _people_changed(session, document, changes, turn_id=turn_id, facts=folded.facts)
+    changes.extend(changed_people)
     place = outcome_lines(PlannedAction(mechanic="look"), document)[0].removeprefix("You look around ").rstrip(".")
     waiting = "" if asked else _still_waiting(session, document)
     if asked:
