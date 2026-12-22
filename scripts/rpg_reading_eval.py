@@ -58,7 +58,7 @@ def scenes(needed: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], dict
 
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     model = worlds.install_scripted_model()
-    setattr(provider_access, "rpg_llm_route", lambda: None)  # the scenes are brought about off the route
+    setattr(provider_access, "rpg_llm_route", lambda *_: None)  # the scenes are brought about off the route
     client = worlds.turn_client()
     documents: dict[tuple[str, str, str], dict[str, Any]] = {}
     for world, scene, state in sorted(needed):
@@ -123,7 +123,7 @@ def run(set_name: str, model: str, effort: str, limit: int) -> dict[str, Any]:
     counter = worlds.install_counting_provider(model=model, effort=effort)
     route = provider_access.rpg_llm_route()
     documents = scenes({(row["world"], row["scene"], row.get("state") or "") for row in items})
-    setattr(provider_access, "rpg_llm_route", lambda: route)
+    setattr(provider_access, "rpg_llm_route", lambda *_: route)
     setattr(provider_service, "get_provider", lambda *args, **kwargs: counter)
     rows = []
     for index, item in enumerate(items, 1):

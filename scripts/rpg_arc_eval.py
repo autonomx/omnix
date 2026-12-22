@@ -616,7 +616,7 @@ def run(model: str, effort: str, *, only: str = "", to_finale: bool = False, tri
     scripted = worlds.install_scripted_model()
 
     def use(model_for_phase: Any) -> None:  # no route: RPG's provider is the one named here
-        setattr(provider_access, "rpg_llm_route", lambda: None)
+        setattr(provider_access, "rpg_llm_route", lambda *_: None)
         setattr(provider_service, "get_provider", lambda *args, **kwargs: model_for_phase)
 
     use(scripted)

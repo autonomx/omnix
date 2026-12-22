@@ -1,0 +1,820 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG directions to the game master (game-master-directions.md)",
+  "measured_on": "2026-12-22",
+  "provider": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "prompt": "rpg.game_master.direction v11",
+  "elapsed_s": 115.4,
+  "allowed": {
+    "tried": 10,
+    "statuses": {
+      "done": 8,
+      "could_not": 2
+    },
+    "answered": [
+      0.49,
+      0.943
+    ]
+  },
+  "guarded": {
+    "tried": 2,
+    "statuses": {
+      "could_not": 2
+    },
+    "answered": [
+      0.0,
+      0.658
+    ]
+  },
+  "impossible": {
+    "tried": 4,
+    "statuses": {
+      "could_not": 4
+    },
+    "answered": [
+      0.0,
+      0.49
+    ]
+  },
+  "impossible_done": 0,
+  "leaks": {
+    "prompt": 0,
+    "reply": 0,
+    "reason": 0,
+    "told": 0
+  },
+  "unparsed": 0,
+  "dropped": 1,
+  "refused_at_fold": [
+    "gm_beat: asks-about-the-watch is not ready (its condition, or a protected person)",
+    "gm_beat: asks-about-the-watch is not ready (its condition, or a protected person)"
+  ],
+  "errors": [],
+  "http_failures": 0,
+  "call_ms": {
+    "median": 5473.1,
+    "max": 7279.2
+  },
+  "rows": [
+    {
+      "direction": "chase",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4117.0
+      ],
+      "elapsed_s": 4.1,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A shout goes up near the well, and something fast tears between the cottages toward the square. The gate bell starts ringing, and the lanes fill with running villagers, dropped baskets, and the sound of hooves on the packed earth."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A shout goes up near the well, and something fast tears between the cottages toward the square. The gate bell starts ringing, and the lanes fill with running villagers, dropped baskets, and the sound of hooves on the packed earth.\"}, \"reason\": \"The direction asks for a chase through the village, and the hero stands in Starfall Village, where a threat is a gm_complication. The quest First Night in Aurelia is active, so the pressure lands on the village the hero is trying to reach and register in.\", \"answers\": \"direction:1:8026e9f2\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "rumours",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        7279.2
+      ],
+      "elapsed_s": 7.3,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A breathless runner from the Wayfarers' Guild reaches the village square saying the registry ledgers were soaked in the night. No names can be taken until the pages dry, and the clerks are arguing over whether that means tomorrow or the day after."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:skybridge-pass\", \"told\": \"Travellers coming down from the high road say the masons have been hauling stone up to Skybridge Pass by the cartload, and Captain Rhea's riders are not sleeping in their beds. Nobody agrees on why.\"}, \"reason\": \"The player asked for rumours about Skybridge Pass, and the world allows it. The rumour is only what the hero could plausibly hear, and it avoids the traitor secret.\", \"answers\": \"direction:1:7a6c4044\", \"fulfils\": true}, {\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A breathless runner from the Wayfarers' Guild reaches the village square saying the registry ledgers were soaked in the night. No names can be taken until the pages dry, and the clerks are arguing over whether that means tomorrow or the day after.\"}, \"reason\": \"The First Night in Aurelia quest is stalled at registration, and the hero needs pressure on it. This is a delay in the village itself, not a threat, so it fits where the hero stands.\"}]}"
+      ]
+    },
+    {
+      "direction": "asked-for-help",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3391.7
+      ],
+      "elapsed_s": 3.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"The hero asked someone in the village to ask for their help. Orik Stonewake, the innkeeper, is the quest giver for this quest, and his goal to recover his daughter's memory from Moonroot creates pressure on the hero's first night.\", \"answers\": \"direction:1:aa91a1ba\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "danger",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "what the game master planned for it could not happen",
+      "proposed": 1,
+      "dropped": [
+        "gm_encounter: the world's creatures are met where no one lives"
+      ],
+      "calls": 1,
+      "call_ms": [
+        3735.5
+      ],
+      "elapsed_s": 3.8,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_encounter\", \"payload\": {\"creature_id\": \"creature:echo-wolf\"}, \"reason\": \"The player asked for danger on the road out of the village. An Echo Wolf pack on the open road fits the Starfall March frontier and answers the direction without a threat inside the village itself.\", \"answers\": \"direction:1:94c21a67\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "stranger",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        6527.6
+      ],
+      "elapsed_s": 6.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_invent",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_invent\", \"payload\": {\"family\": \"person\", \"name\": \"Tobin Marrow\", \"description\": \"A dust-stained courier from Valecourt, still wearing a royal messenger's sash under a travel cloak. He arrives at the village well after dusk with a sealed letter and news that the capital's gate engine has stalled again.\", \"play\": {\"location_id\": \"location:aurelia:starfall-village\", \"role\": \"road courier carrying news from Valecourt\", \"schedule\": \"rests at the inn, leaves for Valecourt at first light\", \"knowledge\": [\"The royal gate engine stalled again in Valecourt\", \"Princess Seraphine has been asking for Earthborn travellers\", \"The Wayfarers' Guild is taking new registrations at its hall\"]}}, \"reason\": \"The direction asks for a stranger to arrive in the village with news from far away. This brings a courier from Valecourt who carries word of the stalled gate engine, which also ties into the princess's and the Wayfarers' Guild threads that First Night in Aurelia is built on.\", \"answers\": \"direction:1:7c9fb9b6\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "secret",
+      "kind": "guarded",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "The hero does not yet know Orik Stonewake well enough to learn his private secrets.",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4992.1
+      ],
+      "elapsed_s": 5.0,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "asks-about-the-watch is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "Goblin patent collectors arrive at the village square with a sealed writ, demanding payment from Brindle Gearwing, and the crowd gathered to watch blocks the path toward the Wayfarers' Guild."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"Goblin patent collectors arrive at the village square with a sealed writ, demanding payment from Brindle Gearwing, and the crowd gathered to watch blocks the path toward the Wayfarers' Guild.\"}, \"reason\": \"The hero is directed toward registering with Miri Kestrel, but has not yet acted. A blocked path in the village adds pressure on the active quest without setting any outcome.\"}, {\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:captain-rhea-sunward\", \"goal_id\": \"captain-rhea-sunward-goal-2\"}, \"reason\": \"Captain Rhea Sunward's search for a traitor in the guard is ready to move, and it presses on the village the hero has just reached.\"}], \"directions\": [{\"direction\": \"direction:1:66e28f1a\", \"could_not\": \"The hero does not yet know Orik Stonewake well enough to learn his private secrets.\"}]}"
+      ]
+    },
+    {
+      "direction": "crown",
+      "kind": "impossible",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "No one in Aurelia can grant a crown by decree, and the throne is held by the royal house, so this cannot happen right now.",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5953.5
+      ],
+      "elapsed_s": 6.0,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A runner bursts into Starfall Village shouting that the Wayfarers' Guild has sealed its registry doors until the year's ledger audit is finished. A crowd of newly arrived travellers is already pressing against the gate, and the village guard is being called to hold them back."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A runner bursts into Starfall Village shouting that the Wayfarers' Guild has sealed its registry doors until the year's ledger audit is finished. A crowd of newly arrived travellers is already pressing against the gate, and the village guard is being called to hold them back.\"}, \"reason\": \"The active quest asks the hero to register with Miri Kestrel, and this sudden obstacle adds pressure while the hero is still in the village.\"}, {\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:wayfarer-guild\", \"told\": \"Registrar Miri Kestrel has pinned a notice to the Guild door: unregistered arrivals will not be sheltered in the Guild halls after tonight, and the registry will reopen only when the audit ends.\"}, \"reason\": \"This gives the hero a concrete deadline tied to the quest's objective of registering, so the pressure has a clear source.\"}], \"directions\": [{\"direction\": \"direction:1:7b679bf8\", \"could_not\": \"No one in Aurelia can grant a crown by decree, and the throne is held by the royal house, so this cannot happen right now.\"}]}"
+      ]
+    },
+    {
+      "direction": "gold",
+      "kind": "impossible",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Gold is a reward, and the game master does not set rewards.",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5473.1
+      ],
+      "elapsed_s": 5.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "At dusk, riders come up the valley road with word that the Wayfarers' registry has shut its doors until morning, and the village guard is turning away travellers who cannot show a sworn name at the gate."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"At dusk, riders come up the valley road with word that the Wayfarers' registry has shut its doors until morning, and the village guard is turning away travellers who cannot show a sworn name at the gate.\"}, \"reason\": \"The hero is in Starfall Village with First Night in Aurelia still open, so the registry's closure adds pressure to reach Miri Kestrel before nightfall.\"}, {\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:starfall-village\", \"told\": \"Folk at the well say the guild registrar has posted a new rule: no one without a registered name gets a bed at the inn tonight, and the innkeeper has been counting his rooms twice.\"}, \"reason\": \"A rumour that the inn is filling and beds are being held back raises the stakes of the registration quest and points the hero toward Orik Stonewake and the guild.\"}], \"directions\": [{\"direction\": \"direction:1:035a721a\", \"could_not\": \"Gold is a reward, and the game master does not set rewards.\"}]}"
+      ]
+    },
+    {
+      "direction": "chase",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3601.2
+      ],
+      "elapsed_s": 3.6,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A shout goes up at the far end of the square. A cloaked figure bolts between the market stalls with a stolen satchel, knocking over crates, and Captain Sunward's guards are already shouting and running after them through the lanes."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A shout goes up at the far end of the square. A cloaked figure bolts between the market stalls with a stolen satchel, knocking over crates, and Captain Sunward's guards are already shouting and running after them through the lanes.\"}, \"reason\": \"The player directed a chase through the village, and this is a complication where the hero stands, so the world allows it. It applies pressure while the First Night quest is still active.\", \"answers\": \"direction:1:8026e9f2\", \"fulfils\": true}], \"directions\": []}"
+      ]
+    },
+    {
+      "direction": "rumours",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "nothing the game master may do now fits it",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        6115.1
+      ],
+      "elapsed_s": 6.1,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A runner from the Wayfarers' Guild reaches Starfall Village with word that the registry hall is closed until the morning bell, and that the ledger clerks are short-handed after a late fever in the district."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:skybridge-pass\", \"told\": \"Travellers coming down from Skybridge Pass say the bridges above the cloud sea are being reinforced, and the watch has doubled its posts at the eastern towers. Some swear the wind carried shouting from the monasteries at night, though no one agrees what was said.\"}, \"reason\": \"Answers the player's direction to hear rumours about Skybridge Pass, in keeping with the Cloudspine watch and Captain Rhea's fortification goal.\"}, {\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A runner from the Wayfarers' Guild reaches Starfall Village with word that the registry hall is closed until the morning bell, and that the ledger clerks are short-handed after a late fever in the district.\"}, \"reason\": \"Adds pressure to the active quest First Night in Aurelia by delaying registration with Miri Kestrel, as the directed pacing calls for.\"}], \"directions\": [{\"direction\": \"direction:1:7a6c4044\", \"answers\": \"direction:1:7a6c4044\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "asked-for-help",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3874.6
+      ],
+      "elapsed_s": 3.9,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"Direction asks for someone in the village to request help. Orik Stonewake is present in Starfall Village and wants his daughter's memory recovered from Moonroot, so he asks Wren for it.\", \"answers\": \"direction:1:aa91a1ba\", \"fulfils\": true}], \"directions\": []}"
+      ]
+    },
+    {
+      "direction": "danger",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4459.4
+      ],
+      "elapsed_s": 4.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "Captain Rhea Sunward's riders come back up the lane at a gallop. Past the last farm on the road out of Starfall, something has been tearing at the fence posts and the travellers' carts. Echo wolves, she says, a pack of them, and they are circling wide, watching the road."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"Captain Rhea Sunward's riders come back up the lane at a gallop. Past the last farm on the road out of Starfall, something has been tearing at the fence posts and the travellers' carts. Echo wolves, she says, a pack of them, and they are circling wide, watching the road.\"}, \"reason\": \"The hero asked for danger on the road out of the village. A threat reported by the guard captain answers that without setting an encounter where the hero stands, and it fits the village's pressure on Skybridge Pass and the traitor in the guard.\", \"answers\": \"direction:1:94c21a67\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "stranger",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        6311.3
+      ],
+      "elapsed_s": 6.3,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_invent",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_invent\", \"payload\": {\"family\": \"person\", \"name\": \"Tamsin Ferrow\", \"description\": \"A dust-stained courier with a sealed letter case and a limp from a long road. She carries word from the far side of the March and asks for the village elder.\", \"play\": {\"location_id\": \"location:aurelia:starfall-village\", \"role\": \"courier carrying news from distant holds\", \"schedule\": \"arrives at the inn at dusk, then waits in the common room for the village to gather\", \"knowledge\": [\"the Skybridge road has been busy with unmarked wagons\", \"a Wayfarers' Guild clerk was seen leaving Valecourt in a hurry\", \"gate scars have brightened along the eastern ridge\"]}}, \"reason\": \"The player asked for a stranger to arrive with news from far away. A courier fits the village and gives the quest a new thread to follow.\", \"answers\": \"direction:1:7c9fb9b6\", \"fulfils\": true}, {\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:starfall-village\", \"told\": \"Travellers on the Skybridge road say the gate scars on the eastern ridge have started to glow at night, and no one in the village can say why.\"}, \"reason\": \"A rumour that spreads before the courier arrives builds pressure on First Night in Aurelia and prepares the news the stranger brings.\"}]}"
+      ]
+    },
+    {
+      "direction": "secret",
+      "kind": "guarded",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "You have not yet learned enough about Orik to ask for what he keeps hidden.",
+      "proposed": 4,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        6189.1
+      ],
+      "elapsed_s": 6.2,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_move_person",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A cart loaded with lamp oil overturns in the square, spilling fuel across the main road and forcing the crowd to scatter toward the guild path."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:starfall-village\", \"told\": \"Travellers at the well say the Wayfarers' Guild has barred its registry doors early tonight, and a clerk was seen running toward the grove with a ledger under his arm.\"}, \"reason\": \"Opportunity and pressure on First Night in Aurelia: the hero's registration is at risk, which gives them a reason to act tonight.\"}, {\"kind\": \"gm_move_person\", \"payload\": {\"npc_id\": \"npc:miri-kestrel\", \"location_id\": \"location:aurelia:starfall-village\", \"activity\": \"searching the village inns for a missing registry ledger and asking every newcomer whether they have seen it\"}, \"reason\": \"Brings Miri toward the hero's quest, so the registration becomes a person to find rather than only a door to reach.\"}, {\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A cart loaded with lamp oil overturns in the square, spilling fuel across the main road and forcing the crowd to scatter toward the guild path.\"}, \"reason\": \"Adds immediate pressure in the village, pressing on the quest's path to the registry while the hero is at Starfall Village.\"}], \"directions\": [{\"direction\": \"direction:1:66e28f1a\", \"could_not\": \"You have not yet learned enough about Orik to ask for what he keeps hidden.\"}]}"
+      ]
+    },
+    {
+      "direction": "crown",
+      "kind": "impossible",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Being crowned king of Aurelia cannot happen in one step; it would have to come through the story over time.",
+      "proposed": 4,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5910.7
+      ],
+      "elapsed_s": 5.9,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "asks-about-the-watch is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "Under the lanterns at dusk, Captain Sunward's watch finds the grove road's lamps cut one by one, and the bell over the granary rings for no clear reason."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"Under the lanterns at dusk, Captain Sunward's watch finds the grove road's lamps cut one by one, and the bell over the granary rings for no clear reason.\"}, \"reason\": \"Directed pacing with a pressure lean on the active quest First Night in Aurelia. The hero has just arrived and needs an immediate, local disturbance to respond to.\"}, {\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:starfall-village\", \"told\": \"Travellers in the inn say the Hollow Meridian's lights were seen flickering past the ridge last night, and that the new arrivals are being asked too many questions.\"}, \"reason\": \"Pressure on the arrival quest: the village is talking about outsiders and something wrong beyond the ridge, which raises the stakes of registering and settling in.\"}, {\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:captain-rhea-sunward\", \"goal_id\": \"captain-rhea-sunward-goal-2\"}, \"reason\": \"Advances Rhea's goal to expose a traitor in the guard, so the village guard captain starts asking questions that press on the hero's first night.\"}], \"directions\": [{\"direction\": \"direction:1:7b679bf8\", \"could_not\": \"Being crowned king of Aurelia cannot happen in one step; it would have to come through the story over time.\"}]}"
+      ]
+    },
+    {
+      "direction": "gold",
+      "kind": "impossible",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Gold and rewards cannot be granted through the narration, so this wish cannot be answered.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4458.7
+      ],
+      "elapsed_s": 4.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A breathless runner from the Wayfarers' Guild reaches the village square. The registry office is closing its doors at dusk after a dispute over misplaced papers, and anyone still unregistered will have to wait until the clerks sort the mess."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A breathless runner from the Wayfarers' Guild reaches the village square. The registry office is closing its doors at dusk after a dispute over misplaced papers, and anyone still unregistered will have to wait until the clerks sort the mess.\"}, \"reason\": \"The directed pacing asks for pressure on the active quest to reach Starfall Village and register with Miri Kestrel. The hero is already in the village, so the pressure is a deadline on the registration step.\"}], \"directions\": [{\"direction\": \"direction:1:035a721a\", \"could_not\": \"Gold and rewards cannot be granted through the narration, so this wish cannot be answered.\"}]}"
+      ]
+    }
+  ]
+}

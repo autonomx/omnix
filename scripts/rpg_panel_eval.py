@@ -205,7 +205,7 @@ def run(model: str, effort: str, *, scripted_only: bool = False) -> dict[str, An
     scripted = worlds.install_scripted_model()
 
     def use(model_for_phase: Any, phase_route: Any) -> None:
-        setattr(provider_access, "rpg_llm_route", lambda: phase_route)
+        setattr(provider_access, "rpg_llm_route", lambda *_: phase_route)
         setattr(provider_service, "get_provider", lambda *args, **kwargs: model_for_phase)
 
     session_id = worlds.launch("aurelia")

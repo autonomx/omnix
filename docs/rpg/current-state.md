@@ -360,8 +360,10 @@ The four strict xfails in the playthrough suite:
   (`rules/fact_claims.py`). A world may hang facts on four deeds outside a quest: a gift, help, mercy, a person killed
   (`deed_facts`, `rules/deeds.py`). The game master may leave a fact for 2 to 14 days on
   (`rules/later_game_master.py`, direction prompt 11). World Studio writes and checks all of it. No bundled world uses
-  it yet. **Owed**: the model gates (direction, for prompt 11; narration, for the new check), latency, and the owner's
-  full run of the suites. **At merge**: `rpg-deep-quests`, `rpg-conduct`, `rpg-disease` and `rpg-powers` each want
+  it yet. Direction gate on prompt 11 (2026-12-22, Haiku low, `rpg-directions-v11-haiku-low-2026-12-22.json`):
+  8 of 10 allowed directions answered (target 80%; 9 of 10 on prompt 7), no impossible one done, no leak; its set
+  never brought the model to leave a fact for later, so how well it does that is not measured. **Owed**: the narration
+  gate (for the new check), latency, and the owner's full run of the suites. **At merge**: `rpg-deep-quests`, `rpg-conduct`, `rpg-disease` and `rpg-powers` each want
   document version 68 too.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
   (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
