@@ -80,8 +80,8 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `check.climb` | Climbing is a roll; a load weighs on it | enforced | `rules/checks.py` | `unit/rpg/test_rolls.py::test_a_load_weighs_on_the_bodys_checks_and_armour_on_sneaking_only` |  |
 | `check.pick_lock` | A lock picked is a break-in, and stands open until the owner comes | enforced | `rules/crime/places.py` | `unit/rpg/test_crime_places.py::test_picking_a_lock_is_a_break_in_and_opens_it_until_the_owner_comes` |  |
 | `check.recall_lore` | Recalling something is a roll with four results | enforced | `rules/checks.py` | none yet |  |
-| `check.search` | A hidden place is found by a seeded search | enforced | `rules/exploration.py` | `unit/rpg/test_areas_and_exploration.py::test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads` |  |
-| `check.notice` | Noticing something is a roll with four results | enforced | `rules/checks.py` | none yet |  |
+| `check.search` | A hidden place is found by a seeded search | enforced | `rules/exploration.py` | `unit/rpg/test_areas_and_exploration.py::test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads` | A search of the spot names what lies here (`rules/checks.py`), as noticing does |
+| `check.notice` | Noticing something is a roll; made, it names what lies here and who is about | enforced | `rules/checks.py` | `unit/rpg/test_items_and_rest.py::test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere` |  |
 | `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
 
 ## What a skill's rank gives: one row for each effect

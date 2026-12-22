@@ -1,8 +1,11 @@
 """Items and rest (RQ-2.4; docs/rpg/design/items-and-rest.md)."""
 from __future__ import annotations
 
+import pytest
+
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.changes import ItemRemoved, RegardChanged
+from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.interactions.items import GIFT_REGARD, drop_item, give_item, pick_up, use_item
 from app.apps.rpg.rules.rest import rest
 
@@ -60,6 +63,22 @@ def test_things_are_put_down_where_the_hero_stands_and_picked_up_again() -> None
     assert picked.lines == ["You pick up the Lantern Bread and stow it in your pack."]
     assert pick_up(_campaign()["simulation_state"], "item:sword").lines == [
         "Nothing by that name lies here to pick up."]
+
+
+@pytest.mark.parametrize("kind", ["search", "notice"])
+def test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere(kind) -> None:
+    nothing = "You look carefully, and there is nothing hidden here."
+    campaign = _campaign(items=[BREAD])
+    before = campaign["simulation_state"]
+    before["world_items"]["by_location"]["loc:there"] = [dict(POTION)]
+    bare = check(before, kind, turn_key="t", difficulty=1)  # so low that no roll fails it
+    assert nothing in bare.lines and not any("Lying here" in line for line in bare.lines)
+    after = _after(campaign, drop_item(before, "item:bread", quantity=2))  # put down as the game puts it down
+    found = check(after, kind, turn_key="t", difficulty=1)
+    assert "Lying here: Lantern Bread." in found.lines and nothing not in found.lines
+    missed = check(after, kind, turn_key="t", difficulty=99)
+    assert missed.band == "failure" and "You find nothing of note." in missed.lines
+    assert not any("Lantern Bread" in line for line in missed.lines)
 
 
 INN = {"npc:orik": {"provider_id": "npc:orik", "provider_name": "Orik", "location_id": "loc:here",

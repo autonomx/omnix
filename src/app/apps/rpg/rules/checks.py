@@ -199,7 +199,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     here = routines.hero_location(simulation)
     if not won:
         return [], ["You find nothing of note."], 0
-    ground = [_s(_d(item).get("name")) for item in _l(_d(simulation.get("world_items")).get(here)) if _s(_d(item).get("name"))]
+    lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
+    ground = [_s(_d(item).get("name")) for item in lying if _s(_d(item).get("name"))]
     people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
     lines = []
     if ground:
