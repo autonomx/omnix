@@ -32,6 +32,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.equip` | Gear worn counts and stays worn | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_equip_through_loadout_survives_story_turns` |  |
 | `mechanic.unequip` | Gear taken off stops counting | enforced | `rules/interactions/items.py` | `playthrough/test_trade_and_inventory.py::test_equip_through_loadout_survives_story_turns` |  |
 | `mechanic.rest` | A night's rest heals and passes its hours | enforced | `rules/rest.py` | `playthrough/test_world_and_time.py::test_a_night_camped_in_the_wild_is_a_rest` |  |
+| `mechanic.settle` | A quest's question is settled, let lie, or gone on with, from the log or in words | enforced | `rules/quest/settling.py` | `playthrough/test_deep_quest.py::test_the_whole_of_it_settled_a_layer_at_a_time` |  |
 | `mechanic.quest` | A quest is offered, taken, done by its steps and rewarded | enforced | `rules/player/requests.py` | `playthrough/test_party_and_quests.py::test_quest_from_offer_to_reward` |  |
 | `mechanic.practice` | Practice fills a rank that a point then buys | enforced | `rules/player/requests.py` | `playthrough/test_world_and_time.py::test_skill_practice_fills_a_rank_that_a_point_buys` |  |
 | `mechanic.status` | Asked how they are, the hero is told their state and the points waiting | enforced | `rules/player/requests.py` | `unit/rpg/test_suggestions.py::test_points_waiting_are_offered_first_and_said_by_status` |  |
@@ -409,6 +410,32 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `aspiration.mastery` | One already able learns more only from a master; 60 more days of practice make them master; it comes after learning a trade, of a trade a master in their settlement has | enforced | `rules/aspirations/lessons.py` | `unit/rpg/test_aspirations_later.py::test_one_already_able_learns_more_only_from_a_master_and_sixty_more_days_make_them_one` | Step 5; nature doesn't give it yet (Q-733) |
 | `aspiration.since_you_met` | The card: what the hero saw and was told, newest first, six at most | enforced | `rules/aspirations/back.py` | `unit/rpg/test_aspirations_back.py::test_since_you_met_is_what_the_hero_saw_and_was_told_newest_first` | On the person's lore entry; the web doesn't show it yet |
 | `aspiration.seen_refused` | What was seen names only the world's people, three at once | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_back.py::test_what_was_seen_names_only_the_world_s_people_three_at_once` |  |
+
+## Quests that are questions
+
+In [deep-quests.md](design/deep-quests.md), section 2.
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `quest.layers` | A quest may hold up to four questions, the open one its objective; what lies under it is never said, counted or hinted at | enforced | `rules/quest/layers.py` | `unit/rpg/test_deep_quest_privacy.py::test_nobody_can_tell_how_many_questions_lie_below` |  |
+| `quest.clue` | A clue is found by being told, by reaching a place, by holding a thing or by looking; each part of an answer has two clues and can be learned with any one source gone | enforced | `rules/quest/layer_steps.py` | `unit/rpg/test_deep_quest_rules.py::test_clues_for_every_part_answer_the_question_and_leave_the_loose_end` |  |
+| `quest.false_clue` | A false clue shows nothing | enforced | `rules/quest/layer_steps.py` | `unit/rpg/test_deep_quest_rules.py::test_a_false_clue_shows_nothing` |  |
+| `quest.checked` | A quest of layers that could not be played (a part one source decides, a way with nothing it needs, a name nobody has) is refused before it starts | enforced | `rules/quest/layer_checks.py` | `unit/rpg/test_deep_quest_checks.py::test_each_thing_that_would_break_it_is_named` |  |
+| `quest.settle` | An answered question is settled one way, paid once in full, by experience alone, by half or nothing, and that finishes the quest; the giver dead, gone or set against the hero gives nothing | enforced | `rules/quest/settling.py` | `unit/rpg/test_deep_quest_rules.py::test_an_ending_settles_the_layer_pays_once_and_finishes_the_quest` |  |
+| `quest.ending_check` | A way that hangs on a check is tried once; failed badly it is shut for good | enforced | `rules/quest/settling.py` | `unit/rpg/test_deep_quest_rules.py::test_a_check_failed_badly_shuts_the_ending_for_good_and_settles_nothing` |  |
+| `quest.irreversible` | What can't be undone, hangs on a check, pays nothing or closes a question above it is asked first | enforced | `rules/quest/matters.py` | `unit/rpg/test_deep_quest_spots.py::test_settling_in_words_and_what_cannot_be_undone_is_asked_first` |  |
+| `quest.go_on` | A loose end taken up opens the question under it and puts the finished quest under way again; it is finished and thanked for once | enforced | `rules/quest/settling.py` | `unit/rpg/test_deep_quest_rules.py::test_going_back_opens_the_next_question_and_finishing_again_is_silent_and_unpaid` |  |
+| `quest.lost` | A question nobody can answer is lost and can be let lie, and comes back with whoever can; lost by the hero's own act fails the quest, by nobody's pays half | enforced | `rules/quest/deeper.py` | `unit/rpg/test_deep_quest_rules.py::test_a_question_lost_by_the_heros_own_killing_fails_the_quest_and_says_which_act` |  |
+| `quest.let_lie` | An answered question with a way left can't be let lie | enforced | `rules/quest/settling.py` | `unit/rpg/test_deep_quest_rules.py::test_an_answered_question_with_ways_left_cant_be_let_lie` |  |
+| `quest.closed_by_world` | The world can close a quest: one unfinished fails, one finished keeps what was settled | enforced | `rules/quest/settling.py` | `unit/rpg/test_deep_quest_rules.py::test_the_world_closing_it_fails_an_unfinished_quest_and_keeps_a_finished_one` |  |
+| `quest.spot` | A spot is searched once with a roll: what lies in plain sight shows whatever the roll, what is hidden on a good one, and nothing found is said one way whether something waits or not | enforced | `rules/quest/searching.py` | `unit/rpg/test_deep_quest_spots.py::test_nothing_found_is_said_in_one_way_whether_something_waits_or_not` |  |
+| `quest.close_look` | A close look at a thing takes no roll and reads the clue it carries | enforced | `rules/quest/searching.py` | `unit/rpg/test_deep_quest_spots.py::test_a_close_look_reads_a_clue_with_no_roll` |  |
+| `quest.ask` | Asked the open question, a person gives the first thing they would tell; an idea of the hero's brings out what they would tell of that and nothing else | enforced | `rules/quest/asking.py` | `unit/rpg/test_deep_quest_talk.py::test_an_idea_brings_out_what_they_would_tell_and_nothing_else` |  |
+| `quest.press` | One who would never tell can be pressed, or opens once enough other clues are in hand | enforced | `rules/quest/asking.py` | `unit/rpg/test_deep_quest_talk.py::test_enough_of_the_other_clues_opens_a_closed_mouth` |  |
+| `quest.log` | The log shows what was found, who said it and what can be done now; that there are other ways is never said, and who might know more only after twenty turns with nothing new | enforced | `rules/quest/log.py` | `unit/rpg/test_deep_quest_log.py::test_the_log_names_nobody_until_the_hero_has_been_at_it_a_while` |  |
+| `quest.report` | A turn's report carries nothing of a quest's plan | enforced | `rules/undertakings/view.py` | `unit/rpg/test_deep_quest_log.py::test_a_turns_report_carries_none_of_it` |  |
+| `quest.telling` | The narrator is told the question and what was found, and never what was not | enforced | `rules/quest/telling.py` | `unit/rpg/test_deep_quest_telling.py::test_the_narrator_is_told_the_question_and_nothing_else_before_anything_is_found` |  |
+| `quest.story_depth` | Stories kept short show no loose end and lead nowhere under their first question | enforced | `rules/settings.py` | `unit/rpg/test_deep_quest_rules.py::test_stories_kept_short_show_no_loose_end_and_lead_nowhere` |  |
 
 ## Not our rules
 
