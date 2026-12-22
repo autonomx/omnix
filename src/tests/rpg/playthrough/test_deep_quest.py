@@ -208,3 +208,25 @@ def test_set_aside_and_taken_up_again(launch, quiet) -> None:
     quiet(play)
     log("active")
     assert quest(play)["status"] == "active" and shown(play)["questions"][0]["clues"][0]["from"] == "Dell Lomax"
+
+
+def test_following_up_what_nobody_put_there_costs_nothing(launch, quiet, recorded_model_calls) -> None:
+    """Section 6, 3: the narrator is told to give it a dull reason, and nothing in the game takes it for a clue."""
+    play = launch("vesper", opening="black-rain-rising")
+    ask(play, LOMAX, "hand")
+    log, pack = shown(play), play.inventory()
+
+    def minutes_of(line: str) -> int:
+        before = play.simulation()["environment"]["absolute_minutes"]
+        play.turn(line)
+        return play.simulation()["environment"]["absolute_minutes"] - before
+
+    plain = minutes_of("I look around.")
+    read = len(recorded_model_calls.records)
+    for line in ("I look closer at the scratches on the railing.", "I examine the mark on the shed door."):
+        assert minutes_of(line) <= plain, "no longer than any other look"
+    told = " ".join(str(row.request) for row in list(recorded_model_calls.records)[read:])
+    assert "exactly what it looks like" in told and "scratches on the railing" in told
+    assert shown(play) == log and play.inventory() == pack
+    assert len(quest(play)["layers"]) == 3 and found(play, 0) == {"his-account"}
+    quiet(play)

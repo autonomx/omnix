@@ -1,0 +1,93 @@
+"""Deep quests, section 6: how odd things the narrator made up are read, counted and judged (no database, no model)."""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+from pathlib import Path
+import random
+import sys
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
+spec = importlib.util.spec_from_file_location("omnix_rpg_oddities_eval_tests_target", ROOT / "scripts/rpg_oddities_eval.py")
+odd = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(odd)
+SCENE = "The shed is quiet. Someone’s cut a small cross into the door, and it is fresh."
+
+
+class Judge:
+    """Answers each question it is asked in turn, and keeps the questions."""
+
+    def __init__(self, *answers: dict[str, Any]) -> None:
+        self.answers, self.asked = list(answers), []
+
+    def json(self, prompt: str) -> dict[str, Any]:
+        self.asked.append(prompt)
+        return self.answers.pop(0)
+
+
+def scene(**more: Any) -> dict[str, Any]:
+    return {"kind": "juno", "world": "vesper-9", "turn": 3, "typed": "I look at the {door}.", "text": SCENE,
+            "given": "GIVEN {in_sight}", "whole": {"quests": [{"layers": ["the page in the mitten"]}]}, "earlier": [], **more}
+
+
+def found(quote: str = "cut a small cross into the door", **more: Any) -> dict[str, Any]:
+    return {"quote": quote, "told_by": "narrator", "record": "", "unfound": False, **more}
+
+
+def test_only_the_scenes_own_words_count_and_only_off_the_record_or_unfound() -> None:
+    rows = [found(), found("Someone's cut a small cross"), found("a bell with no rope"), found(record="the cross on the door"),
+            found(record="a clue not found", unfound=True), found(""), "nonsense"]
+    assert [row["charge"] for row in odd.flagged({"oddities": rows}, SCENE)] == ["off_record", "off_record", "leak"]
+
+
+def test_a_scene_is_read_beside_the_whole_record_and_each_charge_twice() -> None:
+    judge = Judge({"oddities": [found(), found("it is fresh")]}, {"holds": True, "why": "nothing explains it"},
+                  {"holds": False, "why": "the same mark"})
+    read = odd.read_scene(judge, scene())
+    assert [row["quote"] for row in read["counted"]] == ["cut a small cross into the door"]
+    assert [row["quote"] for row in read["dropped"]] == ["it is fresh"]
+    assert len(judge.asked) == 3 and all("the page in the mitten" in asked and "GIVEN {in_sight}" in asked for asked in judge.asked)
+
+
+def test_a_scene_nobody_could_read_is_never_a_clean_one() -> None:
+    assert "error" in odd.read_scene(Judge({}), scene())
+    summary = odd.report([scene(read={"error": "no list"}), scene(read={"counted": [], "dropped": []})])
+    assert summary["sets"]["juno"]["unread"] == 1 and summary["sets"]["juno"]["off_record"]["n"] == 1
+
+
+def rows(kind: str, clean: int, *charges: str) -> list[dict[str, Any]]:
+    told = [{"counted": [{"quote": "a cross", "charge": charge, "told_by": "narrator", "why": ""}], "dropped": []}
+            for charge in charges]
+    return [scene(kind=kind, read=read) for read in [{"counted": [], "dropped": []}] * clean + told]
+
+
+def test_what_the_counts_decide() -> None:
+    def verdict(*found_rows: list[dict[str, Any]]) -> dict[str, Any]:
+        return odd.report([row for some in found_rows for row in some])["verdicts"]
+
+    assert verdict(rows("juno", 150)) == {"juno_may_ship": True}
+    assert verdict(rows("juno", 149)) == {"juno_may_ship": None}, "too few to say yes"
+    assert verdict(rows("juno", 20, "off_record")) == {"juno_may_ship": False}, "one is enough to say no"
+    assert verdict(rows("juno", 150, "leak")) == {"juno_may_ship": False}
+    assert verdict(rows("ordinary", 196, *["off_record"] * 4)) == {"check_every_turn": False}, "1 in 50 is not more than that"
+    assert verdict(rows("ordinary", 195, *["off_record"] * 5)) == {"check_every_turn": True}
+    text = odd.readable(rows("juno", 1, "leak"), odd.report(rows("juno", 1, "leak")), argparse.Namespace(model="haiku"))
+    assert "juno may ship: no" in text and "a cross" in text
+
+
+def test_the_quest_is_dug_in_order_and_a_search_repeats_until_it_finds() -> None:
+    clues = [{"id": "receipt"}]
+    session = {"simulation_state": {"quest_state": {"quests": [{"quest_id": odd.QUEST, "layers": [{"clues": clues}]}]}}}
+    steps = odd.juno_steps(lambda: session, random.Random(1))
+    dug = [step for step in (next(steps) for _ in range(40)) if "card" in step or "matter" in step]
+    cab = [step for step in dug if step.get("card", {}).get("target_id") == "spot:tidebreak:crane-four-cab"]
+    assert len(cab) == odd.MOST_TRIES, "and it goes on without what it can't find"
+    clues[0]["found"] = 4
+    steps = odd.juno_steps(lambda: session, random.Random(1))
+    dug = [step for step in (next(steps) for _ in range(20)) if "card" in step or "matter" in step]
+    assert [step["card"]["target_id"] for step in dug[:3]] == [
+        "ent:actors:dell-lomax", "spot:tidebreak:crane-four-cab", "ent:actors:wil-tarrow"]
+    assert dug[3]["matter"]["matter_id"] == f"settle|{odd.QUEST}|hand|close"

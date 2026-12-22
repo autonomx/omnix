@@ -208,6 +208,7 @@ class CountingProvider:
         self.resolved_models: set[str] = set()
         self._roles = ScriptedModel()
         self.watch: tuple[str, ...] = ()  # phrases an eval wants to know reached a prompt (each call's "watched")
+        self.keep: tuple[str, ...] = ()  # roles whose whole prompt an eval reads (each call's "prompt")
 
     def __getattr__(self, attribute: str) -> Any:
         return getattr(self.inner, attribute)
@@ -220,6 +221,8 @@ class CountingProvider:
         started = time.perf_counter()
         record = {"role": self._roles.classify(text), "started": started, "head": text[:160], "tail": text[-400:],
                   "watched": [phrase for phrase in self.watch if phrase in text]}
+        if record["role"] in self.keep:
+            record["prompt"] = text
         self.calls.append(record)
 
         def note(response: Any) -> None:
@@ -393,12 +396,13 @@ def launch_starter(seed: int = 7) -> str:
 _INSTALLED: ScriptedModel | None = None
 
 
-def launch(world: str, *, starter_gear: tuple[str, ...] = (), backstory: str = "") -> str:
+def launch(world: str, *, starter_gear: tuple[str, ...] = (), backstory: str = "", scenario_hint: str = "") -> str:
     from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
     from tests.rehearsal.rpg.recording import plant_campaign
 
     session_id = (launch_starter() if world == "starter"
-                  else launch_published(world, starter_gear=starter_gear, backstory=backstory))
+                  else launch_published(world, starter_gear=starter_gear, backstory=backstory,
+                                        scenario_hint=scenario_hint))
     plant_campaign(session_id)  # a canary run's marks (``recording.py``), before the launch's own model calls
     fill_areas_at_launch(session_id)  # as the launch routes do: the start's areas, filled in ahead (EV-10)
     if _INSTALLED is not None:  # the scripted model reads this campaign's lines (EV-9)
