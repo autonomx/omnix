@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 67
+CURRENT_SCHEMA_VERSION = 68
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -800,6 +800,13 @@ def _to_v67_homes(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_homes(document)
 
 
+def _to_v68_deep_quests(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 68 (docs/rpg/design/deep-quests.md, section 8): a quest's row may carry layers, a place spots, and a thing
+    the key of what is in it. A campaign keeps the quests it has (Q-829): the version alone keeps an older Omnix from
+    playing a quest it would finish by a visit."""
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -866,6 +873,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (65, _to_v65_social),
     (66, _to_v66_aspirations),
     (67, _to_v67_homes),
+    (68, _to_v68_deep_quests),
 )
 
 
