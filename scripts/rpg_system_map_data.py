@@ -846,6 +846,36 @@ NODES = [
                 "src/tests/unit/rpg/test_aspirations_back.py",
                 "src/tests/unit/rpg/test_aspirations_later.py"],
          docs=["docs/rpg/design/npc-lives.md"]),
+    node("health", "Wounds, illness & care", "rules",
+         "What hurts and sickens the hero, the companions and the world's people, and what helps "
+         "(disease-and-medicine.md). An illness is a course (rules/health/course.py): every minute it will have, caught, "
+         "shows, perhaps grave, recovers, ends, is settled by the seed when it is caught, and its stage is read from the "
+         "clock; six kinds (kits.py), which a world words and tunes within bounds. The day's segments (day.py) run in "
+         "the world tick: courses end into immunity, an undressed wound makes its one roll for infection, limbs mend by "
+         "how they were set, a grave illness told of twelve hours before may kill, one roll a day. A wait or a journey "
+         "that a grave stage begins inside is played again only up to it (session/turn/run.py); the turn's last step "
+         "tells it in fixed words. Care (treat.py) is one act, treat: dress, set, nurse, dose or look over, by the "
+         "hero's hands and supplies or by a healer (healers.py) at their fee. Gravely ill (session/turn/bed.py), "
+         "what exerts is refused, but the way to a healer or a bed stays open. An outbreak (outbreaks.py) is a record: its "
+         "days, severity and target of cases; each day it draws them from the settlement's people, exposes the "
+         "party once a day, and may be carried on by an arrival or a caravan; those laid up stay home and off work "
+         "(sick.py). A council that keeps a town's law may shut its gates (rules/crime/quarantine.py).",
+         [A + "rules/health/", A + "foundation/state/health_book.py", A + "session/upgrades/health.py",
+          T + "bed.py", A + "rules/crime/quarantine.py", A + "narration/chatter_sickness.py",
+          A + "edge/api/payloads/health_view.py"],
+         key_files=[A + "rules/health/course.py", A + "rules/health/day.py", A + "rules/health/treat.py",
+                    A + "rules/health/outbreaks.py", A + "rules/health/kits.py", T + "bed.py",
+                    A + "rules/crime/quarantine.py"],
+         invariants=["A time split anywhere comes to the same: every roll is seeded by the person, the illness and its day.",
+                     "Nobody dies of an illness the player wasn't told was grave at least twelve hours before.",
+                     "An illness that hasn't come out is told to nobody: not on a card, in a price, a prompt or the "
+                     "player's view.",
+                     "With sickness off nobody falls ill anew, and what is under way ends without killing."],
+         tests=["src/tests/unit/rpg/test_health_course.py", "src/tests/unit/rpg/test_health_treat.py",
+                "src/tests/unit/rpg/test_health_abed.py", "src/tests/unit/rpg/test_health_outbreaks.py",
+                "src/tests/unit/rpg/test_health_quarantine.py", "src/tests/unit/rpg/test_health_gates.py",
+                "src/tests/unit/rpg/test_chatter_sickness.py", "src/tests/rpg/playthrough/test_health.py"],
+         docs=["docs/rpg/design/disease-and-medicine.md"]),
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
@@ -1116,6 +1146,14 @@ EDGE_ROWS = [
     ("undertakings", "occupation", "calls", "work_of and free hours for planning; WorkChanged for a stall's keeper"),
     ("undertakings", "economy", "calls", "a pot in the coin book; a person's stall in the market's day"),
     ("undertakings", "state", "uses", "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."),
+    ("turn_pipeline", "health", "calls", "treat; bed's refusals; the segments in the world tick; tell, the last step"),
+    ("health", "state", "uses", "ConditionsChanged, TreatmentGiven, HealthNoted; the health section"),
+    ("health", "economy", "calls", "supplies at the medicine stalls, a healer's fee; an outbreak's market event"),
+    ("health", "politics", "uses", "a council's quarantine decree and the law it is kept by"),
+    ("health", "word", "calls", "word of an outbreak and of who healed whom"),
+    ("combat", "health", "calls", "a carrier's bite and a fight's injuries (aftermath)"),
+    ("people_rules", "health", "calls", "routines: who is laid up at home, who is off work"),
+    ("chatter", "health", "uses", "whose sickness may be talked of, and as what"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),

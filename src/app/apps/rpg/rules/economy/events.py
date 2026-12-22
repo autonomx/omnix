@@ -34,7 +34,9 @@ HARVEST_CHANCE_K = 150  # a season's chance of a bad harvest, and of a good one,
 UNREST_AFTER = 14  # days a staple runs short before unrest
 GM_EVERY_DAYS = 7  # the game master's events: one a world a week
 MOST_K = 2500  # an effect's bounds, in thousandths
-SOURCES = ("season", "pressure", "shortage", "game_master")
+SOURCES = ("season", "pressure", "shortage", "game_master", "outbreak")
+OUTBREAK = "outbreak"  # its source: made, sized and ended from an outbreak's record (disease-and-medicine.md, section 7)
+SEVERITY_K = {1: (950, 950, 1250), 2: (900, 900, 1500), 3: (800, 800, 2000), 4: (750, 750, 2250), 5: (700, 700, 2500)}
 TALLY = "calendar"  # the ledger's count of events begun, by kind, and of fairs held
 
 
@@ -140,7 +142,9 @@ def effects(model: Mapping[str, Any], events: Mapping[str, Any], market: str, da
         kind = KINDS.get(_s(row.get("kind")))
         if kind is None or not covers(model, row, market):
             continue
-        for table, mine in ((kind.output, out.output_k), (kind.demand, out.demand_k)):
+        own = _d(row.get("figures"))  # an outbreak's event is sized by its severity
+        for table, mine in ((_d(own.get("output")) or kind.output, out.output_k),
+                            (_d(own.get("demand")) or kind.demand, out.demand_k)):
             for group, value in table.items():
                 mine[group] = max(0, min(MOST_K, mine.get(group, F.K) * value // F.K))
         out.tax_add_k = min(F.LAW_RATE_MOST_K, out.tax_add_k + kind.tax_add_k)
@@ -169,9 +173,38 @@ def record(kind: str, scope: str, place: str, start: int, source: str, days: int
                                           "end": start + length - 1, "source": source}
 
 
+def outbreak_events(model: Mapping[str, Any], events: Mapping[str, Any], outbreaks: list[Mapping[str, Any]], day: int
+                    ) -> dict[str, dict[str, Any]]:
+    """The events on ``day`` with each outbreak's own among them (disease-and-medicine.md, section 7): a plague at its
+    market from the day after it begins to its last, unless a plague of another source covers that market already; one
+    whose outbreak is no longer open ended yesterday."""
+    kept = {key: _d(row) for key, row in _d(events).items()}
+    held = {_s(row.get("id")) for row in outbreaks}
+    for key, row in kept.items():
+        if row.get("source") == OUTBREAK and _s(row.get("outbreak")) not in held and _int(row.get("end")) >= day:
+            kept[key] = {**row, "end": day - 1}
+    for row in sorted(outbreaks, key=lambda row: _s(row.get("id"))):
+        market, start, end = _s(row.get("market")), _int(row.get("begins")) + 1, _int(row.get("ends"))
+        if market not in _d(model.get("settlements")) or not start <= day <= end:
+            continue
+        if any(_s(other.get("kind")) == "plague" and other.get("source") != OUTBREAK and covers(model, other, market)
+               for other in running(kept, day).values()):
+            continue
+        output, demand, medicine = SEVERITY_K[max(1, min(5, _int(row.get("severity")) or 1))]
+        key = f"{event_id('plague', market, start)}:{_s(row.get('kind'))}"
+        kept.setdefault(key, {"kind": "plague", "scope": SETTLEMENT, "place": market, "start": day, "end": end,
+                              "source": OUTBREAK, "outbreak": _s(row.get("id")),
+                              "figures": {"output": {ALL: output}, "demand": {ALL: demand, "medicine": medicine}}})
+    return kept
+
+
+def _words(pressure: Mapping[str, Any]) -> str:
+    return " ".join((_s(pressure.get("name")), _s(pressure.get("summary")), _s(pressure.get("pressure_id")))).casefold()
+
+
 def fitting(pressure: Mapping[str, Any]) -> str:
     """The event a pressure calls for, by the words of its name and summary (section 11); "" when none fits."""
-    text = " ".join((_s(pressure.get("name")), _s(pressure.get("summary")), _s(pressure.get("pressure_id")))).casefold()
+    text = _words(pressure)
     for kind in sorted(KINDS):
         if any(re.search(rf"\b{re.escape(word)}", text) for word in KINDS[kind].words):
             return kind
@@ -190,7 +223,7 @@ def pressures_of(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         kind = fitting(row)
         region = _pressures._pressure_region(world_model, row)
         if kind and region and REGION in KINDS[kind].scopes:
-            out.append({"pressure_id": _s(row.get("pressure_id")), "region": region, "kind": kind,
+            out.append({"pressure_id": _s(row.get("pressure_id")), "region": region, "kind": kind, "words": _words(row),
                         "severity": int(_pressures._severity(runtime, _s(row.get("pressure_id"))))})
     return sorted(out, key=lambda row: row["pressure_id"])
 
@@ -233,6 +266,9 @@ def scheduled(model: Mapping[str, Any], events: Mapping[str, Any], day: int, *, 
         kind, region = pressure["kind"], pressure["region"]
         if pressure["severity"] < PRESSURE_THRESHOLD or already(events, kind, REGION, region, day):
             continue
+        if kind == "plague" and any(row.get("source") == OUTBREAK and region == _s(_d(places.get(_s(row.get("place")))).get("region"))
+                                    for row in running(events, day).values()):
+            continue  # after Sickness went off, an outbreak's own still runs there: the two would multiply
         if roll_k(f"pressure|{kind}|{region}|{day}") < PRESSURE_CHANCE_K * activity_k // 100:
             key, row = record(kind, REGION, region, day, "pressure")
             found.setdefault(key, row)
@@ -276,6 +312,8 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.changes import EconomicEventStarted
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.health import outbreaks as _outbreaks
+    from app.apps.rpg.rules.settings import amount
 
     simulation = _d(_sections.simulation_state_of(document))
     if not market_trade.active(simulation):
@@ -297,14 +335,19 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if already(events, kind_name, scope, "" if scope == WORLD else place, day):
         return refused(f"{kind_name} is already under way there")
     if any(_s(_d(row).get("source")) == "game_master" and day - _int(_d(row).get("start")) < GM_EVERY_DAYS
-           for row in events.values()):
+           for row in events.values()) or _outbreaks.proposed_since(simulation, day - GM_EVERY_DAYS + 1):
         return refused("the game master's economic event this week has been")
+    if kind_name == "plague" and amount(simulation, "sickness") > 0:  # health's to place (disease-and-medicine.md, 7)
+        said = " ".join(_s(payload.get(name)) for name in ("told", "reason", "summary", "place"))
+        begun, why = _outbreaks.proposed(simulation, settlement=place if scope == SETTLEMENT else "",
+                                         region=place if scope == REGION else "", words=said, today=day)
+        return refused(why) if why else Folded(list(begun))
     key, row = record(kind_name, scope, "" if scope == WORLD else place, day + 1, "game_master")
     return Folded([EconomicEventStarted(event_id=key, event=row)])
 
 
-__all__ = ["ALL", "EVENTS", "Effects", "HARVESTS", "KINDS", "Kind", "NAMES", "REGION", "SETTLEMENT", "SOURCES", "TALLY",
+__all__ = ["ALL", "EVENTS", "Effects", "HARVESTS", "KINDS", "Kind", "NAMES", "OUTBREAK", "REGION", "SETTLEMENT", "SOURCES", "TALLY",
            "WORLD", "FESTIVAL_DEMAND_K", "already", "closed_regions", "covers", "effects", "event_id", "festival",
-           "fitting", "fold_event", "kept",
+           "fitting", "fold_event", "kept", "outbreak_events",
            "place_name", "pressures_of", "record", "roll_k", "running", "scheduled", "season_length", "season_starts",
            "tax_add_k"]

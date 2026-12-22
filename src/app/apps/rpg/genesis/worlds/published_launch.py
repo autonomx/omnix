@@ -342,6 +342,11 @@ def _apply_published_opening_state(
                                       regions=list(_record(world_model.get("regions"))))
     if belief:
         world_model["belief"] = belief
+    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
+
+    illnesses, _unfit = illnesses_checked(canon.get("illnesses"))  # disease-and-medicine.md, section 13
+    if illnesses:
+        world_model["illnesses"] = illnesses
     from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
 
     # every world has a broker of paid work: its own, else its genre's (guilds-and-fixers.md, 15; Q-310)

@@ -65,6 +65,7 @@ MECHANIC_OWNERS = {
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
     "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
+    "treat": "app.apps.rpg.rules.health.treat",  # care by the hero's hands or a healer's (disease-and-medicine.md, 5)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -77,7 +78,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
-               "app.apps.rpg.rules.belief.day")  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
+               "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
+               "app.apps.rpg.rules.health.day")  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -143,6 +145,7 @@ FOLD_IN_OWNERS = {
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
 CHANGE_WRITES = {
     **{kind: {CHANGE_SECTIONS[kind]} for kind in CHANGE_TYPES},
+    "treatment_given": {"(no section)"},  # read by the word of what the hero did (disease-and-medicine.md, 5)
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
@@ -162,7 +165,8 @@ CHANGE_WRITES = {
     "resources_changed": {"player"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
-    "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
+    # what the hero lent comes back to the pack; a companion's illness and hurts go with them and come back
+    "companion_left": {"party", "inventory", "health"}, "companion_joined": {"party", "health"},
     "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
     "ability_used": {"player"}, "ability_held": {"player"}, "ability_ended": {"player"},
     # crime and law (crime-and-law.md, 16): the evidence chest moves things out of and back into the pack; a return
@@ -518,6 +522,7 @@ def _examples(doc: dict) -> list:
         *_law_examples(doc, npc, bread, market),
         *_travel_examples(doc),
         *_talk_examples(doc),
+        *_health_examples(doc, npc),
         *_belief_examples(doc, npc),
         *_broker_examples(doc, npc),
         *_family_examples(doc, npc),
@@ -897,6 +902,29 @@ def _belief_examples(doc: dict, npc: str) -> list:
     ]
 
 
+def _health_examples(doc: dict, npc: str) -> list:
+    """The world's sick, their healers' day and the outbreaks (disease-and-medicine.md, sections 5 to 7)."""
+    course = {"kind": "illness", "illness": "fever", "caught": 1440, "shows": 2880, "recovers": 7200, "ends": 10080}
+    outbreak = {"id": "outbreak:x:fever:2", "kind": "fever", "settlement": "x", "severity": 2, "begins": 2, "peak": 7,
+                "wanes": 12, "ends": 22, "basis": 40, "cases": 0, "ill": 0, "source": "season", "reached": [],
+                "exposed": {}, "last_day": 1}
+    sick, _ = reduce(doc, [c.PersonFellSick(npc_id=npc, course=course)])
+    begun, _ = reduce(doc, [c.OutbreakBegan(outbreak=outbreak)])
+    return [
+        (c.PersonFellSick(npc_id=npc, course=course), doc),
+        (c.PersonCourseChanged(npc_id=npc, row={**course, "known": True}), sick),
+        (c.PersonRecovered(npc_id=npc, illness="fever", caught=1440, immune_until=90000), sick),
+        (c.HealthNoted(healer_id=npc, day=2, times=1, supply="bandage"), doc),
+        (c.TreatmentGiven(patient=npc, by="player", treatment="nurse", illness="fever", caught=1440, healed=True), sick),
+        (c.OutbreakBegan(outbreak=outbreak), doc),
+        (c.OutbreakSpread(outbreak_id=outbreak["id"], settlement="y"), begun),
+        (c.OutbreakExposed(outbreak_id=outbreak["id"], actor_id=npc, day=3), begun),
+        (c.OutbreakPeopled(outbreak_id=outbreak["id"], basis=60, cases=1), begun),
+        (c.OutbreakEnded(outbreak_id=outbreak["id"], day=22), begun),
+        (c.HealthDayKept(day=3, outbreaks={outbreak["id"]: {"cases": 1, "ill": 1, "last_day": 3}}, people={npc: []}), begun),
+    ]
+
+
 def _talk_examples(doc: dict) -> list:
     """Talk around the hero (ambient-talk.md, section 8): a conversation heard, joined and closed."""
     heard = c.ConversationHeard(conversation_id="talk:1:p", place_id="p", minute=600, topic_key="small:day",
@@ -1027,6 +1055,9 @@ HARMLESS = frozenset({
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
+    # a child can fall sick and get well, never gravely, and care harms nobody (disease-and-medicine.md, 3 and 5)
+    "person_fell_sick", "person_course_changed", "person_recovered", "health_noted", "treatment_given",
+    "outbreak_exposed", "health_day_kept",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)

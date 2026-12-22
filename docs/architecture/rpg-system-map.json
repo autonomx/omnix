@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 73,
-      "edges": 156,
+      "nodes": 74,
+      "edges": 164,
       "flows": 10
     }
   },
@@ -1664,6 +1664,49 @@
       ]
     },
     {
+      "id": "health",
+      "label": "Wounds, illness & care",
+      "layer": "rules",
+      "summary": "What hurts and sickens the hero, the companions and the world's people, and what helps (disease-and-medicine.md). An illness is a course (rules/health/course.py): every minute it will have, caught, shows, perhaps grave, recovers, ends, is settled by the seed when it is caught, and its stage is read from the clock; six kinds (kits.py), which a world words and tunes within bounds. The day's segments (day.py) run in the world tick: courses end into immunity, an undressed wound makes its one roll for infection, limbs mend by how they were set, a grave illness told of twelve hours before may kill, one roll a day. A wait or a journey that a grave stage begins inside is played again only up to it (session/turn/run.py); the turn's last step tells it in fixed words. Care (treat.py) is one act, treat: dress, set, nurse, dose or look over, by the hero's hands and supplies or by a healer (healers.py) at their fee. Gravely ill (session/turn/bed.py), what exerts is refused, but the way to a healer or a bed stays open. An outbreak (outbreaks.py) is a record: its days, severity and target of cases; each day it draws them from the settlement's people, exposes the party once a day, and may be carried on by an arrival or a caravan; those laid up stay home and off work (sick.py). A council that keeps a town's law may shut its gates (rules/crime/quarantine.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/health/",
+        "src/app/apps/rpg/foundation/state/health_book.py",
+        "src/app/apps/rpg/session/upgrades/health.py",
+        "src/app/apps/rpg/session/turn/bed.py",
+        "src/app/apps/rpg/rules/crime/quarantine.py",
+        "src/app/apps/rpg/narration/chatter_sickness.py",
+        "src/app/apps/rpg/edge/api/payloads/health_view.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/health/course.py",
+        "src/app/apps/rpg/rules/health/day.py",
+        "src/app/apps/rpg/rules/health/treat.py",
+        "src/app/apps/rpg/rules/health/outbreaks.py",
+        "src/app/apps/rpg/rules/health/kits.py",
+        "src/app/apps/rpg/session/turn/bed.py",
+        "src/app/apps/rpg/rules/crime/quarantine.py"
+      ],
+      "invariants": [
+        "A time split anywhere comes to the same: every roll is seeded by the person, the illness and its day.",
+        "Nobody dies of an illness the player wasn't told was grave at least twelve hours before.",
+        "An illness that hasn't come out is told to nobody: not on a card, in a price, a prompt or the player's view.",
+        "With sickness off nobody falls ill anew, and what is under way ends without killing."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_health_course.py",
+        "src/tests/unit/rpg/test_health_treat.py",
+        "src/tests/unit/rpg/test_health_abed.py",
+        "src/tests/unit/rpg/test_health_outbreaks.py",
+        "src/tests/unit/rpg/test_health_quarantine.py",
+        "src/tests/unit/rpg/test_health_gates.py",
+        "src/tests/unit/rpg/test_chatter_sickness.py",
+        "src/tests/rpg/playthrough/test_health.py"
+      ],
+      "docs": [
+        "docs/rpg/design/disease-and-medicine.md"
+      ]
+    },
+    {
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
@@ -2978,6 +3021,62 @@
       "to": "state",
       "kind": "uses",
       "label": "TroubleBegan, UndertakingBegan, StepTaken, VentureOpened..."
+    },
+    {
+      "id": "turn_pipeline->health:calls",
+      "from": "turn_pipeline",
+      "to": "health",
+      "kind": "calls",
+      "label": "treat; bed's refusals; the segments in the world tick; tell, the last step"
+    },
+    {
+      "id": "health->state:uses",
+      "from": "health",
+      "to": "state",
+      "kind": "uses",
+      "label": "ConditionsChanged, TreatmentGiven, HealthNoted; the health section"
+    },
+    {
+      "id": "health->economy:calls",
+      "from": "health",
+      "to": "economy",
+      "kind": "calls",
+      "label": "supplies at the medicine stalls, a healer's fee; an outbreak's market event"
+    },
+    {
+      "id": "health->politics:uses",
+      "from": "health",
+      "to": "politics",
+      "kind": "uses",
+      "label": "a council's quarantine decree and the law it is kept by"
+    },
+    {
+      "id": "health->word:calls",
+      "from": "health",
+      "to": "word",
+      "kind": "calls",
+      "label": "word of an outbreak and of who healed whom"
+    },
+    {
+      "id": "combat->health:calls",
+      "from": "combat",
+      "to": "health",
+      "kind": "calls",
+      "label": "a carrier's bite and a fight's injuries (aftermath)"
+    },
+    {
+      "id": "people_rules->health:calls",
+      "from": "people_rules",
+      "to": "health",
+      "kind": "calls",
+      "label": "routines: who is laid up at home, who is off work"
+    },
+    {
+      "id": "chatter->health:uses",
+      "from": "chatter",
+      "to": "health",
+      "kind": "uses",
+      "label": "whose sickness may be talked of, and as what"
     },
     {
       "id": "quests->state:uses",
@@ -4426,6 +4525,7 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
+    "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
     "src/app/apps/rpg/edge/api/route_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/stale_view.py": "turn_route",
     "src/app/apps/rpg/edge/api/traced_response.py": "turn_route",
@@ -4456,6 +4556,7 @@
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
+    "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
@@ -4499,6 +4600,7 @@
     "src/app/apps/rpg/migrations/": "postgres",
     "src/app/apps/rpg/narration/": "narrator_support",
     "src/app/apps/rpg/narration/chatter_lines.py": "chatter",
+    "src/app/apps/rpg/narration/chatter_sickness.py": "health",
     "src/app/apps/rpg/narration/chosen_response.py": "narrative_engine",
     "src/app/apps/rpg/narration/game_master/": "game_master",
     "src/app/apps/rpg/narration/lore_links.py": "presentation",
@@ -4523,6 +4625,7 @@
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
+    "src/app/apps/rpg/rules/crime/quarantine.py": "health",
     "src/app/apps/rpg/rules/designs.py": "combat",
     "src/app/apps/rpg/rules/dialogue/": "people_rules",
     "src/app/apps/rpg/rules/direction.py": "quests",
@@ -4532,6 +4635,7 @@
     "src/app/apps/rpg/rules/environment/": "environment",
     "src/app/apps/rpg/rules/family/": "family",
     "src/app/apps/rpg/rules/groups.py": "combat",
+    "src/app/apps/rpg/rules/health/": "health",
     "src/app/apps/rpg/rules/interactions/": "hero",
     "src/app/apps/rpg/rules/inventions.py": "quests",
     "src/app/apps/rpg/rules/loot.py": "combat",
@@ -4604,6 +4708,7 @@
     "src/app/apps/rpg/session/state_normalization.py": "campaign_store",
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
+    "src/app/apps/rpg/session/turn/bed.py": "health",
     "src/app/apps/rpg/session/turn/dialogue.py": "dialogue",
     "src/app/apps/rpg/session/turn/intent.py": "intent",
     "src/app/apps/rpg/session/turn/scene.py": "intent",
@@ -4611,6 +4716,7 @@
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
     "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
+    "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",

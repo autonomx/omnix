@@ -28,7 +28,7 @@ EXPECTED_COUNTS = {
     "roles_archetypes": 5,
     "threats": 6,
     "economy_law": 4,
-    "pressures": 5,
+    "pressures": 6,
     "quests": 10,  # with A Clean Signal, the other two openings' own first quests of the main story (Q-144), and Ines Okoro's own story (party.md, 7)
     "encounter_seeds": 6,
     "opening_threads": 3,
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 105  # 91 of the catalogue, 12 of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 106  # 91 of the catalogue, 15 of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]

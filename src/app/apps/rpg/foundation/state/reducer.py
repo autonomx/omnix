@@ -26,6 +26,7 @@ from . import jobs_book as _jobs_book
 from . import aspirations_book as _aspirations_book
 from . import social_book as _social_book
 from . import undertakings_book as _undertakings_book
+from . import health_book as _health_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
 
@@ -89,6 +90,17 @@ from .changes import (
     MeetingsPlanned,
     PrivateHeard,
     AspirationMoved,
+    PersonFellSick,
+    PersonCourseChanged,
+    PersonRecovered,
+    HealthNoted,
+    TreatmentGiven,
+    OutbreakBegan,
+    OutbreakSpread,
+    OutbreakExposed,
+    OutbreakPeopled,
+    OutbreakEnded,
+    HealthDayKept,
     TradeLevelMoved,
     LessonsAgreed,
     LessonsCounted,
@@ -1381,6 +1393,55 @@ def _aspirations(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_HEALTH = ("simulation_state", "health")
+_HEALTH_CHANGES = (PersonFellSick, PersonCourseChanged, PersonRecovered, HealthNoted, OutbreakBegan, OutbreakSpread,
+                   OutbreakExposed, OutbreakPeopled, OutbreakEnded, HealthDayKept)
+
+
+def _health(writer: _Writer, change: StateChange) -> None:
+    """Outbreaks and the world's people's illnesses (disease-and-medicine.md, section 10): the ``health`` part's, opened
+    when first written; only the world's people fall ill in it, and no minor gravely (Q-490)."""
+    people = writer.get(_WORLD + ("npcs",)) or {}
+    named = [getattr(change, "npc_id", ""), getattr(change, "healer_id", "")]
+    named += list(change.people) if isinstance(change, HealthDayKept) else []
+    if any(npc and npc not in people for npc in named):
+        raise ChangeRejected("only the world's people fall ill and heal")
+    rows = {change.npc_id: [change.course]} if isinstance(change, PersonFellSick) else (
+        {change.npc_id: [change.row]} if isinstance(change, PersonCourseChanged) else (
+            change.people if isinstance(change, HealthDayKept) else {}))
+    grave = sorted(npc for npc, held in rows.items() if any(row.get("grave") is not None for row in held))
+    if grave:
+        simulation = writer.get(("simulation_state",)) or {}
+        if any(_kinship.is_minor(simulation, npc) for npc in grave):
+            raise ChangeRejected("a child's illness never turns grave")
+    try:
+        writer.set(_HEALTH, _health_book.apply(writer.get(_HEALTH) or {}, change))
+    except _health_book.HealthRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _health_moved(writer: _Writer, npc_id: str, *, joins: bool) -> None:
+    """Someone's illnesses, immunity, wound, injuries and marks go with them, into the party and out of it (section 3)."""
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+    row = next((row for row in companions if row.get("npc_id") == npc_id), None)
+    if row is None:
+        return
+    if joins:
+        part, rows = _health_book.joined(writer.get(_HEALTH) or {}, npc_id)
+        if not rows:
+            return
+        row["conditions"] = [*(row.get("conditions") or ()), *rows]
+        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+    else:
+        rows = [dict(held) for held in row.get("conditions") or ()
+                if isinstance(held, dict) and held.get("kind") in _health_book.TAKEN]
+        if not rows or npc_id not in (writer.get(_WORLD + ("npcs",)) or {}):
+            return
+        part = _health_book.left(writer.get(_HEALTH) or {}, npc_id, rows)
+    writer.set(_HEALTH, part)
+
+
 _HOMES = ("simulation_state", "homes")
 
 
@@ -1682,7 +1743,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         checks = writer.get(("simulation_state", "checks"))
         checks = dict(checks) if isinstance(checks, dict) else {}
         # An aimed check's ask and subject are kept only when set (real-people.md, 2): a plain check's record is as it was.
-        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject", "edge", "other")
+        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject", "treatment", "edge", "other")
                                                                       if not getattr(change, key))}),
                   "tick": int(writer.get(("simulation_state", "tick")) or 0)}
         history = [row for row in checks.get("history") or () if isinstance(row, dict)]
@@ -2109,6 +2170,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _social(writer, change)
     elif isinstance(change, _ASPIRATION_CHANGES):
         _aspirations(writer, change)
+    elif isinstance(change, _HEALTH_CHANGES):
+        _health(writer, change)
+    elif isinstance(change, TreatmentGiven):
+        pass  # an event: what it did to a body is its own changes; word reads who was healed
     elif isinstance(change, (HomeMoved, GoodsHeld)):
         _homes(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
@@ -2167,6 +2232,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                            "joined_for": change.joined_for, "joined_at": change.joined_at,
                            "warned_at": 0, "offer_made": False})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+        _health_moved(writer, change.npc_id, joins=True)
         _show_party(writer)
     elif isinstance(change, CompanionDied):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
@@ -2176,6 +2242,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
         _show_dead(writer, str(person.get("name") or change.name))
     elif isinstance(change, CompanionLeft):
+        _health_moved(writer, change.npc_id, joins=False)
         _leave_party(writer, change.npc_id)
     elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
@@ -2892,7 +2959,8 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     writer.set(_WORLD + ("routines",), routines)
     slices[str(change.slice)] = len(added)
     record.update(anchor=change.anchor, places=list(change.places), digest=change.digest, slices=slices,
-                  slice_count=change.slice_count, people=[*(str(npc) for npc in record.get("people") or ()), *added])
+                  slice_count=change.slice_count, people=[*(str(npc) for npc in record.get("people") or ()), *added],
+                  minute=change.minute)
     if change.slice == 0:
         record["crowd"] = {place: dict(counts) for place, counts in change.crowd.items()}
     writer.set(("simulation_state", "population", change.unit_id), record)

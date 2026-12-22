@@ -37,7 +37,7 @@ EFFECT_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_stat
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
-               "notice", "steal")
+               "notice", "steal", "medicine")
 # A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
 # is under the stealth skill).
 CHECK_COVERED_BY = {"steal": "sneak"}
@@ -385,7 +385,25 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
             elif amount and (amount < 0) != (FOE_BLOW in EFFECT_CHECKS[name]):
                 errors.append(f"{where}: a modify_next_check amount on {name} is "
                               + ("negative (it hinders the foe)" if amount > 0 else "positive (it helps the hero)"))
+        for op in (_d(item) for item in _l(row.get("effect_ops")) if _s(_d(item).get("op")) == "clear_status"):
+            if _s(op.get("status")) and not clears(op):
+                errors.append(f"ability {row.get('ability_id')}: clear_status's status must be one of "
+                              + ", ".join(clearable()))
     return errors
+
+
+def clearable() -> tuple[str, ...]:
+    """What an ability's ``clear_status`` may name for a rule to keep it (disease-and-medicine.md, 8, Q-504): an open
+    wound, or a kind of illness."""
+    from app.apps.rpg.rules.health.kits import KITS
+
+    return ("wounded", *KITS)
+
+
+def clears(op: Mapping[str, Any]) -> str:
+    """The wound or illness a ``clear_status`` effect acts on by a rule, or "" for one the story alone tells."""
+    status = _s(op.get("status"))
+    return status if _s(op.get("op")) == "clear_status" and status in clearable() else ""
 
 
 def strikes(ability: Mapping[str, Any]) -> bool:

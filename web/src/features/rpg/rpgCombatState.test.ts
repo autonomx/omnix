@@ -57,6 +57,13 @@ describe('the fight on the play screen', () => {
     ]);
   });
 
+  it('words a condition as the campaign does, by its kind only when it has no words', () => {
+    const participants = { ...FIGHT.participants, player: { ...FIGHT.participants.player,
+      status_effects: [{ kind: 'injury', label: 'hurt with a broken arm' }, { kind: 'hindered' }] } };
+    const hero = buildRpgFight(session({ ...FIGHT, participants }), 'Wren')?.fighters.find((fighter) => fighter.name === 'Wren');
+    expect(hero?.conditions).toEqual(['hurt with a broken arm', 'hindered']);
+  });
+
   it('counts what the weapon in hand has left to shoot', () => {
     const shots = (ammunition: unknown) => buildRpgFight({ ...session(FIGHT), ammunition }, 'Wren')?.ammunition;
     expect(shots({ text: 'Arrows · 4', left: 4, low: true })).toEqual({ text: 'Arrows · 4', low: true });

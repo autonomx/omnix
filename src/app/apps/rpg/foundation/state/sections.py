@@ -754,6 +754,19 @@ class AspirationsSection(Section):
         return cls(aspirations=_mapping(read_path(document, ("simulation_state", "aspirations"))))
 
 
+class HealthSection(Section):
+    """Outbreaks, the world's people's illnesses, and what healers gave today (docs/rpg/design/disease-and-medicine.md,
+    section 10); written by its changes alone (``foundation/state/health_book.py``)."""
+
+    PATHS = (("simulation_state", "health"),)
+
+    health: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> HealthSection:
+        return cls(health=_mapping(read_path(document, ("simulation_state", "health"))))
+
+
 class HomesSection(Section):
     """Where the world's people live now and the goods they hold (docs/rpg/design/lives-that-change.md, section 3;
     undertakings.md, Q-720); written by its changes alone (``foundation/state/homes_book.py``)."""
@@ -815,6 +828,7 @@ SECTIONS: dict[str, type[Section]] = {
     "undertakings": UndertakingsSection,
     "social": SocialSection,
     "aspirations": AspirationsSection,
+    "health": HealthSection,
     "homes": HomesSection,
     "meta": MetaSection,
 }

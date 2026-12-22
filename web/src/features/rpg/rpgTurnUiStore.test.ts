@@ -459,6 +459,23 @@ describe('rpgTurnUiStore', () => {
     expect(entries[2].messageKind).toBe('storyteller_unavailable');
   });
 
+  it("shows the game's own warnings beside the story, once each (disease-and-medicine.md, 3)", () => {
+    const turn = (sessionId: string, visible: Record<string, string>) => {
+      beginRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', command: 'wait' });
+      completeRpgTurnUiSubmission({ sessionId, submissionId: 'submit:ill', payload: {
+        ok: true, contract_version: 'rpg_turn_response_v2', interaction_id: 'interaction:ill', visible_response: visible,
+        outcome: { presentation: { notices: ['Osk is gravely ill.', 'Osk may die of it.'] } } as never,
+      } });
+      return getRpgTurnUiEntries(sessionId).slice(1);
+    };
+    const told = turn('session:ill', { narration: 'The night drags on.' });
+    expect(told.map((entry) => entry.text)).toEqual(['The night drags on.', 'Osk is gravely ill.', 'Osk may die of it.']);
+    expect(told[1].messageKind).toBe('notice');
+
+    const plain = turn('session:ill:plain', { plain_text: 'You wait. Osk is gravely ill. Osk may die of it.' });
+    expect(plain.map((entry) => entry.text)).toEqual(['You wait.', 'Osk is gravely ill.', 'Osk may die of it.']);
+  });
+
   it("shows what the turn changed as the outcome card's facts", () => {
     beginRpgTurnUiSubmission({ sessionId: 'session:card', submissionId: 'submit:card', command: 'buy a potion' });
     completeRpgTurnUiSubmission({

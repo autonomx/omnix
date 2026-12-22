@@ -18,6 +18,8 @@ export interface RpgTacticalResult {
   suggestions?: RpgTurnSuggestion[];
   roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
   rolls?: RpgDiceRollPreview[];
+  /** The game's own warnings, word for word: a companion gravely ill, one who died of it (disease-and-medicine.md, 3). */
+  notices?: string[];
 }
 
 function commandIds(): { submission_id: string; command_id: string } {

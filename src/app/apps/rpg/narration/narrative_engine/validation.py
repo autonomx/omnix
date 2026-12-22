@@ -364,6 +364,19 @@ class NarrativeValidator:
                         "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
                         block.block_id))
 
+        health = request.metadata.get("health_facts")
+        if isinstance(health, Mapping) and health:  # who is ill and who is over it (disease-and-medicine.md, 9; Q-14)
+            from app.apps.rpg.rules.health.claims import claimed as health_claimed
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:
+                    continue
+                wrong = health_claimed(block.text, health, evidence_text)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_health_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
+                        block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

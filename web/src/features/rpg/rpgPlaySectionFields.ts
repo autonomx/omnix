@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
+import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
@@ -13,7 +14,7 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'brokers' | 'word';
+  | 'fact_effects' | 'brokers' | 'word' | 'illnesses';
 export type NameOf = (id: unknown) => string;
 
 export type PlayField =
@@ -350,6 +351,9 @@ const BESTIARY: PlayRows = {
     { key: 'points', label: 'Points a turn (6 to 14; empty: 8)', kind: 'number', min: 6, max: 14, nullable: true },
     { key: 'attacks', label: 'Attacks, in the order it uses them (none: one blow a turn, by its numbers)', kind: 'list', rows: ATTACKS },
     { key: 'ammunition', label: 'Shots it may leave (a type: arrow, bolt, light_round; empty: none)', kind: 'text' },
+    { key: 'carries', label: 'Its bite carries', kind: 'select', nullable: 'As its lore tells', options: [
+      ['bite', 'An illness'], ['none', 'Nothing'],
+    ] },
     { key: 'loot', label: 'Drops', kind: 'list', rows: LOOT },
     { key: 'resists', label: 'Resists (weapon materials, comma separated)', kind: 'tags' },
     { key: 'no_escape', label: 'No escape from a fight with it', kind: 'bool' },
@@ -357,7 +361,7 @@ const BESTIARY: PlayRows = {
     { key: 'phases', label: 'Phases (a boss)', kind: 'list', rows: PHASES },
   ],
   blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [],
-    points: null, attacks: [], ammunition: '' }),
+    points: null, attacks: [], ammunition: '', carries: null }),
   title: (row, name) => name(row.id),
   add: 'Add creature',
 };
@@ -508,6 +512,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     write: (draft, rows) => ({ ...draft, bestiary: rows as never }),
   },
   {
+    id: 'illnesses', label: 'Illnesses', summary: 'What the world\u2019s people call each kind of illness, and how it goes where it differs. Empty: the game\u2019s own words and numbers.',
+    rows: ILLNESS_ROWS,
+    read: readIllnesses,
+    write: writeIllnesses,
+  },
+  {
     id: 'quests', label: 'Quests', summary: 'What each quest takes, step by step, and where it branches; a quest left out is done by reaching its places.',
     rows: QUESTS,
     read: (draft) => rowsOf(draft.quests),
@@ -558,6 +568,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_reward: 'gives a reward the world does not have',
     play_section_shoots_by_name: 'has a weapon that shoots by its name only, so it uses no ammunition (a note: it can be published)',
     play_section_no_one_sells_a_shooter: 'has an ability that needs a weapon that shoots, which no one sells; stalls sell a plain bow (a note: it can be published)',
+    play_section_bad_heals: 'has someone whose \u201ctends the sick\u201d is neither yes nor no',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';

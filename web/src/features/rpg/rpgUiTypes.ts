@@ -21,6 +21,8 @@ export interface RpgHeroSummaryPreview {
   pointsWaiting: number;
   /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
   gearSheet?: RpgGearSheet;
+  /** What hurts or ails the hero (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
 }
 
 export interface RpgAttributePreview {
@@ -80,6 +82,13 @@ export interface RpgSurvivalPreview {
   fatiguePenalty?: number;
 }
 
+/** One of the things a body suffers, in the game's words ("hurt with a broken arm, set"). */
+export interface RpgConditionPreview {
+  label: string;
+  /** An illness that may kill: said in so many words. */
+  grave?: boolean;
+}
+
 export interface RpgPartyMemberPreview {
   avatar: string;
   /** How they look (docs/rpg/design/looks.md), as when they are here. */
@@ -101,6 +110,8 @@ export interface RpgPartyMemberPreview {
   down?: boolean;
   /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
   body?: string;
+  /** What hurts or ails them (disease-and-medicine.md, 9); absent when well. */
+  conditions?: RpgConditionPreview[];
   /** Their id, for an action about them (a path pick). */
   npcId?: string;
   /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
@@ -163,6 +174,8 @@ export interface RpgPersonHerePreview {
   remembers?: RpgPersonMemoryPreview[];
   /** What they have heard of the hero, as hearsay (docs/rpg/design/news-and-reputation.md, 7); read-only. */
   heardOfYou?: string[];
+  /** How they are ill, as anyone can see (disease-and-medicine.md, 9); absent when well. */
+  ailing?: string;
   /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */
   asks?: RpgPersonAskPreview[];
   /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */

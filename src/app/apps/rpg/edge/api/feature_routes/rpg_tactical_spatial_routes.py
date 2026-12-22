@@ -98,6 +98,7 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
         "suggestions": _d_list(presentation.get("suggestions")),
         **({"turn_id": str(payload["turn_id"])} if payload.get("turn_id") else {}),
         **({"rolls": rolls} if rolls else {}),
+        **({"notices": list(presentation["notices"])} if isinstance(presentation.get("notices"), list) else {}),
     }
 
 

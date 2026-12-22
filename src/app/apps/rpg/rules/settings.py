@@ -161,6 +161,13 @@ SETTINGS: tuple[Setting, ...] = (
             "weather is only described. Darkness and the seasons count either way.",
             (Option("off", "Off", 0), Option("mild", "Gentle", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
+    # Disease-and-medicine.md, section 11 (Q-502): a campaign made before it reads Off; a new game takes it from its
+    # difficulty (``preset``).
+    Setting("sickness", "world", "Sickness",
+            "How much illness and lasting injury there is: outbreaks in towns, wounds that fester, broken bones that "
+            "take weeks to mend. Off: only the short upset of bad food or water.",
+            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+             Option("harsh", "Harsh", 150)), default="off"),
     Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
             harder=0),
@@ -337,7 +344,7 @@ _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "de
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
 
 
-# A new game's weather by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
+# A new game's weather and sickness by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
 _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
 
 
@@ -347,7 +354,7 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
     campaign given its settings by an upgrade keeps all three Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
-                "customs_faith": "usual", "ambitions": "on"}
+                "customs_faith": "usual", "ambitions": "on", "sickness": _WEATHER.get(difficulty, "normal")}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}

@@ -118,10 +118,11 @@ _VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "a
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
-          "renounced": "renounced their faith"}
+          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to"}
 # a verb's words where no one is named as its object; any other takes "someone"
 _ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
           "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",
+          "brought_sickness": "brought a sickness",
           "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"]}
 _NAMED_MOST = 3  # the names a plain line gives before it counts the rest
 
@@ -140,6 +141,11 @@ def _name(simulation: Mapping[str, Any], who: str) -> str:
     from app.apps.rpg.rules.politics.state import polity
 
     return _s(polity(simulation, who).get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
+
+
+def name_of(simulation: Mapping[str, Any], who: str) -> str:
+    """What the world calls a person, group, place, creature or polity (an id says itself, readably)."""
+    return _name(simulation, who)
 
 
 def _region(simulation: Mapping[str, Any], place: str) -> str:
@@ -224,4 +230,4 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
 
 
 __all__ = ["BANDS", "KEEPS_NAMES", "ago", "arrival", "arrived", "band_at", "band_of_days", "better", "denial_exposed",
-           "denied_since", "facts_carried", "line", "plain", "telling", "worse"]
+           "denied_since", "facts_carried", "line", "name_of", "plain", "telling", "worse"]

@@ -102,16 +102,16 @@
       },
       "blocs": {
        "bloc:traders": {"name": "the market's traders", "influence": 40,
-                        "stances": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1},
-                        "public": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1},
+                        "stances": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1, "sickness": -1},
+                        "public": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1, "sickness": 1},
                         "leanings": {"import": 2, "emergency_levy": -2, "tax_up": -2, "embargo": -2}},
        "bloc:innkeepers": {"name": "the innkeepers and craftsfolk", "influence": 35,
-                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
-                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
+                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2, "sickness": 2},
+                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2, "sickness": 2},
                            "leanings": {"watch_up": 2, "crackdown": -1, "relief": 1}},
        "bloc:old-families": {"name": "the old families", "influence": 25,
-                             "stances": {"treasury": 2, "security": 1, "order": 2, "trade": -1},
-                             "public": {"treasury": 1, "security": 1, "order": 2, "trade": 0},
+                             "stances": {"treasury": 2, "security": 1, "order": 2, "trade": -1, "sickness": 2},
+                             "public": {"treasury": 1, "security": 1, "order": 2, "trade": 0, "sickness": 1},
                              "leanings": {"tax_up": 1, "crackdown": 1, "relief": -1}}
       },
       "words": {"council": "the Town Council", "sitting": "the council's sitting at the market hall"}
@@ -407,6 +407,7 @@
      "name": "Marta",
      "species": "human",
      "role": "keeper of the Frosted Flagon",
+     "heals": true,
      "recruitable": "never",
      "location_id": "location:market-road:frost-haven",
      "biography": "Marta keeps the Frosted Flagon warm for travelers from the western road, and stocks potions for the ones who come back from the pass.",
@@ -1795,8 +1796,41 @@
        "amount": 5
       }
      ]
+    },
+    {
+     "pressure_id": "pressure:market-road:well-sickness",
+     "name": "The well sickness",
+     "region_id": "region:market-road:town",
+     "description": "Rats have nested in the old shafts behind the market, the wells run cloudy, and more households fall sick each week.",
+     "dimension": "population_index",
+     "severity": 35,
+     "trend": "volatile",
+     "levers": [
+      {
+       "action": "defeat:creature:market-road:giant-rat",
+       "effect": "lower",
+       "amount": 10
+      }
+     ]
     }
    ],
+   "illnesses": {
+    "fever": {
+     "name": "the grey fever",
+     "description": "It comes down from the heights with the first hard frosts and burns for days.",
+     "symptoms": "grey-faced and burning"
+    },
+    "enteric": {
+     "name": "the well sickness",
+     "description": "It comes of cloudy well water, and it leaves the body dry.",
+     "symptoms": "cramped and unable to keep water down"
+    },
+    "bite": {
+     "name": "rat-bite fever",
+     "description": "The rats of the cellars and the old shafts carry it in their teeth.",
+     "symptoms": "shaking, with a swollen bite"
+    }
+   },
    "bestiary": [
     {
      "id": "creature:market-road:bandit",
@@ -1905,6 +1939,7 @@
       "accuracy_bonus": 1,
       "xp_value": 10
      },
+     "carries": "bite",
      "behaviour": "fights"
     },
     {

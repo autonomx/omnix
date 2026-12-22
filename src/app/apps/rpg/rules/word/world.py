@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 
 WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated"}
@@ -266,6 +267,38 @@ def stall_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     return made
 
 
+def outbreak_word(simulation: Mapping[str, Any], outbreak: Mapping[str, Any], *, day: int
+                  ) -> tuple[list[StateChange], list[str]]:
+    """An outbreak on the day it begins (disease-and-medicine.md, section 7), told from its settlement: what it is, in
+    the world's words. At Harsh, one a visibly ill hero brought is told of them too: the deed ``brought_sickness``, which
+    says nothing of what they are like (no trait). ([], []) for one told already or in no place on the map."""
+    from app.apps.rpg.rules import settings
+    from app.apps.rpg.rules.health import kits
+    from app.apps.rpg.rules.routines import hero_location
+
+    world, settlement = T.world_of(simulation), _s(outbreak.get("settlement"))
+    places = T.places_of(world, settlement)
+    if not places:
+        return [], []
+    name = Tl.name_of(simulation, settlement)
+    here = hero_location(simulation)
+    word_id = f"outbreak:{_s(outbreak.get('id'))}"
+    made, heard = R.told(
+        simulation, word_id, f"There is {kits.label(simulation, _s(outbreak.get('kind')))} in {name}.", places[:1],
+        source="health", weight=R.BASE_WEIGHT["outbreak"], act="outbreak", subjects=[settlement], day=day,
+        hero_at=places[0] if here in places else here)
+    if not made or _s(outbreak.get("by")) != "hero" or outbreak.get("seen") is not True \
+            or settings.amount(simulation, "sickness") <= 100:
+        return made, heard
+    weight = R.release_weight(simulation, "brought_sickness", [], onlookers=R.CROWD, witnesses=R.CROWD)
+    row = R.word_row(word_id=f"brought:{word_id}", act="brought_sickness", day=day, minute=R.minute_of(simulation),
+                     source="health", actor=S.HERO, subjects=[settlement], place=places[0], settlement=settlement,
+                     base_weight=R.BASE_WEIGHT["brought_sickness"], witnesses=["the townspeople"], described="a stranger")
+    sent, due = R.releases(simulation, row, places[:1], day=day, weight=weight,
+                           named=R.hero_known_at(simulation, settlement, day))
+    return [*made, WordMade(word={**row, "transmissions": sent}, due=due)], heard
+
+
 def _robbed(simulation: Mapping[str, Any], act: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules.crime import chest
 
@@ -317,7 +350,7 @@ def crime_word(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     return made
 
 
-__all__ = ["WAR_ACTS", "crime_word", "family_word", "politics_word", "stall_word"]
+__all__ = ["WAR_ACTS", "crime_word", "family_word", "outbreak_word", "politics_word", "stall_word"]
 
 
 # --- family's events (section 10: "family's events, when built"; family.md, sections 6 and 8) ---------------------------

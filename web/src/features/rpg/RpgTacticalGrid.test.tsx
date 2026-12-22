@@ -44,7 +44,7 @@ describe('RpgTacticalGrid', () => {
 
   it('lights the squares the points reach, apart those to strike from, says what leaving draws, and moves', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
-    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.', 'Seven points left.'] });
+    const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.', 'Seven points left.'], notices: ['Osk is gravely ill.'] });
     const attack = vi.spyOn(rpgTacticalGridClient, 'attack').mockResolvedValue({ rolls: [], lines: ['You hit Liora Fen for 5.', 'Four points left.'] });
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
 
@@ -62,7 +62,7 @@ describe('RpgTacticalGrid', () => {
     fireEvent.click(go);
     await waitFor(() => expect(move).toHaveBeenCalledWith(MAP, {
       actorId: PLAYER, destination: [4, 3], campaignRevision: 3, mapStateRevision: fixture.observe.projection.map_state_revision }));
-    expect(await screen.findByText('You walk. Seven points left.')).toBeInTheDocument();
+    expect(await screen.findByText('You walk. Seven points left. Osk is gravely ill.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Attack Liora Fen, 4 points' }));
     await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ targetId: 'npc:liora-fen', keep: false })));

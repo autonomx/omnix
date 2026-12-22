@@ -94,7 +94,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const [asked, setAsked] = useState<RpgGridAsk | null>(null);
 
   const settle = (text: string, done?: RpgTacticalResult) => {
-    setMessage(text);
+    setMessage([text, ...(done?.notices ?? [])].filter(Boolean).join(' '));
     setAsked(null);
     if (done?.suggestions && sessionId) recordRpgTurnOffers(sessionId, { suggestions: done.suggestions });
     void queryClient.invalidateQueries({ queryKey });

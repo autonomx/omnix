@@ -272,6 +272,9 @@ def restored_words(change: ResourcesChanged, tree: Mapping[str, Any]) -> str:
 def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     """Why using it would do nothing at all, in a fight or out of one: it only gives back stamina or power, and the hero
     lacks none. "" when it does something."""
+    if _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True and (
+            waits := waits_for_peace(ability)):
+        return waits
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     only = bool(ops) and all(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) in {"stamina", "mana"} for op in ops)
     return (f"You lack nothing {_s(ability.get('name'))} would give back." if only and restored(document, ability) is None
@@ -295,7 +298,10 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Out
     if refusal:
         return Outcome([], [refusal], refused=True)
     name = _s(ability.get("name"))
-    changes = spend(document, ability)
+    eased, said, refusal = _cleared(document, ability)
+    if refusal:
+        return Outcome([], [refusal], refused=True)
+    changes = [*spend(document, ability), *eased]
     player = _d(_sections.player_state_of(_d(_sections.simulation_state_of(document))))
     pool = _d(_d(player.get("resources")).get("hp"))  # as the fight rule reads it
     maximum = int(pool.get("max") or player.get("max_hp") or 20)
@@ -311,7 +317,35 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Out
     if gives is not None:
         changes.append(gives)
         lines.append(restored_words(gives, _d(_d(document.get("state")).get("ability_tree"))))
-    return Outcome(changes, [*lines, *held_abilities.told(changes)])
+    return Outcome(changes, [*lines, *said, *held_abilities.told(changes)])
+
+
+def _cleared(document: Mapping[str, Any], ability: Mapping[str, Any]) -> tuple[list[StateChange], list[str], str]:
+    """What the wounds and illnesses it takes off come to for the hero (disease-and-medicine.md, 8): the changes and
+    lines, or why it is refused when that is all it does and there is nothing for it to act on."""
+    from app.apps.rpg.rules.health.treat import eased_by
+
+    ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    named = list(dict.fromkeys(filter(None, map(growth_tree.clears, ops))))
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    refusal = ""
+    for status in named:
+        simulation = _d(_sections.simulation_state_of(reduce(dict(document), changes)[0] if changes else document))
+        eased = eased_by(simulation, status)
+        if eased.refused:
+            refusal = refusal or " ".join(eased.lines)
+        else:
+            changes += eased.changes
+            lines += eased.lines
+    nothing = bool(named) and not changes and all(growth_tree.clears(op) for op in ops)
+    return changes, lines, refusal if nothing else ""
+
+
+def waits_for_peace(ability: Mapping[str, Any]) -> str:
+    """Why it can't be used in a fight: all it does is close a wound or ease an illness, which is no work for one."""
+    ops = [_d(op) for op in _l(ability.get("effect_ops"))]
+    return (f"There is no time for {_s(ability.get('name'))} in a fight." if ops and all(map(growth_tree.clears, ops)) else "")
 
 
 def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") -> Outcome:

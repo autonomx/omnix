@@ -31,6 +31,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import currency
+from app.apps.rpg.rules.health import course, words as health_words
+from app.apps.rpg.rules.routines import clock
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
                    "fight"]
@@ -89,9 +91,23 @@ def _item_names(document: Mapping[str, Any]) -> dict[str, str]:
     return {key: value for key, value in names.items() if key and value}
 
 
-def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | None) -> tuple[OutcomeFact, ...]:
+def _said_of_hero(document: Mapping[str, Any] | None) -> tuple[list[str], bool]:
+    """What the player had been told of the hero's body before the turn, and whether they were gravely ill."""
+    simulation = _d(_sections.simulation_state_of(_d(document)))
+    rows, now = _l(_d(_sections.player_state_of(simulation)).get("conditions")), clock(simulation)
+    return health_words.told(simulation, rows, now), _grave(rows, now)
+
+
+def _grave(rows: Sequence[Any], now: int) -> bool:
+    return any(course.stage(_d(row), now) == course.GRAVE for row in rows)
+
+
+def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | None, *,
+                  before: Mapping[str, Any] | None = None) -> tuple[OutcomeFact, ...]:
     """The turn's facts for the outcome card, in the order the rules made them."""
+    ails, grave = _said_of_hero(before)
     document = _d(document)
+    simulation = _d(_sections.simulation_state_of(document))
     titles, items = _quest_titles(document), _item_names(document)
     world = _sections.world_model_of(_d(_sections.simulation_state_of(document)))
     # A game master's story never offered (dynamic-quests.md, 4) is not shown, even as it expires; its offer is the
@@ -123,9 +139,13 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             facts.append(OutcomeFact(kind="health", text=f"{'+' if change.delta > 0 else ''}{change.delta} health",
                                      tone="gain" if change.delta > 0 else "loss"))
         elif isinstance(change, ConditionsChanged) and change.actor_id == "player":
-            kinds = [_s(_d(row).get("kind")) for row in change.conditions if _s(_d(row).get("kind"))]
-            facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
-                                     tone="loss" if kinds else "gain"))
+            kinds = health_words.told(simulation, change.conditions, clock(simulation))
+            abed = _grave(change.conditions, clock(simulation))
+            eased = set(kinds) < set(ails) or (grave and not abed)  # one of them gone, or the worst of it over
+            if kinds != ails:  # an illness that waits, or a wound closed, tells the player nothing here
+                facts.append(OutcomeFact(kind="condition", text=", ".join(kinds).capitalize() if kinds else "Recovered",
+                                         tone="gain" if eased else "loss"))
+            ails, grave = kinds, abed
         elif isinstance(change, ExperienceGained) and change.amount:
             facts.append(OutcomeFact(kind="experience", text=f"+{change.amount} experience", tone="gain"))
         elif isinstance(change, LevelReached):

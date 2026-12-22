@@ -60,9 +60,10 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
                   "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
-                  "excommunicate": "an anathema", "pardon": "lifting an anathema"}
+                  "excommunicate": "an anathema", "pardon": "lifting an anathema",
+                  "quarantine": "a quarantine"}
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
-                    "faith": "a matter of the faith"})
+                    "faith": "a matter of the faith", "sickness": "the sickness"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
 
@@ -75,11 +76,15 @@ def _kit(row: Mapping[str, Any]) -> K.Kit:
     return K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")
 
 
-def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposal) -> dict[str, dict[str, Any]]:
-    """What the proposal sets, scope by scope, where the polity holds its authority."""
+def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposal, day: int = 0
+              ) -> dict[str, dict[str, Any]]:
+    """What the proposal sets, scope by scope, where the polity holds its authority. A quarantine is set at each
+    settlement whose law it keeps as the ``day`` of its decree, so it holds only for the outbreaks begun by then."""
     world = _d(_sections.world_model_of(simulation))
     out: dict[str, dict[str, Any]] = {}
     law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == A.LAW}
+    if law.pop("quarantine", None):
+        return {sid: {"quarantine": day} for sid in I.law_settlements(simulation, polity_id)}
     for place in I.law_places(simulation, polity_id) if law else ():  # the law's policies, where it keeps the law
         out.setdefault(place, {}).update(law)
     for sid in G.ground_settlements(simulation, polity_id):
@@ -147,7 +152,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     decision = {"issue": issue, "outcome": "passed", "proposal": outcome.passed, "votes": dict(outcome.votes),
                 **({"defied": list(outcome.defied)} if outcome.defied else {}), **({"target": target} if target else {})}
     policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day, issue) if proposal.diplomatic
-                         else (_policies(simulation, polity_id, proposal), []))
+                         else (_policies(simulation, polity_id, proposal, day), []))
     if issue == "faith":  # an anathema declared or lifted (belief-and-culture.md, 10.2)
         from app.apps.rpg.rules.politics.anathema import carried as faith_carried
 

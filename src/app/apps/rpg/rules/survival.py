@@ -326,19 +326,25 @@ def at_worst(row: Mapping[str, Any]) -> bool:
     return any(_clamp_need(needs.get(need)) >= NEED_CRITICAL_AT for need in NEEDS)
 
 
-def members_lived(simulation: Mapping[str, Any], *, minutes: int, activity: str, key: str,
+def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: str, key: str,
                   member_activities: Mapping[str, str] | None = None) -> list[Any]:
     """The members' bodies carried along the hero's ``minutes`` (party.md, 4): their needs rise at the hero's rates
     for ``activity``, or each at their own (``member_activities``, by member id: travel-modes.md, section 7), a
     fraction seeded by ``key``, never past the most; nothing is counted going without, so a member never dies of it,
-    and never stops the hero's stretch."""
+    and never stops the hero's stretch. An illness's or an injury's own rate is read from ``now`` on, piece by piece."""
     from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+
+    from app.apps.rpg.rules.health import effects as health
 
     changes: list[Any] = []
     for npc_id, _name, needs in member_bodies(simulation):
         rates = RATES.get(_member_activity(activity, npc_id, member_activities), RATES["awake"])
-        rise = {need: min(SURVIVAL_MAX - needs[need], _accrue(rates[need], minutes, _setting(simulation, need), 100,
-                                                            f"member.{need}|{npc_id}|{key}")) for need in NEEDS}
+        rows = health.rows_of(simulation, npc_id)
+        edges = [now, *health.cuts(rows, now, now + minutes), now + minutes]
+        rise = {need: min(SURVIVAL_MAX - needs[need], sum(
+            _accrue(rates[need], until - since, _setting(simulation, need), health.need_rate(rows, need, since),
+                    f"member.{need}|{npc_id}|{key}" + (f"|{since}" if len(edges) > 2 else ""))
+            for since, until in zip(edges, edges[1:]))) for need in NEEDS}
         if any(rise.values()):
             changes.append(MemberNeedsChanged(npc_id=npc_id, **rise))
     return changes
@@ -385,7 +391,9 @@ def effective_attribute(simulation: Mapping[str, Any], attribute: str) -> int:
     survival = body_of(simulation)
     bonus = sum(int(EFFECTS[row["kind"]].get("attributes", {}).get(attribute, 0)) for row in survival["effects"]
                 if row["kind"] in EFFECTS)
-    return max(1, own - worn_points(survival).get(attribute, 0) + bonus)
+    from app.apps.rpg.rules.health import effects as health
+
+    return max(1, own - worn_points(survival).get(attribute, 0) + bonus + health.attribute(simulation, attribute))
 
 
 def attribute_modifier(simulation: Mapping[str, Any], attribute: str) -> int:
@@ -407,13 +415,17 @@ def deprived(simulation: Mapping[str, Any]) -> bool:
     return going_without(simulation) > 0 and any(survival[need] >= NEED_CRITICAL_AT for need in WITHOUT)
 
 
-def healing_share(simulation: Mapping[str, Any]) -> int:
+def healing_share(simulation: Mapping[str, Any], now: int | None = None) -> int:
     """How much of a rest's or the hours' healing takes hold, in percent: none while going without (Q-78), half while
-    sick. Potions and a healer's services still heal."""
+    sick, an illness's own share at ``now``. Potions and a healer's services still heal."""
     if deprived(simulation):
         return 0
+    from app.apps.rpg.rules.health import effects as health
+    from app.apps.rpg.rules.routines import clock
+
     survival = body_of(simulation)
-    return min([100, *(int(EFFECTS[row["kind"]].get("healing", 100)) for row in survival["effects"]
+    ill = health.healing_share(health.rows_of(simulation), clock(simulation) if now is None else now)
+    return min([ill, *(int(EFFECTS[row["kind"]].get("healing", 100)) for row in survival["effects"]
                        if row["kind"] in EFFECTS)])
 
 
@@ -553,6 +565,10 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     worn[COLD] = dict(survival["worn"].get(COLD) or {})
     start = dict(bars), dict(without), dict(eased), {need: dict(points) for need, points in worn.items()}, awake
     drained = 0
+    from app.apps.rpg.rules.health import effects as health
+
+    body = health.rows_of(simulation)  # the illnesses and injuries held, each with its own rates
+    turns = health.cuts(body, now, now + minutes)
     ran, stopped, died = 0, "", ""
     # where "drain" and "road" stop: the count a need going without may reach, held there (not one minute more)
     edges: dict[str, int] = {}
@@ -575,7 +591,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     if activity == "none":  # time the hero spent on nothing of the body (away, a trade): only effects run out
         ran = minutes
     while ran < minutes and not stopped and not died:
-        step = min(HOUR, minutes - ran,
+        step = min(HOUR, minutes - ran, *(turn - now - ran for turn in turns if turn > now + ran),
                    *(edge - without[need] for need, edge in edges.items() if pressing(need) and without[need] < edge))
         sick = any(row["kind"] == "sick" and row["expires_at"] > now + ran for row in effects)
         pressed = strength > 0 and any(bars[need] >= NEED_CRITICAL_AT for need in WITHOUT)
@@ -588,6 +604,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         for need in NEEDS:
             mult = (FATIGUE_RISE.get(strength, 100) if need == "fatigue" and pressed
                     else EFFECTS["sick"]["rates"].get(need, 100) if sick else 100)
+            mult = mult * health.need_rate(body, need, now + ran) // 100 if body else mult
             mult = skies[need].of(mult) if need in skies else mult
             bars[need] = min(SURVIVAL_MAX, bars[need] + _accrue(
                 rates[need], step, _setting(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
@@ -658,7 +675,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     now_factors = factors({"worn": worn, "effects": kept}, simulation)
     if now_factors != was_factors or stale_factors(now_factors, simulation):
         changes.append(MaximumsChanged(**now_factors))
-    changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}",
+    changes += members_lived(simulation, now=now, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}",
                              member_activities=member_activities)
     return Elapsed(changes, ran, stopped, died)
 

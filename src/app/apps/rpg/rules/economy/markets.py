@@ -34,6 +34,7 @@ from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.staples import STALL_PREFIX, is_stall, settlements
+from app.apps.rpg.rules.health.supplies import supply_definitions, supply_offers
 
 ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
@@ -591,6 +592,8 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
             offers[holder] = [_market_offer(holder, key, definitions, model) for key in _l(row.get("deals"))]
             if group == "fuel":  # tank fuel, its own offer and stock beside the staple (travel-modes.md, 8 and 15)
                 offers[holder] += tank_fuel_offers(world_model, holder, sid)
+            if group == "medicine":  # bandages, splints and remedies, as tank fuel is (disease-and-medicine.md, 5)
+                offers[holder] += supply_offers({**world_model, ECONOMY: model}, holder)
         elif holder.startswith((ANIMALS_PREFIX, VEHICLES_PREFIX)):
             animals = holder.startswith(ANIMALS_PREFIX)
             providers[holder] = {"provider_id": holder, "provider_name": ANIMALS_NAME if animals else VEHICLES_NAME,
@@ -795,7 +798,7 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
     definitions.update(goods_definitions(world, model))
     for key, row in carrier_definitions(world).items():
         definitions[key] = {**row, "gear": derived(world, row)}
-    for key, row in permit_definitions(world).items():
+    for key, row in {**permit_definitions(world), **supply_definitions(world)}.items():
         definitions[key] = {**row, "gear": derived(world, row)}
     world["item_definitions"] = definitions
     providers, offers = market_providers(world, model)

@@ -114,6 +114,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Whether they heal (disease-and-medicine.md, 6): what isn't yes or no is refused at publication.
+        **({"heals": entity["heals"]} if entity.get("heals") is not None else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
@@ -139,7 +141,7 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 # the play sections check each against its list.
 _CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
                      ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"))
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:

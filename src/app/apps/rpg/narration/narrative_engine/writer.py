@@ -202,6 +202,14 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "hero_reputation_here is hearsay, what people here say of the hero: let it colour how they look at the "
             "hero, never state it as what happened, and never name the hero where it doesn't.")
+    # The party's conditions and the place's outbreak (disease-and-medicine.md, 9): colour, never a claim.
+    health = request.metadata.get("health_told")
+    if isinstance(health, Mapping) and health and not dialogue_contract:
+        payload["health"] = dict(health)
+        payload["forbidden_rules"].append(
+            "health is how the party's bodies are and what sickness hangs over the place: let it colour the telling; "
+            "never say how an illness will go, never name one it doesn't name, and claim no one ill, cured or dead "
+            "that the evidence doesn't.")
     # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
     # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
     if not dialogue_contract:

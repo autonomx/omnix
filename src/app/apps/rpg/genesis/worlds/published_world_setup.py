@@ -478,6 +478,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 **{key: [dict(row) for row in _rows_or_texts(character.get(key)) if isinstance(row, Mapping)]
                    for key in ("ties", "trades")},
             }.items() if value},
+            # whether they heal, or don't, whatever their work is called (disease-and-medicine.md, 6)
+            **({"heals": character["heals"]} if isinstance(character.get("heals"), bool) else {}),
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
     # cannot stand is left out, and the person is written one in play.
@@ -748,6 +750,8 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
         chosen["regions"] = regions
     if clean_text(row.get("how_common")) in WEIGHT_WORDS:
         chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
+    if clean_text(row.get("carries")) == "bite":  # what its bite gives (disease-and-medicine.md, 13)
+        chosen["carries"] = "bite"
     return chosen
 
 
@@ -831,6 +835,8 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["attacks"] = [attack.model_dump(exclude_none=True) for attack in play.attacks]
         if play is not None and play.ammunition:  # the shots it may leave (ammunition.md, 6)
             creature["ammunition"] = play.ammunition
+        if play is not None and play.carries == "bite":  # what its bite gives (disease-and-medicine.md, 13)
+            creature["carries"] = play.carries
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

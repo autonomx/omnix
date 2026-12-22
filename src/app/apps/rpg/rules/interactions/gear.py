@@ -90,7 +90,7 @@ _KINDS: tuple[Kind, ...] = (
     Kind("focus", TOOL, "tool", words=("focus", "crystal", "wand", "orb", "rod", "holy symbol")),
     Kind("compass", TOOL, "tool", words=("compass",)),
     Kind("light", TOOL, "tool", words=("torch", "lantern", "lamp", "flashlight", "candle")),
-    Kind("healer_kit", TOOL, "tool", words=("healer kit", "healer's kit", "medkit", "bandages", "field kit")),
+    Kind("healer_kit", TOOL, "tool", words=("healer kit", "healer's kit", "medkit", "field kit")),
     Kind("instrument", TOOL, "tool", words=("lute", "flute", "drum", "horn", "fiddle", "harp", "instrument")),
     # Things used up.
     Kind("potion", USED_UP, words=("potion", "elixir", "tonic", "draught", "philter", "healing")),
@@ -98,6 +98,10 @@ _KINDS: tuple[Kind, ...] = (
     Kind("drink", USED_UP, words=("ale", "wine", "water", "beer", "tea")),
     Kind("herb", USED_UP, words=("herb", "herbs", "root", "leaf")),
     Kind("bomb", USED_UP, words=("bomb", "grenade", "flask of oil")),
+    # What treats (disease-and-medicine.md, 5): used by health's rule.
+    Kind("bandage", USED_UP, words=("bandage", "bandages")),
+    Kind("splint", USED_UP, words=("splint", "splints")),
+    Kind("remedy", USED_UP, words=("remedy", "remedies")),
     # No mechanics.
     Kind("quest", PLAIN), Kind("material", PLAIN), Kind("trophy", PLAIN), Kind("curio", PLAIN),
     # Shots (ammunition.md): their type is the definition's, their count the stack's.
@@ -132,7 +136,8 @@ _TYPES: dict[str, _Family] = {
     "jewelry": _Family(("ring", "amulet"), "ring"), "jewellery": _Family(("ring", "amulet"), "ring"),
     "tool": _Family(_TOOLS, "curio"), "quest tool": _Family(_TOOLS, "curio"),
     "gear": _Family(_GEAR, "curio", False),
-    **{kind: _Family((), kind, False) for kind in ("potion", "food", "drink", "herb", "bomb")},
+    **{kind: _Family((), kind, False) for kind in ("potion", "food", "drink", "herb", "bomb", "bandage", "splint",
+                                                       "remedy")},
     "meal": _Family((), "food", False),
     **{kind: _Family((), "quest", False) for kind in ("quest", "credential", "key")},
     "material": _Family((), "material", False), "trophy": _Family((), "trophy", False),

@@ -8,7 +8,9 @@
 - ``treasury``: 100 × (1 − cash ÷ four weeks of its standing obligations), 0 with none;
 - ``trade``: 60 for an embargo against it (a world's law, or a neighbour's policy);
 - ``security``, ``ambition`` and ``loyalty``: between polities (``relations.signals``), each with its target;
-- ``order``: 50 for each running unrest there.
+- ``order``: 50 for each running unrest there;
+- ``sickness``: 20 × the severity of the worst outbreak open in a settlement whose law it keeps and under no
+  quarantine yet (disease-and-medicine.md, 7), 0 with Sickness Off.
 
 An issue counts where the polity holds the policy authority of one of its proposals (section 4); only those are
 eligible. **The matter** is the highest issue at 30 or more (ties by the list's order). **Selection is code's**
@@ -35,7 +37,8 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import state as S
 
-ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith")
+ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith",
+          "sickness")
 _EXCOMMUNICATING = tuple(sorted(kit.id for kit in K.KITS.values() if "excommunicate" in kit.moves))
 MATTER_AT = 30
 ANNOUNCE_DAYS = 3
@@ -84,6 +87,8 @@ PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     # an anathema declared or lifted (belief-and-culture.md, 10.2; rules/politics/anathema.py)
     Proposal("excommunicate", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
     Proposal("pardon", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
+    # a settlement's gates shut while its outbreak lasts (disease-and-medicine.md, 7; ``effective.quarantine_at``)
+    Proposal("quarantine", A.LAW, {"sickness": 3}, {"quarantine": True}),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -159,8 +164,30 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     from app.apps.rpg.rules.politics.anathema import signal as faith_signal
 
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
-             "order": order, "faith": faith_signal(simulation, polity_id, day)[0], **R.signals(simulation, polity_id)[0]}
+             "order": order, "faith": faith_signal(simulation, polity_id, day)[0],
+             "sickness": sickness(simulation, polity_id, day), **R.signals(simulation, polity_id)[0]}
     return {issue: max(0, min(100, int(value))) for issue, value in found.items()}
+
+
+def sickness(simulation: Mapping[str, Any], polity_id: str, day: int) -> int:
+    """20 × the severity of the worst outbreak open where the polity keeps the law and no quarantine holds yet."""
+    from app.apps.rpg.rules import settings
+    from app.apps.rpg.rules.health import outbreaks
+    from app.apps.rpg.rules.politics.effective import quarantined
+
+    rows = list(outbreaks.running(simulation, day).values())
+    if not rows or settings.amount(simulation, "sickness") <= 0:
+        return 0
+    kept = set(law_settlements(simulation, polity_id)) - quarantined(simulation, day)
+    return 20 * max((_int(row.get("severity")) for row in rows if row.get("settlement") in kept), default=0)
+
+
+def law_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
+    """The settlements whose law it keeps, by id (a place in none stands for itself)."""
+    from app.apps.rpg.rules.word.travel import unit
+
+    world = _world(simulation)
+    return sorted({unit(world, place) for place in law_places(simulation, polity_id)})
 
 
 def law_places(simulation: Mapping[str, Any], polity_id: str) -> list[str]:

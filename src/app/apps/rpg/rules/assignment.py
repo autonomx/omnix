@@ -49,6 +49,7 @@ class Assignment:
     footing: Mapping[str, bool] = field(default_factory=dict)  # member -> has footing (weather 2.3)
     display: Mapping[str, str] = field(default_factory=dict)  # member id -> their name
     empties: frozenset[str] = frozenset()  # powered rides whose tanks are empty
+    slowed: Mapping[str, int] = field(default_factory=dict)  # member -> percent of walking's time, past 100
 
     def seat_of(self, member: str) -> Seat:
         return next((seat for seat in self.seats if seat.member == member), Seat(member))
@@ -94,7 +95,7 @@ class Assignment:
         def on(pace: int) -> int:
             return track_pace(pace) if way == "track" else pace
 
-        paces = [K] if self.walkers else []
+        paces = [K * max(self.slowed.get(member, 100) for member in self.walkers) // 100] if self.walkers else []
         for row in self.operated:
             paces.append(on(int(_d(self.figures.get(row)).get("pace") or K)))
         for row, leader in self.led:  # led by a rider at its led pace, else on foot at its pace (never past walking)
@@ -184,6 +185,10 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
     order = [HERO, *(_s(row.get("npc_id")) for row in party if _s(row.get("npc_id")))]
     display = {_s(row.get("npc_id")): _s(row.get("name")) or _s(row.get("npc_id")) for row in party}
 
+    from app.apps.rpg.rules.health import effects
+
+    slowed = {member: percent for member in order if (percent := effects.walks_at(simulation, member)) > 100}
+
     def role(row_id: str) -> str:
         return _s(figures[row_id].get("role"))
 
@@ -200,7 +205,7 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
         led = tuple((row, "") for row in ids if role(row) in ("mount", "pack"))
         left = tuple(row for row in ids if role(row) in ("wagon", "vehicle"))
         return Assignment(seats=tuple(Seat(member) for member in order), led=led, left=left, figures=figures,
-                          names=names, footing=footing, display=display, empties=empties)
+                          names=names, footing=footing, display=display, empties=empties, slowed=slowed)
     refused = ""
     hero_ride = ""
     if ride_id:
@@ -248,7 +253,7 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
     left += [row for row in ids if role(row) in ("wagon", "vehicle") and row not in taken]
     return Assignment(seats=tuple(seats[member] for member in order), led=tuple(led), left=tuple(left),
                       refused=refused, figures=figures, names=names, footing=footing, display=display,
-                      empties=empties)
+                      empties=empties, slowed=slowed)
 
 
 __all__ = ["Assignment", "HERO", "Seat", "assign", "member_footing", "named_row"]

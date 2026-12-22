@@ -28,6 +28,7 @@ CHECK_WORDS = {  # what an ability's help to a check is called
     "persuade": "persuading", "deceive": "deceiving", "intimidate": "intimidating", "haggle": "haggling",
     "pick_lock": "picking locks", "search": "searching", "sneak": "sneaking and stealing", "steal": "stealing",
     "climb": "climbing", "recall_lore": "recalling lore", "notice": "noticing", "check": "any check",
+    "medicine": "treating the hurt and sick",
     growth_tree.MELEE_BLOW: "blows up close", growth_tree.RANGED_BLOW: "shots", "blows": "blows of any kind"}
 ENDED_WORDS = {
     "let_go": "You let go of {}.", "replaced": "{} ends as you turn to another.", "stunned": "You lose hold of {}, stunned.",
@@ -80,6 +81,8 @@ def uses(ability: Mapping[str, Any]) -> Uses:
             kept = amount < 0 and growth_tree.FOE_BLOW in growth_tree.counts_on(_s(op.get("check")))
         elif kind == "quicken":
             kept = amount > 0  # points in a fight's turns (combat/quickened.py)
+        elif kind == "clear_status":
+            kept = bool(growth_tree.clears(op))  # a wound closed, or a dose for an illness (disease-and-medicine.md, 8)
         else:
             kept = kind == "reveal_clue" and _s(op.get("clue_tag")) == "weakness"
         if passive or not kept:

@@ -249,6 +249,10 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
     "changes_seen": "aspirations",
+    # Illness, outbreaks and medicine (disease-and-medicine.md, section 10).
+    **{kind: "health" for kind in ("person_fell_sick", "person_course_changed", "person_recovered", "health_noted",
+                                   "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",
+                                   "outbreak_peopled", "outbreak_ended", "health_day_kept")},
     "home_moved": "homes", "goods_held": "homes",
     "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",

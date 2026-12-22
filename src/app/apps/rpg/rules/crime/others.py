@@ -132,7 +132,7 @@ def _band(simulation: Mapping[str, Any], scene: N.Scene, *, skill: int, key: str
     """A d20 and a skill against the hero's difficulty: 13, one more for each person awake there beyond the first (at
     most four), two less at night; the bands by margin as ``checks``'."""
     from app.apps.rpg.foundation.core.d20 import roll_d20
-    from app.apps.rpg.rules.checks import _band as band_of
+    from app.apps.rpg.rules.checks import band_of
 
     level = DIFFICULTY + min(MOST_WITNESSES, max(0, len(scene.present.witnesses) - 1)) + NIGHT * scene.cover // 2
     natural = roll_d20(f"undertakings:getting_in:{_seed(simulation)}:{key}").natural

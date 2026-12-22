@@ -66,6 +66,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `mechanic.word` | Deeds are told, and reach a town with their witnesses | enforced | `rules/word/tales.py` | `playthrough/test_word.py::test_a_fight_won_in_the_wild_is_the_heros_word_released_when_its_witnesses_reach_a_town` |  |
 | `mechanic.rite` | Acts of faith count for their creed | enforced | `rules/belief/acts.py` | `unit/rpg/test_belief_rites.py::test_an_offering_moves_coin_to_the_places_holder_and_counts_for_its_creed` |  |
 | `mechanic.undertaking` | The hero takes a hand in what someone is up to: listening closer, and the moves of section 9 by button or typed words | enforced | `rules/undertakings/moves.py` | `unit/rpg/test_undertakings_moves.py::test_a_move_is_a_turn_of_the_undertaking_mechanic_and_one_it_cant_take_takes_none` | *Take it over* waits for social life's ties; *be there* for step 5 |
+| `mechanic.treat` | Dressing a wound, setting a limb, nursing, giving a remedy and looking someone over, by the hero or a healer | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
 | `mechanic.act` | Anything else the hero tries | narrated | `session/turn/resolution.py` |  | Told as an attempt, with what is here; nothing it claims is kept |
 
 ## Checks: one row for each kind
@@ -83,6 +84,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `check.search` | A hidden place is found by a seeded search | enforced | `rules/exploration.py` | `unit/rpg/test_areas_and_exploration.py::test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads` |  |
 | `check.notice` | Noticing something is a roll with four results | enforced | `rules/checks.py` | none yet |  |
 | `check.steal` | Stealing is a roll, and who notices is another | enforced | `rules/crime/steal.py` | `unit/rpg/test_crime_law.py::test_the_notice_table` |  |
+| `check.medicine` | Treating by hand is a roll; a healer needs none | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_every_cell_of_the_remedy_table` |  |
 
 ## What a skill's rank gives: one row for each effect
 
@@ -130,7 +132,7 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `op.modify_relationship` | An ability warms a relationship | not built |  |  | Story only (Q-631) |
 | `op.unlock_scene_affordance` | An ability opens something in the scene | not built |  |  | Story only (Q-631) |
 | `op.apply_status` | An ability puts a condition on someone | not built |  |  | No bundled world uses it. Story only (Q-631) |
-| `op.clear_status` | An ability takes a condition off | not built |  |  | No bundled world uses it. Story only (Q-631) |
+| `op.clear_status` | An ability takes a wound or an illness off, out of a fight | partly | `rules/ability_use.py` | `unit/rpg/test_health_treat.py::test_an_ability_that_clears_a_status` | Works for the wounds and illnesses of [disease-and-medicine.md](design/disease-and-medicine.md), 8. Any other status is Story only (Q-631) |
 | `op.unlock_dialogue_option` | An ability opens something to say | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.unlock_travel_option` | An ability opens a way to go | not built |  |  | No bundled world uses it. Story only (Q-631) |
 | `op.modify_reputation` | An ability changes a reputation | not built |  |  | No bundled world uses it. Story only (Q-631) |
@@ -409,6 +411,37 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `aspiration.mastery` | One already able learns more only from a master; 60 more days of practice make them master; it comes after learning a trade, of a trade a master in their settlement has | enforced | `rules/aspirations/lessons.py` | `unit/rpg/test_aspirations_later.py::test_one_already_able_learns_more_only_from_a_master_and_sixty_more_days_make_them_one` | Step 5; nature doesn't give it yet (Q-733) |
 | `aspiration.since_you_met` | The card: what the hero saw and was told, newest first, six at most | enforced | `rules/aspirations/back.py` | `unit/rpg/test_aspirations_back.py::test_since_you_met_is_what_the_hero_saw_and_was_told_newest_first` | On the person's lore entry; the web doesn't show it yet |
 | `aspiration.seen_refused` | What was seen names only the world's people, three at once | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_back.py::test_what_was_seen_names_only_the_world_s_people_three_at_once` |  |
+
+## Wounds, illness and care: disease-and-medicine.md
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `health.injury` | A broken arm or leg takes from the rolls it names until it mends; one injury from one event at most | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_an_injury_takes_from_the_rolls_it_names_and_from_no_other` |  |
+| `health.mending` | A limb mends by when and how it was set, crooked only at Harsh | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_a_limb_mends_by_when_and_how_it_was_set_and_crooked_only_at_harsh` |  |
+| `health.infection` | A wound left undressed for twelve hours may fester; a dressed one never does | enforced | `rules/health/injuries.py` | `unit/rpg/test_health_course.py::test_an_undressed_wound_makes_one_roll_at_twelve_hours_and_a_dressed_one_none` |  |
+| `health.course` | An illness is rolled whole when caught, and goes the same however the hours are cut | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_a_segment_split_anywhere_comes_to_the_same` |  |
+| `health.toll` | A stage of illness takes from strength, needs and healing | enforced | `rules/health/effects.py` | `unit/rpg/test_health_course.py::test_stages_take_their_share_of_strength_needs_and_healing` |  |
+| `health.death_warned` | Nobody of the party dies of an illness without a warning half a day before | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_no_death_is_rolled_that_was_not_warned_of_half_a_day_before_and_nursing_halves_the_days` |  |
+| `health.immunity` | Who had an illness does not take it again for a year | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_an_illness_shows_passes_and_leaves_a_year_without_it` |  |
+| `health.off` | With sickness off nothing new begins and nobody dies of an illness | enforced | `rules/health/course.py` | `unit/rpg/test_health_course.py::test_with_sickness_off_nothing_new_kills` |  |
+| `health.hidden` | Care of someone well and of a hidden illness reads the same | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_health_and_a_hidden_illness_get_the_same_answer` |  |
+| `health.once_a_day` | One nursing and one dose a day count | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_one_nursing_and_one_dose_a_day_of_it` |  |
+| `health.healer_fee` | A healer looks first, tells a remedy is gone before the fee, and takes one fee | enforced | `rules/health/treat.py` | `unit/rpg/test_health_treat.py::test_a_healers_dose_looks_first_and_costs_one_fee` |  |
+| `health.supplies` | A supply used from the pack is the same treatment, and waits in a fight | enforced | `rules/health/supplies.py` | `unit/rpg/test_health_treat.py::test_a_supply_used_from_the_pack_is_the_same_treatment_and_waits_in_a_fight` |  |
+| `health.abed` | Gravely ill, the hero does nothing that exerts; care, rest and a way to a healer stay open | enforced | `session/turn/bed.py` | `unit/rpg/test_health_abed.py::test_what_exerts_is_refused_and_care_is_not` |  |
+| `health.companion_abed` | A companion as ill holds the party in the wild, and waits in a settlement | enforced | `session/turn/bed.py` | `unit/rpg/test_health_abed.py::test_a_companion_as_ill_holds_the_party_in_the_wild_until_told_to_wait` |  |
+| `health.bite` | A carrier that struck one of the party rolls once a fight for its illness | enforced | `rules/combat/aftermath.py` | `unit/rpg/test_health_authoring.py::test_one_roll_a_fight_for_each_of_the_party_a_carrier_struck` |  |
+| `outbreak.course` | An outbreak climbs to its peak and ends with its number of cases, sized by the town and its severity | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_an_outbreak_climbs_to_its_peak_and_ends_with_its_target_of_cases` |  |
+| `outbreak.begins` | A plague pressure, a season, the game master or a traveller begins one, never two of a kind in a town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_a_pressure_past_the_threshold_opens_one_in_its_region` |  |
+| `outbreak.exposure` | One roll an actor, an outbreak and a day for the hero and companions in the town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_one_exposure_an_actor_an_outbreak_and_a_day_however_the_turns_are_cut` |  |
+| `outbreak.carried` | An ill hero, companion or caravan can bring it to the next town | enforced | `rules/health/outbreaks.py` | `unit/rpg/test_health_outbreaks.py::test_an_ill_hero_brings_it_to_a_town_they_arrive_in` |  |
+| `outbreak.off_work` | Who is laid up is at home and off work, but a town keeps its only healer and innkeeper working until grave | enforced | `rules/health/sick.py` | `unit/rpg/test_health_outbreaks.py::test_the_only_innkeeper_and_the_only_healer_work_on_while_sick_and_stop_when_grave` |  |
+| `outbreak.word` | Word of an outbreak goes out from its town the day it begins | enforced | `rules/word/world.py` | `unit/rpg/test_health_outbreaks.py::test_word_of_an_outbreak_is_told_from_its_town_the_day_it_begins` |  |
+| `quarantine.decreed` | A polity may shut a town with a bad outbreak whose law it keeps, until the outbreak ends | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_the_decree_shuts_the_town_from_its_day_and_is_not_brought_again` |  |
+| `quarantine.trade` | Caravans and lines stop at the gates, and nobody plans a move through them | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_a_caravan_waits_at_the_gates_turns_back_and_one_going_home_waits_with_all_it_has` |  |
+| `quarantine.leaving` | The hero is asked before leaving, and leaving is an offence where law is kept | enforced | `rules/crime/quarantine.py` | `unit/rpg/test_health_quarantine.py::test_leaving_is_asked_first_and_is_an_offence_of_its_own` |  |
+| `health.told` | The story is told symptoms, never a waiting illness, and may not make or cure one | enforced | `rules/health/claims.py` | `unit/rpg/test_health_told.py::test_an_illness_nobody_has_is_refused` |  |
+| `health.small_talk` | Small talk speaks of sickness only as it is, and never of a cure | enforced | `narration/chatter_sickness.py` | `unit/rpg/test_chatter_sickness.py::test_a_cure_is_never_told` |  |
 
 ## Not our rules
 

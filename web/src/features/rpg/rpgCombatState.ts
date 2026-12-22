@@ -69,7 +69,7 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       ...(Array.isArray(row.status_effects) ? row.status_effects : []),
       ...(Array.isArray(row.conditions) ? row.conditions : []),
     ]
-      .map((effect) => String(record(effect).kind ?? record(effect).name ?? (typeof effect === 'string' ? effect : '')))
+      .map((effect) => String(record(effect).label ?? record(effect).kind ?? record(effect).name ?? (typeof effect === 'string' ? effect : '')))
       .filter(Boolean);
     const figure = figureOf(id, row);
     return {
