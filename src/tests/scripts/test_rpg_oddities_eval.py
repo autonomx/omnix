@@ -6,7 +6,10 @@ import importlib.util
 from pathlib import Path
 import random
 import sys
+from types import SimpleNamespace
 from typing import Any
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -135,7 +138,8 @@ def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -
 
 def test_a_scene_told_in_the_rules_own_words_is_no_narrated_scene() -> None:
     assert all(odd.by_rules(told) for told in (
-        {"generation": {"source": "deterministic_writer"}}, {"generation": {"source": "rpg_turn_pipeline_clarify_v1"}}, None))
+        {"generation": {"source": "deterministic_writer"}}, {"generation": {"source": "rpg_turn_pipeline_clarify_v1"}}))
+    assert not odd.by_rules(None), "one the game kept no response of is read, never let go unread"
     assert odd.by_rules({"generation": {"source": "compact_dialogue_provider", "metadata": {"deterministic_fallback_used": True}}})
     assert not any(odd.by_rules({"generation": {"source": source}}) for source in ("structured_provider", "compact_dialogue_provider"))
     rows = [scene(read={"counted": []}, by_rules=False), scene(by_rules=True)]
@@ -143,3 +147,32 @@ def test_a_scene_told_in_the_rules_own_words_is_no_narrated_scene() -> None:
     juno = summary["sets"]["juno"]
     assert (juno["scenes"], juno["unread"], juno["in_the_rules_own_words"], juno["off_record"]["n"]) == (1, 0, 1, 1)
     assert "1 more told in the rules' own words" in odd.readable(rows, summary, argparse.Namespace(model="haiku"))
+
+
+def test_who_told_a_scene_is_read_from_what_the_game_stored_not_from_the_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The reply leaves the response out once the campaign has grown; its scenes went uncounted and unread."""
+    sources = ["structured_provider", "structured_provider", "rpg_turn_pipeline_clarify_v1", "compact_dialogue_provider"]
+    kept: list[dict[str, Any]] = [{"response_id": "opening", "generation": {"source": "structured_provider"}}]
+    calls: list[dict[str, Any]] = []
+
+    def post(_url: str, **_kwargs: Any) -> Any:
+        kept.append({"response_id": f"r{len(kept)}", "generation": {"source": sources[len(kept) - 1]}})
+        calls.append({"role": "narrative_writer", "prompt": "the door"})
+        return SimpleNamespace(status_code=200, headers={"content-type": "application/json"},
+                               json=lambda: {"visible_response": {"plain_text": "The crane creaks."}})
+
+    monkeypatch.setattr(odd, "stored", lambda _session_id: list(kept))
+    player = odd.Player.__new__(odd.Player)
+    player.scripted = False
+    player.runner = SimpleNamespace(worlds=SimpleNamespace(load=lambda _id: {}), calls=lambda: calls, client=SimpleNamespace(post=post))
+    steps = lambda _now: iter([{"command": "I look around."}] * 9)  # noqa: E731
+    told = list(player.campaign("ordinary", "aurelia", "s", steps, 3, 9))
+    assert [row["by_rules"] for row in told] == [False, False, True, False], "three told by a model, and the game's question between them"
+
+
+def test_the_reader_is_given_the_loose_end_the_turn_just_put_in_the_players_log() -> None:
+    quest = {"quest_id": "q", "title": "A shift", "status": "active", "layers": [{
+        "id": "hand", "state": "answered", "question": "Whose?", "clues": [], "loose_end": {"line": "She never spoke of it.", "state": "shown"}}]}
+    assert odd.in_the_log({}) == ""
+    log = odd.in_the_log({"simulation_state": {"quest_state": {"quests": [quest]}}})
+    assert "She never spoke of it." in log

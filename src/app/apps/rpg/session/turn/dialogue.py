@@ -41,7 +41,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "30",
+    "rpg.ai_compact_dialogue.plan", "31",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -118,7 +118,8 @@ _LINE_PROMPT = prompt_template(
     "anything else, answer from their role and "
     "background or say they do not know. Asked about a mark, a light, a sound, a thing out of place, or what "
     "happened or who did it, when the PLAN does not hold it, they know nothing of it and say so plainly, in a few "
-    "words: they make up no event, sighting, date or cause, and never hint at more to it. In PLAYER, words in quotation marks are the hero's own, said to them word "
+    "words: they make up no event, sighting, date or cause, tell nothing of where they were or what they did, saw or "
+    "signed then, and never hint at more to it. In PLAYER, words in quotation marks are the hero's own, said to them word "
     "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
@@ -164,10 +165,11 @@ _AGAIN_PRICE = prompt_template(
     "amount but what wants_first, wares or past_trades_with_hero give, and what gives_for_what_was_met holds is "
     "already paid for.")
 _AGAIN_ODD = prompt_template(
-    "rpg.ai_compact_dialogue.again_odd", "1",
+    "rpg.ai_compact_dialogue.again_odd", "2",
     "\nAGAIN: your last answer told what told_but_not_so lists: a sign, an event or a hint the PLAN does not hold, "
     "which the player would look into, and there is nothing behind it. Write the whole answer again without it and "
-    "without another in its place: asked about such a thing, they know nothing of it and say so.")
+    "without another in its place: asked about such a thing, they know nothing of it and say so, with no word of where "
+    "they were or what they did then.")
 _AGAIN = {"no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT, "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES,
           "price": _AGAIN_PRICE, "odd": _AGAIN_ODD}
 MAX_LINE = 800  # the spoken words

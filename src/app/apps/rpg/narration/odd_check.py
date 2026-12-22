@@ -25,7 +25,7 @@ TIMEOUT_SECONDS = 12.0
 MAX_TOKENS = 400
 
 _READ = prompt_template(
-    "rpg.narration_odd_check", "1",
+    "rpg.narration_odd_check", "2",
     "You check one scene of a text role-playing game before the player reads it. SCENE is the scene. GIVEN is all its "
     "writer was told. TYPED is what the player typed.\n"
     "Name every odd thing SCENE tells that GIVEN does not hold. An odd thing is one a careful player would stop at and "
@@ -34,11 +34,13 @@ _READ = prompt_template(
     "- something missing, misplaced, moved, hidden, broken, locked or out of place\n"
     "- something that happened earlier and isn't explained, or an act nobody explains\n"
     "- a tie between people, or somebody watching, following, waiting for somebody or keeping something back\n"
+    "- a person's account of where they were, or what they did, saw, heard or signed, at the time the hero asks about, "
+    "even beside saying that they don't know\n"
     "- a hint that there is more to a thing, or that the hero missed something\n"
     "- a claim that a place, a spot or a thing is empty, hides nothing, or hides something\n"
     "- something the player made up in TYPED that SCENE treats as really there, without an ordinary reason for it\n"
     "These are not odd: anything GIVEN holds, in whatever words; weather, light and smells; ordinary noise, furniture, "
-    "goods and work; wear that comes with the place; how a person looks, feels, moves or talks; a person who says they "
+    "goods and work; wear that comes with the place; how a person looks, feels, moves or talks; a person who only says they "
     "don't know, or won't say; saying that nothing stands out, or that there is no such thing here; an ordinary reason "
     "given for what the player asked about.\n"
     "Reply with JSON only: {{\"odd\": [\"...\"]}}, each one the words of SCENE that tell the odd thing, copied exactly "

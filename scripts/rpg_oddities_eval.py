@@ -272,11 +272,29 @@ def checked(calls: list[dict[str, Any]]) -> dict[str, Any]:
 
 def by_rules(told: Any) -> bool:
     """Whether the player was shown the rules' own words: the game asked something back, the narrator failed twice, or
-    no answer of a person's could stand. No narrated scene, though a model may have been called. Only a source known to
-    be a model's is one."""
-    generation = (told or {}).get("generation") or {}
+    no answer of a person's could stand. No narrated scene, though a model may have been called. ``told`` is the turn's
+    stored response: the reply to the player leaves it out once the campaign has grown. A scene with none is read."""
+    if not told:
+        return False
+    generation = told.get("generation") or {}
     return (generation.get("source") not in ("structured_provider", "compact_dialogue_provider")
             or (generation.get("metadata") or {}).get("deterministic_fallback_used") is True)
+
+
+def stored(session_id: str) -> list[dict[str, Any]]:
+    """The campaign's narrated responses as the game stored them, oldest first."""
+    from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
+
+    return [row.as_dict() for row in build_production_narrative_repository().list_campaign(session_id)]
+
+
+def in_the_log(session: dict[str, Any]) -> str:
+    """What the player's own log holds once the turn is told, the loose ends the turn itself just showed them included:
+    the scene may tell it, though its writer was given it only as the turn's outcome."""
+    from app.apps.rpg.rules.quest.telling import odd
+
+    lines = odd(session.get("simulation_state") or {})
+    return "\n\nIN THE PLAYER'S LOG BY NOW (found, and told):\n" + "\n".join(f"- {line}" for line in lines) if lines else ""
 
 
 class Player:
@@ -291,6 +309,7 @@ class Player:
         held = {"session": self.runner.worlds.load(session_id)}
         earlier: list[str] = []
         lines, scenes = steps(lambda: held["session"]), 0
+        seen = {row.get("response_id") for row in stored(session_id)}
         for turn in range(1, turns + 1):
             step = next(lines)
             before = len(self.runner.calls())
@@ -302,11 +321,13 @@ class Player:
             text = str((body.get("visible_response") or {}).get("plain_text") or "")
             calls = self.runner.calls()[before:]
             told = given(calls)
+            answers = [row for row in stored(session_id) if row.get("response_id") not in seen]
+            seen.update(row.get("response_id") for row in answers)
             if response.status_code == 200 and text.strip() and (told or self.scripted):
-                by_the_rules = by_rules(body.get("canonical_narrative_response"))
+                by_the_rules = by_rules(answers[-1] if answers else None)
                 scenes += not by_the_rules
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
-                       "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
+                       "text": text, "given": told + in_the_log(held["session"]), "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
                        "by_rules": by_the_rules,
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
