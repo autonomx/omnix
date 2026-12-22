@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
+from app.apps.rpg.rules.economy.currency import MEDIEVAL
 from app.prompts import prompt_template
 
 PROMPT_VERSION = "2"
@@ -140,9 +141,10 @@ def read_reply(text: str, plan: ChatterPlan) -> list[dict[str, str]]:
 
 # -- the check ------------------------------------------------------------------------------------------------------------
 
+_PAID_IN = "|".join(("coins?", "credits?", *(re.escape(coin.name) for coin in MEDIEVAL)))
 # A deal: an offer of work or a sale, a promise of payment, a threat. "I swear" and "I promise" are said all day.
 _DEAL = re.compile(
-    r"\b(?:i'?ll pay you|i will pay you|we'?ll pay|i'?ll give you \w+ (?:coins?|credits?|silver|gold)|take (?:on )?the job|"
+    rf"\b(?:i'?ll pay you|i will pay you|we'?ll pay|i'?ll give you \w+ (?:{_PAID_IN})|take (?:on )?the job|"
     r"i can sell|i'?ll sell you|for sale|i have work|there'?s work|work going|could use your help|"
     r"(?:is|are|they'?re|'s) (?:hiring|looking for (?:two |three |a few |more |new )?(?:someone|somebody|hands|help|men|people|guards?|workers?))|"
     r"needs? (?:someone|somebody|hands|a guard|guards)\b(?! who)|a reward|the reward|the bounty|or else\b|i'?ll kill|i will kill|"
@@ -331,7 +333,7 @@ def _family(text: str, speaker: str, other: str, family: Mapping[str, Iterable[s
 
 def says_own_name(text: str, mine: str, theirs: str) -> str:
     """A line in which someone says their own name as if it were another's: the writer lost track of who speaks. "I'm
-    Bran" and "they call me Bran" are theirs to say."""
+    Joss" and "they call me Joss" are theirs to say."""
     for part in (word for word in mine.split() if len(word) > 2 and word[0].isupper() and word not in theirs.split()):
         if part.casefold() not in _NOT_A_NAME and re.search(
                 rf"(?<!I'm )(?<!I am )(?<!me )(?<!name's )(?<!name is )(?<!old )\b{re.escape(part)}\b", text.replace("’", "'")):
@@ -341,8 +343,6 @@ def says_own_name(text: str, mine: str, theirs: str) -> str:
 
 def _coins(text: str, coins: tuple[Any, ...]) -> bool:
     """A sum in the world's coins, also said loosely ("two more coppers", "a few silver")."""
-    from app.apps.rpg.rules.economy.currency import MEDIEVAL
-
     names = {_s(coin.name).casefold() for coin in (coins or MEDIEVAL)}
     plain = "|".join(re.escape(name.rstrip("s")) for name in sorted({*names, "coin", "credit", "crown", "sovereign", "shilling", "penny", "pennie"}) if name)
     return bool(re.search(rf"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|few|couple|handful|dozen|hundred)"

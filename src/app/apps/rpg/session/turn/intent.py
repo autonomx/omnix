@@ -125,7 +125,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "38",
+    "rpg.turn_intent.readings", "39",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -140,7 +140,7 @@ _PROMPT = prompt_template(
     "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS, or the "
-    "order HERO lists for a companion's power the line asks them to use: \"Mira, put them out\"), "
+    "order HERO lists for a companion's power the line asks them to use: \"Ines, put them out\"), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "

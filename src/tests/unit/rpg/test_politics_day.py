@@ -185,6 +185,30 @@ def test_the_region_stability_drifts_a_step_toward_its_target() -> None:
     # 0.5 × 60 + 30 each: nothing occupied or in unrest
 
 
+def test_a_tick_that_draws_the_stability_replays_and_the_history_stays_bounded() -> None:
+    """A history that no longer replays is kept whole, so the campaign grew by every tick of a governed region."""
+    from app.apps.rpg.world.causal_runtime import (
+        MAX_KEPT_EVENTS,
+        advance_causal_runtime,
+        bootstrap_causal_runtime,
+        replay_causal_events,
+    )
+
+    region = "region:march"
+    runtime = bootstrap_causal_runtime({
+        "present_day_state": {"state": {region: {"political_stability": 60}}},
+        "pressure_plan": {"pressures": [{
+            "pressure_id": "pressure:unrest:march", "name": "Unrest", "summary": "The march is restless.",
+            "severity": 50.0, "trend": "volatile", "escalation_threshold": 90.0, "resolution_threshold": 15.0,
+            "next_tick_delta": {"target_id": region, "dimension": "political_stability", "operation": "decrease",
+                                "value": 1.0}, "levers": []}]}})
+    for tick in range(1, MAX_KEPT_EVENTS + 6):
+        runtime, emitted = advance_causal_runtime(runtime, tick=tick, stability_targets={region: 5.0})
+        assert any(delta.source_kind == "politics" for delta in emitted[0].deltas) and emitted[0].tick == tick
+    assert len(runtime["events"]) == MAX_KEPT_EVENTS
+    assert replay_causal_events(runtime["initial_state"], runtime["events"]) == runtime["state"]
+
+
 def test_a_long_turn_with_politics_equals_its_days_one_at_a_time() -> None:
     start = _governed()
     once, changes = _lived(start, 10 * DAY)

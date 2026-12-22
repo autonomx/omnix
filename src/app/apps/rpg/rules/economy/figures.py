@@ -7,6 +7,7 @@ where it is paid. Rates are kept in thousandths (``_K``): 150 is 0.15. No floati
 from __future__ import annotations
 
 from math import isqrt
+from typing import Any
 
 K = 1000  # thousandths
 

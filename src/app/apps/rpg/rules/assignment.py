@@ -129,7 +129,7 @@ class Assignment:
         return frozenset(kinds)
 
     def speaks(self) -> str:
-        """The assignment in a short line for the narrator ("You ride the horse; Mira walks.")."""
+        """The assignment in a short line for the narrator ("You ride the horse; Joss walks.")."""
         parts = []
         for seat in self.seats:
             who = "You" if seat.member == HERO else self.display.get(seat.member, seat.member)

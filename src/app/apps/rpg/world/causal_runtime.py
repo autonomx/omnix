@@ -98,6 +98,9 @@ def _events(runtime: Mapping[str, Any]) -> tuple[CausalWorldEvent, ...]:
     )
 
 
+_DRIFT = "politics"  # the source of a tick's stability drift, which is reduced before its pressures are
+
+
 def _stability_drift(state: Mapping[str, Any], targets: Mapping[str, float], tick: int) -> list[WorldStateDelta]:
     """Each governed region's ``political_stability`` a step of at most 1 toward its target (politics.md, section 9;
     Q-344: the causal runtime owns the dimension, politics only gives the target)."""
@@ -114,7 +117,7 @@ def _stability_drift(state: Mapping[str, Any], targets: Mapping[str, float], tic
             deltas.append(WorldStateDelta(
                 delta_id=f"politics:stability:{tick}:{region}", tick=tick, target_id=region,
                 dimension_id="political_stability", operation="increase" if step > 0 else "decrease",
-                value=abs(step), source_kind="politics"))
+                value=abs(step), source_kind=_DRIFT))
     return deltas
 
 
@@ -332,7 +335,11 @@ def replay_causal_events(
         current_hash = str(state.get("state_hash") or causal_state_hash(state))
         if event.before_state_hash and event.before_state_hash != current_hash:
             raise ValueError(f"causal_replay_before_hash_mismatch:{event.event_id}")
-        state, _ = reduce_world_state(state, event.deltas)
+        # A tick draws the stability first and its pressures judge what that left: two reductions, here as there.
+        for deltas in ([row for row in event.deltas if row.source_kind == _DRIFT],
+                       [row for row in event.deltas if row.source_kind != _DRIFT]):
+            if deltas:
+                state, _ = reduce_world_state(state, deltas)
         if event.after_state_hash and event.after_state_hash != state["state_hash"]:
             raise ValueError(f"causal_replay_after_hash_mismatch:{event.event_id}")
     return state

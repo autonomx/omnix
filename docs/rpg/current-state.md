@@ -17,7 +17,7 @@ playtests continue to find content and wiring problems, not missing systems
 
 | Area | Target (Strong) | Now | Status | Source |
 |------|-----------------|-----|--------|--------|
-| A1 Between contexts | AL017 = 0; contract-bypass imports only shrink | AL017 0; contract-bypass imports 614 (910 at baseline) | Met | `docs/measurements/rpg-scorecard-2026-10-26.json` |
+| A1 Between contexts | AL017 = 0; contract-bypass imports only shrink | AL017 0; contract-bypass imports 2,904 (2026-12-22; 614 on 2026-10-26, the committed ratchet 929) | AL017 met; the imports have grown with the feature work since and `architecture_metrics.py --check` would fail on them | `docs/measurements/rpg-scorecard-2026-10-26.json` for the older number |
 | A2 Inside the turn | One pipeline; AL018, AL019, AL020 at 0; no string-key state reads on the turn path | All 0 | Met (§11) | RQ-1.5 done; A2 field reads |
 | A3 Mechanic ownership | One owner per mechanic, checked by a registry test | `test_mechanic_owners.py` | Met (§11) | RQ-2.9 |
 | A4 Content in code | No world's names in the engine (AL021) | 0 | Met (§11) | A4 part 2 |
@@ -28,7 +28,7 @@ playtests continue to find content and wiring problems, not missing systems
 | W1 Evolving world | The 200-turn Aurelia run's checks | All pass | Met | `rpg-living-world-2026-10-26.json` |
 | D1 Determinism | AL013 = 0; 1,000-turn replay identical | Both, and re-executed (2026-10-31) | Met | `rpg-living-world-1000-reexecuted-2026-10-31.json` |
 | F1 Latency | Typed turns (owner, 2026-10-31): first narration p95 ≤ 5 s, complete p50 ≤ 9 s, p95 ≤ 10 s; the outcome with an intent call p95 ≤ 3.0 s; cards and the tactical route ≤ 500 ms, no call | A narrated typed turn makes two calls in turn: first narration p95 4.5-4.7 s; complete p50 7.5-9.3 s, p95 8.3-9.9 s; outcome p95 2.2-2.5 s; the tactical route 88 ms (2026-10-31, Sonnet low; Haiku low is slower, its writer thinks) | Met but an arrival's complete p50 (9.3 s) | `rpg-latency-route-stream-sonnet-low-2026-10-31.json` |
-| F2 Turn overhead | Player turn p95 ≤ 150 ms at 1 MB; ≤ 20 statements | 119.8 ms at 100 KB, 132.0 ms at 1 MB; statements p50 20, p95 22 (2026-10-31; 20-22 before the evolution roadmap). A turn with no proposal pending reads none (the launch gate's read says so), and a new job's logs are not read back; a turn that queues a game-master job writes two statements for it, and one that folds proposals in reads and settles them | Time met; statements met at p50, not at p95 (22) | `rpg-turn-overhead-2026-10-31.json` |
+| F2 Turn overhead | Player turn p95 ≤ 150 ms at 1 MB; ≤ 20 statements | 184.1 ms at 100 KB, 204.3 ms at 1 MB (p50 122.8 and 124.9); statements p50 34, p95 37 (2026-12-22, after two fixes; the same day before them: 214.8 and 229.8 ms, p50 38, p95 41; 2026-10-31: 119.8 and 132.0 ms, p50 20, p95 22) | Not met, time or statements. The slowest turns hold a full Python garbage collection (42-73 ms): without it p95 was 147 ms in a 150-turn probe at 1 MB | `rpg-turn-overhead-2026-12-22.json` |
 | F3 Model calls | No turn more than two calls, but for one revision of its narration; cards and the tactical route none (owner decisions 2026-10-29) | Most two; four of 160 Haiku turns revised once; deterministic 0 (2026-10-31) | Met | the F1 runs above |
 | U1 Play screen | Player-first layout; core tasks; axe 0 serious; 360 px; keyboard | 12 core tasks pass at 360 and 1,440 px on the redesigned screen (Haiku low), axe 0 with each panel open, the page does not scroll | Met, except the owner's unaided run | `rpg-core-tasks-2026-11-03.json` |
 | U2 Web code health | No RPG web file over 600 lines; one stylesheet per component | 0 files over 600 | Met (§11) | RQ-7.5 |
@@ -381,7 +381,7 @@ The four strict xfails in the playthrough suite:
   Found on the way and put right: the intent prompt cut its scene at 80 rows with the offers first, so in Aurelia and
   Vesper-9 the model was never shown the hero's abilities, quests or skills (since `2124e43954`); offers sold elsewhere, then
   things not here, are now left out first (prompt 38).
-  Owed: the intent gate for prompts 36 to 38, the narration gate, the Forge's prompt 7 on a real model, 2,000 fights a side
+  Owed: the intent gate for prompts 36 to 39 (39 only renames a person in one example), the narration gate, the Forge's prompt 7 on a real model, 2,000 fights a side
   and fights with foes' powers, the playthrough suite.
 - **Delayed consequences** (`design/delayed-consequences.md`, Q-865 to Q-898 decided as recommended 2026-12-21; built
   2026-12-22, on `main` since the same day; document version 69, migration 0236). A
@@ -573,7 +573,12 @@ The four strict xfails in the playthrough suite:
   engine and render the first voice, then 3.4–4.6 s a voice; 7 GB of GPU memory; no separate commit floor). Left: the owner listening to the
   four takes, and a first run in the app (design/designed-voices.md, "Built"). Q-161/Q-162 (making a voice again
   with directions, going back once) built 2026-12-10, not yet tried with a real model.
-- Rerun F2 after `9f5c9e3b46` (one campaign read a turn) on a quiet machine; 1 MB p95 and statements are over.
+- F2 is over on time and statements (2026-12-22). For the time: the full garbage collections in a turn, which a process-wide
+  setting at the gateway's start would move (`gc.freeze` once it is up; every subsystem's, so not decided here). For the
+  statements: the features since October read and write their own rows; the budget of 20 or those reads need a decision.
+- Ratchets in `resources/architecture/metrics-baseline.json` the feature work has passed (2026-12-22): contract-bypass imports
+  2,904 against 929, word-list constants 167 against 116, Python files over 1,200 lines 7 against 1 (with one test file, 8 fail
+  `check_rpg_file_lines.py`; `changes.py` 4,412 and `reducer.py` 4,231 are the largest). Not raised; the splits are to come.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).
 - EV-9's idiom set: 11 of 844 lines acted on, upper 2.3%, against ≤ 0.5%. A prompt rule for reported advice brought it

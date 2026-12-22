@@ -316,9 +316,10 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         include_router_registrar(app, register_rpg_session_routes)
         client = TestClient(app, base_url="http://127.0.0.1", headers={"X-Omnix-Client": "test"})
 
-        def turn(command: str) -> None:
+        def turn(command: str) -> str:
             response = client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": command})
             assert response.status_code == 200, response.text[:500]
+            return str(response.json()["response"])
 
         def stored() -> dict:
             return load_session_from_postgres(session_id)
@@ -441,14 +442,19 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         assert "Echo Wolf bars your way" in told[-1] or "Echo Wolf crosses your path" in told[-1], told[-1]
         assert stored()["simulation_state"]["combat_state"]["current_actor_id"] == "player"  # the hero chooses first
         awake, calls = stored()["simulation_state"]["survival"]["awake_minutes"], len(model.calls)
-        turn("I attack the Echo Wolf.")
-        assert "You hit the " in told[-1] or "You miss the " in told[-1], told[-1]
-        assert "Echo Wolf" in told[-1], told[-1]
-        combat = stored()["simulation_state"]["combat_state"]
-        assert combat["active"] is True and combat["current_actor_id"] == "player"
-        turn("I attack the Echo Wolf.")
-        assert "You hit the " in told[-1] or "You miss the " in told[-1], told[-1]
-        assert "Echo Wolf" in told[-1], told[-1]
+        # A blow that leaves the hero points is answered with its result alone; the narrator speaks once, as the turn
+        # ends, and is told every blow of it (action-points.md, Q-659).
+        writes = len(told)
+        for _ in range(2):  # each costs three of the hero's eight points
+            struck = turn("I attack the Echo Wolf.")
+            assert "You hit the " in struck or "You miss the " in struck, struck
+            assert "Echo Wolf" in struck, struck
+            combat = stored()["simulation_state"]["combat_state"]
+            assert combat["active"] is True and combat["current_actor_id"] == "player"
+        assert len(told) == writes
+        turn("I end my turn.")
+        assert len(told) == writes + 1
+        assert "You strike at the " in told[-1] and "Echo Wolf twice and " in told[-1], told[-1]
         assert "dialogue" not in beat_kinds[-1], beat_kinds[-1]  # a fight is not a conversation
         hero = stored()["simulation_state"]["combat_state"]["participants"]["player"]
         assert public()["player"]["resources"]["hp"]["current"] == hero["hp"]

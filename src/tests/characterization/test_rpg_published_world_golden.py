@@ -124,6 +124,16 @@ def _prose(body: dict, told: str) -> dict:
     }
 
 
+def _picks_by_placeholder(monkeypatch, session_id: str, world_id: str) -> None:
+    """A person's square on a grid is picked from the map's id, which holds the run's random world id: now and then a
+    companion stood in the way of the scripted grid move. Picks here are made from the placeholders instead."""
+    from app.apps.rpg.foundation.core import determinism
+
+    pick = determinism.stable_sub_index
+    monkeypatch.setattr(determinism, "stable_sub_index", lambda value: pick(
+        json.loads(_stable_text(determinism.stable_json(value), session_id, world_id))))
+
+
 def _play(tmp_path, monkeypatch) -> tuple[dict, dict]:
     from app.apps.rpg.narration.presentation.turn_response import RpgTurnResponse
     from tests.rpg.playthrough.campaigns import Playthrough, fact_changes, launch_aurelia
@@ -131,6 +141,7 @@ def _play(tmp_path, monkeypatch) -> tuple[dict, dict]:
 
     with scripted_model_installed(monkeypatch) as model:
         session_id, world_id = launch_aurelia(tmp_path, monkeypatch)
+        _picks_by_placeholder(monkeypatch, session_id, world_id)
         model.session_id = session_id  # every typed line goes to the model, which reads it against this campaign
         play = Playthrough(session_id)
         facts = play.facts()

@@ -164,7 +164,11 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
         "document": draft.model_dump(mode="json"),  # every field, as the published contract types it
         "content_hash": canonical_hash(document),
         "saved": stored is not None,
-        "unpublished": stored is not None and _as_played(stored) != _as_played(published),
+        # whether publishing it would change how the world plays: what the draft leaves unsaid (a creed, a line, a
+        # broker's people) stays as the world has it; a creature or quest the world lacks is left out, and refused
+        "unpublished": stored is not None and (
+            revision is None or bool(unknown_creatures(revision.canon, draft))
+            or _as_played(play_sections_document(drafted_canon)) != _as_played(published)),
         "published_revision": revision.revision if revision is not None else None,
         "readiness": {
             "published": as_published,
