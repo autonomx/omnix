@@ -1185,5 +1185,9 @@ next caravan, and the gates close behind it, with no case of it the game didn't 
   purse, the seats), the hero may go without the companion who waits: the card and the turn both say so. A gravely ill
   hero boards or calls no other line; a passage already taken goes on. A cab is never the only way counted: where none
   but a cab goes, the hero is held as if nothing did.
-- **Owed**: the owner's balance simulation of section 12's bands, and the model gates of section 14 (the narrator, chatter,
-  intent and the World Forge).
+- **The simulated player's rule for care** (`scripts/rpg_balance_sim.py`, `_care_step`): asks a healer who is there, else
+  treats themselves, else buys what it takes at a medicine stall. With it the hero's level stays inside today's band at
+  Normal (28 campaigns of 500 turns: Aurelia 5, the starter world 9). Untreated, Aurelia's was 4.5: its wolves' bites
+  left the hero ill for days.
+- **Owed**: section 12's other bands (days ill, days injured, outbreaks), and the model gates of section 14 (the
+  narrator, chatter, intent and the World Forge).
