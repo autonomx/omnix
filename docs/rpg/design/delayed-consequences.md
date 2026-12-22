@@ -1,6 +1,7 @@
 # Delayed consequences: what the hero did comes back some days later, and says why
 
-Status: **eleventh draft, 2026-12-21; decided, being built.** It takes in six forwarded reviews and an agent's reviews
+Status: **eleventh draft, 2026-12-21; decided; all three steps built 2026-12-22** on branch `rpg-later-facts`
+(document version 68, migration 0236; what is owed is in [current-state.md](../current-state.md)). It takes in six forwarded reviews and an agent's reviews
 of the fourth to seventh, tenth and eleventh drafts against the code. The agent is satisfied with all three steps as of
 this draft. The last two forwarded reviews approved the design with a few corrections, which are in here. What each said
 and what was done is in

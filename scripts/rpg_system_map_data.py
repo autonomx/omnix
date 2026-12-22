@@ -168,7 +168,8 @@ NODES = [
     node("turn_pipeline", "Turn pipeline", "session",
          "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a "
          "PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies "
-         "them; the body step and the world tick run for the minutes it took; consequences, quests, the local map and "
+         "them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
+         "and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and "
          "what the hero now knows follow; then the commit stage. Structured actions (cards, loadout, rewind, grid, "
          "settings) skip the intent call.",
          [T, A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
@@ -445,12 +446,21 @@ NODES = [
     node("rules_core", "Rules core", "rules",
          "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, "
          "consequences and what the hero knows, exploration, settings, budgets, the location registry, wording, "
-         "state hashing and integrity, and the rules' contracts for the contexts above.",
+         "state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts "
+         "them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs "
+         "facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; "
+         "fact_claims.py finds a narrator's claim of a change the hero can't know.",
          [A + "rules/"], key_files=[A + "rules/contracts.py", A + "rules/intent/reading.py", A + "rules/checks.py", A + "rules/rolls.py",
-                                    A + "rules/consequences.py", A + "rules/hero_knowledge.py", A + "rules/exploration.py",
+                                    A + "rules/consequences.py", A + "rules/later.py", A + "rules/later_game_master.py",
+                                    A + "rules/deeds.py", A + "rules/fact_claims.py", A + "rules/hero_knowledge.py", A + "rules/exploration.py",
                                     A + "rules/settings.py", A + "rules/validation/state_hash.py"],
-         invariants=["Pure: a rule reads the campaign and returns StateChange values; it writes nothing."],
-         tests=["src/tests/unit/rpg/test_consequences.py", "src/tests/unit/rpg/test_rolls.py"]),
+         invariants=["Pure: a rule reads the campaign and returns StateChange values; it writes nothing.",
+                     "What waits, and what landed unheard, is in no answer the player gets."],
+         tests=["src/tests/unit/rpg/test_consequences.py", "src/tests/unit/rpg/test_rolls.py",
+                "src/tests/unit/rpg/test_later_facts.py", "src/tests/unit/rpg/test_deed_facts.py",
+                "src/tests/unit/rpg/test_later_facts_game_master.py", "src/tests/unit/rpg/test_fact_claims.py",
+                "src/tests/rpg/playthrough/test_later_facts.py"],
+         docs=["docs/rpg/design/delayed-consequences.md"]),
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
@@ -1020,7 +1030,7 @@ EDGE_ROWS = [
     ("turn_pipeline", "repositories", "sql", "fold_at_load: pending proposals"),
     ("turn_pipeline", "intent", "calls", "plan_player_text -> read_with_model"),
     ("turn_pipeline", "dialogue", "calls", "hold_reply / settle_held_reply; resolve talk"),
-    ("turn_pipeline", "rules_core", "calls", "plan_action; checks, consequences, knowledge, exploration"),
+    ("turn_pipeline", "rules_core", "calls", "plan_action; checks, consequences, facts that wait, knowledge, exploration"),
     ("turn_pipeline", "combat", "calls", "fight, abilities, wayside"),
     ("turn_pipeline", "economy", "calls", "trade, work, craft, lend, own; economy_day"),
     ("turn_pipeline", "crime", "calls", "steal, law; the law's tick"),

@@ -351,6 +351,21 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **Delayed consequences** (`design/delayed-consequences.md`, Q-865 to Q-898 decided as recommended 2026-12-21; built
+  2026-12-22, branch `rpg-later-facts`, worktree `omnix-later`, not merged; document version 68, migration 0236). A
+  world fact may wait some days, be stopped in time by another (`unless`), and land as a day begins with what it leads
+  to, its word at the places it is told, and its cause in the journal and the chronicle (`rules/later.py`). The hero
+  knows only what they were told, saw or did: the journal keeps the old line until word comes, no answer to a turn
+  shows what waits, and the narrator may not say a price, a seller or a person has changed when the hero can't know it
+  (`rules/fact_claims.py`). A world may hang facts on four deeds outside a quest: a gift, help, mercy, a person killed
+  (`deed_facts`, `rules/deeds.py`). The game master may leave a fact for 2 to 14 days on
+  (`rules/later_game_master.py`, direction prompt 11). World Studio writes and checks all of it. No bundled world uses
+  it yet. **Owed**: the model gates (direction, for prompt 11; narration, for the new check), latency, and the owner's
+  full run of the suites. **At merge**: `rpg-deep-quests`, `rpg-conduct`, `rpg-disease` and `rpg-powers` each want
+  document version 68 too.
+- **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
+  (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
+  the days: a 6-day journey took about 6 s, 12 days over 20 s, 28 days minutes and much memory.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

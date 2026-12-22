@@ -487,7 +487,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took; consequences, quests, the local map and what the hero now knows follow; then the commit stage. Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and what the hero now knows follow; then the commit stage. Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -1154,7 +1154,7 @@
       "id": "rules_core",
       "label": "Rules core",
       "layer": "rules",
-      "summary": "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, consequences and what the hero knows, exploration, settings, budgets, the location registry, wording, state hashing and integrity, and the rules' contracts for the contexts above.",
+      "summary": "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, consequences and what the hero knows, exploration, settings, budgets, the location registry, wording, state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; fact_claims.py finds a narrator's claim of a change the hero can't know.",
       "paths": [
         "src/app/apps/rpg/rules/"
       ],
@@ -1164,17 +1164,30 @@
         "src/app/apps/rpg/rules/checks.py",
         "src/app/apps/rpg/rules/rolls.py",
         "src/app/apps/rpg/rules/consequences.py",
+        "src/app/apps/rpg/rules/later.py",
+        "src/app/apps/rpg/rules/later_game_master.py",
+        "src/app/apps/rpg/rules/deeds.py",
+        "src/app/apps/rpg/rules/fact_claims.py",
         "src/app/apps/rpg/rules/hero_knowledge.py",
         "src/app/apps/rpg/rules/exploration.py",
         "src/app/apps/rpg/rules/settings.py",
         "src/app/apps/rpg/rules/validation/state_hash.py"
       ],
       "invariants": [
-        "Pure: a rule reads the campaign and returns StateChange values; it writes nothing."
+        "Pure: a rule reads the campaign and returns StateChange values; it writes nothing.",
+        "What waits, and what landed unheard, is in no answer the player gets."
       ],
       "tests": [
         "src/tests/unit/rpg/test_consequences.py",
-        "src/tests/unit/rpg/test_rolls.py"
+        "src/tests/unit/rpg/test_rolls.py",
+        "src/tests/unit/rpg/test_later_facts.py",
+        "src/tests/unit/rpg/test_deed_facts.py",
+        "src/tests/unit/rpg/test_later_facts_game_master.py",
+        "src/tests/unit/rpg/test_fact_claims.py",
+        "src/tests/rpg/playthrough/test_later_facts.py"
+      ],
+      "docs": [
+        "docs/rpg/design/delayed-consequences.md"
       ]
     },
     {
@@ -2319,7 +2332,7 @@
       "from": "turn_pipeline",
       "to": "rules_core",
       "kind": "calls",
-      "label": "plan_action; checks, consequences, knowledge, exploration"
+      "label": "plan_action; checks, consequences, facts that wait, knowledge, exploration"
     },
     {
       "id": "turn_pipeline->combat:calls",

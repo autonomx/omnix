@@ -410,6 +410,36 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `aspiration.since_you_met` | The card: what the hero saw and was told, newest first, six at most | enforced | `rules/aspirations/back.py` | `unit/rpg/test_aspirations_back.py::test_since_you_met_is_what_the_hero_saw_and_was_told_newest_first` | On the person's lore entry; the web doesn't show it yet |
 | `aspiration.seen_refused` | What was seen names only the world's people, three at once | enforced | `foundation/state/aspirations_book.py` | `unit/rpg/test_aspirations_back.py::test_what_was_seen_names_only_the_world_s_people_three_at_once` |  |
 
+## What the hero did, some days later
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `later.waits` | A `sets` row with `after_days` writes nothing that turn: it waits its days, then lands as the day begins | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_row_waits_its_days_then_lands_with_its_word_and_what_it_leads_to` | [delayed-consequences.md](design/delayed-consequences.md), section 3 |
+| `later.draw` | A range of days is drawn once, from the campaign's seed and the row's own name | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_the_draw_is_the_campaigns_and_each_rows_own` |  |
+| `later.once` | One row for each source and `id`, ever: the same deed again makes no second | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_second_go_of_the_same_deed_makes_no_second_row_even_after_it_landed` |  |
+| `later.unless` | `unless` met as a day begins stops the row, and every later one of its source about that fact | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_unless_stops_a_row_and_every_later_one_of_its_source_about_the_fact` | Judged only as the day begins |
+| `later.newest_deed` | Two deeds about one fact: the newest deed wins, whenever its row lands | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_the_newest_deed_wins_whenever_it_lands` |  |
+| `later.needs_alive` | `needs_alive` drops a row whose person has died | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_needs_alive_drops_a_row_whose_person_died` |  |
+| `later.told_hero` | One told to the hero is known on its day, with its cause | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_one_that_is_told_to_the_hero_is_known_on_its_day_with_its_cause` |  |
+| `later.told_places` | One told at places is heard only there; until then the journal keeps what the hero knew | enforced | `rules/hero_knowledge.py` | `unit/rpg/test_later_facts.py::test_the_journal_keeps_what_the_hero_knew_until_word_of_the_change_comes` | Its word goes with the world's other word (`rules/word/records.py`) |
+| `later.silent` | A silent one lands with no line, word or chronicle entry | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_silent_row_lands_with_no_line_word_or_entry_and_leaves_what_the_hero_knew` |  |
+| `later.old_word` | Old word never replaces newer | enforced | `rules/hero_knowledge.py` | `unit/rpg/test_later_facts.py::test_an_old_word_never_replaces_a_newer_one_and_a_word_still_true_teaches` |  |
+| `later.leads_once` | What a fact leads to fires once a day's change, whoever wrote it: a landing, a beat or the hero | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_an_effect_with_one_condition_from_a_landing_and_one_from_a_beat_fires_once` | The order of a turn's passes is the plan's table in section 3 |
+| `later.chronicle` | A landing is one chronicle row under its own day, with its cause | enforced | `rules/chronicle.py` | `unit/rpg/test_later_facts.py::test_a_landing_is_a_row_under_its_day_with_its_cause_once_and_a_claim_makes_none` | Migration 0236 |
+| `later.unseen` | Nothing the player gets back shows what waits, or what landed unheard | enforced | `rules/later.py` | `unit/rpg/test_later_facts.py::test_a_report_holds_nothing_of_what_waits_or_of_what_landed_unheard` | Played whole in `playthrough/test_later_facts.py` |
+| `claim.unknown_change` | The narrator can't say a price, a seller or a person's whereabouts has changed when the hero has no way to know; refused in the same words whether or not it is true | enforced | `rules/fact_claims.py` | `unit/rpg/test_fact_claims.py::test_a_price_rise_nobody_told_the_hero_of_is_refused_in_the_same_words_whatever_is_true` | A doubtful sentence passes |
+| `claim.people_speak` | What a person says is theirs to say, right or wrong | enforced | `rules/fact_claims.py` | `unit/rpg/test_fact_claims.py::test_the_narrators_claim_is_refused_and_a_bakers_is_not` |  |
+| `deed.four` | Four deeds outside a quest can write a fact: a gift, help, mercy, a person killed | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_the_four_deeds_and_what_is_none_of_them` | A world's `deed_facts`; section 5 of the plan |
+| `deed.names` | A deed names a person, or anyone, the first time only | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_whom_it_names_and_anyone_the_first_time_only` |  |
+| `deed.not_asked` | What a quest or the person asked for is no gift | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_what_a_quest_or_the_person_asked_for_is_no_gift` |  |
+| `deed.no_arrest` | An arrest is no mercy | enforced | `rules/deeds.py` | `unit/rpg/test_deed_facts.py::test_the_word_and_the_party_take_an_arrest_for_no_mercy` |  |
+| `gm_later.days` | The game master may leave a fact for 2 to 14 days on | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_it_waits_from_two_to_fourteen_days` | Section 6 of the plan |
+| `gm_later.cause` | Its cause is a fact the hero knows as it now is, or a quest that is over, in that thing's own words | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_its_cause_is_the_own_line_of_a_fact_the_hero_knows_or_of_a_quest_that_is_over` |  |
+| `gm_later.three` | Three of its wait at once at most; an author's don't count | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_three_wait_at_once_and_an_authors_do_not_count` |  |
+| `gm_later.one_a_day` | One of its lands a day, the first left first; three days late, it is dropped | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_one_lands_a_day_the_lowest_order_first_whatever_day_each_was_due` |  |
+| `gm_later.checked_again` | It is checked again on its day: a line that names a secret by then is dropped | enforced | `rules/later_game_master.py` | `unit/rpg/test_later_facts_game_master.py::test_a_line_that_names_a_secret_by_its_day_is_dropped` |  |
+| `gm_later.authors_own` | An outcome an author leaves waiting, or that stops one, is never the game master's to write | enforced | `rules/consequences.py` | `unit/rpg/test_later_facts.py::test_an_outcome_that_waits_or_that_stops_one_is_its_authors` |  |
+
 ## Not our rules
 
 Chosen not to have, so no one adds them by accident: classes, spell slots, armour class, challenge ratings, proficiency
