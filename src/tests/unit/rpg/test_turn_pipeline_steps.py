@@ -156,6 +156,31 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     assert result["session"]["simulation_state"]["tick"] == 5
 
 
+def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(monkeypatch) -> None:
+    """The first reduction copies the document; the later ones change that copy, which only the turn holds."""
+    from copy import deepcopy
+
+    from app.apps.rpg.session.turn import run
+
+    campaign = _campaign()
+    before = deepcopy(campaign)
+    owned: list[bool] = []
+
+    def noted(document, changes, *, copying=False, **how):
+        owned.append(bool(how.get("owned")))
+        return reduce(document, changes, **({} if copying else how))
+
+    monkeypatch.setattr(run, "reduce", noted)
+    result = _run(campaign, "I look around.", IntentCandidate("look"))
+    assert campaign == before
+    assert owned[0] is False and sum(owned) >= 3
+
+    monkeypatch.setattr(run, "reduce", lambda document, changes, **how: noted(document, changes, copying=True, **how))
+    copied = _run(deepcopy(before), "I look around.", IntentCandidate("look"))
+    assert copied["session"] == result["session"]
+    assert copied["turn_pipeline"]["changes"] == result["turn_pipeline"]["changes"]
+
+
 def test_word_of_a_pressure_turning_reaches_the_hero() -> None:
     """RQ-4.4: the world's turns of fortune are told, the hero's region first, at most two a turn."""
     from app.apps.rpg.world.causal_runtime import bootstrap_causal_runtime

@@ -282,7 +282,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: ([], causes_learned(simulation, facts.knew))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
-            document, _ = reduce(document, made)
+            document, _ = reduce(document, made, owned=bool(changes))  # after its first change, this function's own copy
             facts.note(made)
         changes += made
         lines += said
@@ -358,13 +358,15 @@ def run_planned_turn(
     folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
     facts = folded.facts_of(request.session_id, session)  # as the turn found them, and what was written since
     resolution = _paced(session, resolution)
+    # The one copy of the turn-start campaign: from here ``document`` is this turn's own, and later steps change it in
+    # place (``owned``), as the world's tick and a journey do. ``session`` stays as the turn found it.
     document, _ = reduce(session, resolution.changes)
     facts.note(resolution.changes)
     open_turn = turn_still_open(session, document)
     if not open_turn and any(isinstance(change, TurnCounted) for change in resolution.changes):
         resolution = replace(resolution, changes=[*resolution.changes, TurnPlayed(
             played_turns=_sections.played_turns_of(session) + 1)])
-        document, _ = reduce(document, resolution.changes[-1:])
+        document, _ = reduce(document, resolution.changes[-1:], owned=True)
     simulation = _d(_sections.simulation_state_of(document))
     tick = int(simulation.get("tick") or 0)
     turn_index = _sections.turn_count_of(document)
@@ -376,7 +378,7 @@ def run_planned_turn(
     lived = lived_through(document, minutes=resolution.minutes, stepped=resolution.stepped, needs=resolution.needs,
                           changes=resolution.changes, now=clock_minute(session), turn_key=turn_id)
     if lived.changes:
-        document, _ = reduce(document, lived.changes)
+        document, _ = reduce(document, lived.changes, owned=True)
         facts.note(lived.changes)
     minutes = resolution.minutes + lived.minutes
     # who saw the turn's deeds, before the world's tick moves anyone (news-and-reputation.md, section 3)
@@ -387,21 +389,21 @@ def run_planned_turn(
         road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
                                                 facts=facts)
-        document, _ = reduce(document, tick_changes)
+        document, _ = reduce(document, tick_changes, owned=True)
     # a settlement left or come back to: what the hero sees had changed among people they met (npc-lives.md, 8)
     from app.apps.rpg.rules.aspirations.back import moved as came_and_went
 
     back, back_seen = came_and_went(_d(_sections.simulation_state_of(session)),
                                     _d(_sections.simulation_state_of(document)))
     if back:
-        document, _ = reduce(document, back)
+        document, _ = reduce(document, back, owned=True)
         facts.note(back)
         tick_changes, seen = [*tick_changes, *back], [*seen, *back_seen]
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],
                                    resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn)
     if slipped:
-        document, _ = reduce(document, slipped)
+        document, _ = reduce(document, slipped, owned=True)
         facts.note(slipped)
     seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *members_said(session, document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *tick_changes]
@@ -430,12 +432,12 @@ def run_planned_turn(
             pending_map_event=resolution.map_event, turn_key=turn_id)
         map_events += placed  # the hero placed for a fight beginning in a drawn room (Q-66)
         if grounded:
-            document, _ = reduce(document, grounded)
+            document, _ = reduce(document, grounded, owned=True)
             applied += grounded
     # What a foe began to prepare, worded once its squares are known (powers.md, 7).
     warned, warnings = ([], []) if resolution.refused else announced(_d(_sections.simulation_state_of(document)))
     if warned:
-        document, _ = reduce(document, warned)
+        document, _ = reduce(document, warned, owned=True)
         applied += warned
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # what the hero now knows
         document, known = _knowledge(document, applied)
@@ -448,13 +450,13 @@ def run_planned_turn(
                          mechanic=planned.mechanic, refused=resolution.refused, applied=applied, open_turn=open_turn,
                          facts=facts.first)
     if paced:
-        document, _ = reduce(document, paced)
+        document, _ = reduce(document, paced, owned=True)
         applied += paced
     from app.apps.rpg.world.map_world_integration import projected_map_state
 
     projected = projected_map_state(document)  # the world map the play screen shows, from where the hero now is
     if projected is not None:
-        document, _ = reduce(document, [projected])
+        document, _ = reduce(document, [projected], owned=True)
         applied.append(projected)
     # On every turn but a rewind (which puts an earlier game back, and in which nothing happened): the world's day may
     # have passed on a refused one, and a death noted by no one is lost.
@@ -473,7 +475,7 @@ def run_planned_turn(
                            # what a person here is told of it holds no cause: the hero alone knows it
                            story=" ".join(line for line in _story(lines) if not isinstance(line, Cause)),
                            witnessed=kept_of_it)
-        document, _ = reduce(document, [journal])
+        document, _ = reduce(document, [journal], owned=True)
         applied.append(journal)
 
     outcome = "clarification_required" if planned.mechanic == "clarify" else "refused" if resolution.refused else "success"
@@ -611,17 +613,17 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     if ticks:
         lived = body_step(document, spans=[(ticks * MINUTES_PER_TICK, "none")], turn_key=turn_id,
                           now=clock_minute(session), away=True)  # away, no need rises; effects still run out
-        document, _ = reduce(document, lived.changes)
+        document, _ = reduce(document, lived.changes, owned=True)
         changes.extend(lived.changes)
         facts.note(lived.changes)
         tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id,
                                                 facts=facts)
-        document, _ = reduce(document, tick_changes)
+        document, _ = reduce(document, tick_changes, owned=True)
         changes.extend(tick_changes)
         tick_changes = [*lived.changes, *tick_changes]
         slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [], resting=False)
         if slipped:  # what the hero held ran out while the player was away
-            document, _ = reduce(document, slipped)
+            document, _ = reduce(document, slipped, owned=True)
             changes.extend(slipped)
             facts.note(slipped)
             tick_changes = [*tick_changes, *slipped]

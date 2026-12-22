@@ -34,10 +34,11 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
     told: list[str] = []
     people = [person for person in people if person]
-    for row in _before(session, interaction_id):
-        if to_a_person and row.get("told_cause") is True or not may_have(row, people):
-            continue
-        text = _shown(_visible(session, row))
+    rows = [row for row in _before(session, interaction_id)
+            if not (to_a_person and row.get("told_cause") is True) and may_have(row, people)]
+    tellings = _tellings(session, rows)
+    for row in rows:
+        text = _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
     return told
@@ -63,23 +64,23 @@ def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, A
                  if isinstance(row, Mapping) and interaction_id and row.get("interaction_id") == interaction_id), {})
 
 
-def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
-    visible = _d(row.get("visible_response"))
-    if row.get("narrative_response_id"):  # its words were committed with it
-        return visible
-    # Else the row holds at most the game's own plain line: what the player read is the telling the turn shows.
+def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+    """What the player read of each of ``rows`` whose words were not committed with it, by interaction id: the telling
+    the turn shows. Such a row itself holds at most the game's own plain line. All are read at once, on the turn's path."""
     campaign_id = _s(_d(session.get("manifest")).get("session_id"))
-    if not campaign_id or not _s(row.get("interaction_id")):
-        return visible
+    wanted = [_s(row.get("interaction_id")) for row in rows
+              if row.get("interaction_id") and not row.get("narrative_response_id")]
+    if not campaign_id or not wanted:
+        return {}
     try:
-        from app.apps.rpg.narration.chosen_response import chosen_response
+        from app.apps.rpg.narration.chosen_response import chosen_responses
         from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
 
-        response = chosen_response(campaign_id, _s(row["interaction_id"]))
+        return {turn_id: _d(canonical_consumer_bundle(response).get("visible_response"))
+                for turn_id, response in chosen_responses(campaign_id, wanted).items()}
     except Exception:  # presentation context only: a turn without it is still narrated
         logger.warning("rpg_scene_so_far_unreadable campaign=%s", campaign_id, exc_info=True)
-        return visible
-    return _d(canonical_consumer_bundle(response).get("visible_response")) if response is not None else visible
+        return {}
 
 
 def _shown(visible: Mapping[str, Any]) -> str:

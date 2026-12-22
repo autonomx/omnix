@@ -215,7 +215,7 @@ def test_the_canonical_responses_are_read_by_those_who_must_and_no_one_else() ->
             continue
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, ast.Attribute) and (
-                    node.attr == "get_for_turn" or (node.attr in {"get", "list_campaign"} and (
+                    node.attr in {"get_for_turn", "get_for_turns"} or (node.attr in {"get", "list_campaign"} and (
                         isinstance(node.value, ast.Attribute) and node.value.attr == "narrative_responses"))):
                 readers.add(path.relative_to(root).as_posix())
     assert readers <= allowed, sorted(readers - allowed)
