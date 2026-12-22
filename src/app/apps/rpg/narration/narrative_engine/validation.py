@@ -364,6 +364,20 @@ class NarrativeValidator:
                         "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
                         block.block_id))
 
+        changed = request.metadata.get("fact_claims")
+        if isinstance(changed, Mapping) and changed:  # what the world's facts change: prices, a seller, who is gone
+            from app.apps.rpg.rules.fact_claims import claimed as claimed_changes  # (delayed-consequences.md, 8; Q-898)
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about it; the narrator may not
+                    continue
+                wrong = claimed_changes(block.text, changed, told)
+                if wrong:  # the same words whether it is untrue or only unheard of: the refusal tells nothing
+                    issues.append(ValidationIssue(
+                        "unsupported_fact_claim", "The prose says something has changed that nothing in this turn or "
+                        f"in what the player knows bears out: {', '.join(wrong)}.", block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

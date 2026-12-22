@@ -63,7 +63,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, bool]]:
         if len(name) < NAME_LEAST or person == K.HERO or _d(row).get("unnamed") is True:
             continue
         mine = {"dead": _d(row).get("dead") is True, "wed": person in wed, "parent": person in parents}
-        for key, word in _keys(name):
+        for key, word in name_words(name):
             held = found.setdefault(key, {"dead": False, "wed": False, "parent": False, "word": True})
             for what, value in mine.items():
                 held[what] |= value
@@ -71,7 +71,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, bool]]:
     return found
 
 
-def _keys(name: str) -> list[tuple[str, bool]]:
+def name_words(name: str) -> list[tuple[str, bool]]:
     """The full name, and each capitalized word of a longer one before any connector, titles aside ("Thorin
     Ironfist": "Thorin", "Ironfist"; "Ada of Harrowgate": "Ada"; "Hal the Cooper": "Hal")."""
     words = name.split()
@@ -135,4 +135,4 @@ def claimed(text: str, known: Mapping[str, Mapping[str, bool]]) -> list[str]:
     return found
 
 
-__all__ = ["TITLES", "WORDS", "claimed", "facts"]
+__all__ = ["TITLES", "WORDS", "claimed", "facts", "name_words"]

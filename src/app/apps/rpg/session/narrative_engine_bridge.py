@@ -101,6 +101,16 @@ def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"life_facts": found} if found else {}
 
 
+def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
+    """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
+    claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
+    landing is in it."""
+    from app.apps.rpg.rules.fact_claims import facts
+
+    found = facts(_sections.simulation_state_of(session))
+    return {"fact_claims": found} if found else {}
+
+
 def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
     """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
     (family.md, section 4, Q-387)."""
@@ -404,6 +414,7 @@ def _request(
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
+            **_fact_claims(_mapping(result.get("session"))),
             **_known_stories(result),
             **_reputation_here(result),
             **_gear_facts(result),

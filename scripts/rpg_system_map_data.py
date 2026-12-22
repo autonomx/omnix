@@ -363,7 +363,9 @@ NODES = [
          "The one canonical publisher of a turn's prose: plans beats from the committed outcome and evidence, writes "
          "them through the narrator's model, validates claims against the outcome (repair, else the fallback line; "
          "among them harm to a child and a world person's wedding, birth or death that wasn't committed, by subject, "
-         "from the request's life_facts and rules/family/claims.py, outside spoken lines), and stores an immutable "
+         "from the request's life_facts and rules/family/claims.py, outside spoken lines, and a change a world fact "
+         "can make, prices, a closed seller or somebody gone, that nothing the hero knows, sees or was told this turn "
+         "bears out, from fact_claims and rules/fact_claims.py), and stores an immutable "
          "response with a resumable delivery. chosen_response is the one reader of a turn's words: the take the player "
          "chose, else the canonical response.",
          [A + "narration/narrative_engine/", A + "narration/narrative_*", A + "narration/persistence/",
