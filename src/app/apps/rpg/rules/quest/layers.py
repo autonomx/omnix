@@ -259,12 +259,16 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
 
 def possible(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
              ending: Mapping[str, Any], undone: Iterable[str] = (), lost: str = "") -> bool:
-    """Whether an ending could ever be taken: nobody and nothing it needs is gone. More trust can still be won, so
-    wanting it doesn't count."""
+    """Whether an ending could ever be taken: nobody and nothing it needs is gone. More trust can still be won
+    of anybody within reach, so wanting it doesn't count; of the dead and the departed only what they gave does."""
+    from app.apps.rpg.rules.dialogue.disposition import trust_of
+
     if _s(ending.get("id")) in _l(layer.get("shut")) or _ruled_out(quest, ending):
         return False
     needs, reach = _d(ending.get("needs")), Reach(simulation, undone, lost)
     return (all(reach.person(_s(npc)) for npc in [*_l(needs.get("people")), *_l(needs.get("here"))])
+            and all(reach.person(_s(npc)) or trust_of(simulation, _s(npc)) >= int(least)
+                    for npc, least in _d(needs.get("regard")).items())
             and all(reach.thing(quest, _s(key)) for key in _l(needs.get("things")))
             and _shows(simulation, quest, ending, reach, False))
 

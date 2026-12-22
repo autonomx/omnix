@@ -309,3 +309,11 @@ def test_a_source_named_twice_is_sent_back() -> None:
     draft["clues"][1]["sources"] = [{"spot": "desk"}, {"spot": "desk"}]
     with pytest.raises(_Refused, match="the same source twice"):
         check(document, quest_of(document), draft)
+
+
+def test_a_person_who_tells_a_clue_on_two_terms_is_sent_back() -> None:
+    draft, document = _draft(), _asked()
+    draft["clues"][2]["sources"] = [{"who": CULPRIT, "shares": "for_price", "price": 1},
+                                    {"who": CULPRIT, "shares": "when_trusted", "trust": 20}]
+    with pytest.raises(_Refused, match="the same source twice"):
+        check(document, quest_of(document), draft)

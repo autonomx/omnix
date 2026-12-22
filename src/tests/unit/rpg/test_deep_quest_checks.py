@@ -48,6 +48,9 @@ def _ending(quest: dict[str, Any], ending_id: str) -> dict[str, Any]:
 REFUSED: dict[str, tuple[Callable[[dict[str, Any]], Any], str]] = {
     "no experience": (lambda q: q.update(rewards=["40 silver"]), "names the experience"),
     "a spot named twice": (lambda q: _clue(q, "boots").update(sources=[spot(SHED), spot(SHED)]), "twice in the same way"),
+    "a person on two terms": (lambda q: _clue(q, "owl").update(sources=[
+        person(WITNESS, shares="when_trusted", trust_needed=60), person(WITNESS, shares="freely")]), "twice in the same way"),
+    "trust in words": (lambda q: _ending(q, "tell").update(needs={"regard": {CULPRIT: "lots"}}), "is a whole number"),
     "steps too": (lambda q: q.update(steps=[{"id": "go"}]), "not both"),
     "five layers": (lambda q: q["layers"].extend([{"id": f"l{n}"} for n in range(3)]), "1 to 4 layers"),
     "a clue's id twice": (lambda q: _clue(q, "debt").update(id="seen"), "no clue's id"),

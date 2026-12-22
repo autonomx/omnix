@@ -377,7 +377,7 @@ def _read_clue(work: _Work, key: str, row: Mapping[str, Any]) -> None:
             raise _Refused("it needs its line and where it comes from")
         _retold(work, line)
         clue = {"id": clue_id, "line": line, "sources": [_source(work, source, line) for source in sources]}
-        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way", "shares")) for source in clue["sources"]]
+        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way")) for source in clue["sources"]]
         if len(set(come)) < len(come):
             raise _Refused("it comes from the same source twice: name each once")
         if _s(row.get("log")):
@@ -475,7 +475,8 @@ def _endings(work: _Work, rows: Any) -> tuple[list[dict[str, Any]], list[dict[st
             raise _Refused(f"{key} changes nothing: every ending does something to somebody")
         if not _text(row.get("changed")):
             raise _Refused(f"{key} doesn't say what has changed (changed)")
-        regard = {package.ref(who, "person"): max(1, min(60, n)) for who, n in _d(needs.get("regard")).items() if isinstance(n, int)}
+        regard = {package.ref(who, "person"): max(1, min(60, n)) for who, n in _d(needs.get("regard")).items()
+                  if isinstance(n, int)}
         wanted = {"people": [package.ref(who, "person") for who in _l(needs.get("people"))],
                   "here": [package.ref(who, "person") for who in _l(needs.get("here"))],
                   "things": _things(work, needs.get("things")),

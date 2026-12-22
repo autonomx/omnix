@@ -389,3 +389,18 @@ def test_what_waits_in_a_quest_is_withheld_until_it_is_come_to() -> None:
         assert line in lines
     known = L.withheld_lines(_answered(document)["simulation_state"])
     assert "Liora carried the ledger away." not in known and "She laughs until the lender's lamp goes out." in known
+
+
+@pytest.mark.parametrize("won", [False, True])
+def test_an_ending_that_wants_the_trust_of_the_dead_needs_what_they_had_given(won: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    quest = layered_quest()
+    quest["layers"][0]["endings"] = [{**quest["layers"][0]["endings"][0], "needs": {"regard": {CULPRIT: 90}}}]
+    document = _answered(world(quest))
+    if won:
+        monkeypatch.setattr("app.apps.rpg.rules.dialogue.disposition._trust", lambda simulation, npc_id: 95)
+    assert not L.can_let_lie(document["simulation_state"], quest_of(document), layer(document, "who"))
+    document = killed(document, CULPRIT)[0]
+    simulation, asked = document["simulation_state"], quest_of(document)
+    assert L.can_let_lie(simulation, asked, layer(document, "who")) is not won
+    ending = L.endings_of(layer(document, "who"))[0]
+    assert L.missing_for(simulation, asked, layer(document, "who"), ending) == ("" if won else "never")

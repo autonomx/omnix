@@ -255,7 +255,7 @@ def _clues(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
             problems.append("nothing it comes from can be reached")
         for source in map(_d, _l(clue.get("sources"))):
             problems += _source_problems(of, source)
-        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way", "shares"))
+        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way"))
                 for source in map(_d, _l(clue.get("sources")))]
         problems += [f"it comes from {row[1]} twice in the same way" for row in dict.fromkeys(come) if come.count(row) > 1]
         shown = {(at, _s(part)): why for part, why in _d(clue.get("shows")).items()}
@@ -338,6 +338,8 @@ def _endings(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
         problems += [f"it needs {key}, which is nothing there is" for key in map(_s, [*_l(needs.get("things")),
                                                                                      *_l(ending.get("gives_up"))])
                      if key not in of.things()]
+        problems += [f"the trust it needs of {who} is a whole number" for who, least in _d(needs.get("regard")).items()
+                     if not isinstance(least, int) or isinstance(least, bool)]
         show = [_s(row) for row in _l(needs.get("show"))]
         problems += [f"it shows {row}, which is no clue with proof" for row in show
                      if not _s(_d(clue_rows.get(row)).get("proof"))]
