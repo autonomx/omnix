@@ -4,7 +4,7 @@
 //   node scripts/check-bundle-budget.mjs            check against scripts/bundle-budget.json
 //   node scripts/check-bundle-budget.mjs --report   print the sizes, check nothing
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -34,6 +34,15 @@ export function staticClosure(manifest, entryKey, seen = new Set()) {
   };
   visit(entryKey);
   return files;
+}
+
+/** An entry's manifest key: its source path, or, when a chunk it loads imports from it, the chunk of its name. */
+export function entryKey(manifest, source) {
+  if (manifest[source]) return source;
+  const name = basename(source, extname(source));
+  const keys = Object.keys(manifest).filter((key) => manifest[key].isDynamicEntry && manifest[key].name === name);
+  if (keys.length !== 1) throw new Error(`manifest has ${keys.length} entries for ${source}`);
+  return keys[0];
 }
 
 function isKitFile(manifest, file) {
@@ -70,7 +79,7 @@ export function kitSizes() {
 export function measure() {
   const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
   const shellFiles = staticClosure(manifest, SHELL_ENTRY);
-  const rpgFiles = new Set([...shellFiles, ...staticClosure(manifest, RPG_ENTRY)]);
+  const rpgFiles = new Set([...shellFiles, ...staticClosure(manifest, entryKey(manifest, RPG_ENTRY))]);
   return { shell: sum(shellFiles, manifest), rpg: sum(rpgFiles, manifest), kits: kitSizes() };
 }
 

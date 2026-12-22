@@ -55,7 +55,7 @@ import './RpgWorkspace.css';
 import { RPG_TURN_QUEUE_TIMEOUT_MS, RPG_TURN_RECOVERY_WINDOW_MS, buildSubmittedTurnStoryMessages, isRpgTurnJobType, readStoredDeveloperTools, rpgTurnJobRequest, readStoredRpgSessionId, timestampMs, writeStoredDeveloperTools, writeStoredRpgSessionId } from './rpgWorkspaceSupport';
 import { showRpgTurnCharacter, useRpgFailureInLog } from './rpgTurnUiStore';
 import type { PendingRpgTurnSubmission, RpgFormValues } from './rpgWorkspaceSupport';
-import type { RpgRollOfferPreview } from './rpgUiTypes';
+import type { RpgJob, RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
 import { useJob } from '../../shared/useJob';
 import { useRpgAddressee } from './useRpgAddressee';
@@ -107,6 +107,23 @@ function withSubmittedTurn<Line extends { interactionId?: string; text: string }
     (line.interactionId && line.interactionId === message.interactionId) || line.text === message.text
   )));
   return missing.length ? [...story, ...missing].slice(-40) : story;
+}
+
+/** The job of a turn whose queue request never answered: the same line of the same campaign, made about then. */
+function recoveredTurnJob(jobs: RpgJob[], pending: PendingRpgTurnSubmission | null): RpgJob | undefined {
+  if (!pending) return undefined;
+  const [recoveryStart, recoveryEnd] = [pending.submittedAt - 5_000, pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS];
+  return jobs
+    .filter((job) => {
+      const sessionId = typeof job.input_ref?.session_id === 'string' ? job.input_ref.session_id : '';
+      const command = typeof job.input_payload?.command === 'string' ? job.input_payload.command.trim() : '';
+      const createdAt = timestampMs(job.created_at);
+      return isRpgTurnJobType(job.type)
+        && sessionId === pending.sessionId
+        && command === pending.command
+        && (!createdAt || (createdAt >= recoveryStart && createdAt <= recoveryEnd));
+    })
+    .sort((left, right) => timestampMs(right.created_at) - timestampMs(left.created_at))[0];
 }
 
 export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
@@ -365,22 +382,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     },
   });
   const autoplay = useRpgAutoplay({ activeJob: activeAutoplayJob, onChanged: invalidateRpgWorkspaceQueries, sessionId: selectedLiveSessionId });
-  const recoveredSubmittedTurnJob = (() => {
-    const pending = pendingTurnSubmissionRef.current;
-    if (!pending) return undefined;
-    const [recoveryStart, recoveryEnd] = [pending.submittedAt - 5_000, pending.submittedAt + RPG_TURN_RECOVERY_WINDOW_MS];
-    return rpgJobs
-      .filter((job) => {
-        const sessionId = typeof job.input_ref?.session_id === 'string' ? job.input_ref.session_id : '';
-        const command = typeof job.input_payload?.command === 'string' ? job.input_payload.command.trim() : '';
-        const createdAt = timestampMs(job.created_at);
-        return isRpgTurnJobType(job.type)
-          && sessionId === pending.sessionId
-          && command === pending.command
-          && (!createdAt || (createdAt >= recoveryStart && createdAt <= recoveryEnd));
-      })
-      .sort((left, right) => timestampMs(right.created_at) - timestampMs(left.created_at))[0];
-  })();
+  const recoveredSubmittedTurnJob = recoveredTurnJob(rpgJobs, pendingTurnSubmissionRef.current);
   const queuedTurnJob = createJobMutation.data;
   const submittedTurnJob = queuedTurnJob
     ? submittedTurnJobFromQuery ?? rpgJobs.find((job) => job.id === queuedTurnJob.id) ?? queuedTurnJob

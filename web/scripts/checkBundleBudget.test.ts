@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: a plain Node script, without type declarations
-import { staticClosure } from './check-bundle-budget.mjs';
+import { entryKey, staticClosure } from './check-bundle-budget.mjs';
 
 describe('the size budget (play-screen-look.md, 7.1)', () => {
   const manifest = {
@@ -24,5 +24,15 @@ describe('the size budget (play-screen-look.md, 7.1)', () => {
 
   it('refuses a key the manifest does not have', () => {
     expect(() => staticClosure(manifest, 'missing')).toThrow('manifest has no missing');
+  });
+
+  it('finds an entry by its source path, or by its chunk name once another chunk imports from it', () => {
+    expect(entryKey(manifest, 'src/rpg.tsx')).toBe('src/rpg.tsx');
+    const shared = {
+      '_rpg-a1.js': { file: 'assets/rpg-a1.js', name: 'rpg', isDynamicEntry: true },
+      '_other.js': { file: 'assets/other.js', name: 'rpg' },
+    };
+    expect(entryKey(shared, 'src/rpg.tsx')).toBe('_rpg-a1.js');
+    expect(() => entryKey({}, 'src/rpg.tsx')).toThrow('manifest has 0 entries for src/rpg.tsx');
   });
 });
