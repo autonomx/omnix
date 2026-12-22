@@ -3,6 +3,7 @@
 A matter is one act on a deep quest: an ending taken (``settle|quest|layer|ending``), a question let lie
 (``lie|quest|layer``), or a loose end looked into (``follow|quest|layer``). ``choices`` lists them for the reading of a
 typed line, those the hero lacks something for included, so that trying one in words is told what is missing;
+A fourth, ``take|quest|layer``, is the coin somebody who minds the question offers for leaving it alone (minding.py).
 ``act`` does one, whichever way it was asked for. An ending that can't be undone, or that closes what was left
 unsettled above it, is asked first when it wasn't said on its button.
 """
@@ -14,9 +15,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.deeper import kept_short
-from app.apps.rpg.rules.quest.settling import Settled, let_lie, settle, take_up
+from app.apps.rpg.rules.quest.minding import offer_label, offers, take
+from app.apps.rpg.rules.quest.settling import MINUTES, Settled, let_lie, settle, take_up
 
-MOVES = ("settle", "lie", "follow")
+MOVES = ("settle", "lie", "follow", "take")
 IN_THE_LOG = frozenset({*L.RUNNING, "completed"})
 
 
@@ -47,6 +49,8 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
                         if L.missing_for(simulation, quest, layer, ending) != "never"]
             if L.can_let_lie(simulation, quest, layer):
                 out.append((matter_id("lie", quest_id, layer_id), f"let it lie: {_s(layer.get('question'))}"))
+            out += [(matter_id("take", quest_id, layer_id), offer_label(simulation, layer, move))
+                    for move in offers(simulation, quest, layer)]
         if not kept_short(simulation):
             out += [(matter_id("follow", quest_id, _s(layer.get("id"))), f"look into it: {_s(_d(layer.get('loose_end')).get('line'))}")
                     for layer in L.loose_ends(quest)]
@@ -85,6 +89,10 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, confirm
         return take_up(simulation, quest_id, layer_id)
     quest = L.quest_named(simulation, quest_id)
     layer = L.layer_named(quest, layer_id)
+    if move == "take":
+        changes, lines = take(simulation, quest, layer)
+        return Settled(changes, lines, minutes=MINUTES) if changes else Settled(
+            lines=["Nobody here is offering you anything."], refused=True)
     ending = next((row for row in L.endings_of(layer) if _s(row.get("id")) == ending_id), {})
     said = warning(simulation, quest, layer, ending) if ending else ""
     if said and not confirmed and not L.missing_for(simulation, quest, layer, ending):

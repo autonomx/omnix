@@ -190,6 +190,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.layer_steps import bottoms, judged, layer_turn
+    from app.apps.rpg.rules.quest.minding import minding
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
@@ -217,6 +218,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
                  lambda simulation: layer_turn(simulation, applied),
                  judged,
+                 # who minds the hero asking, what they do about it, and the marks of it (deep-quests.md, 2)
+                 lambda simulation: minding(simulation, applied),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),

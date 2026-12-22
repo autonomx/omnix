@@ -155,6 +155,10 @@ export interface RpgQuestQuestion {
   settled?: string;
   settle: RpgQuestEnding[];
   note?: string;
+  /** What somebody who minds the question did about it, as the hero saw it. */
+  marks?: string[];
+  /** Their coin for leaving it alone, while they stand here offering it. */
+  offer?: { id: string; label: string };
   letLie?: string;
   looseEnd?: { line: string; id?: string; note?: string };
 }

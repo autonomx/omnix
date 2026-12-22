@@ -37,6 +37,13 @@
     color: var(--omnix-muted-text);
   }
 
+  .rpg-quest-mark {
+    font-size: 0.88rem;
+    font-style: italic;
+    line-height: 1.45;
+    margin: 0;
+  }
+
   .rpg-quest-answer,
   .rpg-quest-settled,
   .rpg-quest-note,

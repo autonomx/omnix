@@ -13,6 +13,8 @@ export function questQuestions(record: Record<string, unknown>): Pick<RpgQuestPr
     if (!row || !question) return [];
     const loose = recordValue(row.loose_end);
     const line = firstString(loose?.line);
+    const offered = recordValue(row.offer);
+    const offer = { id: firstString(offered?.id), label: firstString(offered?.label) };
     return [{
       question,
       state: firstString(row.state) ?? 'open',
@@ -30,6 +32,8 @@ export function questQuestions(record: Record<string, unknown>): Pick<RpgQuestPr
         return id && label ? [{ id, label, warning: firstString(ending?.warning) }] : [];
       }),
       note: firstString(row.note),
+      marks: firstArray(row.marks).flatMap((mark) => (typeof mark === 'string' && mark ? [mark] : [])),
+      ...(offer.id && offer.label ? { offer: { id: offer.id, label: offer.label } } : {}),
       letLie: firstString(row.let_lie),
       ...(line ? { looseEnd: { line, id: firstString(loose?.id), note: firstString(loose?.note) } } : {}),
     }];
@@ -72,6 +76,7 @@ export function RpgQuestQuestions({ onChanged, quest, sessionId }: {
               ))}
             </ul>
           ) : null}
+          {row.marks?.map((mark, at) => <p className="rpg-quest-mark" key={`${at}:${mark}`}>{mark}</p>)}
           {row.answer ? <p className="rpg-quest-answer"><span className="rpg-quest-next-label">What you know</span>{row.answer}</p> : null}
           {row.settled ? <p className="rpg-quest-settled"><span className="rpg-quest-next-label">How you left it</span>{row.settled}</p> : null}
           {row.note ? <p className="rpg-quest-note">{row.note}</p> : null}
@@ -90,6 +95,9 @@ export function RpgQuestQuestions({ onChanged, quest, sessionId }: {
                 </div>
               ))}
             </div>
+          ) : null}
+          {sessionId && row.offer ? (
+            <button className="rpg-quest-action" disabled={busy} onClick={() => void send(row.offer?.id ?? '')} type="button">{row.offer.label}</button>
           ) : null}
           {sessionId && row.letLie ? (
             <button className="rpg-quest-action" disabled={busy} onClick={() => void send(row.letLie ?? '')} type="button">Let it lie</button>

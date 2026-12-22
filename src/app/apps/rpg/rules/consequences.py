@@ -135,10 +135,20 @@ def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
     return {_s(effect.get("provider")) for effect in holding(simulation, "closes") if _s(effect.get("provider"))}
 
 
-def moved_people(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
-    """The people whose day the world's facts replaced: where they keep to now, and doing what ("" place: gone)."""
+def moved_people(simulation: Mapping[str, Any], minute: int | None = None) -> dict[str, tuple[str, str]]:
+    """The people whose day the world's facts replaced: where they keep to now, and doing what ("" place: gone). At a
+    ``minute`` outside the hours an effect names, nobody finds them."""
     return {_s(effect.get("npc")): (_s(effect.get("location")), _s(effect.get("activity")))
+            if minute is None or _within(effect, minute) else ("", "")
             for effect in holding(simulation, "whereabouts") if _s(effect.get("npc"))}
+
+
+def _within(effect: Mapping[str, Any], minute: int) -> bool:
+    start, end = effect.get("from_hour"), effect.get("to_hour")
+    if not isinstance(start, int) or not isinstance(end, int):
+        return True
+    hour = minute // 60 % 24
+    return start <= hour < end if start < end else hour >= start or hour < end
 
 
 def place_lines(simulation: Mapping[str, Any], location_id: str) -> list[str]:

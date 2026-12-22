@@ -683,7 +683,7 @@ def _of_the_question(simulation: Mapping[str, Any], speaker_id: str, terms: "_Te
         return [_s(first.get("text"))], [_s(first.get("fact_id"))], ""
     terms.withheld.extend(_s(fact.get("text")) for fact in mine)
     if matter.knows and first is None:
-        return [], [], _asking.ASIDE
+        return [], [], matter.aside
     if matter.theory and not matter.knows:
         return [], [], "the hero tells them what they think happened; they don't know whether it is so"
     return [], [], ""

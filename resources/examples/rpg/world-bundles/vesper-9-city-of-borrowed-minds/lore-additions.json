@@ -667,6 +667,26 @@
               "let_lie": {
                 "line": "You leave Lomax with a night he can't account for."
               },
+              "minds": [
+                {
+                  "npc": "ent:actors:imre",
+                  "aside": "He says he buys days and doesn't discuss them, and that people who ask about other people's days are bad for trade.",
+                  "moves": [
+                    {
+                      "id": "folds-his-stool",
+                      "do": "away",
+                      "at": "ent:places:tidebreak-docks",
+                      "line": "The folding stool is gone from the seawall road. A deckhand shrugs. \"Heard he was being asked about. He works off his skiff in the channel now, evenings. Whistle.\"",
+                      "sets": [
+                        {
+                          "fact": "imre_stool",
+                          "value": "folded"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
               "loose_end": {
                 "line": "Somebody worked the shift Lomax remembers. Who?",
                 "about": [
@@ -940,6 +960,10 @@
                       "fact": "patient_margin_night",
                       "value": "broker_gone",
                       "told": "The day broker Imre was run off Tidebreak Docks."
+                    },
+                    {
+                      "fact": "imre_stool",
+                      "value": "gone"
                     }
                   ],
                   "effects": [
@@ -1004,6 +1028,26 @@
               "let_lie": {
                 "line": "Somebody worked that night. You leave them to it."
               },
+              "minds": [
+                {
+                  "npc": "ent:actors:imre",
+                  "aside": "He says that night is nobody's business now, and least of all theirs.",
+                  "moves": [
+                    {
+                      "id": "coin-to-stop",
+                      "do": "offer",
+                      "silver": 12,
+                      "line": "Imre lays twelve silver on the lid of his case, in two neat stacks. \"For your trouble. That night's nobody's now. Leave it nobody's.\""
+                    },
+                    {
+                      "id": "sells-the-end",
+                      "do": "destroy",
+                      "takes": "thing:cut-end",
+                      "line": "There is a gap in the reels in Imre's case, thumb-wide. \"Sold,\" he says. \"To a Kestrel man. He didn't haggle. I'd think about that, if I were you.\""
+                    }
+                  ]
+                }
+              ],
               "loose_end": {
                 "line": "A load was lost that night and the work stopped. Juno remembers every injury claim on these docks, and she has never spoken of one from that night.",
                 "about": [
@@ -1361,6 +1405,28 @@
               "let_lie": {
                 "line": "There was a child. Nobody is left who will say whose."
               },
+              "minds": [
+                {
+                  "npc": "ent:actors:juno-rask",
+                  "until": "juno-tells",
+                  "aside": "She says she won't discuss it. She doesn't pretend there is nothing to discuss.",
+                  "moves": [
+                    {
+                      "id": "leave-it",
+                      "do": "offer",
+                      "silver": 25,
+                      "line": "\"Leave it,\" Juno says. \"I'm asking you. I'll pay you for the work so far, and we're square.\" She already has the coin out."
+                    },
+                    {
+                      "id": "off-for-repair",
+                      "do": "destroy",
+                      "takes": "spot:tidebreak:crane-four-control-box",
+                      "at": "ent:places:tidebreak-docks",
+                      "line": "The control box is gone from crane four. \"For repair,\" says the tag. It has left four clean bolt holes."
+                    }
+                  ]
+                }
+              ],
               "loose_end": {
                 "line": "Somebody at Kestrel held the key that dropped that load. Who, and who told them to use it?",
                 "about": [

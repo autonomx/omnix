@@ -289,6 +289,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "question_opened": "quests", "clue_found": "quests", "clue_lost": "quests", "question_answered": "quests",
     "question_lost": "quests", "question_let_lie": "quests", "loose_end_taken": "quests", "loose_end_cold": "quests",
     "layer_added": "quests", "layer_settled": "quests", "ending_shut": "quests", "quest_bottom_reached": "quests",
+    "question_heard": "quests", "pushed_back": "quests", "mark_seen": "quests", "offer_moved": "quests",
     "quest_paid": "quests", "spot_searched": "world", "sight_seen": "inventory", "knowledge_forgotten": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",

@@ -65,6 +65,9 @@ def earned(walk: Walk) -> set[str]:
                 out |= marks([clue.get("first_sight")])
         if layer.get("answered_at") is not None:
             out |= marks(layer["answer"])
+        for did in layer.get("pushed") or []:  # what whoever minds did, once its mark was seen
+            moves = [move for who in layer["minds"] for move in who["moves"] if move["id"] == did["move"]]
+            out |= marks([move["line"] for move in moves]) if did.get("seen") is not None else set()
         if L.loose_state(layer):
             out |= marks([layer["loose_end"]["line"]])
         if layer.get("let_lie_at") is not None:

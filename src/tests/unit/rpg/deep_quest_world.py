@@ -82,6 +82,15 @@ def layered_quest() -> dict[str, Any]:
         ]}
 
 
+def minded(*moves: dict[str, Any], **more: Any) -> dict[str, Any]:
+    """The same quest with Liora minding its first question; without ``moves``: coin first, then the shed cleared."""
+    quest = layered_quest()
+    quest["layers"][0]["minds"] = [{"npc": CULPRIT, "moves": list(moves) or [
+        {"id": "coin", "do": "offer", "silver": 12, "line": "She holds out a purse and looks at the door."},
+        {"id": "clear", "do": "destroy", "takes": SHED, "at": HERE, "line": "The shed is gone. Four post holes."}], **more}]
+    return quest
+
+
 def world(quest: dict[str, Any] | None = None, *, taken: bool = True) -> dict[str, Any]:
     """The starter world with the quest, its two spots, and everybody it needs where the hero stands."""
     document = upcast_campaign_document(json.loads(gzip.decompress(FIXTURE.read_bytes())))

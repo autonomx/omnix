@@ -149,6 +149,8 @@ CHANGE_WRITES = {
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
     "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
     "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
+    # what they did, and the spot or thing it took, the hero's pack included (deep-quests.md, 2)
+    "pushed_back": {"quests", "world", "inventory"},
     "person_born": {"family", "world"},  # a world child, a new person, then family's record (living-world.md, 4)
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "ride_added": {"inventory", "passage"},  # the row, and the counter that numbers rides (travel-modes.md, 9)
@@ -551,7 +553,14 @@ def _deep_quest_examples() -> list:
     last["layers"] = last["layers"][:1]
     alone, _ = reduce(deep.find(deep.world(last), "who", "seen", "note"), [c.LooseEndTaken(**row)])
     picked, _ = reduce(found, [c.ItemPickedUp(item_id=note["item_id"], location_id=deep.HERE)])
+    asked, _ = reduce(deep.world(deep.minded()), [c.QuestionHeard(**row, npc_ids=[deep.CULPRIT]),
+                                                  c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE)])
+    move = {**row, "npc_id": deep.CULPRIT, "move_id": "coin", "act": "offer"}
+    offered, _ = reduce(asked, [c.PushedBack(**move)])
     return [
+        (c.QuestionHeard(**row, npc_ids=[deep.CULPRIT]), opened), (c.PushedBack(**move), asked),
+        (c.PushedBack(**{**move, "move_id": "clear", "act": "destroy", "takes": deep.SHED}), offered),
+        (c.MarkSeen(**row, move_id="coin", line="She holds out a purse."), offered), (c.OfferMoved(**row, move_id="coin"), offered),
         (c.QuestionOpened(**row), untaken), (c.ClueFound(**row, clue_id="seen", said_by=deep.WITNESS), opened),
         (c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE), opened),
         (c.ClueFound(**row, clue_id="note", gives=note), opened),
@@ -1055,7 +1064,7 @@ HARMLESS = frozenset({
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
     # a deep quest's (deep-quests.md): a line learnt, a person put out of reach by another change, a memory taken
-    "clue_found", "clue_lost", "knowledge_forgotten",
+    "clue_found", "clue_lost", "knowledge_forgotten", "question_heard", "pushed_back",
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",

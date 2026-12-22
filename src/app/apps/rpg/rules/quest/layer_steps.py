@@ -111,7 +111,7 @@ def _at_hand(simulation: Mapping[str, Any], layer: Mapping[str, Any]) -> Iterato
     """The clues of an open question that being where the hero is, or having what they carry, is enough to find."""
     here = _here(simulation)
     for clue in L.clues_of(layer):
-        for source in () if L.found(clue) else map(_d, _l(clue.get("sources"))):
+        for source in () if L.found(clue) or L.put_away(layer, clue) else map(_d, _l(clue.get("sources"))):
             way, source_id = _s(source.get("way")), _s(source.get("id"))
             if (way == "reach" and source_id == here) or (
                     way == "hold" and spots.thing(simulation, source_id)[0] == "carried"):

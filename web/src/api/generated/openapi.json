@@ -14753,11 +14753,6 @@
             "title": "Source Id",
             "type": "string"
           },
-          "told": {
-            "default": "",
-            "title": "Told",
-            "type": "string"
-          },
           "type": {
             "const": "clue_lost",
             "default": "clue_lost",
@@ -14772,8 +14767,7 @@
           "type",
           "act",
           "by_hero",
-          "name",
-          "told"
+          "name"
         ],
         "title": "ClueLost",
         "type": "object"
@@ -41511,6 +41505,47 @@
         "title": "MapStateProjected",
         "type": "object"
       },
+      "MarkSeen": {
+        "additionalProperties": false,
+        "description": "The hero saw or heard the mark an act against their question left.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "title": "Line",
+            "type": "string"
+          },
+          "move_id": {
+            "default": "",
+            "title": "Move Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "mark_seen",
+            "default": "mark_seen",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "move_id",
+          "line"
+        ],
+        "title": "MarkSeen",
+        "type": "object"
+      },
       "MarkdownProjectionResponse": {
         "additionalProperties": false,
         "properties": {
@@ -44809,6 +44844,51 @@
           "type"
         ],
         "title": "OffenceSettled",
+        "type": "object"
+      },
+      "OfferMoved": {
+        "additionalProperties": false,
+        "description": "Coin offered to the hero to leave a question alone, taken; or taken and the question asked on (``broken``).",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "move_id": {
+            "default": "",
+            "title": "Move Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "state": {
+            "default": "taken",
+            "enum": [
+              "taken",
+              "broken"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "offer_moved",
+            "default": "offer_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "type",
+          "move_id",
+          "state"
+        ],
+        "title": "OfferMoved",
         "type": "object"
       },
       "OfficeFilled": {
@@ -58096,6 +58176,72 @@
         "title": "PushSubscriptionWrite",
         "type": "object"
       },
+      "PushedBack": {
+        "additionalProperties": false,
+        "description": "Who minds a question did something about it (deep-quests.md, section 2, People push back). ``takes`` is the\nspot taken down, with all that lay in it, or the thing gone; ``whom`` the person warned. Kept for the inspector:\nthe hero reads of it when they come on its mark.",
+        "properties": {
+          "act": {
+            "default": "warn",
+            "enum": [
+              "warn",
+              "offer",
+              "threaten",
+              "away",
+              "destroy"
+            ],
+            "title": "Act",
+            "type": "string"
+          },
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "move_id": {
+            "minLength": 1,
+            "title": "Move Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "takes": {
+            "default": "",
+            "title": "Takes",
+            "type": "string"
+          },
+          "type": {
+            "const": "pushed_back",
+            "default": "pushed_back",
+            "title": "Type",
+            "type": "string"
+          },
+          "whom": {
+            "default": "",
+            "title": "Whom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "npc_id",
+          "move_id",
+          "type",
+          "act",
+          "takes",
+          "whom"
+        ],
+        "title": "PushedBack",
+        "type": "object"
+      },
       "QuestAdded": {
         "additionalProperties": false,
         "description": "A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a\nturn's report names it by id only (dynamic-quests.md, 3 and 4).",
@@ -58834,6 +58980,44 @@
           "loose_end"
         ],
         "title": "QuestionAnswered",
+        "type": "object"
+      },
+      "QuestionHeard": {
+        "additionalProperties": false,
+        "description": "Somebody knows the hero is asking a layer's question: they were asked it, or stood by. What whoever minds can\ncome to hear. Kept for the inspector.",
+        "properties": {
+          "layer_id": {
+            "minLength": 1,
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "question_heard",
+            "default": "question_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "layer_id",
+          "npc_ids",
+          "type"
+        ],
+        "title": "QuestionHeard",
         "type": "object"
       },
       "QuestionLetLie": {
@@ -93650,6 +93834,7 @@
                   "loose_end_taken": "#/components/schemas/LooseEndTaken",
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
+                  "mark_seen": "#/components/schemas/MarkSeen",
                   "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
                   "marriage_asked": "#/components/schemas/MarriageAsked",
                   "marriage_ended": "#/components/schemas/MarriageEnded",
@@ -93666,6 +93851,7 @@
                   "news_heard": "#/components/schemas/NewsHeard",
                   "offence_identified": "#/components/schemas/OffenceIdentified",
                   "offence_settled": "#/components/schemas/OffenceSettled",
+                  "offer_moved": "#/components/schemas/OfferMoved",
                   "office_filled": "#/components/schemas/OfficeFilled",
                   "opportunities_compacted": "#/components/schemas/OpportunitiesCompacted",
                   "opportunity_claimed": "#/components/schemas/OpportunityClaimed",
@@ -93709,6 +93895,7 @@
                   "promotion_withdrawn": "#/components/schemas/PromotionWithdrawn",
                   "purse_changed": "#/components/schemas/PurseChanged",
                   "push_applied": "#/components/schemas/PushApplied",
+                  "pushed_back": "#/components/schemas/PushedBack",
                   "quest_added": "#/components/schemas/QuestAdded",
                   "quest_archived": "#/components/schemas/QuestArchived",
                   "quest_bottom_reached": "#/components/schemas/QuestBottomReached",
@@ -93720,6 +93907,7 @@
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
                   "question_answered": "#/components/schemas/QuestionAnswered",
+                  "question_heard": "#/components/schemas/QuestionHeard",
                   "question_let_lie": "#/components/schemas/QuestionLetLie",
                   "question_lost": "#/components/schemas/QuestionLost",
                   "question_opened": "#/components/schemas/QuestionOpened",
@@ -94922,6 +95110,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/GoodsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestionHeard"
+                },
+                {
+                  "$ref": "#/components/schemas/PushedBack"
+                },
+                {
+                  "$ref": "#/components/schemas/MarkSeen"
+                },
+                {
+                  "$ref": "#/components/schemas/OfferMoved"
                 },
                 {
                   "$ref": "#/components/schemas/QuestionOpened"
@@ -99769,6 +99969,19 @@
             "title": "Activity",
             "type": "string"
           },
+          "from_hour": {
+            "anyOf": [
+              {
+                "maximum": 23,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Hour"
+          },
           "location": {
             "default": "",
             "title": "Location",
@@ -99778,6 +99991,19 @@
             "minLength": 1,
             "title": "Npc",
             "type": "string"
+          },
+          "to_hour": {
+            "anyOf": [
+              {
+                "maximum": 24,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Hour"
           }
         },
         "required": [

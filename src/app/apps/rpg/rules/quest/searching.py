@@ -26,6 +26,8 @@ def _sources(simulation: Mapping[str, Any], kind: str, source_id: str) -> Iterat
     for quest in L.quests(simulation):
         for layer in L.layers_of(quest):
             for clue in L.clues_of(layer):
+                if L.put_away(layer, clue):
+                    continue
                 for source in map(_d, _l(clue.get("sources"))):
                     if source_id and _s(source.get("kind")) == kind and _s(source.get("id")) == source_id:
                         yield quest, layer, clue, source

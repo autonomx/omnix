@@ -12,12 +12,14 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c, quest_layers as rows
 from app.apps.rpg.rules import checks
+from app.apps.rpg.rules.consequences import moved_people
 from app.apps.rpg.rules.player.requests import manage_quest
 from app.apps.rpg.rules.quest import layers as L, searching, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_fact
 from app.apps.rpg.rules.quest.settling import NOBODY_KNOWS_MORE, closed_by_world, let_lie, settle, take_up
 
 from .deep_quest_world import HERE, of, play, quest_of, world
+from .test_deep_quest_minding import AWAY, hero_at, later, put
 
 BUNDLE = Path(__file__).resolve().parents[4] / "resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds"
 QUEST, TIDEBREAK = "ent:quests:a-shift-nobody-worked", "ent:places:tidebreak-docks"
@@ -477,3 +479,79 @@ def test_nothing_lies_under_the_last_question() -> None:
     walk.answer(2)
     outcome = walk.follow(2)
     assert not outcome.changes and (outcome.refused or outcome.lines == [NOBODY_KNOWS_MORE])
+
+
+# -- who minds ---------------------------------------------------------------------------------------------------------
+
+
+def asks(walk: Walk, at: int, npc: str) -> list[c.StateChange]:
+    return walk.step("asks", [c.QuestionHeard(quest_id=QUEST, layer_id=walk.layer(at)["id"], npc_ids=[npc])])
+
+
+def out_of_sight(walk: Walk, npc: str) -> None:
+    """The hero gone from the docks, whoever minds gone from their usual place, and time enough to do something."""
+    put(later(walk.document), npc, AWAY)
+    hero_at(walk.document, AWAY + ":further")
+
+
+def moves(walk: Walk) -> list[str]:
+    return [row.move_id for row in of(walk.said, c.PushedBack)]
+
+
+def test_imre_asked_about_folds_his_stool_and_can_still_be_found_of_an_evening() -> None:
+    walk = Walk()
+    asks(walk, 0, IMRE)
+    assert not moves(walk), "not to the hero's face"
+    out_of_sight(walk, IMRE)
+    walk.step("time goes by", [])
+    assert moves(walk) == ["folds-his-stool"] and walk.states()[0] == "open"
+    hero_at(walk.document, HERE)
+    walk.step("back at the docks", [])
+    assert any("folding stool is gone" in line for line in walk.lines)
+    effects = json.loads((BUNDLE / "fact-effects.json").read_text(encoding="utf-8"))
+    simulation = json.loads(json.dumps(walk.simulation))
+    simulation["world_model"]["fact_effects"] = effects["fact_effects"] if isinstance(effects, dict) else effects
+    assert moved_people(simulation, 19 * 60)[IMRE][0] == TIDEBREAK
+    assert moved_people(simulation, 11 * 60)[IMRE] == ("", "")
+    assert not L.out_of_world(simulation, IMRE), "away by day isn't gone"
+
+
+def test_imre_offers_coin_then_sells_the_end_and_the_question_keeps_an_answer() -> None:
+    walk = coming_down(1)
+    asks(walk, 1, IMRE)
+    assert moves(walk)[-1:] == ["coin-to-stop"] and any("twelve silver" in line for line in walk.lines)
+    later(walk.document, 5)
+    asks(walk, 1, IMRE)
+    out_of_sight(walk, IMRE)
+    walk.step("time goes by", [])
+    assert moves(walk)[-1:] == ["sells-the-end"] and walk.states()[1] == "open"
+    put(hero_at(walk.document, HERE), IMRE, HERE)
+    walk.step("back at the docks", [])
+    assert any("gap in the reels" in line for line in walk.lines)
+    walk.search(CASE)
+    assert not spots.thing(walk.simulation, "thing:cut-end")[1]
+    walk.answer(1)
+
+
+def test_juno_offers_coin_then_the_box_goes_for_repair_and_leaves_its_bolt_holes() -> None:
+    walk = coming_down(2)
+    asks(walk, 2, JUNO)
+    assert any("we're square" in line for line in walk.lines)
+    later(walk.document, 5)
+    asks(walk, 2, JUNO)
+    out_of_sight(walk, JUNO)
+    walk.step("time goes by", [])
+    assert moves(walk)[-1:] == ["off-for-repair"] and walk.states()[2] == "open"
+    hero_at(walk.document, HERE)
+    walk.step("back at the docks", [])
+    assert any("four clean bolt holes" in line for line in walk.lines)
+    assert BOX not in {spot["id"] for spot in spots.spots_here(walk.simulation)}
+
+
+def test_juno_does_nothing_more_once_she_has_told_it_herself() -> None:
+    walk = coming_down(2)
+    walk.told(JUNO, 2, "juno-tells")
+    asks(walk, 2, JUNO)
+    out_of_sight(walk, JUNO)
+    walk.step("time goes by", [])
+    assert not {"leave-it", "off-for-repair"} & set(moves(walk))

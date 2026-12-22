@@ -83,6 +83,9 @@ def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
                 if not found(clue):
                     out += [_s(clue.get("line")), _s(clue.get("log"))]
                     out += [_s(_d(source).get("line")) for source in _l(clue.get("sources"))]
+            seen = {_s(_d(push).get("move")) for push in _l(layer.get("pushed")) if _d(push).get("seen") is not None}
+            out += [_s(_d(move).get("line")) for minder in _l(layer.get("minds")) for move in _l(_d(minder).get("moves"))
+                    if _s(_d(move).get("id")) not in seen]
             if not _s(layer.get("state")):
                 out.append(_s(layer.get("question")))
             if layer.get("answered_at") is None:
@@ -102,12 +105,13 @@ def out_of_world(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 class Reach:
-    """What of a quest can still be reached, now or with some of the hero's acts undone (``undone``: the ids of the
-    people and things those acts put away)."""
+    """What of a quest can still be reached: now, with some of the hero's acts undone (``undone``: the ids of the
+    people and things those acts put away), or with a spot or a thing gone too (``lost``: its id)."""
 
-    def __init__(self, simulation: Mapping[str, Any], undone: Iterable[str] = ()):
+    def __init__(self, simulation: Mapping[str, Any], undone: Iterable[str] = (), lost: str = ""):
         self.simulation = simulation
         self.undone = frozenset(undone)
+        self.lost = lost
 
     def person(self, npc_id: str) -> bool:
         return bool(npc_id) and (npc_id in self.undone or not out_of_world(self.simulation, npc_id))
@@ -115,11 +119,14 @@ class Reach:
     def spot(self, spot_id: str) -> bool:
         """A spot still standing; one somebody carries about with them is gone when they are."""
         spot = spots.spot_named(self.simulation, spot_id)[1]
-        return bool(spot) and (not _s(spot.get("with")) or self.person(_s(spot.get("with"))))
+        return bool(spot) and spot_id != self.lost and (
+            not _s(spot.get("with")) or self.person(_s(spot.get("with"))))
 
     def thing(self, quest: Mapping[str, Any], key: str) -> bool:
         """A thing that is somewhere, or is still inside what hides it."""
         row = spots.thing(self.simulation, key)[1]
+        if key and key == self.lost:
+            return False
         if key in self.undone or (row and (not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
             return True
         return any(_s(_d(clue.get("gives")).get("clue")) == key and not found(clue) and key not in _d(layer.get("gone"))
@@ -143,7 +150,8 @@ class Reach:
     def clue(self, quest: Mapping[str, Any], layer: Mapping[str, Any], clue: Mapping[str, Any]) -> bool:
         """Whether a clue the hero hasn't found still can be: what it is wasn't put away before they saw it."""
         gives = _s(_d(clue.get("gives")).get("clue"))
-        if gives and gives not in self.undone and gives in _d(layer.get("gone")) and not self.thing(quest, gives):
+        if (gives and gives not in self.undone and (gives in _d(layer.get("gone")) or gives == self.lost)
+                and not self.thing(quest, gives)):
             return False
         return any(self.source(quest, layer, source) for source in _l(clue.get("sources")))
 
@@ -165,10 +173,16 @@ def answered(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
     return bool(_d(layer.get("parts"))) and set(_d(layer.get("parts"))) <= shown(quest, layer)
 
 
+def put_away(layer: Mapping[str, Any], clue: Mapping[str, Any]) -> bool:
+    """Whether the thing a clue not found yet would have been was taken away first: nobody comes on it now."""
+    gives = _s(_d(clue.get("gives")).get("clue"))
+    return bool(gives) and _d(_d(layer.get("gone")).get(gives)).get("act") == "destroyed" and not found(clue)
+
+
 def answerable(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
-               undone: Iterable[str] = ()) -> bool:
+               undone: Iterable[str] = (), lost: str = "") -> bool:
     """Whether every part the hero doesn't know can still be shown by somebody or something."""
-    reach, layer_id = Reach(simulation, undone), _s(layer.get("id"))
+    reach, layer_id = Reach(simulation, undone, lost), _s(layer.get("id"))
     missing = set(_d(layer.get("parts"))) - shown(quest, layer)
     for other in layers_of(quest):
         own = _s(other.get("id")) == layer_id
@@ -212,12 +226,12 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
 
 
 def possible(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any],
-             ending: Mapping[str, Any], undone: Iterable[str] = ()) -> bool:
+             ending: Mapping[str, Any], undone: Iterable[str] = (), lost: str = "") -> bool:
     """Whether an ending could ever be taken: nobody and nothing it needs is gone. More trust can still be won, so
     wanting it doesn't count."""
     if _s(ending.get("id")) in _l(layer.get("shut")) or _ruled_out(quest, ending):
         return False
-    needs, reach = _d(ending.get("needs")), Reach(simulation, undone)
+    needs, reach = _d(ending.get("needs")), Reach(simulation, undone, lost)
     return (all(reach.person(_s(npc)) for npc in [*_l(needs.get("people")), *_l(needs.get("here"))])
             and all(reach.thing(quest, _s(key)) for key in _l(needs.get("things")))
             and _shows(simulation, quest, ending, reach, False))
@@ -354,5 +368,5 @@ def left_to_follow(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> b
 __all__ = ["AGAINST", "ANSWERED", "CLOSED", "IRREVERSIBLE", "LOST", "OPEN", "RUNNING", "Reach", "SETTLED", "STANDING",
            "answerable", "answered", "blamed", "can_let_lie", "clues_of", "endings_of", "ever_finished", "found",
            "giver_of", "giver_stands", "later_layer", "layer_named", "leads_down", "layered", "layered_quests", "layers_of",
-           "left_to_follow", "loose_ends", "loose_state", "missing_for", "out_of_world", "possible", "quest_id_of",
+           "left_to_follow", "loose_ends", "loose_state", "missing_for", "out_of_world", "possible", "put_away", "quest_id_of",
            "quest_named", "quests", "served", "settleable", "shown", "standing", "withheld_lines"]

@@ -34,7 +34,7 @@ from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
-    ClueFound, KnowledgeForgotten, SightSeen, SpotSearched,
+    ClueFound, KnowledgeForgotten, PushedBack, SightSeen, SpotSearched,
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
@@ -561,14 +561,42 @@ def _minute(writer: _Writer) -> int:
     return int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
 
 
-def _clue_thing_gone(writer: _Writer, key: str, act: str, name: str) -> None:
-    """A thing a quest's clue is in left the hero for good, by whatever rule: kept on every layer that names it
-    (deep-quests.md, section 8)."""
+def _clue_thing_gone(writer: _Writer, key: str, act: str, name: str, by_hero: bool = True) -> None:
+    """A thing a quest's clue is in left the hero for good, by whatever rule, or was put away by whoever minds the
+    question: kept on every layer that names it (deep-quests.md, section 8)."""
     quests = writer.get(("simulation_state", "quest_state", "quests"))
     rows = [dict(row) for row in quests if isinstance(row, dict)] if isinstance(quests, list) else []
     if any(row.get("layers") for row in rows):
-        _write_quests(writer, [_quest_layers.thing_gone(row, key, act, True, _minute(writer), name) if row.get("layers")
+        _write_quests(writer, [_quest_layers.thing_gone(row, key, act, by_hero, _minute(writer), name) if row.get("layers")
                                else row for row in rows])
+
+
+def _taken_away(writer: _Writer, takes: str) -> None:
+    """A spot taken down with whatever clue lies in it, or a thing gone from where it lies: what whoever minds a
+    question did to it (deep-quests.md, section 2). Never anything the hero holds; anything else that lay in the spot
+    is left on the ground."""
+    if any(_s(item.get("clue")) == takes for item in _items(writer)):
+        raise ChangeRejected(f"the hero holds {takes}")
+    places = writer.get(_WORLD + ("locations",))
+    for place_id, place in list((places if isinstance(places, dict) else {}).items()):
+        if not isinstance(place, dict):
+            continue
+        spots = [dict(spot) for spot in place.get("spots") or () if isinstance(spot, dict)]
+        down = any(spot.get("id") == takes for spot in spots)
+        if down:
+            writer.set(_WORLD + ("locations", place_id), {**place, "spots": [
+                {**spot, "gone": True} if spot.get("id") == takes else spot for spot in spots]})
+        ground = _ground(writer, place_id)
+        lost = [item for item in ground if _s(item.get("clue")) and (item.get("spot") if down else item["clue"]) == takes]
+        if lost or (down and any(item.get("spot") == takes for item in ground)):
+            writer.set(("simulation_state", "world_items", "by_location", place_id),
+                       [{key: value for key, value in item.items() if key != "spot"} if down and item.get("spot") == takes
+                        else item for item in ground if item not in lost])
+        for item in lost:
+            _clue_thing_gone(writer, _s(item["clue"]), "destroyed", str(item.get("name") or ""), by_hero=False)
+        if down:
+            return
+    _clue_thing_gone(writer, takes, "destroyed", "", by_hero=False)  # one never found too: nobody will find it now
 
 
 def _layered_status(row: dict[str, Any], change: QuestStatusChanged) -> dict[str, Any]:
@@ -621,6 +649,8 @@ def _deep_quest(writer: _Writer, change: StateChange) -> None:
     except _quest_layers.LayerRefused as error:
         raise ChangeRejected(str(error)) from error
     _write_quests(writer, rows)
+    if isinstance(change, PushedBack) and change.takes:
+        _taken_away(writer, change.takes)
     if isinstance(change, ClueFound) and change.gives:  # what was hidden is a thing from now on
         stack = {"qty": 1, **change.gives}
         if change.at:

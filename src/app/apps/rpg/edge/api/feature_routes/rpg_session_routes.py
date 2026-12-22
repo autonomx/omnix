@@ -150,7 +150,8 @@ UNDERTAKING_COMMANDS = {
     "take_share": "You take your share.", "take_bag": "You take the whole of it."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
 # Likewise for what the hero does about a deep quest: by the first part of its id.
-MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it."}
+MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it.",
+                   "take": "You take what is offered."}
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 

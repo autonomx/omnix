@@ -18,6 +18,8 @@ from app.apps.rpg.foundation.state.changes import (
     EndingShut,
     LayerSettled,
     LooseEndTaken,
+    MarkSeen,
+    OfferMoved,
     QuestionAnswered,
     QuestionLetLie,
     QuestionLost,
@@ -30,6 +32,7 @@ from app.apps.rpg.foundation.state.quest_layers import COLD, SHOWN, TAKEN
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import matters, spots
 from app.apps.rpg.rules.quest.deeper import kept_short
+from app.apps.rpg.rules.quest.minding import minder, offer_label, offers
 from app.apps.rpg.rules.undertakings.view import DEEPER
 
 NOT_YET = "You know. There is nothing you can do with it yet."
@@ -58,6 +61,8 @@ SENT: dict[type, tuple[str, ...]] = {
     LayerSettled: ("quest_id", "layer_id", "ending_id", "label", "told", "band", "failed"),
     EndingShut: ("quest_id", "layer_id", "ending_id", "label", "told"),
     QuestPaid: ("quest_id", "profile"),
+    MarkSeen: ("quest_id", "layer_id", "line"),
+    OfferMoved: ("quest_id", "layer_id", "state"),
     SpotSearched: ("location_id", "spot_id", "name"),
 }
 
@@ -116,6 +121,10 @@ def _question(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Ma
     state = _s(layer.get("state"))
     row: dict[str, Any] = {"question": _s(layer.get("question")), "state": state,
                            "clues": [_clue_row(simulation, clue) for clue in _found_in_order(layer)]}
+    marks = [_s(_d(move).get("line")) for push in _l(layer.get("pushed")) if _d(push).get("seen") is not None
+             for move in _l(minder(layer).get("moves")) if _s(_d(move).get("id")) == _s(_d(push).get("move"))]
+    if marks:
+        row["marks"] = marks
     if layer.get("answered_at") is not None:
         row["answer"] = _s(layer.get("answer"))
     if layer.get("settled_at") is not None:
@@ -128,6 +137,10 @@ def _question(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Ma
     row.update(_settling(simulation, quest, layer))
     if L.can_let_lie(simulation, quest, layer):
         row["let_lie"] = matters.matter_id("lie", L.quest_id_of(quest), _s(layer.get("id")))
+    offered = next(iter(offers(simulation, quest, layer)), None)
+    if offered:
+        row["offer"] = {"id": matters.matter_id("take", L.quest_id_of(quest), _s(layer.get("id"))),
+                        "label": offer_label(simulation, layer, offered)}
     row.update(_loose_row(simulation, quest, layer))
     return row
 

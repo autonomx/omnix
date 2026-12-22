@@ -24,6 +24,8 @@ ASK, THEORY, LOOSE = "ask", "theory", "loose"
 EARLY = "early"  # what a person says of it before anybody has asked the question: a fact like any other
 CLUE_WEIGHT = 3  # how much a clue somebody can be pressed for weighs, when its author doesn't say
 ASIDE = "they would rather not speak of it"
+WARNED = "somebody came to them about this before the hero did, and they are careful what they say of it"
+WARY_TRUST = 20  # how much more trust a clue takes from somebody warned not to tell it
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,7 @@ class Asked:
     facts: tuple[str, ...] = ()
     theory: bool = False
     knows: bool = False  # they know something of what was asked, told or not: whether they put an idea aside
+    aside: str = ASIDE  # how they put it aside: their own words for it when they mind, or were warned
     changes: tuple[StateChange, ...] = ()
     lines: tuple[str, ...] = ()
     opening: frozenset[tuple[str, str]] = field(default_factory=frozenset)  # the questions this line opens
@@ -57,7 +60,7 @@ def _sources(layer: Mapping[str, Any], npc_id: str) -> Iterator[tuple[dict[str, 
     if _d(_d(layer.get("gone")).get(npc_id)).get("act") == "forgot":
         return
     for clue in L.clues_of(layer):
-        for source in map(_d, _l(clue.get("sources"))):
+        for source in () if L.put_away(layer, clue) else map(_d, _l(clue.get("sources"))):
             if _s(source.get("kind")) == "person" and _s(source.get("id")) == npc_id:
                 yield clue, source
 
@@ -84,11 +87,27 @@ def _fact(quest: Mapping[str, Any], layer: Mapping[str, Any], clue: Mapping[str,
                 "concerns": _l(source.get("concerns"))})}
 
 
+def _warier(fact: dict[str, Any]) -> dict[str, Any]:
+    """A clue as somebody warned not to talk tells it (section 2, People push back): it takes trust, more of it, or
+    twice the coin. Never nothing at all: a warning puts no answer out of reach."""
+    shares = _s(fact.get("shares"))
+    if shares == "for_price":
+        return {**fact, "price": {coin: 2 * int(amount) for coin, amount in _d(fact.get("price")).items()}}
+    if shares == "freely":
+        return {**fact, "shares": "when_trusted", "trust_needed": WARY_TRUST}
+    if shares == "when_trusted":
+        return {**fact, "trust_needed": min(100, int(fact.get("trust_needed") or 0) + WARY_TRUST)}
+    return fact
+
+
 def clue_facts(simulation: Mapping[str, Any], npc_id: str,
                opening: frozenset[tuple[str, str]] = frozenset()) -> list[dict[str, Any]]:
     """What ``npc_id`` knows of the hero's deep quests: each clue of a question asked (``opening``: those this very
     line asks for the first time), and of one not asked yet only what they would say early."""
+    from app.apps.rpg.rules.quest.minding import wary
+
     found: list[dict[str, Any]] = []
+    warned = wary(simulation, npc_id)
     for quest in L.quests(simulation):
         if not L.layered(quest):
             continue
@@ -99,7 +118,8 @@ def clue_facts(simulation: Mapping[str, Any], npc_id: str,
                 continue
             for clue, source in _sources(layer, npc_id):
                 if state or (quest_id, _s(layer.get("id"))) in opening:
-                    found.append(_fact(quest, layer, clue, source))
+                    fact = _fact(quest, layer, clue, source)
+                    found.append(_warier(fact) if (quest_id, _s(layer.get("id"))) in warned else fact)
                 elif _s(source.get("early")):
                     found.append({"fact_id": early_fact(quest_id, _s(layer.get("id")), _s(clue.get("id"))),
                                   "text": _s(source.get("early")), "shares": "freely",
@@ -126,6 +146,7 @@ def topics(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def asked(simulation: Mapping[str, Any], npc_id: str, about: frozenset[str]) -> Asked:
     """What a line's topics ask of ``npc_id`` about the hero's deep quests."""
+    from app.apps.rpg.rules.quest.minding import aside, heard, wary
     from app.apps.rpg.rules.quest.settling import take_up
 
     layers: set[tuple[str, str]] = set()
@@ -142,6 +163,8 @@ def asked(simulation: Mapping[str, Any], npc_id: str, about: frozenset[str]) -> 
         if kind != LOOSE:
             if _s(layer.get("state")) in {L.OPEN, L.LOST}:
                 theory = theory or kind == THEORY
+                if (quest_id, layer_id) not in layers:
+                    changes += heard(simulation, quest, layer, npc_id)
                 layers.add((quest_id, layer_id))
             continue
         taken = take_up(simulation, quest_id, layer_id)
@@ -157,8 +180,12 @@ def asked(simulation: Mapping[str, Any], npc_id: str, about: frozenset[str]) -> 
     known = [(quest_id, layer_id, clue, source) for quest_id, layer_id in sorted(layers)
              for clue, source in _sources(L.layer_named(L.quest_named(simulation, quest_id), layer_id), npc_id)
              if not L.found(clue)]
+    own = next(filter(None, (aside(L.layer_named(L.quest_named(simulation, quest_id), layer_id), npc_id)
+                             for quest_id, layer_id in sorted(layers))), "")
+    warned = WARNED if known and layers & wary(simulation, npc_id) else ""
     return Asked(facts=tuple(clue_fact(quest_id, layer_id, _s(clue.get("id"))) for quest_id, layer_id, clue, _ in known),
-                 theory=theory, knows=bool(known), changes=tuple(changes), lines=tuple(lines), opening=frozenset(opening))
+                 theory=theory, knows=bool(known or own), changes=tuple(changes), lines=tuple(lines),
+                 opening=frozenset(opening), aside=own or warned or ASIDE)
 
 
 def open_question(quest: Mapping[str, Any]) -> str:

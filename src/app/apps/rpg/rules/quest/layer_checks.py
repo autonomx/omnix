@@ -20,6 +20,8 @@ from app.apps.rpg.rules.quest.arrival import _reward_xp
 FEWEST_PARTS, MOST_PARTS = 2, 4
 MOST_CLUES = 10
 MOST_ENDINGS = 6
+MOST_MOVES = 2
+ACTS = frozenset({"warn", "offer", "threaten", "away", "destroy"})
 WAYS = {"person": frozenset({"talk"}), "spot": frozenset({"search"}), "thing": frozenset({"look", "hold"}),
         "place": frozenset({"notice", "reach"})}
 SHARES = frozenset({"freely", "when_trusted", "for_price", "never"})
@@ -94,6 +96,11 @@ class _Quest:
 
     def things(self) -> set[str]:
         return {*self.known.things, *self.givers}
+
+    def lost_with(self, layer: Mapping[str, Any], takes: str) -> list[Any]:
+        """The clues of a layer that nobody could find any more with a spot or a thing gone."""
+        return [clue for clue in _l(layer.get("clues"))
+                if _s(_d(_d(clue).get("gives")).get("clue")) == takes or not self.can_come(_d(clue), takes)]
 
     def can_come(self, clue: Mapping[str, Any], without: str = "", through: frozenset[str] = frozenset()) -> bool:
         """Whether a clue can be found with one person or spot (``without``) gone."""
@@ -178,8 +185,56 @@ def _said(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
 
 
 def _minds(of: _Quest, layer: Mapping[str, Any]) -> list[str]:
-    return [f"{_s(row.get('npc'))} minds it, who is nobody" for row in map(_d, _l(layer.get("minds")))
-            if _s(row.get("npc")) not in of.known.people]
+    """What is wrong with who minds a layer's question, and what they may do about it (minding.py)."""
+    rows = [_d(row) for row in _l(layer.get("minds"))]
+    if not rows:
+        return []
+    who, moves = rows[0], [_d(move) for move in _l(rows[0].get("moves"))]
+    found = [] if len(rows) == 1 else ["one person minds a question, and no more"]
+    if _s(who.get("npc")) not in of.known.people:
+        found.append(f"{_s(who.get('npc'))} minds it, who is nobody")
+    if _s(who.get("until")) and _s(who.get("until")) not in {_s(_d(clue).get("id")) for clue in _l(layer.get("clues"))}:
+        found.append(f"{_s(who.get('until'))} ends it, which is none of its clues")
+    ids = [_s(move.get("id")) for move in moves]
+    if not 1 <= len(moves) <= MOST_MOVES or len(set(ids)) != len(ids) or not all(map(_ID.match, ids)):
+        found.append(f"who minds a question does 1 to {MOST_MOVES} things about it, each with an id of its own")
+    if sum(1 for move in moves if _s(move.get("do")) == "destroy") > 1:
+        found.append("who minds a question puts away one clue of it, and no more")
+    for move in moves:
+        found += [f"{_s(move.get('id'))}: {problem}" for problem in _move_problems(of, layer, move)]
+    return found
+
+
+def _move_problems(of: _Quest, layer: Mapping[str, Any], move: Mapping[str, Any]) -> list[str]:
+    act, at, whom, takes = (_s(move.get(key)) for key in ("do", "at", "whom", "takes"))
+    found = [] if act in ACTS else [f"{act!r} is nothing they can do"]
+    if not _s(move.get("line")):
+        found.append("every act leaves a mark, and this has no line")
+    if at and at not in of.known.places:
+        found.append(f"its mark is at {at}, which is nowhere")
+    if act == "warn" and not any(_s(_d(source).get("id")) == whom and _s(_d(source).get("kind")) == "person"
+                                 for clue in _l(layer.get("clues")) for source in _l(_d(clue).get("sources"))):
+        found.append(f"it warns {whom or 'nobody'}, who could tell nothing of it")
+    silver = move.get("silver")
+    if act == "offer" and (not isinstance(silver, int) or isinstance(silver, bool) or silver <= 0):
+        found.append("an offer names what is offered, in silver")
+    if act == "away" and (not at or not _l(move.get("sets"))):
+        found.append("whoever moves away leaves a mark at a place (at), and a fact that says where they are (sets)")
+    found += ["a fact needs its name and its value" for row in map(_d, _l(move.get("sets")))
+              if not _s(row.get("fact")) or "value" not in row]
+    if act == "destroy":
+        if takes not in of.known.spots and takes not in of.things():
+            found.append(f"it puts away {takes or 'nothing'}, which is nowhere")
+        for row in of.layers:
+            if len(of.lost_with(row, takes)) > 1:
+                found.append(f"with {takes} gone, more than one clue of {_s(row.get('id'))} would be lost")
+            shown = {_s(part) for clue in _l(row.get("clues")) if clue not in of.lost_with(row, takes)
+                     and _d(clue).get("false") is not True for part in _d(_d(clue).get("shows"))}
+            found += [f"with {takes} gone, nothing would show {part} of {_s(row.get('id'))}"
+                      for part in sorted(set(_d(row.get("parts"))) - shown)]
+    elif takes:
+        found.append("only a destroy takes anything")
+    return found
 
 
 def _clues(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:

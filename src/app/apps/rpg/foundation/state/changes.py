@@ -4090,7 +4090,54 @@ class ClueLost(_Change):
     act: SourceAct = ""
     by_hero: bool = False
     name: str = ""  # what it was called, for the line that says whose act it was
-    told: str = ""  # the mark it left, when the hero could see one (section 2, People push back)
+
+
+class QuestionHeard(_Change):
+    """Somebody knows the hero is asking a layer's question: they were asked it, or stood by. What whoever minds can
+    come to hear. Kept for the inspector."""
+
+    type: Literal["question_heard"] = "question_heard"
+    quest_id: str = Field(min_length=1)
+    layer_id: str = Field(min_length=1)
+    npc_ids: tuple[str, ...] = Field(min_length=1)
+
+
+PushAct = Literal["warn", "offer", "threaten", "away", "destroy"]
+
+
+class PushedBack(_Change):
+    """Who minds a question did something about it (deep-quests.md, section 2, People push back). ``takes`` is the
+    spot taken down, with all that lay in it, or the thing gone; ``whom`` the person warned. Kept for the inspector:
+    the hero reads of it when they come on its mark."""
+
+    type: Literal["pushed_back"] = "pushed_back"
+    quest_id: str = Field(min_length=1)
+    layer_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    move_id: str = Field(min_length=1)
+    act: PushAct = "warn"
+    takes: str = ""
+    whom: str = ""
+
+
+class MarkSeen(_Change):
+    """The hero saw or heard the mark an act against their question left."""
+
+    type: Literal["mark_seen"] = "mark_seen"
+    quest_id: str = Field(min_length=1)
+    layer_id: str = Field(min_length=1)
+    move_id: str = ""
+    line: str = ""
+
+
+class OfferMoved(_Change):
+    """Coin offered to the hero to leave a question alone, taken; or taken and the question asked on (``broken``)."""
+
+    type: Literal["offer_moved"] = "offer_moved"
+    quest_id: str = Field(min_length=1)
+    layer_id: str = Field(min_length=1)
+    move_id: str = ""
+    state: Literal["taken", "broken"] = "taken"
 
 
 class QuestionAnswered(_Change):
@@ -4278,6 +4325,7 @@ StateChange = Annotated[
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
     # a deep quest's changes (deep-quests.md, section 8)
+    | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
     | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
        | LooseEndCold | LayerAdded | LayerSettled | EndingShut | QuestBottomReached | QuestPaid | SpotSearched
        | SightSeen | KnowledgeForgotten)

@@ -596,6 +596,15 @@ class WhereaboutsEffect(_Section):
     npc: str = Field(min_length=1)
     location: str = ""  # none: gone
     activity: str = Field(default="", max_length=200)
+    # There only in these hours, and nowhere to be found in the others; both or neither, and they may pass midnight.
+    from_hour: int | None = Field(default=None, ge=0, le=23)
+    to_hour: int | None = Field(default=None, ge=1, le=24)
+
+    @model_validator(mode="after")
+    def _both_hours(self) -> WhereaboutsEffect:
+        if (self.from_hour is None) != (self.to_hour is None):
+            raise ValueError("from_hour and to_hour go together")
+        return self
 
 
 class PressureEffect(_Section):

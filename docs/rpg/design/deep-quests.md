@@ -1029,3 +1029,22 @@ Step 1 alone shows whether this is more fun than a list of steps, with one quest
 5. Nobody can tell from the game which layers an author wrote and which were written in play.
 6. A player finds something in an ordinary place, knows it for what it is much later, and feels that they made the
    connection themselves, not that the game sent them back to it.
+
+## 13. As built
+
+What the plan left open, or the code settled another way.
+
+**Who minds (step 2, `rules/quest/minding.py`):**
+
+- A layer's `minds` names one person, what they say to being asked (`aside`), one or two `moves` in order, and the clue
+  that calms them (`until`): the one they told the hero themselves. A group that minds does so through one person of it.
+- The first move answers the asking and the second the hero's asking on after it. An offer or a threat is made face to
+  face. The rest takes an hour, is done while the hero is elsewhere, and its mark is told when they come back.
+- A threat costs 10 regard. Coin taken and asked on costs 15, once. Somebody warned wants 20 more trust, or twice the
+  price, and says they were told not to talk about it.
+- Before anything is taken away the code works out every question of every quest without it. An act that would leave one
+  with no answer or no way to settle it isn't done. Other things lying in a spot that is taken are left on the ground.
+- A `whereabouts` effect may name hours (`from_hour`, `to_hour`). Imre, with his stool folded, works off his skiff from
+  17:00 to midnight; by day nobody finds him, and he doesn't count as gone.
+- Trying to settle a question by word with nobody there who could be told gets *You know. Whoever you would settle it
+  with isn't here.*

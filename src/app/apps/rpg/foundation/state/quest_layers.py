@@ -18,8 +18,12 @@ from app.apps.rpg.foundation.state.changes import (
     LayerSettled,
     LooseEndCold,
     LooseEndTaken,
+    MarkSeen,
+    OfferMoved,
+    PushedBack,
     QuestBottomReached,
     QuestionAnswered,
+    QuestionHeard,
     QuestionLetLie,
     QuestionLost,
     QuestionOpened,
@@ -30,12 +34,14 @@ from app.apps.rpg.foundation.state.changes import (
 MOST_LAYERS = 4
 OPEN, ANSWERED, SETTLED, LOST, CLOSED = "open", "answered", "settled", "lost", "closed"
 STANDING = frozenset({OPEN, ANSWERED, LOST})  # a question in the log that nothing has closed
+ASKED = "asked|"  # word that the hero asks a question, as the world's people pass it on (``asked_word``)
 # A loose end: ``shown`` in the log, ``taken`` up and waiting for its layer, ``followed`` (its layer opened), ``cold``
 # (nobody knows more) or ``gone`` (its way down closed, by an ending or the world).
 SHOWN, TAKEN, FOLLOWED, COLD, GONE = "shown", "taken", "followed", "cold", "gone"
 
 LAYER_CHANGES = (QuestionOpened, ClueFound, ClueLost, QuestionAnswered, QuestionLost, QuestionLetLie, LooseEndTaken,
-                 LooseEndCold, LayerAdded, LayerSettled, EndingShut, QuestBottomReached, QuestPaid)
+                 LooseEndCold, LayerAdded, LayerSettled, EndingShut, QuestBottomReached, QuestPaid,
+                 QuestionHeard, PushedBack, MarkSeen, OfferMoved)
 
 
 class LayerRefused(ValueError):
@@ -63,6 +69,17 @@ def layered(row: Mapping[str, Any]) -> bool:
 def layer_index(row: Mapping[str, Any], layer_id: str) -> int:
     """Where the layer is, from the top; -1 when the quest has none of that name."""
     return next((at for at, layer in enumerate(layers_of(row)) if _s(layer.get("id")) == layer_id), -1)
+
+
+def asked_word(quest_id: str, layer: Mapping[str, Any]) -> str:
+    """What word of the hero's asking is about: a new matter each time whoever minds has done something, so that the
+    hero asking on after it is news again."""
+    return f"{ASKED}{quest_id}|{_s(layer.get('id'))}|{len(_l(layer.get('pushed')))}"
+
+
+def last_push(layer: Mapping[str, Any]) -> int:
+    """The minute whoever minds a question last did something about it; -1 before they did."""
+    return max((int(_d(row).get("minute") or 0) for row in _l(layer.get("pushed"))), default=-1)
 
 
 def loose_state(layer: Mapping[str, Any]) -> str:
@@ -121,6 +138,37 @@ def _finished(row: dict[str, Any]) -> dict[str, Any]:
     return {**row, "status": "completed"} if row.get("finished") is True else row
 
 
+def _pushed(layer: dict[str, Any], state: str, change: StateChange, minute: int) -> dict[str, Any]:
+    """The layer after one of the changes of somebody who minds its question (section 2, People push back): who knows
+    it is asked (``asked``: person to minute, the last time), and what was done about it (``pushed``, in order)."""
+    if isinstance(change, QuestionHeard):
+        if state not in STANDING:
+            raise LayerRefused(f"{change.layer_id} isn't being asked")
+        return {**layer, "asked": {**_d(layer.get("asked")), **dict.fromkeys(change.npc_ids, minute)}}
+    done = [dict(_d(row)) for row in _l(layer.get("pushed"))]
+    if isinstance(change, PushedBack):
+        minder = _d(next(iter(_l(layer.get("minds"))), None))
+        move = next((_d(row) for row in _l(minder.get("moves")) if _s(_d(row).get("id")) == change.move_id), {})
+        if state not in STANDING or _s(minder.get("npc")) != change.npc_id or _s(move.get("do")) != change.act:
+            raise LayerRefused(f"{change.npc_id} has no such thing to do about {change.layer_id}")
+        if any(row.get("move") == change.move_id for row in done):
+            raise LayerRefused(f"{change.move_id} was done before")
+        done.append({"move": change.move_id, "npc": change.npc_id, "act": change.act, "minute": minute,
+                     **({"whom": change.whom} if change.whom else {})})
+        return {**layer, "pushed": done}
+    row = next((row for row in done if row.get("move") == change.move_id), None)  # type: ignore[attr-defined]
+    if isinstance(change, MarkSeen):
+        if row is None or row.get("seen") is not None:
+            raise LayerRefused(f"nothing new was done about {change.layer_id}")
+        row["seen"] = minute
+        return {**layer, "pushed": done}
+    assert isinstance(change, OfferMoved)
+    if row is None or row.get("act") != "offer" or _s(row.get("offer")) != ("" if change.state == "taken" else "taken"):
+        raise LayerRefused(f"no such offer stands under {change.layer_id}")
+    row.update(offer=change.state, offer_at=minute)
+    return {**layer, "pushed": done}
+
+
 def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int) -> dict[str, Any]:
     """The quest's row after one of its layers' changes; ``LayerRefused`` for what the table doesn't allow."""
     row = dict(row)
@@ -153,6 +201,8 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
     def put(new: dict[str, Any]) -> dict[str, Any]:
         return {**row, "layers": [*layers[:at], new, *layers[at + 1:]]}
 
+    if isinstance(change, (QuestionHeard, PushedBack, MarkSeen, OfferMoved)):
+        return put(_pushed(layer, state, change, minute))
     if isinstance(change, QuestionOpened):
         if state or (at and loose_state(layers[at - 1]) not in {SHOWN, TAKEN}):
             raise LayerRefused(f"{change.layer_id} can't open now")
@@ -220,6 +270,6 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
     return _finished({**row, "layers": layers, "served": change.served})
 
 
-__all__ = ["ANSWERED", "CLOSED", "COLD", "FOLLOWED", "GONE", "LAYER_CHANGES", "LOST", "LayerRefused", "MOST_LAYERS", "OPEN",
-           "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "begun", "closed_down", "layer_index", "layered", "layers_of",
+__all__ = ["ANSWERED", "ASKED", "CLOSED", "COLD", "FOLLOWED", "GONE", "LAYER_CHANGES", "LOST", "LayerRefused", "MOST_LAYERS", "OPEN",
+           "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "asked_word", "begun", "closed_down", "last_push", "layer_index", "layered", "layers_of",
            "loose_state", "named_things", "standing", "thing_gone"]

@@ -27,7 +27,7 @@ const RECORD = {
         { id: 'end|q|shift|out', label: 'Take it out', warning: 'It cannot be undone.' },
         { label: 'no id: left out' },
       ],
-      let_lie: 'lie|q|shift',
+      let_lie: 'lie|q|shift', marks: ['The slate is gone.', 3], offer: { id: 'take|q|shift', label: 'Take 30 silver from Imre' },
     },
     { state: 'open', clues: [] },
   ],
@@ -67,6 +67,14 @@ describe('a quest that is a question, in the log', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes: Take it out' }));
     await waitFor(() => expect(sent.matters).toEqual(['end|q|shift|out']));
     await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows what was done about the asking, and takes the coin for leaving it alone', async () => {
+    render(<RpgQuestLog quests={[quest()]} sessionId="s" />);
+    expect(screen.getByText('The slate is gone.')).toBeTruthy();
+    expect(questQuestions(RECORD).questions?.[1].marks).toEqual(['The slate is gone.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Take 30 silver from Imre' }));
+    await waitFor(() => expect(sent.matters).toEqual(['take|q|shift']));
   });
 
   it('says why a thing was refused, and lets a question lie or follows what is left of one', async () => {

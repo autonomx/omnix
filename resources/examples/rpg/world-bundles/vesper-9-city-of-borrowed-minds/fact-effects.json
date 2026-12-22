@@ -101,6 +101,8 @@
       "told": ""
     },
     {"when": {"lomax_day": "closed"}, "place": {"location": "ent:places:tidebreak-docks", "line": "A chalked notice on the union shed says what a day fetches on the seawall road, and what it costs."}, "told": ""},
+    {"when": {"imre_stool": "folded"}, "whereabouts": {"npc": "ent:actors:imre", "location": "ent:places:tidebreak-docks", "activity": "on his skiff in the channel, with his case across his knees", "from_hour": 17, "to_hour": 24}, "told": ""},
+    {"when": {"imre_stool": "folded"}, "place": {"location": "ent:places:tidebreak-docks", "line": "The spot on the seawall road where a man kept a folding stool is empty. He works off a skiff in the channel now, evenings only."}, "told": ""},
     {"when": {"patient_margin_night": "returned"}, "place": {"location": "ent:places:tidebreak-docks", "line": "Sefa Hask eats her dinner under crane four now, looking up at the cab."}, "told": ""},
     {"when": {"patient_margin_night": "taken"}, "standing": {"group": "ent:groups:helix-meridian", "delta": 10}, "told": ""},
     {"when": {"patient_margin_night": "broker_gone"}, "whereabouts": {"npc": "ent:actors:imre", "location": ""}, "told": ""},
