@@ -44,6 +44,7 @@ class Settled:
     refused: bool = False
     minutes: int = 0
     rolls: tuple[dict[str, Any], ...] = ()
+    asks: str = ""  # the ending that is asked about first, since it can't be taken back
 
 
 def _refused(line: str) -> Settled:

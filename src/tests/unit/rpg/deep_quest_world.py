@@ -87,8 +87,8 @@ def world(quest: dict[str, Any] | None = None, *, taken: bool = True) -> dict[st
     document = upcast_campaign_document(json.loads(gzip.decompress(FIXTURE.read_bytes())))
     simulation = document["simulation_state"]
     model = simulation["world_model"]
-    model["locations"][HERE]["spots"] = [{"id": SHED, "name": "the shed", "difficulty": 10},
-                                         {"id": LOCKER, "name": "a locker", "owner": CULPRIT, "difficulty": 12}]
+    model["locations"][HERE]["spots"] = [{"id": SHED, "name": "the shed", "check_difficulty": 10},
+                                         {"id": LOCKER, "name": "a locker", "owner": CULPRIT, "check_difficulty": 12}]
     model["routines"] = [row for row in model["routines"] if row.get("npc_id") not in {GIVER, WITNESS, CULPRIT}]
     for npc in (GIVER, WITNESS, CULPRIT):
         model["npcs"][npc] = {**model["npcs"][npc], "location_id": HERE, "home_location_id": HERE}

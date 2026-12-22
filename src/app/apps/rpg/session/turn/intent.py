@@ -34,7 +34,7 @@ CLOSE = 0.15  # two readings within this of each other: ask which was meant
 
 # Each family the pipeline runs, what it means, and the kinds of thing it is aimed at ("" when at nothing).
 FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
-    "look": ("look around, or at something", frozenset({"", "person", "creature", "item", "place"})),
+    "look": ("look around, or at something", frozenset({"", "person", "creature", "item", "place", "spot"})),
     "move": ("go to a place (check sneak: go in unseen, where the hero may not be)", frozenset({"place"})),
     "talk": ("speak to someone, or ask them something", frozenset({"", "person"})),
     "buy": ("buy something on offer", frozenset({"", "offer", "item"})),
@@ -89,8 +89,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 "or go around what a companion scouting ahead spotted",
                 frozenset({"", "person"})),
     "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock (a place's door "
-              "or a strongbox), recall lore, search, notice", frozenset({"", "person", "creature", "item", "place",
-                                                                      "strongbox"})),
+              "or a strongbox), recall lore, search (a spot in SCENE when the line names one: a workbench, a locker, "
+              "somebody's case), notice", frozenset({"", "person", "creature", "item", "place", "strongbox", "spot"})),
     "pay": ("pay what someone here asks of the hero, aimed at that ask (a witness's price for keeping quiet is one)",
             frozenset({"ask"})),
     "steal": ("steal: pick a person's pocket (aimed at them), take something on offer here without paying (aimed at "
@@ -120,12 +120,16 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "later or earlier, ask someone about it, warn the one it would land on, tell the watch of it, "
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it", frozenset({"undertaking"})),
+    "settle": ("close a matter the hero has found out about, aimed at one of its choices listed in SCENE: settle a "
+               "quest one of those ways, let a question lie, or look into what never added up; only when the line "
+               "plainly does that and names or fits one choice: telling somebody, asking them, accusing them or "
+               "wondering aloud is talk, even when it is about the same matter", frozenset({"matter"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "34",
+    "rpg.turn_intent.readings", "35",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

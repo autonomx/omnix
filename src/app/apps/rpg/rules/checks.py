@@ -70,6 +70,14 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "creature", _d(creatures.get(target_id))
     if target_id in _d(world.get("locations")):
         return "place", _d(_d(world.get("locations")).get(target_id))
+    from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here
+
+    spot = spot_here(simulation, target_id)
+    if spot:  # a part of the place the hero is at, at its own difficulty (deep-quests.md, 2)
+        return "spot", spot
+    here = routines.hero_location(simulation)
+    if not target_id and keeps_spots(simulation, here):  # the place as a whole, at its own
+        return "", {"check_difficulty": _d(_d(world.get("locations")).get(here)).get("check_difficulty")}
     return ("item", {}) if target_id else ("", {})
 
 
@@ -197,11 +205,17 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         return learned, lines, 0
     # search, notice: what is here to be found
     here = routines.hero_location(simulation)
+    people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
+    from app.apps.rpg.rules.quest import searching, spots
+
+    if target_kind == "spot":
+        return *searching.search_spot(simulation, target_id, band), 0
+    if spots.keeps_spots(simulation, here):
+        return *searching.look_around(simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)), 0
     if not won:
         return [], ["You find nothing of note."], 0
     lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
     ground = [_s(_d(item).get("name")) for item in lying if _s(_d(item).get("name"))]
-    people_seen = routines.described(simulation, routines.present_now(simulation)[1], routines.clock(simulation))
     lines = []
     if ground:
         lines.append(f"Lying here: {', '.join(ground)}.")

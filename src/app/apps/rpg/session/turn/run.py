@@ -42,7 +42,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
                 "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
-                "undertaking": "undertaking"}
+                "undertaking": "undertaking", "settle": "quest_settle"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -54,7 +54,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
            "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith", "undertaking": "social"}
+           "rite": "faith", "undertaking": "social", "settle": "quest"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -971,6 +971,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _story_arc_turn(ctx, session, action)
     if action.get("type") == "undertaking":
         return _undertaking_turn(ctx, session, action, count)
+    if action.get("type") == "matter":
+        return _matter_turn(ctx, session, action)
     try:
         _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         turn, resolution = grid_command(session, snapshot, action=action,
@@ -1296,6 +1298,25 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
                             action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
     planned = PlannedAction(mechanic="undertaking", ticks=1, reason=name)
     reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
+def _matter_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """A button of the quest log (deep-quests.md, 4): an ending taken, a question let lie, or a loose end looked into.
+    The button said first what can't be undone, so it isn't asked again. One that can't be done refuses the request
+    with its reason, with no turn taken."""
+    target = _s(action.get("matter_id"))
+    if _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True:
+        return {"ok": False, "error": "matter_refused", "status_code": 409,
+                "detail": "That can wait until the fight is over."}
+    planned = PlannedAction(mechanic="settle", target_id=target, ticks=0, reason=target.partition("|")[0],
+                            confirmed=True)
+    resolution = resolve_turn(planned, session, "")
+    if resolution is None or resolution.refused:
+        return {"ok": False, "error": "matter_refused", "status_code": 409,
+                "detail": " ".join(resolution.lines) if resolution is not None else "That cannot be done now."}
+    reading = IntentCandidate(family="settle", target_id=target, confidence=1.0, reason="log")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 

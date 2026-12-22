@@ -18,7 +18,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking"]
+                           "undertaking", "settle"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -174,6 +174,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="undertaking", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.split("|")[1] if "|" in reading.target_id else "")
+    if reading.family == "settle":
+        # What the hero does about a deep quest's questions (deep-quests.md, 4): the log's buttons, in typed words.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="settle", target_id=reading.target_id, ticks=0,
+                             reason=reading.target_id.partition("|")[0])
     if reading.family == "rite" and reading.target_id.startswith("funeral:"):
         # A death's funeral, listed with the acts of faith; attending it is family's act (belief-and-culture.md, 11).
         if fighting:
