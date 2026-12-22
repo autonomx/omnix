@@ -1667,7 +1667,7 @@
       "id": "quests",
       "label": "Quests, story & direction",
       "layer": "rules",
-      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py).",
+      "summary": "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given).",
       "paths": [
         "src/app/apps/rpg/rules/quest/",
         "src/app/apps/rpg/rules/arc/",
@@ -1678,16 +1678,21 @@
       "key_files": [
         "src/app/apps/rpg/rules/quest/progress.py",
         "src/app/apps/rpg/rules/quest/story.py",
+        "src/app/apps/rpg/rules/quest/layers.py",
+        "src/app/apps/rpg/rules/quest/written.py",
         "src/app/apps/rpg/rules/arc/turn.py",
         "src/app/apps/rpg/rules/direction.py"
       ],
       "tests": [
         "src/tests/unit/rpg/test_quest_steps.py",
         "src/tests/unit/rpg/test_story_arc.py",
-        "src/tests/unit/rpg/test_story_pacing.py"
+        "src/tests/unit/rpg/test_story_pacing.py",
+        "src/tests/unit/rpg/test_deep_quest_rules.py",
+        "src/tests/unit/rpg/test_deep_quest_written.py"
       ],
       "docs": [
         "docs/rpg/design/quests.md",
+        "docs/rpg/design/deep-quests.md",
         "docs/rpg/design/main-story.md",
         "docs/rpg/design/dynamic-quests.md"
       ]

@@ -23,7 +23,8 @@ MOST_ENDINGS = 6
 MOST_MOVES = 2
 ACTS = frozenset({"warn", "offer", "threaten", "away", "destroy"})
 WAYS = {"person": frozenset({"talk"}), "spot": frozenset({"search"}), "thing": frozenset({"look", "hold"}),
-        "place": frozenset({"notice", "reach"})}
+        "place": frozenset({"notice", "reach"}),
+        "known": frozenset({"known"})}  # something the hero learned before its question was asked, word for word
 SHARES = frozenset({"freely", "when_trusted", "for_price", "never"})
 PAYS = frozenset({"full", "experience", "none"})
 EFFECTS = frozenset({"regard", "learns", "forgets", "remembers"})
@@ -38,6 +39,7 @@ class Known:
     places: frozenset[str] = frozenset()
     spots: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     things: Mapping[str, str] = field(default_factory=dict)  # a thing's key: the spot it lies in ("" in the open)
+    learned: frozenset[str] = frozenset()  # what the hero knows already: only a layer written in play has any
 
 
 def spots_and_things(places: Iterable[Mapping[str, Any]]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
@@ -115,8 +117,8 @@ class _Quest:
         if kind == "spot":
             spot = self.known.spots.get(source_id)
             return spot is not None and (not without or _s(spot.get("with")) != without)
-        if kind == "place":
-            return source_id in self.known.places
+        if kind in {"place", "known"}:
+            return source_id in (self.known.places if kind == "place" else self.known.learned)
         if kind != "thing" or source_id in through:
             return False
         if source_id in self.known.things:
@@ -285,7 +287,8 @@ def _source_problems(of: _Quest, source: Mapping[str, Any]) -> list[str]:
     kind, source_id = _s(source.get("kind")), _s(source.get("id"))
     if _s(source.get("way")) not in WAYS.get(kind, frozenset()):
         return [f"{kind or 'nothing'} by {_s(source.get('way')) or 'no way'} is no way to find something"]
-    there = {"person": of.known.people, "spot": of.known.spots, "place": of.known.places, "thing": of.things()}[kind]
+    there = {"person": of.known.people, "spot": of.known.spots, "place": of.known.places, "thing": of.things(),
+             "known": of.known.learned}[kind]
     if source_id not in there:
         return [f"it comes from {kind} {source_id}, which isn't there"]
     if kind != "person":

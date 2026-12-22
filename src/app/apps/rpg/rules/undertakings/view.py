@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     ClueLost,
     KnowledgeForgotten,
     LayerAdded,
+    LayerWriting,
     LooseEndCold,
     PushedBack,
     QuestBottomReached,
@@ -56,6 +57,7 @@ from app.apps.rpg.foundation.state.changes import (
     PlanChanged,
     SettlementWoke,
     StateChange,
+    SpotAdded,
     StepPlanned,
     StepTaken,
     StrongboxRolled,
@@ -89,7 +91,7 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld)  # and the later kinds' (rob; organize, lives-that-change.md)
 # deep-quests.md, 6; and what the game master is asked for: a growth is asked for once a quest has no more under it
-DEEPER = (QuestionHeard, PushedBack, LayerAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
+DEEPER = (QuestionHeard, PushedBack, LayerAdded, LayerWriting, SpotAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen,
           KnowledgeForgotten, ArcJobWanted)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)

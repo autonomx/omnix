@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.quest import layers as L, spots
-from app.apps.rpg.rules.quest.deeper import grows_by_writing, kept_short, may_write, written_here
+from app.apps.rpg.rules.quest.deeper import exhausted, grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
 
 CLUE_FACT = "told:"  # a clue as something a person knows
@@ -108,11 +108,15 @@ def _here(simulation: Mapping[str, Any]) -> str:
 
 
 def _at_hand(simulation: Mapping[str, Any], layer: Mapping[str, Any]) -> Iterator[tuple[dict[str, Any], str]]:
-    """The clues of an open question that being where the hero is, or having what they carry, is enough to find."""
+    """The clues of an open question that being where the hero is, having what they carry, or what they knew already is
+    enough to find."""
     here = _here(simulation)
     for clue in L.clues_of(layer):
         for source in () if L.found(clue) or L.put_away(layer, clue) else map(_d, _l(clue.get("sources"))):
             way, source_id = _s(source.get("way")), _s(source.get("id"))
+            if way == "known":
+                yield clue, _s(source.get("from"))
+                break
             if (way == "reach" and source_id == here) or (
                     way == "hold" and spots.thing(simulation, source_id)[0] == "carried"):
                 yield clue, source_id
@@ -277,7 +281,7 @@ def _bottom(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
         return "fourth"
     if not grows_by_writing(quest):
         return "last"
-    return "" if written_here(simulation) else "cold"
+    return "" if written_here(simulation) and not exhausted(quest, last) else "cold"
 
 
 def bottoms(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:

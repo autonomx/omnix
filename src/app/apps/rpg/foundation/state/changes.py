@@ -4197,6 +4197,29 @@ class LayerAdded(_Change):
     layer: dict[str, Any] = Field(default_factory=dict)
 
 
+class LayerWriting(_Change):
+    """How the writing of a quest's next layer stands (section 5): ``asked`` for on ``revision``, one ``drafted`` and
+    waiting for its question, ``failed`` today, or a draft ``dropped`` because the world has moved on from it. Private:
+    never reported."""
+
+    type: Literal["layer_writing"] = "layer_writing"
+    quest_id: str = Field(min_length=1)
+    under: str = Field(min_length=1)  # the layer above
+    state: Literal["asked", "drafted", "failed", "dropped"]
+    day: int = Field(default=0, ge=0)
+    revision: int = Field(default=0, ge=0)
+    draft: dict[str, Any] = Field(default_factory=dict)
+    reason: str = Field(default="", max_length=600)
+
+
+class SpotAdded(_Change):
+    """Somewhere to search that a written layer adds to a place there already is. Private: never reported."""
+
+    type: Literal["spot_added"] = "spot_added"
+    location_id: str = Field(min_length=1)
+    spot: dict[str, Any] = Field(default_factory=dict)
+
+
 class LayerSettled(_Change):
     """The hero settled a layer by one of its endings; ``failed``, its check fell badly and it is settled all the
     same. The unsettled layers above it close."""
@@ -4327,8 +4350,8 @@ StateChange = Annotated[
     # a deep quest's changes (deep-quests.md, section 8)
     | (QuestionHeard | PushedBack | MarkSeen | OfferMoved)
     | (QuestionOpened | ClueFound | ClueLost | QuestionAnswered | QuestionLost | QuestionLetLie | LooseEndTaken
-       | LooseEndCold | LayerAdded | LayerSettled | EndingShut | QuestBottomReached | QuestPaid | SpotSearched
-       | SightSeen | KnowledgeForgotten)
+       | LooseEndCold | LayerAdded | LayerWriting | SpotAdded | LayerSettled | EndingShut | QuestBottomReached
+       | QuestPaid | SpotSearched | SightSeen | KnowledgeForgotten)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

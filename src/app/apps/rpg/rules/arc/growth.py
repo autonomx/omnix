@@ -95,7 +95,7 @@ def weave_free(simulation: Mapping[str, Any], thread_id: str, changes: Sequence[
     return not any(_threads.names_in(text, names) for text in _written(changes))
 
 
-_WRITTEN_QUEST_KEYS = ("title", "objective", "description", "premise", "stakes", "truth", "steps", "endings")
+_WRITTEN_QUEST_KEYS = ("title", "objective", "description", "premise", "stakes", "truth", "steps", "endings", "layers")
 
 
 def _written(changes: Sequence[StateChange]) -> list[str]:

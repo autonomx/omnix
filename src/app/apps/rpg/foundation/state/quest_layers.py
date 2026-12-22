@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     EndingShut,
     LayerAdded,
     LayerSettled,
+    LayerWriting,
     LooseEndCold,
     LooseEndTaken,
     MarkSeen,
@@ -41,7 +42,7 @@ SHOWN, TAKEN, FOLLOWED, COLD, GONE = "shown", "taken", "followed", "cold", "gone
 
 LAYER_CHANGES = (QuestionOpened, ClueFound, ClueLost, QuestionAnswered, QuestionLost, QuestionLetLie, LooseEndTaken,
                  LooseEndCold, LayerAdded, LayerSettled, EndingShut, QuestBottomReached, QuestPaid,
-                 QuestionHeard, PushedBack, MarkSeen, OfferMoved)
+                 QuestionHeard, PushedBack, MarkSeen, OfferMoved, LayerWriting)
 
 
 class LayerRefused(ValueError):
@@ -50,6 +51,31 @@ class LayerRefused(ValueError):
 
 def layers_of(row: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(layer) for layer in _l(row.get("layers")) if isinstance(layer, Mapping)]
+
+
+def writing_under(row: Mapping[str, Any], layer_id: str) -> dict[str, Any]:
+    """How the writing of the layer under ``layer_id`` stands: when it was last ``asked`` for, the ``days`` it failed
+    on, ``n`` drafts dropped, a ``draft`` waiting; {} when nobody has asked."""
+    kept = _d(row.get("writing"))
+    return kept if layer_id and _s(kept.get("under")) == layer_id else {}
+
+
+def _writing(row: dict[str, Any], layers: list[dict[str, Any]], change: LayerWriting) -> dict[str, Any]:
+    if not 0 < len(layers) < MOST_LAYERS or _s(layers[-1].get("id")) != change.under or row.get("bottom"):
+        raise LayerRefused(f"nothing is written under {change.under} of {change.quest_id}")
+    kept = writing_under(row, change.under) or {"under": change.under}
+    if change.state in {"asked", "drafted"} and kept.get("draft"):
+        raise LayerRefused(f"a layer waits under {change.under} already")
+    if change.state == "asked":
+        return {**row, "writing": {**kept, "asked": {"day": change.day, "revision": change.revision}}}
+    without = {key: value for key, value in kept.items() if key not in {"draft", "asked"}}
+    if change.state == "drafted":
+        if not change.draft:
+            raise LayerRefused("a draft with nothing in it")
+        return {**row, "writing": {**without, "draft": dict(change.draft)}}
+    if change.state == "dropped":
+        return {**row, "writing": {**without, "n": int(kept.get("n") or 0) + 1, "why": change.reason}}
+    return {**row, "writing": {**without, "days": sorted({*_l(kept.get("days")), change.day}), "why": change.reason}}
 
 
 def begun(row: dict[str, Any], minute: int) -> dict[str, Any]:
@@ -182,7 +208,9 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
             raise LayerRefused("a layer joins undisclosed")
         if loose_state(layers[-1]) != TAKEN:
             raise LayerRefused(f"nobody took up what is under {_s(layers[-1].get('id'))}")
-        return {**row, "layers": [*layers, dict(change.layer)]}
+        return {**{key: value for key, value in row.items() if key != "writing"}, "layers": [*layers, dict(change.layer)]}
+    if isinstance(change, LayerWriting):
+        return _writing(row, layers, change)
     if isinstance(change, QuestBottomReached):
         if row.get("bottom"):
             raise LayerRefused(f"{change.quest_id} reached its bottom before")
@@ -272,4 +300,4 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
 
 __all__ = ["ANSWERED", "ASKED", "CLOSED", "COLD", "FOLLOWED", "GONE", "LAYER_CHANGES", "LOST", "LayerRefused", "MOST_LAYERS", "OPEN",
            "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "asked_word", "begun", "closed_down", "last_push", "layer_index", "layered", "layers_of",
-           "loose_state", "named_things", "standing", "thing_gone"]
+           "loose_state", "named_things", "standing", "thing_gone", "writing_under"]

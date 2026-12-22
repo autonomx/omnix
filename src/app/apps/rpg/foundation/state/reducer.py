@@ -34,7 +34,7 @@ from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
-    ClueFound, KnowledgeForgotten, PushedBack, SightSeen, SpotSearched,
+    ClueFound, KnowledgeForgotten, PushedBack, SightSeen, SpotAdded, SpotSearched,
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
@@ -622,6 +622,13 @@ def _deep_quest(writer: _Writer, change: StateChange) -> None:
             raise ChangeRejected(f"{change.location_id} has no spot {change.spot_id}")
         writer.set(_WORLD + ("locations", change.location_id), {**place, "spots": [
             {**spot, "searched": True} if spot.get("id") == change.spot_id else spot for spot in spots]})
+        return
+    if isinstance(change, SpotAdded):
+        place = _world_place(writer, change.location_id)
+        spots = [dict(spot) for spot in place.get("spots") or () if isinstance(spot, dict)]
+        if not change.spot.get("id") or any(spot.get("id") == change.spot["id"] for spot in spots):
+            raise ChangeRejected(f"{change.location_id} needs a new spot with an id of its own")
+        writer.set(_WORLD + ("locations", change.location_id), {**place, "spots": [*spots, dict(change.spot)]})
         return
     if isinstance(change, SightSeen):
         items = _items(writer)
@@ -2076,7 +2083,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
             rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
         _write_quests(writer, rows)
-    elif isinstance(change, (*_quest_layers.LAYER_CHANGES, SpotSearched, SightSeen, KnowledgeForgotten)):
+    elif isinstance(change, (*_quest_layers.LAYER_CHANGES, SpotAdded, SpotSearched, SightSeen, KnowledgeForgotten)):
         _deep_quest(writer, change)
     elif isinstance(change, QuestAdded):
         quests = writer.get(("simulation_state", "quest_state", "quests"))

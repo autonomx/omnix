@@ -849,11 +849,14 @@ NODES = [
     node("quests", "Quests, story & direction", "rules",
          "Quests of several steps, arrival quests, leads and the game master's stories, director quests, quest marks; "
          "the story threads (acts, clocks, choices, growth); pressures; what the game master may invent and its bounds; the story's pace: a run of idle turns asks the game master, and a peak's breath holds "
-         "its trouble back (direction.py).",
+         "its trouble back (direction.py). A quest may also be a question with others under it: its layers, clues, "
+         "endings and who minds (layers, layer_steps, settling, minding), the check that it can be played (layer_checks), "
+         "and layers written in play (writing asks and folds, written reads a draft, record is what its writer is given).",
          [A + "rules/quest/", A + "rules/arc/", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
-         key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
-         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py"],
-         docs=["docs/rpg/design/quests.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),
+         key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/quest/layers.py", A + "rules/quest/written.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
+         tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
+                "src/tests/unit/rpg/test_deep_quest_rules.py", "src/tests/unit/rpg/test_deep_quest_written.py"],
+         docs=["docs/rpg/design/quests.md", "docs/rpg/design/deep-quests.md", "docs/rpg/design/main-story.md", "docs/rpg/design/dynamic-quests.md"]),
     node("party", "Party", "rules",
          "Who travels with the hero: joining and leaving, callings and orders, deeds and bonds, pairs, growth and "
          "paths, romance, personal stories, interjections, scouting, the party's daily upkeep.",

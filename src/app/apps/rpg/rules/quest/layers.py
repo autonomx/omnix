@@ -73,11 +73,23 @@ def found(clue: Mapping[str, Any]) -> bool:
     return clue.get("found") is not None
 
 
+def _sentences(value: Any) -> list[str]:
+    """Every line in something written, its ids and single words left out."""
+    if isinstance(value, Mapping):
+        return [text for part in value.values() for text in _sentences(part)]
+    if isinstance(value, (list, tuple)):
+        return [text for part in value for text in _sentences(part)]
+    return [value] if isinstance(value, str) and value.count(" ") > 1 else []
+
+
 def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
     """Every line of a layered quest that the hero hasn't come to: the clues not found, the answers not reached, the
-    questions not asked and the loose ends not in the log. For whoever must not say them."""
+    questions not asked, the loose ends not in the log, and a next layer written and waiting. For whoever must not say
+    them."""
     out: list[str] = []
     for quest in quests(simulation):
+        draft = _d(_d(quest.get("writing")).get("draft"))
+        out += _sentences({key: value for key, value in draft.items() if key != "rests_on"})  # those are known already
         for layer in layers_of(quest):
             for clue in clues_of(layer):
                 if not found(clue):
@@ -89,7 +101,8 @@ def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
             if not _s(layer.get("state")):
                 out.append(_s(layer.get("question")))
             if layer.get("answered_at") is None:
-                out.append(_s(layer.get("answer")))
+                out += [_s(layer.get("answer")), *(_s(_d(line).get("line")) for line in _l(layer.get("new_lines")))]
+            out.append(_s(_d(layer.get("loose_end")).get("because")))
             if not loose_state(layer):
                 out.append(_s(_d(layer.get("loose_end")).get("line")))
     return list(dict.fromkeys(filter(None, out)))
@@ -145,6 +158,8 @@ class Reach:
             return self.spot(source_id)
         if kind == "thing":
             return self.thing(quest, source_id)
+        if kind == "known":
+            return True
         return source_id in _d(_d(_sections.world_model_of(self.simulation)).get("locations"))
 
     def clue(self, quest: Mapping[str, Any], layer: Mapping[str, Any], clue: Mapping[str, Any]) -> bool:

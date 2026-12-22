@@ -1048,3 +1048,21 @@ What the plan left open, or the code settled another way.
   17:00 to midnight; by day nobody finds him, and he doesn't count as gone.
 - Trying to settle a question by word with nobody there who could be told gets *You know. Whoever you would settle it
   with isn't here.*
+
+**Layers written in play (step 3, `rules/quest/writing.py`, `written.py`, `record.py`,
+`narration/game_master/layer_call.py`):**
+
+- They are off until the setting *Deeper questions written in play* is turned on, campaign by campaign. Q-843 keeps it
+  so: nobody gets them without asking while the owner hasn't read what step 0 produced.
+- With them on, a story from the hero's own talk is told as a question from the start, its first layer written with the
+  same rules and the same second call. A companion's own story keeps its steps, since the party's rules read them.
+- A draft waits on the quest and is told to nobody. The rules read it when it comes back, and again when the hero
+  follows the loose end.
+- An author marks a quest `open`, and may let its writer read named secrets (`may_use`). Those people and places can then
+  be named in the new truth.
+- What a written layer can't have, though an authored one can: false clues, a first sight before its question opens, and
+  somebody who takes a clue away or destroys it. Each needs an author's care to be fair.
+- At most two of its clues are things the hero already knows, and never enough on their own to answer it.
+- A layer brings at most two people and one place, and all of a quest's layers together at most five and two.
+- `rests_on` takes the ids of facts the writer was given: a row of somebody's record, a clue already found, or the
+  answer of a layer above it.

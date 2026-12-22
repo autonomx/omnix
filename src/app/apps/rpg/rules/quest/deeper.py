@@ -9,8 +9,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_str as _s
-from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS, layers_of
+from app.apps.rpg.foundation.safe_values import safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS, layers_of, writing_under
+
+DAYS_TRIED = 3  # days the writing failed on: after them a loose end leads nowhere
+DRAFTS_DROPPED = 6  # and as many drafts the world moved on from
 
 
 def kept_short(simulation: Mapping[str, Any]) -> bool:
@@ -32,11 +35,18 @@ def grows_by_writing(quest: Mapping[str, Any]) -> bool:
     return quest.get("story") is True or quest.get("open") is True
 
 
+def exhausted(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
+    """Whether what lies under this layer was tried often enough: it isn't tried again."""
+    kept = writing_under(quest, _s(layer.get("id")))
+    return len(_l(kept.get("days"))) >= DAYS_TRIED or int(kept.get("n") or 0) >= DRAFTS_DROPPED
+
+
 def may_write(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
     """Whether a layer can still be written under this one."""
     layers = layers_of(quest)
     return (not quest.get("bottom") and grows_by_writing(quest) and 0 < len(layers) < MOST_LAYERS
-            and _s(layers[-1].get("id")) == _s(layer.get("id")) and written_here(simulation))
+            and _s(layers[-1].get("id")) == _s(layer.get("id")) and not exhausted(quest, layer)
+            and written_here(simulation))
 
 
-__all__ = ["grows_by_writing", "kept_short", "may_write", "written_here"]
+__all__ = ["DAYS_TRIED", "DRAFTS_DROPPED", "exhausted", "grows_by_writing", "kept_short", "may_write", "written_here"]

@@ -182,7 +182,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("written_layers", "world", "Deeper questions written in play",
             "The game master may write what lies under a quest's last answer, when you take it up.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0, advanced=True,
-            hint="An experiment: uneven until its owner has read enough of them"),
+            hint="An experiment: what it writes is uneven"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("memory_per_person", "world", "How much each person remembers of you",

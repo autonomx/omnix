@@ -193,6 +193,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.quest.minding import minding
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
+    from app.apps.rpg.rules.quest.writing import asking, opening
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
     from app.apps.rpg.rules.undertakings.kinds.revenge import warned as undertakings_warned
     from app.apps.rpg.rules.wayside import settle as settle_wayside
@@ -217,7 +218,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
                  # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
                  lambda simulation: layer_turn(simulation, applied),
+                 lambda simulation: (opening(document), []),  # a layer written in play joins as its question opens
                  judged,
+                 lambda simulation: (asking(simulation, revision), []),  # and the one under it is asked for
                  # who minds the hero asking, what they do about it, and the marks of it (deep-quests.md, 2)
                  lambda simulation: minding(simulation, applied),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)

@@ -122,6 +122,7 @@ FOLD_IN_OWNERS = {
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
+    "gm_layer": "app.apps.rpg.rules.quest.writing:fold_layer",  # deep-quests.md, 5
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
     "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
@@ -568,6 +569,8 @@ def _deep_quest_examples() -> list:
         (c.QuestionAnswered(**row), opened), (c.QuestionLost(**row), opened), (c.QuestionLetLie(**row), lost),
         (c.LooseEndTaken(**row), answered), (c.LooseEndCold(**row), taken),
         (c.LayerAdded(quest_id=deep.QUEST, layer={"id": "next", "question": "And then?"}), alone),
+        (c.LayerWriting(quest_id=deep.QUEST, under="who", state="drafted", draft={"question": "And then?"}), alone),
+        (c.SpotAdded(location_id=deep.HERE, spot={"id": "spot:new:bin", "name": "the ash bin"}), opened),
         (c.LayerSettled(**row, ending_id="tell"), answered), (c.EndingShut(**row, ending_id="press"), answered),
         (c.QuestBottomReached(quest_id=deep.QUEST, reason="last"), answered),
         (c.QuestPaid(quest_id=deep.QUEST, profile="full"), answered),

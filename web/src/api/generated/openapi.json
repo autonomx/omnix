@@ -37317,6 +37317,72 @@
         "title": "LayerSettled",
         "type": "object"
       },
+      "LayerWriting": {
+        "additionalProperties": false,
+        "description": "How the writing of a quest's next layer stands (section 5): ``asked`` for on ``revision``, one ``drafted`` and\nwaiting for its question, ``failed`` today, or a draft ``dropped`` because the world has moved on from it. Private:\nnever reported.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "title": "Draft",
+            "type": "object"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Reason",
+            "type": "string"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "asked",
+              "drafted",
+              "failed",
+              "dropped"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "const": "layer_writing",
+            "default": "layer_writing",
+            "title": "Type",
+            "type": "string"
+          },
+          "under": {
+            "minLength": 1,
+            "title": "Under",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "under",
+          "state",
+          "type",
+          "day",
+          "revision",
+          "reason"
+        ],
+        "title": "LayerWriting",
+        "type": "object"
+      },
       "LeadNoted": {
         "additionalProperties": false,
         "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction\nsection until a story job's package uses it, or it lapses.",
@@ -81666,6 +81732,34 @@
         "title": "SpeechPerformancePlan",
         "type": "object"
       },
+      "SpotAdded": {
+        "additionalProperties": false,
+        "description": "Somewhere to search that a written layer adds to a place there already is. Private: never reported.",
+        "properties": {
+          "location_id": {
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "spot": {
+            "additionalProperties": true,
+            "title": "Spot",
+            "type": "object"
+          },
+          "type": {
+            "const": "spot_added",
+            "default": "spot_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "type"
+        ],
+        "title": "SpotAdded",
+        "type": "object"
+      },
       "SpotSearched": {
         "additionalProperties": false,
         "description": "A place's spot gone through: what is in plain sight there can be seen and used from now on.",
@@ -93813,6 +93907,7 @@
                   "law_recorded": "#/components/schemas/LawRecorded",
                   "layer_added": "#/components/schemas/LayerAdded",
                   "layer_settled": "#/components/schemas/LayerSettled",
+                  "layer_writing": "#/components/schemas/LayerWriting",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
                   "legitimacy_moved": "#/components/schemas/LegitimacyMoved",
@@ -93948,6 +94043,7 @@
                   "site_found": "#/components/schemas/SiteFound",
                   "sitting_announced": "#/components/schemas/SittingAnnounced",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
+                  "spot_added": "#/components/schemas/SpotAdded",
                   "spot_searched": "#/components/schemas/SpotSearched",
                   "stall_kept": "#/components/schemas/StallKept",
                   "standing_changed": "#/components/schemas/StandingChanged",
@@ -95149,6 +95245,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/LayerAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/LayerWriting"
+                },
+                {
+                  "$ref": "#/components/schemas/SpotAdded"
                 },
                 {
                   "$ref": "#/components/schemas/LayerSettled"
