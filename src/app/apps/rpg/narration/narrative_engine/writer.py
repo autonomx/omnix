@@ -208,6 +208,11 @@ def writer_payload(
         so_far = [str(text) for text in request.metadata.get("scene_so_far") or () if str(text).strip()]
         if so_far:
             payload["scene_so_far"] = so_far
+        if request.metadata.get("hero_knows_why") is True:  # delayed-consequences.md, 8
+            payload["forbidden_rules"].append(
+                "Why something came about, where the outcome or scene_so_far says the hero knows why, is known to the "
+                "hero alone: tell it only as what the hero knows; no one in the scene says it, hints at it or reacts to "
+                "it, and what scene_so_far already told of it is not told again.")
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}

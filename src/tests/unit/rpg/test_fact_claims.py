@@ -147,6 +147,8 @@ def test_a_doubtful_sentence_passes(text: str) -> None:
     ("Liora Fen's stall is shut for good.", "Liora Fen: closed"),
     ("Captain Rhea Sunward has left town.", "Captain Rhea Sunward: gone away"),
     ("At last Captain Rhea has left town.", "Rhea: gone away"),
+    ("Captain Rhea Sunward left town under cover of dark.", "Captain Rhea Sunward: gone away"),
+    ("Bread in Valecourt costs twice what it did.", "Valecourt: prices up"),
     ("Captain Rhea Sunward has fled Valecourt.", "Captain Rhea Sunward: gone away"),
     ("Captain Rhea Sunward has returned to Valecourt.", "Captain Rhea Sunward: come back"),
 ])

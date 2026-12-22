@@ -1,7 +1,7 @@
 """What the narrative writer is told of the scene so far and of the moment (docs/rpg/design/scene-prose.md, 1)."""
 from __future__ import annotations
 
-from app.apps.rpg.session.scene_telling import moment, scene_so_far
+from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why
 
 
 def _row(interaction_id: str, narration: str = "", messages: tuple[dict[str, str], ...] = ()) -> dict:
@@ -32,6 +32,8 @@ def test_a_person_is_not_told_the_turn_that_told_the_hero_why() -> None:
     session = _session(told, _row("i2", "You sit down."))
     assert scene_so_far(session, "") == ["Bread is dear: you let the barge go.", "You sit down."]
     assert scene_so_far(session, "", to_a_person=True) == ["You sit down."]
+    assert told_why(session) and not told_why(session, "i1")  # the narrator is warned while it reads that turn
+    assert not told_why(_session(told, _row("i2", "You sit down."), _row("i3", "You rise.")))
 
 
 def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a_name() -> None:

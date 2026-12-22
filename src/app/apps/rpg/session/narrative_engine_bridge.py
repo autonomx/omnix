@@ -459,7 +459,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     from app.apps.rpg.narration.lore_links import (
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -480,6 +480,8 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     so_far = scene_so_far(session, interaction_id)
     if so_far:
         told["scene_so_far"] = so_far
+    if result.get("told_cause") is True or told_why(session, interaction_id):
+        told["hero_knows_why"] = True  # delayed-consequences.md, 8: the cause is the hero's alone
     return told
 
 

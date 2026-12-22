@@ -27,19 +27,28 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", *, to_a_p
     (``turn/narration_timing.with_narrations``); one that cannot be read is told by the game's own plain line.
     ``to_a_person``: for the writer of a person's line, so without a turn that told the hero why something came about:
     the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
-    rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
-            if isinstance(row, Mapping)]
-    ids = [_s(row.get("interaction_id")) for row in rows]
-    if interaction_id and interaction_id in ids:
-        rows = rows[: ids.index(interaction_id)]
     told: list[str] = []
-    for row in rows[-SO_FAR:]:
+    for row in _before(session, interaction_id):
         if to_a_person and row.get("told_cause") is True:
             continue
         text = _shown(_visible(session, row))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
     return told
+
+
+def told_why(session: Mapping[str, Any], interaction_id: str = "") -> bool:
+    """Whether one of the interactions :func:`scene_so_far` shows told the hero why something came about."""
+    return any(row.get("told_cause") is True for row in _before(session, interaction_id))
+
+
+def _before(session: Mapping[str, Any], interaction_id: str) -> list[Mapping[str, Any]]:
+    rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
+            if isinstance(row, Mapping)]
+    ids = [_s(row.get("interaction_id")) for row in rows]
+    if interaction_id and interaction_id in ids:
+        rows = rows[: ids.index(interaction_id)]
+    return rows[-SO_FAR:]
 
 
 def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -94,4 +103,4 @@ def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
             "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
 
 
-__all__ = ["SO_FAR", "moment", "scene_so_far"]
+__all__ = ["SO_FAR", "moment", "scene_so_far", "told_why"]

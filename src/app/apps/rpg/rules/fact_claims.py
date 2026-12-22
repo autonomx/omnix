@@ -226,7 +226,7 @@ _HAS = r"(?:has|have|had|'s|\u2019s|'ve|\u2019ve)"
 _ADVERB = r"(?:\s+(?:just|now|already|finally|at\s+last|all|since|only|steadily|sharply|badly|lately|well|far|much|" \
           r"noticeably|suddenly|recently|quietly|also|twice|again))*"
 _NOW = r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|today|these\s+days|this|since|in|at|across|for\s+good|and|than|" \
-       r"after|by|from|with|on|here|there)\b)"
+       r"after|by|from|with|on|here|there|what\s+(?:it|they)\s+(?:did|was|were|used))\b)"
 _GOODS = (r"bread|loaf|loaves|grain|flour|wheat|corn|barley|food|meat|fish|salt|ale|beer|wine|cloth|wool|leather|timber|"
           r"wood|iron|steel|tools?|weapons?|medicines?|herbs|oil|fuel|power|water|parts|repairs|goods|wares|supplies|"
           r"provisions|rooms?|lodgings?")
@@ -267,7 +267,7 @@ _TOWN = r"(?:town|the\s+(?:town|city|village|district|region|valley|country))"
 # The place itself, not the first word of something in it ("the village green", "the town hall").
 _PLACE_ENDS = (r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|already|today|yesterday|tonight|at|in|on|by|for|from|with|"
                r"without|and|or|after|before|this|last|some|an?|two|three|days?|weeks?|long|early|alone|together|"
-               r"quietly|behind|altogether|entirely|to|here|there)\b)")
+               r"quietly|behind|under|during|through|altogether|entirely|to|here|there)\b)")
 _PATTERNS = {
     SHUT: (rf"(?:{_HAS}{_ADVERB}\s+(?:closed\s+(?:up\s+shop|its\s+doors|(?:his|her|their|the)\s+(?:shop|stall|doors))|"
            rf"shut\s+up\s+shop|shut\s+down|stopped\s+(?:trading|selling){_NOW}|gone\s+out\s+of\s+business)|"

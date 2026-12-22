@@ -376,6 +376,19 @@ def test_the_hero_is_told_why_and_nobody_they_speak_to_is(launch) -> None:
     assert WHY in str(scene_so_far(session)) and WHY not in str(scene_so_far(session, to_a_person=True))
 
 
+def test_nobody_is_told_why_from_the_recap_of_time_away_either(launch) -> None:
+    from app.apps.rpg.session.scene_telling import scene_so_far
+    from app.apps.rpg.session.service import load_session
+
+    play = launch("aurelia")
+    _world(play, given=[_row("bread", told_at="hero")], minute=LATE)
+    play.turn(GIVE)
+    _away(play, "away-over-midnight")
+    session = load_session(play.session_id)
+    assert _fact(play)["known"] is True and WHY in str(scene_so_far(session))  # the recap says why, to the hero
+    assert WHY not in str(scene_so_far(session, to_a_person=True))
+
+
 def test_word_of_a_fact_that_still_holds_is_heard_ninety_days_later(launch) -> None:
     play = launch("aurelia")
     _world(play, given=[_row("dear")], minute=LATE)

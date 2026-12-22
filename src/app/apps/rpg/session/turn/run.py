@@ -476,8 +476,7 @@ def run_planned_turn(
         # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
         **next(({"small_talk": {"with": change.npc_id}} for change in applied
                 if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),
-        # A turn that told the hero why something came about marks its own, too: no one else is told it as it was told.
-        **({"told_cause": True} if any(isinstance(line, Cause) for line in lines) else {}),
+        **_told_cause(lines),
     }
     if resolution.speech:
         # The person's line is written: the narrative engine adopts it as the turn's spoken answer.
@@ -608,12 +607,19 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
                           "presentation": _offered(document, None)},
         # a world tick's own turn took no presence: none of its words is the hero's sight (living-world.md, 5)
         **_chronicled(session, document, changes, seen_taken=False),
+        **_told_cause(seen),
     }
     from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
     from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
 
     return publish_fixed_narration(result, session_id=request.session_id, text=recap, kind=BeatKind.NARRATION,
                                    purpose=BeatPurpose.CONTINUATION, source="rpg_turn_pipeline_world_tick_v1")
+
+
+def _told_cause(lines: Sequence[str]) -> dict[str, Any]:
+    """The mark of a turn that told the hero why something came about, for its interaction: no one else is told it as
+    it was told (delayed-consequences.md, 8). ``lines`` as they were made: joined, they no longer say which is one."""
+    return {"told_cause": True} if any(isinstance(line, Cause) for line in lines) else {}
 
 
 def _chronicled(session: Mapping[str, Any], document: Mapping[str, Any], applied: Sequence[StateChange], *,
