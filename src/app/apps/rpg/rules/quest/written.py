@@ -269,7 +269,8 @@ def _new_spots(work: _Work, rows: Any) -> list[SpotAdded]:
         place = work.package.ref(row.get("at"), "place")
         there = {_s(spot.get("name")).casefold() for where, spot in _spots.every_spot(work.simulation) if where == place}
         if not name or key in work.spots or name.casefold() in there:
-            raise _Refused(f"a new spot needs a key and a name of its own: {name or key}")
+            raise _Refused(f"a new spot needs a key and a name of its own, and there is one called {name or key} already: "
+                           "call yours something else")
         spot = {"id": f"spot:{_hash(L.quest_id_of(work.quest), work.layer_id, key)}", "name": name,
                 "check_difficulty": max(5, min(18, int(row.get("difficulty") or 10)))}
         if _s(row.get("owner")):
@@ -286,7 +287,7 @@ def _spot(work: _Work, value: Any) -> tuple[str, str]:
         return _s(new["spot"]["id"]), _s(new["location_id"])
     place, spot = _spots.spot_named(work.simulation, name)
     if not spot or place not in work.records:
-        raise _Refused(f"{name!r} is no spot of yours or of a place you were given")
+        raise _Refused(f"{name!r} is no spot of a place you were given: list it in spots, with its key, name and at")
     if spot.get("searched") is True or spot.get("gone"):
         raise _Refused(f"{_s(spot.get('name'))} has been searched already: nothing new lies there")
     return name, place
@@ -542,6 +543,14 @@ def _within_the_quest(work: _Work, made: Sequence[InventionAdded]) -> dict[str, 
     return {family: ids for family, ids in brought.items() if ids}
 
 
+def _in_scale(person: Mapping[str, Any]) -> dict[str, Any]:
+    """A new person with each trait on the scale of 1 to 5: a writer's 8 for caution means very cautious."""
+    profile = _d(person.get("profile"))
+    traits = {name: max(1, min(5, value)) if isinstance(value, int) and not isinstance(value, bool) else value
+              for name, value in _d(profile.get("temperament")).items()}
+    return {**person, **({"profile": {**profile, "temperament": traits}} if traits else {})}
+
+
 def furthest(quest: Mapping[str, Any]) -> int:
     """How far the next layer may reach, by its place in ``SCOPES``: a step beyond the one above it."""
     layers = L.layers_of(quest)
@@ -582,7 +591,8 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
     package = _LayerPackage(document, quest, records)
     work = _Work(simulation, quest, package, records, _record.known_facts(simulation, quest),
                  layer_id_at(quest))
-    made = _entries(package, {**draft, "items": [], "creatures": [], "profiles": 1})
+    made = _entries(package, {**draft, "people": [_in_scale(row) for row in map(_d, _l(draft.get("people")))],
+                              "items": [], "creatures": [], "profiles": 1})
     new_spots = _new_spots(work, draft.get("spots"))
     parts = {_s(part): _text(text, 300) for part, text in _d(draft.get("parts")).items()}
     keeper = package.ref(draft.get("keeper"), "person") if _s(draft.get("keeper")) else ""

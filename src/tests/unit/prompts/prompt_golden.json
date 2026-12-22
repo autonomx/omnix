@@ -500,16 +500,16 @@
     "version": "3"
   },
   "rpg.game_master.first_layer": {
-    "sha256": "dbb9b4759e9e3acf203cb20eb66108d961943d8a9de03d70b79ff1101a2fec80",
-    "version": "2"
+    "sha256": "31a49a7b8433fb4af34a525fe50fc637c9203cceb325c52824d403f0ed63ae39",
+    "version": "3"
   },
   "rpg.game_master.layer": {
-    "sha256": "e79f4fbd6e9de9c443acb14b02fbe056f5185c3cfb4ec9d40e5f25b6a4482480",
-    "version": "2"
+    "sha256": "dc39f7c5bf1d050081befdb4c2798b01a455575ce52c8376d5f27e6dafcd587b",
+    "version": "3"
   },
   "rpg.game_master.layer_judge": {
-    "sha256": "fbf3ec2f9ff8374772fb9e1866b2b60a1b49154ba0909650a9b09d19849cef07",
-    "version": "1"
+    "sha256": "de8876a9ff492534d6ea0d157aef8be335789e57ce6c35d9388700e3d3e811c4",
+    "version": "2"
   },
   "rpg.game_master.panel": {
     "sha256": "c396fe5493d496a0ae7d42b656aa871a2aa04bfa61c2e412821f0806177142f4",

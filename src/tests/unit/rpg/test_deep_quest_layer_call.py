@@ -14,6 +14,7 @@ from app.apps.rpg.narration.game_master import layer_call, story_call
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import story, writing
 from app.apps.rpg.rules.quest.leads import note_lead
+from app.apps.rpg.rules.quest.written import check
 from tests.unit.rpg.deep_quest_world import CULPRIT, HERE, QUEST, WITNESS, layer, play, quest_of, world
 from tests.unit.rpg.test_deep_quest_written import _asked, _draft, _followed, _on
 
@@ -70,11 +71,34 @@ def test_the_writer_is_given_what_it_needs_and_no_secret(monkeypatch, stored) ->
     asked, judge = model.asked
     assert "She never reads anything she steals." in asked  # what doesn't add up
     assert "Orik saw Liora by the press." in asked and "liora-fen/role" in asked
+    assert '"LEAVE_OUT":["Orik' in asked
     assert '"keeps_something":true' in asked and "archon's seal" not in asked + judge
     assert '"new_people_at_most":2' in asked and '"last_question_of_the_quest":false' in asked
     # The judge sees the new line beside the whole record, and the clues beside what they are said to show.
     assert "Orik carried a parcel to the copyist nine days ago." in judge and "he practised the one line" in judge
     assert "Corvin Hale paid Liora" not in judge
+
+
+def test_the_judge_is_told_who_says_each_clue_and_what_a_thing_is(monkeypatch, stored) -> None:
+    draft = _draft()
+    model = _Model(draft, FINE)
+    _ask(monkeypatch, model, _asked())
+    judge = model.asked[1]
+    speaker = next(source["who"] for clue in draft["clues"] for source in clue["sources"] if source.get("who"))
+    name = next((row["name"] for row in draft["people"] if row["key"] == speaker), None) or \
+        _asked()["simulation_state"]["world_model"]["npcs"][speaker]["name"]
+    assert f'"person: {name}"' in judge
+    assert all(text in judge for text in draft["parts"].values())
+    thing = next(clue["thing"] for clue in draft["clues"] if clue.get("thing"))
+    assert thing["description"] in judge
+
+
+def test_a_new_persons_trait_off_the_scale_is_brought_onto_it() -> None:
+    draft, document = _draft(), _asked()
+    draft["people"][0]["profile"]["temperament"]["caution"] = 8
+    changes, _ = check(document, quest_of(document), draft)
+    made = next(row for row in changes if isinstance(row, c.InventionAdded) and row.family == "person")
+    assert '"caution": 5' in json.dumps([made.row, made.play])
 
 
 def test_the_second_try_is_told_why_the_first_was_refused(monkeypatch, stored) -> None:

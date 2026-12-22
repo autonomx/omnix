@@ -4,8 +4,8 @@ A job asks the app's default model (Q-835) for the layer under a quest's loose e
 told as a first question with more under it (``write_first``, Q-819). The prompt holds the quest so far, a few people,
 places and groups with everything on record about them, each fact by its own id, and never a secret but one the quest's
 author let it use. What comes back is read by the rules (``rules/quest/written.py``), and then by a second, small call
-that asks the two things no rule can: does a line about somebody contradict their record, and does each clue show what
-it is said to show. Three tries, each told why the one before was refused. What passes is stored as a proposal, which
+that asks the two things no rule can: does a line about somebody contradict their record, and do the clues to each part
+of the answer give a reason to believe it. Three tries, each told why the one before was refused. What passes is stored as a proposal, which
 the next turn's fold reads again; what doesn't is a day's failed try. Nothing here writes the campaign.
 """
 from __future__ import annotations
@@ -76,27 +76,35 @@ _SHAPE = (
 )
 _TRUTH = (
     "THE ANSWER. A question worth asking twice, whose answer changes what the hero made of what they already know: not "
-    "a name they were missing, and not a bigger villain behind the last one. Prefer a reason to a culprit: somebody "
-    "had cause, and it cost them something. It is split into 2 to 4 parts (A, B, C, D), each one plain thing that is "
-    "true; the parts together are the answer, and nothing in it is left out of them. It rests on facts of the records "
+    "a name they were missing, not a bigger villain behind the last one, and not only a motive for what they knew. The "
+    "test: with this answer, would the hero look back at what they did about the last one and see it differently? If "
+    "not, look further. Prefer a reason to a culprit: somebody "
+    "had cause, and it cost them something. It is split into parts (A, B, and C or D only if it can't be told without), "
+    "each ONE plain claim of at most a dozen words, with no 'because', 'so' or 'and' joining two: what a clue can't "
+    "bear out by itself is two parts, or leaves the answer. The parts together are the answer, and nothing in it is left "
+    "out of them. It rests on facts of the records "
     "that are there already: list the facts' own ids in rests_on, two or more (a person's or place's id is no fact), "
     "and let it explain them. "
 )
 _CLUES = (
     "CLUES: 3 to 5. A clue is what somebody saw, said, kept or left behind, never the conclusion: from it a careful "
-    "reader works the part out, and its line doesn't say it. shows names each part it helps with, and why, in a line "
-    "nobody will read out. Every part is shown by clues from at least two different sources, so that with any one "
-    "person dead or any one spot gone the hero can still answer. A clue comes from somebody (who, with shares: freely, "
+    "reader works the part out, and its line doesn't say it: neither the part in other words, nor something that has no bearing "
+    "on it. shows names each part it helps with, and why, in a line "
+    "nobody will read out. Every part is shown by at least two clues, from two different people, spots or places, so "
+    "that with any one person dead or any one spot gone the hero can still answer: write the parts first, then two "
+    "clues for each, and count them before you reply. Two or three parts and four or five clues is usual. A clue comes from somebody (who, with shares: freely, "
     "when_trusted with trust 5 to 60, for_price with silver, a number no higher than ROOM's, or never), from a spot "
-    "searched (spot: a key of yours, or "
+    "searched (spot: the key of one you list in spots, or "
     "an unsearched one's id), from a place looked at (place), or from what the hero knows already (known: an id from "
     "KNOWN; no line, it is told word for word; at most two, and never enough alone). A line of somebody's is in their "
     "own voice, and is theirs to know. topics are the words the hero would ask with. A clue with proof is a thing, or "
     "somebody who will say it again. No one person brings word of everything, and no one paper explains it. "
 )
 _ENDINGS = (
-    "ENDINGS: 2 to 4, what the hero may do with the answer, and each costs somebody something: no ending is simply the "
-    "right one. Each has a label (what the hero does), told (what they see come of it, one or two sentences, nothing "
+    "ENDINGS: 2 to 4, what the hero may do with the answer. Two decent people would choose differently, and whichever "
+    "they choose, somebody who didn't deserve it is worse off: told or changed says who, and an effect shows it. Not one "
+    "dutiful ending with a cowardly one beside it, and not the round of report it, confront them and keep quiet: things "
+    "only this answer makes possible. Each has a label (what the hero does), told (what they see come of it, one or two sentences, nothing "
     "explained), changed (what is different now), serves_giver, pays (full, experience or none), what it needs (people: "
     "alive; here: present; things: clue keys that give a thing; show: clue keys with proof), and 1 to 4 effects: regard "
     "(who, delta up to 20 either way), learns, remembers, forgets, standing (a group you were given, delta) or moves "
@@ -105,9 +113,9 @@ _ENDINGS = (
 _RULES = (
     "WHO THERE IS. RECORDS holds everybody and everywhere you may use, with all there is on record about them, each "
     "fact by its id. Anybody else of the world's doesn't exist for you: don't name them. Where a record says "
-    "keeps_something, there is something about them you aren't told: leave them out of the answer, its parts and the "
-    "loose end; they may still bring word, or mind. New "
-    "people and places are yours to bring in, as many as ROOM says, each with a name and a key; the simplest answer is "
+    "keeps_something, there is something about them you aren't told: leave them (LEAVE_OUT has their names) out of the answer, its parts "
+    "and the loose end; they may still bring word, or mind. New "
+    "people and places are yours to bring in, as many as ROOM says, each with a name and a key, and a new person's five traits are whole numbers from 1 to 5; the simplest answer is "
     "often about those already there. Anything you say about somebody there already that isn't on their record (a tie, "
     "where they were, what they did) goes in new_lines, one row for each person and no more: kind is tie (with other and tie), "
     "was_at (with place and days_ago), did (with days_ago) or is. Nowhere else do you say more about them "
@@ -124,7 +132,7 @@ _RULES = (
 )
 _AGAIN = "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
 _LAYER = prompt_template(
-    "rpg.game_master.layer", "2",
+    "rpg.game_master.layer", "3",
     "You are the game master of a role-playing campaign. The hero is getting to the bottom of QUEST's last question, "
     "and when it is answered something still won't add up: LOOSE_END. Write what lies under it: the next question of "
     "the same quest, with its answer, the clues to it and what can be done about it. It must hold with everything the "
@@ -136,7 +144,7 @@ _LAYER = prompt_template(
     + "\nCONTEXT: ",
 )
 _FIRST = prompt_template(
-    "rpg.game_master.first_layer", "2",
+    "rpg.game_master.first_layer", "3",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the quest it "
     "becomes, told as a question worth asking, with something under it. Not an errand: nobody asks for a thing to be "
     "fetched or a message to be carried. The one the lead is about asks it, or is why it is asked. " + _HERO_RULE
@@ -147,14 +155,17 @@ _FIRST = prompt_template(
     "whose words are not to be used: " + _SHAPE + ". " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _JUDGE = prompt_template(
-    "rpg.game_master.layer_judge", "1",
+    "rpg.game_master.layer_judge", "2",
     "You check a draft for a role-playing game against what is on record. Two things only. "
     "1. LINES: each says something new about somebody, beside their whole record. Is there a fact on the record that "
     "the line can't be true with? Something the record merely doesn't mention is fine. "
-    "2. CLUES: each is said to show certain parts of an answer. Would a careful reader who finds the clue have a fair "
-    "reason to believe the part, even if not proof? A clue that has nothing to do with its part fails. A clue that "
-    "says the part outright, word for word, fails too. "
-    "Reply with JSON only: {{\"problems\": [{{\"where\": \"the line's or clue's key\", \"why\": \"one sentence\"}}]}}, "
+    "2. PARTS: each part of the answer to QUESTION, with the clues said to point to it, and who says each or where it "
+    "lies. Would a careful reader who found those clues, and knows the question, have a fair reason to believe the part, "
+    "even if not proof? They needn't settle it, and no clue need do it alone. A part none of whose clues gives such a "
+    "reason fails. A clue fails when it has no bearing on its part at all, or points against it, or is the part itself "
+    "said over again; one that only comes near it, or uses a word of it, doesn't. "
+    "Reply with JSON only: {{\"problems\": [{{\"where\": \"the line's, part's or clue's key\", \"why\": \"one "
+    "sentence, and what would mend it\"}}]}}, "
     "with an empty list when there are none. " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 
@@ -214,6 +225,7 @@ def _given(document: Mapping[str, Any], quest: Mapping[str, Any], chronicle: Seq
                         for record in records.values()],
             "KNOWN": {key: {"text": row["text"], "from": row["from"]}
                       for key, row in R.known_facts(simulation, quest).items()},
+            **({"LEAVE_OUT": kept} if (kept := [record.name for record in records.values() if record.keeps_something]) else {}),
             **({"SECRETS_YOU_MAY_USE": allowed} if allowed else {}), "ROOM": _room(simulation, quest)}, records
 
 
@@ -232,16 +244,32 @@ def layer_context(document: Mapping[str, Any], quest: Mapping[str, Any], chronic
             **({"THREAD": weave["THREAD"]} if weave else {}), **given}, records
 
 
-def judged(gateway: Any, layer: Mapping[str, Any], records: Mapping[str, Any]) -> str:
+def _whence(clue: Mapping[str, Any], raw: Mapping[str, Any], draft: Mapping[str, Any], records: Mapping[str, Any]) -> list[str]:
+    """Who says a clue, or where it lies, by name: the same words mean another thing from another mouth."""
+    named = {_s(row.get("key")): _s(row.get("name")) for family in ("people", "places", "spots")
+             for row in map(_d, _l(draft.get(family)))}
+    out = []
+    for source, told in zip(map(_d, _l(clue.get("sources"))), map(_d, _l(raw.get("sources")))):
+        key = _s(told.get("who") or told.get("spot") or told.get("place"))
+        held = records.get(_s(source.get("id")))
+        out.append(f"{source.get('kind')}: {held.name if held else named.get(key) or key}" if key
+                   else f"known already, from {_s(source.get('from')) or 'before'}")
+    return out
+
+
+def judged(gateway: Any, layer: Mapping[str, Any], records: Mapping[str, Any], draft: Mapping[str, Any]) -> str:
     """Why the small call refuses a layer; "" when it finds nothing. One that can't be read is a refusal too."""
-    parts = _d(layer.get("parts"))
     lines = [{"key": f"line-{number}", "about": records[row["about"]].name, "line": row["line"],
               "record": [text for _, text in records[row["about"]].rows]}
              for number, row in enumerate(map(_d, _l(layer.get("new_lines"))), start=1)]
-    clues = [{"key": clue["id"], "line": clue["line"], "thing": _s(_d(clue.get("gives")).get("name")),
-              "said_to_show": [{"part": parts.get(part), "because": why} for part, why in _d(clue.get("shows")).items()]}
-             for clue in L.clues_of(layer) if _d(clue.get("shows"))]
-    prompt = world_prompt(_JUDGE, {"QUESTION": layer.get("question"), "LINES": lines, "CLUES": clues})
+    # The rules read its clues in the order it gave them, so each stands beside the row it was made from.
+    clues = list(zip(L.clues_of(layer), map(_d, _l(draft.get("clues")))))
+    parts = [{"key": part, "part": text, "clues": [
+        {"key": clue["id"], "line": clue["line"], "from": _whence(clue, raw, draft, records),
+         **({"thing": f"{_s(thing.get('name'))}: {_s(thing.get('description'))}"} if (thing := _d(clue.get("gives"))) else {}),
+         "because": _d(clue["shows"])[part]} for clue, raw in clues if part in _d(clue.get("shows"))]}
+             for part, text in _d(layer.get("parts")).items()]
+    prompt = world_prompt(_JUDGE, {"QUESTION": layer.get("question"), "LINES": lines, "PARTS": parts})
     try:
         raw = _parse(_s(gateway.generate(prompt, timeout_s=JUDGE_TIMEOUT_SECONDS,
                                          provider_options={"temperature": 0.0, "max_tokens": JUDGE_MAX_TOKENS})))
@@ -269,7 +297,7 @@ def written(gateway: Any, template: Any, context: Mapping[str, Any], records: Ma
             logger.warning("rpg_game_master_layer_failed", exc_info=True)
             return {}, {}, [*refusals, "the model failed"]
         layer, why = read(draft) if draft else ({}, "it was no JSON object")
-        why = why or judged(gateway, layer, records)
+        why = why or judged(gateway, layer, records, _d(draft.get("layer")) or draft)
         attach_outcome("malformed" if not draft else "refused" if why else "accepted")
         if not why:
             return draft, layer, refusals
