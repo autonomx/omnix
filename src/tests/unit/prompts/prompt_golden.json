@@ -656,8 +656,8 @@
     "version": "5"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "8a338f4eef6ee7621260a5db10bd9913755d8ad50d23649aa575c7b663f7822b",
-    "version": "37"
+    "sha256": "1a8a8b065103ec57db7231808a04c5ff74c423477fe1dc6b2ff81b5f0ba07233",
+    "version": "38"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",
@@ -704,8 +704,8 @@
     "version": "4"
   },
   "rpg.worlds_progression_tree.system": {
-    "sha256": "c0cdb883f52effe7ac089178bfe130d80b671e1e3dddfe08209575c379ca2619",
-    "version": "6"
+    "sha256": "00110f43bcab1b05691716dffcfbcc98ebe3d3f72403ba31c61f561326d7d9ea",
+    "version": "7"
   },
   "rpg.worlds_providers_single_pass.prompt": {
     "sha256": "cc00457f37fc86f12d6de47b24c6ffd33ed040b300150bdb7176a135a56d0b69",

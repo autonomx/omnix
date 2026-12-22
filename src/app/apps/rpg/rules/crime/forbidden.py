@@ -4,7 +4,8 @@ allow, politics may change that list, and using one there is an offence when som
 - **Whose law** — the row over the place, by the row's own place: two towns kept by one watch have two lists. Without a
   watch that has a jail there is no offence.
 - **Noticed** — a power done in the open by everybody there who is awake; a quiet one only by somebody awake who has that
-  source themselves. Unnoticed, nothing happened.
+  source themselves; either by a ward there that sees (``wards.seers``), which reports it itself. Unnoticed, nothing
+  happened.
 - **The stranger** — the first use the law would charge, by a hero who hasn't been told, brings a warning instead: it
   covers every use of that turn, and from then on they know. They know from the start what the town the story opens in
   forbids, and a law whose making reached them as news.
@@ -113,16 +114,17 @@ def watched(simulation: Mapping[str, Any], power: Any, place: str, who: N.Presen
     return [npc for npc in awake if _s(_d(people.get(npc)).get("power_user")) == power.source]
 
 
-def used(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False) -> Reaction:
+def used(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False, who: N.Present | None = None) -> Reaction:
     """What the law makes of a turn's powers, from the campaign as it stood when they were used: for each source it
-    forbids here, a warning, an offence, or nothing where nobody noticed."""
+    forbids here, a warning, an offence, or nothing where nobody noticed. ``who``: those there to notice, now by default."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.powers import wards
 
     here = routines.hero_location(simulation)
     unlawful = forbidden_at(simulation, here) if uses else []
     if not unlawful:
         return Reaction()
-    world, who = L.world_of(simulation), N.present(simulation)
+    world, who = L.world_of(simulation), who or N.present(simulation)
     row_place = _s(L.row_for(world, here).get("location_id"))
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -136,25 +138,28 @@ def used(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool =
             continue
         seen = {npc: use.user_id for use in reversed(mine) for npc in watched(simulation, use.power, here, who)}
         noticed = [npc for npc in who.awake if npc in seen]
-        if not noticed:
+        ward = next(iter(wards.seers(simulation, here, of=mine[0].user_id)), None)
+        if not noticed and ward is None:
             continue
         decisions = N.decisions(simulation, noticed, victim_id="", law_id=law_id, took=False)
         name = source_name(simulation, source)
         if not knows(simulation, row_place, source):
             warner = next((npc for npc in noticed if L.law_of_guard(world, npc) == law_id), "") or next(
                 (_s(row.get("npc_id")) for row in decisions if row.get("decision") not in SAY_NOTHING), "")
-            if warner:
+            if warner or ward is not None:
                 changes.append(PowerLawTold(place_id=row_place, source=source, at=L.now(simulation)))
-                lines.append(f"{N.named(world, [warner])} warns you: {name} is forbidden here. Next time it's the law's business.")
+                lines.append(f"{N.named(world, [warner]) if warner else ward.name[:1].upper() + ward.name[1:]} warns you: {name} is "  # type: ignore[union-attr]
+                             "forbidden here. Next time it's the law's business.")
             continue
-        doer = "" if "player" in seen.values() else next(iter(seen.values()))
+        doers = set(seen.values()) or {use.user_id for use in mine}
+        doer = "" if "player" in doers else next(iter(seen.values()), mine[0].user_id)
         act = ActCommitted(act_id=act_id, law_id=law_id, kind=KIND, place_id=here, present=noticed,
                            companions=list(N.companions_at(simulation)), decisions=decisions, band="failure",
                            day=L.today(simulation), minute=L.now(simulation), doer=doer)
         after = react(simulation, act, decisions, victim="")
         changes += [act, *after.changes]
         if fighting:  # nobody is arrested out of a fight: the case is on the record, and the watch comes to it after
-            lines.append(f"{name} is forbidden here, and {N.named(world, noticed)} saw it.")
+            lines.append(f"{name} is forbidden here" + (f", and {N.named(world, noticed)} saw it." if noticed else "."))
             continue
         lines += [f"{name} is forbidden here.", *after.lines]
         guards += [npc for npc in _l(after.arrest.get("npc_ids")) if npc not in guards]

@@ -1,7 +1,7 @@
 # Powers: magic, hacking, faith and gear on one set of rules, and each world's own way of having them
 
 Status: **thirteenth draft, 2026-12-21. The owner accepted every recommendation in section 18 the same day (Q-751 to Q-783 and Q-809 to Q-817);
-being built on branch `rpg-powers`.** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
+built on branch `rpg-powers`, all five steps.** Four forwarded reviews approved the shape and asked for exact rules where two builders could have built two
 games; agents read each draft from the second on, but for the fifth, against the code. Their points are taken in here or answered in the review
 record. A reviewer new to it read the whole eleventh draft, then the changes in the twelfth and in this one, and is satisfied with all five steps
 as ready to build. Checked against `main` at document version 67, by reading; nothing was run or played for it. The owner asked on 2026-12-21
@@ -1068,6 +1068,20 @@ and stays with the lock rules. A door may have both.
   off was no act.
 
 A network with rooms of its own, walked through like a site, isn't planned (section 17).
+
+**As built (step 5).** A tree writes `working: {"kind", "hours"}` on an ability, with a supply it takes and a skill it `rolls_with`; an `open` one names the
+sources it opens. A place's row writes `wards`, each `{"id", "source", "strength", "job"}` with what its job asks for: `owner`, `from` (the place whose
+road it bars; none is every road), `holds: {"fact", "text"}`, and `also` (a `key`, a `person` who knows, a `copy`).
+
+- Every opened ward and warded camp is in the campaign's `powers` section. What a ward holds is taken out of the world as the model and the client see it,
+  with who teaches what, until play brings it out.
+- *Refused* before play: a ward written wrong, one that holds a person's secret, and a main story whose step needs what is behind one with no other way.
+  An opening that isn't the main story's is left out where a ward stops it. *Noted* only: a ward of a source the tree lacks, and one with no other way
+  that no story needs. A key or a copy the world places nowhere counts as one that can be had.
+- A seeking is asked for by typing whom to seek; it has no card, since a card would name everybody the hero has heard of.
+- An opening's band is always `success` to those who notice, and no power opens a cell's lock.
+- **Not built:** the game master placing a teacher, a writing or a warded place (section 11): its designs have no field for one. `cleanse` waits for the
+  disease plan. The three bundles have no working and no ward: their places and trees are for the owner to add to, or the Forge's.
 
 ## 11. What the narrator, the dialogue and the game master are told
 

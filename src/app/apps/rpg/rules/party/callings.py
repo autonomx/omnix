@@ -27,7 +27,7 @@ HELPS: dict[str, frozenset[str]] = {
     "guide": frozenset({"recall_lore"}),
     "guard": frozenset({"intimidate"}),
     "merchant": frozenset({"haggle"}),
-    "scholar": frozenset({"recall_lore"}),
+    "scholar": frozenset({"recall_lore", "working"}),  # a hand at a working (powers.md, 10)
 }
 SCOUT_SEARCH = 1  # a member scouting ahead adds this to the hero's search (party.md, 3)
 # percent: a member on watch sees what comes at the camp (Q-184), by calling, else ``WATCH_ELSE``

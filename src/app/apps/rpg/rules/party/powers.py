@@ -12,7 +12,7 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.party.members import member
-from app.apps.rpg.rules.powers import contract, finding, things
+from app.apps.rpg.rules.powers import contract, finding, opening, things
 
 
 def _health(simulation: Mapping[str, Any]) -> dict[str, tuple[int, int, str]]:
@@ -46,16 +46,16 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
     wanting = things.missing(simulation, ability, npc_id)
     if wanting:
         return refused(wanting)
-    opens = contract.LOCKS in power.opens
+    opens = opening.opens(power)
     if not effect.heal and not power.finds and not opens:
         return refused(f"{called} is for a fight: there is nobody here for {name} to use it on.")
 
-    lock, beyond = ability_use.lock_for(simulation, target, power) if opens else ("", "")
+    way, beyond = opening.choose(simulation, target, power) if opens else (opening.Opening(), "")
     alone = contract.only_finds_or_opens(ability)
     if beyond and (alone and not power.finds or target):
         return refused(beyond)
     found = finding.find(document, power.finds, target=target, turn_key=turn_key) if power.finds else finding.Found()
-    if found.refused and alone and not lock:
+    if found.refused and alone and not way:
         return refused(found.refused)
 
     changes: list[StateChange] = [MemberPowerUsed(npc_id=npc_id, ability_id=ability_id, back_at=things.dawn_after(simulation)),
@@ -75,19 +75,17 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
             lines[0] = f"{name} uses {called}, and {healed} health comes back to {'them' if whom == npc_id else whose}."
     lines += [found.refused] if found.refused else found.lines
     used = ability_use.as_used(simulation, npc_id, power, found=bool(power.finds) and not found.refused and not found.nothing,
-                               lock=lock, turn_key=turn_key)
-    if not lock:
+                               opened=way.place if way else "", turn_key=turn_key)
+    if not way:
         return ability_use.Outcome(changes, lines, used=used)
-    from app.apps.rpg.rules.crime.locks import pick
-
-    picked = pick(simulation, lock, turn_key=turn_key, by_power=called, doer=npc_id)
-    return ability_use.Outcome([*changes, *picked.changes], [*lines, *picked.lines], arrest=picked.arrest, attacker=picked.attacker,
+    opened = opening.use(simulation, way, power, turn_key=turn_key, doer=npc_id)
+    return ability_use.Outcome([*changes, *opened.changes], [*lines, *opened.lines], arrest=opened.arrest, attacker=opened.attacker,
                                used=used)
 
 
 def _only_mends(power: contract.Power) -> bool:
     """Whether mending is all a power could do outside a fight."""
-    return not power.finds and contract.LOCKS not in power.opens
+    return not power.finds and not power.opens
 
 
 __all__ = ["use"]

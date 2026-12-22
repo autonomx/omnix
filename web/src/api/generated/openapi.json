@@ -93803,6 +93803,7 @@
                   "venture_opened": "#/components/schemas/VentureOpened",
                   "visit_changed": "#/components/schemas/VisitChanged",
                   "war_moved": "#/components/schemas/WarMoved",
+                  "ward_opened": "#/components/schemas/WardOpened",
                   "warned_off": "#/components/schemas/WarnedOff",
                   "watch_alerted": "#/components/schemas/WatchAlerted",
                   "watch_arrived": "#/components/schemas/WatchArrived",
@@ -93823,6 +93824,7 @@
                   "work_changed": "#/components/schemas/WorkChanged",
                   "work_done": "#/components/schemas/WorkDone",
                   "workers_named": "#/components/schemas/WorkersNamed",
+                  "working_done": "#/components/schemas/WorkingDone",
                   "world_ticked": "#/components/schemas/WorldTicked",
                   "yielded_settled": "#/components/schemas/YieldedSettled"
                 },
@@ -93975,6 +93977,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/PowerLawTold"
+                },
+                {
+                  "$ref": "#/components/schemas/WardOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/WorkingDone"
                 },
                 {
                   "$ref": "#/components/schemas/CompanionEquipped"
@@ -99369,6 +99377,41 @@
         "title": "WarMoved",
         "type": "object"
       },
+      "WardOpened": {
+        "additionalProperties": false,
+        "description": "A place's ward gave way to a power (powers.md, 10): it bars or sees nothing until a minute of the campaign.",
+        "properties": {
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ward_opened",
+            "default": "ward_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 1,
+            "title": "Until",
+            "type": "integer"
+          },
+          "ward_id": {
+            "minLength": 1,
+            "title": "Ward Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ward_id",
+          "place_id",
+          "until",
+          "type"
+        ],
+        "title": "WardOpened",
+        "type": "object"
+      },
       "WarnedOff": {
         "additionalProperties": false,
         "properties": {
@@ -100940,6 +100983,92 @@
           "id"
         ],
         "title": "WorkflowStepDefinition",
+        "type": "object"
+      },
+      "WorkingDone": {
+        "additionalProperties": false,
+        "description": "A power worked over hours and paid for (powers.md, 10): on what, and in which band its check fell. ``camp_until``:\nthe camp the hero makes at ``place_id`` is warded until that dawn. ``ward_told``: the ward it failed on, whose owner\nknows of that now.",
+        "properties": {
+          "ability_id": {
+            "minLength": 1,
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "at": {
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "band": {
+            "enum": [
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "camp_until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camp Until"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "target_id": {
+            "default": "",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "working_done",
+            "default": "working_done",
+            "title": "Type",
+            "type": "string"
+          },
+          "ward_told": {
+            "default": "",
+            "title": "Ward Told",
+            "type": "string"
+          },
+          "working": {
+            "enum": [
+              "ward",
+              "seek",
+              "open",
+              "mend"
+            ],
+            "title": "Working",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ability_id",
+          "working",
+          "band",
+          "at",
+          "type",
+          "name",
+          "target_id",
+          "place_id",
+          "ward_told"
+        ],
+        "title": "WorkingDone",
         "type": "object"
       },
       "WorkspaceSpec": {

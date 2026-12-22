@@ -23,7 +23,7 @@ Family = Literal[
     "rite", "undertaking",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
-                     "strongbox", "broker", "politics", "word", "rite", "undertaking"]
+                     "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -44,6 +44,7 @@ class SceneEntity:
     topics: tuple[tuple[str, str], ...] = ()  # a person's: (topic id, what it is about) they may be asked of
     steps: tuple[tuple[str, str], ...] = ()  # a person's: (step address, what the step asks) a line may answer
     weaknesses: tuple[tuple[str, str], ...] = ()  # a creature's: (weakness, its names) a line may use (EV-2)
+    working: str = ""  # an ability's: the kind of working it is, which says what it may be for (powers.md, 10)
 
 
 @dataclass(frozen=True)

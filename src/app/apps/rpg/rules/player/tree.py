@@ -342,7 +342,7 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
     budget = _effect_budget(tier)
     ops = [_d(item) for item in _l(row.get("effect_ops"))]
     struck = contract.is_power(row) and contract.strikes(row)  # its blow is its effect, whatever else is written on it
-    if kind == "active" and not ops and not struck:
+    if kind == "active" and not ops and not struck and not contract.working_of(row)[0]:
         errors.append(f"{where}: an active ability has effect_ops")
     if kind != "active" and not ops and not _l(row.get("hooks")) and not _l(row.get("influence_tags")):
         errors.append(f"{where}: a passive ability or trait has effect_ops, hooks or influence_tags")

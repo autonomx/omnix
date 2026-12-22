@@ -471,18 +471,22 @@ NODES = [
          "party/powers.py). A world's sources and kinds are kept beside its creatures (world.py). How a world has its powers: "
          "what one needs, takes and counts (things.py, paying.py), what it risks (risk.py, trail.py), who notices "
          "(noticed.py) and where it is forbidden (crime/forbidden.py, crime/licences.py), how it is found or taught "
-         "(learning.py) and the bond that lends it (bond.py).",
+         "(learning.py) and the bond that lends it (bond.py). Powers worked over hours (workings.py) and a place's own wards, "
+         "which bar, see or hold until one gives way (wards.py, opening.py).",
          [A + "rules/powers/"], key_files=[A + "rules/powers/contract.py", A + "rules/powers/harm.py", A + "rules/powers/blow.py", A + "rules/powers/finding.py",
                                            A + "rules/combat/afflictions.py", A + "rules/combat/areas.py", A + "rules/combat/aims.py",
                                            A + "rules/combat/foe_powers.py", A + "rules/combat/companion_powers.py", A + "rules/party/member_powers.py",
-                                           A + "rules/powers/learning.py", A + "rules/powers/noticed.py", A + "rules/powers/things.py"],
+                                           A + "rules/powers/learning.py", A + "rules/powers/noticed.py", A + "rules/powers/things.py",
+                                           A + "rules/powers/workings.py", A + "rules/powers/wards.py", A + "rules/powers/opening.py"],
          invariants=["A world names its own powers and kinds of harm; the rules know only the shared list of kinds.",
                      "A power refused spends nothing.",
+                     "A working broken off costs only its hours; a ward holds no person's secret, and is never the main story's only way.",
                      "A condition is landed, counted and ended in one place, and a boss is never stunned."],
          tests=["src/tests/unit/rpg/test_powers.py", "src/tests/unit/rpg/test_afflictions.py", "src/tests/unit/rpg/test_finding.py",
                 "src/tests/unit/rpg/test_foe_powers.py", "src/tests/unit/rpg/test_companion_powers.py", "src/tests/unit/rpg/test_power_ways.py",
                 "src/tests/unit/rpg/test_power_law.py", "src/tests/unit/rpg/test_power_politics.py",
-                "src/tests/unit/rpg/test_power_learning.py", "src/tests/unit/rpg/test_power_worlds.py"], docs=["docs/rpg/design/powers.md"]),
+                "src/tests/unit/rpg/test_power_learning.py", "src/tests/unit/rpg/test_power_worlds.py",
+                "src/tests/unit/rpg/test_power_workings.py", "src/tests/unit/rpg/test_power_wards.py", "src/tests/unit/rpg/test_ward_checks.py"], docs=["docs/rpg/design/powers.md"]),
     node("economy", "Economy & trade", "rules",
          "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",

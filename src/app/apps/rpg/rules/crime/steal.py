@@ -260,12 +260,13 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
 def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
                victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
                changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
-               doer: str = "") -> Stolen:
+               doer: str = "", noticed: str = "") -> Stolen:
     """The act, its notices and decisions, and what they set going now: the offence identified by a guard's arrest
-    or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero."""
+    or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero.
+    ``noticed``: the band those there notice it at, where that isn't how it went (a power done in the open)."""
     world = L.world_of(simulation)
     victim = victim_id if victim_id in _d(world.get("npcs")) else ""
-    saw = N.seen(simulation, who, band=band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
+    saw = N.seen(simulation, who, band=noticed or band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
     act = ActCommitted(act_id=act_id, law_id=law_id, kind=kind, place_id=place_id, victim_id=victim_id,
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],

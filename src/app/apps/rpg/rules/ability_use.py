@@ -34,7 +34,7 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import contract, finding, paying, things
+from app.apps.rpg.rules.powers import contract, finding, opening, paying, things
 from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost_gained
@@ -193,12 +193,14 @@ def health_owed(document: Mapping[str, Any], ability: Mapping[str, Any]) -> int:
     return (paying.beyond(document, ability, short) or 0) if short > 0 else 0
 
 
-def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "") -> list[StateChange]:
+def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "",
+          supplies: int | None = None) -> list[StateChange]:
     """Using it: its cost paid, with the things it takes and one of its uses (powers.md, 3), its cooldown begun (a
-    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone."""
+    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone.
+    ``supplies``: how many of the thing it takes, where a failed working keeps some (powers.md, 10)."""
     paid, health = costs(ability, document), health_owed(document, ability)
     simulation = _d(_sections.simulation_state_of(document))
-    changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability)]
+    changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability, supplies=supplies)]
     if health:  # all there is of the pool, and the rest is paid in health
         paid = {**paid, "mana": int(_d(pools(document).get("mana")).get("current") or 0)}
     if any(paid.values()):
@@ -316,7 +318,7 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
     when it does something."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     fighting = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True
-    if fighting and contract.only_finds_or_opens(ability):
+    if fighting and (contract.only_finds_or_opens(ability) or contract.working_of(ability)[0]):
         return f"There is no time for {_s(ability.get('name'))} in a fight."
     if not fighting and ops and all(_s(op.get("op")) == "clear_status" for op in ops) and contract.clears(ability):
         return f"There is nothing here for {_s(ability.get('name'))} to end."
@@ -339,18 +341,17 @@ class Outcome:
     used: tuple[Use, ...] = ()
 
 
-def as_used(simulation: Mapping[str, Any], user_id: str, power: contract.Power | None, *, found: bool = False, lock: str = "",
+def as_used(simulation: Mapping[str, Any], user_id: str, power: contract.Power | None, *, found: bool = False, opened: str = "",
             turn_key: str = "") -> tuple[Use, ...]:
-    """A power used outside a fight, as the place it did its work in takes it: the place it opened, else where they stand."""
+    """A power used outside a fight, as the place it did its work in takes it: the place it ``opened``, else where they
+    stand."""
     if power is None:
         return ()
-    from app.apps.rpg.rules.crime import places
-    from app.apps.rpg.rules.crime.locks import lock_of
     from app.apps.rpg.rules.crime.steal import act_id_for
     from app.apps.rpg.rules.routines import hero_location
 
-    place = (places.strongbox_place(lock) or lock) if lock and lock_of(simulation, lock) else hero_location(simulation)
-    return (Use(user_id, power, place, on_owner=found or bool(lock), act_id=act_id_for(turn_key, 0) if lock else ""),)
+    return (Use(user_id, power, opened or hero_location(simulation), on_owner=found or bool(opened),
+                act_id=act_id_for(turn_key, 0) if opened else ""),)
 
 
 def _refused(line: str) -> Outcome:
@@ -361,22 +362,6 @@ def _companion(simulation: Mapping[str, Any], target: str) -> dict[str, Any]:
     from app.apps.rpg.rules.combat.fighters import companions
 
     return next((_d(row) for row in companions(simulation) if target and _s(_d(row).get("npc_id")) == target), {})
-
-
-def lock_for(simulation: Mapping[str, Any], target: str, power: contract.Power) -> tuple[str, str]:
-    """The lock a power that opens is for (powers.md, 6): the one named, else the only one in reach; or why not."""
-    from app.apps.rpg.rules.crime import locks, places
-
-    if target and locks.lock_of(simulation, target) and not places.locked(simulation, target):
-        return "", "It isn't locked."
-    near = locks.locks_in_reach(simulation)
-    if target and target not in near:
-        return "", "There is no lock like that here to open."
-    if not target and len(near) != 1:
-        return "", ("Which lock do you mean? " + ", ".join(locks.lock_name(simulation, lock) for lock in near) + "."
-                    if near else "There is no lock here to open.")
-    lock = target or near[0]
-    return ("", f"This is beyond {power.name}.") if locks.too_hard(simulation, lock, power) else (lock, "")
 
 
 def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, target: str = "",
@@ -392,18 +377,18 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     name = _s(ability.get("name"))
     simulation = _d(_sections.simulation_state_of(document))
     effect, power = in_fight(ability), contract.power_of(ability)
-    finds, opens = (power.finds, contract.LOCKS in power.opens) if power else ((), False)
+    finds, opens = (power.finds, opening.opens(power)) if power else ((), False)
     mended = _companion(simulation, target) if effect.heal else {}
     if effect.heal and target not in {"", "player"} and not mended and not finds and not opens:
         return _refused(f"{name} mends only you and those who travel with you.")
     alone = power is not None and contract.only_finds_or_opens(ability)
-    lock, beyond = lock_for(simulation, target, power) if opens and power else ("", "")
+    way, beyond = opening.choose(simulation, target, power) if opens and power else (opening.Opening(), "")
     if beyond and (alone and not finds or target):
         return _refused(beyond)
     found = finding.find(document, finds, target=target, turn_key=turn_key) if finds else finding.Found()
-    if found.refused and alone and not lock:
+    if found.refused and alone and not way:
         return _refused(found.refused)
-    if finds and found.nothing and alone and not lock:  # an answer all the same: its pool comes back, not what it used up
+    if finds and found.nothing and alone and not way:  # an answer all the same: its pool comes back, not what it used up
         return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}, turn_key=turn_key)
                         if isinstance(change, (AbilityUsed, ItemRemoved, DeviceUsed))],
                        [f"You use {name}.", *found.lines, *(["What it would have cost you stays with you."] if costs(ability, document) else [])],
@@ -426,21 +411,16 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
                        else HpChanged(delta=healed))
         lines[0] = f"You use {name}, and {healed} health comes back to {_s(mended.get('name')) or 'you'}."
     lines += [*paying.told(spent), *([found.refused] if found.refused else found.lines)]
-    picked = None
-    if lock:
-        from app.apps.rpg.rules.crime.locks import pick
-
-        picked = pick(simulation, lock, turn_key=turn_key, by_power=name)
-        changes += picked.changes
-        lines += picked.lines
+    opened = opening.use(simulation, way, power, turn_key=turn_key) if way and power else opening.Opened()
+    changes += opened.changes
+    lines += opened.lines
     gives = restored(reduce(dict(document), changes)[0], ability)
     if gives is not None:
         changes.append(gives)
         lines.append(restored_words(gives, _d(_d(document.get("state")).get("ability_tree"))))
-    return Outcome(changes, [*lines, *held_abilities.told(changes)], arrest=picked.arrest if picked else {},
-                   attacker=picked.attacker if picked else "",
+    return Outcome(changes, [*lines, *held_abilities.told(changes)], arrest=opened.arrest, attacker=opened.attacker,
                    used=as_used(simulation, "player", power, found=bool(finds) and not found.refused and not found.nothing,
-                                lock=lock, turn_key=turn_key))
+                                opened=way.place if way else "", turn_key=turn_key))
 
 
 def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") -> Outcome:
@@ -465,7 +445,7 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores or bool(effect.clears)
 
 
-__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "health_owed", "in_fight", "known", "lock_for",
+__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "health_owed", "in_fight", "known",
            "needs_a_shooter", "not_ready",
            "out_of_fight", "pools", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

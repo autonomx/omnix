@@ -19,7 +19,6 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
-from app.apps.rpg.rules.ability_use import known as known_abilities
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -1098,7 +1097,7 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     from dataclasses import replace
 
     from app.apps.rpg.session.turn.intent import read_with_model
-    from app.apps.rpg.session.turn.scene import scene_view
+    from app.apps.rpg.session.turn.scene import hero_abilities, scene_view
 
     simulation = _d(_sections.simulation_state_of(session))
     holding = held_abilities.sustained(simulation)
@@ -1106,9 +1105,8 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     if dropped is not None:
         return dropped, IntentCandidate(family="status", confidence=1.0, reason="let_go")
     runtime = _d(_sections.runtime_state_of(session))
-    abilities = tuple((_s(row.get("ability_id")), _s(row.get("name"))) for row in known_abilities(session))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
-    scene = scene_view(simulation, runtime, abilities)
+    scene = scene_view(simulation, runtime, hero_abilities(session))
     if addressee and scene.entity(addressee) is not None:
         scene = replace(scene, focus_id=addressee)
     model = read_with_model(session, scene, text)
@@ -1152,7 +1150,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     """A card the player clicked (EV-9): the reading it carries, planned directly, with no model call. A card from an
     older turn, or one whose reading the scene cannot take, is refused, with no turn taken."""
     from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.scene import scene_view
+    from app.apps.rpg.session.turn.scene import hero_abilities, scene_view
 
     card = _d(action.get("card"))
     turn_count = _sections.turn_count_of(session)
@@ -1160,8 +1158,7 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         return {"ok": False, "error": "stale_card", "status_code": 409,
                 "detail": "That choice was offered before your last turn; choose again."}
     simulation = _d(_sections.simulation_state_of(session))
-    abilities = tuple((_s(row.get("ability_id")), _s(row.get("name"))) for row in known_abilities(session))
-    scene = scene_view(simulation, _d(_sections.runtime_state_of(session)), abilities)
+    scene = scene_view(simulation, _d(_sections.runtime_state_of(session)), hero_abilities(session))
     readings = valid_readings([{**card, "confidence": 1.0}], scene)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     planned = None

@@ -152,7 +152,11 @@ def _camp_weather(simulation: Mapping[str, Any], kind: str, under: Any, minute: 
     if kind != "camp" or weather.scale(simulation) == "off":
         return None
     reading = weather.at(simulation, under, weather.now(simulation) if minute is None else minute)
-    return weather.camp(simulation, reading, weather.protection(simulation))
+    from app.apps.rpg.rules.powers.wards import camp_warded
+
+    # A ward worked on the camp the hero makes here is as good as a tent pitched (powers.md, 10); a night on a road has none.
+    warded = under is None and camp_warded(simulation, _s(_d(_sections.player_state_of(simulation)).get("location_id")))
+    return weather.camp(simulation, reading, weather.protection(simulation) | (frozenset({"shelter"}) if warded else frozenset()))
 
 
 def camp_lines(camped: Any) -> list[str]:

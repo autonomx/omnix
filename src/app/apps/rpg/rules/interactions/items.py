@@ -98,11 +98,14 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
 
 
 def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "") -> ItemOutcome:
-    from app.apps.rpg.rules.powers import learning
+    from app.apps.rpg.rules.powers import learning, wards
 
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
+    copied, told = wards.read(simulation, item)
+    if copied:  # a copy of what a ward holds, read and kept (powers.md, section 10)
+        return ItemOutcome(copied, told, minutes=wards.READ_MINUTES)
     name, kind = _s(item.get("name")) or _id(item), _kind(simulation, item)
     if _id(item) == survival.WATERSKIN:  # a draught from it; the skin stays (needs.md)
         draught = survival.waterskin_draught(simulation)
@@ -493,7 +496,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     works now; a bomb in a fight), put it on or away (it has a place), drop it, or
     offer it for sale (the trade rule finds the buyer, or says there is none)."""
     from app.apps.rpg.rules.interactions.gear import used_up
-    from app.apps.rpg.rules.powers import learning
+    from app.apps.rpg.rules.powers import learning, wards
 
     kind, slot = _kind(simulation, item), _slot(simulation, item)
     usable = ("use",) if kind in _EDIBLE or _id(item) == survival.WATERSKIN or used_up(kind) and _s(
@@ -502,7 +505,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if _d(_sections.combat_state_of(simulation)).get("active") is True:  # only what a fight allows (Q-648)
         return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
-    if not usable and learning.writing_of(simulation, item):
+    if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)):
         usable = ("use",)  # read it
     return (*usable, *wearable, "drop", "sell")
 

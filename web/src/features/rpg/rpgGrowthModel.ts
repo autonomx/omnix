@@ -179,6 +179,8 @@ function asksOf(row: Record<string, unknown>): string[] {
     said('supply') && `Uses up ${count('takes')} ${said('supply')} (${count('supply_left')} left).`,
     said('device') && `Draws on: ${said('device')} ${row.has_device === true ? `(${count('device_left')} left until dawn)` : '(you have none)'}.`,
     count('uses_most') > 0 && `${count('uses_left')} of ${count('uses_most')} uses left ${said('uses_per') === 'day' ? 'today' : 'this fight'}.`,
+    said('working') && `${said('working')}.`,
+    said('clash'),
     count('health') > 0 && `Takes ${count('health')} of your health as things stand.`,
     ...list(row.had_by).map((way) => `${String(way)}.`),
     said('risks'),

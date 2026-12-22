@@ -112,10 +112,11 @@ describe('the growth tree', () => {
   });
 
   it('says what a power asks for, what is left of it, and what it risks', () => {
-    const power = { source: 'Magic', harm: 'fire', law: 'Forbidden here.', tool: 'focus', has_tool: false, supply: 'herb', takes: 2, supply_left: 3, uses_per: 'day', uses_most: 2, uses_left: 1, health: 6, had_by: ['Found and studied'], risks: 'It can turn back.' };
+    const power = { source: 'Magic', harm: 'fire', law: 'Forbidden here.', tool: 'focus', has_tool: false, supply: 'herb', takes: 2, supply_left: 3, uses_per: 'day', uses_most: 2, uses_left: 1, working: 'A ward, 4 hours', clash: 'Clashes with what guards the gate.', health: 6, had_by: ['Found and studied'], risks: 'It can turn back.' };
     const ability = parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', power }] }] } })!.paths[0].abilities[0];
-    expect(abilityPowerLines(ability).slice(-7)).toEqual([
+    expect(abilityPowerLines(ability).slice(-9)).toEqual([
       'Forbidden here.', 'Needs: focus (you have none).', 'Uses up 2 herb (3 left).', '1 of 2 uses left today.',
+      'A ward, 4 hours.', 'Clashes with what guards the gate.',
       'Takes 6 of your health as things stand.', 'Found and studied.', 'It can turn back.',
     ]);
   });

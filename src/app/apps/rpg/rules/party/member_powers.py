@@ -42,9 +42,9 @@ def does(ability: Mapping[str, Any]) -> frozenset[str]:
 
 def _theirs_to_use(ability: Mapping[str, Any]) -> bool:
     """Whether a companion could use it at all: a power used, not worn or held; that strikes, if it does, by itself and
-    not with the hero's weapon; and no plain one, which is the hero's alone (Q-817)."""
+    not with the hero's weapon; and no plain one and no working, which are the hero's alone (Q-817; powers.md, 10)."""
     power = contract.power_of(ability)
-    return (power is not None and not power.plain and power.carrier != contract.WEAPON and not _s(ability.get("requires_augment"))
+    return (power is not None and not power.plain and not power.working and power.carrier != contract.WEAPON and not _s(ability.get("requires_augment"))
             and _s(ability.get("kind") or "active") == "active" and not held_abilities.uses(ability).sustained)
 
 

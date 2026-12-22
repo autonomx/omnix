@@ -577,6 +577,22 @@ export const PLAY_SECTIONS: PlaySection[] = [
   },
 ];
 
+const WARD_WRONG: Record<string, string> = {
+  id: 'has no id, or another ward’s', job: 'does none of the jobs a ward can do (bars, sees, holds)',
+  source: 'is made by no source of powers the game knows', strength: 'has a strength outside 10 to 22',
+  owner: 'sees for nobody, or names an owner the world does not have', from: 'bars the road from a place the world does not have',
+  holds: 'does not say what it holds', secret: 'holds a person’s secret, which is theirs alone to tell',
+  key: 'names a key the world does not have', copy: 'names a copy the world does not have', person: 'names a person the world does not have',
+};
+
+/** A finding about a ward: its own id may hold colons, and what is wrong comes last. */
+function describeWard(finding: string): string {
+  const [code, ...parts] = finding.split(':');
+  if (code !== 'play_section_bad_ward') return `The ward ${parts.join(':')} bars or holds something no one gets at another way (a note: it can be published)`;
+  const why = parts.pop() ?? '';
+  return `The ward ${parts.join(':')} ${WARD_WRONG[why] ?? 'is not written well'}`;
+}
+
 /** What a release finding means, for the author: ``play_section_unknown_person:routines:npc:x`` and the like. */
 export function describeFinding(finding: string, name: NameOf): string {
   const [code, section, ...rest] = finding.split(':');
@@ -611,6 +627,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_no_one_sells_a_shooter: 'has an ability that needs a weapon that shoots, which no one sells; stalls sell a plain bow (a note: it can be published)',
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
+  if (code === 'play_section_bad_ward' || code === 'play_section_ward_no_other_way') return describeWard(finding);
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;
   return finding.replace(/^play_section_invalid:/, 'Not valid: ');

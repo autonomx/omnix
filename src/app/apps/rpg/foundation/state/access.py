@@ -245,7 +245,8 @@ def passage_of(simulation: Any) -> Any:
 
 def powers_of(simulation: Any) -> Any:
     """What the campaign's powers left behind (powers.md, 12): ``{"found": {ability: minute}, "trails": {user: {owner:
-    [uses]}}, "known": {owner: {user: minute}}, "told": {place: {source: minute}}}``. Read through ``rules/powers``."""
+    [uses]}}, "known": {owner: {user: minute}}, "told": {place: {source: minute}}, "wards": {ward: {"until": minute,
+    "told": minute}}, "camps": {place: until}}``. Read through ``rules/powers``."""
     return _kept(simulation, "powers")
 
 

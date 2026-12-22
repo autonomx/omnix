@@ -288,10 +288,12 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
     for row in listed:
         row = dict(row) if isinstance(row, Mapping) else {"id": clean_text(row)}
         entity = places.get(clean_text(row.get("id")), {})
-        filled = {key: value for key, value in {
+        filled: dict[str, Any] = {key: value for key, value in {
             "name": clean_text(entity.get("name")), "region_id": clean_text(entity.get("region_id")),
             "description": public_text(entity),
         }.items() if value and not clean_text(row.get(key))}
+        if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
+            filled["wards"] = entity["wards"]
         if clean_text(row.get("id")):
             rows.append({**row, **filled})
     return rows

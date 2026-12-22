@@ -626,6 +626,32 @@ class PowerLawTold(_Change):
     at: int = Field(ge=0)
 
 
+class WardOpened(_Change):
+    """A place's ward gave way to a power (powers.md, 10): it bars or sees nothing until a minute of the campaign."""
+
+    type: Literal["ward_opened"] = "ward_opened"
+    ward_id: str = Field(min_length=1)
+    place_id: str = Field(min_length=1)
+    until: int = Field(ge=1)
+
+
+class WorkingDone(_Change):
+    """A power worked over hours and paid for (powers.md, 10): on what, and in which band its check fell. ``camp_until``:
+    the camp the hero makes at ``place_id`` is warded until that dawn. ``ward_told``: the ward it failed on, whose owner
+    knows of that now."""
+
+    type: Literal["working_done"] = "working_done"
+    ability_id: str = Field(min_length=1)
+    name: str = ""
+    working: Literal["ward", "seek", "open", "mend"]
+    target_id: str = ""
+    band: Literal["strong", "success", "cost", "failure"]
+    place_id: str = ""
+    at: int = Field(ge=0)
+    camp_until: int | None = None
+    ward_told: str = ""
+
+
 # Why a held or readied ability ended (edge-reactions-and-sustain.md, 4.4): each start has exactly one end.
 EndedBy = Literal["let_go", "replaced", "stunned", "downed", "heavy_blow", "fight_over", "rested", "ran_out", "spent",
                   "silenced"]
@@ -4141,7 +4167,7 @@ StateChange = Annotated[
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled | CompanionPicked | MemberPowerUsed | (DeviceUsed | PowerFound | TrailChanged | PowerLawTold) | CompanionEquipped | CompanionGearReturned
+    | CompanionLevelled | CompanionPicked | MemberPowerUsed | (DeviceUsed | PowerFound | TrailChanged | PowerLawTold | WardOpened | WorkingDone) | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

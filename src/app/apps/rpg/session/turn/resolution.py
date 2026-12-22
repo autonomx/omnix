@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import CheckResolved, ItemRemoved, StateChange, TimeAdvanced, TurnCounted
+from app.apps.rpg.foundation.state.changes import ActCommitted, CheckResolved, ItemRemoved, StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.checks import check
@@ -32,7 +32,7 @@ from app.apps.rpg.rules.interactions.items import (
 )
 from app.apps.rpg.rules.party.join import join, leave
 from app.apps.rpg.rules.party.orders import POWER, can_use_now, order
-from app.apps.rpg.rules.powers import noticed, paying
+from app.apps.rpg.rules.powers import contract, noticed, paying, wards
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import wait_for
@@ -94,18 +94,26 @@ def _used_out_of_fight(session: Mapping[str, Any], used: ability_use.Outcome, tu
     """An ability used with no fight on, the hero's or a companion's: a few minutes, and what whoever saw it does."""
     if used.refused:
         return Resolution([next_turn(session)], used.lines, refused=True, told=False)
-    changes, lines, minutes = list(used.changes), list(used.lines), ABILITY_MINUTES
+    changes, lines, more = seen_at_it(session, used, turn_key)
+    minutes = ABILITY_MINUTES + more
+    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn")
+
+
+def seen_at_it(session: Mapping[str, Any], used: Any, turn_key: str, *, who: Any = None) -> tuple[list[StateChange], list[str], int]:
+    """A power's changes and lines with what comes of it, and the minutes that takes: ``used`` is an ability's outcome or a
+    working's end, ``who`` those there to notice where that isn't whoever is there now."""
+    changes, lines = list(used.changes), list(used.lines)
     # Whoever owns the place and whoever saw it: a trail, and a law against such powers (powers.md, 9). Whoever saw it
     # open a lock may act on it too, as on a pick (crime-and-law.md, 9).
     after, _ = reduce(dict(session), changes)
-    seen = noticed.after(_d(_sections.simulation_state_of(after)), used.used)
+    seen = noticed.after(_d(_sections.simulation_state_of(after)), used.used, who=who)
     changes, lines = [*changes, *seen.changes], [*lines, *seen.lines]
     guards = list(dict.fromkeys(_s(npc) for by in (used.arrest, seen.arrest) for npc in _l(by.get("npc_ids"))))
     arrest = {"law_id": _s(used.arrest.get("law_id") or seen.arrest.get("law_id")), "npc_ids": guards} if guards else {}
     reacted = _crime_reaction(session, changes, arrest=arrest, attacker=used.attacker or seen.attacker, turn_key=turn_key)
-    if reacted is not None:
-        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
-    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn")
+    if reacted is None:
+        return changes, lines, 0
+    return [*changes, *reacted[0]], [*lines, *reacted[1]], reacted[2]
 
 
 def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution | None:
@@ -122,6 +130,10 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
                           told=False)
     if not fighting and not against:
         turn_key = str(next_turn(session).turn_count)
+        if contract.working_of(ability)[0]:  # hours of it (powers.md, 10)
+            from app.apps.rpg.session.turn.working import worked
+
+            return worked(session, ability, planned.second_target_id, turn_key=turn_key)
         return _used_out_of_fight(session, ability_use.out_of_fight(session, ability, target=planned.second_target_id,
                                                                     turn_key=turn_key), turn_key)
     refusal = ability_use.not_ready(session, ability) or (ability_use.gives_nothing(session, ability) if fighting else "")
@@ -448,17 +460,27 @@ def law_around(planned: PlannedAction, session: Mapping[str, Any],
                               going_to=planned.target_id if planned.mechanic == "travel" else "")
     if there:
         reported, _ = reduce(dict(session), there)
-        resolved = resolve(reported)
+        resolved = _wards_saw(reported, resolve(reported))
         return replace(resolved, changes=[*there, *resolved.changes], lines=[*said, *resolved.lines]) \
             if resolved is not None else None
     first = reach.law_first(simulation, turn_key=str(next_turn(session).turn_count))
     if first is None:
-        return resolve(session)
+        return _wards_saw(session, resolve(session))
     changes, lines, minutes = first
     if lines:  # the watch stops the hero: the action waits
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn")
-    resolved = resolve(session)  # nothing came of it: the action goes on, the entry cleared
+    resolved = _wards_saw(session, resolve(session))  # nothing came of it: the action goes on, the entry cleared
     return replace(resolved, changes=[*resolved.changes, *changes]) if resolved is not None else None
+
+
+def _wards_saw(session: Mapping[str, Any], resolved: Resolution | None) -> Resolution | None:
+    """A turn with what a ward that sees tells of the offences done under it (powers.md, 10), known at once."""
+    acts = [change for change in resolved.changes if isinstance(change, ActCommitted)] if resolved is not None else []
+    if resolved is None or not acts:
+        return resolved
+    after, _ = reduce(dict(session), resolved.changes)
+    told, lines = wards.reports(_d(_sections.simulation_state_of(after)), acts)
+    return replace(resolved, changes=[*resolved.changes, *told], lines=[*resolved.lines, *lines]) if told else resolved
 
 
 # The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft

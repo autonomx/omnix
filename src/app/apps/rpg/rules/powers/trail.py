@@ -75,9 +75,9 @@ def found_out(simulation: Mapping[str, Any], npc_id: str) -> str:
 
     group = _s(group_members(simulation).get(npc_id))
     if knows(simulation, npc_id) is not None:
-        return "the hero has used powers in their own places without leave: they followed the trail back"
+        return "the hero has used powers in their own places without leave: they followed the trail back, or a ward of theirs told them"
     if group and knows(simulation, group) is not None:
-        return f"the hero has used powers in {owner_name(simulation, group)}'s places without leave: the trail was followed back"
+        return f"the hero has used powers in {owner_name(simulation, group)}'s places without leave: the trail was followed back, or a ward of theirs saw it"
     return ""
 
 

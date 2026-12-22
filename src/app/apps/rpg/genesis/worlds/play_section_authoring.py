@@ -28,6 +28,7 @@ from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
 from .semantic_validation import belief_release_notes, play_section_release_findings
+from .ward_checks import ward_notes
 from .world_readiness import world_readiness
 from .world_play_sections import (
     PlaySectionsDraft,
@@ -39,6 +40,7 @@ from .world_play_sections import (
     with_play_sections,
 )
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.powers.contract import sources
 
 
 class PlaySectionsInvalidError(ValueError):
@@ -116,16 +118,19 @@ def _references(revision: WorldRevisionDocument | None) -> dict[str, list[dict[s
             key=lambda row: (row["name"].casefold(), row["id"]),
         )
 
-    places = published_locations(canon, dict(revision.topology), dict(revision.entity_manifest).get("locations") or ())
     return {
         "people": named(lore_rows(canon, "characters")),
-        "places": named(places),
+        "places": named(_places(revision)),
         "items": named(lore_rows(canon, "items")),
         "creatures": named(lore_rows(canon, "bestiary")),
         "regions": named(lore_rows(canon, "regions")),
         "quests": named(lore_rows(canon, "quests")),
         "shots": named(_shots(canon)),
     }
+
+
+def _places(revision: WorldRevisionDocument) -> list[dict[str, Any]]:
+    return published_locations(dict(revision.canon), dict(revision.topology), dict(revision.entity_manifest).get("locations") or ())
 
 
 def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> dict[str, Any]:
@@ -144,7 +149,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
-         *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world))]
+         *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
+         *ward_notes(_places(revision), sources(_tree(world)))]
         if revision is not None else []
     )
     return {

@@ -213,6 +213,11 @@ def _offered(world_model: Mapping[str, Any]) -> Iterable[tuple[str, dict[str, An
                 yield str(provider), offer, added
 
 
+def sellers_of(world_model: Mapping[str, Any], item_id: str) -> list[str]:
+    """Who sells a thing, in the world's order."""
+    return list(dict.fromkeys(seller for seller, _offer, added in _offered(world_model) if _s(added.get("item_id")) == item_id))
+
+
 def _written_in(world_model: Mapping[str, Any], added: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     item_id = _s(added.get("item_id"))
     own = next((row for row in map(_d, _l(world_model.get("items"))) if _s(row.get("id")) == item_id), {})
@@ -445,4 +450,4 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
 
 
 __all__ = ["TOPIC", "TO_FIND", "Way", "carried", "choices", "for_sale", "found", "hint", "learn", "lessons_here", "minutes", "must_be_found", "needs",
-           "placed", "price", "read", "rows_of", "taught", "teacher_here", "to_find", "told_by", "topics", "ways_to", "writing_of"]
+           "placed", "price", "read", "rows_of", "sellers_of", "taught", "teacher_here", "to_find", "told_by", "topics", "ways_to", "writing_of"]

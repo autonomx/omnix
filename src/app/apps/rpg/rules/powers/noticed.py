@@ -1,5 +1,5 @@
 """What follows from powers having been used (powers.md, section 3, step 6): the trail they leave with whoever owns the
-place, and the law of the place, if somebody noticed. Asked once a turn with everything the party used in it. Pure.
+place, what a ward that sees there tells its owner, and the law of the place, if somebody noticed. Asked once a turn with everything the party used in it. Pure.
 """
 from __future__ import annotations
 
@@ -10,18 +10,20 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.party import member_powers
-from app.apps.rpg.rules.powers import contract, trail
+from app.apps.rpg.rules.powers import contract, trail, wards
 from app.apps.rpg.rules.powers.trail import Use
 
 
-def after(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False) -> Any:
-    """The changes, lines, arrest and attacker (the law's ``Reaction``) after a turn's uses."""
+def after(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False, who: Any = None) -> Any:
+    """The changes, lines, arrest and attacker (the law's ``Reaction``) after a turn's uses. ``who``: those there to notice,
+    where that isn't whoever is there now (a working's, as it began)."""
     from app.apps.rpg.rules.crime import forbidden
     from app.apps.rpg.rules.crime.steal import Reaction
 
     left, told = trail.left(simulation, uses)
-    law = forbidden.used(simulation, uses, fighting=fighting)
-    return Reaction(changes=[*left, *law.changes], lines=[*told, *law.lines], arrest=law.arrest, attacker=law.attacker)
+    saw, felt = wards.saw_powers(simulation, uses, left)
+    law = forbidden.used(simulation, uses, fighting=fighting, who=who)
+    return Reaction(changes=[*left, *saw, *law.changes], lines=[*told, *felt, *law.lines], arrest=law.arrest, attacker=law.attacker)
 
 
 def in_fight(simulation: Mapping[str, Any], combat: Mapping[str, Any], hero: contract.Power | None) -> list[Use]:

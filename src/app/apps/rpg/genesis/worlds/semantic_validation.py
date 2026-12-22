@@ -135,6 +135,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
 
     from .lore_sections import lore_rows
     from .published_world_setup import published_locations, published_routes
+    from .ward_checks import ward_findings
     from .world_play_sections import play_section_findings
 
     canon = dict(world_revision.canon or {})
@@ -150,7 +151,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument) -> tupl
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
     ) + lines + _politics_findings(canon, {str(row["id"]): str(row.get("region_id") or "") for row in locations},
-                                regions) + _kin_findings(canon)
+                                regions) + _kin_findings(canon) + ward_findings(canon, locations)
 
 
 def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:

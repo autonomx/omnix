@@ -373,33 +373,62 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     return None
 
 
+NIGHT_HOURS = 8
 CAMP_SHARE = 2  # a camp's chance is the road's hostile chance divided by this (Q-184)
 
 
-def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | None:
-    """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``: only in the wild
-    (never in a settlement, nor a site's rooms), with no encounter or fight here, at half the road's hostile chance by
-    the ``camp_encounters`` setting (doubled in a dangerous region, as on the road), on a seeded roll."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+def in_the_wild(simulation: Mapping[str, Any]) -> bool:
+    """Whether the hero stands where a camp could be come upon: never in a settlement, nor in a site's rooms."""
+    here = routines.hero_location(simulation)
+    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
+    return bool(region_of(simulation, here)) and not place.get("site_id") and routines.is_wild(simulation)
+
+
+def _camp_chance(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
+    """The hostile band that could come at a camp here tonight and its chance in a hundred; ({}, 0) for none: only in
+    the wild, with no encounter or fight here, at half the road's hostile chance by the ``camp_encounters`` setting
+    (doubled in a dangerous region, as on the road)."""
     from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
 
     here = routines.hero_location(simulation)
-    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
     region = region_of(simulation, here)
-    if (not region or place.get("site_id") or not routines.is_wild(simulation) or encounter_of(simulation)
+    if (not in_the_wild(simulation) or encounter_of(simulation)
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
-        return None
+        return {}, 0
     cards = [card for card in usable(simulation, region) if _s(card.get("kind")) == "hostile"]
     if not cards:
-        return None
+        return {}, 0
     chance = BASE_CHANCE["hostile"] * amount(simulation, "camp_encounters") // 100 // CAMP_SHARE
     chance *= DANGER_WEIGHT if dangerous(simulation, region) else 1
     from app.apps.rpg.rules import weather
 
     if weather.scale(simulation) != "off":  # a storm keeps some bands in (weather-and-seasons.md, 2.3)
         chance = weather.wayside(simulation, weather.here(simulation, here), "hostile").of(chance)
-    return cards[0] if deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
+    return cards[0], chance
+
+
+def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | None:
+    """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``, on a seeded roll
+    of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10)."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.powers.wards import camp_warded
+
+    card, chance = _camp_chance(simulation)
+    here = routines.hero_location(simulation)
+    if chance > 0 and camp_warded(simulation, here):
+        chance = max(1, chance // 2)
+    return card if card and deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
+
+
+def band_within(simulation: Mapping[str, Any], hours: int, *, turn_key: str) -> dict[str, Any] | None:
+    """The hostile band that comes upon hours spent awake at work in the wild (powers.md, 10), or ``None``: a camp's own
+    chance, by the hours' share of a night of eight."""
+    from app.apps.rpg.rules.combat.runtime_core import combat_seed, deterministic_roll
+
+    card, chance = _camp_chance(simulation)
+    seed = combat_seed({}, "power:band", _s(_sections.rng_seed_of(simulation)), turn_key, routines.hero_location(simulation))
+    return card if card and deterministic_roll(seed, 1, 100 * NIGHT_HOURS) <= chance * hours else None
 
 
 def toll_for(simulation: Mapping[str, Any]) -> int:
@@ -965,7 +994,7 @@ def strangers_here(simulation: Mapping[str, Any]) -> list[str]:
     return [_s(npc) for npc in _l(encounter_of(simulation).get("strangers")) if _s(npc) in present]
 
 
-__all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size",
+__all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size", "band_within", "camp_due",
            "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "holdup_card",
-           "holdup_left", "kept", "open_encounter", "open_holdup",
+           "holdup_left", "in_the_wild", "kept", "open_encounter", "open_holdup",
            "passed", "region_of", "settle", "shape_of", "strangers_here", "toll_for", "usable", "wanted"]

@@ -573,6 +573,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),
+            # The wards on it (powers.md, 10): what each bars, sees or holds stays on the server until it gives way.
+            **({"wards": wards} if (wards := [dict(ward) for ward in _rows(row.get("wards"))]) else {}),
         }
     return {
         "schema_version": WORLD_MODEL_SCHEMA,

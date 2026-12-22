@@ -146,6 +146,8 @@ from .changes import (
     DeviceUsed,
     PowerFound,
     PowerLawTold,
+    WardOpened,
+    WorkingDone,
     TrailChanged,
     EncounterSpotted,
     MemberNeedsChanged,
@@ -1685,7 +1687,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             _show_party(writer)
         else:
             _write_items(writer, spent_one(_items(writer)))
-    elif isinstance(change, (PowerFound, TrailChanged, PowerLawTold)):
+    elif isinstance(change, (PowerFound, TrailChanged, PowerLawTold, WardOpened, WorkingDone)):
         _of_powers(writer, change)
     elif isinstance(change, AbilityHeld):
         kept = writer.get(_PLAYER + ("held_abilities",))
@@ -3545,8 +3547,9 @@ def _ambient_talk(writer: _Writer, change: StateChange) -> None:
 _POWERS = ("simulation_state", "powers")
 
 
-def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold) -> None:
-    """The powers the party found, the trails left with a place's owner, and the laws against a source the hero knows."""
+def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold | WardOpened | WorkingDone) -> None:
+    """The powers the party found, the trails left with a place's owner, the laws against a source the hero knows, the
+    wards that gave way, and the camps warded."""
     held = writer.get(_POWERS)
     powers = dict(held) if isinstance(held, dict) else {}
 
@@ -3558,6 +3561,18 @@ def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold
     elif isinstance(change, PowerLawTold):
         powers["told"] = {**dict(powers.get("told") or {}),
                           change.place_id: {change.source: change.at, **rows("told", change.place_id)}}
+    elif isinstance(change, WardOpened):
+        powers["wards"] = {**dict(powers.get("wards") or {}),
+                           change.ward_id: {**rows("wards", change.ward_id), "until": change.until}}
+    elif isinstance(change, WorkingDone):
+        if change.camp_until is not None and change.place_id:  # one a night, and those of nights gone by are forgotten
+            powers["camps"] = {**{place: until for place, until in dict(powers.get("camps") or {}).items() if until > change.at},
+                               change.place_id: change.camp_until}
+        if change.ward_told:
+            powers["wards"] = {**dict(powers.get("wards") or {}),
+                               change.ward_told: {**rows("wards", change.ward_told), "told": change.at}}
+        if powers == held or not powers:
+            return  # what it did is the other changes' to write
     else:
         trails = {**rows("trails", change.user_id), change.owner_id: copy_state(change.entries)}
         powers["trails"] = {**dict(powers.get("trails") or {}),

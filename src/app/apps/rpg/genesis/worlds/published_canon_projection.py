@@ -16,7 +16,10 @@ AUTHORED_CANON = "published_world"
 # from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
 # they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
 # What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
-_OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers"})
+_OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards"})
+# These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
+# a ward's row says what it holds, and from whom it may be had (powers.md, 10).
+_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "wards"})
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"}) | _OF_POWERS
 
 
@@ -26,6 +29,12 @@ def _mapping(value: Any) -> dict[str, Any]:
 
 def _rows(value: Any) -> list[dict[str, Any]]:
     return [dict(row) for row in value or () if isinstance(row, Mapping)]
+
+
+def _without_powers(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _without_powers(row) for key, row in value.items() if key not in _LEARNED_IN_PLAY}
+    return [_without_powers(row) for row in value] if isinstance(value, (list, tuple)) else value
 
 
 def _slug(value: str) -> str:
@@ -95,7 +104,7 @@ def project_published_canon(
     ``topology`` (the world revision's) names the world's places, which the canon itself may not list.
     """
 
-    bible = deepcopy(dict(canon))
+    bible = _without_powers(deepcopy(dict(canon)))
     bible["campaign_id"] = campaign_id
     bible["canon_revision"] = int(bible.get("canon_revision") or canon_revision or 1)
     existing_documents = _rows(bible.get("documents"))

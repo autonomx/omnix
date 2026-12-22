@@ -373,6 +373,15 @@ The four strict xfails in the playthrough suite:
   the setting "Dangers of power". The Forge writes it all (`progression_authoring` prompt version 6), and a tree that asks
   for what its world hasn't got is sent back. The three bundles have their teachers, writings, sources and one law
   (Vesper-9's Saint Voltage Market), for the owner to read; two small test worlds, modern and medieval without magic, play the same rules.
+  Step 5, built: workings, powers that take hours and a supply and one check (a ward around a camp, a seeking, an opening, a
+  mending), and wards: a place's own, each of one source, one strength and one job (it bars, it sees or it holds). A world
+  whose main story needs what only a power gets at is refused before play. No bundled world has a working or a ward yet, and the
+  game master can't place a teacher, a writing or a ward (section 11's last point): its designs have no field for them.
+  Found on the way and put right: the intent prompt cut its scene at 80 rows with the offers first, so in Aurelia and
+  Vesper-9 the model was never shown the hero's abilities, quests or skills (since `2124e43954`); offers sold elsewhere, then
+  things not here, are now left out first (prompt 38).
+  Owed: the intent gate for prompts 36 to 38, the narration gate, the Forge's prompt 7 on a real model, 2,000 fights a side
+  and fights with foes' powers, the playthrough suite.
 
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).

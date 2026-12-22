@@ -116,6 +116,7 @@ class DialoguePlan:
     aspiration_word: str = ""
     aspiration_changes: tuple[StateChange, ...] = ()
     powers_asked_about: tuple[dict[str, Any], ...] = ()  # what they know of where each can be found (powers.md, 9)
+    records_asked_about: tuple[dict[str, Any], ...] = ()  # what they tell of a record a ward holds (powers.md, 10)
     power_changes: tuple[StateChange, ...] = ()
     powers_in_their_places: str = ""  # that a trail led back to the hero, for an owner who has followed it (powers.md, 9)
     now: str = ""
@@ -140,6 +141,7 @@ class DialoguePlan:
             **({"now": self.now} if self.now else {}),
             **({"asked_what_they_want_from_life": self.aspiration} if self.aspiration else {}),
             **({"powers_asked_about": list(self.powers_asked_about)} if self.powers_asked_about else {}),
+            **({"records_asked_about": list(self.records_asked_about)} if self.records_asked_about else {}),
             **({"knows_of_the_heros_powers": self.powers_in_their_places} if self.powers_in_their_places else {}),
             **({"how_they_take_your_word_on_what_they_want": self.aspiration_word} if self.aspiration_word else {}),
             "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
@@ -445,9 +447,11 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     if known(simulation, speaker_id):
         found += [(URGE, "urging them on in what they want from life"),
                   (DISSUADE, "talking them out of what they want from life")]
+    from app.apps.rpg.rules.powers import wards
     from app.apps.rpg.rules.powers.learning import topics as powers_to_find
 
     found += powers_to_find(simulation, speaker_id)
+    found += wards.topics(simulation, speaker_id)
     if news_here(simulation, routines.hero_location(simulation)):
         found.append((NEWS, "news, rumours, what is going about"))
     if _local_sky(simulation, speaker_id, npc):
@@ -607,10 +611,12 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
     from app.apps.rpg.foundation.state import kinship as _kinship
     from app.apps.rpg.rules.aspirations.view import now_line
+    from app.apps.rpg.rules.powers import wards
     from app.apps.rpg.rules.powers.learning import told_by
     from app.apps.rpg.rules.powers.trail import found_out
 
     powers, power_changes = told_by(simulation, speaker_id, () if terms.brushed else topics)
+    records, record_changes = wards.told_by(simulation, speaker_id, () if terms.brushed else topics)
 
     return DialoguePlan(
         speaker_id=speaker_id, speaker_name=name, role=role_of(simulation, speaker_id), stance=stance,
@@ -641,7 +647,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         coins=_currency.units(_sections.world_model_of(simulation)),
         aspiration=aspiration, aspiration_word=aspiration_word,
         aspiration_changes=(*aspiration_changes, *word_changes),
-        powers_asked_about=tuple(powers), power_changes=tuple(power_changes),
+        powers_asked_about=tuple(powers), records_asked_about=tuple(records),
+        power_changes=(*power_changes, *record_changes),
         powers_in_their_places=found_out(simulation, speaker_id),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )

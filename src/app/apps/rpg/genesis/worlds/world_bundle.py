@@ -22,10 +22,10 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # its creatures their attacks; an older install refuses it, rather than dropping what it doesn't know.
 # Version 5 (powers.md, 15): it may have sources of powers, abilities that are powers, creatures and people who use
 # them, and creatures that stand in their own way to a kind of harm; people who teach powers and writings that hold them,
-# devices that hold uses, and laws and polities against a source.
+# devices that hold uses, laws and polities against a source, and wards on its places.
 WORLD_BUNDLE_VERSION = 5
 SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
-_OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses"})
+_OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"

@@ -203,6 +203,7 @@ def state_flags(state: Mapping[str, Any]) -> set[str]:
 
 
 BARRED = "barred"
+WARDED = "warded:"  # by a ward the hero can't pass, before its id
 NO_WAY = "no_way"  # the means cannot take any of the route's ways (travel-modes.md, section 5)
 REQUIRES = "requires:"  # the route needs a permit or access the hero does not hold (section 3, phase 3)
 WALKING = frozenset({"road", "track"})
@@ -213,7 +214,7 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
     """The one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5): "" when ``edge`` is open at
     ``minute`` (the clock's when None) to a means that takes ``ways`` (walking's by default), else why: ``barred`` by
     the world's flags, ``no_way`` when the means takes none of the route's ways, ``requires:<what>`` when the route
-    needs access the hero does not hold, or ``closed:<season>`` in a season the road names in ``closed_in``
+    needs access the hero does not hold, ``warded:<id>`` where a ward keeps them out, or ``closed:<season>`` in a season the road names in ``closed_in``
     (``seasons`` False leaves seasons out, to find the way a closure blocks; ``access`` False leaves out what the
     hero holds, to find the permit a road needs). Weather never closes a road; the
     setting does not change this. Nothing else decides whether an edge can be taken."""
@@ -227,6 +228,12 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
         missing = next((need for need in edge.requires if need not in held), "")
         if missing:
             return REQUIRES + missing
+    if access:
+        from app.apps.rpg.rules.powers.wards import bar  # a ward across the way in (powers.md, section 10)
+
+        ward = bar(state, edge.to_location, edge.from_location, minute)
+        if ward is not None:
+            return WARDED + ward.ward_id
     if seasons and edge.closed_in:
         from app.apps.rpg.foundation.core.seasons import season_on
 
@@ -252,5 +259,5 @@ def held_access(state: Mapping[str, Any]) -> set[str]:
 
 
 __all__ = ["BARRED", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
-           "WALKING", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
+           "WALKING", "WARDED", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
            "road_open", "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

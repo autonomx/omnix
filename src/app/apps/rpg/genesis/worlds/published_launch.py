@@ -673,7 +673,7 @@ def _with_completed_creation(session: dict[str, Any], session_id: str) -> dict[s
 
 
 def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any], new_game: Mapping[str, Any] | None,
-                scenario_id: str = "", world_id: str = "") -> tuple[str, dict[str, Any] | None]:
+                scenario_id: str = "", world_id: str = "", revision: Any = None) -> tuple[str, dict[str, Any] | None]:
     """The new campaign's main story (main-story.md, 1): the player's premise from the wizard (Q-96), and the
     world's own arc, checked against the canon it is launched from (one that no longer fits is left out), with the
     launched opening's own first quests where the story names them (Q-144). The world's id qualifies a lore
@@ -689,7 +689,7 @@ def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any], new_game: Ma
         return premise, None
     try:
         segment = safe_bundle_segment(world_id) if world_id else ""
-        return premise, for_opening(checked_main_story(raw, story_canon(canon)), scenario_id, segment)
+        return premise, for_opening(checked_main_story(raw, story_canon(canon, revision)), scenario_id, segment)
     except ArcRefused as exc:
         logging.getLogger(__name__).info("rpg_main_story_left_out world=%s reason=%s", world.get("id"), exc)
         return premise, None
@@ -817,7 +817,7 @@ def launch_published_scenario(
     canon = _record(revision.canon)
     under_way = bool(int(_record(scenario.starting_resources).get("turn") or 0))  # as _continue_in_progress reads it
     premise, main_story = ("", None) if under_way else _main_story(world, canon, new_game, str(scenario.scenario_id),
-                                                                          str(world_id))
+                                                                          str(world_id), revision)
     gameplay_payload = dict(gameplay or {})
     player_payload = dict(player or {})
     player_payload.setdefault("name", "Alyndra")

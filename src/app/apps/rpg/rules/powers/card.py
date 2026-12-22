@@ -26,10 +26,22 @@ def card(document: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, A
     ways = contract.had_by(ability, world.source(simulation, _s(ability.get("power"))))
     health, risks = ability_use.health_owed(document, ability), risk.words(simulation, ability)
     said = [HAD_BY[way] for way in ways if way in HAD_BY]
+    clash = missed(simulation, contract.working_of(ability)[1])
     law = forbidden.known_law(simulation, contract.power_of(ability), _s(_d(_sections.player_state_of(simulation)).get("location_id")))
     return {**things.carried(simulation, ability), **({"law": law} if law else {}),
             **({"uses_per": per, "uses_most": most, "uses_left": max(0, most - paying.used(document, ability))} if most else {}),
-            **({"health": health} if health else {}), **({"had_by": said} if said else {}), **({"risks": risks} if risks else {})}
+            **({"clash": clash} if clash else {}), **({"health": health} if health else {}), **({"had_by": said} if said else {}), **({"risks": risks} if risks else {})}
+
+
+def missed(simulation: Mapping[str, Any], hours: int) -> str:
+    """What a working's choice says before it is made (section 10): that something the hero means to be at comes inside
+    its hours, which nothing stops for."""
+    from app.apps.rpg.rules.routines import clock
+    from app.apps.rpg.rules.undertakings.played import expected_at
+
+    now = clock(simulation)
+    expected = expected_at(simulation, now) if hours else None
+    return "Something you mean to be at falls in those hours." if expected is not None and expected < now + hours * 60 else ""
 
 
 def words(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
@@ -42,4 +54,4 @@ def words(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     return ". ".join(part for part in said if part)
 
 
-__all__ = ["card", "words"]
+__all__ = ["card", "missed", "words"]

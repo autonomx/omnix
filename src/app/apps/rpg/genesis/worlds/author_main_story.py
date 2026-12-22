@@ -18,15 +18,18 @@ from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, canon_id, c
 
 from .author_stories import WorldNotFound, _metadata, _write_metadata, world_and_revision
 from .lore_sections import lore_rows
+from .ward_checks import stops_in
 
 _FORCE_FAMILIES = (("factions", "group"), ("groups", "group"), ("characters", "person"), ("npcs", "person"),
                    ("people", "person"), ("pressures", "pressure"))
 
 
-def story_canon(canon: Mapping[str, Any]) -> dict[str, Any]:
+def story_canon(canon: Mapping[str, Any], revision: Any = None) -> dict[str, Any]:
     """The canon a main story is checked against: a world written as lore keeps its groups, people and quests in its
-    lore, so they are read as authored, else from it (``lore_rows``)."""
-    return {**canon, **{family: lore_rows(canon, family) for family in ("groups", "characters", "quests")}}
+    lore, so they are read as authored, else from it (``lore_rows``). With the revision it is published in, the quests
+    a ward stops are named too (``stopped``)."""
+    return {**canon, **{family: lore_rows(canon, family) for family in ("groups", "characters", "quests")},
+            "stopped": stops_in(revision) if revision is not None else {}}
 
 
 def _choices(canon: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -45,7 +48,7 @@ def main_story_page(world_id: str, *, database: Any | None = None) -> dict[str, 
     """The world's main story as saved, whether it still fits the latest revision, and what the form may name."""
     world, revision = world_and_revision(world_id, database)
     saved = _d(_metadata(world).get(MAIN_STORY_KEY))
-    canon = story_canon(_d(revision.get("canon")))
+    canon = story_canon(_d(revision.get("canon")), revision)
     problem = ""
     if saved and revision:
         try:
@@ -66,7 +69,7 @@ def save_main_story(world_id: str, raw: Mapping[str, Any], *, database: Any | No
     if "openings" not in raw:  # the form edits the default opening; each opening's own (Q-144) stays as saved
         raw = {**raw, "openings": _d(_d(_metadata(world).get(MAIN_STORY_KEY)).get("openings"))}
     try:
-        story = checked_main_story(raw, story_canon(_d(revision.get("canon"))))
+        story = checked_main_story(raw, story_canon(_d(revision.get("canon")), revision))
     except ArcRefused as exc:
         raise ValueError(f"main_story_refused:{exc}") from exc
     _write_metadata(world_id, lambda metadata: {**metadata, MAIN_STORY_KEY: story}, database=database)

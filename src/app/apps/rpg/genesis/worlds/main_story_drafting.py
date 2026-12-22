@@ -118,11 +118,12 @@ def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
     return {**outcome.value.model_dump(), "_route": {"provider": route.provider, "model": route.model}}
 
 
-def draft_main_story(digest: Mapping[str, Any], canon: Mapping[str, Any], *, drafter: Drafter | None = None) -> dict[str, Any]:
+def draft_main_story(digest: Mapping[str, Any], canon: Mapping[str, Any], *, drafter: Drafter | None = None,
+                     revision: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The world's main story: drafted, checked, and repaired (at most ``REPAIRS`` times, each told what the check
     refused). Returns {"story" (None: none fits), "refused" (the last reason), "repairs", "route"}."""
     ask = drafter or model_drafter
-    checked_canon = story_canon(canon)
+    checked_canon = story_canon(canon, revision)
     conversation = [{"role": "system", "content": _SYSTEM_PROMPT.text},
                     {"role": "user", "content": json.dumps(dict(digest), ensure_ascii=False, sort_keys=True)}]
     refused = ""
@@ -177,7 +178,7 @@ def make_world_main_story(world_id: str, *, drafter: Drafter | None = None, data
         world, document = _inputs(world_id, database)
         canon = dict(document.get("canon") or {})
         _, lore = atlas_inputs_from_revision(document, genre=str(world.get("genre") or ""))
-        drafted = draft_main_story(story_digest(world, canon, lore.genre), canon, drafter=drafter)
+        drafted = draft_main_story(story_digest(world, canon, lore.genre), canon, drafter=drafter, revision=document)
         route = {"provider": str(drafted["route"].get("provider") or ""), "model": str(drafted["route"].get("model") or "")}
         if drafted["story"] is not None:
             save_main_story(world_id, drafted["story"], database=database)
@@ -204,7 +205,7 @@ def propose_world_main_story(world_id: str, *, drafter: Drafter | None = None,
     world, document = _inputs(world_id, database)
     canon = dict(document.get("canon") or {})
     _, lore = atlas_inputs_from_revision(document, genre=str(world.get("genre") or ""))
-    drafted = draft_main_story(story_digest(world, canon, lore.genre), canon, drafter=drafter)
+    drafted = draft_main_story(story_digest(world, canon, lore.genre), canon, drafter=drafter, revision=document)
     return {"story": drafted["story"], "refused": str(drafted["refused"])[:300]}
 
 

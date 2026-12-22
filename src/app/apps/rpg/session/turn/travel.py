@@ -24,11 +24,12 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.player.progression import DISCOVERY_XP
+from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
-from app.apps.rpg.world.travel_graph import REQUIRES, closed_line, road_open, travel_graph_for_state
+from app.apps.rpg.world.travel_graph import REQUIRES, WARDED, closed_line, road_open, travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
@@ -355,9 +356,9 @@ def clock_minute_of(simulation: Mapping[str, Any]) -> int:
 
 def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, target: str,
                        minute: int | None = None) -> str:
-    """The line for the road that stops the way to ``target``: shut for the season (weather-and-seasons.md, 2.9) or
-    needing a permit the hero does not hold (travel-modes.md, phase 3), the first such road on the way the seasons
-    and permits alone block; "" when neither stands in the way."""
+    """The line for the road that stops the way to ``target``: shut for the season (weather-and-seasons.md, 2.9),
+    needing a permit the hero does not hold (travel-modes.md, phase 3) or barred by a ward (powers.md, section 10), the
+    first such road on the way these alone block; "" when none stands in the way."""
     starts = wayside_spot(current).ends if wayside_spot(current) is not None else (current,)
     for start in starts:
         way = _way(graph, simulation, start, target, minute, seasons=False, access=False)
@@ -365,6 +366,10 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
             edges = [edge for edge in graph.outgoing(here) if edge.to_location == there]
             if edges and all(road_open(edge, simulation, minute) for edge in edges):
                 whys = [road_open(edge, simulation, minute) for edge in edges]
+                warded = next((why for why in whys if why.startswith(WARDED)), "")
+                if warded and not any(why.startswith("closed:") for why in whys):
+                    ward = wards.find(simulation, warded.removeprefix(WARDED))
+                    return wards.bar_line(simulation, ward) if ward is not None else ""
                 needs = next((why for why in whys if why.startswith(REQUIRES)), "")
                 if needs and not any(why.startswith("closed:") for why in whys):
                     return _permit_line(simulation, needs.removeprefix(REQUIRES), graph.location_name(there))

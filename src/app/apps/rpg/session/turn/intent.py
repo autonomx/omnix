@@ -125,7 +125,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "37",
+    "rpg.turn_intent.readings", "38",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -133,7 +133,9 @@ _PROMPT = prompt_template(
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
     "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
     "archer\"), or whom or what a power of theirs is for; for something thrown, the foe it is thrown at; for an "
-    "ability, the foe, the companion it mends, the person it reads, or the door or strongbox it opens. "
+    "ability, the foe, the companion it mends, the person it reads, or the door, strongbox or ward it opens; an ability "
+    "with a working in SCENE is hours of work: seek is for the person or thing the line would have found, here or "
+    "not; open, for the ward; mend, for the companion or the hero's broken ride; ward guards the camp, for nothing. "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
     "slots hold only what the line says: quantity (a number), bundles (true when that number counts bundles, boxes or "
     "quivers of ammunition and not the shots: \"two bundles of arrows\", never \"20 arrows\"), everything (true: all of them), wait_minutes, or "
@@ -220,11 +222,23 @@ class ModelReading:
     unavailable: bool = False  # no model, or none in time: only the cards run (RQ-8.8)
 
 
+SCENE_MOST = 80
+
+
+def _in_prompt(scene: SceneView) -> list[Any]:
+    """The entities the model is shown: past ``SCENE_MOST``, first what is sold elsewhere is left out, then the things
+    that aren't here (a rich world lists some 70 offers, and they cut off the hero's quests, skills and abilities, so
+    a power named in a typed line was never read)."""
+    left_out = [({"offer": 2, "item": 1}.get(entity.kind, 0) if not entity.here else 0, index)
+                for index, entity in enumerate(scene.entities)]
+    return [scene.entities[index] for index in sorted(index for _, index in sorted(left_out)[:SCENE_MOST])]
+
+
 def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
     # A person's other names (what they do, what they are called) let the model read "the union leader" or "the
     # bartender" as the one meant; one present also says what a line may ask them about and the steps it may answer.
     rows = []
-    for entity in scene.entities[:80]:
+    for entity in _in_prompt(scene):
         row: dict[str, Any] = {"id": entity.entity_id, "kind": entity.kind,
                                "name": entity.names[0] if entity.names else entity.entity_id}
         if entity.kind == "person" and len(entity.names) > 1:
@@ -235,6 +249,8 @@ def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
             row["topics"] = [{"id": topic, "about": about} for topic, about in entity.topics[:24]]
         if entity.steps:
             row["steps"] = [{"step": address, "asks": asks} for address, asks in entity.steps[:8]]
+        if entity.working:
+            row["working"] = entity.working
         if entity.weaknesses:
             row["weaknesses"] = [{"weakness": tag, "names": names} for tag, names in entity.weaknesses[:4]]
         rows.append(row)
@@ -395,8 +411,13 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
         allowed = {"person", "creature"} if family in {"ability", "order", "use_item"} else {"person"}
         # What an ability opens (powers.md, 6), the hero's or a companion's, is a door a road away, or a strongbox: the
         # rule says whether it is in reach.
-        opened = (family in {"ability", "order"}) and kinds.get(second) in {"place", "strongbox"}
-        if second and not opened and (kinds.get(second) not in allowed or second not in here):
+        opened = (family in {"ability", "order"}) and kinds.get(second) in {"place", "strongbox", "ward"}
+        # What a working is for (powers.md, 10): one that seeks, someone or something that need not be here (the rule
+        # says whether the hero knows of them); one that mends, a ride of the hero's own.
+        working = getattr(scene.entity(target), "working", "") if family == "ability" else ""
+        worked = (working == "seek" and kinds.get(second) in {"person", "item"}
+                  or working == "mend" and kinds.get(second) == "item" and second in here)
+        if second and not opened and not worked and (kinds.get(second) not in allowed or second not in here):
             second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))
