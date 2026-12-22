@@ -128,6 +128,17 @@ describe('RpgPlayerRail', () => {
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'member:npc:dace:let', ability_name: 'I let Dace choose what to learn' });
   });
 
+  it("shows a member's powers, and offers those they could take for a pick (powers.md, 8)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace', learn: 1,
+      powers: [{ id: 'mend', name: 'Mend', lines: ['Closes a wound.'], usedToday: true }],
+      canLearn: [{ id: 'spark', name: 'Spark', lines: ['Magic · one foe'], usedToday: false }] }];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getByTitle('Closes a wound.')).toHaveTextContent('Mend (spent until dawn)');
+    fireEvent.click(screen.getByRole('button', { name: 'Spark' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:power:spark', ability_name: 'Dace learns Spark' });
+  });
+
   it("shows what a member wears, and takes back what the hero lent them (party.md, 5)", () => {
     const onApplyLoadoutAction = vi.fn();
     const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace',

@@ -553,7 +553,9 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
         "pools": {"stamina": {"label": _s(_d(pools.get("stamina")).get("label")) or "Stamina"},
                   **({"power": {"label": power}} if power else {})},
         # The world's powers and its kinds of harm, when it has any (docs/rpg/design/powers.md, section 3).
-        **({"powers": [{"source": _s(row.get("source")), "name": _s(row.get("name"))} for row in map(_d, _l(raw.get("powers")))]}
+        **({"powers": [{"source": _s(row.get("source")), "name": _s(row.get("name")),
+                        **({"harm_kinds": _words(row.get("harm_kinds"))} if _l(row.get("harm_kinds")) else {})}
+                       for row in map(_d, _l(raw.get("powers")))]}
            if _l(raw.get("powers")) else {}),
         **({"harm_kinds": [{"kind": _s(row.get("kind")), "name": _s(row.get("name"))}
                            for row in map(_d, _l(raw.get("harm_kinds")))]} if _l(raw.get("harm_kinds")) else {}),

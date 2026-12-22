@@ -31,7 +31,9 @@ from .sections import Purse, copper_in
 
 from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
-from .member_path import PICK_HEALTH, picks_taken, picks_waiting
+from .member_path import (
+    PICK_HEALTH, PICKS, POWER_PICK, POWERS_MOST, picks_taken, picks_waiting, power_back_at, powers_held,
+)
 from .changes import (
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
@@ -140,6 +142,7 @@ from .changes import (
     CompanionGearReturned,
     CompanionLevelled,
     CompanionPicked,
+    MemberPowerUsed,
     EncounterSpotted,
     MemberNeedsChanged,
     NeedsChanged,
@@ -1740,6 +1743,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             writer.set(("state", "world", "environment"), environment)
             writer.set(("state", "world", "time"),
                        f"Day {minutes // 1440 + 1} • {minutes % 1440 // 60:02d}:{minutes % 60:02d}")
+            if any(isinstance(row, dict) and row.get("power_uses")
+                   for row in writer.get(_PLAYER + ("party_state", "companions")) or ()):
+                _show_party(writer)  # a power used up is theirs again at dawn (powers.md, 8)
     elif isinstance(change, ServiceReserved):
         reserved = [dict(service) for service in writer.get(("simulation_state", "active_services")) or ()
                     if isinstance(service, dict)]
@@ -1905,6 +1911,13 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if change.level not in picks_waiting(row):
             raise ChangeRejected(f"{change.npc_id} has no pick waiting at level {change.level}")
         row["picks"] = [*picks_taken(row), {"level": change.level, "pick": change.pick}]
+        if change.pick.startswith(POWER_PICK):  # a power of the world's tree (powers.md, 8), kept as it is written there
+            held = powers_held(row)
+            if len(held) >= POWERS_MOST or any(power["ability_id"] == change.power.get("ability_id") for power in held):
+                raise ChangeRejected(f"{change.npc_id} cannot learn {change.pick}")
+            if change.pick != f"{POWER_PICK}{change.power.get('ability_id')}":
+                raise ChangeRejected(f"{change.pick} comes without its own row")
+            row["powers"] = [*held, dict(change.power)]
         if change.pick == "health":
             row["max_hp"] = int(row.get("max_hp") or 1) + PICK_HEALTH
             if int(row.get("hp") or 0) > 0:  # one down comes round as the fight says, not by learning
@@ -2273,6 +2286,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             if change.stance == "strike":  # one turn's target; the standing order stays (party.md, 3)
                 kept = {key: value for key, value in row.items() if key != "strike_at"}
                 return {**kept, "strike_at": change.target} if change.target else kept
+            if change.stance == "power":  # one turn's power, as one turn's target (powers.md, 8)
+                kept = {key: value for key, value in row.items() if key != "power_order"}
+                return {**kept, "power_order": {"power": change.power, "target": change.target}} if change.power else kept
             kept = {key: value for key, value in row.items() if key != "guards"}
             guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
             return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards}
@@ -2281,6 +2297,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_PLAYER + ("party_state",), party)
         if waits:
             _show_party(writer)
+    elif isinstance(change, MemberPowerUsed):  # the day's use, outside a fight (powers.md, 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+        if row is None or not any(power["ability_id"] == change.ability_id for power in powers_held(row)):
+            raise ChangeRejected(f"{change.npc_id} has no power {change.ability_id}")
+        row["power_uses"] = {**(row.get("power_uses") or {}), change.ability_id: {"back_at": change.back_at}}
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, CompanionReturned):  # a waiting member comes with the hero again (party.md, 3)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -3182,6 +3208,7 @@ def _show_party(writer: _Writer) -> None:
         row = places.get(location_id)
         return str((row.get("name") if isinstance(row, dict) else "") or location_id)
 
+    now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
     # A member's bond in words, never the number (party.md, 2, Q-164), a hireling's offer to stay unpaid, and where
     # one told to wait is waiting (party.md, 3).
     writer.set(("state", "party"), [
@@ -3193,12 +3220,21 @@ def _show_party(writer: _Writer) -> None:
          "offer": row.get("offer_made") is True,
          **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
          **({"body": words} if (words := member_need_words(row)) else {}),
-         **({"path": [pick["pick"] for pick in taken]} if (taken := picks_taken(row)) else {}),
+         **({"path": taken} if (taken := [pick["pick"] for pick in picks_taken(row) if pick["pick"] in PICKS]) else {}),
+         **({"powers": [_power_shown(row, power, now) for power in held]} if (held := powers_held(row)) else {}),
          **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
          **({"choose_own": True} if row.get("choose_own") is True else {}),
          **({"gear": gear} if (gear := _gear_shown(row)) else {}),
          **({"romance": words} if (words := _romance_shown(writer, relations, str(row.get("npc_id") or ""))) else {})}
         for row in companions])
+
+
+def _power_shown(row: dict[str, Any], power: dict[str, Any], now: int) -> dict[str, Any]:
+    """A member's power on their card (powers.md, 8): what it is in the world's words, and whether today's use of it
+    outside a fight is gone."""
+    return {"ability_id": str(power["ability_id"]), "name": str(power.get("name") or power["ability_id"]),
+            "description": str(power.get("description") or ""), "told": dict(power.get("told") or {}),
+            **({"used_today": True} if power_back_at(row, str(power["ability_id"])) > now else {})}
 
 
 def _romance_shown(writer: _Writer, relations: dict[str, Any], npc_id: str) -> str:

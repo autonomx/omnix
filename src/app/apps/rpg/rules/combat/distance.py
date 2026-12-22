@@ -133,7 +133,11 @@ def read_squares(combat: dict[str, Any], *, beside: set[str], in_reach: set[str]
 
 
 def leave_the_grid(combat: dict[str, Any]) -> None:
-    """The fight leaves the map for good: those who waited for a square are ordinary opponents, beside no one."""
+    """The fight leaves the map for good: those who waited for a square are ordinary opponents, beside no one, and a
+    power that was to strike squares comes to nothing (powers.md, 7)."""
+    from app.apps.rpg.rules.combat import foe_powers
+
+    foe_powers.off_the_grid(combat)
     combat["off_grid"] = True
     for row in _d(combat.get("participants")).values():
         for name in ("cell", "in_reach", "cut_off"):

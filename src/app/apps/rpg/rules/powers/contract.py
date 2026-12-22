@@ -33,7 +33,7 @@ DAMAGE_PER_BONUS = 4  # health damage is written on the hero's 100-point scale: 
 ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain", "opens")
 # What later steps add (section 12). Until its step a tree that names one is refused, by name.
 LATER_ABILITY_FIELDS = ("needs", "takes", "uses", "had_by", "risk", "shows", "working")
-LATER_SOURCE_FIELDS = ("harm_kinds", "had_by", "risk", "shows", "beyond_pool")
+LATER_SOURCE_FIELDS = ("had_by", "risk", "shows", "beyond_pool")
 
 _FOE = {"target", "enemy"}
 
@@ -253,6 +253,8 @@ def world_errors(tree: Mapping[str, Any]) -> list[str]:
             errors.append(f"powers: source must be one of {', '.join(SOURCES)}")
         elif not _s(row.get("name")):
             errors.append(f"powers {_s(row.get('source'))}: missing the world's name for it")
+        errors += [f"powers {_s(row.get('source'))}: harm kind {_s(kind) or '?'} is not one of the world's (harm_kinds)"
+                   for kind in _l(row.get("harm_kinds")) if _s(kind) not in harm_names(tree)]
     if len(sources(tree)) != len(rows):
         errors.append("powers: each source once")
     kinds = [_s(_d(row).get("kind")) for row in _l(tree.get("harm_kinds"))]

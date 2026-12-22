@@ -191,6 +191,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "pair_regard_changed": "party", "ultimatum_opened": "party", "ultimatum_answered": "party",
     "person_finished": "world", "yielded_settled": "combat", "companion_returned": "party",
     "member_needs_changed": "party", "encounter_spotted": "party", "companion_levelled": "party", "companion_picked": "party",
+    "member_power_used": "party",
     "companion_equipped": "party", "companion_gear_returned": "party",
     "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",

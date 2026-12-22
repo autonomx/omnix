@@ -22,7 +22,7 @@ from .contracts import WorldRevisionDocument
 from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows
-from .play_section_checks import ammunition_notes
+from .play_section_checks import ammunition_notes, power_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
@@ -58,7 +58,7 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks"))
+    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks", "harm", "powers", "power_user"))
 
 
 def _quest_plays(row: Any) -> bool:
@@ -79,12 +79,18 @@ def _published(revision: WorldRevisionDocument | None) -> dict[str, Any]:
     return play_sections_document(revision.canon if revision is not None else {})
 
 
-def _abilities(world: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """What the world's heroes can learn: its own adopted tree's abilities, else the generic tree's."""
+def _tree(world: Mapping[str, Any]) -> dict[str, Any]:
+    """The world's own adopted tree, else the generic one."""
     from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
+
+    return dict(dict(world.get("metadata") or {}).get(TREE_KEY) or generic_tree())
+
+
+def _abilities(world: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the world's heroes can learn."""
     from app.apps.rpg.rules.player.tree import abilities
 
-    return list(abilities(dict(world.get("metadata") or {}).get(TREE_KEY) or generic_tree()).values())
+    return list(abilities(_tree(world)).values())
 
 
 def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -135,7 +141,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
          *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon})),
          # what a release reports without refusing (belief-and-culture.md, 13): a creed with no observance place
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
-         *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world))]
+         *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
+         *power_notes(parse_play_sections(drafted_canon)[0], _tree(world))]
         if revision is not None else []
     )
     return {
@@ -180,7 +187,7 @@ def save_play_sections(
     if draft is None:
         raise PlaySectionsInvalidError(findings)
     written = draft.model_dump(mode="json", exclude_none=True)
-    # A creature row that names no numbers, behaviour, attacks or loot is the creature as its lore has it: not kept.
+    # A creature row that names no numbers, behaviour, attacks, powers or loot is the creature as its lore has it: not kept.
     written["bestiary"] = [row for row in written.get("bestiary") or () if _plays(row)]
     context = current_tenant()
     with unit_of_work(database) as work:

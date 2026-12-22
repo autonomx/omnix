@@ -41,12 +41,14 @@ from typing import Annotated, Any, Literal, Mapping, get_args
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
 
 from app.apps.rpg.rules.budgets import LevelBudget
+from app.apps.rpg.rules.combat.afflictions import KINDS as CONDITIONS, STRENGTH_MOST
 from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
+from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST, SOURCES
 from app.apps.rpg.rules.powers.harm import HarmKind
 
 from .lore_sections import lore_location_rows, lore_rows
@@ -386,6 +388,10 @@ class LevelRange(_Section):
         return self
 
 
+PowerSource = Literal[SOURCES]
+PowerCondition = Literal[CONDITIONS]
+
+
 class CreatureStats(_Section):
     level: int = Field(ge=1, le=30)
     hp: int = Field(ge=1, le=1000)
@@ -420,12 +426,44 @@ class CreatureAttack(_Section):
         return self
 
 
-def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...]) -> None:
-    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6)."""
+class CreaturePower(_Section):
+    """One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it
+    does (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after."""
+
+    name: str = Field(min_length=1, max_length=80)
+    power: PowerSource
+    points: int = Field(default=OWN_PRICE, ge=PRICE_LEAST, le=PRICE_MOST)
+    shape: Literal["one", "burst", "line", "around"] = "one"
+    range: int | None = Field(default=None, ge=1, le=REACH_MOST)  # in squares; 6 when left out
+    harm: HarmKind | None = None
+    damage_min: int | None = Field(default=None, ge=0, le=200)
+    damage_max: int | None = Field(default=None, ge=1, le=200)
+    condition: PowerCondition | None = None
+    strength: int | None = Field(default=None, ge=1, le=STRENGTH_MOST)  # of its condition; by its level when left out
+    rest: int = Field(default=0, ge=0, le=6)
+
+    @model_validator(mode="after")
+    def _whole(self) -> "CreaturePower":
+        if self.damage_max is None and self.condition is None:
+            raise ValueError("creature_power_does_nothing")
+        if (self.damage_max is None) != (self.harm is None):
+            raise ValueError("creature_power_damage_and_its_kind_go_together")
+        if self.damage_max is not None and self.damage_max < (self.damage_min or 0):
+            raise ValueError("creature_power_damage_max_below_min")
+        if self.range is not None and self.shape in AREA_REACH:
+            raise ValueError("creature_power_shape_has_its_own_reach")
+        return self
+
+
+def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...], powers: tuple[CreaturePower, ...] = ()) -> None:
+    """A creature's attacks are all blows or all shots, for now, and each can be paid for (action-points.md, 6), as
+    each of its powers can."""
     if len({attack.mode for attack in attacks}) > 1:
         raise ValueError("creature_attacks_mix_blows_and_shots")
     if any(attack.points > (points or BASE) for attack in attacks):
         raise ValueError("creature_attack_dearer_than_its_points")
+    if any(power.points > (points or BASE) for power in powers):
+        raise ValueError("creature_power_dearer_than_its_points")
 
 
 class CreatureHarm(_Section):
@@ -507,12 +545,15 @@ class BestiaryPlay(BaseModel):
     # names none strikes once a turn (action-points.md, 6).
     points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)
     attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+    # Its powers, in the order it uses them (powers.md, 7), or the source of the world's it has one of.
+    powers: tuple[CreaturePower, ...] = Field(default=(), max_length=4)
+    power_user: PowerSource | None = None
     # The type of shots it carries and may leave a few of (ammunition.md, 6); one that shoots by its nature has none.
     ammunition: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":
-        _attacks_hold(self.points, self.attacks)
+        _attacks_hold(self.points, self.attacks, self.powers)
         return self
 
 
@@ -912,7 +953,7 @@ def _error_code(error: ValidationError) -> str:
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
-                  "signature", "entrance", "points", "attacks", "ammunition")
+                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -1215,11 +1256,13 @@ class CreaturePlay(_Section):
     entrance: str = Field(default="", max_length=300)
     points: int | None = Field(default=None, ge=FOE_LEAST, le=FOE_MOST)  # its points and attacks (action-points.md, 6)
     attacks: tuple[CreatureAttack, ...] = Field(default=(), max_length=6)
+    powers: tuple[CreaturePower, ...] = Field(default=(), max_length=4)  # its powers, or the source it has one of
+    power_user: PowerSource | None = None
     ammunition: str = Field(default="", max_length=80)  # the shots it may leave (ammunition.md, 6)
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":
-        _attacks_hold(self.points, self.attacks)
+        _attacks_hold(self.points, self.attacks, self.powers)
         return self
 
 

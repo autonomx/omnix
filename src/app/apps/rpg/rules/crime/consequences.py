@@ -85,6 +85,10 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                                    kind="saw", subject=subject, event=event, text=text[:160],
                                    importance=IMPORTANCE[event][0 if victim else 1], keep=keep))
 
+    def doer_of(act: Mapping[str, Any]) -> str:
+        """Who did it, as whoever saw it says: the hero, or the companion whose power it was (powers.md, 8)."""
+        return f"{name_of(_s(act.get('doer')))}, who travels with the hero," if _s(act.get("doer")) else "the hero"
+
     def entering(npc: str, act: Mapping[str, Any]) -> None:
         """One who noticed the hero where they may not be, or at a lock."""
         if npc not in people:
@@ -95,7 +99,7 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
         is_victim = npc == _s(act.get("victim_id"))
         verb = {TRESPASSED: "came into", BROKE_IN: "forced the lock of", TRIED_TO_BREAK_IN: "tried the lock of"}[event]
         where = "my place" if is_victim else place or "a place"
-        note(npc, event, f"I saw the hero {verb} {where}" + (" uninvited." if event == TRESPASSED else "."),
+        note(npc, event, f"I saw {doer_of(act)} {verb} {where}" + (" uninvited." if event == TRESPASSED else "."),
              victim=is_victim)
         victim_delta, other_delta = REGARD[kind]
         out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
@@ -113,8 +117,9 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                     continue
                 is_victim = npc == change.victim_id
                 verb = "stole" if event == STOLE else "tried to steal"
-                text = (f"The hero {verb} {what} from me." if is_victim else
-                        f"I saw the hero {verb} {what} from {victim_name}.")
+                who = doer_of(change.model_dump())
+                text = (f"{who[:1].upper()}{who[1:]} {verb} {what} from me." if is_victim else
+                        f"I saw {who} {verb} {what} from {victim_name}.")
                 note(npc, event, text, victim=is_victim)
                 out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
                                          reason=f"crime:{change.kind}"))

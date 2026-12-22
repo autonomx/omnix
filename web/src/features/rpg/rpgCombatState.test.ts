@@ -36,6 +36,13 @@ describe('the fight on the play screen', () => {
       'armour −2 until the fight ends', 'no reaction until its turn']);
   });
 
+  it('names the power a foe gathers, and none for one that is down', () => {
+    const wolf = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], preparing: { name: 'Howl', squares: [[1, 1]] } };
+    const read = (row: object) => buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'enemy:creature-echo-wolf:1': row } }), 'Wren')?.fighters[0].gathering;
+    expect(read(wolf)).toBe('Howl');
+    expect(read({ ...wolf, hp: 0 })).toBeUndefined();
+  });
+
   it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
     const participants = {
       player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },

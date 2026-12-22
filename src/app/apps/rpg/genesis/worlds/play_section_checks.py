@@ -96,21 +96,41 @@ def ammunition_notes(canon: Mapping[str, Any], sections: WorldPlaySections, abil
     return found
 
 
+POWER_NOTES = ("play_section_unknown_source", "play_section_unknown_harm")  # they refuse nothing
+
+
+def power_notes(sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[str]:
+    """A creature's power of a source, or a kind of harm, that the world's ability tree doesn't name (powers.md, 7): it
+    plays, under the engine's own word for it; a mark alone gives it nothing."""
+    from app.apps.rpg.rules.powers import contract
+
+    sources, kinds = contract.sources(tree), contract.harm_names(tree)
+    found: list[str] = []
+    for creature in sections.bestiary:
+        named = {power.power for power in creature.powers} | ({creature.power_user} if creature.power_user else set())
+        found += [f"play_section_unknown_source:bestiary:{creature.id}"] if named - set(sources) else []
+        harms = {power.harm for power in creature.powers if power.harm}
+        found += [f"play_section_unknown_harm:bestiary:{creature.id}"] if harms - set(kinds) else []
+    return found
+
+
 def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """A creature whose attacks, in its worst whole turn, do more than its level's band holds (action-points.md, 6):
     worked out with the fight's own rule, at each level it can be met at, before what its build, rank or phase adds
     once a turn. A rank its author gives it, or being a boss, raises the band by that rank's own. One that names no
-    attacks isn't checked."""
+    attacks isn't checked for that. A power prepared in the open does three times that top at most, and twice at least
+    when its damage is all that has it prepared (powers.md, 7)."""
     from types import SimpleNamespace
 
     from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.combat import foe_powers
     from app.apps.rpg.rules.combat.points import worst_turn
     from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
     from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
 
     from .published_world_setup import bestiary_mechanics
 
-    named = {row.id for row in sections.bestiary if row.attacks}
+    named = {row.id for row in sections.bestiary if row.attacks or row.powers}
     if not named:
         return []
     world = {"world_model": {"budgets": [row.model_dump(mode="json") for row in sections.budgets]}}
@@ -120,10 +140,20 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
             continue
         extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
         low, high = levels_of(row)
+        wrong: set[str] = set()
         for level in range(low, high + 1):
-            if worst_turn({**row, **numbers_at(row, level)}) > budget(world, level).creature.damage_max.high + extra:
-                found.append(f"play_section_turn_over_band:bestiary:{creature_id}")
-                break
+            met = {**row, **numbers_at(row, level)}
+            top = budget(world, level).creature.damage_max.high + extra
+            if row.get("attacks") and worst_turn(met) > top:
+                wrong.add("turn_over_band")
+            for power in foe_powers.powers_of(met):
+                prepared, for_its_damage = foe_powers.in_the_open(power, met, top)
+                does = int(power.get("damage_max") or 0)
+                if prepared and does > foe_powers.AT_MOST * top:
+                    wrong.add("power_too_strong")
+                if for_its_damage and does < foe_powers.AT_LEAST * top:
+                    wrong.add("power_too_weak_to_prepare")
+        found += [f"play_section_{what}:bestiary:{creature_id}" for what in sorted(wrong)]
     return found
 
 
@@ -369,5 +399,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["AMMUNITION_NOTES", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+__all__ = ["AMMUNITION_NOTES", "POWER_NOTES", "power_notes", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
            "people_findings", "tie_findings", "trade_findings"]

@@ -18,6 +18,8 @@ export interface RpgFighterPreview {
   down: boolean;
   current: boolean;
   conditions: string[];
+  /** A foe's power being gathered, let loose on its next turn (powers.md, 7). */
+  gathering?: string;
   figure?: RpgFighterFigure;
 }
 
@@ -90,6 +92,7 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       .concat(number(row.corroded) > 0 ? [`armour −${number(row.corroded)} until the fight ends`] : [])
       .concat(row.reacted === true ? ['no reaction until its turn'] : [])
       .filter(Boolean);
+    const gathering = hp > 0 ? String(record(row.preparing).name ?? '') : '';
     const figure = figureOf(id, row);
     return {
       id,
@@ -103,6 +106,7 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       down: hp <= 0 || ['defeated', 'fled', 'yielded', 'left'].includes(String(row.status)),
       current: id === current,
       conditions: [...new Set(conditions)],
+      ...(gathering ? { gathering } : {}),
     };
   });
   const turn = record(combat.hero_turn);

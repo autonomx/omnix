@@ -161,6 +161,11 @@ export function RpgPlayerRail({
                     ) : null}
                   </span>
                 ))}
+                {member.powers?.map((power) => (
+                  <span className="rpg-party-power" key={power.id} title={power.lines.join(' ')}>
+                    {power.name}{power.usedToday ? ' (spent until dawn)' : ''}
+                  </span>
+                ))}
                 {member.learn && member.npcId && onApplyLoadoutAction ? (
                   <PathPicks member={member} npcId={member.npcId} onApply={onApplyLoadoutAction} />
                 ) : null}
@@ -252,6 +257,17 @@ function PathPicks({ member, npcId, onApply }: {
           type="button"
         >
           {label}
+        </button>
+      ))}
+      {member.canLearn?.map((power) => (
+        <button
+          className="rpg-secondary-button"
+          key={power.id}
+          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:power:${power.id}`, ability_name: `${member.name} learns ${power.name}` })}
+          title={power.lines.join(' ')}
+          type="button"
+        >
+          {power.name}
         </button>
       ))}
     </span>

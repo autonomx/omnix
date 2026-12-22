@@ -40,6 +40,7 @@ def player_session_view(session: Any) -> Any:
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
         view["state"] = _with_pack_actions(view["state"], simulation, style)
         view["state"] = _with_party_looks(view["state"], simulation, style)
+        view["state"] = _with_powers_to_learn(view["state"], simulation)
         view["state"] = _with_hero_look(view["state"], simulation, style)
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
@@ -267,6 +268,25 @@ def _with_party_looks(state: Mapping[str, Any], simulation: Mapping[str, Any], s
     return {**state, "party": [
         {**row, "look": _person_look_of(people, str(row.get("npc_id") or row.get("name") or ""), row, style)}
         if isinstance(row, Mapping) else row for row in party]}
+
+
+def _with_powers_to_learn(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The sheet, each member with something to learn with the powers they could take for it (powers.md, 8)."""
+    party, tree = state.get("party"), _mapping(state.get("ability_tree"))
+    if not isinstance(party, list) or not any(isinstance(row, Mapping) and row.get("learn") for row in party):
+        return dict(state)
+    from app.apps.rpg.rules.party.members import member
+    from app.apps.rpg.rules.party.member_powers import open_to
+    from app.apps.rpg.rules.powers.contract import told
+
+    def offered(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+        theirs = member(simulation, str(row.get("npc_id") or "")) or {}
+        return [{"ability_id": str(ability.get("ability_id")), "name": str(ability.get("name") or ability.get("ability_id")),
+                 "description": str(ability.get("description") or ""), "told": told(tree, ability)}
+                for ability in open_to(simulation, theirs, tree)] if theirs else []
+
+    return {**state, "party": [{**row, "can_learn": offered(row)} if isinstance(row, Mapping) and row.get("learn") else row
+                               for row in party]}
 
 
 def _hero_sheet(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:

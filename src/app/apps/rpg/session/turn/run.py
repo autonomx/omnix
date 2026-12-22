@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdva
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
+from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.ability_use import known as known_abilities
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
@@ -392,6 +393,11 @@ def run_planned_turn(
         if grounded:
             document, _ = reduce(document, grounded)
             applied += grounded
+    # What a foe began to prepare, worded once its squares are known (powers.md, 7).
+    warned, warnings = ([], []) if resolution.refused else announced(_d(_sections.simulation_state_of(document)))
+    if warned:
+        document, _ = reduce(document, warned)
+        applied += warned
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # what the hero now knows
         document, known = _knowledge(document, applied)
         applied += known
@@ -410,7 +416,7 @@ def run_planned_turn(
     if projected is not None:
         document, _ = reduce(document, [projected])
         applied.append(projected)
-    lines = [*resolution.lines, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
+    lines = [*resolution.lines, *warnings, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
@@ -503,7 +509,7 @@ def run_planned_turn(
             result["clarification"] = planned.question
             result["response_mode"] = resolved["response_mode"] = "clarification"
         # A quest's progress is on the What changed card; the chat keeps the rest (a question back keeps it all).
-        shown = lines if asks else [*resolution.lines, *seen, *_story(quest_lines)]
+        shown = lines if asks else [*resolution.lines, *warnings, *seen, *_story(quest_lines)]
         result = publish_fixed_narration(
             result, session_id=request.session_id, text=" ".join(shown) or " ".join(lines),
             kind=BeatKind.CLARIFICATION if asks else BeatKind.RESULT,

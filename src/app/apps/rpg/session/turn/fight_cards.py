@@ -17,10 +17,10 @@ MAX_MOVES, MAX_ABILITIES = 10, 3
 
 def fight_cards(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> list[Suggestion]:
     """A fight's moves (EV-2): its foes to strike, or to close on, a known weakness to use, the turn to end, stepping
-    clear and breaking away (never from a fight with no escape), the companions' common orders, and the hero's
+    clear and breaking away (never from a fight with no escape), the companions' common orders and powers, and the hero's
     abilities ready to use. ``written``: the hero's map as the turn under way leaves it (``fighting.ground_of``)."""
     simulation = _d(_sections.simulation_state_of(document))
-    return [*_moves(document, simulation, written)[:MAX_MOVES], *_abilities(document, written)]
+    return [*_moves(document, simulation, written)[:MAX_MOVES], *_companions_powers(simulation), *_abilities(document, written)]
 
 
 def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -138,6 +138,27 @@ def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
     return offered
+
+
+def _companions_powers(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """The powers the companions could be told to use now (powers.md, 8), on whom they would use each."""
+    from app.apps.rpg.rules.combat import companion_powers
+    from app.apps.rpg.rules.party.orders import POWER
+    from app.apps.rpg.session.turn.suggestions import card
+
+    combat, offered = _d(_sections.combat_state_of(simulation)), []
+    for npc_id in routines.with_hero(simulation):
+        row = _d(_d(combat.get("participants")).get(npc_id))
+        if int(row.get("hp") or 0) <= 0:
+            continue
+        name = _s(row.get("name")) or npc_id
+        for use in companion_powers.left_to_them(simulation, combat, npc_id):
+            whom, power = companion_powers.on_whom(combat, npc_id, use, "", ""), _s(use.ability.get("name"))
+            if whom:
+                at = "" if whom == npc_id else " on me" if whom == "player" else f" on {hero_acts.called(combat, whom)}"
+                offered.append(card(f"{name}: use {power}{at}", f"{name}, use {power}{at}.", "order", npc_id,
+                                    order=f"{POWER}{use.ability_id}", second_target_id=whom))
+    return offered[:MAX_ABILITIES]
 
 
 def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]],

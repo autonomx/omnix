@@ -140,7 +140,7 @@ export interface PathLayout {
   loose: GrowthBranch[];
 }
 
-function growthPower(value: unknown): GrowthPower | undefined {
+export function growthPower(value: unknown): GrowthPower | undefined {
   const row = recordValue(value);
   const source = firstString(row?.source);
   if (!row || !source) return undefined;
@@ -330,7 +330,7 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
 }
 
 /** A power's own lines: what it is, how far and how wide it goes, and what its kind of harm does. */
-export function abilityPowerLines({ power }: GrowthAbility): string[] {
+export function abilityPowerLines({ power }: { power?: GrowthPower }): string[] {
   if (!power) return [];
   const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
   return [[power.source, ...reach].filter(Boolean).join(' · '), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),

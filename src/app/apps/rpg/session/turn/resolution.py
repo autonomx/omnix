@@ -31,7 +31,7 @@ from app.apps.rpg.rules.interactions.items import (
     use_item,
 )
 from app.apps.rpg.rules.party.join import join, leave
-from app.apps.rpg.rules.party.orders import order
+from app.apps.rpg.rules.party.orders import POWER, can_use_now, order
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import wait_for
@@ -89,6 +89,18 @@ def timed_changes(document: Mapping[str, Any], changes: list[StateChange], minut
 ABILITY_MINUTES = 5  # an ability used with no fight on: a few minutes
 
 
+def _used_out_of_fight(session: Mapping[str, Any], used: ability_use.Outcome, turn_key: str) -> Resolution:
+    """An ability used with no fight on, the hero's or a companion's: a few minutes, and what whoever saw it does."""
+    if used.refused:
+        return Resolution([next_turn(session)], used.lines, refused=True, told=False)
+    changes, lines, minutes = list(used.changes), list(used.lines), ABILITY_MINUTES
+    # Whoever saw it open a lock may act on it, as on a pick (crime-and-law.md, 9).
+    reacted = _crime_reaction(session, changes, arrest=used.arrest, attacker=used.attacker, turn_key=turn_key)
+    if reacted is not None:
+        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn")
+
+
 def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution | None:
     """One of the hero's abilities in a fight, or aimed at a foe to open one (combat.md); out of a fight, one that is
     no blow is paid for and its heal heals, and the story tells the rest (``ability_use.out_of_fight``)."""
@@ -103,16 +115,8 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
                           told=False)
     if not fighting and not against:
         turn_key = str(next_turn(session).turn_count)
-        used = ability_use.out_of_fight(session, ability, target=planned.second_target_id, turn_key=turn_key)
-        if used.refused:
-            return Resolution([next_turn(session)], used.lines, refused=True, told=False)
-        changes, lines, minutes = list(used.changes), list(used.lines), ABILITY_MINUTES
-        # Whoever saw it open a lock may act on it, as on a pick (crime-and-law.md, 9).
-        reacted = _crime_reaction(session, changes, arrest=used.arrest, attacker=used.attacker, turn_key=turn_key)
-        if reacted is not None:
-            changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
-        return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True,
-                          needs="standard_turn")
+        return _used_out_of_fight(session, ability_use.out_of_fight(session, ability, target=planned.second_target_id,
+                                                                    turn_key=turn_key), turn_key)
     refusal = ability_use.not_ready(session, ability) or (ability_use.gives_nothing(session, ability) if fighting else "")
     if refusal:
         return Resolution([next_turn(session)], [refusal], refused=True, told=False)
@@ -831,6 +835,13 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             if ordered is None:
                 return None  # spoken to someone who takes no orders: it is talk, the older path's
             asked = ordered
+            power = slots.order.removeprefix(POWER) if slots.order.startswith(POWER) else ""
+            if power and can_use_now(simulation, planned.target_id):  # with no fight on, at once (powers.md, 8)
+                from app.apps.rpg.rules.party.powers import use
+
+                turn_key = str(next_turn(session).turn_count)
+                return _used_out_of_fight(session, use(session, planned.target_id, power, target=planned.second_target_id,
+                                                       turn_key=turn_key), turn_key)
         # Asking where one stands, giving an order, or tending the quest log, is said by the game; the rest is told
         # to the narrator.
         quiet = mechanic in {"status", "order"} or bool(slots.quest_action) or asked.refused

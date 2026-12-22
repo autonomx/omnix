@@ -8,8 +8,9 @@ import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import { coins } from './rpgCoins';
+import { abilityPowerLines, growthPower } from './rpgGrowthModel';
 import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
@@ -519,6 +520,20 @@ function partyLook(record: Record<string, unknown>): { look?: RpgPartyMemberPrev
   return look ? { look } : {};
 }
 
+/** A member's powers, and those they could take for a pick (powers.md, 8). */
+function partyPowers(record: Record<string, unknown>): Pick<RpgPartyMemberPreview, 'powers' | 'canLearn'> {
+  const read = (value: unknown): RpgMemberPower[] => (Array.isArray(value) ? value : []).flatMap((row) => {
+    const power = recordValue(row);
+    const id = firstString(power?.ability_id);
+    if (!power || !id) return [];
+    const lines = [firstString(power.description) ?? '', ...abilityPowerLines({ power: growthPower(power.told) })].filter(Boolean);
+    return [{ id, name: firstString(power.name) ?? id, lines, usedToday: power.used_today === true }];
+  });
+  const powers = read(record.powers);
+  const canLearn = read(record.can_learn);
+  return { ...(powers.length ? { powers } : {}), ...(canLearn.length ? { canLearn } : {}) };
+}
+
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
   if (!session) return partyMembers;
   const roots = getSessionRecords(session);
@@ -532,7 +547,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyLook(record) };
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyPowers(record), ...partyLook(record) };
   });
 }
 

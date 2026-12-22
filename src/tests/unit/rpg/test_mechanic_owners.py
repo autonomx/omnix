@@ -25,6 +25,7 @@ from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.planning import PipelineMechanic
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
+A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
 TURN_PACKAGE = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg" / "session" / "turn"
 
 MECHANIC_OWNERS = {
@@ -409,6 +410,9 @@ def _examples(doc: dict) -> list:
         (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
         (c.CompanionLevelled(npc_id=npc, level=2, max_hp=24), joined),
         (c.CompanionPicked(npc_id=npc, level=3, pick="hit"), seasoned),
+        (c.CompanionPicked(npc_id=npc, level=3, pick="power:a:sting", power=A_POWER), seasoned),
+        (c.MemberPowerUsed(npc_id=npc, ability_id="a:sting", back_at=99_999),
+         reduce(seasoned, [c.CompanionPicked(npc_id=npc, level=3, pick="power:a:sting", power=A_POWER)])[0]),
         (c.CompanionEquipped(npc_id=npc, item_id=compass, slot="trinket"), joined),
         (c.CompanionGearReturned(npc_id=npc, slot="trinket"), lent),
         (c.CompanionReturned(npc_id=npc, limit=3),
@@ -1017,7 +1021,7 @@ HARMLESS = frozenset({
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
-    "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
+    "member_needs_changed", "member_power_used", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",
     "person_read",  # what someone openly wants, read by a power (powers.md, 6): it asks nothing of them
     "person_profiled", "presence_changed", "profile_extended", "quest_offered", "rebanded_told", "regard_changed",
     "report_made", "revision_restored", "romance_ended", "secret_added", "secret_revealed", "trade_remembered",

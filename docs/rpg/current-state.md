@@ -363,6 +363,10 @@ The four strict xfails in the playthrough suite:
   `silenced`, `stunned`, `burning`, `bleeding`, `poisoned`), a power that ends them or mends a companion, a power that finds
   (a place's hidden things, a person's open want) or opens a lock, and the three bundled worlds' trees rewritten on their
   own powers and kinds of harm. The owner has the rewritten abilities to read.
+  Step 3, built: foes with powers (prepared ones told a turn ahead and scattered, stepped out of or fallen back from; quick
+  ones that rest), whose creatures of ranks and marks get one of the world's own without being written, and companions with
+  powers: picked on their path, used by themselves by one table, or ordered, in a fight and once a day out of one. The map
+  marks the squares a gathered power will strike.
 
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).

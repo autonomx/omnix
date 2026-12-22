@@ -96,7 +96,7 @@ def _existing_case(section: Mapping[str, Any], law_id: str, incident_id: str) ->
 def act_committed(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     if act(section, change.act_id):
         raise LawRefused(f"act {change.act_id} is already recorded")
-    row = change.model_dump(exclude={"type"})
+    row = change.model_dump(exclude={"type"} if change.doer else {"type", "doer"})
     row["decisions"] = [{**_d(item), "done": ""} for item in change.decisions]
     return _with(section, ACTS, change.act_id, row)
 

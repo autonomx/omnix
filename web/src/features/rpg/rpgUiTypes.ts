@@ -107,6 +107,17 @@ export interface RpgPartyMemberPreview {
   learn?: number;
   /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
   gear?: Array<{ slot: string; name: string; lent: boolean }>;
+  /** The powers they have (powers.md, 8), and those they could take for a waiting pick. */
+  powers?: RpgMemberPower[];
+  canLearn?: RpgMemberPower[];
+}
+
+/** A party member's power in the world's words: what it is, a line each, and whether today's use of it is gone. */
+export interface RpgMemberPower {
+  id: string;
+  name: string;
+  lines: string[];
+  usedToday: boolean;
 }
 
 export interface RpgQuestPreview {

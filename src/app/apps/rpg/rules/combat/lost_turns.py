@@ -29,6 +29,9 @@ def reel(combat: dict[str, Any], foe_id: str) -> bool:
         return False
     foe["loses_turn"] = True
     foe["reeling_until"] = int(combat.get("round") or 1) + 1
+    from app.apps.rpg.rules.combat import foe_powers
+
+    foe_powers.broke(combat, foe_id, "reeling")  # and whatever it was preparing is lost (powers.md, 7)
     return True
 
 

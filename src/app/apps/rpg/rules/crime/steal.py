@@ -259,9 +259,10 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
 
 def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
                victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
-               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...]) -> Stolen:
+               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
+               doer: str = "") -> Stolen:
     """The act, its notices and decisions, and what they set going now: the offence identified by a guard's arrest
-    or a call, a hush asked, the arrest or the fight to open."""
+    or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero."""
     world = L.world_of(simulation)
     victim = victim_id if victim_id in _d(world.get("npcs")) else ""
     saw = N.seen(simulation, who, band=band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
@@ -269,7 +270,7 @@ def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
                        band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
-                       day=L.today(simulation), minute=L.now(simulation))
+                       day=L.today(simulation), minute=L.now(simulation), doer=doer)
     out = [*changes, act]
     reacted = react(simulation, act, saw.decisions, victim=victim)
     out += reacted.changes

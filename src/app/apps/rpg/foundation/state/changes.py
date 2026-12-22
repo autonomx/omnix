@@ -434,7 +434,9 @@ class CompanionOrdered(_Change):
     """A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
     ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
-    foe for their next blow, one turn, and keeps their standing order (an empty target clears it)."""
+    foe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the
+    same with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no
+    power clears it)."""
 
     type: Literal["companion_ordered"] = "companion_ordered"
     npc_id: str = Field(min_length=1)
@@ -443,6 +445,16 @@ class CompanionOrdered(_Change):
     waiting_at: str = ""
     since: int = Field(default=0, ge=0)
     target: str = ""
+    power: str = ""
+
+
+class MemberPowerUsed(_Change):
+    """A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign."""
+
+    type: Literal["member_power_used"] = "member_power_used"
+    npc_id: str = Field(min_length=1)
+    ability_id: str = Field(min_length=1)
+    back_at: int = Field(ge=1)
 
 
 class CompanionLevelled(_Change):
@@ -457,14 +469,16 @@ class CompanionLevelled(_Change):
 
 class CompanionPicked(_Change):
     """A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
-    health (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` "them" is
-    a pick they made themselves, and from then on they choose their own."""
+    health (what they have rises with it, unless they are down) or +1 on the checks they help with. Or a power of the
+    world's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` "them"
+    is a pick they made themselves, and from then on they choose their own."""
 
     type: Literal["companion_picked"] = "companion_picked"
     npc_id: str = Field(min_length=1)
     level: int = Field(ge=1)
-    pick: Literal["hit", "health", "check"]
+    pick: str = Field(pattern=r"^(hit|health|check|power:.+)$")
     by: Literal["player", "them"] = "player"
+    power: dict[str, Any] = Field(default_factory=dict)
 
 
 class CompanionEquipped(_Change):
@@ -2253,7 +2267,8 @@ class ActCommitted(_Change):
     """What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and
     its value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once
     from the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the
-    law it fell under ("" for none) and when."""
+    law it fell under ("" for none) and when. The record is the hero's whoever of the party did it; ``doer`` says which
+    companion it was, "" for the hero (powers.md, 8)."""
 
     type: Literal["act_committed"] = "act_committed"
     act_id: str = Field(min_length=1)
@@ -2270,6 +2285,7 @@ class ActCommitted(_Change):
     outcome: Literal["done", "failed"] = "done"
     day: int = Field(default=0, ge=0)
     minute: int = Field(default=0, ge=0)
+    doer: str = ""
 
 
 class ActNoticed(_Change):
@@ -4079,7 +4095,7 @@ StateChange = Annotated[
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled | CompanionPicked | CompanionEquipped | CompanionGearReturned
+    | CompanionLevelled | CompanionPicked | MemberPowerUsed | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

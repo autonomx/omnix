@@ -42,6 +42,15 @@ describe('RpgTacticalGrid', () => {
     expect(within(selected).queryByRole('button', { name: 'Move here' })).toBeNull();
   });
 
+  it("marks the squares a foe's gathered power will strike", async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, gathering: [{ actor_id: 'enemy:hag:1', name: 'Fireball', cells: [[4, 3], [4, 1]] }] }));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+    expect(await screen.findByText("Struck when a foe's power is let loose")).toBeInTheDocument();
+    expect(container.querySelectorAll('.rpg-grid-threatened')).toHaveLength(2);
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
+    expect(screen.getByText("Fireball strikes here on its user's next turn")).toBeInTheDocument();
+  });
+
   it('lights the squares the points reach, apart those to strike from, says what leaving draws, and moves', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
     const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.', 'Seven points left.'] });

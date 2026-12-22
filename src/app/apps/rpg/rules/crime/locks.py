@@ -85,10 +85,11 @@ def lock_name(simulation: Mapping[str, Any], target_id: str) -> str:
     return _s(_d(_d(L.world_of(simulation).get("locations")).get(target_id)).get("name")) or "the door"
 
 
-def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_power: str = "") -> Picked:
+def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_power: str = "",
+         doer: str = "") -> Picked:
     """A try at the lock: the check, the ``break_in`` act with whoever noticed, and the lock opened on a success.
     ``by_power``: the name of a power that opens it (powers.md, 6): it takes the check's place, and whoever is there
-    notices as at a success; all else is as for a pick."""
+    notices as at a success; all else is as for a pick. ``doer``: the companion whose power it was."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import CheckOutcome, check
     from app.apps.rpg.rules.crime import steal as S
@@ -118,7 +119,7 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     law_id = L.law_at(simulation, place_id)
     committed = S._committed(simulation, who, kind="break_in", act_id=S.act_id_for(turn_key, 0), law_id=law_id,
                              place_id=place_id, victim_id=owner, taken=[], value=0, band=band, turn_key=turn_key,
-                             changes=changes, lines=lines, rolls=tuple(rolled.rolls))
+                             changes=changes, lines=lines, rolls=tuple(rolled.rolls), doer=doer)
     return Picked(changes=committed.changes, lines=committed.lines, minutes=rolled.minutes, rolls=tuple(rolled.rolls),
                   record=dict(rolled.record), arrest=committed.arrest, attacker=committed.attacker)
 

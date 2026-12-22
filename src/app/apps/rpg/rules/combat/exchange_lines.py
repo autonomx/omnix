@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import currency
 
 
-def _name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:
+def fighter_name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:
     if actor_id == "player":
         return "You" if subject else "you"
     row = participant(combat_state, actor_id)
@@ -30,8 +30,8 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     target_id = safe_str(attack.get("target_id"))
     if safe_str(attack.get("power")) and safe_str(attack.get("carried_by")) != "weapon":
         return _power(combat_state, attack)
-    actor = _name(combat_state, actor_id, subject=True)
-    target = _name(combat_state, target_id, subject=False)
+    actor = fighter_name(combat_state, actor_id, subject=True)
+    target = fighter_name(combat_state, target_id, subject=False)
     verb = "hit" if actor_id == "player" else "hits"
     if attack.get("reaction"):
         actor = f"As {target} goes, {actor[:1].lower()}{actor[1:]}"
@@ -65,7 +65,7 @@ _WHY_NOT = {"immune": "{who} can't be {kind}.", "recovering": "{who} {is_} still
 def _conditions(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     """What each condition in a power came to (powers.md, 5), as sentences after its line."""
     target_id, said = safe_str(blow.get("target_id")), []
-    who = _name(combat_state, target_id, subject=True)
+    who = fighter_name(combat_state, target_id, subject=True)
     is_ = "are" if target_id == "player" else "is"
     for row in map(safe_dict, safe_list(blow.get("conditions"))):
         kind, result = safe_str(row.get("kind")), safe_str(row.get("result"))
@@ -74,17 +74,23 @@ def _conditions(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
         line = _LANDS.get(kind, "") if result == "landed" else "{who} {is_} {kind} still, and for longer." if result == "renewed" else _WHY_NOT.get(result, "")
         line = line.replace("dimmed, and strikes", "dimmed, and strike") if target_id == "player" else line
         said.append(line.format(who=who, is_=is_, kind=kind.replace("_", " ")))
+    if blow.get("hindered"):
+        said.append(f"{who} {is_} hindered.")
     return "".join(f" {line}" for line in said if line)
 
 
+# Why what a foe was preparing never came (rules/combat/foe_powers.broke).
+_STOPPED = {"shock": "is broken by the shock, and scatters", "silenced": "breaks off in silence, and scatters",
+            "stunned": "scatters as it is stunned", "reeling": "scatters as it reels", "nerve": "scatters with its nerve",
+            "hurt": "is broken by its wounds, and scatters", "grid": "comes to nothing"}
 _MARKS = {"jolted": "{who} is jolted out of its guard.", "corroded": "It eats into {whose} armour."}
 
 
 def _power(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     """A power's blow with no weapon in it (powers.md, 4): what it is called, what it did, and what it left."""
     target_id = safe_str(blow.get("target_id"))
-    target, struck = _name(combat_state, target_id, subject=False), participant(combat_state, target_id)
-    whose = "Your" if safe_str(blow.get("actor_id")) == "player" else f"{_name(combat_state, safe_str(blow.get('actor_id')), subject=True)}'s"
+    target, struck = fighter_name(combat_state, target_id, subject=False), participant(combat_state, target_id)
+    whose = "Your" if safe_str(blow.get("actor_id")) == "player" else f"{fighter_name(combat_state, safe_str(blow.get('actor_id')), subject=True)}'s"
     power = f"{whose} {safe_str(blow.get('power_name')) or 'power'}"
     if not blow.get("hit"):
         return f"{power} misses {target}."
@@ -93,10 +99,12 @@ def _power(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     dealt = safe_int(blow.get("damage_applied"), 0)
     line = f"{power} {'catches' if blow.get('aside') else 'hits'} {target} for {dealt}"
     if blow.get("defeated"):
-        end = "yields" if safe_str(struck.get("kind")) == "person" else "falls"
+        end = ("fall" if target_id == "player" else "falls unconscious" if safe_str(struck.get("side")) == "party"
+               else "yields" if safe_str(struck.get("kind")) == "person" else "falls")
         return f"{line}, and {target} {end}."
     line += f" ({safe_int(blow.get('target_hp_after'), 0)} of {safe_int(struck.get('max_hp'), 0)} left)"
-    return f"{line}{', and it resists it' if blow.get('harm_resisted') else ''}.{_left(combat_state, blow)}"
+    who = "you resist" if target_id == "player" else "they resist" if safe_str(struck.get("side")) == "party" else "it resists"
+    return f"{line}{f', and {who} it' if blow.get('harm_resisted') else ''}.{_left(combat_state, blow)}"
 
 
 def _left(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
@@ -105,8 +113,8 @@ def _left(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
     told, landed = _MARKS.get(safe_str(blow.get("mark")), ""), _conditions(combat_state, blow)
     if not told:
         return landed
-    whose = "your" if target_id == "player" else f"{_name(combat_state, target_id, subject=False)}'s"
-    who = _name(combat_state, target_id, subject=True)
+    whose = "your" if target_id == "player" else f"{fighter_name(combat_state, target_id, subject=False)}'s"
+    who = fighter_name(combat_state, target_id, subject=True)
     return " " + ("You are jolted out of your guard." if target_id == "player" and blow.get("mark") == "jolted"
                   else told.format(who=who, whose=whose)) + landed
 
@@ -114,7 +122,7 @@ def _left(combat_state: dict[str, Any], blow: dict[str, Any]) -> str:
 def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     """A turn in the exchange: a blow, or a creature acting as its kind does (encounters.md)."""
     kind = safe_str(entry.get("kind"))
-    who = _name(combat_state, safe_str(entry.get("actor_id")), subject=True)
+    who = fighter_name(combat_state, safe_str(entry.get("actor_id")), subject=True)
     if kind == "foe_flee":
         if entry.get("escaped"):
             return f"{who} breaks away and flees."
@@ -125,7 +133,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
             return f"{who} holds {'firm' if person else 'its ground'}."
         return f"{who} throws down their weapon and yields." if person else f"{who} loses its nerve."
     if kind == "engage":  # one closes on another (combat.md, part 3)
-        target = _name(combat_state, safe_str(entry.get("target_id")), subject=False)
+        target = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False)
         if entry.get("charge"):
             return f"{who} {'charge' if who == 'You' else 'charges'} {target}."
         if entry.get("after"):  # it makes up for the turn it lost (action-points.md, 6)
@@ -136,7 +144,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "step":  # the hero over the map
         if entry.get("clear"):
             return f"You step clear of them, {_squares(entry)}, out of reach."
-        toward = _name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
+        toward = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False) if entry.get("target_id") else ""
         if entry.get("charge"):
             return f"You charge {toward}."
         far = safe_int(entry.get("squares_left"), 0)
@@ -145,7 +153,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "condition_harm":  # what burns, bleeds or is poisoned takes as a turn begins (powers.md, 5)
         by = " and ".join(_TAKES.get(safe_str(name), safe_str(name)) for name in safe_list(entry.get("conditions")))
         dealt = safe_int(entry.get("damage_applied"), 0)
-        line = f"The {by or 'harm'} takes {dealt} more from {_name(combat_state, safe_str(entry.get('actor_id')), subject=False)}"
+        line = f"The {by or 'harm'} takes {dealt} more from {fighter_name(combat_state, safe_str(entry.get('actor_id')), subject=False)}"
         if not entry.get("defeated"):
             return f"{line} ({safe_int(entry.get('target_hp_after'), 0)} left)."
         row = participant(combat_state, safe_str(entry.get("actor_id")))
@@ -158,15 +166,29 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         if who == "You":
             return "You are stunned, and lose your turn."
         return f"{who} {'reels' if entry.get('cause') == 'reeling' else 'is stunned'}, and loses its turn."
+    if kind == "ability":  # a companion's power that mends somebody (powers.md, 8)
+        whom = safe_str(entry.get("target_id"))
+        own = whom == safe_str(entry.get("actor_id"))
+        named = fighter_name(combat_state, whom, subject=False)
+        healed, cleared = safe_int(entry.get("healed"), 0), [safe_str(one).replace("_", " ") for one in safe_list(entry.get("cleared"))]
+        line = f"{who} uses {safe_str(entry.get('ability')) or 'a power'}{'' if own else f' on {named}'}"
+        line += f", and {healed} health comes back to {'them' if own else named}." if healed else "."
+        be = "You are" if whom == "player" else f"{named} is"
+        return line + (f" {be} {' and '.join(cleared)} no more." if cleared else "")
+    if kind == "power_scattered":  # what a foe was preparing, stopped (powers.md, 7)
+        power = f"{who}'s {safe_str(entry.get('power_name')) or 'power'}"
+        return f"{power} {_STOPPED.get(safe_str(entry.get('why')), 'comes to nothing')}."
+    if kind == "power_spent":
+        return f"{who}'s {safe_str(entry.get('power_name')) or 'power'} comes, and catches no one."
     if kind == "carried_off":  # the hero down, and neither side able to end it
         return "Your companions carry you out of the fight."
     if kind == "fall_back":
         return "You fall back together, out of reach."
     if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
-        return f"{who} turns on {_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
+        return f"{who} turns on {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "foe_call":
         if safe_str(entry.get("ally_id")):
-            return f"{who} calls for help, and {_name(combat_state, safe_str(entry.get('ally_id')), subject=False)} joins the fight."
+            return f"{who} calls for help, and {fighter_name(combat_state, safe_str(entry.get('ally_id')), subject=False)} joins the fight."
         return f"{who} calls for help, but none comes."
     return _blow(combat_state, entry)
 
@@ -197,7 +219,7 @@ _DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_
 def _struck(combat_state: dict[str, Any], blow: dict[str, Any]) -> dict[str, Any]:
     """A blow of the hero's, with what the count of several needs (``summed``)."""
     target = safe_str(blow.get("target_id"))
-    return {"blow": _blow(combat_state, blow), "on": target, "foe": _name(combat_state, target, subject=False),
+    return {"blow": _blow(combat_state, blow), "on": target, "foe": fighter_name(combat_state, target, subject=False),
             "hit": bool(blow.get("hit")), "damage": safe_int(blow.get("damage_applied"), 0),
             "left": safe_int(blow.get("target_hp_after"), 0), "down": bool(blow.get("defeated")),
             "most": safe_int(participant(combat_state, target).get("max_hp"), 0)}
@@ -260,7 +282,7 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
     if safe_str(combat_result.get("reason")) == "combat_confronted":
         rows = [(safe_str(actor_id), safe_dict(row)) for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
-        foes = [_name(combat_state, actor_id, subject=False) for actor_id, _ in rows]
+        foes = [fighter_name(combat_state, actor_id, subject=False) for actor_id, _ in rows]
         named = f"{' and '.join(foes)[:1].upper()}{' and '.join(foes)[1:]}"
         if rows and all(safe_str(row.get("context")) == "passing" for _, row in rows):
             # Only passing by (enemies.md, 3): nothing bars the way; the hero may let it go or start a fight.
@@ -275,7 +297,7 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
             lines.append(f"{named} {'bars' if len(foes) == 1 else 'bar'} "
                          "your way: fight, break away, slip past, or talk it down.")
     elif safe_str(combat_result.get("reason")) == "combat_started" or combat_result.get("opening"):
-        foes = [_name(combat_state, safe_str(actor_id), subject=False)
+        foes = [fighter_name(combat_state, safe_str(actor_id), subject=False)
                 for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
         lines.append(f"The fight begins: you against {' and '.join(foes) or 'your foe'}.")
@@ -286,16 +308,16 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
                 lines.append(safe_str(safe_dict(row)["entrance"]))  # a boss's entrance (enemies.md, 10)
             doing = _DOING.get(safe_str(safe_dict(row).get("context")), "")
             if doing and safe_str(safe_dict(row).get("side")) == "enemy":
-                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")
+                lines.append(f"{fighter_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")
             # Its rank's and affixes' marks (enemies.md, 8): a champion, and what makes it more than its kind.
             if safe_str(safe_dict(row).get("side")) == "enemy" and safe_str(safe_dict(row).get("rank")) == "champion":
-                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is a champion of its kind.")
+                lines.append(f"{fighter_name(combat_state, safe_str(actor_id), subject=True)} is a champion of its kind.")
             affixes = [safe_str(affix) for affix in safe_list(safe_dict(row).get("affixes")) if safe_str(affix)]
             if affixes and safe_str(safe_dict(row).get("side")) == "enemy":
-                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is "
+                lines.append(f"{fighter_name(combat_state, safe_str(actor_id), subject=True)} is "
                              f"{', '.join(affixes[:-1]) + ' and ' if len(affixes) > 1 else ''}{affixes[-1]}.")
     reason = safe_str(combat_result.get("reason"))
-    foe_names = " and ".join(_name(combat_state, safe_str(foe), subject=False) for foe in safe_list(combat_result.get("foe_ids")))
+    foe_names = " and ".join(fighter_name(combat_state, safe_str(foe), subject=False) for foe in safe_list(combat_result.get("foe_ids")))
     fell_fleeing = reason == "combat_fled" and safe_str(combat_state.get("ended_reason")) == "party_side_defeated"
     # In the order it happened: the blows before the hero's turn, the hero's turn, then everyone else's.
     lines.extend(_act(combat_state, safe_dict(attack)) for attack in safe_list(combat_result.get("earlier_turns")))
@@ -315,12 +337,12 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
         lines.append("You hold the rest of your turn, ready.")
     did = [safe_dict(entry) for entry in safe_list(combat_result.get("hero_did"))]
     by_a_power = any(safe_str(entry.get("power")) for entry in did)  # what one leaves is told after it has hit
-    hindered = [f"{_name(combat_state, safe_str(foe), subject=True)} is hindered." for foe in
+    hindered = [f"{fighter_name(combat_state, safe_str(foe), subject=True)} is hindered." for foe in
                 safe_list(combat_result.get("hindered_ids")) or [combat_result.get("hindered_id")] if safe_str(foe)]
     if reason == "combat_ability":
         lines.append(f"You use {safe_str(combat_result.get('ability')) or 'an ability'}.")
         mended = safe_str(combat_result.get("mended_id"))
-        whom = _name(combat_state, mended, subject=True) if mended else "You"
+        whom = fighter_name(combat_state, mended, subject=True) if mended else "You"
         if safe_int(combat_result.get("healed"), 0) > 0:
             lines.append(f"{whom} {'recovers' if mended else 'recover'} {safe_int(combat_result.get('healed'), 0)} health.")
         for kind in safe_list(combat_result.get("cleared")):
@@ -342,7 +364,7 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
     wounded = [safe_dict(attack) for attack in [*attacks, *(safe_list(combat_result.get("parting_blows")) if reason == "combat_fled" else [])]
                if safe_dict(attack).get("wounded")]
     for attack in wounded:
-        who = _name(combat_state, safe_str(attack.get("target_id")), subject=True)
+        who = fighter_name(combat_state, safe_str(attack.get("target_id")), subject=True)
         lines.append(f"{who} {'are' if who == 'You' else 'is'} wounded: the blow will not heal quickly.")
     ended = safe_str(combat_state.get("ended_reason"))
     if combat_state.get("active") is not True and ended == "enemy_side_defeated":
@@ -358,4 +380,4 @@ def exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[Any
     return lines
 
 
-__all__ = ["describe_combat_exchange", "each", "exchange", "summed"]
+__all__ = ["describe_combat_exchange", "each", "exchange", "fighter_name", "summed"]

@@ -329,7 +329,7 @@ def _companion(simulation: Mapping[str, Any], target: str) -> dict[str, Any]:
     return next((_d(row) for row in companions(simulation) if target and _s(_d(row).get("npc_id")) == target), {})
 
 
-def _lock_for(simulation: Mapping[str, Any], target: str, power: contract.Power) -> tuple[str, str]:
+def lock_for(simulation: Mapping[str, Any], target: str, power: contract.Power) -> tuple[str, str]:
     """The lock a power that opens is for (powers.md, 6): the one named, else the only one in reach; or why not."""
     from app.apps.rpg.rules.crime import locks, places
 
@@ -363,7 +363,7 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     if effect.heal and target not in {"", "player"} and not mended and not finds and not opens:
         return _refused(f"{name} mends only you and those who travel with you.")
     alone = power is not None and contract.only_finds_or_opens(ability)
-    lock, beyond = _lock_for(simulation, target, power) if opens and power else ("", "")
+    lock, beyond = lock_for(simulation, target, power) if opens and power else ("", "")
     if beyond and (alone and not finds or target):
         return _refused(beyond)
     found = finding.find(document, finds, target=target, turn_key=turn_key) if finds else finding.Found()
@@ -426,7 +426,7 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores or bool(effect.clears)
 
 
-__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known",
+__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known", "lock_for",
            "needs_a_shooter", "not_ready",
            "out_of_fight", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

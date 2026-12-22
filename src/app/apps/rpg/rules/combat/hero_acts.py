@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import afflictions, areas, distance, hero_turn, lost_turns, nerve, points, shots
+from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, hero_turn, lost_turns, nerve, points, shots
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_terms, rearmed, weapon_skill
 from app.apps.rpg.rules.combat.others import settle, strikes_early
@@ -661,10 +661,12 @@ def charge(scene: Scene, target_ref: str, *, weakness: str = "") -> str:
 def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = False) -> str:
     """Out of every foe's reach, unstruck, for the whole turn (edge-reactions-and-sustain.md, 3.4): the hero alone, or
     with the ``party``, whose companions are struck as they part. In text the party falls back together, and each foe
-    beside one strikes as they go (combat.md, part 3)."""
+    beside one strikes as they go (combat.md, part 3). Whoever a coming power named is clear of it so."""
     combat = scene.combat
-    if not distance.parted(combat) if party or not scene.on_map else not distance.engaged_with(combat, "player"):
-        return ("No foe stands beside any of you: there is nothing to fall back from." if party or not scene.on_map
+    together = party or not scene.on_map
+    # With a power coming they may fall back with nobody beside them, to be clear of it (powers.md, 7).
+    if not (distance.parted(combat) or foe_powers.any_prepared(combat)) if together else not distance.engaged_with(combat, "player"):
+        return ("No foe stands beside any of you: there is nothing to fall back from." if together
                 else "No foe stands beside you: there is nothing to step clear of.")
     if held_fast(scene) and (scene.on_map or not party):  # in text the party falls back together, and takes them along
         return PINNED
@@ -683,13 +685,15 @@ def get_clear(scene: Scene, *, to: tuple[int, int] | None = None, party: bool = 
                 _parting(scene, foe, members[0])
         if party:
             scene.did(distance.fall_back(combat))
+            foe_powers.fell_back(combat)
             scene.read()
     else:
         for foe, member in distance.parted(combat):
             if int(participant(combat, member).get("hp") or 0) > 0:
                 _parting(scene, foe, member)
         scene.did(distance.fall_back(combat))
-    scene.report["reason"] = "combat_fell_back" if party or not scene.on_map else "combat_stepped_clear"
+        foe_powers.fell_back(combat)
+    scene.report["reason"] = "combat_fell_back" if together else "combat_stepped_clear"
     _after(scene)
     hero_turn.pay_whole(combat)
     scene.over = True

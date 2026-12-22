@@ -458,6 +458,11 @@
   font-size: 0.85em;
 }
 
+/* A power a member has (powers.md, 8): what it does is its tip. */
+.rpg-party-power {
+  font-size: 0.85em;
+}
+
 /* What a member wears; the hero's own can be taken back (party.md, 5). */
 .rpg-party-gear {
   display: inline-flex;

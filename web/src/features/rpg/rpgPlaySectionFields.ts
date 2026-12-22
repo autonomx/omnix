@@ -330,6 +330,36 @@ const ATTACKS: PlayRows = {
   add: 'Add attack',
 };
 
+// Its powers (powers.md, 7): one prepared where the hero sees it when it is strong, takes an area or lays them low.
+const SOURCES: Array<[string, string]> = [['martial', 'Martial'], ['magic', 'Magic'], ['technology', 'Technology'],
+  ['psionic', 'Psionic'], ['divine', 'Divine'], ['occult', 'Occult'], ['mutation', 'Mutation'], ['mythic', 'Mythic'],
+  ['social_power', 'Social power'], ['scrap', 'Scrap'], ['custom', 'The world’s own']];
+const HARMS: Array<[string, string]> = [['heat', 'Heat'], ['cold', 'Cold'], ['shock', 'Shock'], ['blast', 'Blast'],
+  ['corrosion', 'Corrosion'], ['toxin', 'Toxin'], ['mind', 'Mind'], ['signal', 'Signal'], ['spirit', 'Spirit']];
+const CONDITION_KINDS: Array<[string, string]> = [['burning', 'Burning'], ['bleeding', 'Bleeding'],
+  ['poisoned', 'Poisoned'], ['slowed', 'Slowed'], ['dimmed', 'Dimmed'], ['off_guard', 'Off guard'], ['pinned', 'Pinned'],
+  ['silenced', 'Silenced'], ['stunned', 'Stunned']];
+const POWERS: PlayRows = {
+  fields: [
+    { key: 'name', label: 'Power', kind: 'text' },
+    { key: 'power', label: 'Source', kind: 'select', options: SOURCES },
+    { key: 'points', label: 'Costs (points)', kind: 'number', min: 2, max: 8 },
+    { key: 'shape', label: 'Takes', kind: 'select', options: [['one', 'One fighter'],
+      ['burst', 'A square and those around it'], ['line', 'A line of six squares'], ['around', 'All beside it']] },
+    { key: 'range', label: 'Range in squares (one fighter or a burst; empty: 6)', kind: 'number', min: 1, max: 20, nullable: true },
+    { key: 'harm', label: 'Kind of harm (with damage)', kind: 'select', nullable: 'It does no damage', options: HARMS },
+    { key: 'damage_min', label: 'Damage from', kind: 'number', min: 0, max: 200, nullable: true },
+    { key: 'damage_max', label: 'Damage to', kind: 'number', min: 1, max: 200, nullable: true },
+    { key: 'condition', label: 'Leaves its target', kind: 'select', nullable: 'As it was', options: CONDITION_KINDS },
+    { key: 'strength', label: 'Strength of that (1 to 4; empty: by its level)', kind: 'number', min: 1, max: 4, nullable: true },
+    { key: 'rest', label: 'Turns it rests after', kind: 'number', min: 0, max: 6 },
+  ],
+  blank: () => ({ name: '', power: 'magic', points: 4, shape: 'one', range: null, harm: 'heat', damage_min: 1,
+    damage_max: 4, condition: null, strength: null, rest: 2 }),
+  title: (row) => `${text(row.name, 'New power')} (${Number(row.points ?? 0)})`,
+  add: 'Add power',
+};
+
 const HARM_KINDS = 'heat, cold, shock, blast, corrosion, toxin, mind, signal, spirit';
 
 const BESTIARY: PlayRows = {
@@ -351,6 +381,8 @@ const BESTIARY: PlayRows = {
     ] },
     { key: 'points', label: 'Points a turn (6 to 14; empty: 8)', kind: 'number', min: 6, max: 14, nullable: true },
     { key: 'attacks', label: 'Attacks, in the order it uses them (none: one blow a turn, by its numbers)', kind: 'list', rows: ATTACKS },
+    { key: 'powers', label: 'Powers, in the order it uses them', kind: 'list', rows: POWERS },
+    { key: 'power_user', label: 'Or it has a plain power of', kind: 'select', nullable: 'No source', options: SOURCES },
     { key: 'ammunition', label: 'Shots it may leave (a type: arrow, bolt, light_round; empty: none)', kind: 'text' },
     { key: 'loot', label: 'Drops', kind: 'list', rows: LOOT },
     { key: 'resists', label: 'Resists (weapon materials, comma separated)', kind: 'tags' },
@@ -369,7 +401,7 @@ const BESTIARY: PlayRows = {
     { key: 'phases', label: 'Phases (a boss)', kind: 'list', rows: PHASES },
   ],
   blank: () => ({ id: '', stats: null, behaviour: null, loot: [], resists: [], no_escape: false, recovers: null, phases: [],
-    points: null, attacks: [], ammunition: '' }),
+    points: null, attacks: [], powers: [], power_user: null, ammunition: '' }),
   title: (row, name) => name(row.id),
   add: 'Add creature',
 };
@@ -563,6 +595,10 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_no_price: 'has a weapon or a thing to use that names no price in points',
     play_section_bad_price: 'has a price in points outside 2 to 8',
     play_section_turn_over_band: 'has a creature whose worst whole turn does more than its level allows',
+    play_section_power_too_strong: 'has a creature whose power does more than three times what its level allows',
+    play_section_power_too_weak_to_prepare: 'has a creature that prepares a power that does less than twice what its level allows',
+    play_section_unknown_source: 'has a creature with a power of a source the world’s ability tree does not name (a note: it can be published)',
+    play_section_unknown_harm: 'has a creature whose power does a kind of harm the world’s ability tree does not name (a note: it can be published)',
     play_section_bad_ammunition: 'has a type of ammunition whose details are wrong',
     play_section_bad_holds: 'has a weapon that holds fewer than 0 or more than 40 shots',
     play_section_bad_reload: 'has a weapon whose price to reload is outside 2 to 8',

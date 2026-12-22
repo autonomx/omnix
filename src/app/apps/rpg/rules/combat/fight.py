@@ -44,7 +44,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import distance, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -54,6 +54,7 @@ from app.apps.rpg.rules.combat.fighters import (
     companions,
     conditions_of,
     hero_hp,
+    hero_of,
     hero_parts,
     in_fight_size,
     known_person,
@@ -120,6 +121,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
         **{key: sum(amount for _, amount in parts[part])
            for key, part in (("armor", "armour"), ("defense", "defence"), ("initiative_bonus", "initiative"))},
+        **({"harm": {"machine": True}} if progression.growth_of(hero_of(simulation))["augments"] else {}),  # to signal alone
         "status": "active", "status_effects": []}}
     for companion in companions(simulation):
         npc_id = _s(companion.get("npc_id"))
@@ -133,8 +135,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             "status": "active", "status_effects": [], "member": True}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
-    participants[_s(enemy["actor_id"])] = {**enemy, "status_effects": []}
-    for row in (*others, *allies):
+    foes = [foe_powers.joined(simulation, row) for row in (enemy, *others)]
+    for row in (*foes, *allies):
         participants[_s(row["actor_id"])] = {**row, "status_effects": []}
     stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
@@ -320,11 +322,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if rearms:
             rearmed(simulation, combat)
         reason = ""
+    undone: list[dict[str, Any]] = []
     if field is None and distance.on_the_grid(combat):
         distance.leave_the_grid(combat)  # the map can't be had: from here on it is fought in text
+        undone = foe_powers.scattered(combat)
     scene = Scene(simulation=simulation, combat=combat, conditions=conditions, turn_key=turn_key, ground=field,
                   opening=not fighting, confirmed=tuple(confirmed), said=list(said), report={
-                      "earlier_turns": [], "other_turns": [], "parting_blows": [], "foe_ids": [],
+                      "earlier_turns": undone, "other_turns": [], "parting_blows": [], "foe_ids": [],
                       **({"reason": reason} if reason else {})},
                   # The hero's rolls, as their dice show them (dice.md): initiative as the fight begins, then the action's.
                   rolls=[] if fighting else _initiative_dice(simulation, combat))
@@ -334,7 +338,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     hero = participant(combat, "player")
     if current_actor_id(combat) != "player" or not hero_turn.record(combat) or not distance.in_the_fight(hero):
         # those who act before the hero's turn, and over a hero who is down everyone, to the fight's end
-        scene.report["earlier_turns"], scene.ended = until_hero(simulation, combat, conditions)
+        before, scene.ended = until_hero(simulation, combat, conditions, ground=scene.ground if scene.on_map else None)
+        scene.report["earlier_turns"] += before
     guards: list[StateChange] = []
     if not scene.ended:
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
@@ -351,7 +356,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         begun: list[dict[str, Any]] = []
         scene.ended = advance(scene.simulation, combat, begun)
         if not scene.ended:
-            others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks)
+            others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks,
+                                             ground=scene.ground if scene.on_map else None)
             begun += others
         scene.report["other_turns"] = begun
         scene.read()
@@ -526,6 +532,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         if _s(companion.get("strike_at")) and not still_open:  # a foe named for their next blow: one turn, now spent (party.md, 3)
             row.pop("strike_at", None) if row else None
             changes.append(CompanionOrdered(npc_id=npc_id, order="strike at", stance="strike"))
+        if _d(companion.get("power_order")) and not still_open:  # as is a power they were told to use (powers.md, 8)
+            row.pop("power_order", None) if row else None
+            changes.append(CompanionOrdered(npc_id=npc_id, order="use a power", stance="power"))
     conditions_before = conditions_of(simulation)
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))

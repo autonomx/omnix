@@ -410,7 +410,7 @@
       },
       "ActCommitted": {
         "additionalProperties": false,
-        "description": "What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and\nits value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once\nfrom the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the\nlaw it fell under (\"\" for none) and when.",
+        "description": "What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and\nits value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once\nfrom the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the\nlaw it fell under (\"\" for none) and when. The record is the hero's whoever of the party did it; ``doer`` says which\ncompanion it was, \"\" for the hero (powers.md, 8).",
         "properties": {
           "act_id": {
             "minLength": 1,
@@ -442,6 +442,11 @@
             },
             "title": "Decisions",
             "type": "array"
+          },
+          "doer": {
+            "default": "",
+            "title": "Doer",
+            "type": "string"
           },
           "kind": {
             "minLength": 1,
@@ -517,7 +522,8 @@
           "band",
           "outcome",
           "day",
-          "minute"
+          "minute",
+          "doer"
         ],
         "title": "ActCommitted",
         "type": "object"
@@ -15582,7 +15588,7 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it).",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it).",
         "properties": {
           "npc_id": {
             "minLength": 1,
@@ -15592,6 +15598,11 @@
           "order": {
             "minLength": 1,
             "title": "Order",
+            "type": "string"
+          },
+          "power": {
+            "default": "",
+            "title": "Power",
             "type": "string"
           },
           "since": {
@@ -15629,7 +15640,8 @@
           "stance",
           "waiting_at",
           "since",
-          "target"
+          "target",
+          "power"
         ],
         "title": "CompanionOrdered",
         "type": "object"
@@ -15671,7 +15683,7 @@
       },
       "CompanionPicked": {
         "additionalProperties": false,
-        "description": "A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most\nhealth (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` \"them\" is\na pick they made themselves, and from then on they choose their own.",
+        "description": "A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most\nhealth (what they have rises with it, unless they are down) or +1 on the checks they help with. Or a power of the\nworld's tree (``power:<ability id>``; powers.md, 8), with its row as the tree wrote it in ``power``. ``by`` \"them\"\nis a pick they made themselves, and from then on they choose their own.",
         "properties": {
           "by": {
             "default": "player",
@@ -15693,13 +15705,14 @@
             "type": "string"
           },
           "pick": {
-            "enum": [
-              "hit",
-              "health",
-              "check"
-            ],
+            "pattern": "^(hit|health|check|power:.+)$",
             "title": "Pick",
             "type": "string"
+          },
+          "power": {
+            "additionalProperties": true,
+            "title": "Power",
+            "type": "object"
           },
           "type": {
             "const": "companion_picked",
@@ -18214,6 +18227,39 @@
             ],
             "title": "Points"
           },
+          "power_user": {
+            "anyOf": [
+              {
+                "enum": [
+                  "martial",
+                  "magic",
+                  "technology",
+                  "psionic",
+                  "divine",
+                  "occult",
+                  "mutation",
+                  "mythic",
+                  "social_power",
+                  "scrap",
+                  "custom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power User"
+          },
+          "powers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CreaturePower"
+            },
+            "maxItems": 4,
+            "title": "Powers",
+            "type": "array"
+          },
           "rank": {
             "anyOf": [
               {
@@ -18358,9 +18404,169 @@
           "signature",
           "entrance",
           "attacks",
+          "powers",
           "ammunition"
         ],
         "title": "CreaturePlay",
+        "type": "object"
+      },
+      "CreaturePower": {
+        "additionalProperties": false,
+        "description": "One of a creature's powers (powers.md, 7): its source, its price in the creature's points, whom it takes, what it\ndoes (harm of a kind, a condition, or both; its damage as written is all of it) and the turns it rests after.",
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "burning",
+                  "bleeding",
+                  "poisoned",
+                  "slowed",
+                  "dimmed",
+                  "off_guard",
+                  "pinned",
+                  "silenced",
+                  "stunned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "damage_max": {
+            "anyOf": [
+              {
+                "maximum": 200,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Max"
+          },
+          "damage_min": {
+            "anyOf": [
+              {
+                "maximum": 200,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Damage Min"
+          },
+          "harm": {
+            "anyOf": [
+              {
+                "enum": [
+                  "heat",
+                  "cold",
+                  "shock",
+                  "blast",
+                  "corrosion",
+                  "toxin",
+                  "mind",
+                  "signal",
+                  "spirit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harm"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "default": 4,
+            "maximum": 8,
+            "minimum": 2,
+            "title": "Points",
+            "type": "integer"
+          },
+          "power": {
+            "enum": [
+              "martial",
+              "magic",
+              "technology",
+              "psionic",
+              "divine",
+              "occult",
+              "mutation",
+              "mythic",
+              "social_power",
+              "scrap",
+              "custom"
+            ],
+            "title": "Power",
+            "type": "string"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "maximum": 20,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range"
+          },
+          "rest": {
+            "default": 0,
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Rest",
+            "type": "integer"
+          },
+          "shape": {
+            "default": "one",
+            "enum": [
+              "one",
+              "burst",
+              "line",
+              "around"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "maximum": 4,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength"
+          }
+        },
+        "required": [
+          "name",
+          "power",
+          "points",
+          "shape",
+          "rest"
+        ],
+        "title": "CreaturePower",
         "type": "object"
       },
       "CreatureStats": {
@@ -42411,6 +42617,41 @@
           "fatigue"
         ],
         "title": "MemberNeedsChanged",
+        "type": "object"
+      },
+      "MemberPowerUsed": {
+        "additionalProperties": false,
+        "description": "A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign.",
+        "properties": {
+          "ability_id": {
+            "minLength": 1,
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "back_at": {
+            "minimum": 1,
+            "title": "Back At",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "member_power_used",
+            "default": "member_power_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "ability_id",
+          "back_at",
+          "type"
+        ],
+        "title": "MemberPowerUsed",
         "type": "object"
       },
       "MemoryCandidateListResponse": {
@@ -93208,6 +93449,7 @@
                   "meetings_planned": "#/components/schemas/MeetingsPlanned",
                   "member_changed": "#/components/schemas/MemberChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
+                  "member_power_used": "#/components/schemas/MemberPowerUsed",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
                   "needs_changed": "#/components/schemas/NeedsChanged",
@@ -93499,6 +93741,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/CompanionPicked"
+                },
+                {
+                  "$ref": "#/components/schemas/MemberPowerUsed"
                 },
                 {
                   "$ref": "#/components/schemas/CompanionEquipped"

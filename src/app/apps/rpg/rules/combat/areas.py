@@ -35,10 +35,11 @@ class Caught:
 
 
 def caught(combat: Mapping[str, Any], ground: Any, power: Power, target: str, *, to: tuple[int, int] | None = None,
-           opening: bool = False) -> Caught:
-    """Everyone an area aimed at ``target``, or at the square ``to``, catches. ``ground``: the hero's map, or None."""
+           opening: bool = False, user: str = "player") -> Caught:
+    """Everyone an area aimed at ``target``, or at the square ``to``, catches. ``ground``: the hero's map, or None, as it
+    always is for a companion's (``user``), who has no square."""
     if ground is None:
-        inside = _in_text(combat, power, target)
+        inside = _in_text(combat, power, target, user)
         return _settled(combat, power, target if target in inside else "", inside, {})
     here = ground.standing(combat)
     middle = to or here.get(target)
@@ -65,13 +66,13 @@ def caught(combat: Mapping[str, Any], ground: Any, power: Power, target: str, *,
                     {foe: aim.cover for foe, aim in aims.items() if aim is not None})
 
 
-def _in_text(combat: Mapping[str, Any], power: Power, target: str) -> list[str]:
-    """``around``: everyone beside the hero. A burst or a line: its target, and the first two others who stand beside
-    the same one of the party, or beside no one when it does too."""
+def _in_text(combat: Mapping[str, Any], power: Power, target: str, user: str) -> list[str]:
+    """``around``: everyone beside its user. A burst or a line: its target, and the first two others who stand beside
+    the same one of the party, or beside no one when it does too. Never one the map has no square for yet."""
     if power.shape == "around":
-        return distance.engaged_with(combat, "player")
+        return distance.engaged_with(combat, user)
     beside = dict(distance.parted(combat)).get(target)
-    others = [foe for foe in living_enemy_ids(dict(combat)) if foe != target and (
+    others = [foe for foe in living_enemy_ids(dict(combat)) if foe != target and not distance.waiting(combat, foe) and (
         beside in distance.engaged_with(combat, foe) if beside else not distance.engaged_with(combat, foe))]
     return [target, *others[:MORE]]
 

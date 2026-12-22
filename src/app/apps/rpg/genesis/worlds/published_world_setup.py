@@ -17,11 +17,12 @@ import re
 from typing import Any, Iterable, Mapping
 
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
-from .world_play_sections import CreaturePlay, ProviderEconomy, ShopOffer, authorship, parse_play_sections
+from .world_play_sections import CreatureHarm, CreaturePlay, ProviderEconomy, ShopOffer, authorship, parse_play_sections
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
+from app.apps.rpg.rules.powers.contract import SOURCES
 
 WORLD_MODEL_SCHEMA = "rpg_session_world_model_v1"
 
@@ -427,6 +428,14 @@ def published_routes(revision: Any, canon: Mapping[str, Any], locations: list[di
     return joined_routes(routes, locations, lore_rows(canon, "regions"), start=start)  # none left unreached
 
 
+def _stands_to_harm(value: Any) -> dict[str, Any]:
+    """How a person stands to the kinds of harm, as their author wrote it; {} for what cannot be read."""
+    try:
+        return CreatureHarm.model_validate(value).model_dump(mode="json", exclude_defaults=True) if value else {}
+    except ValueError:
+        return {}
+
+
 def session_world_model(revision: Any, scenario: Any, *, present_at_start: Iterable[str] = ()) -> dict[str, Any]:
     """The per-session world the location registry and travel graph read for a published campaign."""
 
@@ -472,6 +481,10 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 # a choice too; a minor's is never read (they follow their guardian's)
                 "creed": clean_text(character.get("creed")),
                 "devotion": clean_text(character.get("devotion")),
+                # the source of the world's powers they have one of, and what powers do to them (powers.md, 4 and 7)
+                "power_user": clean_text(character.get("power_user")) if clean_text(character.get("power_user"))
+                in SOURCES else "",
+                "harm": _stands_to_harm(character.get("harm")),
                 **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
                 # whom they know and their own warmth to them (social-life.md, 3), and the trades they came with
                 # (npc-lives.md, 5): publication refuses a breach
@@ -830,6 +843,10 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["points"] = play.points
         if play is not None and play.attacks:
             creature["attacks"] = [attack.model_dump(exclude_none=True) for attack in play.attacks]
+        if play is not None and play.powers:  # its powers, or the mark that it has one (powers.md, 7)
+            creature["powers"] = [power.model_dump(exclude_none=True) for power in play.powers]
+        if play is not None and play.power_user:
+            creature["power_user"] = play.power_user
         if play is not None and play.ammunition:  # the shots it may leave (ammunition.md, 6)
             creature["ammunition"] = play.ammunition
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)

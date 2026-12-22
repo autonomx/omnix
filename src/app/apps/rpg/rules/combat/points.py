@@ -189,10 +189,10 @@ def least_blow(row: Mapping[str, Any]) -> int:
     return min((attack_price(attack) for attack in attacks_of(row)), default=PLAIN_FOE_BLOW)
 
 
-def worst_turn(row: Mapping[str, Any]) -> int:
-    """The most damage a creature's whole turn can do, with any number of points it could have left."""
+def worst_turn(row: Mapping[str, Any], *, most: int | None = None) -> int:
+    """The most damage a creature's whole turn can do, with any number of points it could have left (up to ``most``)."""
     return max((sum(_whole(attack.get("damage_max"), _whole(row.get("damage_max"), 0))
-                    for attack in attacks_used(row, left)) for left in range(foes(row) + 1)), default=0)
+                    for attack in attacks_used(row, left)) for left in range((foes(row) if most is None else most) + 1)), default=0)
 
 
 def run(points: int) -> int:

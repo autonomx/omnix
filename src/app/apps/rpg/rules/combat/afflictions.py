@@ -83,6 +83,17 @@ def _worth(kind: str, target: Mapping[str, Any], strength: int, aside: bool) -> 
     return worth
 
 
+def why_not(target: Mapping[str, Any], kind: str) -> str:
+    """Why a condition wouldn't land on someone now, as ``land`` says it; "" when it would."""
+    if HARM.get(kind) and harms.stance(target, HARM[kind]) == "untouched":
+        return "untouched"
+    if kind in {_s(name).strip().casefold() for name in _l(target.get("condition_immunities"))}:
+        return "immune"
+    if kind in _d(target.get("recovering")) or kind == STUNNED and (target.get("loses_turn") or target.get("owed_a_turn")):
+        return "recovering"
+    return "already" if (kind in DENIALS or kind == STUNNED) and has(target, kind) else ""
+
+
 def land(combat: dict[str, Any], target_id: str, kind: str, *, source_id: str, strength: int = 1,
          aside: bool = False) -> str:
     """A condition reaches whoever was hit: ``landed``, ``renewed``, or why not: ``untouched`` by what it is,
@@ -90,16 +101,11 @@ def land(combat: dict[str, Any], target_id: str, kind: str, *, source_id: str, s
     target = participant(combat, target_id)
     if kind not in KINDS or not target:
         return ""
-    if HARM.get(kind) and harms.stance(target, HARM[kind]) == "untouched":
-        return "untouched"
-    if kind in {_s(name).strip().casefold() for name in _l(target.get("condition_immunities"))}:
-        return "immune"
-    if kind in _d(target.get("recovering")) or kind == STUNNED and (target.get("loses_turn") or target.get("owed_a_turn")):
-        return "recovering"
+    barred = why_not(target, kind)
+    if barred:
+        return barred
     rows = get_participant_status_effects(target)
     there = next((row for row in rows if row["kind"] == kind), None)
-    if there and (kind in DENIALS or kind == STUNNED):
-        return "already"
     lasts, worth = length(kind, boss=is_boss(target)), _worth(kind, target, strength, aside)
     own_turn = current_actor_id(combat) == target_id
     row = {"effect_id": f"effect:{kind}:{target_id}", "kind": kind, "source": "power", "source_actor_id": source_id,
@@ -170,4 +176,4 @@ def told_on(row: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 __all__ = ["DENIALS", "DIMMED", "HARM", "KINDS", "NUMBERS", "OFF_GUARD", "STRENGTH_MOST", "STUNNED", "TOLD", "by_strong_hit",
            "defence", "denied_nothing_to_do", "end", "has", "is_boss", "land", "length", "phase_opened", "to_hit",
-           "told_on", "turn_over"]
+           "told_on", "turn_over", "why_not"]

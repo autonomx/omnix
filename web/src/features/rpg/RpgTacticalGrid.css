@@ -142,6 +142,15 @@
     stroke: var(--c-amber-670);
   }
 
+  /* Where a foe's gathered power lands on its next turn (powers.md, 7). */
+  .rpg-grid-threatened {
+    fill: color-mix(in srgb, var(--c-red-560) 22%, transparent);
+    pointer-events: none;
+    stroke: var(--c-red-560);
+    stroke-dasharray: 5 4;
+    stroke-width: 2;
+  }
+
   .rpg-grid-draws {
     fill: var(--c-red-560);
     font-size: 15px;
@@ -340,6 +349,7 @@
   .rpg-grid-swatch.rpg-grid-terrain-void { background: var(--c-violet-460); }
   .rpg-grid-swatch-reach { background: color-mix(in srgb, var(--c-cyan-660) 34%, transparent); border: 1px solid var(--c-cyan-660); }
   .rpg-grid-swatch-strikes { background: color-mix(in srgb, var(--c-amber-670) 34%, transparent); border: 1px solid var(--c-amber-670); }
+  .rpg-grid-swatch-threatened { background: color-mix(in srgb, var(--c-red-560) 22%, transparent); border: 1px dashed var(--c-red-560); }
   .rpg-grid-swatch-remembered { background: color-mix(in srgb, var(--c-green-650) 55%, var(--c-slate-450)); }
   .rpg-grid-swatch-unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-slate-450) 35%, transparent) 0 2px, transparent 2px 6px); }
 

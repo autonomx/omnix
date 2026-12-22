@@ -75,7 +75,10 @@ def _fired(combat: dict[str, Any], foe_id: str) -> list[str]:
 
 def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
     """Each foe still fighting whose nerve the last blow or event tested, in initiative order: the test's log entry
-    (also kept in the combat log); a person who breaks yields, a creature that breaks will try to flee."""
+    (also kept in the combat log); a person who breaks yields, a creature that breaks will try to flee. After them,
+    whatever a foe was preparing that this blow or event, or its nerve, has stopped (powers.md, 7)."""
+    from app.apps.rpg.rules.combat import foe_powers
+
     entries = []
     order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
     rows = _d(combat.get("participants"))
@@ -105,7 +108,7 @@ def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
                 row["breaking"] = True  # its next turn: it tries to flee
         combat.setdefault("combat_log", []).append(entry)
         entries.append(entry)
-    return entries
+    return [*entries, *foe_powers.scattered(combat)]
 
 
 def flee(combat: dict[str, Any], foe_id: str, *, unengaged: bool = False) -> dict[str, Any]:

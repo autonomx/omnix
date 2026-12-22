@@ -401,9 +401,11 @@ def _apply_published_opening_state(
     from app.apps.rpg.rules import ability_use
     from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
     from app.apps.rpg.rules.player.tree import abilities
+    from app.apps.rpg.rules.powers.world import with_powers
 
     pack = [*pack, *outfitted(world_model, pack, ability_use.known(session), level=max(1, int(player.get("level") or 1)))]
     world_model = with_ammunition(world_model, pack=pack, abilities=abilities(_record(state.get("ability_tree"))).values())
+    world_model = with_powers(world_model, _record(state.get("ability_tree")))  # what a foe's own power is called
     kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]

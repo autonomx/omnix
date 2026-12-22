@@ -22,7 +22,7 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.survival import boost
 from app.apps.rpg.rules.combat.tactics import guard_of
-from app.apps.rpg.rules.combat import afflictions, distance, lost_turns, points
+from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, lost_turns, points
 from app.apps.rpg.rules.combat.fighters import blow_price, hero_accuracy_terms, in_fight_size, numbers_of
 from app.apps.rpg.rules.powers import blow as power_blow, harm as harms
 
@@ -146,6 +146,8 @@ def strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: di
         blow = {**blow, "dice": shown}
     if kind == "reaction":
         blow["reaction"] = True
+    if _s(target.get("side")) == "enemy":
+        foe_powers.struck(combat, target_id, blow)  # what it was preparing may be lost to this (powers.md, 7)
     if after > 0 and _s(target.get("side")) == "enemy" and phase_entered(simulation, combat, target_id):
         for row in _l(blow.get("conditions")):  # they landed first, and the phase took them with the rest (powers.md, 5)
             row["cleared"] = True
@@ -227,7 +229,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
                       if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
             ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
             if ally is not None:
-                ally = in_fight_size(ally)
+                ally = foe_powers.joined(simulation, in_fight_size(ally))
                 ally_id = _s(ally["actor_id"])
                 hp_share = max(1, int(ally.get("max_hp") or 1) // 3)  # a lesser echo of it
                 combat["participants"][ally_id] = {**ally, "hp": hp_share, "max_hp": hp_share, "phases": [],

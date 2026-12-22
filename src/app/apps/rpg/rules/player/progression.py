@@ -256,7 +256,7 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
     if kind == "member":  # a member's pick on their companion path (party.md, 5)
         from app.apps.rpg.rules.party.paths import pick
 
-        return pick(_d(_sections.simulation_state_of(document)), value)
+        return pick(_d(_sections.simulation_state_of(document)), value, tree)
     if not _tree.is_growth_tree(tree):
         return Growth([], ["Your growth tree is not ready yet."], refused=True)
     if kind == "skill":
