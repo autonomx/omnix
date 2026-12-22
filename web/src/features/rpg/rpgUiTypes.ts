@@ -21,6 +21,20 @@ export interface RpgHeroSummaryPreview {
   pointsWaiting: number;
   /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
   gearSheet?: RpgGearSheet;
+  /** What the hero's own deeds say of them (conduct-and-character.md, 4); absent where the setting is Off. */
+  yourCharacter?: RpgYourCharacterPreview;
+}
+
+/** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
+export interface RpgCharacterWord {
+  word: string;
+  acts: { text: string; when: string }[];
+}
+
+export interface RpgYourCharacterPreview {
+  words: RpgCharacterWord[];
+  /** The day it counts from: "day 1". */
+  since: string;
 }
 
 export interface RpgAttributePreview {
@@ -386,6 +400,8 @@ export interface RpgStoryMessagePreview {
   tone: 'player' | 'npc' | 'narrator';
   /** The outcome card's facts (RQ-7.2): what the turn changed. */
   facts?: RpgOutcomeFactPreview[];
+  /** The campaign's last page (conduct-and-character.md, 4): the words that hold of the hero as it ends. */
+  characterWords?: RpgCharacterWord[];
   /** Who speaks it (EV-13): a person's id, or "narrator". */
   speakerId?: string;
   /** The quotes inside a narration and who speaks each (EV-13). */

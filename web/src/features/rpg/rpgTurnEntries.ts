@@ -1,5 +1,6 @@
 /** A turn's response as the play screen reads it, and the story entries it becomes. */
 import type { components } from './api/generated';
+import { characterWords } from './RpgYourCharacter';
 import { speakerLabel } from './rpgUiRecords';
 import type { RpgDiceRollPreview, RpgRollOfferPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
@@ -58,6 +59,9 @@ export interface RpgTurnResponseV2 {
   performance?: Record<string, unknown>;
   /** The turn's one result (RQ-1.3): its changes, narration, timings and model calls. */
   outcome?: RpgTurnOutcome | null;
+  /** The hero's conduct as this turn tells it (conduct-and-character.md, 4): a word gained or lost, and at the
+   * campaign's end its last page. The player's alone: it is in no other part of the turn. */
+  your_character?: { line?: string; page?: unknown[] };
   /** What the player is told beside the turn: the storyteller unavailable (RQ-8.8). */
   notices?: { kind?: string; message?: string }[];
   /** A turn followed on its stream returns at its commit: its narration comes on `stream_path` (RQ-6.2). */
@@ -225,6 +229,21 @@ export function rpgTurnEntriesFromPayload(
       id: `${interactionId}:outcome`, sessionId, submissionId, interactionId, status: 'complete',
       avatar: '✦', speaker: 'What changed', text: facts.map((fact) => fact.text).join(' · '), tone: 'narrator',
       messageKind: 'outcome', facts: facts.map((fact) => ({ kind: fact.kind, text: fact.text, tone: fact.tone })),
+    });
+  }
+  const conductLine = payload.your_character?.line?.trim();
+  const lastPage = characterWords(payload.your_character?.page);
+  if (conductLine) {
+    entries.push({
+      id: `${interactionId}:your-character`, sessionId, submissionId, interactionId, status: 'complete',
+      avatar: 'O', speaker: 'Omnix', text: conductLine, tone: 'narrator', messageKind: 'your_character',
+    });
+  }
+  if (lastPage.length) {
+    entries.push({
+      id: `${interactionId}:last-page`, sessionId, submissionId, interactionId, status: 'complete',
+      avatar: 'O', speaker: 'Your character, as the tale ends', tone: 'narrator', messageKind: 'your_character',
+      text: lastPage.map((row) => row.word).join(', '), characterWords: lastPage,
     });
   }
   for (const [index, notice] of (payload.notices || []).entries()) {

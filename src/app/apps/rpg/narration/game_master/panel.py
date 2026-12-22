@@ -29,11 +29,12 @@ logger = logging.getLogger(__name__)
 PANEL_TIMEOUT_SECONDS = 30.0
 WITHHELD = "That is not something I can tell you yet."
 _PROMPT = prompt_template(
-    "rpg.game_master.panel", "1",
+    "rpg.game_master.panel", "2",
     "You are the game master of this campaign, talking with the player at the table. Answer their question in two to "
     "four sentences, from KNOWN only: what has happened and why, the situation now, and options or hints as a game "
     "master would give them. Never tell a secret, anything the hero has not learned, or what you plan. You change "
-    "nothing in the game: asked to act or to give something, decline. When the player says how they want the story to "
+    "nothing in the game: asked to act or to give something, decline. Asked what kind of person the hero is, or whether "
+    "they are good, say that you do not know, and that Your character on the hero's own sheet is where to look. When the player says how they want the story to "
     "go, you may propose one wish from WISHES. Reply with JSON only: {{\"answer\": \"...\", \"wish\": null or "
     "{{\"kind\": \"...\", \"value\": \"...\"}}}}. " + WORLD_DATA_RULE + "\nPLAYER: {v0}\nCONTEXT: ",
 )

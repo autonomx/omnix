@@ -14,6 +14,7 @@ import { personLookOf } from './figures/PersonFigure';
 import { itemLookOf } from './figures/ItemIcon';
 import { buildFamilyCard, type RpgFamilyCardPreview } from './rpgFamily';
 import { buildPolitics, type RpgPoliticsPreview } from './rpgPolitics';
+import { yourCharacterOf } from './RpgYourCharacter';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -275,6 +276,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const gold = firstString(recordValue(session?.purse)?.said) ?? formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
   const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
   const gearSheet = buildGearSheet(session);
+  const yourCharacter = yourCharacterOf(session);
   const carried = recordValue(recordValue(session?.purse)?.load);
   const bulk = firstNumber(carried?.bulk);
   const capacity = firstNumber(carried?.capacity);
@@ -283,7 +285,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(gearSheet ? { gearSheet } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
+    ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
 

@@ -13,6 +13,7 @@ import type { RpgTableThemeId } from './rpgTableThemes';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
+import { RpgYourCharacterCard } from './RpgYourCharacter';
 
 interface RpgPlayPanelContentProps {
   /** The tab the Character panel opens on. */
@@ -56,6 +57,7 @@ export function RpgPlayPanelContent({
           statusPanel={(
             <div className="rpg-character-status">
               <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
+              {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
               <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
             </div>
           )}

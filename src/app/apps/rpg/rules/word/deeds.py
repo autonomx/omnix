@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     YieldedSettled,
 )
+from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import travel as T
@@ -217,7 +218,9 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                        place=act.place_id or maker.place, incident=CR.incident_of(act.act_id))
         elif act.kind not in NOT_OFFENCE_WORD:
             incident = CR.incident_of(act.act_id)
-            noticers = sorted(dict.fromkeys([*act.present, *(_s(_d(row).get("npc_id")) for row in act.decisions)]))
+            # one of the kinds that can go unnoticed says itself who noticed it: whoever was only there saw nothing
+            # (conduct-and-character.md, step 1b)
+            noticers = sorted({*(() if act.kind in UNNOTICED_KINDS else act.present), *deciders(act)})
             word_id = f"crime:{incident}"
             subjects = [act.victim_id] if act.victim_id else []
             kind = "robbed" if act.kind in ROBBING else "offence"

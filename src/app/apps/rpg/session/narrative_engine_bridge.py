@@ -448,13 +448,22 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     from app.apps.rpg.narration.lore_links import (
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far
+    from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.noticing import here_now, in_the_dark
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far, witnesses_of
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
-    told: dict[str, Any] = {"moment": moment(simulation), "quote_speakers": quote_speakers(simulation)}
-    # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8).
-    quiet = quiet_members(simulation)
+    scene_now = here_now(simulation)
+    dark = in_the_dark(simulation, witnesses_of(session, interaction_id))
+    # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8),
+    # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
+    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"]})
+    told: dict[str, Any] = {"moment": moment(simulation),
+                            "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
+    for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
+        if who:
+            told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
     reaction = member_reaction(simulation)
@@ -466,7 +475,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     romances = member_romances(simulation)  # party.md, 10: where each stands, never more
     if romances:
         told["member_romances"] = romances
-    so_far = scene_so_far(session, interaction_id)
+    so_far = scene_so_far(session, interaction_id, scene_now["awake"])
     if so_far:
         told["scene_so_far"] = so_far
     return told

@@ -15955,6 +15955,93 @@
         "title": "ConditionsChanged",
         "type": "object"
       },
+      "ConductDeed": {
+        "additionalProperties": false,
+        "description": "One deed of the hero's as conduct counts it (conduct-and-character.md, section 3): the table's row (``kind``),\nwhom and where, and the theft behind it.",
+        "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "share": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Share",
+            "type": "integer"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "place",
+          "act_id",
+          "share"
+        ],
+        "title": "ConductDeed",
+        "type": "object"
+      },
+      "ConductMoved": {
+        "additionalProperties": false,
+        "description": "What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order\nthey were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the\nhero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are\nsent. Never sent to a player, a companion or a model.",
+        "properties": {
+          "attacked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attacked",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "deeds": {
+            "items": {
+              "$ref": "#/components/schemas/ConductDeed"
+            },
+            "title": "Deeds",
+            "type": "array"
+          },
+          "settled": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settled",
+            "type": "array"
+          },
+          "type": {
+            "const": "conduct_moved",
+            "default": "conduct_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "day"
+        ],
+        "title": "ConductMoved",
+        "type": "object"
+      },
       "ConfidenceRiskFactors": {
         "additionalProperties": false,
         "properties": {
@@ -21352,6 +21439,14 @@
             "title": "Player Line",
             "type": "string"
           },
+          "present": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Present",
+            "type": "array"
+          },
           "small_talk": {
             "anyOf": [
               {
@@ -21381,7 +21476,8 @@
           "player_line",
           "npc_line",
           "step",
-          "manner"
+          "manner",
+          "present"
         ],
         "title": "DialogueExchanged",
         "type": "object"
@@ -35494,6 +35590,12 @@
             "default": "item_removed",
             "title": "Type",
             "type": "string"
+          },
+          "worth": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Worth",
+            "type": "integer"
           }
         },
         "required": [
@@ -35501,7 +35603,8 @@
           "type",
           "quantity",
           "to_npc",
-          "definition_id"
+          "definition_id",
+          "worth"
         ],
         "title": "ItemRemoved",
         "type": "object"
@@ -37628,6 +37731,11 @@
         "additionalProperties": false,
         "description": "A lie (or a denial, ``deny:<word>``) found out in a settlement on its own evidence (section 7).",
         "properties": {
+          "at_once": {
+            "default": false,
+            "title": "At Once",
+            "type": "boolean"
+          },
           "day": {
             "default": 0,
             "minimum": 0,
@@ -37655,7 +37763,8 @@
           "lie_id",
           "settlement",
           "type",
-          "day"
+          "day",
+          "at_once"
         ],
         "title": "LieExposed",
         "type": "object"
@@ -58111,6 +58220,16 @@
             "title": "By Log",
             "type": "boolean"
           },
+          "cause": {
+            "default": "",
+            "enum": [
+              "",
+              "time",
+              "given_up"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
           "quest_id": {
             "minLength": 1,
             "title": "Quest Id",
@@ -58142,7 +58261,8 @@
           "quest_id",
           "status",
           "type",
-          "by_log"
+          "by_log",
+          "cause"
         ],
         "title": "QuestStatusChanged",
         "type": "object"
@@ -59138,6 +59258,11 @@
         "additionalProperties": false,
         "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed\nthey saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the\nrelation row, for the party tab to say why.",
         "properties": {
+          "danger": {
+            "default": false,
+            "title": "Danger",
+            "type": "boolean"
+          },
           "deed": {
             "default": "",
             "title": "Deed",
@@ -59181,7 +59306,8 @@
           "name",
           "reason",
           "deed",
-          "leaning"
+          "leaning",
+          "danger"
         ],
         "title": "RegardChanged",
         "type": "object"
@@ -64323,7 +64449,7 @@
         "type": "object"
       },
       "RpgChronicleResponse": {
-        "description": "The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the\ncampaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460).",
+        "description": "The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the\ncampaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460); ``your_character``: its\nlast page, once it has ended (conduct-and-character.md, section 4).",
         "properties": {
           "ended": {
             "title": "Ended",
@@ -64339,12 +64465,20 @@
             },
             "title": "Seasons",
             "type": "array"
+          },
+          "your_character": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductWord"
+            },
+            "title": "Your Character",
+            "type": "array"
           }
         },
         "required": [
           "ok",
           "ended",
-          "seasons"
+          "seasons",
+          "your_character"
         ],
         "title": "RpgChronicleResponse",
         "type": "object"
@@ -64414,6 +64548,47 @@
         },
         "description": "Validate JSON object responses from legacy compatibility handlers.",
         "title": "RpgCompatibilityResponse",
+        "type": "object"
+      },
+      "RpgConductAct": {
+        "description": "One of the hero's own deeds as *Your character* tells it: what they did, and where and when.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "when": {
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "when"
+        ],
+        "title": "RpgConductAct",
+        "type": "object"
+      },
+      "RpgConductWord": {
+        "description": "A word that holds of the hero, and the deeds that did most for it (conduct-and-character.md, section 4).",
+        "properties": {
+          "acts": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductAct"
+            },
+            "title": "Acts",
+            "type": "array"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "acts"
+        ],
+        "title": "RpgConductWord",
         "type": "object"
       },
       "RpgCreateScenarioRequestBody": {
@@ -71715,6 +71890,11 @@
           },
           "visible_response": {
             "$ref": "#/components/schemas/RpgTurnVisibleResponse"
+          },
+          "your_character": {
+            "additionalProperties": true,
+            "title": "Your Character",
+            "type": "object"
           }
         },
         "required": [
@@ -92820,6 +93000,7 @@
                   "companion_returned": "#/components/schemas/CompanionReturned",
                   "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
+                  "conduct_moved": "#/components/schemas/ConductMoved",
                   "conflict_resolved": "#/components/schemas/ConflictResolved",
                   "conflict_told": "#/components/schemas/ConflictTold",
                   "contract_settled": "#/components/schemas/ContractSettled",
@@ -94206,6 +94387,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/GoodsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/ConductMoved"
                 },
                 {
                   "$ref": "#/components/schemas/CreedTaken"
@@ -100532,8 +100716,13 @@
       },
       "YieldedSettled": {
         "additionalProperties": false,
-        "description": "What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a\nlater turn does anything else). Kept on the fight's record, so each is settled once.",
+        "description": "What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a\nlater turn does anything else). Kept on the fight's record, so each is settled once. ``chosen``: let go by the\nplayer's own card, not by walking on (conduct-and-character.md, 3).",
         "properties": {
+          "chosen": {
+            "default": false,
+            "title": "Chosen",
+            "type": "boolean"
+          },
           "finished": {
             "default": false,
             "title": "Finished",
@@ -100554,7 +100743,8 @@
         "required": [
           "npc_id",
           "type",
-          "finished"
+          "finished",
+          "chosen"
         ],
         "title": "YieldedSettled",
         "type": "object"

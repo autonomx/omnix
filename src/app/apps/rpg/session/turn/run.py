@@ -16,6 +16,7 @@ from typing import Any, Iterator, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.foundation.state.witnesses import WITNESSED
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import known as known_abilities
@@ -65,7 +66,7 @@ _NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "let_go",
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
-             story: str = "") -> JournalWritten:
+             story: str = "", witnessed: Mapping[str, Any] | None = None) -> JournalWritten:
     from app.apps.rpg.narration.campaign_journal_runtime import advance_campaign_journal_for_turn
     from app.apps.rpg.rules.routines import hero_location
 
@@ -84,15 +85,20 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
             "character_identity": _d(state.get("character_identity")),
         },
         # Where it happened, without quest notices: what a person here is told just happened (real-people.md, 4).
-        happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story},
+        # With who was there and who missed something in it (conduct-and-character.md, step 1b).
+        happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story,
+                  WITNESSED: dict(witnessed or {})},
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
                           journal=_d(_sections.player_journal_of(runtime_state)))
 
 
+_TOLD_IN_PART = (DialogueExchanged, WorldTicked, PressuresMoved, EconomyAdvanced, JournalWritten)
+
+
 def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
     """As the outcome reports them: a world tick's summary, not the sections it replaced (the patch has those)."""
-    return [(change.reported() if isinstance(change, (DialogueExchanged, WorldTicked, PressuresMoved, EconomyAdvanced)) else change).model_dump(mode="json")
+    return [(change.reported() if isinstance(change, _TOLD_IN_PART) else change).model_dump(mode="json")
             for change in changes]
 
 
@@ -249,7 +255,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  # a taboo broken by a committed act (belief-and-culture.md, 5.1), before anyone is said to see it
                  lambda simulation: taboos_broken(simulation, [*applied, *changes]),
-                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
+                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision, seen=seen), []),
                  # what the witnesses not of the party make of it, by their creed and culture (belief, 7.2)
                  lambda simulation: belief_judging(simulation, [*applied, *changes]),
                  # a pilgrimage's arrival, a fast kept or broken, sanctuary left or forfeit (belief, 6)
@@ -417,12 +423,16 @@ def run_planned_turn(
     if projected is not None:
         document, _ = reduce(document, [projected])
         applied.append(projected)
+    # who was there, and who missed something in it, for what is told of this turn later (conduct-and-character.md, 1b)
+    from app.apps.rpg.rules.noticing import kept
+
+    kept_of_it = kept(_d(_sections.simulation_state_of(document)), applied, witnessed_by)
     lines = [*resolution.lines, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
         journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
-                           story=" ".join(_story(lines)))
+                           story=" ".join(_story(lines)), witnessed=kept_of_it)
         document, _ = reduce(document, [journal])
         applied.append(journal)
 
@@ -472,6 +482,9 @@ def run_planned_turn(
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
         **_chronicled(session, document, applied, seen_taken=seen_taken),
+        **_your_character(session, document),
+        # Moved into the turn's own event at the commit, never sent to the player (interaction_timeline.py).
+        **({WITNESSED: kept_of_it} if kept_of_it else {}),
         # An exchange of small talk marks its interaction as well (npc-chatter.md, 6).
         **next(({"small_talk": {"with": change.npc_id}} for change in applied
                 if isinstance(change, DialogueExchanged) and change.small_talk is not None), {}),
@@ -600,6 +613,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
                           "presentation": _offered(document, None)},
         # a world tick's own turn took no presence: none of its words is the hero's sight (living-world.md, 5)
         **_chronicled(session, document, changes, seen_taken=False),
+        **_your_character(session, document),
     }
     from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose
     from app.apps.rpg.session.narrative_engine_bridge import publish_fixed_narration
@@ -617,6 +631,23 @@ def _chronicled(session: Mapping[str, Any], document: Mapping[str, Any], applied
     rows = select(_d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document)),
                   list(applied), seen_taken=seen_taken)
     return {"chronicle_rows": rows} if rows else {}
+
+
+def _your_character(session: Mapping[str, Any], document: Mapping[str, Any]) -> dict[str, Any]:
+    """What the turn says of the hero's conduct (conduct-and-character.md, section 4): ``{"your_character": {"line",
+    "page"}}``, a word gained or lost and, with the turn that ends the campaign, its last page; or nothing. A field of
+    its own beside the result, for the player's screen alone: never among the lines, in ``resolved_result`` or in the
+    visible response, all of which a model may read."""
+    from app.apps.rpg.rules.conduct import telling
+    from app.apps.rpg.session.chronicle_view import ended
+
+    before, after = (_d(_sections.simulation_state_of(one)) for one in (session, document))
+    said: dict[str, Any] = {}
+    if line := telling.line(before, after):
+        said["line"] = line
+    if ended(after) and not ended(before) and (page := telling.page(after)):
+        said["page"] = page
+    return {"your_character": said} if said else {}
 
 
 def _returned_last(session: Mapping[str, Any]) -> bool:

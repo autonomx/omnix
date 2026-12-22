@@ -11,6 +11,8 @@ from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from app.apps.rpg.foundation.state.witnesses import shown_journal
+
 
 class _Change(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -549,10 +551,13 @@ class DialogueExchanged(_Change):
     step: str = ""  # the quest step the line answers, as the reading proposed and the plan accepted (EV-3)
     manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
     small_talk: SmallTalkMark | None = None
+    present: tuple[str, ...] = ()  # who was there and awake to hear it (conduct-and-character.md, step 1b)
 
     def reported(self) -> "DialogueExchanged":
-        """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of."""
-        return self if self.small_talk is None else self.model_copy(update={"small_talk": SmallTalkMark()})
+        """As the turn's outcome tells it: a mark's entries are people and places the hero has never heard of, and who
+        else heard it is no news for the player."""
+        return self.model_copy(update={"present": (), **({"small_talk": SmallTalkMark()} if self.small_talk is not None
+                                                         else {})})
 
 
 class ResourcesChanged(_Change):
@@ -1746,6 +1751,10 @@ class JournalWritten(_Change):
     type: Literal["journal_written"] = "journal_written"
     calendar: dict[str, Any] = Field(default_factory=dict)
     journal: dict[str, Any] = Field(default_factory=dict)
+
+    def reported(self) -> "JournalWritten":
+        """As the turn's outcome tells it: without who was there and who noticed what (``shown_journal``)."""
+        return self.model_copy(update={"journal": shown_journal(self.journal)})
 
 
 # -- the game master's stories (docs/rpg/design/dynamic-quests.md) ---------------------------------------------------

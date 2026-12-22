@@ -448,8 +448,8 @@ def _quotes_by_those_here(blocks: Sequence[NarrativeBlock], request: TurnPresent
     """The blocks with only the marked quotes of someone who may speak here (scene-prose.md, 2): the turn's actors, the
     people its evidence names, and those present or spoken with (``quote_speakers``, as ``lore_links.voices`` reads
     them). Any other mark (the hero's own words, a name where an id belongs) is dropped, its quote read in the
-    narrator's voice as before, never failing the turn. A quiet party member's mark is kept, so the validator asks for
-    the block again with them described rather than quoted (party.md, 8)."""
+    narrator's voice as before, never failing the turn. The mark of someone who says nothing this turn is kept, so
+    the validator asks for the block again with them described rather than quoted (party.md, 8)."""
     from dataclasses import replace
 
     allowed = {*request.actor_ids, *(ref for record in evidence for ref in record.entity_refs),

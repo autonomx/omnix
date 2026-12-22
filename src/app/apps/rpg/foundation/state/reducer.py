@@ -2314,6 +2314,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                      if isinstance(row, dict)]
         exchanges.append({"player": change.player_line, "npc": change.npc_line,
                           "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                          **({"present": list(change.present)} if change.present else {}),
                           **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,
