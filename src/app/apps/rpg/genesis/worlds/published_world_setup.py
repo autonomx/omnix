@@ -616,6 +616,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # What the world's facts change, and who answers for its groups (EV-1, rules/consequences.py).
         **({"fact_effects": [effect.model_dump(mode="json", exclude_none=True) for effect in sections.fact_effects]}
            if sections.fact_effects else {}),
+        # What the hero's deeds outside a quest leave (delayed-consequences.md, 5; rules/deeds.py).
+        **({"deed_facts": [row.model_dump(mode="json", exclude_none=True) for row in sections.deed_facts]}
+           if sections.deed_facts else {}),
         **({"group_members": [row.model_dump(mode="json") for row in sections.group_members]}
            if sections.group_members else {}),
         # Its level budgets (EV-2, rules/budgets.py); a world that writes none plays from the derived table.

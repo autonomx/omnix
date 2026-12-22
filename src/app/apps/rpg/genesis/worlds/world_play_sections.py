@@ -20,6 +20,8 @@ launch readiness can say so.
 - ``canon.fact_effects``: what the world's facts change (evolution roadmap EV-1, ``rules/consequences.py``): each a
   condition on facts and one effect (a price, an offer given free once, a seller closed, a place's line, a group's
   standing, a quest opened or closed).
+- ``canon.deed_facts``: the facts the hero's deeds outside a quest leave (delayed-consequences.md, 5; ``rules/deeds.py``):
+  each a deed of a closed list, whom it is done to, and its ``sets``.
 - ``canon.group_members``: who answers for each group, where the lore does not say.
 - ``canon.budgets``: the level budgets (EV-2, ``rules/budgets.py``): a row per level, of what a hero of it should meet,
   carry and earn; a level the world leaves out is played from the derived row.
@@ -44,14 +46,15 @@ from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.combat.points import BASE, FOE_LEAST, FOE_MOST, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
+from app.apps.rpg.rules.deeds import DeedKind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
 
 from .lore_sections import lore_location_rows, lore_rows
 
-SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "group_members",
-            "budgets")
+SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
+            "group_members", "budgets")
 # The canon's mark that its things name their prices in points (action-points.md, 3), set as a world is begun or
 # forged; only publishing reads it. A world without it plays at the kinds' prices.
 NAMES_PRICES = "names_prices"
@@ -274,6 +277,16 @@ class FactWrite(_Section):
         if len(self.told) > 400:
             raise ValueError("a_later_fact_line_too_long")
         return self
+
+
+class DeedFacts(_Section):
+    """What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, 5): the first
+    time they do ``deed`` to ``who`` (left out: to anyone), once in a campaign."""
+
+    id: str = Field(min_length=1, max_length=120, pattern=_FACT_ID)
+    deed: DeedKind
+    who: str = Field(default="", max_length=120)
+    sets: tuple[FactWrite, ...] = Field(min_length=1, max_length=8)
 
 
 class BeatMove(_Section):
@@ -916,6 +929,7 @@ class WorldPlaySections(_Section):
     bestiary: tuple[BestiaryPlay, ...] = ()
     quests: tuple[QuestPlay, ...] = ()
     fact_effects: tuple[FactEffect, ...] = ()
+    deed_facts: tuple[DeedFacts, ...] = ()
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
@@ -1025,7 +1039,8 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if quests:
         parsed["quests"] = parse("quests", QuestPlay, quests)
         authored.append("quests")
-    for section, section_model in (("fact_effects", FactEffect), ("group_members", GroupMembers), ("budgets", LevelBudget),
+    for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
+                                   ("group_members", GroupMembers), ("budgets", LevelBudget),
                                    ("watch", Watch), ("brokers", Broker)):
         rows = _rows(canon.get(section))
         if rows:
@@ -1271,6 +1286,8 @@ class PlaySectionsDraft(_Section):
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()  # who keeps the peace, and under which law (crime-and-law.md, section 3)
+    # None: a draft saved before deeds were a section, which leaves the canon's as they are.
+    deed_facts: tuple[DeedFacts, ...] | None = None
     # None: a draft saved before brokers were a section, which leaves the canon's brokers as they are.
     brokers: tuple[Broker, ...] | None = None
     # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
@@ -1318,6 +1335,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "bestiary": plays,
         "quests": [_dump(row) for row in sections.quests],
         "fact_effects": [_dump(row) for row in sections.fact_effects],
+        **({"deed_facts": [_dump(row) for row in sections.deed_facts]} if sections.deed_facts else {}),
         "group_members": [_dump(row) for row in sections.group_members],
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
@@ -1352,6 +1370,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon[section] = [_dump(row) for row in rows]
         else:
             canon.pop(section, None)
+    if draft.deed_facts is not None:  # what the hero's deeds leave (delayed-consequences.md, section 5)
+        if draft.deed_facts:
+            canon["deed_facts"] = [_dump(row) for row in draft.deed_facts]
+        else:
+            canon.pop("deed_facts", None)
     if draft.brokers is not None:  # a draft from before brokers leaves the canon's alone (guilds-and-fixers.md, 16)
         if draft.brokers:
             canon["brokers"] = [_dump(row) for row in draft.brokers]

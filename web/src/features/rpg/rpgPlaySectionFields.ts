@@ -13,7 +13,7 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'brokers' | 'word';
+  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word';
 export type NameOf = (id: unknown) => string;
 
 /**
@@ -183,6 +183,26 @@ const factWrites = (hints: boolean, more: PlayField[] = []): PlayRows => ({
 });
 
 const FACT_WRITES = factWrites(true);
+
+const DEED_NAMES: Record<string, string> = {
+  spared: 'Let go', killed_yielded: 'Killed after yielding', stole: 'Stole from', gave: 'Gave a gift to',
+};
+
+/** What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, section 5). */
+const DEED_FACTS: PlayRows = {
+  fields: [
+    { key: 'deed', label: 'What the hero does', kind: 'select', options: [
+      ['spared', 'Lets go someone who yielded'], ['killed_yielded', 'Kills someone who yielded'],
+      ['stole', 'Steals from someone'], ['gave', 'Gives someone a gift, unasked'],
+    ] },
+    { key: 'who', label: 'To whom', kind: 'ref', refs: ['people'], optional: 'Anyone (the first time only)' },
+    { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
+    { key: 'id', label: 'Its name (once in the world)', kind: 'text' },
+  ],
+  blank: (siblings) => ({ id: nextId('deed', siblings, 'id'), deed: 'spared', who: '', sets: [FACT_WRITES.blank([])] }),
+  title: (row, name) => `${DEED_NAMES[String(row.deed)] ?? 'A deed'}: ${row.who ? name(row.who) : 'anyone'}`,
+  add: 'Add a deed',
+};
 
 /** A beat's facts: as above, and how far its word carries each (news-and-reputation.md, 6 and 12). */
 const BEAT_FACT_WRITES = factWrites(false, [
@@ -601,6 +621,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     read: (draft) => rowsOf((draft as Record<string, unknown>).fact_effects).map(effectRow),
     write: (draft, rows) => ({ ...draft, fact_effects: rows.map(storedEffect) as never }),
   },
+  {
+    id: 'deed_facts', label: 'Deeds', summary: 'What the hero does to someone outside a quest, and the facts it leaves, now or days later. Each counts once in a campaign.',
+    rows: DEED_FACTS,
+    read: (draft) => rowsOf((draft as Record<string, unknown>).deed_facts),
+    write: (draft, rows) => ({ ...draft, deed_facts: rows as never }),
+  },
 ];
 
 /** What a release finding means, for the author: ``play_section_unknown_person:routines:npc:x`` and the like. */
@@ -632,6 +658,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_fact: 'has a later fact stopped by one nothing in the world writes',
   };
   const later: Record<string, string> = {  // a row's whole name (``quest:step#row``) follows the code
+    play_section_repeated_deed_fact: 'Two deeds have the same name',
     play_section_repeated_later_fact: 'Two later facts have the same name',
     play_section_later_facts_out_of_order: 'Later facts about one fact could fall on the same day or out of order',
     play_section_too_many_later_facts: 'The world has more than 200 later facts',

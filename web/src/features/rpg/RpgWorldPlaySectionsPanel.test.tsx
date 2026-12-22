@@ -185,6 +185,23 @@ describe('RpgWorldPlaySectionsPanel', () => {
       told_at: ['loc:inn'], because: 'You let it go.' });
   });
 
+  it('hangs a fact on a deed outside a quest', async () => {
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({
+      document: EMPTY, unpublished: true, saved: true }))));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    fireEvent.click(screen.getByRole('tab', { name: /Deeds/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a deed' }));
+    const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill('What the hero does', 'gave');
+    fill('To whom', 'npc:mara');
+    fill('Fact', 'mara_owes');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const saved = () => JSON.parse(String(calls.filter((call) => call.init?.method === 'PUT').at(-1)?.init?.body)).document;
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    expect(saved().deed_facts).toEqual([
+      { id: 'deed-1', deed: 'gave', who: 'npc:mara', sets: [{ fact: 'mara_owes', value: 'true', told: '' }] }]);
+  });
+
   it("writes prices in the world's own coins and saves them as the internal total (world-economy.md, 3)", async () => {
     const credits = { units: [{ id: 'credit', name: 'credit', plural: 'credits', worth: 1 }] };
     const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({

@@ -18744,6 +18744,87 @@
         "title": "DecisionSetAside",
         "type": "object"
       },
+      "DeedCounted": {
+        "additionalProperties": false,
+        "description": "A deed of the hero's counted for a consequence the world's author hung on it (delayed-consequences.md, 5):\n``source`` is that entry's address (``deed:<id>``), which counts once in a campaign; ``npc_id`` whom it was done to.",
+        "properties": {
+          "deed": {
+            "minLength": 1,
+            "title": "Deed",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "deed_counted",
+            "default": "deed_counted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "deed",
+          "type",
+          "npc_id"
+        ],
+        "title": "DeedCounted",
+        "type": "object"
+      },
+      "DeedFacts": {
+        "additionalProperties": false,
+        "description": "What the hero does to someone outside a quest, and the facts it leaves (delayed-consequences.md, 5): the first\ntime they do ``deed`` to ``who`` (left out: to anyone), once in a campaign.",
+        "properties": {
+          "deed": {
+            "enum": [
+              "spared",
+              "killed_yielded",
+              "stole",
+              "gave"
+            ],
+            "title": "Deed",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_:.-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/FactWrite"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Sets",
+            "type": "array"
+          },
+          "who": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deed",
+          "sets",
+          "who"
+        ],
+        "title": "DeedFacts",
+        "type": "object"
+      },
       "DeepResearchPlanUpdateRequest": {
         "properties": {
           "max_pages": {
@@ -53023,6 +53104,20 @@
             "title": "Budgets",
             "type": "array"
           },
+          "deed_facts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DeedFacts"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deed Facts"
+          },
           "economy": {
             "$ref": "#/components/schemas/EconomyDraft",
             "default": {
@@ -69462,6 +69557,14 @@
             "title": "Budgets",
             "type": "string"
           },
+          "deed_facts": {
+            "enum": [
+              "authored",
+              "derived"
+            ],
+            "title": "Deed Facts",
+            "type": "string"
+          },
           "economy": {
             "enum": [
               "authored",
@@ -69527,6 +69630,7 @@
           "bestiary",
           "quests",
           "fact_effects",
+          "deed_facts",
           "group_members",
           "budgets"
         ],
@@ -93190,6 +93294,7 @@
                   "creed_taken": "#/components/schemas/CreedTaken",
                   "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
+                  "deed_counted": "#/components/schemas/DeedCounted",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
                   "diplomacy_moved": "#/components/schemas/DiplomacyMoved",
@@ -93756,6 +93861,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/LaterFactSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/DeedCounted"
                 },
                 {
                   "$ref": "#/components/schemas/FactLearned"

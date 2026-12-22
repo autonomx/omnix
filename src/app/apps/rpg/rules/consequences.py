@@ -49,6 +49,7 @@ from app.apps.rpg.foundation.state.changes import (
     TradeRemembered,
 )
 from app.apps.rpg.rules import later
+from app.apps.rpg.rules.deeds import deed_facts
 
 if TYPE_CHECKING:
     from app.apps.rpg.foundation.state.proposals import Folded
@@ -208,7 +209,8 @@ def _sets_of_way(quest: Mapping[str, Any], step_id: str, branch: int | None) -> 
 
 def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """The facts the turn's quest steps and endings write, claim or leave for their day (delayed-consequences.md, 3),
-    then the waivers it used up; and what the hero is told of it. Once, at the turn's end."""
+    then those the world's author hung on its other deeds (``deed_facts``, 5), then the waivers it used up; and what
+    the hero is told of it. Once, at the turn's end."""
     quests = _quest_rows(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -224,6 +226,10 @@ def turn_facts(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
             continue
         made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
         changes += made
+        lines += said
+    for source, rows, counted_once in deed_facts(simulation, applied):
+        made, said = later.sort_rows(simulation, rows, source=source, known=True, facts=so_far)
+        changes += [counted_once, *made]
         lines += said
     return [*changes, *_used_waivers(simulation, applied)], lines
 
@@ -336,15 +342,16 @@ def _fact_keys(value: Any) -> Iterable[str]:
 
 def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
     """Whether ``fact_id`` is one the world's author ties to the hero's deeds: written by a quest's way or ending,
-    or by a beat of a person's goal, or read by a quest's offer, a beat, a later fact's ``unless`` or a fact effect, or one of a game master's story's own facts (its ways, endings and
-    failure read them: dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
+    a deed's entry (``deed_facts``) or a beat of a person's goal, or read by a quest's offer, a beat, a later fact's
+    ``unless`` or a fact effect, or one of a game master's story's own facts (its ways, endings and failure read them:
+    dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
     world = _d(_sections.world_model_of(simulation))
     stories = {_s(_d(row).get("quest_id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                if _d(row).get("story") is True and _s(_d(row).get("quest_id"))}
     if any(fact_id.startswith(f"quest:{quest_id}:") for quest_id in stories):
         return True
     goals = [_d(routine).get("goals") for routine in _l(world.get("routines"))]
-    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects"))]))
+    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects")), _l(world.get("deed_facts"))]))
 
 
 def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":

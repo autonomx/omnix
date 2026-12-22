@@ -85,6 +85,36 @@ def step_address(quest_id: str, step_id: str, way: int) -> str:
     return f"{quest_id}|{step_id}|{way}"
 
 
+def _is_given(condition: Mapping[str, Any], change: ItemRemoved) -> bool:
+    """Whether this item, handed over, is what a ``give`` asks for, to whom it asks."""
+    target = _s(condition.get("target"))
+    return bool(change.to_npc and _s(condition.get("give")) in {change.definition_id, change.item_id} - {""}
+                and (not target or change.to_npc == target))
+
+
+def given_for_a_quest(simulation: Mapping[str, Any], applied: Sequence[StateChange], change: ItemRemoved) -> bool:
+    """Whether an item handed over this turn is one a quest under way asked for: by a step the turn completed, or by
+    the one it is at, done or not (the rest of the way may still be to do)."""
+    done: dict[str, set[str]] = {}
+    for step_done in applied:
+        if isinstance(step_done, QuestStepCompleted):
+            done.setdefault(step_done.quest_id, set()).add(step_done.step_id)
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        steps = [_d(step) for step in _l(quest.get("steps"))]
+        completed = done.get(_s(quest.get("quest_id") or quest.get("id")))
+        if completed is not None:
+            asking = [step for step in steps if _s(step.get("id")) in completed]
+        elif quest.get("status") in _RUNNING:
+            stage = int(_d(quest.get("progress")).get("stage") or 0)
+            asking = steps[stage:stage + 1]
+        else:
+            continue
+        if any(condition.get("give") and _is_given(condition, change)
+               for step in asking for way, _ in step_ways(step) for condition in way):
+            return True
+    return False
+
+
 def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied: Sequence[StateChange],
            counts: Mapping[str, int], address: str = "", gated: bool = False) -> bool:
     if condition.get("reach"):
@@ -115,10 +145,7 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         return any(isinstance(change, CheckResolved) and change.kind == _s(condition["check"])
                    and change.band != "failure" and (not target or change.target_id == target) for change in applied)
     if condition.get("give"):  # handed to someone this turn: to ``target`` when it names them (dynamic-quests.md, 8)
-        target = _s(condition.get("target"))
-        return any(isinstance(change, ItemRemoved) and _s(condition["give"]) in {change.definition_id, change.item_id}
-                   and change.to_npc
-                   and (not target or change.to_npc == target) for change in applied)
+        return any(isinstance(change, ItemRemoved) and _is_given(condition, change) for change in applied)
     if condition.get("deliver_person"):  # a wanted person taken in to the law, or claimed (crime-and-law.md, 14)
         return any(isinstance(change, PersonDelivered) and change.npc_id == _s(condition["deliver_person"])
                    for change in applied)
@@ -399,5 +426,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "giver_failed", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "given_for_a_quest", "giver_failed", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
            "step_address", "step_ways", "victories"]

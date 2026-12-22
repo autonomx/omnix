@@ -913,6 +913,16 @@ class LaterFactSettled(_Change):
     day: int = Field(default=0, ge=0)
 
 
+class DeedCounted(_Change):
+    """A deed of the hero's counted for a consequence the world's author hung on it (delayed-consequences.md, 5):
+    ``source`` is that entry's address (``deed:<id>``), which counts once in a campaign; ``npc_id`` whom it was done to."""
+
+    type: Literal["deed_counted"] = "deed_counted"
+    source: str = Field(min_length=1)
+    deed: str = Field(min_length=1)
+    npc_id: str = ""
+
+
 class FactLearned(_Change):
     """The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches
     what it tells and no more; without one they learn what is so."""
@@ -4108,7 +4118,7 @@ StateChange = Annotated[
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
-    | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | FactLearned
+    | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
     | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected

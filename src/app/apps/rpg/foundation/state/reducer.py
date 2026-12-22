@@ -326,6 +326,7 @@ from .changes import (
     PointsSpent,
     LaterFactSet,
     LaterFactSettled,
+    DeedCounted,
     LocalMapEntered,
     RegardChanged,
     AffectionChanged,
@@ -2320,7 +2321,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:
             writer.set(_KNOWN + (change.entry_id,), {"kind": change.kind,
                                                       "tick": int(writer.get(("simulation_state", "tick")) or 0)})
-    elif isinstance(change, (FactSet, FactClaimed, FactLearned, LaterFactSet, LaterFactSettled)):
+    elif isinstance(change, (FactSet, FactClaimed, FactLearned, LaterFactSet, LaterFactSettled, DeedCounted)):
         _fact(writer, change)
     elif isinstance(change, BeatAdvanced):
         held = dict(writer.get(_GOALS + (change.person_id, change.goal_id)) or {})
@@ -3104,11 +3105,11 @@ def _join_roads(writer: _Writer, place_id: str, name: str, roads: Any) -> None:
     writer.set(_WORLD + ("routes",), routes)
 
 
-def _fact(writer: _Writer, change: FactSet | FactClaimed | FactLearned | LaterFactSet | LaterFactSettled) -> None:
+def _fact(writer: _Writer, change: FactSet | FactClaimed | FactLearned | LaterFactSet | LaterFactSettled | DeedCounted) -> None:
     """A world fact written, claimed or learned, and a later one waiting or settled (delayed-consequences.md): every
     write takes the campaign's next number, but a landing, which brings its deed's own."""
     try:
-        if isinstance(change, (LaterFactSet, LaterFactSettled)):
+        if isinstance(change, (LaterFactSet, LaterFactSettled, DeedCounted)):
             writer.set(_LATER, _facts_book.apply(writer.get(_LATER) or {}, change))
             return
         held = writer.get(_FACTS + (change.fact_id,))

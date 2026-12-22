@@ -91,7 +91,7 @@ def test_world_forge_drafts_every_section_from_the_lore() -> None:
     # their author's (a quest without steps is done by its places; a world without consequences remembers its facts
     # and changes nothing; one without budgets plays from the derived table).
     assert {section for section, source in authorship(parse_play_sections(published)[0]).items()
-            if source != "authored"} == {"quests", "fact_effects", "group_members", "budgets"}
+            if source != "authored"} == {"quests", "fact_effects", "deed_facts", "group_members", "budgets"}
 
 
 def test_world_forge_drafts_quest_steps_goal_beats_and_gear_for_sale() -> None:

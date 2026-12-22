@@ -46,6 +46,7 @@ from app.apps.rpg.foundation.state.changes import (
     ThreatAnswered,
     YieldedSettled,
 )
+from app.apps.rpg.rules.deeds import spared
 from app.apps.rpg.rules.party.members import active_members, all_members, bond, person
 
 # deed: (the leanings it favours, the leanings it opposes)
@@ -113,6 +114,7 @@ def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> l
     from app.apps.rpg.rules.people_memory import SETTLED_TAG
 
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
+    let_go = spared(changes)
     found: dict[tuple[str, str], Deed] = {}
 
     def add(kind: str, target: str = "") -> None:
@@ -145,8 +147,9 @@ def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> l
             add(f"promise_{change.status}", change.npc_id)
         elif isinstance(change, QuestStatusChanged) and change.status == "abandoned":
             add("quest_abandoned", change.quest_id)
-        elif isinstance(change, YieldedSettled):  # finished or let go (Q-182)
-            add("finished" if change.finished else "spared", change.npc_id)
+        elif isinstance(change, YieldedSettled):  # finished or let go (Q-182); one led to the law is neither, but
+            if change.finished or change.npc_id in let_go:  # the ``delivered`` deed once they are handed over
+                add("finished" if change.finished else "spared", change.npc_id)
         else:
             _crime_deed(simulation, change, add)
     return list(found.values())

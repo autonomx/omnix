@@ -809,6 +809,7 @@ class RpgPlaySectionsReadiness(TypedDict):
     bestiary: RpgPlaySectionSource
     quests: RpgPlaySectionSource
     fact_effects: RpgPlaySectionSource
+    deed_facts: RpgPlaySectionSource
     group_members: RpgPlaySectionSource
     budgets: RpgPlaySectionSource
 

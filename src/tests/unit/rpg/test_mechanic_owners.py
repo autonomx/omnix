@@ -105,6 +105,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       # a broker's first board, keeper, workers and promotions where the hero is; then, last of all,
                       # its answers to the quests ended (guilds-and-fixers.md, 9)
                       "app.apps.rpg.rules.brokers.visits", "app.apps.rpg.rules.brokers.outcomes",
+                      "app.apps.rpg.rules.later",  # what a deed leaves, now or on a later day (delayed-consequences.md)
                       "app.apps.rpg.rules.word.deeds",  # the hero's deeds as word (news-and-reputation.md, 3)
                       # the talk within the hero's earshot, last of all (ambient-talk.md, 8)
                       "app.apps.rpg.rules.ambient_talk")
@@ -462,6 +463,7 @@ def _examples(doc: dict) -> list:
         (later := c.LaterFactSet(row_id="quest:q#guild", source="quest:q", fact_id="fact:guild", value=True, due=5,
                                  told="The guild came.", told_at="hero"), doc),
         (c.LaterFactSettled(row_id="quest:q#guild", outcome="landed", day=5), reduce(doc, [later])[0]),
+        (c.DeedCounted(source="deed:harn_let_go", deed="spared", npc_id="npc:harn"), doc),
         (c.StandingChanged(group_id="faction:glass-synod", delta=-10), doc),
         (c.PhaseEntered(actor_id="enemy:a", phase=1, told="It splits."), fighting),
         (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x", idle_run=2, last_peak_turn=4,

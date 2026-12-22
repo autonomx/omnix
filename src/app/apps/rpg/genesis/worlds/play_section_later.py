@@ -17,7 +17,7 @@ HERO = "hero"
 
 
 class Writes(NamedTuple):
-    """The rows of one ``sets``: its source's address, whose they are (``quests``, ``routines``), and, for a quest's
+    """The rows of one ``sets``: its source's address, whose they are (``quests``, ``routines``, ``deed_facts``), and, for a quest's
     step, the quest."""
 
     address: str
@@ -37,6 +37,8 @@ def written(sections: WorldPlaySections) -> Iterator[Writes]:
         for goal in routine.goals:
             for beat in goal.beats:
                 yield Writes(beat_address(routine.npc_id, goal.goal_id, beat.id), "routines", beat.sets)
+    for entry in sections.deed_facts:
+        yield Writes(f"deed:{entry.id}", "deed_facts", entry.sets)
 
 
 def _later(sections: WorldPlaySections) -> list[tuple[Writes, FactWrite]]:
@@ -58,13 +60,17 @@ def _sets_in(value: Any) -> Iterator[str]:
 
 def later_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, npc_ids: set[str],
                    location_ids: set[str]) -> list[str]:
-    """What keeps a world from publishing: two rows of one name, someone or somewhere it lacks, an ``unless`` nothing
+    """What keeps a world from publishing: two rows or deeds of one name, someone or somewhere it lacks, an ``unless`` nothing
     writes, rows of one ``sets`` that could land out of order, and more rows than a campaign may hold."""
     rows = _later(sections)
     found = [f"play_section_repeated_later_fact:{identity}"
              for identity, count in Counter(f"{writes.address}#{row.id}" for writes, row in rows).items() if count > 1]
     if len(rows) > MAX_LATER_ROWS:
         found.append(f"play_section_too_many_later_facts:{len(rows)}")
+    found += [f"play_section_repeated_deed_fact:{identity}"
+              for identity, count in Counter(entry.id for entry in sections.deed_facts).items() if count > 1]
+    found += [f"play_section_unknown_person:deed_facts:{entry.who}" for entry in sections.deed_facts
+              if entry.who and entry.who not in npc_ids]
     known = set(_sets_in(canon))
     for writes, row in rows:
         if row.needs_alive and row.needs_alive not in npc_ids:

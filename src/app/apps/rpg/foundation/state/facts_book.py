@@ -7,7 +7,8 @@ about it), ``value_order`` (the deed that made the value what it is), ``because`
 while the hero knows something of the fact but not what is so: ``{"value", "told", "because", "value_order"}`` as they
 last knew it. A row from before has no numbers and counts as 0.
 
-``later_facts``: ``{"made": [ids], "order": the last number given, "rows": {id: row}}``.
+``later_facts``: ``{"made": [ids], "order": the last number given, "rows": {id: row}}``. ``made`` keeps the address of
+each counted deed (``deed:<id>``) beside the rows' ids (``<address>#<id>``): both are made once in a campaign.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    DeedCounted,
     FactClaimed,
     FactLearned,
     FactSet,
@@ -149,9 +151,14 @@ def next_order(part: Any) -> int:
     return _int(_d(part).get(ORDER)) + 1
 
 
-def apply(part: Any, change: LaterFactSet | LaterFactSettled) -> dict[str, Any]:
-    """The part after a row is written down or settled. An id already made is left out, and takes no number."""
+def apply(part: Any, change: LaterFactSet | LaterFactSettled | DeedCounted) -> dict[str, Any]:
+    """The part after a row is written down or settled, or a deed counted. An id already made is left out, and takes no
+    number."""
     out = part_of(part)
+    if isinstance(change, DeedCounted):
+        if change.source not in out[MADE]:
+            out[MADE].append(change.source)
+        return out
     if isinstance(change, LaterFactSettled):
         if change.row_id not in out[ROWS]:
             raise FactsRefused(f"no later fact {change.row_id} waits")
