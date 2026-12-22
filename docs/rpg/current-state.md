@@ -368,7 +368,8 @@ The four strict xfails in the playthrough suite:
   taken for a name, which no campaign has. Agent review round 1 (2026-12-22): one major finding (the cause reached the
   people the hero speaks to, through the story so far) and three minor, all fixed; round 2: one major (the recap of
   time away did the same) and two minor, fixed: the narrator is now told in so many words that the cause is the hero's
-  alone (a rule sent only on such a turn and the two after it). **Owed**: the narration
+  alone (a rule sent only on such a turn and the two after it); round 3: SATISFIED, its two minor points fixed (a gift
+  that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
   gate (for the new check), latency, and the owner's full run of the suites. **At merge**: `rpg-deep-quests`, `rpg-conduct`, `rpg-disease` and `rpg-powers` each want
   document version 68 too.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`

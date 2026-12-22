@@ -93,22 +93,20 @@ def _is_given(condition: Mapping[str, Any], change: ItemRemoved) -> bool:
 
 
 def given_for_a_quest(simulation: Mapping[str, Any], applied: Sequence[StateChange], change: ItemRemoved) -> bool:
-    """Whether an item handed over this turn is one a quest under way asked for: by a step the turn completed, or by
-    the one it is at, done or not (the rest of the way may still be to do)."""
+    """Whether an item handed over this turn is one a quest asked for: by a step the turn completed, or by the one a
+    quest under way is now at (the rest of the way may still be to do). Both count: a gift may complete one step by the
+    regard it earns and be what the next one asks for."""
     done: dict[str, set[str]] = {}
     for step_done in applied:
         if isinstance(step_done, QuestStepCompleted):
             done.setdefault(step_done.quest_id, set()).add(step_done.step_id)
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
-        completed = done.get(_s(quest.get("quest_id") or quest.get("id")))
-        if completed is not None:
-            asking = [step for step in steps if _s(step.get("id")) in completed]
-        elif quest.get("status") in _RUNNING:
+        completed = done.get(_s(quest.get("quest_id") or quest.get("id")), set())
+        asking = [step for step in steps if _s(step.get("id")) in completed]
+        if quest.get("status") in _RUNNING:
             stage = int(_d(quest.get("progress")).get("stage") or 0)
-            asking = steps[stage:stage + 1]
-        else:
-            continue
+            asking += steps[stage:stage + 1]
         if any(condition.get("give") and _is_given(condition, change)
                for step in asking for way, _ in step_ways(step) for condition in way):
             return True

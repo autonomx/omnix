@@ -670,7 +670,7 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_later_fact_after_the_deadline: 'A step waits on a fact that can come only after the quest\u2019s deadline (a note)',
   };
   if (later[code]) return `${later[code]}: ${[section, ...rest].filter(Boolean).join(':')}`;
-  const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';
+  const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '').replace(/_/g, ' ') : 'A section';
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;
   return finding.replace(/^play_section_invalid:/, 'Not valid: ');
 }

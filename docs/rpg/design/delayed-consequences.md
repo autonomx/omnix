@@ -735,7 +735,7 @@ good one. Standing, quest offers and facts that have only a line aren't in it. W
 writes: the price asked, the journal, the quest log and the chronicle.
 
 **It is a commit of its own in step 1.** Before it refuses anything it is run over narrations already written, to count
-the good sentences it would refuse. It changes no prompt, but it can cost a second try, so it needs the narration and
+the good sentences it would refuse (done 2026-12-22: over 9,296 recorded texts it refused two, one of them rightly). It changes no prompt, but it can cost a second try, so it needs the narration and
 the latency gates.
 
 ## 9. How it sits with the other plans

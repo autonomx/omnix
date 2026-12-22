@@ -102,6 +102,18 @@ def test_what_a_quest_or_the_person_asked_for_is_no_gift() -> None:
     assert _facts(document, _gift(), met) == [] and _facts(document, _gift()) == ["owes"]
 
 
+def test_a_gift_that_completes_one_step_and_is_what_the_next_asks_for_is_no_gift() -> None:
+    document = _world(_entry("gave"))
+    regard = {"id": "liked", "any_of": [{"all_of": [{"regard": RHEA, "at_least": 2}]}]}
+    bring = {"id": "bring", "any_of": [{"all_of": [{"give": LOAF, "target": RHEA}, {"talk": LIORA}]}]}
+    quest = {"quest_id": QUEST, "status": "active", "steps": [regard, bring], "progress": {"stage": 1}}
+    document["simulation_state"]["quest_state"] = {"quests": [quest]}
+    liked = c.QuestStepCompleted(quest_id=QUEST, stage=1, step_id="liked", branch=0)
+    assert _facts(document, _gift(), liked) == []
+    quest["status"] = "completed"
+    assert _facts(document, _gift(), liked) == ["owes"]  # over: nothing in it asks any more
+
+
 def test_kit_handed_to_a_companion_counts_only_when_they_are_named() -> None:
     for who, facts in (("", []), (RHEA, ["owes"])):
         document = _world(_entry("gave", who))
