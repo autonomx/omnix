@@ -176,3 +176,11 @@ def test_the_reader_is_given_the_loose_end_the_turn_just_put_in_the_players_log(
     assert odd.in_the_log({}) == ""
     log = odd.in_the_log({"simulation_state": {"quest_state": {"quests": [quest]}}})
     assert "She never spoke of it." in log
+
+
+def test_a_line_the_rules_put_after_the_scene_is_on_the_record_and_the_models_words_never_are() -> None:
+    told = {"blocks": [{"text": "Orik sets the hammer down.\n\n\u201cAsk about the flare. It\u2019s a tale.\u201d"}]}
+    shown = "Orik sets the hammer down.\n\n\u201cAsk about the flare. It\u2019s a tale.\u201d\n\nTomas leaves for Northern Road. Word comes: The failing ward grows worse."
+    assert odd.the_games_own(shown, told) == ["Tomas leaves for Northern Road.", "Word comes: The failing ward grows worse."]
+    assert odd.the_games_own(shown, None) == [], "nothing stored to tell them apart by: the reader is told nothing"
+    assert odd.added([]) == ""

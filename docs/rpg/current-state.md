@@ -53,6 +53,9 @@ The four strict xfails in the playthrough suite:
 - Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
   (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
   their illnesses, carriers, healers and the blocs' stances on sickness.
+- Deep quests, Q-843: read what the models wrote in step 0's trials
+  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
+  may be turned on. They are built and off.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -405,11 +408,30 @@ The four strict xfails in the playthrough suite:
   time away did the same) and two minor, fixed: the narrator is now told in so many words that the cause is the hero's
   alone (a rule sent only on such a turn and the two after it); round 3: SATISFIED, its two minor points fixed (a gift
   that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
-  gate (for the new check), latency, and the owner's full run of the suites. **At its merge**: `rpg-deep-quests` takes
-  the document version after 70 (`rpg-disease` took 70).
+  gate (for the new check), latency, and the owner's full run of the suites. `rpg-disease` took document
+  version 70 and `rpg-deep-quests` 71.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
   (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
   the days: a 6-day journey took about 6 s, 12 days over 20 s, 28 days minutes and much memory.
+- **Deep quests** (`design/deep-quests.md`, Q-818 to Q-838, Q-842, Q-843 and Q-848 taken on the recommended answers,
+  owner 2026-12-21; built on branch `rpg-deep-quests`, worktree `omnix-deep`, not on `main`; document version
+  71, 68 on that branch). A quest can be a question with a true
+  answer that may have another under it. Step 1, built: authored layers (`rules/quest/layers.py`, `spots.py`,
+  `asking.py`, `telling.py`): parts learnable without any one person or spot, endings that turn on what the hero knows,
+  pay that is full once, a loose end to take up again, the log as questions, the setting *How deep stories go*. Juno's
+  *A Shift Nobody Worked* has three layers. Step 2, built: whoever minds being asked about pushes back
+  (`minding.py`), never past the point where the question could still be answered. Step 3, built and **off**: the next
+  layer written in play (`written.py`, `record.py`, `layer_checks.py`, `narration/game_master/layer_call.py`), read by
+  the rules and by a second call. Step 4, built: a quest at its bottom may grow into a thread, and the Market Road's
+  *The Missing Guards* has two layers. A deep quest's scenes are read
+  by a second call before they are shown (`narration/odd_check.py`): 160 model-told scenes of Juno's quest with nothing
+  odd off the record and no leak ([results](../measurements/rpg-oddities-haiku-2026-12-22.md)), so by Q-848 it may ship;
+  the check adds 3.7 s (median) to such a turn. In 200 ordinary
+  scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
+  have called for the check on every turn. No model passed the trials of written layers (target 4 of
+  5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
+  tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

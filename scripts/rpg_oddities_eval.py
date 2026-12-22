@@ -297,6 +297,23 @@ def in_the_log(session: dict[str, Any]) -> str:
     return "\n\nIN THE PLAYER'S LOG BY NOW (found, and told):\n" + "\n".join(f"- {line}" for line in lines) if lines else ""
 
 
+def the_games_own(text: str, told: Any) -> list[str]:
+    """The sentences the player was shown that the model didn't write: the rules' lines put after its answer (word of the
+    world's troubles, who left). They are in the reply and not in the stored response."""
+    def words(what: Any) -> str:
+        return " " + " ".join(re.findall(r"\w+", str(what).lower())) + " "
+
+    if not told:
+        return []
+    wrote = words(" ".join(str(block.get("text") or "") for block in told.get("blocks") or ()))
+    return [line.strip() for line in re.split(r"(?<=[.!?])\s+|\n+", text) if words(line).strip() and words(line) not in wrote]
+
+
+def added(lines: list[str]) -> str:
+    return "\n\nTHE GAME'S OWN LINES, put after the scene by its rules (on the record):\n" + "\n".join(
+        f"- {line}" for line in lines) if lines else ""
+
+
 class Player:
     def __init__(self, args: argparse.Namespace) -> None:
         self.runner = narration.Runner(args.provider, False, model=args.model, effort=args.effort)
@@ -324,10 +341,13 @@ class Player:
             answers = [row for row in stored(session_id) if row.get("response_id") not in seen]
             seen.update(row.get("response_id") for row in answers)
             if response.status_code == 200 and text.strip() and (told or self.scripted):
-                by_the_rules = by_rules(answers[-1] if answers else None)
+                answer = answers[-1] if answers else None
+                by_the_rules = by_rules(answer)
                 scenes += not by_the_rules
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
-                       "text": text, "given": told + in_the_log(held["session"]), "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
+                       "text": text, "whole": whole_record(held["session"]), "earlier": earlier[-4:],
+                       "given": told + in_the_log(held["session"]) + added(the_games_own(text, answer)),
+                       "checked": checked(calls),
                        "by_rules": by_the_rules,
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
