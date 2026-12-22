@@ -220,6 +220,36 @@ class TacticalField:
         cover = evaluate_cover(self.definition, foes_on_grid(self.snapshot, combat), attacker_id=self.hero_id, target_id=foe)
         return Aim(_apart(self.hero, at), cover.line_of_sight, int(cover.defense_bonus))
 
+    # -- the squares an area covers (powers.md, 4) ------------------------------------------------------------------------
+    def burst(self, middle: GridPoint) -> frozenset[GridPoint]:
+        """A square and those around it that can be seen from it."""
+        around = ((middle[0] + dx, middle[1] + dy) for dx, dy in _AROUND)
+        return frozenset({middle, *(cell for cell in around if self.open(cell) and self.sees(middle, cell))})
+
+    def line(self, toward: GridPoint, squares: int) -> frozenset[GridPoint]:
+        """So many squares from the hero, straight or diagonally through ``toward``, as far as the first wall; none
+        when it lies in no such line."""
+        dx, dy = toward[0] - self.hero[0], toward[1] - self.hero[1]
+        if not (dx or dy) or (dx and dy and abs(dx) != abs(dy)):
+            return frozenset()
+        step = ((dx > 0) - (dx < 0), (dy > 0) - (dy < 0))
+        covered = []
+        for far in range(1, squares + 1):
+            cell = (self.hero[0] + step[0] * far, self.hero[1] + step[1] * far)
+            if not (0 <= cell[0] < self.definition.width and 0 <= cell[1] < self.definition.height) or not self.sees(self.hero, cell):
+                break
+            covered.append(cell)
+        return frozenset(covered)
+
+    def about(self) -> frozenset[GridPoint]:
+        """The squares around the hero that no wall's corner cuts off."""
+        cells = ((self.hero[0] + dx, self.hero[1] + dy) for dx, dy in _AROUND)
+        return frozenset(cell for cell in cells if self.open(cell) and self.sees(self.hero, cell))
+
+    def reaches(self, cell: GridPoint, squares: int) -> bool:
+        """Whether the hero sees an open square no farther off than that."""
+        return self.open(cell) and _apart(self.hero, cell) <= squares and self.sees(self.hero, cell)
+
     def read(self, combat: dict[str, Any], *, reach: int) -> None:
         """Who is beside the hero, whom their blow of ``reach`` gets to, and who has no way to them, written by the
         one writer (``distance.read_squares``)."""

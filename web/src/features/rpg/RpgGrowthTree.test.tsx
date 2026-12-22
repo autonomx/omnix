@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgGrowthTree } from './RpgGrowthTree';
-import { abilityLastingLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
+import { abilityLastingLines, abilityPowerLines, layoutPath, parseGrowthTree } from './rpgGrowthModel';
 
 const owned = { state: 'owned', needs: [] };
 
@@ -137,6 +137,14 @@ describe('the growth tree', () => {
     expect(abilityLastingLines(ability('story'))).toEqual(['Story only: it costs nothing, and no rule counts on it.']);
     expect(abilityLastingLines(ability(''))).toEqual([]);
     expect(ability('sustained', true)).toMatchObject({ held: true, lasting: 'sustained' });
+  });
+
+  it('says what a power is in the world’s words', () => {
+    const ability = (power: unknown) => parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', power }] }] } })!.paths[0].abilities[0];
+    expect(abilityPowerLines(ability({ source: 'the Weave', shape: 'One target', reach: '6 squares', rolls_with: 'Weaving', harm: 'fire', harm_does: 'Burns.' })))
+      .toEqual(['the Weave · One target · reach: 6 squares · rolled with Weaving', 'fire: Burns.']);
+    expect(abilityPowerLines(ability({ source: 'the Weave', harm: 'fire', harm_does: 'Burns.', plain: true })).at(-1)).toContain('leaves no mark');
+    expect(abilityPowerLines(ability({}))).toEqual([]);
   });
 
   it('says what a locked node needs, and puts an owned ability on the hotbar', () => {

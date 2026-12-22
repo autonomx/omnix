@@ -22,7 +22,7 @@ This note is the "powers plan" three others hand work to:
 | [edge-reactions-and-sustain.md](edge-reactions-and-sustain.md), "What comes after", items 4 and 5 | kinds of damage, control, abilities for companions | sections 4, 5 and 8 |
 
 Q-784 to Q-808, Q-839 to Q-841, Q-844 to Q-846 and Q-849 to Q-863 belong to [conduct-and-character.md](conduct-and-character.md), and Q-818 to
-Q-838, Q-842, Q-843, Q-847 and Q-848 to [deep-quests.md](deep-quests.md). The next free question number is Q-864. This draft asks nothing new. What
+Q-838, Q-842, Q-843, Q-847 and Q-848 to [deep-quests.md](deep-quests.md). The next free question number is Q-865. This draft asks nothing new. What
 each review found is in [powers-reviews.md](powers-reviews.md).
 
 ## 0. Why: what the engine has today
@@ -1135,6 +1135,11 @@ points needs at least **2,000 fights for each side of each comparison** (the dif
 fights had nothing in common), and one of 10 needs 500. The two sides are matched seed by seed, so the report works out the real margin from the
 pairs as they were played, and a band is passed only if the whole of that margin lies inside it; if it straddles the edge, more fights are
 played. Today's default of 40 seeds a fight is for looking, not for passing a gate.
+
+**First look (2026-12-21, `scripts/rpg_power_fights.py`, 200 seeds a side).** Without a plain power the Market Road's mage won 4, 9, 15 and 29 points
+fewer than its warrior against one foe at levels 1, 3, 6 and 9, and 6 to 54 fewer against three, so the plain power was built (Q-817). With it
+the differences are -3.5, -4, -2 and -7 against one and -7, -3, -5.5 and -3 against three, each give or take 2 to 4: near the band, and not yet
+passed at every level. The full 2,000 fights are owed.
 
 **Foes to measure against.** One average caster would hide the worst case, so each of these is measured by itself, at levels 1, 3, 6 and 9:
 

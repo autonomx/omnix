@@ -101,6 +101,8 @@ class ReadingSlots(BaseModel):
     # the party, still fighting; strikes as often as the turn's points pay for (action-points.md, 4); steps clear of the
     # foes beside them alone. Unset is a plain blow or a shot.
     fight_move: Literal["", "close_in", "charge", "fall_back", "keep_striking", "step_clear", "reload"] = ""
+    # The square of the map a power's burst is centred on, as "column,row" (powers.md, 4): a card's own, never read.
+    square: str = Field(default="", max_length=12, pattern=r"^(\d+,\d+)?$")
     # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
     ultimatum: Literal["", "keep", "refuse"] = ""
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,

@@ -351,6 +351,15 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; being built on branch `rpg-powers`).
+  Step 1, built: a world's powers and its two to six kinds of harm in its ability tree, a power's own roll and damage,
+  areas (`burst`, `line`, `around`), marks and weaknesses by kind, plain powers, and the Market Road's mage rewritten on them.
+  Measured with `scripts/rpg_power_fights.py` at 200 seeds a side (looking, not a gate: the note asks for 2,000): the mage's
+  fights won against the warrior's, in points, at levels 1, 3, 6 and 9, are -3.5, -4, -2 and -7 against one foe and -7, -3,
+  -5.5 and -3 against three (margins 2 to 4), so level 9 against one foe and level 1 against three straddle the 5-point band;
+  against a foe that resists the mage's main kind it wins 24.5, 12.5, 12 and 7.5 points fewer than against one that doesn't,
+  so level 1 is past the band of 20 (a new mage has one kind of harm).
+
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its

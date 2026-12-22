@@ -9,7 +9,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat import distance, hero_turn, offers, points, shots, ways_out
+from app.apps.rpg.rules.ability_use import FightEffect
+from app.apps.rpg.rules.combat import aims, distance, hero_acts, hero_turn, offers, points, shots, ways_out
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -19,7 +20,7 @@ def fight_cards(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]
     clear and breaking away (never from a fight with no escape), the companions' common orders, and the hero's
     abilities ready to use. ``written``: the hero's map as the turn under way leaves it (``fighting.ground_of``)."""
     simulation = _d(_sections.simulation_state_of(document))
-    return [*_moves(document, simulation, written)[:MAX_MOVES], *_abilities(document)]
+    return [*_moves(document, simulation, written)[:MAX_MOVES], *_abilities(document, written)]
 
 
 def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -164,16 +165,34 @@ def _known_entries(simulation: Mapping[str, Any]) -> set[str]:
     return set(known_entries(simulation))
 
 
-def _abilities(document: Mapping[str, Any]) -> list[Suggestion]:
-    """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price."""
+def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> list[Suggestion]:
+    """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price; a power aimed at foes
+    where it would do the most, with whom it catches (powers.md, 4)."""
     from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.session.turn.fighting import ground_of
 
     simulation = _d(_sections.simulation_state_of(document))
     combat, foes, prices = _d(_sections.combat_state_of(simulation)), standing_foes(simulation), offers.ability_prices(document)
-    names = {_s(row.get("ability_id")): _s(row.get("name")) for row in ability_use.known(document)}
-    return [_at(price, combat, f"Use {names[ability_id]}", f"I use {names[ability_id]}.", "ability", ability_id,
-                second_target_id=_s(foes[0].get("definition_id")) if foes else "")
-            for ability_id, price in list(prices.items())[:MAX_ABILITIES] if ability_id]
+    known = {_s(row.get("ability_id")): row for row in ability_use.known(document)}
+    ground, offered = ground_of(document, written), []
+    for ability_id, price in [(key, price) for key, price in prices.items() if key][:MAX_ABILITIES]:
+        name, effect = _s(known[ability_id].get("name")), ability_use.in_fight(known[ability_id])
+        ways = aims.ways_to_aim(simulation, effect, ground[0] if ground else None)
+        offered += [_aimed(price, combat, ability_id, name, effect, aim) for aim in ways] or [_at(
+            price, combat, f"Use {name}", f"I use {name}.", "ability", ability_id,
+            second_target_id=_s(foes[0].get("definition_id")) if foes else "")]
+    return offered
+
+
+def _aimed(price: int, combat: Mapping[str, Any], ability_id: str, name: str, effect: FightEffect, aim: aims.Aim) -> Suggestion:
+    """A power's card: at whom, or over which square, whom it catches, and why it can't be let off."""
+    assert effect.power is not None
+    at = ("" if effect.power.shape == "around" else f" on {hero_acts.called(combat, aim.target)}" if aim.target
+          else " between them")
+    row = _at(price, combat, f"Use {name}{at}", f"I use {name}{at}.", "ability", ability_id, second_target_id=aim.target,
+              square=",".join(map(str, aim.to)) if aim.to else "")
+    return row.model_copy(update={"catches": aims.caught_words(combat, effect.power, aim.caught),
+                                  "refused": aim.caught.refused or row.refused})
 
 
 __all__ = ["fight_cards", "standing_foes"]

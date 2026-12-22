@@ -460,6 +460,16 @@ NODES = [
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
+    node("powers", "Powers", "rules",
+         "Magic, hacking, faith and gear on one set of rules: what a world's powers may be, checked by name as its tree is "
+         "accepted (contract.py), the kinds of harm and how each kind of creature stands to them (harm.py), and a power's own "
+         "sums to hit and to harm (blow.py). A fight plays them: who an area takes (combat/areas.py) and what an aimed one "
+         "may reach (combat/aims.py).",
+         [A + "rules/powers/"], key_files=[A + "rules/powers/contract.py", A + "rules/powers/harm.py", A + "rules/powers/blow.py",
+                                           A + "rules/combat/areas.py", A + "rules/combat/aims.py"],
+         invariants=["A world names its own powers and kinds of harm; the rules know only the shared list of kinds.",
+                     "A power refused spends nothing."],
+         tests=["src/tests/unit/rpg/test_powers.py"], docs=["docs/rpg/design/powers.md"]),
     node("economy", "Economy & trade", "rules",
          "Trade with the people here and the world's markets, prices and quotes, currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",

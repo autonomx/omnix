@@ -143,6 +143,31 @@ def hero_accuracy_terms(simulation: Mapping[str, Any], held: tuple[int, str] = (
     return [*terms, *([rolls.term("Boost", boosted)] if boosted else [])]
 
 
+def power_terms(simulation: Mapping[str, Any], rolls_with: str, held: tuple[int, str] = (0, "")) -> list[dict[str, Any]]:
+    """What the hero's own power is rolled to hit with (powers.md, 4): their level, the attribute its skill names when it
+    helps, that skill's ranks, and a running boost or what the ``held`` ability gives, whichever is more. No weapon."""
+    skill = _d(skills_of(simulation).get(rolls_with))
+    attribute = _s(skill.get("attribute"))
+    boosted = boost(simulation, "accuracy")
+    terms = [rolls.term("Level", (_level(simulation) - 1) // 3),
+             rolls.term(attribute.capitalize(), max(0, _modifier(simulation, attribute)) if attribute else 0),
+             rolls.term(_s(skill.get("name")) or "Skill", growth_tree.hero_effects(skill).get("hit", 0)),
+             rolls.term(held[1], held[0]) if held[0] > boosted else rolls.term("Boost", boosted)]
+    return [row for row in terms if row["value"]]
+
+
+def power_dice(simulation: Mapping[str, Any], rolls_with: str) -> tuple[int, int, int]:
+    """The least and the most the hero's own power rolls, a common blade's of their world at their level, and what
+    their attribute and skill add to it."""
+    from app.apps.rpg.rules.interactions import gear, gear_items
+
+    blade = gear.numbers("blade", _level(simulation), gear.position("common"), gear_items.band_of(simulation))
+    skill = _d(skills_of(simulation).get(rolls_with))
+    attribute = _s(skill.get("attribute"))
+    adds = max(0, _modifier(simulation, attribute)) if attribute else 0
+    return int(blade["damage_min"]), int(blade["damage_max"]), adds + growth_tree.hero_effects(skill).get("damage", 0)
+
+
 def skills_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(hero_of(simulation).get("skills"))
 
@@ -257,7 +282,8 @@ def person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: 
     rank = next(name for name, row in PERSON_NUMBERS.items() if row is numbers)
     return {"actor_id": npc_id, "enemy_id": npc_id, "npc_id": npc_id, "definition_id": npc_id, "kind": "person",
             "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"],
-            "tags": [rank, *(["ranged"] if distance.ranged_foe(person) else [])], **numbers}
+            "tags": [rank, *(["ranged"] if distance.ranged_foe(person) else [])], **numbers,
+            **({"harm": dict(_d(person.get("harm")))} if _d(person.get("harm")) else {})}  # augments, say (powers.md, 4)
 
 
 person_in_fight = person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)

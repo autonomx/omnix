@@ -17813,6 +17813,145 @@
         "title": "CreatureBudget",
         "type": "object"
       },
+      "CreatureHarm": {
+        "additionalProperties": false,
+        "description": "How a creature stands to the kinds of harm a power does, where it isn't as its kind would have it (powers.md, 4),\neach in one way; and whether it is alive, has a mind, or is a machine, where its kind doesn't say so.",
+        "properties": {
+          "alive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alive"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine"
+          },
+          "minded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minded"
+          },
+          "resists": {
+            "default": [],
+            "items": {
+              "enum": [
+                "heat",
+                "cold",
+                "shock",
+                "blast",
+                "corrosion",
+                "toxin",
+                "mind",
+                "signal",
+                "spirit"
+              ],
+              "type": "string"
+            },
+            "title": "Resists",
+            "type": "array"
+          },
+          "untouched": {
+            "default": [],
+            "items": {
+              "enum": [
+                "heat",
+                "cold",
+                "shock",
+                "blast",
+                "corrosion",
+                "toxin",
+                "mind",
+                "signal",
+                "spirit"
+              ],
+              "type": "string"
+            },
+            "title": "Untouched",
+            "type": "array"
+          },
+          "usual": {
+            "default": [],
+            "items": {
+              "enum": [
+                "heat",
+                "cold",
+                "shock",
+                "blast",
+                "corrosion",
+                "toxin",
+                "mind",
+                "signal",
+                "spirit"
+              ],
+              "type": "string"
+            },
+            "title": "Usual",
+            "type": "array"
+          },
+          "weak": {
+            "default": [],
+            "items": {
+              "enum": [
+                "heat",
+                "cold",
+                "shock",
+                "blast",
+                "corrosion",
+                "toxin",
+                "mind",
+                "signal",
+                "spirit"
+              ],
+              "type": "string"
+            },
+            "title": "Weak",
+            "type": "array"
+          },
+          "weak_effect": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stun",
+                  "damage",
+                  "morale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weak Effect"
+          }
+        },
+        "required": [
+          "untouched",
+          "resists",
+          "usual",
+          "weak"
+        ],
+        "title": "CreatureHarm",
+        "type": "object"
+      },
       "CreaturePhase": {
         "additionalProperties": false,
         "description": "A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its\nweakness bare; ``told`` is said when it begins.",
@@ -17984,6 +18123,16 @@
               }
             ],
             "title": "Group"
+          },
+          "harm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreatureHarm"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "minLength": 1,
@@ -86844,6 +86993,11 @@
             "title": "Action",
             "type": "object"
           },
+          "catches": {
+            "default": "",
+            "title": "Catches",
+            "type": "string"
+          },
           "command": {
             "title": "Command",
             "type": "string"
@@ -86902,6 +87056,7 @@
           "quest",
           "reply_to",
           "refused",
+          "catches",
           "uses"
         ],
         "title": "Suggestion",

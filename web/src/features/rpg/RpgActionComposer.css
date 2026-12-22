@@ -281,6 +281,15 @@
     white-space: nowrap;
   }
 
+  /* Whom a power's area catches, on its own line under the card's words (powers.md, 4). */
+  .rpg-quick-action-catches {
+    display: block;
+    font-size: 0.72rem;
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* In a fight: what the card takes of the hero's points, dimmed when they can't pay it (action-points.md, 8). */
   .rpg-quick-action-price {
     border: 1px solid color-mix(in srgb, var(--c-amber-670) 55%, transparent);

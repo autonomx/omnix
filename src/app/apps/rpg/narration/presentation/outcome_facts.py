@@ -60,6 +60,7 @@ class Suggestion(BaseModel):
     # In a fight (action-points.md, 8): what it costs of the hero's turn, and why it can't be paid for now ("": it can).
     price: int | None = None
     refused: str = ""
+    catches: str = ""  # whom an area would strike ("Catches the Wolf, and the Troll by half": powers.md, 4)
     uses: str = ""  # what else it uses up ("Uses 1 arrow (14 left)": ammunition.md, 9)
 
 

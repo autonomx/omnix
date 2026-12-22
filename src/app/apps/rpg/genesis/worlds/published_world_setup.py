@@ -797,6 +797,7 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             # EV-2: what blunts its hurt, a boss's phases, a fight with no escape, and what it regains when left (a
             # boss half of what it lost, by default; another all of it, as before).
             "resists": list(play.resists) if play is not None else [],
+            **({"harm": play.harm.model_dump(mode="json", exclude_defaults=True)} if play is not None and play.harm else {}),
             "phases": [phase.model_dump() for phase in play.phases] if play is not None else [],
             "no_escape": bool(play is not None and play.no_escape),
             "recovers": (play.recovers if play is not None and play.recovers is not None else 0.5 if boss else 1.0),

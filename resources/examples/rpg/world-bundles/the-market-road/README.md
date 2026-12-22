@@ -25,6 +25,8 @@ The Town Council is the town's polity (politics.md, section 23; its `polity` blo
 
 What its people believe (belief-and-culture.md, section 13; its `belief` block in `world.source.json`): the Keeping of the Hill, the road's small faith, kept on Hillday at the stones in the market square and on Lantern Night, with its first cairn at Frostpine Hollow the place of pilgrimage; the road towns' culture (guest right, burial, the Founding Day fair) and the northfolk's in the pass and the north (cold to strangers, the pyre, First Thaw). The creed, the cultures and the places' shares are Claude's, and wait for the owner's review.
 
+Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arcana, whose force, fire, frost and lightning the mage's path throws, with Arcane Dart as its plain power. The creatures of the Icefang are weak to fire and resist cold. The rewritten abilities are Claude's, and wait for the owner's review.
+
 ## Included content
 
 - 11 places in 5 regions, joined by 11 roads with travel times, from the Rusty Flagon up the trade road to

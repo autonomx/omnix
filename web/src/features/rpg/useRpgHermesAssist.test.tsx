@@ -13,7 +13,7 @@ vi.mock('./api/hermesClient', () => ({
   readHermesRpgTurn: vi.fn(async () => ({ ok: false })),
 }));
 
-const card = (label: string, group: RpgTurnSuggestion['group']): RpgTurnSuggestion => ({ label, command: label, group, quest: '', refused: '', reply_to: '', uses: '' });
+const card = (label: string, group: RpgTurnSuggestion['group']): RpgTurnSuggestion => ({ label, command: label, group, quest: '', refused: '', reply_to: '', uses: '', catches: '' });
 
 function labels(sceneSuggestions?: RpgTurnSuggestion[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

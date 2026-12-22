@@ -7073,6 +7073,41 @@ export interface components {
             hp: components["schemas"]["Band"];
         };
         /**
+         * CreatureHarm
+         * @description How a creature stands to the kinds of harm a power does, where it isn't as its kind would have it (powers.md, 4),
+         *     each in one way; and whether it is alive, has a mind, or is a machine, where its kind doesn't say so.
+         */
+        CreatureHarm: {
+            /** Alive */
+            alive?: boolean | null;
+            /** Machine */
+            machine?: boolean | null;
+            /** Minded */
+            minded?: boolean | null;
+            /**
+             * Resists
+             * @default []
+             */
+            resists: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Untouched
+             * @default []
+             */
+            untouched: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Usual
+             * @default []
+             */
+            usual: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /**
+             * Weak
+             * @default []
+             */
+            weak: ("heat" | "cold" | "shock" | "blast" | "corrosion" | "toxin" | "mind" | "signal" | "spirit")[];
+            /** Weak Effect */
+            weak_effect?: ("stun" | "damage" | "morale") | null;
+        };
+        /**
          * CreaturePhase
          * @description A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
          *     weakness bare; ``told`` is said when it begins.
@@ -7149,6 +7184,7 @@ export interface components {
             family: string;
             /** Group */
             group?: ("solitary" | "pair" | "pack" | "swarm" | "band") | null;
+            harm?: components["schemas"]["CreatureHarm"] | null;
             /** Id */
             id: string;
             /** Kind */
@@ -20924,6 +20960,11 @@ export interface components {
             action?: {
                 [key: string]: unknown;
             };
+            /**
+             * Catches
+             * @default
+             */
+            catches: string;
             /** Command */
             command: string;
             /**

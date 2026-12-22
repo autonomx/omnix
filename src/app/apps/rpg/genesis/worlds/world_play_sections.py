@@ -47,6 +47,7 @@ from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
+from app.apps.rpg.rules.powers.harm import HarmKind
 
 from .lore_sections import lore_location_rows, lore_rows
 
@@ -427,6 +428,27 @@ def _attacks_hold(points: int | None, attacks: tuple[CreatureAttack, ...]) -> No
         raise ValueError("creature_attack_dearer_than_its_points")
 
 
+class CreatureHarm(_Section):
+    """How a creature stands to the kinds of harm a power does, where it isn't as its kind would have it (powers.md, 4),
+    each in one way; and whether it is alive, has a mind, or is a machine, where its kind doesn't say so."""
+
+    untouched: tuple[HarmKind, ...] = ()
+    resists: tuple[HarmKind, ...] = ()
+    usual: tuple[HarmKind, ...] = ()
+    weak: tuple[HarmKind, ...] = ()
+    weak_effect: Literal["stun", "damage", "morale"] | None = None  # what its weakness does when struck; ``damage``
+    alive: bool | None = None
+    minded: bool | None = None
+    machine: bool | None = None
+
+    @model_validator(mode="after")
+    def _one_way(self) -> "CreatureHarm":
+        named = [*self.untouched, *self.resists, *self.usual, *self.weak]
+        if len(named) != len(set(named)):
+            raise ValueError("creature_harm_two_ways")
+        return self
+
+
 class CreaturePhase(_Section):
     """A stage of a boss fight (EV-2): below ``at`` of its health it fights harder, may call an ally, or lays its
     weakness bare; ``told`` is said when it begins."""
@@ -455,6 +477,7 @@ class BestiaryPlay(BaseModel):
     behaviour: Literal["fights", "flees_when_hurt", "calls_allies", "guards", "ambushes"] = "fights"
     loot: tuple[LootDrop, ...] = ()
     resists: tuple[str, ...] = ()  # what blunts its hurt: a weapon's material ("plain steel"; EV-2)
+    harm: CreatureHarm | None = None  # how it stands to each kind of harm, and what it is (powers.md, 4)
     phases: tuple[CreaturePhase, ...] = Field(default=(), max_length=4)
     no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
@@ -886,7 +909,7 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
+_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                   "archetype", "levels", "family", "rank", "champion_names",
                   "signature", "entrance", "points", "attacks", "ammunition")
@@ -1169,6 +1192,7 @@ class CreaturePlay(_Section):
     stats: CreatureStats | None = None
     behaviour: Literal["fights", "flees_when_hurt", "calls_allies", "guards", "ambushes"] | None = None
     resists: tuple[str, ...] = ()  # what blunts its hurt: a weapon's material ("plain steel"; EV-2)
+    harm: CreatureHarm | None = None  # how it stands to each kind of harm, and what it is (powers.md, 4)
     phases: tuple[CreaturePhase, ...] = Field(default=(), max_length=4)
     no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left

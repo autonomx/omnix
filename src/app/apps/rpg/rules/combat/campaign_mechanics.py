@@ -107,6 +107,7 @@ def instantiate_campaign_creature(
             definition.get("condition_immunities") or ()
         ),
         "vulnerabilities": deepcopy(list(definition.get("vulnerabilities") or ())),
+        **({"harm": deepcopy(dict(definition["harm"]))} if definition.get("harm") else {}),  # how it stands to each kind
         # EV-2: copied into the fight when the creature joins it, as its behaviour is.
         "resists": [clean_text(tag).casefold() for tag in definition.get("resists") or () if clean_text(tag)],
         "phases": deepcopy(list(definition.get("phases") or ())),

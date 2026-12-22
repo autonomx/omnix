@@ -11,6 +11,30 @@
    "label": "Mana"
   }
  },
+ "powers": [
+  {
+   "source": "magic",
+   "name": "Arcana"
+  }
+ ],
+ "harm_kinds": [
+  {
+   "kind": "blast",
+   "name": "force"
+  },
+  {
+   "kind": "heat",
+   "name": "fire"
+  },
+  {
+   "kind": "cold",
+   "name": "frost"
+  },
+  {
+   "kind": "shock",
+   "name": "lightning"
+  }
+ ],
  "paths": [
   {
    "path_id": "warrior",
@@ -438,6 +462,10 @@
      "rank": 1,
      "effects": [
       {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
        "effect": "pool",
        "amount": 5
       }
@@ -446,6 +474,10 @@
     {
      "rank": 2,
      "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      },
       {
        "effect": "cost",
        "amount": 2
@@ -456,6 +488,10 @@
      "rank": 3,
      "effects": [
       {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
        "effect": "pool",
        "amount": 5
       }
@@ -464,6 +500,10 @@
     {
      "rank": 4,
      "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      },
       {
        "effect": "cooldown",
        "amount": 1
@@ -474,17 +514,18 @@
      "rank": 5,
      "effects": [
       {
-       "effect": "pool",
-       "amount": 10
+       "effect": "hit",
+       "amount": 1
       },
       {
-       "effect": "cost",
-       "amount": 2
+       "effect": "pool",
+       "amount": 10
       }
      ]
     }
    ],
-   "pool": "power"
+   "pool": "power",
+   "attribute": "intelligence"
   },
   {
    "skill_id": "lore",
@@ -1251,6 +1292,40 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "arcane_dart",
+   "name": "Arcane Dart",
+   "icon": "•",
+   "description": "A small dart of force, thrown as easily as a stone and as often.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "power": "magic",
+   "harm": "blast",
+   "carried_by": "itself",
+   "rolls_with": "arcana",
+   "range": 8,
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "plain": true
+  },
+  {
    "ability_id": "magic_missile",
    "name": "Arcane Bolt",
    "icon": "✦",
@@ -1288,6 +1363,11 @@
      "amount": -12
     }
    ],
+   "power": "magic",
+   "harm": "blast",
+   "carried_by": "itself",
+   "rolls_with": "arcana",
+   "range": 8,
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1325,6 +1405,7 @@
      "strength": 1
     }
    ],
+   "power": "magic",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1333,7 +1414,7 @@
    "ability_id": "frost_ward",
    "name": "Frost Ward",
    "icon": "❄",
-   "description": "A skin of ice that turns blows.",
+   "description": "Ice bursts from your skin: whoever stands beside you is bitten by it, and strikes the worse.",
    "kind": "active",
    "path_id": "mage",
    "tier": 2,
@@ -1341,7 +1422,8 @@
    "power_source": "magic",
    "purpose": "defense",
    "dimensions": [
-    "position"
+    "position",
+    "resources"
    ],
    "level_required": 3,
    "rank": 1,
@@ -1359,6 +1441,13 @@
    "targeting": {},
    "effect_ops": [
     {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -10
+    },
+    {
      "dimension": "position",
      "op": "modify_next_check",
      "check": "enemy_attack",
@@ -1366,6 +1455,12 @@
      "duration_turns": 2
     }
    ],
+   "points": 4,
+   "power": "magic",
+   "harm": "cold",
+   "carried_by": "itself",
+   "shape": "around",
+   "rolls_with": "arcana",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1374,7 +1469,7 @@
    "ability_id": "fireball",
    "name": "Fireball",
    "icon": "☄",
-   "description": "Exactly what it sounds like.",
+   "description": "It takes whoever stands close together: throw it with care.",
    "kind": "active",
    "path_id": "mage",
    "tier": 2,
@@ -1407,6 +1502,12 @@
      "amount": -20
     }
    ],
+   "power": "magic",
+   "harm": "heat",
+   "carried_by": "itself",
+   "shape": "burst",
+   "rolls_with": "arcana",
+   "range": 8,
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
@@ -1463,7 +1564,7 @@
    "ability_id": "archmage",
    "name": "Arcane Mastery",
    "icon": "✺",
-   "description": "Spellwork the old masters would envy.",
+   "description": "Lightning in a line, the way the old masters threw it.",
    "kind": "active",
    "path_id": "mage",
    "tier": 4,
@@ -1481,7 +1582,7 @@
     "mana": 28
    },
    "cooldown_turns": 6,
-   "points": 5,
+   "points": 6,
    "prerequisites": [],
    "requires_skill": {
     "skill_id": "arcana",
@@ -1505,6 +1606,11 @@
      "duration_turns": 2
     }
    ],
+   "power": "magic",
+   "harm": "shock",
+   "carried_by": "itself",
+   "shape": "line",
+   "rolls_with": "arcana",
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []

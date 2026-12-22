@@ -36,7 +36,7 @@ def passing(combat: Mapping[str, Any]) -> bool:
         _s(participant(dict(combat), foe).get("context")) == "passing" for foe in foes)
 
 
-BLOWS_STRUCK = frozenset({"attack", "parting_blow", "early_blow", "reaction"})
+BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction"})
 
 
 def blooded(combat: Mapping[str, Any]) -> bool:

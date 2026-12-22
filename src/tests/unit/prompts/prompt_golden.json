@@ -648,12 +648,12 @@
     "version": "1"
   },
   "rpg.talk_lines": {
-    "sha256": "f16e7c7d0eb63638a89967ff75d9fb421bafd392559e2191ccfbd33b732baffa",
-    "version": "4"
+    "sha256": "ca0bacb91d3aee0d242265471ca2c1845df2aa241fe5f841412af48cf557d2c0",
+    "version": "5"
   },
   "rpg.talk_lines_voice": {
     "sha256": "5712e6f001912641bcf131b220f8d002ff19fdc7c6d5aab0a446e420fa42c9b4",
-    "version": "4"
+    "version": "5"
   },
   "rpg.turn_intent.readings": {
     "sha256": "150c6e66850432e297da5a5b94a779589d2a5cc819bbde81fdd4204809a2543f",
@@ -704,8 +704,8 @@
     "version": "4"
   },
   "rpg.worlds_progression_tree.system": {
-    "sha256": "8a8960b0f5f2c49c6bda4b201300d16dd7406b35da8d3117773192f17fd4b2ae",
-    "version": "3"
+    "sha256": "30050c2102b3189bf98ae105c4b380f0850ac40ebfbbd0e94e4fda30c811cb44",
+    "version": "4"
   },
   "rpg.worlds_providers_single_pass.prompt": {
     "sha256": "cc00457f37fc86f12d6de47b24c6ffd33ed040b300150bdb7176a135a56d0b69",

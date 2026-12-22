@@ -177,7 +177,7 @@ def test_the_checker_names_each_problem_in_words_a_writer_can_repair() -> None:
     joined = "\n".join(errors)
     assert "paths: 3 to 4 paths" in joined
     assert "skill pistols rank 1: effect must be one of hit, damage" in joined
-    assert "skill hardware: hit is a weapon skill's effect" in joined
+    assert "skill hardware: hit is a weapon or a power skill's effect" in joined
     assert "ability everyone_owes_you: a capstone needs rank 4 in a skill of its path" in joined
     assert "ability ricochet: prerequisite short_circuit is on another path" in joined
     assert "ability dead_eye: requires_augment names an augment the tree does not have" in joined

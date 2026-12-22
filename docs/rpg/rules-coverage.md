@@ -98,6 +98,20 @@ named test exists, not that it proves the rule: whoever adds a row says so in re
 | `rank.cooldown` | Its abilities cool down sooner | enforced | `rules/ability_use.py` | none yet |  |
 | `rank.action` | An action the rank opens, in the world's words | narrated |  |  | Told to the narrator; it changes no number |
 
+## Powers: magic, hacking, faith and the like (powers.md)
+
+| Id | Rule | State | Where | Test | Note |
+|---|---|---|---|---|---|
+| `power.contract` | A world's powers, their kinds of harm and their fields are checked by name as its tree is accepted | enforced | `rules/powers/contract.py` | `unit/rpg/test_powers.py::test_what_a_power_may_not_be_is_refused_by_name` |  |
+| `power.own_blow` | A power carried by itself is rolled with its own skill and attribute and does a common blade's damage of the hero's level, plus its bonus | enforced | `rules/powers/blow.py` | `unit/rpg/test_powers.py::test_the_worked_blow_of_the_note` |  |
+| `power.kinds` | Each kind of creature resists, shrugs off or is weak to each kind of harm; its author has the last word | enforced | `rules/powers/harm.py` | `unit/rpg/test_powers.py::test_how_each_kind_of_creature_stands_to_each_kind_of_harm` |  |
+| `power.weakness` | A weakness to a kind does 4 more and leaves the foe reeling, tried once a turn | enforced | `rules/combat/blows.py` | `unit/rpg/test_powers.py::test_a_weakness_to_the_kind_hurts_more_and_leaves_it_reeling_once_a_turn` |  |
+| `power.marks` | A strong hit leaves its kind's mark | enforced | `rules/powers/harm.py` | `unit/rpg/test_powers.py::test_a_strong_hits_marks` |  |
+| `power.areas` | A burst, a line and a power around the hero take their middle whole and the rest by half, for one price | enforced | `rules/combat/areas.py` | `unit/rpg/test_powers.py::test_a_burst_takes_its_middle_whole_and_the_rest_by_half_and_is_paid_for_once` |  |
+| `power.refused_unspent` | A power that can reach or touch nobody is refused, and nothing is spent | enforced | `rules/combat/aims.py` | `unit/rpg/test_powers.py::test_out_of_range_or_sight_is_refused_and_nothing_is_spent` |  |
+| `power.one_a_turn` | One power aimed at a foe a turn | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_one_power_that_strikes_a_turn` |  |
+| `power.plain` | A plain power is used as often as the points allow, costs nothing else and leaves no mark (Q-817) | enforced | `rules/combat/hero_acts.py` | `unit/rpg/test_powers.py::test_a_plain_power_is_used_as_often_as_the_points_allow_and_leaves_nothing` |  |
+
 ## What an ability does: one row for each operation, and for each parameter a bundled world uses
 
 | Id | Rule | State | Where | Test | Note |

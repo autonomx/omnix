@@ -53,8 +53,7 @@ def uses(ability: Mapping[str, Any]) -> Uses:
     """What each of the ability's effects is at play: helps a check (readied or sustained), or is the story's."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     passive = _s(ability.get("kind") or "active") != "active"
-    strikes = any(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) == "hp" and int(op.get("amount") or 0) < 0
-                  and _s(op.get("target")) in {"target", "enemy"} for op in ops)
+    strikes = growth_tree.strikes(ability)
     own = {index: growth_tree.counts_on(_s(op.get("check"))) for index, op in enumerate(ops)
            if _s(op.get("op")) == "modify_next_check" and int(op.get("amount") or 0) > 0
            and growth_tree.FOE_BLOW not in growth_tree.counts_on(_s(op.get("check")))}
@@ -85,7 +84,7 @@ def uses(ability: Mapping[str, Any]) -> Uses:
         if passive or not kept:
             story.append(index)
     return Uses(readied={} if passive else readied, sustained={} if passive else sustained, story=tuple(story),
-                counts=len(story) < len(ops))
+                counts=len(story) < len(ops) or strikes)
 
 
 def story_only(ability: Mapping[str, Any]) -> bool:

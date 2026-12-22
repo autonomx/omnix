@@ -216,7 +216,7 @@ def hero_skill_rows(tree: Mapping[str, Any], ranks: Mapping[str, int],
         rows[skill_id] = {"name": _s(row.get("name")), "role": _s(row.get("role")), "level": rank,
                           "practiced": earned, "xp": int(toward) if earned < _tree.RANK_MAX else 0,
                           "xp_to_next": _tree.practice_needed(earned),
-                          **{key: row[key] for key in ("words", "checks", "pool") if key in row},
+                          **{key: row[key] for key in ("words", "checks", "pool", "attribute") if key in row},
                           "ranks": [dict(item) for item in _l(row.get("ranks"))]}
     return rows
 

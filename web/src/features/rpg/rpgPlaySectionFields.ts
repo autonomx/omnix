@@ -330,6 +330,8 @@ const ATTACKS: PlayRows = {
   add: 'Add attack',
 };
 
+const HARM_KINDS = 'heat, cold, shock, blast, corrosion, toxin, mind, signal, spirit';
+
 const BESTIARY: PlayRows = {
   fields: [
     { key: 'id', label: 'Creature', kind: 'ref', refs: ['creatures'] },
@@ -352,6 +354,16 @@ const BESTIARY: PlayRows = {
     { key: 'ammunition', label: 'Shots it may leave (a type: arrow, bolt, light_round; empty: none)', kind: 'text' },
     { key: 'loot', label: 'Drops', kind: 'list', rows: LOOT },
     { key: 'resists', label: 'Resists (weapon materials, comma separated)', kind: 'tags' },
+    { key: 'harm', label: 'What powers do to it, where its kind would not say so', kind: 'group',
+      blank: () => ({ untouched: [], resists: [], usual: [], weak: [], weak_effect: null }), fields: [
+      { key: 'weak', label: `Weak to (${HARM_KINDS})`, kind: 'tags' },
+      { key: 'resists', label: 'Takes half of', kind: 'tags' },
+      { key: 'untouched', label: 'Untouched by', kind: 'tags' },
+      { key: 'usual', label: 'Takes in full, though its kind would not', kind: 'tags' },
+      { key: 'weak_effect', label: 'What striking its weakness does', kind: 'select', nullable: 'More harm', options: [
+        ['stun', 'Stuns it'], ['damage', 'More harm'], ['morale', 'Breaks its nerve'],
+      ] },
+    ] },
     { key: 'no_escape', label: 'No escape from a fight with it', kind: 'bool' },
     { key: 'recovers', label: 'Share of lost health it regains when left (0–1)', kind: 'number', min: 0, max: 1, step: 0.05, nullable: true },
     { key: 'phases', label: 'Phases (a boss)', kind: 'list', rows: PHASES },

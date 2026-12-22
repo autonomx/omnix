@@ -1957,6 +1957,7 @@
        "damage_max": 7
       }
      ],
+     "harm": {"weak": ["heat"], "resists": ["cold"]},
      "behaviour": "calls_allies"
     },
     {
@@ -1977,6 +1978,7 @@
       "accuracy_bonus": 7,
       "xp_value": 1500
      },
+     "harm": {"weak": ["heat"], "resists": ["cold"]},
      "behaviour": "fights",
      "loot": [
       {

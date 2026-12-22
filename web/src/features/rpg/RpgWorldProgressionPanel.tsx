@@ -51,9 +51,14 @@ function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
   const power = tree.pools?.power?.label ?? 'Power';
   const stamina = tree.pools?.stamina?.label ?? 'Stamina';
   const poolName = (pool?: string) => (pool === 'power' || pool === 'mana' ? power : stamina);
+  const harmName = (kind: string) => tree.harm_kinds?.find((row) => row.kind === kind)?.name ?? kind;
   return (
     <div className="rpg-world-tree">
       <p className="rpg-world-tree-pools">Pools: <strong>{stamina}</strong>{tree.pools?.power?.label ? <> and <strong>{power}</strong></> : null}</p>
+      {tree.powers?.length ? (
+        <p className="rpg-world-tree-pools">Powers: {tree.powers.map((row) => row.name).join(', ')}
+          {tree.harm_kinds?.length ? `. Kinds of harm: ${tree.harm_kinds.map((row) => (row.name === row.kind ? row.name : `${row.name} (${row.kind})`)).join(', ')}` : ''}.</p>
+      ) : null}
       {(tree.paths ?? []).map((path) => {
         const abilities = (tree.abilities ?? []).filter((ability) => ability.path_id === path.path_id)
           .sort((left, right) => left.tier - right.tier);
@@ -93,7 +98,7 @@ function TreeView({ tree }: { tree: RpgGrowthTreeDocument }) {
                     <span>
                       <strong>{ability.name}</strong> <small>{ability.tier >= 4 ? 'capstone' : `tier ${ability.tier}`}</small>
                       <span className="rpg-world-tree-line">{ability.description}</span>
-                      <small>{[cost || 'no cost', needs.length ? `needs ${needs.join(', ')}` : 'free with the path'].join(' · ')}</small>
+                      <small>{[ability.power ? `${tree.powers?.find((row) => row.source === ability.power)?.name ?? ability.power}${ability.harm ? `, ${harmName(ability.harm)}` : ''}${ability.shape && ability.shape !== 'one' ? `, ${ability.shape}` : ''}` : '', cost || 'no cost', needs.length ? `needs ${needs.join(', ')}` : 'free with the path'].filter(Boolean).join(' · ')}</small>
                     </span>
                   </li>
                 );

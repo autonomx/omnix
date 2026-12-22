@@ -237,6 +237,8 @@ export interface RpgQuickActionPreview {
   refused?: string;
   /** What else it uses up ("Uses 1 arrow (14 left)": ammunition.md, 9). */
   uses?: string;
+  /** Whom a power's area takes in ("Catches the wolf, and the troll by half": powers.md, 4). */
+  catches?: string;
   /** A reply to the person the hero is talking with (their name): it fills the line to edit and send, never plays. */
   replyTo?: string;
 }

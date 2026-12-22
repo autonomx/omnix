@@ -34,6 +34,12 @@ export interface RpgTreeAbility {
   requires_skill?: { skill_id?: string; rank?: number };
   prerequisites?: string[];
   requires_augment?: string;
+  /** A power's (powers.md, 3): its source, its kind of harm, its shape and what carries it. */
+  power?: string;
+  harm?: string;
+  shape?: string;
+  carried_by?: string;
+  plain?: boolean;
   resource_cost?: Record<string, number>;
   cooldown_turns?: number;
 }
@@ -44,6 +50,8 @@ export interface RpgGrowthTreeDocument {
   tree_id?: string;
   source?: string;
   pools?: { stamina?: { label?: string }; power?: { label?: string } };
+  powers?: Array<{ source: string; name: string }>;
+  harm_kinds?: Array<{ kind: string; name: string }>;
   paths?: Array<{ path_id: string; name: string; summary?: string; capability?: string; skills: string[] }>;
   skills?: RpgTreeSkill[];
   abilities?: RpgTreeAbility[];

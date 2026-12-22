@@ -24,6 +24,7 @@ from app.apps.rpg.rules import held_abilities, rolls, routines, survival
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.foundation.state import access as _sections
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
@@ -182,6 +183,7 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
             return [], ["Nothing useful comes to mind."], 0
         known = [_s(row) for row in _l(record.get("tags"))[:2]]
         weak = [", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))) for row in _l(record.get("vulnerabilities"))]
+        weak += harms.weaknesses(record)  # a kind of harm it is weak to (powers.md, 4)
         lines = [f"You recall what is told of {name}" + (f": {'; '.join(known)}." if known else ".")]
         learned: list[StateChange] = []
         if weak and band in {"strong", "success"}:

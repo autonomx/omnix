@@ -34,6 +34,7 @@ from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
 from app.apps.rpg.rules.combat.exchange_lines import each, exchange, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
+from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.combat.runtime_core import (
     build_initiative_order,
     current_actor_id,
@@ -403,9 +404,10 @@ def _acts(scene: Scene, action: str, *, target_ref: str, ability: FightEffect | 
     if action in {"fall_back", "step_clear"}:
         return hero_acts.get_clear(scene, to=to, party=action == "fall_back")
     if action == "ability":
-        refusal = hero_acts.ability(scene, target_ref, ability or FightEffect(), name=ability_name, price=cost)
+        refusal = hero_acts.ability(scene, target_ref, ability or FightEffect(), name=ability_name, price=cost, to=to)
         foe = participant(combat, _s(scene.report.get("aimed_at")))
         weak = [_s(_d(row).get("trigger_tag")) for row in _l(foe.get("vulnerabilities")) if _s(_d(row).get("trigger_tag"))]
+        weak += harms.weaknesses(foe)
         if not refusal and ability and ability.reveals == "weakness" and weak and _s(foe.get("side")) == "enemy":
             scene.said.append(f"You know this kind of foe: its weakness is {weak[0]}.")  # the clue ability (13b)
             scene.changes.append(EcologyAdvanced(bestiary={_s(foe.get("definition_id")): {"learned": weak[0]}}))

@@ -25,10 +25,9 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost_gained
-
-DAMAGE_PER_BONUS = 4  # an ability's health damage is on the hero's 100-point scale: every 4 is +1 to the blow
 
 
 @dataclass(frozen=True)
@@ -47,7 +46,9 @@ class FightEffect:
     a_turn: int = 1  # how often a turn holds it (action-points.md, 3)
     restores: bool = False  # stamina or power given back (``restored``)
     quickens: int = 0  # points more in each of the hero's next turns (action-points.md, 2)
-    powered: bool = False  # paid from the power pool: nothing leaves the weapon for it (ammunition.md, 4)
+    powered: bool = False  # it needs nothing of the weapon's: no shot leaves it (``powered``)
+    power: contract.Power | None = None  # the power it is, with its own sums, kind of harm and shape (powers.md)
+    aimed: bool = False  # a power for someone unwilling: once a turn, and rolled to hit
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -71,6 +72,7 @@ def find(document: Mapping[str, Any], ref: str) -> dict[str, Any] | None:
     return max(named, key=lambda row: len(_s(row.get("name"))), default=None)
 
 
+AS_POINTS_ALLOW = 99  # how often a turn holds a plain power: its points are the only limit (powers.md, 4)
 PRACTICE_PER_USE = 5  # using an ability is practice in the skill it hangs off (ability-trees.md)
 
 
@@ -177,14 +179,15 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[State
     if paid:
         changes.append(ResourcesChanged(stamina=-paid.get("stamina", 0), mana=-paid.get("mana", 0),
                                         reason=_s(ability.get("ability_id"))))
+    plain = ability.get("plain") is True  # used like a weapon's blow: ready again at once, and practice when it lands
     changes.append(AbilityUsed(ability_id=_s(ability.get("ability_id")), name=_s(ability.get("name")),
-                               ready_at_turn=0 if held_abilities.uses(ability).sustained
+                               ready_at_turn=0 if plain or held_abilities.uses(ability).sustained
                                else _turn(document) + cooldown(ability, document) + 1))
     changes += held_abilities.started(_d(_sections.simulation_state_of(document)), ability,
                                       cooldown=cooldown(ability, document))
     changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
-    if skill_id and not held_abilities.story_only(ability):
+    if skill_id and not plain and not held_abilities.story_only(ability):
         changes += progression.practice(_d(_sections.simulation_state_of(document)), skill_id, PRACTICE_PER_USE)[0]
     return changes
 
@@ -207,7 +210,7 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
             reveals = reveals or _s(op.get("clue_tag"))
         if kind == "resource_delta" and _s(op.get("resource")) == "hp":
             if _s(op.get("target")) in {"target", "enemy"} and amount < 0:
-                strikes, damage = True, damage + math.ceil(-amount / DAMAGE_PER_BONUS)
+                strikes, damage = True, damage + math.ceil(-amount / contract.DAMAGE_PER_BONUS)
             elif amount > 0:
                 heal += amount
         restores = restores or (kind == "resource_delta" and amount > 0 and _s(op.get("target")) == "self"
@@ -218,15 +221,27 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
             accuracy += 0 if holds else amount
         elif amount < 0 and growth_tree.FOE_BLOW in counts_on:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
+    squares = authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0
+    power = contract.power_of(ability)
+    if power is not None:  # what carries it says whether it strikes, and its own range how far it goes (powers.md, 4)
+        strikes, damage = power.strikes, power.bonus
+        if power.own:
+            reach, squares = "melee" if power.by_hand or power.shape == "around" else "ranged", power.squares
+        else:
+            reach, squares = "" if isinstance(authored, int) else reach, 0
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
                        hinder_turns=turns, reveals=reveals, reach=reach,
-                       squares=authored if isinstance(authored, int) and not isinstance(authored, bool) and authored > 2 else 0,
-                       a_turn=max(1, int(ability.get("a_turn") or 1)), quickens=quickens,
+                       squares=squares, power=power, aimed=contract.aimed_at_a_foe(ability),
+                       a_turn=AS_POINTS_ALLOW if power and power.plain else max(1, int(ability.get("a_turn") or 1)),
+                       quickens=quickens,
                        restores=restores, powered=powered(ability))
 
 
 def powered(ability: Mapping[str, Any]) -> bool:
-    """Paid for from the power pool: nothing leaves a weapon for it (ammunition.md, 4)."""
+    """Whether nothing leaves a weapon for it: a power that no weapon carries (powers.md, 4), and of the abilities that
+    are no powers, one paid from the power pool (ammunition.md, 4)."""
+    if contract.is_power(ability):
+        return _s(ability.get("carried_by")) != contract.WEAPON
     return int(_d(ability.get("resource_cost")).get("mana") or 0) > 0
 
 
@@ -333,7 +348,7 @@ def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") ->
 
 def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     effect = in_fight(ability)
-    return effect.strikes or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
+    return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores
 
 
 __all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known",

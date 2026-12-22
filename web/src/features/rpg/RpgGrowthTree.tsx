@@ -4,6 +4,7 @@ import { RpgGrowthServices } from './RpgGrowthServices';
 import {
   abilityCostLine,
   abilityLastingLines,
+  abilityPowerLines,
   freeHotbarSlot,
   layoutPath,
   needsLine,
@@ -303,7 +304,7 @@ function GrowthDetail({ disabled, onAct, onGrow, onSelectCommand, path, selectio
     state = ability.state;
     if (ability.description) lines.push(ability.description);
     lines.push(ability.kind === 'active' ? abilityCostLine(ability) : 'Always on.');
-    lines.push(...abilityLastingLines(ability));
+    lines.push(...abilityPowerLines(ability), ...abilityLastingLines(ability));
     if (ability.augmentName) lines.push(`Works only with ${ability.augmentName} installed.`);
     needs = ability.needs.map((row) => row.words);
     if (ability.state === 'buy') {

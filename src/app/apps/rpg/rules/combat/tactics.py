@@ -21,7 +21,7 @@ _TACTIC_WORDS = (
 ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
-_BLOWS = frozenset({"attack", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
+_BLOWS = frozenset({"attack", "power", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
 
 
 def tactics_of(row: Mapping[str, Any]) -> str:

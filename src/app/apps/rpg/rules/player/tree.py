@@ -17,6 +17,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat.points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
+from app.apps.rpg.rules.powers import contract
 
 # -- the vocabulary ----------------------------------------------------------------------------------------------------
 CAPABILITIES = ("combat", "recon", "influence", "technical", "survival", "knowledge", "support", "custom")
@@ -241,9 +242,12 @@ def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool)
         checks = [_s(item) for item in _l(row.get("checks"))]
         if not checks or any(kind not in CHECK_KINDS for kind in checks):
             errors.append(f"{where}: a check skill lists checks from {', '.join(CHECK_KINDS)}")
-    if role == "power" and not has_power:
-        errors.append(f"{where}: a power skill needs the world's power pool")
     ranks = [_d(item) for item in _l(row.get("ranks"))]
+    if role == "power" and not has_power and _s(row.get("pool")) in {"", "power"} and any(
+            _s(_d(effect).get("effect")) == "pool" for rank in ranks for effect in _l(rank.get("effects"))):
+        errors.append(f"{where}: its ranks enlarge the world's power pool, and the world has none")
+    if row.get("attribute") is not None and (role != "power" or _s(row.get("attribute")) not in ATTRIBUTES):
+        errors.append(f"{where}: attribute is a power skill's, one of {', '.join(ATTRIBUTES)}")
     if sorted(_number(item.get("rank")) or 0 for item in ranks) != list(range(1, RANK_MAX + 1)):
         errors.append(f"{where}: ranks 1 to {RANK_MAX}, each once")
     totals: dict[str, int] = {}
@@ -264,8 +268,10 @@ def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool)
             if amount is None or not least <= amount <= most:
                 errors.append(f"{where} rank {rank_row.get('rank')}: {name} amount from {least} to {most}")
                 continue
-            if name in {"hit", "damage", "critical"} and role != "weapon":
-                errors.append(f"{where}: {name} is a weapon skill's effect")
+            if name in {"hit", "damage"} and role not in {"weapon", "power"}:
+                errors.append(f"{where}: {name} is a weapon or a power skill's effect")
+            if name == "critical" and role != "weapon":
+                errors.append(f"{where}: critical is a weapon skill's effect")
             if name == "check" and role != "check":
                 errors.append(f"{where}: check is a check skill's effect")
             if name == "pool" and _s(row.get("pool")) not in {"stamina", "power"}:
@@ -331,7 +337,8 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
         errors.append(f"{where}: requires_augment names an augment the tree does not have")
     budget = _effect_budget(tier)
     ops = [_d(item) for item in _l(row.get("effect_ops"))]
-    if kind == "active" and not ops:
+    struck = contract.is_power(row) and contract.strikes(row)  # its blow is its effect, whatever else is written on it
+    if kind == "active" and not ops and not struck:
         errors.append(f"{where}: an active ability has effect_ops")
     if kind != "active" and not ops and not _l(row.get("hooks")) and not _l(row.get("influence_tags")):
         errors.append(f"{where}: a passive ability or trait has effect_ops, hooks or influence_tags")
@@ -346,7 +353,8 @@ def _check_ability_row(row: Mapping[str, Any], tree_skills: Mapping[str, Mapping
             if resource not in {"hp", "stamina", "mana"}:
                 errors.append(f"{where}: resource_delta's resource is hp, stamina or power")
             limit = budget["hp"] if resource == "hp" and _s(op.get("target")) in {"target", "enemy"} else budget["restore"]
-            if amount is None or amount == 0 or abs(amount) > limit:
+            plain_blow = struck and amount == 0 and resource == "hp"
+            if not plain_blow and (amount is None or amount == 0 or abs(amount) > limit):
                 errors.append(f"{where}: a tier {tier} resource_delta amount is from 1 to {limit} (signed)")
         if name == "modify_next_check" and (amount is None or abs(amount) > budget["check"] or amount == 0):
             errors.append(f"{where}: a tier {tier} modify_next_check amount is from 1 to {budget['check']} (signed)")
@@ -388,23 +396,20 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
     return errors
 
 
-def strikes(ability: Mapping[str, Any]) -> bool:
-    """Whether an ability is a blow of its own in a fight: it takes a foe's health."""
-    return any(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) == "hp"
-               and _s(op.get("target")) in {"target", "enemy"} and (_number(op.get("amount")) or 0) < 0
-               for op in map(_d, _l(ability.get("effect_ops"))))
+strikes = contract.strikes
 
 
 def price_errors(tree: Mapping[str, Any]) -> list[str]:
     """The abilities that strike and name no price in points: whoever writes a new one says what it costs
     (action-points.md, 3). Asked of a tree as it is drafted, never of one adopted before."""
     return [f"ability {row.get('ability_id')}: it strikes, so it names its points ({ABILITY_LEAST} to {PRICE_MOST}): what "
-            "using it costs in a fight" for row in abilities(tree).values() if strikes(row) and row.get("points") is None]
+            "using it costs in a fight" for row in abilities(tree).values()
+            if strikes(row) and row.get("points") is None and row.get("plain") is not True]  # a plain power's is fixed
 
 
 def validate_tree(tree: Mapping[str, Any]) -> list[str]:
     """What is wrong with a tree an author wants to adopt, in words a writer can repair; empty when it is valid."""
-    return [*playable_errors(tree), *effect_check_errors(tree)]
+    return [*playable_errors(tree), *effect_check_errors(tree), *contract.one_kind_errors(tree)]
 
 
 def playable_errors(tree: Mapping[str, Any]) -> list[str]:
@@ -477,7 +482,7 @@ def playable_errors(tree: Mapping[str, Any]) -> list[str]:
         cost = _d(row.get("resource_cost"))
         if "mana" in cost and not has_power:
             errors.append(f"ability {row.get('ability_id')}: costs power, and the world has no power pool")
-    return errors
+    return errors + contract.power_errors(tree)
 
 
 def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = "mundane") -> dict[str, Any]:
@@ -510,7 +515,8 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                                 "rank": _d(row.get("requires_skill")).get("rank")}
                                if _d(row.get("requires_skill")) else {}),
             "requires_augment": _s(row.get("requires_augment")),
-            **{key: row[key] for key in ("points", "a_turn") if row.get(key) is not None},
+            **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "")
+               and (key != "range" or contract.is_power(row))},  # an ordinary ability goes as far as its weapon
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],
             "influence_tags": [_s(item) for item in _l(row.get("influence_tags")) if _s(item)], "flavor_tags": [],
         }
@@ -529,6 +535,8 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
             skill["checks"] = [_s(item) for item in _l(row.get("checks"))]
         if _s(row.get("pool")) in {"stamina", "power"} or skill["role"] == "power":
             skill["pool"] = _s(row.get("pool")) or "power"
+        if _s(row.get("attribute")):
+            skill["attribute"] = _s(row.get("attribute")).casefold()
         tree_skills.append(skill)
     pools = _d(raw.get("pools"))
     power = _s(_d(pools.get("power")).get("label"))
@@ -537,6 +545,11 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
         "power_source": source_of_power,
         "pools": {"stamina": {"label": _s(_d(pools.get("stamina")).get("label")) or "Stamina"},
                   **({"power": {"label": power}} if power else {})},
+        # The world's powers and its kinds of harm, when it has any (docs/rpg/design/powers.md, section 3).
+        **({"powers": [{"source": _s(row.get("source")), "name": _s(row.get("name"))} for row in map(_d, _l(raw.get("powers")))]}
+           if _l(raw.get("powers")) else {}),
+        **({"harm_kinds": [{"kind": _s(row.get("kind")), "name": _s(row.get("name"))}
+                           for row in map(_d, _l(raw.get("harm_kinds")))]} if _l(raw.get("harm_kinds")) else {}),
         "paths": [{"path_id": _s(row.get("path_id")), "name": _s(row.get("name")), "summary": _s(row.get("summary")),
                    "capability": _s(row.get("capability")), "skills": [_s(item) for item in _l(row.get("skills"))]}
                   for row in path_rows],
@@ -560,7 +573,7 @@ def checked_tree(raw: Mapping[str, Any], *, source: str, power_source: str = "mu
                  ) -> tuple[dict[str, Any], list[str]]:
     """A proposed tree in the stored shape, and what is wrong with it (empty: it may be adopted)."""
     tree = normalized_tree(raw, source=source, power_source=power_source)
-    return tree, validate_tree(tree)
+    return tree, [*validate_tree(tree), *contract.later_fields(_d(raw))]
 
 
 __all__ = [
