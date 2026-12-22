@@ -278,6 +278,37 @@ def test_wanted_people_are_on_the_board_and_fighting_them_is_no_assault() -> Non
     assert killing(dead_or_alive, OUTLAW, turn_key="1") == []
 
 
+def test_a_killing_under_a_law_wakes_whoever_reports_it_and_they_keep_it_as_a_witness_does() -> None:
+    from app.apps.rpg.rules import people_memory
+    from app.apps.rpg.rules.family.news import news_of
+    from app.apps.rpg.rules.word.deeds import presence
+
+    doc = _at()
+    people = _sim(doc)["world_model"]["npcs"]
+    victim, sleeper, kin = "npc:victim", "npc:elara", "npc:tomas"
+    people[victim] = {"id": victim, "name": "Vell", "location_id": SQUARE,
+                      "kin": [{"id": "kin:v-t", "tie": "sibling", "with": kin}]}
+    days = [row for row in _sim(doc)["world_model"]["routines"] if row["npc_id"] != sleeper]
+    _sim(doc)["world_model"]["routines"] = [*days, {"npc_id": sleeper, "schedule": [
+        {"from_hour": 0, "to_hour": 24, "location_id": SQUARE, "state": "asleep"}]}]
+    doc = _apply(doc, [c.PresenceChanged(location_id=SQUARE, present_npc_ids=(victim, sleeper))])
+    _sim(doc)["combat_state"] = {
+        "active": False, "ended_reason": "enemy_side_defeated", "encounter_id": "combat:test",
+        "participants": {victim: {"npc_id": victim, "side": "enemy", "kind": "person", "hp": 0, "status": "yielded"}}}
+    assert presence(_sim(doc))["awake"] == [victim]
+    turn = fight(_sim(doc), action="attack", target_ref="Vell", turn_key="1")
+    act, = _of(turn.changes, c.ActCommitted)
+    assert act.kind == "killing" and [row["npc_id"] for row in act.decisions] == [sleeper]
+    assert [row.npc_id for row in _of(turn.changes, c.RegardChanged) if row.reason == "saw_an_attack"] == [sleeper]
+    after = _sim(_apply(doc, turn.changes))
+    seen = presence(after)
+    assert seen["awake"] == []
+    kept = people_memory.witnessed(after, turn.changes, revision=2, seen=seen)
+    assert (sleeper, people_memory.SAW_KILLING) in [(row.npc_id, row.event) for row in kept]
+    sent, = _of(news_of(after, turn.changes, seen=seen), c.KinNewsSent)
+    assert [(row["to"], row["blamed"]) for row in sent.records] == [(kin, True)]
+
+
 def test_a_wanted_person_taken_in_follows_the_hero_to_the_cells_for_the_reward() -> None:
     doc = _beaten(_outlaw(_at(ROAD), alive_only=True, place=ROAD))
     offered = dict(dealings.choices(_sim(doc)))

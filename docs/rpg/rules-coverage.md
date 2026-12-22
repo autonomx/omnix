@@ -445,6 +445,7 @@ The reasons are in [conduct-and-character.md](design/conduct-and-character.md), 
 | `noticing.asleep` | A sleeper and a newcomer know nothing of what was done or said before | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_a_sleeper_and_a_newcomer_know_nothing_of_a_bribe_or_a_threat` |  |
 | `noticing.asleep_attack` | Someone asleep saw no attack and no killing: no regard, no memory | enforced | `rules/combat/fight.py` | `unit/rpg/test_noticing.py::test_a_sleeper_saw_no_attack_and_no_killing_of_someone_who_yielded` |  |
 | `noticing.blame` | Kin are told whose doing a killing was only when someone awake there saw it | enforced | `rules/family/news.py` | `unit/rpg/test_family_kin.py::test_kin_are_told_whose_doing_a_killing_was_only_by_someone_awake_to_see_it` |  |
+| `noticing.woken` | A killing under a law wakes whoever it is reported by, and they keep it as any witness does | enforced | `rules/noticing.py` | `unit/rpg/test_crime_bounties.py::test_a_killing_under_a_law_wakes_whoever_reports_it_and_they_keep_it_as_a_witness_does` |  |
 | `noticing.lie` | Nobody but a companion is told that a lie that worked was one | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_nobody_but_a_companion_is_told_that_a_lie_that_worked_was_one` |  |
 | `noticing.confided` | What was confided isn't heard by who walks in after | enforced | `rules/noticing.py` | `unit/rpg/test_noticing.py::test_what_someone_confided_is_not_heard_by_who_walks_in_after` |  |
 

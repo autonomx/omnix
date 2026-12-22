@@ -255,10 +255,10 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     of theirs ending settles. ``simulation`` is as the turn leaves it; ``seen`` is who was there and awake as it was
     resolved (``rules/word/deeds.presence``; none, as they are now): nobody remembers seeing what they slept through or
     missed (``rules/noticing.py``)."""
-    from app.apps.rpg.rules.noticing import awake
+    from app.apps.rpg.rules import noticing
     from app.apps.rpg.rules.word.deeds import presence
 
-    onlookers = awake(simulation, presence(simulation) if seen is None else seen)
+    onlookers = noticing.onlookers(simulation, changes, presence(simulation) if seen is None else seen)
     people = _people(simulation)
     keep = memory_per_person(simulation)
     day = today(simulation)

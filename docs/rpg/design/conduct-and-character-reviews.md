@@ -348,3 +348,18 @@ One agent read the whole diff against this plan and the code, ran focused tests,
 |---|---|
 | 1. Someone asleep in the room still lost regard for an attack or a killing, and remembered the attack (step 1b) | Only those awake there see it (`rules/combat/fight.py`, `rules/combat/yielded.py`) |
 | 2. Kin were told a killing was the hero's doing when only a sleeper was there | It takes someone awake there to say so (`rules/family/news.py`) |
+
+**The third round** was **satisfied**: both hold, and nothing is left that must be fixed before a merge. Of its three
+small points one was fixed, after which it hasn't read the branch again:
+
+| Point | What was done |
+|---|---|
+| 1. Under a law a killing wakes sleepers, who report it (crime-and-law.md, 7), yet they kept no memory of it | Whoever the act says noticed it counts as having seen it, for regard, memory and kin's news (`noticing.onlookers`) |
+| 2. Older rules that count sleepers: hearing the hero's name (`dialogue/names.py`), jealousy (`party/romance.py`) | Left: step 1b doesn't name them. They were read, not run |
+| 3. A World Forge draft can give a world its own scale but not take it away, and the form has no field for it | Left: no field in a draft means the canon's stays |
+
+It also found a bug older than this branch: **opening a fight on a person is never charged as an assault**.
+`fight_offences` (`rules/crime/acts.py`) returns early for any fight with an `encounter_id`, and every fight has one.
+Conduct isn't touched by it, since it reads the attack itself. It needs a change of its own.
+
+**Not checked by it:** the full suites, the golden, the model gates, and anything in a running browser.

@@ -124,16 +124,17 @@ def _hearers(simulation: Mapping[str, Any], person: str) -> list[tuple[str, str]
     return sorted(close, key=lambda row: (_ORDER.get(row[1], 9), row[0]))[:HEARERS_MOST]
 
 
-def _witnessed(simulation: Mapping[str, Any], victim: str, seen: Mapping[str, Any] | None) -> bool:
+def _witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], victim: str,
+               seen: Mapping[str, Any] | None) -> bool:
     """Whether anyone saw the hero do it (a witness's memory names them): someone there and awake besides the victim,
     not of the party (``seen``: as in ``people_memory.witnessed``)."""
-    from app.apps.rpg.rules.noticing import awake
+    from app.apps.rpg.rules.noticing import onlookers
     from app.apps.rpg.rules.routines import companions
     from app.apps.rpg.rules.word.deeds import presence
 
     party = set(companions(simulation))
     return any(other not in party and other != victim
-               for other in awake(simulation, presence(simulation) if seen is None else seen))
+               for other in onlookers(simulation, changes, presence(simulation) if seen is None else seen))
 
 
 def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange],
@@ -144,7 +145,7 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange],
         if change.type in DEATH_CHANGES:
             person = _s(getattr(change, "npc_id", ""))
             found[person] = ("killed" if change.type == "person_finished" else "died",
-                             change.type == "person_finished" and _witnessed(simulation, person, seen))
+                             change.type == "person_finished" and _witnessed(simulation, changes, person, seen))
     for change in changes:
         if isinstance(change, RegardChanged) and change.reason == "attacked" and change.npc_id not in found:
             found[change.npc_id] = ("attacked", True)

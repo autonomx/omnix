@@ -1,7 +1,8 @@
 # Conduct and character: what the hero does makes them who they are, and great events can change other people
 
 Status: **ninth draft, 2026-12-21; all steps built on branch `rpg-conduct` the same day** (document version 68), but for
-prayer, which waits for powers' step 4. It is not on `main` yet. This draft works in a review of the eighth: who knows
+prayer, which waits for powers' step 4. An agent reviewed the branch in three rounds and was satisfied with the third.
+It is not on `main` yet. This draft works in a review of the eighth: who knows
 of what goes by the event and not by the turn (section 4), what happens when several people could change on one day
 (section 6), what an arrest strikes off (section 7), and which rule writes what (section 8). It adds no feature. Two
 independent agents then read this draft against the code, one after the other. The first found nothing blocking, and its

@@ -102,6 +102,14 @@ def awake(simulation: Mapping[str, Any], seen: Mapping[str, Any]) -> list[str]:
     return sorted({*_ids(_l(seen.get("awake"))), *waiting})
 
 
+def onlookers(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: Mapping[str, Any]) -> list[str]:
+    """Those awake there (``awake``), and whoever an act done in the open woke: it says itself who noticed it
+    (crime-and-law.md, 7: sleepers wake to such an act, where a law holds)."""
+    woken = {npc_id for change in changes if isinstance(change, ActCommitted) and change.kind not in UNNOTICED_KINDS
+             for npc_id in deciders(change)}
+    return sorted({*awake(simulation, seen), *woken})
+
+
 def lies_that_worked(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
     """The turn's lies nobody saw through: a passed deception, and a false tale of the hero's put about or told again
     (telling one again makes no check, so it worked unless it was found out this turn)."""
@@ -222,4 +230,4 @@ def heard(row: Mapping[str, Any], npc_id: str, person: str) -> bool:
 
 
 __all__ = ["PASSED", "UNNOTICED_KINDS", "awake", "deciders", "heard", "here_now", "in_the_dark", "kept", "lies_that_worked", "may_have",
-           "missed_by", "there", "unaware_of"]
+           "missed_by", "onlookers", "there", "unaware_of"]
