@@ -84,11 +84,11 @@ def test_the_second_try_is_told_why_the_first_was_refused(monkeypatch, stored) -
     assert "draft" in stored[0][1]
 
 
-def test_what_the_judge_finds_is_a_refusal_and_two_are_a_days_failed_try(monkeypatch, stored) -> None:
+def test_what_the_judge_finds_is_a_refusal_and_three_are_a_days_failed_try(monkeypatch, stored) -> None:
     said = {"problems": [{"where": "line-1", "why": "Orik was at the grove all that day."}]}
-    document, model = _asked(), _Model(_draft(), said, _draft(), said)
+    document, model = _asked(), _Model(_draft(), said, _draft(), said, _draft(), said)
     report = _ask(monkeypatch, model, document)
-    assert "at the grove all that day" in model.asked[2] and len(report["dropped"]) == 2
+    assert "at the grove all that day" in model.asked[2] and len(report["dropped"]) == 3
     assert stored[0][1]["failed"] is True and "at the grove" in stored[0][1]["reason"]
     after = play(document, *writing.fold_layer(document, stored[0][1]).changes)[0]
     assert len(writing_under(quest_of(after), "who")["days"]) == 1
@@ -96,7 +96,7 @@ def test_what_the_judge_finds_is_a_refusal_and_two_are_a_days_failed_try(monkeyp
 
 
 @pytest.mark.parametrize("replies", [
-    (), (RuntimeError("down"),), ("no", "no"), (_draft(), "no", _draft(), "no"), (_draft(), RuntimeError("down")) * 2])
+    (), (RuntimeError("down"),), ("no",) * 3, (_draft(), "no") * 3, (_draft(), RuntimeError("down")) * 3])
 def test_no_model_no_json_and_a_judge_that_cant_be_read_all_fail_the_day(monkeypatch, stored, replies) -> None:
     _ask(monkeypatch, _Model(*replies) if replies else None, _asked())
     assert [payload.get("failed") for _, payload in stored] == [True]
@@ -105,7 +105,7 @@ def test_no_model_no_json_and_a_judge_that_cant_be_read_all_fail_the_day(monkeyp
 def test_a_draft_cant_say_whom_it_was_offered(monkeypatch, stored) -> None:
     made_up = {**_draft(), "offered": ["npc:elyra-moonroot"], "keeper": "npc:elyra-moonroot",
                "rests_on": [{"id": "liora-fen/happened-1", "text": "Liora sank a barge."}]}
-    _ask(monkeypatch, _Model(made_up, made_up), _asked())
+    _ask(monkeypatch, _Model(made_up, made_up, made_up), _asked())
     assert stored[0][1]["failed"] is True
 
 

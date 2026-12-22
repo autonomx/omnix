@@ -5,7 +5,7 @@ told as a first question with more under it (``write_first``, Q-819). The prompt
 places and groups with everything on record about them, each fact by its own id, and never a secret but one the quest's
 author let it use. What comes back is read by the rules (``rules/quest/written.py``), and then by a second, small call
 that asks the two things no rule can: does a line about somebody contradict their record, and does each clue show what
-it is said to show. Two tries, the second told why the first was refused. What passes is stored as a proposal, which
+it is said to show. Three tries, each told why the one before was refused. What passes is stored as a proposal, which
 the next turn's fold reads again; what doesn't is a day's failed try. Nothing here writes the campaign.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ from app.apps.rpg.rules.quest import layers as L
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
-TRIES = 2
+TRIES = 3  # each told why the one before was refused: most first drafts miss one of the rules
 JUDGE_TIMEOUT_SECONDS = 60.0
 JUDGE_MAX_TOKENS = 1200
 
@@ -57,6 +57,8 @@ _SHAPE = (
     "{{\"key\": \"night-carts\", \"line\": \"Two carts, no lanterns. The dog knew them.\", \"topics\": [\"carts\", "
     "\"loft\"], \"sources\": [{{\"who\": \"person id or key\", \"shares\": \"when_trusted\", \"trust\": 20}}], "
     "\"shows\": {{\"B\": \"...\"}}}}, "
+    "{{\"key\": \"tenth-sack\", \"line\": \"...\", \"topics\": [\"sacks\"], \"sources\": [{{\"who\": \"person id or key\", "
+    "\"shares\": \"for_price\", \"silver\": 3}}], \"shows\": {{\"A\": \"...\"}}}}, "
     "{{\"key\": \"what-she-said\", \"sources\": [{{\"known\": \"id from KNOWN\"}}], \"shows\": {{\"A\": \"...\"}}}}], "
     "\"endings\": [{{\"key\": \"tell\", \"label\": \"Tell the reeve about the loft\", \"told\": \"what the hero sees "
     "come of it\", \"changed\": \"what is different now, one line\", \"serves_giver\": true, \"pays\": \"full\", "
@@ -77,14 +79,16 @@ _TRUTH = (
     "a name they were missing, and not a bigger villain behind the last one. Prefer a reason to a culprit: somebody "
     "had cause, and it cost them something. It is split into 2 to 4 parts (A, B, C, D), each one plain thing that is "
     "true; the parts together are the answer, and nothing in it is left out of them. It rests on facts of the records "
-    "that are there already: list their ids in rests_on, two or more, and let it explain them. "
+    "that are there already: list the facts' own ids in rests_on, two or more (a person's or place's id is no fact), "
+    "and let it explain them. "
 )
 _CLUES = (
     "CLUES: 3 to 5. A clue is what somebody saw, said, kept or left behind, never the conclusion: from it a careful "
     "reader works the part out, and its line doesn't say it. shows names each part it helps with, and why, in a line "
     "nobody will read out. Every part is shown by clues from at least two different sources, so that with any one "
     "person dead or any one spot gone the hero can still answer. A clue comes from somebody (who, with shares: freely, "
-    "when_trusted with trust 5 to 60, for_price with silver, or never), from a spot searched (spot: a key of yours, or "
+    "when_trusted with trust 5 to 60, for_price with silver, a number no higher than ROOM's, or never), from a spot "
+    "searched (spot: a key of yours, or "
     "an unsearched one's id), from a place looked at (place), or from what the hero knows already (known: an id from "
     "KNOWN; no line, it is told word for word; at most two, and never enough alone). A line of somebody's is in their "
     "own voice, and is theirs to know. topics are the words the hero would ask with. A clue with proof is a thing, or "
@@ -101,24 +105,26 @@ _ENDINGS = (
 _RULES = (
     "WHO THERE IS. RECORDS holds everybody and everywhere you may use, with all there is on record about them, each "
     "fact by its id. Anybody else of the world's doesn't exist for you: don't name them. Where a record says "
-    "keeps_something, there is something about them you aren't told: leave them out of the answer and its parts. New "
+    "keeps_something, there is something about them you aren't told: leave them out of the answer, its parts and the "
+    "loose end; they may still bring word, or mind. New "
     "people and places are yours to bring in, as many as ROOM says, each with a name and a key; the simplest answer is "
     "often about those already there. Anything you say about somebody there already that isn't on their record (a tie, "
-    "where they were, what they did) goes in new_lines, one line for each person: kind is tie (with other and tie), "
+    "where they were, what they did) goes in new_lines, one row for each person and no more: kind is tie (with other and tie), "
     "was_at (with place and days_ago), did (with days_ago) or is. Nowhere else do you say more about them "
     "than their record and that line. A new line never disagrees with the record: read it first. No new family, "
     "marriages or deaths for people there already. "
-    "minds is somebody who doesn't want it looked into: at most 2 moves, each warn (whom: a person a clue comes from), "
-    "offer (silver) or threaten; {{}} when nobody would mind. "
+    "minds is somebody who doesn't want it looked into: at most 2 moves, each with the line they say with it: warn "
+    "(whom: a person a clue comes from), offer (silver) or threaten; {{}} when nobody would mind. "
     "loose_end is what still doesn't add up when this question is answered, one line that says what is odd and not "
     "why, with whom or where to look; because is your own note for whoever writes on. It is null when the quest is "
     "done, and must be when ROOM says it is the last. "
-    "The question, about, the loose end, the names and the descriptions never give the answer away. "
+    "The question, about, the loose end, minds, and the names, descriptions and bios of whoever is new are read before "
+    "the answer is known: they never give any part of it away. A bio says who they are, not what they did here. "
     "Say things once and plainly; short sentences, no lore, in the manner of RECORDS and of what was found. "
 )
 _AGAIN = "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
 _LAYER = prompt_template(
-    "rpg.game_master.layer", "1",
+    "rpg.game_master.layer", "2",
     "You are the game master of a role-playing campaign. The hero is getting to the bottom of QUEST's last question, "
     "and when it is answered something still won't add up: LOOSE_END. Write what lies under it: the next question of "
     "the same quest, with its answer, the clues to it and what can be done about it. It must hold with everything the "
@@ -130,7 +136,7 @@ _LAYER = prompt_template(
     + "\nCONTEXT: ",
 )
 _FIRST = prompt_template(
-    "rpg.game_master.first_layer", "1",
+    "rpg.game_master.first_layer", "2",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the quest it "
     "becomes, told as a question worth asking, with something under it. Not an errand: nobody asks for a thing to be "
     "fetched or a message to be carried. The one the lead is about asks it, or is why it is asked. " + _HERO_RULE

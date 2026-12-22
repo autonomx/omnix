@@ -199,12 +199,12 @@ def _ending(at: int, **changed: Any) -> Callable[[dict[str, Any]], None]:
     (_with(about="what Elyra Moonroot wanted"), "whom it wasn't given"),
     (_with(keeper="npc:elyra-moonroot"), "weren't given"),
     (_with(loose_end={"line": "Corvin Hale paid Liora for the ledger so he could change the line about the sunken barge.",
-                      "about": ["corvin"], "at": [HERE]}), "tells its answer"),
+                      "about": ["corvin"], "at": [HERE]}), "before the answer is known"),
     (_with(new_lines=[{"about": WITNESS, "line": "Orik is Liora's brother.", "kind": "tie", "other": CULPRIT,
                        "tie": "brother"}]), "family"),
     (_with(new_lines=[{"about": WITNESS, "line": "Orik was seen there.", "kind": "was_at", "place": HERE}]), "how many days ago"),
     (_with(new_lines=[{"about": WITNESS, "line": "One.", "kind": "is"}, {"about": WITNESS, "line": "Two.", "kind": "is"}]),
-     "one for each person"),
+     "one row for each person"),
     (_clue(1, shows={"A": "it is his desk"}), r"\bB\b"),  # B then hangs on Liora alone
     (_clue(0, line="Orik saw Liora by the press."), "knows this already"),
     (_clue(0, topics=[]), "topics"),
@@ -232,6 +232,38 @@ def test_an_answer_names_nobody_with_a_secret_its_writer_wasnt_told() -> None:
         check(document, quest_of(document), _draft())
     quest = {**quest_of(document), "may_use": [CULPRIT]}  # her author let this quest use hers
     check(document, quest, _draft())
+
+
+def test_a_writer_is_told_all_that_was_wrong_at_once_and_where() -> None:
+    document, draft = _asked(), _draft()
+    draft["clues"][0]["topics"], draft["clues"][2]["sources"] = [], [{"who": CULPRIT, "shares": "for_price"}]
+    with pytest.raises(_Refused, match="clue parcel: .*; clue wages: a price"):
+        check(document, quest_of(document), draft)
+    told = _draft()["answer"]
+    draft = {**_draft(), "about": "what Elyra Moonroot wanted", "question": told}
+    with pytest.raises(_Refused, match=f"tells it: '{told}'; it names Elyra Moonroot"):
+        check(document, quest_of(document), draft)
+
+
+def test_a_loose_end_is_left_about_nobody_with_a_secret_its_writer_wasnt_told() -> None:
+    document, end = _asked(), {"at": [HERE], "because": "she was at the press"}
+    document["simulation_state"]["world_model"]["npcs"][WITNESS]["secret"] = "Orik drinks the gatewardens' lamp oil."
+    check(document, quest_of(document), _draft())
+    for loose in ({"line": "Nobody asked the carrier.", "about": [WITNESS]},
+                  {"line": "Orik was paid twice for one parcel.", "about": ["corvin"]}):
+        with pytest.raises(_Refused, match="loose end is about Orik"):
+            check(document, quest_of(document), {**_draft(), "loose_end": {**loose, **end}})
+
+
+def test_a_person_isnt_a_fact_to_rest_on_and_a_price_is_read_by_either_name() -> None:
+    document, draft = _asked(), _draft()
+    draft["rests_on"] = [CULPRIT, "seen"]
+    draft["clues"][2]["sources"] = [{"who": CULPRIT, "shares": "for_price", "price": 1}]
+    _, made = check(document, quest_of(document), draft)
+    assert [row["id"] for row in made["rests_on"]] == ["seen"]
+    assert made["clues"][2]["sources"][0]["price"] == {"silver": 1}
+    with pytest.raises(_Refused, match="rests on nothing"):
+        check(document, quest_of(document), {**draft, "rests_on": [CULPRIT]})
 
 
 def test_what_the_hero_knows_already_is_a_clue_word_for_word() -> None:

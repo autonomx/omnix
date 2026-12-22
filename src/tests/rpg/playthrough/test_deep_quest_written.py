@@ -178,7 +178,7 @@ def test_a_layer_that_cant_be_written_is_tried_on_three_days_and_then_let_go(beg
         assert jobs_wanted(play.simulation()), f"asked for on day {day}"
         model.queue(Role.GAME_MASTER, broken, "not json")
         report = write_layer(play.session_id, play.stored(), quest_id, play.revision())
-        assert len(report["dropped"]) == 2, "two tries a day"
+        assert len(report["dropped"]) == 3, "three tries a day"
         play.turn("wait for an hour")
         assert not jobs_wanted(play.simulation()), "and no more that day"
         assert len(writing_under(quest(play), under)["days"]) == day

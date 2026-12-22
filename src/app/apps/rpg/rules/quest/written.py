@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -201,7 +202,8 @@ def _new_lines(work: _Work, rows: Any) -> list[dict[str, Any]]:
             continue  # somebody new: their own entry says it
         record = work.records[about]
         if not line or kind not in NEW_KINDS or any(one["about"] == about for one in out):
-            raise _Refused(f"a new line is one for each person, with its line and its kind ({', '.join(NEW_KINDS)})")
+            raise _Refused(f"new_lines about {record.name}: one row for each person, with its line and its kind "
+                           f"({', '.join(NEW_KINDS)})")
         made: dict[str, Any] = {"about": about, "line": line, "kind": kind}
         if kind == "tie":
             other, tie = package.ref(row.get("other"), "person"), _text(row.get("tie"), 80)
@@ -247,6 +249,8 @@ def _rests_on(work: _Work, rows: Any, *, again: bool) -> list[dict[str, str]]:
         # What the chronicle holds is read off the turn only: what happened stays so.
         if text and text not in facts.values() and "/happened-" not in key:
             raise _Refused(f"it rests on something that isn't so any more: {text}")
+        if not text and key in work.records:
+            continue  # somebody or somewhere, which is no fact: the others must hold it up
         if not text and key not in facts:
             raise _Refused(f"it rests on {key!r}, which is no fact you were given")
         out.append({"id": key, "text": text or facts[key]})
@@ -294,7 +298,7 @@ def _price(work: _Work, silver: Any) -> dict[str, int]:
     level = max(1, int(_d(_sections.player_state_of(work.simulation)).get("level") or 1))
     most = max(1, budget(work.simulation, level).quest_reward.copper.high // 10)
     if not isinstance(silver, int) or isinstance(silver, bool) or not 0 < silver <= most:
-        raise _Refused(f"a price is 1 to {most} silver")
+        raise _Refused(f"a price is a whole number under \"silver\", 1 to {most}: not {silver!r}")
     return {"silver": silver}
 
 
@@ -308,7 +312,7 @@ def _source(work: _Work, row: Mapping[str, Any], line: str) -> dict[str, Any]:
             trust = row.get("trust")
             source["trust_needed"] = max(TRUST[0], min(TRUST[1], trust if isinstance(trust, int) else 20))
         if shares == "for_price":
-            source["price"] = _price(work, row.get("silver"))
+            source["price"] = _price(work, next((row[key] for key in ("silver", "price", "for_price") if key in row), None))
         if opens := _d(row.get("opens")):
             source["opens"] = {"pressed": True} if opens.get("pressed") is True else {"clues": opens.get("clues")}
         return source
@@ -348,40 +352,55 @@ def _retold(work: _Work, line: str) -> None:
             raise _Refused(f"the hero knows this already ({fact_id}): name it as known, or write something new")
 
 
+def _each(steps: Iterable[tuple[str, Callable[[], None]]]) -> None:
+    """Take every step, and refuse with all that was wrong at once: a writer is told once and mends all of it."""
+    wrong = []
+    for what, step in steps:
+        try:
+            step()
+        except _Refused as refused:
+            wrong.append(f"{what}{refused}")
+    if wrong:
+        raise _Refused("; ".join(dict.fromkeys(wrong)))
+
+
+def _read_clue(work: _Work, key: str, row: Mapping[str, Any]) -> None:
+    if key in work.clues:
+        raise _Refused("two clues are called that")
+    clue_id, sources = f"{work.layer_id}-{key}", [_d(source) for source in _l(row.get("sources"))]
+    if any(_s(source.get("known")) for source in sources):
+        clue = _known_clue(work, clue_id, row)
+    else:
+        line = _text(row.get("line"))
+        if not line or not sources:
+            raise _Refused("it needs its line and where it comes from")
+        _retold(work, line)
+        clue = {"id": clue_id, "line": line, "sources": [_source(work, source, line) for source in sources]}
+        if _s(row.get("log")):
+            clue["log"] = _text(row.get("log"))
+        topics = [_text(topic, 60) for topic in _l(row.get("topics"))[:4] if _s(topic)]
+        if not topics and any(source["kind"] == "person" for source in clue["sources"]):
+            raise _Refused("it is told by somebody: say what the hero would ask about (topics)")
+        clue |= {"topics": topics} if topics else {}
+        if _d(row.get("thing")):
+            clue["gives"] = _thing(work, key, _d(row.get("thing")))
+    shows = {_s(part): _text(why, 300) for part, why in _d(row.get("shows")).items() if _s(why)}
+    clue |= {"shows": shows} if shows else {}
+    if row.get("proof") is True:
+        clue["proof"] = _s(_d(clue.get("gives")).get("clue")) or next(
+            (source["id"] for kind in ("person", "spot") for source in clue["sources"] if source["kind"] == kind), "")
+        if not clue["proof"]:
+            raise _Refused("it can't be put in front of anybody: it is no thing, and nobody vouches for it")
+    work.clues[key] = clue
+
+
 def _read_clues(work: _Work, rows: Any) -> list[dict[str, Any]]:
     fewest, most = CLUES
     raw = [_d(row) for row in _l(rows)]
     if not fewest <= len(raw) <= most:
         raise _Refused(f"a layer has {fewest} to {most} clues")
-    for row in raw:
-        key = _slug(row.get("key"), "a clue")
-        if key in work.clues:
-            raise _Refused(f"two clues are called {key}")
-        clue_id, sources = f"{work.layer_id}-{key}", [_d(source) for source in _l(row.get("sources"))]
-        if any(_s(source.get("known")) for source in sources):
-            clue = _known_clue(work, clue_id, row)
-        else:
-            line = _text(row.get("line"))
-            if not line or not sources:
-                raise _Refused(f"{key} needs its line and where it comes from")
-            _retold(work, line)
-            clue = {"id": clue_id, "line": line, "sources": [_source(work, source, line) for source in sources]}
-            if _s(row.get("log")):
-                clue["log"] = _text(row.get("log"))
-            topics = [_text(topic, 60) for topic in _l(row.get("topics"))[:4] if _s(topic)]
-            if not topics and any(source["kind"] == "person" for source in clue["sources"]):
-                raise _Refused(f"{key} is told by somebody: say what the hero would ask about (topics)")
-            clue |= {"topics": topics} if topics else {}
-            if _d(row.get("thing")):
-                clue["gives"] = _thing(work, key, _d(row.get("thing")))
-        shows = {_s(part): _text(why, 300) for part, why in _d(row.get("shows")).items() if _s(why)}
-        clue |= {"shows": shows} if shows else {}
-        if row.get("proof") is True:
-            clue["proof"] = _s(_d(clue.get("gives")).get("clue")) or next(
-                (source["id"] for kind in ("person", "spot") for source in clue["sources"] if source["kind"] == kind), "")
-            if not clue["proof"]:
-                raise _Refused(f"{key} can't be put in front of anybody: it is no thing, and nobody vouches for it")
-        work.clues[key] = clue
+    keyed = [(_slug(row.get("key"), "a clue"), row) for row in raw]
+    _each((f"clue {key}: ", partial(_read_clue, work, key, row)) for key, row in keyed)
     if sum(1 for clue in work.clues.values() if clue.get("known")) > MOST_KNOWN:
         raise _Refused(f"at most {MOST_KNOWN} clues are what the hero knows already")
     return list(work.clues.values())
@@ -501,8 +520,13 @@ def _loose_end(work: _Work, raw: Any) -> dict[str, Any]:
         return {}  # nothing goes under a quest's fourth layer
     at = [_spot(work, where)[0] if _KEY.sub("-", _s(where).casefold()).strip("-") in work.spots
           else work.package.ref(where, "place") for where in _l(row.get("at"))]
-    return {"line": _text(row.get("line"), 300), "about": [work.package.ref(who, "person") for who in _l(row.get("about"))],
-            "at": at, "because": _text(row.get("because"), 300)}
+    line, about = _text(row.get("line"), 300), [work.package.ref(who, "person") for who in _l(row.get("about"))]
+    for record in work.records.values():
+        # What lies under it would have to be about them, and whoever writes that isn't told what they keep.
+        if record.keeps_something and record.family == "person" and (record.id in about or _record.named_in(record.name, [line])):
+            raise _Refused(f"its loose end is about {record.name}, about whom there is something you weren't told: "
+                           "leave another")
+    return {"line": line, "about": about, "at": at, "because": _text(row.get("because"), 300)}
 
 
 # -- the whole of it ---------------------------------------------------------------------------------------------------
@@ -547,7 +571,7 @@ def _playable(work: _Work, layer: Mapping[str, Any], made: Sequence[InventionAdd
     problems = layer_problems({**work.quest, "layers": [*L.layers_of(work.quest), dict(layer)]}, known)
     ours = [problem for problem in problems if problem.startswith(f"{layer['id']}:")]
     if ours:
-        raise _Refused(ours[0].split(": ", 1)[1])
+        raise _Refused("; ".join(problem.split(": ", 1)[1] for problem in ours[:6]))
 
 
 def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[str, Any],
@@ -576,19 +600,17 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
              "written": True, **({"keeper": keeper} if keeper else {}), "rests_on": rests_on,
              **({"new_lines": new_lines} if new_lines else {}), **({"brought": brought} if brought else {})}
     truth = [layer["answer"], *parts.values()]
-    _kept(work, truth, keeper)
     # What is seen before the answer is out: who and what it brings in, and what is asked. Its clues tell parts of it.
     early = [layer["question"], layer["about"], _s(loose.get("line")), *(_s(row.spot["name"]) for row in new_spots),
              *(text for row in made for text in _texts([row.name, row.row, row.play])),
              *(text for row in minds for text in _texts([row["aside"], [move["line"] for move in row["moves"]]]))]
-    _early(early, truth)
     written = [text for text in [*early, *truth, *_texts([{key: value for key, value in layer.items()
                                                            if key not in {"rests_on", "brought"}}])] if text]
     knows_already = {_s(clue["line"]) for clue in clues if clue.get("known")}
     written = [text for text in dict.fromkeys(written) if text not in knows_already]
-    _strangers(work, written)
-    _untold(work, written)
-    _playable(work, layer, made, new_spots)
+    _each(("", step) for step in (
+        partial(_kept, work, truth, keeper), partial(_early, early, truth), partial(_strangers, work, written),
+        partial(_untold, work, written), partial(_playable, work, layer, made, new_spots)))
     if L.layers_of(quest) and _s(L.layers_of(quest)[-1].get("question")).casefold() == layer["question"].casefold():
         raise _Refused("it asks the question above it again")
     changes: list[StateChange] = [*made, *new_spots]
@@ -601,8 +623,8 @@ def _early(texts: Sequence[str], truth: Sequence[str]) -> None:
     from app.apps.rpg.rules.secrets import names_a_secret
 
     whole = [text for text in truth if len(text.split()) > 3]
-    if any(names_a_secret(text, whole) for text in texts if text):
-        raise _Refused("its question, somebody it brings in, or its loose end tells its answer")
+    if told := next((text for text in texts if text and names_a_secret(text, whole)), ""):
+        raise _Refused(f"this is read before the answer is known, and tells it: {told!r}")
 
 
 __all__ = ["CLUES", "ENDINGS", "MOVES", "NEW_KINDS", "NEW_PEOPLE", "NEW_PLACES", "allowed_secrets", "check", "furthest",
