@@ -51,6 +51,7 @@ class Subject:
     item: str = ""  # an item way's item
     own_business: bool = False
     text: str = ""  # a fact's text: for the grant only, never in the plan before it
+    pressed: bool = False  # a check aimed at them opens it, whatever else they would ask (deep-quests.md, 5)
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ def fact_subject(simulation: Mapping[str, Any], npc_id: str, fact: Mapping[str, 
                    concerns=tuple(_s(row) for row in _l(fact.get("concerns")) if _s(row))[:3],
                    shares=_s(fact.get("shares")) or "freely", trust_needed=int(fact.get("trust_needed") or 0),
                    price_copper=copper(_d(fact.get("price"))) if _s(fact.get("shares")) == "for_price" else 0,
-                   own_business=bool(own & set(topics)), text=_s(fact.get("text")))
+                   own_business=bool(own & set(topics)), text=_s(fact.get("text")), pressed=fact.get("pressed") is True)
 
 
 def way_subject(simulation: Mapping[str, Any], way: Any) -> Subject:
@@ -105,8 +106,8 @@ def _own_quests(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 def weighed(subject: Subject) -> bool:
     """Whether the disposition settles the subject at all: a weighed or priced fact, or a gated way. Weight 1, a hook
     and a person's own business are told as today."""
-    if subject.kind == "fact" and subject.shares == "for_price":  # a price stands, their own business or not
-        return True
+    if subject.kind == "fact" and (subject.shares == "for_price" or subject.pressed):
+        return True  # a price stands, their own business or not, and so does what only pressing them brings out
     if subject.own_business:
         return False
     if subject.kind == "fact":
@@ -346,7 +347,10 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
 
         return recruit_terms(simulation, npc_id)
     if subject.kind == "fact" and subject.shares == "for_price":
-        return {"coin": max(1, subject.price_copper)}
+        return {"coin": max(1, subject.price_copper), **({"checks": pressing(simulation, npc_id, subject, profile)}
+                                                         if subject.pressed else {})}
+    if subject.pressed:  # they wouldn't tell it for anything they could be given
+        return {"checks": pressing(simulation, npc_id, subject, profile)}
     found: dict[str, Any] = {}
     if subject.kind == "way":
         found["coin"] = subject.price_copper if subject.item and subject.price_copper else coin_amount(
@@ -361,6 +365,12 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
     if favour:  # a favour (version 2): bring them the item they want
         found["favour"] = favour
     return found
+
+
+def pressing(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile: Profile | None = None
+             ) -> dict[str, int]:
+    """The checks aimed at a person that open a subject: how hard each is."""
+    return {kind: check_difficulty(simulation, npc_id, subject, kind, profile) for kind in TALK_CHECKS}
 
 
 def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -408,10 +418,15 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
     if conversation_ended(simulation, npc_id):
         return Decision("brush", "conversation_ended")
     if subject.kind == "fact":
-        if subject.shares == "never":
-            return Decision("refuse", "never")
-        if subject.shares == "when_trusted" and _trust(simulation, npc_id) < subject.trust_needed:
-            return Decision("refuse", "not_trusted_yet")
+        kept = ("never" if subject.shares == "never" else "not_trusted_yet" if subject.shares == "when_trusted"
+                and _trust(simulation, npc_id) < subject.trust_needed else "")
+        if kept and subject.pressed:  # they wouldn't tell it, but a check aimed at them can get it out of them
+            return (Decision("ask", "open", ask=held) if held else
+                    Decision("ask", "pressed", terms=terms(simulation, npc_id, subject)))
+        if kept:
+            return Decision("refuse", kept)
+        if subject.pressed and subject.shares != "for_price":
+            return Decision("give", "trusted")
     if _companion(simulation, npc_id):
         return Decision("give", "companion")
     if subject.kind == "fact" and subject.subject in _told(simulation, npc_id):
@@ -463,7 +478,7 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
     no ask on it, the order of a decision is worked out once, on the campaign as the turn starts, and only an answer
     of "ask" aims the check (the ask step makes the ask from the subject alone). Anything else is a plain check."""
     from app.apps.rpg.rules.dialogue.asks import payable_asks, unresolved_ask
-    from app.apps.rpg.rules.dialogue.plan import _facts
+    from app.apps.rpg.rules.dialogue.plan import facts_of
     from app.apps.rpg.rules.quest.marks import open_way
 
     if kind not in TALK_CHECKS or not npc_id:
@@ -492,9 +507,7 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
         if way is not None and way.gated and way.person == npc_id:
             subject = way_subject(simulation, way)
     elif topics:
-        world = _d(_sections.world_model_of(simulation))
-        matched = [fact_subject(simulation, npc_id, fact) for fact in _facts(world, npc_id)
-                   if _s(fact.get("fact_id")) in topics]
+        matched = [fact_subject(simulation, npc_id, fact) for fact in facts_of(simulation, npc_id, topics)]
         named = bool(matched)
         matched = [row for row in matched if weighed(row) and askable(row)]
         if len(matched) > 1:

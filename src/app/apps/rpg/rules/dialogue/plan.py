@@ -42,6 +42,8 @@ from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _dispositi
 from app.apps.rpg.rules.dialogue.names import hero_as_known
 from app.apps.rpg.rules.economy.trade import coins, dealings_with, price_of, stock_left
 from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
+from app.apps.rpg.rules.quest import asking as _asking
+from app.apps.rpg.rules.quest.layers import layered as _layered
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
 from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
 from app.apps.rpg.rules.wording import in_sentence
@@ -116,6 +118,11 @@ class DialoguePlan:
     aspiration_word: str = ""
     aspiration_changes: tuple[StateChange, ...] = ()
     now: str = ""
+    # A deep quest asked about (deep-quests.md, section 2): how they take the question or the hero's idea when nothing
+    # comes of it, what taking a loose end up changes, and what the log says of it.
+    on_the_question: str = ""
+    question_changes: tuple[StateChange, ...] = ()
+    question_lines: tuple[str, ...] = ()
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -135,6 +142,7 @@ class DialoguePlan:
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
             **({"now": self.now} if self.now else {}),
+            **({"on_what_the_hero_asks": self.on_the_question} if self.on_the_question else {}),
             **({"asked_what_they_want_from_life": self.aspiration} if self.aspiration else {}),
             **({"how_they_take_your_word_on_what_they_want": self.aspiration_word} if self.aspiration_word else {}),
             "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
@@ -196,6 +204,17 @@ def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
         if _s(_d(entry).get("npc_id")) == npc_id:
             return [_d(fact) for fact in _l(_d(entry).get("facts"))]
     return []
+
+
+def facts_of(simulation: Mapping[str, Any], npc_id: str, topics: Sequence[str] | None = None,
+             opening: frozenset[tuple[str, str]] = frozenset()) -> list[dict[str, Any]]:
+    """What a person knows: the world's facts of theirs, and what they can tell of the hero's deep quests
+    (``rules/quest/asking.py``). With ``topics``, only what a line about them asks for."""
+    found = [*_facts(_d(_sections.world_model_of(simulation)), npc_id), *_asking.clue_facts(simulation, npc_id, opening)]
+    if topics is None:
+        return found
+    about = {*topics, *_asking.asked(simulation, npc_id, frozenset(topics)).facts}
+    return [fact for fact in found if _s(fact.get("fact_id")) in about]
 
 
 def _price_text(price: Mapping[str, Any]) -> str:
@@ -360,6 +379,11 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         quest = _d(quest)
         if quest.get("status") not in {"active", "inactive", "completed"}:
             continue
+        if _layered(quest):  # its open question, and never where an answer is (deep-quests.md, 6)
+            if speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id:
+                found.append({"title": _s(quest.get("title")), **(
+                    {"done": True} if quest.get("status") == "completed" else {"trying_to_find_out": _asking.open_question(quest)})})
+            continue
         locations = [_s(place) for place in _l(quest.get("locations"))]
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
@@ -448,9 +472,12 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         found.append((WARES, "what they sell, and its prices"))
         found += [(offer_key(_d(offer)), f"the price of {_s(_d(offer).get('label'))}")
                   for offer in _l(_d(world.get("offers")).get(speaker_id)) if offer_key(_d(offer))]
-    for fact in _facts(world, speaker_id):
-        if _s(fact.get("fact_id")) and (_s(fact.get("shares")) or "freely") != "never":
+    for fact in facts_of(simulation, speaker_id):
+        if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never" or fact.get("pressed") is True):
             found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
+    from app.apps.rpg.rules.quest.asking import topics as quest_topics
+
+    found += quest_topics(simulation)  # the hero's open questions, and what never added up (deep-quests.md, 2)
     found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(simulation, speaker_id, frozenset())
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
@@ -524,7 +551,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     # A profile names no secret of the person's or the world's (real-people.md, 1), filtered each time it is told.
     secrets_kept = [*(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip()),
                     *secrets_held(world.get("npcs"))]
-    for fact in _facts(world, speaker_id):
+    matter = _asking.asked(simulation, speaker_id, asked if not terms.brushed else frozenset())
+    for fact in facts_of(simulation, speaker_id, opening=matter.opening):
         fact_id = _s(fact.get("fact_id"))
         if fact_id in terms.granted_ids:  # given for an ask met, whatever the line is about
             reveals.append(_s(fact.get("text")))
@@ -540,6 +568,9 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                 revealed_ids.append(fact_id)
         elif said == "held":
             held += 1
+    told, told_ids, aside = _of_the_question(simulation, speaker_id, terms, matter, asked | set(revealed_ids))
+    reveals += told
+    revealed_ids += [fact_id for fact_id in told_ids if fact_id not in known]
     priced = [f"{row['about']} for {row['terms']}" for row in terms.asking]
     goals = _goals(simulation, speaker_id, asked)
     carried = terms.way(step)
@@ -628,9 +659,34 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         heard_of_hero=_heard_of_hero(simulation, speaker_id),
         coins=_currency.units(_sections.world_model_of(simulation)),
         aspiration=aspiration, aspiration_word=aspiration_word,
+        on_the_question=aside, question_changes=matter.changes, question_lines=matter.lines,
         aspiration_changes=(*aspiration_changes, *word_changes),
         now=now_line(simulation, speaker_id, _kinship.today(simulation)),
     )
+
+
+def _of_the_question(simulation: Mapping[str, Any], speaker_id: str, terms: "_Terms", matter: "_asking.Asked",
+                     done: set[str] | frozenset[str]) -> tuple[list[str], list[str], str]:
+    """The hero's question asked of a person, or their own idea of its answer (deep-quests.md, 2): the first thing of
+    theirs they would tell; asked and not told, the first they want something for; and how they take it when nothing
+    of it comes out: an idea is never said to be right or wrong, and what they keep back is never named."""
+    facts = {_s(fact.get("fact_id")): fact for fact in facts_of(simulation, speaker_id, opening=matter.opening)}
+    mine = [facts[fact_id] for fact_id in matter.facts if fact_id in facts]
+    if set(matter.facts) & set(done):  # the line already asks for one of them by what it is about
+        return [], [], ""
+    decided = [(fact, _disposition.decide(simulation, speaker_id, _disposition.fact_subject(simulation, speaker_id, fact),
+                                          landing=terms.landing)) for fact in mine]
+    first = next((fact for fact, decision in decided if decision.answer in {"give", "grant"}), None)
+    if first is None and not matter.theory:
+        first = next((fact for fact, decision in decided if decision.answer == "ask"), None)
+    if first is not None and terms.fact(first) == "give":
+        return [_s(first.get("text"))], [_s(first.get("fact_id"))], ""
+    terms.withheld.extend(_s(fact.get("text")) for fact in mine)
+    if matter.knows and first is None:
+        return [], [], _asking.ASIDE
+    if matter.theory and not matter.knows:
+        return [], [], "the hero tells them what they think happened; they don't know whether it is so"
+    return [], [], ""
 
 
 def _aspiration(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str], brushed: bool
@@ -773,6 +829,7 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
     changes.extend(KnowledgeShared(npc_id=plan.speaker_id, fact_id=fact_id) for fact_id in plan.revealed_ids)
     changes.extend(plan.heard)
     changes.extend(plan.aspiration_changes)
+    changes.extend(plan.question_changes)
     if plan.quest_offer.get("quest_id"):
         quest_id = plan.quest_offer["quest_id"]
         changes.append(QuestOffered(quest_id=quest_id, npc_id=plan.speaker_id,
@@ -842,6 +899,6 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
     return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
 
 
-__all__ = ["ASPIRATION", "DISSUADE", "URGE", "WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
+__all__ = ["ASPIRATION", "DISSUADE", "URGE", "WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "facts_of", "line_keeps_the_plan", "line_names_a_wrong_price",
            "line_names_the_wares", "common_knowledge", "names_an_amount", "offer_key", "offerable",
            "plan_changes", "speaker_topics", "stance_toward_hero"]

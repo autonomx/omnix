@@ -8,7 +8,7 @@ worked out from the document, so what a background job or a later step changed i
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     StateChange,
 )
-from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.deeper import grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
 
@@ -73,11 +73,42 @@ def _told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tupl
         quest = L.quest_named(simulation, quest_id)
         layer = L.layer_named(quest, layer_id)
         clue = next((row for row in L.clues_of(layer) if clue_id and _s(row.get("id")) == clue_id), {})
-        if clue and not L.found(clue) and _s(layer.get("state")):
+        if clue and not _s(layer.get("state")) and _taken_above(quest, layer):  # the line that asked it was answered
+            question = _s(layer.get("question"))
+            if not any(isinstance(row, QuestionOpened) and row.layer_id == layer_id for row in changes):
+                changes.append(QuestionOpened(quest_id=quest_id, layer_id=layer_id, question=question))
+                lines.append(QuestNotice(f"{_title(quest)}: {question}"))
+        elif not _s(layer.get("state")):
+            continue
+        if clue and not L.found(clue):
             change, line = clue_met(quest, layer, clue, said_by=shared.npc_id, from_id=shared.npc_id)
             changes.append(change)
             lines.append(line)
     return changes, lines
+
+
+def _taken_above(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
+    layers = L.layers_of(quest)
+    return any(L.loose_state(above) == "taken" and _s(below.get("id")) == _s(layer.get("id"))
+               for above, below in zip(layers, layers[1:]))
+
+
+def _here(simulation: Mapping[str, Any]) -> str:
+    from app.apps.rpg.rules import routines
+
+    return routines.hero_location(simulation)
+
+
+def _at_hand(simulation: Mapping[str, Any], layer: Mapping[str, Any]) -> Iterator[tuple[dict[str, Any], str]]:
+    """The clues of an open question that being where the hero is, or having what they carry, is enough to find."""
+    here = _here(simulation)
+    for clue in L.clues_of(layer):
+        for source in () if L.found(clue) else map(_d, _l(clue.get("sources"))):
+            way, source_id = _s(source.get("way")), _s(source.get("id"))
+            if (way == "reach" and source_id == here) or (
+                    way == "hold" and spots.thing(simulation, source_id)[0] == "carried"):
+                yield clue, source_id
+                break
 
 
 def _names(layer: Mapping[str, Any], npc_id: str) -> bool:
@@ -128,6 +159,13 @@ def _judge(work: _Working) -> bool:
                 work.add(QuestionOpened(quest_id=quest_id, layer_id=layer_id, question=question), question)
                 return True
             break
+        at_hand = next(_at_hand(simulation, layer), None) if state != L.CLOSED else None
+        if at_hand:
+            clue, source_id = at_hand
+            met, line = clue_met(quest, layer, clue, from_id=source_id, at=_here(simulation))
+            work.add(met)
+            work.lines.append(line)
+            return True
         if state in {L.OPEN, L.LOST}:
             if L.answered(quest, layer):
                 loose = "" if kept_short(simulation) else _s(_d(layer.get("loose_end")).get("line"))

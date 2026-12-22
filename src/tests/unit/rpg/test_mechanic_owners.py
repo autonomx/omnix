@@ -42,6 +42,7 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "let_go": "app.apps.rpg.rules.held_abilities",
     "check": "app.apps.rpg.rules.checks",
+    "settle": "app.apps.rpg.rules.quest.settling",  # a deep quest's ending, let lie, looked into (deep-quests.md)
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
     "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)

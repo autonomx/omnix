@@ -656,6 +656,9 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         told.append(f"Before they help with {row['about']}, they ask {row['terms']}; nothing is given yet.")
     if plan.refusing:
         told.append(f"They refuse to tell of {', '.join(plan.refusing)}.")
+    if plan.on_the_question:
+        told.append("Nothing comes of what the hero asked about.")
+    told.extend(plan.question_lines)
     if plan.quest_offer:
         told.append(f"They offer the quest {plan.quest_offer.get('title')}.")
     if plan.wares:
