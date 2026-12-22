@@ -1077,3 +1077,6 @@ What the plan left open, or the code settled another way.
   refused unless `may_use` names them. Otherwise the writer would be asked to explain something it isn't told, and would
   have to be refused every time.
 - Aurelia's *A Page Cut from the Registry* keeps its steps.
+
+**Ordinary quests, when somebody they need dies (Q-838, `rules/quest/progress.py`):** the rule and its limits are in
+[quests.md](quests.md), under *Somebody the quest needs dies*.
