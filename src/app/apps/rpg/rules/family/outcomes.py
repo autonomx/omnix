@@ -37,7 +37,7 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
-                        revision: int = 0) -> tuple[list[StateChange], list[str]]:
+                        revision: int = 0, seen: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
     """The turn's family changes (``simulation`` as romance's step leaves it) and their lines: kin's word passed, the
     turn's news sent and the estates of the dead (both read before a death's ties end, which follow), landed news
     heard, then the ties romance's vows and endings make."""
@@ -46,7 +46,7 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
 
     passed = word_passing(simulation, changes)
     settled = estates(simulation, changes)
-    sent = news_of(simulation, changes)
+    sent = news_of(simulation, changes, seen=seen)
     heard = heard_memories(simulation, changes, revision=revision)
     resolved: set[str] = set()
     made: list[StateChange] = [*passed, *settled, *sent, *heard]

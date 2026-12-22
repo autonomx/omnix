@@ -271,7 +271,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
                  lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
                  # family (family.md, 3): the ties that follow from romance's vows and endings, after romance
-                 lambda simulation: family_consequences(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: family_consequences(simulation, [*applied, *changes], revision=revision,
+                                                                seen=seen),
                  # the brokers' answers to every quest ended and offence identified this turn, last of all
                  # (guilds-and-fixers.md, 9)
                  lambda simulation: broker_outcomes(simulation, [*applied, *changes]),

@@ -67,10 +67,11 @@ from app.apps.rpg.rules.combat.fighters import (
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here
 from app.apps.rpg.rules.combat.others import advance, until_hero
+from app.apps.rpg.rules.crime.notice import present
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
 HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
-# Attacking someone: how far they, and everyone who sees it, trust the hero less (combat.md).
+# Attacking someone: how far they, and everyone awake who sees it, trust the hero less (combat.md).
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 # defend, end_turn: the turn ends with what is left of it as defence (aimed at one of the party, defend guards them);
@@ -291,10 +292,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
             regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked",
                                                                  danger=npc_id in gave_up_in.left_standing(simulation))]
+            asleep = present(simulation).sleepers  # they saw nothing of it (conduct-and-character.md, step 1b)
             regard += [RegardChanged(npc_id=other, name=_s(_d(people.get(other)).get("name")) or other,
                                      delta=WITNESS_REGARD, reason="saw_an_attack")
                        for other in routines.present_now(simulation)[1]
-                       if not started_by_them and other != npc_id and other in people and other not in {
+                       if not started_by_them and other != npc_id and other in people and other not in asleep and other not in {
                            _s(row.get("npc_id")) for row in companions(simulation)}]
         enemy = in_fight_size(enemy)  # before a boss's kept health is read: it is in the fight's size
         listed = enemy.pop("name_listed", False) is True

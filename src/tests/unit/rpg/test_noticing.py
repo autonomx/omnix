@@ -194,6 +194,34 @@ def test_a_sleeper_and_a_newcomer_know_nothing_of_a_bribe_or_a_threat(change: St
     assert "purse" not in scene.prompt(OLD) and "purse" not in scene.prompt(ZOE) and "purse" not in scene.narrator()
 
 
+def test_a_sleeper_saw_no_attack_and_no_killing_of_someone_who_yielded() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.people_memory import memories_of, witnessed
+
+    def after(simulation: dict, changes: list[StateChange]) -> dict:
+        document = {"simulation_state": simulation, "runtime_state": {}}
+        document, _ = reduce(document, changes)
+        simulation = document["simulation_state"]
+        document, _ = reduce(document, witnessed(simulation, changes, revision=2, seen=presence(simulation)))
+        return document["simulation_state"]
+
+    def trust(simulation: dict, npc_id: str) -> int:
+        return simulation.get("relationship_state", {}).get(npc_id, {}).get("trust", 0)
+
+    for yielded, event in ((False, "saw_attack"), (True, "saw_killing")):
+        scene = Scene(here=(BRAN, MIRA, OLD), asleep=(OLD,))
+        if yielded:
+            scene.simulation["combat_state"] = {
+                "active": False, "ended_reason": "enemy_side_defeated", "encounter_id": "c:1",
+                "participants": {BRAN: {"actor_id": BRAN, "npc_id": BRAN, "kind": "person", "side": "enemy", "hp": 0}}}
+        turn = fight(scene.simulation, action="attack", target_ref="Bran", turn_key="9")
+        assert turn is not None and not turn.refused
+        left = after(scene.simulation, turn.changes)
+        assert [row["event"] for row in memories_of(left, MIRA)][:1] == [event]
+        assert trust(left, MIRA) == -15
+        assert memories_of(left, OLD) == [] and trust(left, OLD) == 0
+
+
 # -- 4. a lie -------------------------------------------------------------------------------------------------------
 
 

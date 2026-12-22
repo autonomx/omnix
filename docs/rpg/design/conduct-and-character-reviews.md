@@ -326,3 +326,25 @@ in the code too, and are in the draft. It hasn't read the draft again since.
 **Not checked by it:** the figures and their simulation, what this plan says of powers' prayer, the settings screen and
 the upgrade, what a bundle's import does with keys it doesn't know, anything in a running browser, and whether a real
 model keeps to being told who is unaware. It ran nothing.
+
+## An agent's review of the branch as built, 2026-12-21, in rounds
+
+Once every step was built the owner asked for an agent review of the branch, at most four rounds, with fixes between.
+One agent read the whole diff against this plan and the code, ran focused tests, and changed nothing.
+
+**The first round** was not satisfied: one point to fix before a merge and four small ones, all fixed in `5d7ad0e6ef`.
+
+| Point | What was done |
+|---|---|
+| 1. A word gained or lost by a move on the grid, the map or the pack was never told to the player | Those three responses carry it too, and the screen shows it |
+| 2. A turn's report could still name a marked way that isn't open, by a step's address | `public_change` cuts the way out of it |
+| 3. No test showed that no prompt holds the hero's conduct once a word is gained | It covers a gained word, a lost word and a tale's last page, and those three responses |
+| 4. A promise about one of several quests could be counted on the wrong one | The quest it names comes first, then the topic, and never one already counted |
+| 5. A family scene could give words to someone who had noticed nothing | Whoever is kept in the dark neither reacts nor speaks in it |
+
+**The second round** found those five holding, and two more:
+
+| Point | What was done |
+|---|---|
+| 1. Someone asleep in the room still lost regard for an attack or a killing, and remembered the attack (step 1b) | Only those awake there see it (`rules/combat/fight.py`, `rules/combat/yielded.py`) |
+| 2. Kin were told a killing was the hero's doing when only a sleeper was there | It takes someone awake there to say so (`rules/family/news.py`) |
