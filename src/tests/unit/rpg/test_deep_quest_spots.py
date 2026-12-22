@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.rules import exploration
 from app.apps.rpg.rules.quest import matters, searching, spots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import Resolution, resolve_turn
@@ -120,6 +121,7 @@ def test_a_place_with_spots_never_says_there_is_nothing_hidden() -> None:
     for band in ("failure", "success"):
         _, lines = searching.look_around(_sim(document), HERE, band, noticing=False)
         assert lines == [spots.NOTHING] or lines[0].startswith("Lying here")
+    assert exploration.explore(document).lines == [spots.NOTHING]  # a search for a hidden place, too
 
 
 def test_the_scene_lists_the_spots_and_the_matters() -> None:

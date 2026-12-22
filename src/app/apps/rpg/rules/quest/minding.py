@@ -159,10 +159,10 @@ def _took_before(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
 
 
 def spared(simulation: Mapping[str, Any], takes: str) -> bool:
-    """Whether what is taken may go: the hero doesn't hold it, nor the law for them, no layer loses more than one clue in all, and every
-    question that has an answer, and every one with a way to settle it, keeps it."""
+    """Whether what is taken may go: the hero doesn't hold it, nor the law for them, nor a member they lent it to, no layer
+    loses more than one clue in all, and every question that has an answer, and every one with a way to settle it, keeps it."""
     where, thing = spots.thing(simulation, takes)
-    if where in {spots.CARRIED, spots.HELD} or (_s(thing.get("spot")) and spots.spot_named(simulation, _s(thing.get("spot")))[1] == {}):
+    if where in spots.KEPT or (_s(thing.get("spot")) and spots.spot_named(simulation, _s(thing.get("spot")))[1] == {}):
         return False
     for quest in L.quests(simulation):
         for layer in L.layers_of(quest):

@@ -1,8 +1,9 @@
 # Deep quests: a quest is something to find out, and it goes as deep as the hero digs
 
 Status: **eighth draft, 2026-12-21; the owner asked on 2026-12-21 for the plan to be built, which takes Q-818 to Q-838,
-Q-842, Q-843 and Q-848 as recommended (section 11); being built on branch `rpg-deep-quests`.** Four
-forwarded reviews approved the design and asked for changes, and agents read the third, the fifth and the seventh
+Q-842, Q-843 and Q-848 as recommended (section 11); built 2026-12-22 on branch `rpg-deep-quests`, document version 68,
+not merged.** Section 13 says where the build differs from the plan. Layers written in play are built and off (Q-843).
+Four forwarded reviews approved the design and asked for changes, and agents read the third, the fifth and the seventh
 against the code. The last looked at five areas only and found the plan ready for step 1 after fixes, which are made
 here. What each said and what was done is in [deep-quests-reviews.md](deep-quests-reviews.md). Checked against `main` at
 document version 67 by reading the code and the Vesper-9 bundle; section 2's states were run through by a script, and
@@ -18,7 +19,7 @@ what each ending changes. The model writes the next truth when the author hasn't
 played.
 
 Section 3 works one shipped quest through in full: Juno Rask's *A Shift Nobody Worked*. **It spoils that quest and one
-of Juno's secrets.** The next free question number is Q-865. The numbers missing here belong to
+of Juno's secrets.** The next free question number is Q-901. The numbers missing here belong to
 [conduct-and-character.md](conduct-and-character.md).
 
 ## 0. Why: what the engine has today
@@ -1067,6 +1068,28 @@ What the plan left open, or the code settled another way.
 - `rests_on` takes the ids of facts the writer was given: a row of somebody's record, a clue already found, or the
   answer of a layer above it.
 
+**Step 0's trials.** Three were run on 2026-12-22, each asking for the same 18 deeper questions of six quests. Another
+model read every written one cold, with only the clues, and judged it. **None passed, so written layers stay off.**
+Q-843 is the owner's.
+
+| Measure | Asked for | Haiku, first | Haiku, with sharper prompts | Sonnet, same prompts |
+|---|---|---|---|---|
+| Taken by the rules, of 18 (at the first try) | | 3 (0) | 10 (5) | 14 (4) |
+| Median time to write one | | 128 s | 172 s | 98 s |
+| Smallest clue sets that gave a cold reader the whole answer | every one | 0 of 11 | 7 of 39 | 17 of 57 |
+| Questions where every set did | all | 0 of 3 | 0 of 10 | 0 of 14 |
+| Changes the meaning, 1 to 5 | 4 | 2.7 | 2.3 | 3.1 |
+| Fair clues | 4 | 3.3 | 2.9 | 3.1 |
+| Endings that cost something | 4 | 2.0 | 2.0 | 2.2 |
+| A shape of its own | 4 | 3.0 | 2.5 | 2.9 |
+| Truths spread over the world | 4 | 4.0 | 3.2 | 4.0 |
+
+- The deciding fault is the deduction. A reader who has one smallest set of clues seldom gets the whole answer from it.
+- The judge's most frequent complaint is the endings: one is plainly right and costs nobody much. The next is somebody
+  who says the answer outright, so nothing is left to work out.
+- A stronger writer helps and isn't enough. The files are `docs/measurements/rpg-layers-*.md`, and each written
+  question can be read there as a player would meet it.
+
 **Growth, and a second shipped quest (step 4, `rules/arc/growth.py`):**
 
 - A quest with layers is asked once, at its bottom, whether it grows into a thread. An author's quest may, the same as a
@@ -1083,7 +1106,10 @@ What the plan left open, or the code settled another way.
 - A proof in the hero's pack doesn't depend on the spot it came from. The spot can burn down and the thing still counts.
 - What the law holds as evidence isn't gone, since it can be got back. A question that needs it stays open, and an ending
   that needs it reads as *not now* and not as shut. Whoever minds can't take it from the chest.
+- What the hero lent a friend to wear or carry isn't gone either: the friend gives it back when asked, or on leaving.
+  It counts as the law's evidence does, *not now* until the hero has it.
 - A thing given back goes into the spot it was taken from, or onto the ground there if the spot is gone.
+- A search of the area for a hidden place says *Nothing stands out* too, where the place has spots.
 
 **What must not be said early (`withheld_lines`):** besides unfound clues, the lines checked against everything told
 hold each part of the answer, each ending's name, what each ending or failed try would say, and a minder's first words.

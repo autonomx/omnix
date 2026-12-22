@@ -102,7 +102,7 @@ def test_whatever_is_done_in_whatever_order_the_table_holds(batch: int) -> None:
 
 
 def test_the_walks_reach_every_end() -> None:
-    seen = everywhere(Walk, steps=35)
+    seen = everywhere(Walk, seeds=120, steps=60)
     assert {f"{at}:{state}" for at in range(2) for state in ("settled", "closed", "lost", "answered")} - seen == set()
     assert {"completed", "failed", "abandoned", "bottom cold", "bottom let_lie", "paid full", "EndingShut"} - seen == set()
 

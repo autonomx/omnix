@@ -219,7 +219,7 @@ def _move_problems(of: _Quest, layer: Mapping[str, Any], move: Mapping[str, Any]
         found.append(f"it warns {whom or 'nobody'}, who could tell nothing of it")
     silver = move.get("silver")
     if act == "offer" and (not isinstance(silver, int) or isinstance(silver, bool) or silver <= 0):
-        found.append("an offer names what is offered, in silver")
+        found.append("an offer names what is offered, a whole number")
     if act == "away" and (not at or not _l(move.get("sets"))):
         found.append("whoever moves away leaves a mark at a place (at), and a fact that says where they are (sets)")
     found += ["a fact needs its name and its value" for row in map(_d, _l(move.get("sets")))
@@ -255,6 +255,9 @@ def _clues(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
             problems.append("nothing it comes from can be reached")
         for source in map(_d, _l(clue.get("sources"))):
             problems += _source_problems(of, source)
+        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way", "shares"))
+                for source in map(_d, _l(clue.get("sources")))]
+        problems += [f"it comes from {row[1]} twice in the same way" for row in dict.fromkeys(come) if come.count(row) > 1]
         shown = {(at, _s(part)): why for part, why in _d(clue.get("shows")).items()}
         for layer_id, parts in _d(clue.get("also_shows")).items():
             other = next((n for n, row in enumerate(of.layers) if _s(row.get("id")) == layer_id), -1)

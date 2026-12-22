@@ -229,7 +229,7 @@ def _ending(at: int, **changed: Any) -> Callable[[dict[str, Any]], None]:
     (_clue(0, topics=[]), "topics"),
     (_clue(0, proof=True, sources=[{"place": HERE}]), "can't be put in front"),
     (_clue(0, sources=[{"known": "seen-not"}]), "nothing the hero has learned"),
-    (_clue(2, sources=[{"who": CULPRIT, "shares": "for_price", "silver": 9000}]), "price"),
+    (_clue(2, sources=[{"who": CULPRIT, "shares": "for_price", "price": 9000}]), "price"),
     (_ending(1, effects=[]), "changes nothing"),
     (_ending(1, changed=""), "what has changed"),
     (_ending(1, effects=[{"regard": {"who": "corvin", "delta": 90}}]), "moves regard"),
@@ -301,4 +301,11 @@ def test_a_searched_spot_holds_nothing_new() -> None:
     check(document, quest_of(document), copy.deepcopy(draft))
     document = play(document, c.SpotSearched(location_id=HERE, spot_id=LOCKER, name="a locker"))[0]
     with pytest.raises(_Refused, match="searched already"):
+        check(document, quest_of(document), draft)
+
+
+def test_a_source_named_twice_is_sent_back() -> None:
+    draft, document = _draft(), _asked()
+    draft["clues"][1]["sources"] = [{"spot": "desk"}, {"spot": "desk"}]
+    with pytest.raises(_Refused, match="the same source twice"):
         check(document, quest_of(document), draft)

@@ -259,7 +259,7 @@ class Player:
         self.runner = narration.Runner(args.provider, False, model=args.model, effort=args.effort)
         self.scripted = args.provider == "scripted"
         if not self.scripted:
-            self.runner.model.keep = ("narrative_writer", "turn_narration", "dialogue")
+            self.runner.model.keep = ("narrative_writer", "turn_narration", "dialogue", "person_line")
 
     def campaign(self, kind: str, world: str, session_id: str, steps: Any, most: int, turns: int) -> Iterator[dict[str, Any]]:
         """Its narrated scenes, at most ``most`` of them. ``steps`` is given a way to read the session as it stands."""
@@ -282,7 +282,9 @@ class Player:
                        "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:],
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
-                print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code})", file=sys.stderr, flush=True)
+                print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code}) for {step['command']!r}, "
+                      f"calls {[call.get('role') for call in self.runner.calls()[before:]]}, told {text[:160]!r}",
+                      file=sys.stderr, flush=True)
             earlier.append(text)
             if scenes >= most:
                 return

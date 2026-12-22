@@ -126,6 +126,8 @@ class ScriptedModel:
             return "semantic_intent"  # the intent call (session/turn/intent.py), when the grammar is unsure
         if "Omnix RPG Narrative Writer" in text:
             return "narrative_writer"
+        if "Answer as the speaker in the PLAN" in text:
+            return "person_line"  # somebody's answer and what they do with it (session/turn/dialogue.py)
         if "CONTEXT:" in text:
             return "turn_narration"
         return "unscripted"

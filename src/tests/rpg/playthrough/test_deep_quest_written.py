@@ -34,7 +34,7 @@ def person(key: str, name: str) -> dict[str, Any]:
 
 FIRST = {
     "title": TITLE, "premise": "The ferry's rope was cut in the night, and a new one was already coiled on the bank.",
-    "stakes": "Nobody will say who left it.", "reward": {"xp": 40, "copper": 60},
+    "stakes": "Nobody will say who left it.", "reward": {"xp": 40, "coin": 60},
     "layer": {
         "question": "Who left a new rope for the ferry?", "about": "the rope left on the bank", "scope": "personal",
         "answer": "Tamsin Reed left the rope, since she had cut the old one before it could part under a load.",

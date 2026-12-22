@@ -149,12 +149,13 @@ class Reach:
             not _s(spot.get("with")) or self.person(_s(spot.get("with"))))
 
     def thing(self, quest: Mapping[str, Any], key: str) -> bool:
-        """A thing that is somewhere, or is still inside what hides it. What the hero carries, and what the law keeps
-        for them, is out of the spot it came from, whatever became of that since."""
+        """A thing that is somewhere, or is still inside what hides it. What the hero carries or has
+        lent, and what the law keeps for them, is out of the spot it came from, whatever became of that since."""
         where, row = spots.thing(self.simulation, key)
         if key and key == self.lost:
             return False
-        if key in self.undone or where in {spots.CARRIED, spots.HELD} or (row and (not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
+        if key in self.undone or where in spots.KEPT or (row and (
+                not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
             return True
         return any(_s(_d(clue.get("gives")).get("clue")) == key and not found(clue) and key not in _d(layer.get("gone"))
                    and any(self.source(quest, layer, source) for source in _l(clue.get("sources")))
@@ -248,7 +249,7 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
             proof = _s(clue.get("proof"))
             if proof not in reach.undone and _d(_d(layer.get("gone")).get(proof)).get("act") == "forgot":
                 continue
-            if now and spots.thing(simulation, proof)[0] == spots.HELD:  # to be shown again once it is given back
+            if now and spots.thing(simulation, proof)[0] in {spots.HELD, spots.LENT}:  # shown again once it is given back
                 continue
             if reach.person(proof) if proof in people else (
                     reach.thing(quest, proof) or reach.spot(proof)):

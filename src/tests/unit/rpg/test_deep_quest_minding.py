@@ -202,7 +202,7 @@ def problems(*moves: dict[str, Any], **more: Any) -> list[str]:
     ({**CLEAR, "takes": "spot:nowhere"}, "which is nowhere"),
     ({**WARN, "whom": w.GIVER}, "could tell nothing of it"),
     ({**LEAVE, "sets": []}, "leaves a mark at a place"),
-    ({"id": "coin", "do": "offer", "line": "Coin."}, "in silver"),
+    ({"id": "coin", "do": "offer", "line": "Coin."}, "what is offered"),
     ({"id": "coin", "do": "offer", "silver": 5}, "has no line"),
     ({"id": "coin", "do": "sing", "line": "La."}, "nothing they can do"),
 ])

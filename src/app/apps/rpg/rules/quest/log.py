@@ -192,7 +192,7 @@ def _known_name(simulation: Mapping[str, Any], kind: str, source_id: str, known:
             return f"{_s(spot.get('name'))}, with {_names(simulation, keeper)}" if keeper in known else ""
         return f"{_s(spot.get('name'))}, {_names(simulation, place)}" if known.get(place) == "visited" else ""
     where, row = spots.thing(simulation, source_id)
-    seen = where == "carried" or (known.get(where) == "visited" and not spots.unsearched(simulation, row))
+    seen = where in {spots.CARRIED, spots.LENT} or (known.get(where) == "visited" and not spots.unsearched(simulation, row))
     return _s(row.get("name")) if row and seen else ""
 
 

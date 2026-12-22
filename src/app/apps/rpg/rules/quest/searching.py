@@ -20,17 +20,20 @@ WON = frozenset({"strong", "success", "cost"})
 Found = tuple[list[StateChange], list[str]]
 
 
-def _sources(simulation: Mapping[str, Any], kind: str, source_id: str) -> Iterator[
+def _sources(simulation: Mapping[str, Any], kind: str, source_id: str, way: str = "") -> Iterator[
         tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]]:
-    """Every clue that something could give: its quest, its layer, itself, and the source that names it."""
+    """Every clue that something could give, once each: its quest, its layer, itself, and the source that names it
+    (the first of them, by ``way`` when one is asked for)."""
     for quest in L.quests(simulation):
         for layer in L.layers_of(quest):
             for clue in L.clues_of(layer):
                 if L.put_away(layer, clue):
                     continue
-                for source in map(_d, _l(clue.get("sources"))):
-                    if source_id and _s(source.get("kind")) == kind and _s(source.get("id")) == source_id:
-                        yield quest, layer, clue, source
+                named = next((source for source in map(_d, _l(clue.get("sources")))
+                              if source_id and _s(source.get("kind")) == kind and _s(source.get("id")) == source_id
+                              and way in {"", _s(source.get("way"))}), None)
+                if named is not None:
+                    yield quest, layer, clue, named
 
 
 def _pointed_at(simulation: Mapping[str, Any], source_id: str) -> tuple[list[StateChange], set[str]]:
@@ -115,8 +118,8 @@ def look_around(simulation: Mapping[str, Any], location_id: str, band: str, *, n
             followed, opened = _pointed_at(simulation, location_id)
             changes += followed
             lines += _questions(simulation, followed)
-            for quest, layer, clue, source in _sources(simulation, "place", location_id):
-                if _s(source.get("way")) == "notice" and not L.found(clue) and _open(quest, layer, opened):
+            for quest, layer, clue, source in _sources(simulation, "place", location_id, "notice"):
+                if not L.found(clue) and _open(quest, layer, opened):
                     met, line = clue_met(quest, layer, clue, from_id=location_id, at=location_id, shown=True)
                     changes.append(met)
                     seen.append(_s(source.get("line")) or _s(clue.get("line")))

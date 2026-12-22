@@ -8,7 +8,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.quest import layers as L, minding, spots
+from app.apps.rpg.rules.quest import layers as L, minding, searching, spots
 from app.apps.rpg.rules.quest.settling import NOBODY_KNOWS_MORE, closed_by_world, let_lie, settle, take_up
 from tests.unit.rpg.deep_quest_world import (
     CULPRIT,
@@ -328,6 +328,29 @@ def test_what_the_law_takes_can_be_got_back() -> None:
     assert not minding.spared(simulation, "clue:note"), "nobody puts away what is in the evidence chest"
     back = play(held, c.HeldReturned(law_id="law:watch"))[0]
     assert _stands_in_the_way(back, "burn") == "" and _stands_in_the_way(back, "judge") == ""
+
+
+def test_a_thing_lent_to_a_friend_is_not_gone() -> None:
+    document = _with_the_note()
+    for spot in document["simulation_state"]["world_model"]["locations"][HERE]["spots"]:
+        spot["gone"] = True
+    lent = play(document, c.CompanionJoined(npc_id=WITNESS, name="Orik"),
+                c.CompanionEquipped(npc_id=WITNESS, item_id="item:a-torn-note", slot="trinket"))[0]
+    assert spots.thing(lent["simulation_state"], "clue:note")[0] == spots.LENT
+    assert _stands_in_the_way(lent, "burn") == "things" and _stands_in_the_way(lent, "judge") == "show"
+    assert not minding.spared(lent["simulation_state"], "clue:note"), "nobody puts away what a friend is wearing"
+    for back in (c.CompanionGearReturned(npc_id=WITNESS, slot="trinket"), c.CompanionLeft(npc_id=WITNESS)):
+        after = play(lent, back)[0]
+        assert _stands_in_the_way(after, "burn") == "" and _stands_in_the_way(after, "judge") == ""
+
+
+def test_a_clue_that_names_its_spot_twice_is_found_once() -> None:
+    quest = layered_quest()
+    quest["layers"][0]["clues"][1]["sources"] *= 2
+    document = world(quest)
+    changes, _ = searching.search_spot(document["simulation_state"], SHED, "success")
+    assert [row.clue_id for row in changes if isinstance(row, c.ClueFound)].count("boots") == 1
+    assert next(row for row in layer(play(document, *changes)[0], "who")["clues"] if row["id"] == "boots")["found"] is not None
 
 
 def test_a_question_whose_last_clue_the_law_holds_is_still_open() -> None:

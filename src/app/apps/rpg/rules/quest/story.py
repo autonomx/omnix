@@ -821,7 +821,7 @@ def _reward(simulation: Mapping[str, Any], raw: Any) -> dict[str, Any]:
 
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     reward, rewards = _d(raw), budget(simulation, level).quest_reward
-    xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or 0)
+    xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or reward.get("coin") or 0)
     if not rewards.xp.holds(xp) or not rewards.copper.holds(copper):
         raise _Refused(f"its reward is outside the level's budget ({rewards.xp.low}-{rewards.xp.high} xp, "
                        f"{rewards.copper.low}-{rewards.copper.high} copper)")

@@ -58,7 +58,7 @@ _SHAPE = (
     "\"loft\"], \"sources\": [{{\"who\": \"person id or key\", \"shares\": \"when_trusted\", \"trust\": 20}}], "
     "\"shows\": {{\"B\": \"...\"}}}}, "
     "{{\"key\": \"tenth-sack\", \"line\": \"...\", \"topics\": [\"sacks\"], \"sources\": [{{\"who\": \"person id or key\", "
-    "\"shares\": \"for_price\", \"silver\": 3}}], \"shows\": {{\"A\": \"...\"}}}}, "
+    "\"shares\": \"for_price\", \"price\": 3}}], \"shows\": {{\"A\": \"...\"}}}}, "
     "{{\"key\": \"what-she-said\", \"sources\": [{{\"known\": \"id from KNOWN\"}}], \"shows\": {{\"A\": \"...\"}}}}], "
     "\"endings\": [{{\"key\": \"tell\", \"label\": \"Tell the reeve about the loft\", \"told\": \"what the hero sees "
     "come of it\", \"changed\": \"what is different now, one line\", \"serves_giver\": true, \"pays\": \"full\", "
@@ -72,7 +72,7 @@ _SHAPE = (
     "\"loose_end\": {{\"line\": \"Three sacks, and nobody has gone hungry.\", \"about\": [\"weigher\"], \"at\": [\"place "
     "id\"], \"because\": \"one private line: where the three sacks go\"}}, "
     "\"minds\": {{\"npc\": \"weigher\", \"aside\": \"what people notice of them when the hero asks\", \"moves\": "
-    "[{{\"do\": \"offer\", \"line\": \"...\", \"silver\": 4}}]}}}}"
+    "[{{\"do\": \"offer\", \"line\": \"...\", \"price\": 4}}]}}}}"
 )
 _TRUTH = (
     "THE ANSWER. A question worth asking twice, whose answer changes what the hero made of what they already know: not "
@@ -93,7 +93,7 @@ _CLUES = (
     "nobody will read out. Every part is shown by at least two clues, from two different people, spots or places, so "
     "that with any one person dead or any one spot gone the hero can still answer: write the parts first, then two "
     "clues for each, and count them before you reply. Two or three parts and four or five clues is usual. A clue comes from somebody (who, with shares: freely, "
-    "when_trusted with trust 5 to 60, for_price with silver, a number no higher than ROOM's, or never), from a spot "
+    "when_trusted with trust 5 to 60, for_price with price, a number no higher than ROOM's, or never), from a spot "
     "searched (spot: the key of one you list in spots, or "
     "an unsearched one's id), from a place looked at (place), or from what the hero knows already (known: an id from "
     "KNOWN; no line, it is told word for word; at most two, and never enough alone). A line of somebody's is in their "
@@ -122,7 +122,7 @@ _RULES = (
     "than their record and that line. A new line never disagrees with the record: read it first. No new family, "
     "marriages or deaths for people there already. "
     "minds is somebody who doesn't want it looked into: at most 2 moves, each with the line they say with it: warn "
-    "(whom: a person a clue comes from), offer (silver) or threaten; {{}} when nobody would mind. "
+    "(whom: a person a clue comes from), offer (price, what they put on the table) or threaten; {{}} when nobody would mind. "
     "loose_end is what still doesn't add up when this question is answered, one line that says what is odd and not "
     "why, with whom or where to look; because is your own note for whoever writes on. It is null when the quest is "
     "done, and must be when ROOM says it is the last. "
@@ -132,7 +132,7 @@ _RULES = (
 )
 _AGAIN = "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
 _LAYER = prompt_template(
-    "rpg.game_master.layer", "3",
+    "rpg.game_master.layer", "4",
     "You are the game master of a role-playing campaign. The hero is getting to the bottom of QUEST's last question, "
     "and when it is answered something still won't add up: LOOSE_END. Write what lies under it: the next question of "
     "the same quest, with its answer, the clues to it and what can be done about it. It must hold with everything the "
@@ -144,14 +144,14 @@ _LAYER = prompt_template(
     + "\nCONTEXT: ",
 )
 _FIRST = prompt_template(
-    "rpg.game_master.first_layer", "3",
+    "rpg.game_master.first_layer", "4",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the quest it "
     "becomes, told as a question worth asking, with something under it. Not an errand: nobody asks for a thing to be "
     "fetched or a message to be carried. The one the lead is about asks it, or is why it is asked. " + _HERO_RULE
     + _TRUTH + _CLUES + _ENDINGS + _RULES + _AGAIN
     + "Reply with JSON only: {{\"title\": \"a title the world doesn't use yet\", \"premise\": \"what the hero is drawn "
     "into, one or two sentences\", \"stakes\": \"what it is to somebody if nobody finds out\", \"reward\": {{\"xp\": 50, "
-    "\"copper\": 100}}, \"layer\": LAYER}}. The reward's numbers are within ROOM's. LAYER is shaped as this example, "
+    "\"coin\": 100}}, \"layer\": LAYER}}. The reward's numbers are within ROOM's. LAYER is shaped as this example, "
     "whose words are not to be used: " + _SHAPE + ". " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _JUDGE = prompt_template(
@@ -207,9 +207,10 @@ def _room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, 
     return {"new_people_at_most": left("people", W.NEW_PEOPLE, W.QUEST_PEOPLE),
             "new_places_at_most": left("places", W.NEW_PLACES, W.QUEST_PLACES),
             "scope_one_of": list(W.SCOPES[:W.furthest(quest) + 1]),
-            "a_price_at_most_silver": max(1, reward.copper.high // 10),
+            "a_price_at_most": max(1, reward.copper.high // 10),
             "last_question_of_the_quest": len(layers) + 1 >= MOST_LAYERS,
-            **({} if layers else {"reward": reward.model_dump(mode="json")})}
+            **({} if layers else {"reward": {"xp": reward.xp.model_dump(mode="json"),
+                                              "coin": reward.copper.model_dump(mode="json")}})}
 
 
 def _given(document: Mapping[str, Any], quest: Mapping[str, Any], chronicle: Sequence[Mapping[str, Any]]

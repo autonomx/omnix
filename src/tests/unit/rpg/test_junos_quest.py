@@ -65,7 +65,8 @@ def test_the_walks_reach_every_end() -> None:
     assert {f"{at}:{state}" for at in range(3) for state in ("settled", "closed", "lost", "answered")} - seen == set()
     assert {"completed", "failed", "abandoned", "active", "inactive", "bottom last", "bottom let_lie", "paid full",
             "paid half"} - seen == set()
-    assert {"QuestionLost", "EndingShut", "LayerSettled", "LooseEndTaken", "QuestionLetLie", "ClueLost"} - seen == set()
+    assert {"QuestionLost", "EndingShut", "LayerSettled", "LooseEndTaken", "QuestionLetLie", "ClueLost",
+            "ItemsHeld", "CompanionEquipped"} - seen == set()
 
 
 # -- by name -----------------------------------------------------------------------------------------------------------

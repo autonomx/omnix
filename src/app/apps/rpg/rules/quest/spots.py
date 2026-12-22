@@ -14,7 +14,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 
-CARRIED, HELD = "carried", "held"  # where a thing is that lies nowhere: with the hero, or in a law's evidence chest
+# Where a thing is that lies nowhere: with the hero, in a law's evidence chest, or worn by a member the hero lent it to.
+CARRIED, HELD, LENT = "carried", "held", "lent"
+KEPT = frozenset({CARRIED, HELD, LENT})  # the hero's still, or to be had back: out of the spot it came from
 NOTHING = "Nothing stands out."  # in a place with spots, whether something is waiting there or not
 _NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked"})  # kept on a thing's row, and never sent to anyone
 
@@ -137,14 +139,19 @@ def carried(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def thing(simulation: Mapping[str, Any], key: str) -> tuple[str, dict[str, Any]]:
-    """Where the thing a clue is in is now, and its row: ``CARRIED``, ``HELD`` (the law has it, and gives it back), a
-    place's id, or ("", {}) when it is nowhere the hero could reach."""
+    """Where the thing a clue is in is now, and its row: ``CARRIED``, ``HELD`` (the law has it, and gives it back),
+    ``LENT`` (a member of the party has it, and gives it back when asked or when they leave), a place's id, or ("", {})
+    when it is nowhere the hero could reach."""
     from app.apps.rpg.foundation.state import law_book
     from app.apps.rpg.rules.crime import law
+    from app.apps.rpg.rules.party.members import all_members
 
     if not key:
         return "", {}
-    for where, rows in ((CARRIED, carried(simulation)), (HELD, map(_d, _l(law.state(simulation).get(law_book.HELD))))):
+    lent = [item for row in all_members(simulation) for item in map(_d, _l(_d(row.get("inventory")).get("items")))
+            if _s(item.get("owner")) == "hero"]
+    for where, rows in ((CARRIED, carried(simulation)), (HELD, map(_d, _l(law.state(simulation).get(law_book.HELD)))),
+                        (LENT, lent)):
         held = next((row for row in rows if _s(row.get("clue")) == key), None)
         if held is not None:
             return where, held
@@ -165,6 +172,6 @@ def owner_of_thing(simulation: Mapping[str, Any], location_id: str, row: Mapping
     return owner_of(_world(simulation), location_id)
 
 
-__all__ = ["CARRIED", "HELD", "NOTHING", "carried", "every_spot", "ground", "in_spot", "in_the_open", "keeps_spots", "owner_of_thing",
-           "spot_here", "spot_named", "spots_here", "thing", "told", "unsearched",
+__all__ = ["CARRIED", "HELD", "KEPT", "LENT", "NOTHING", "carried", "every_spot", "ground", "in_spot", "in_the_open",
+           "keeps_spots", "owner_of_thing", "spot_here", "spot_named", "spots_here", "thing", "told", "unsearched",
            "within_reach"]

@@ -130,12 +130,20 @@ def test_asking_about_what_never_added_up_takes_it_up_and_may_be_answered_at_onc
     assert found(after, "why") == {"debt"} and w.layer(after, "why")["state"] == "answered"
 
 
-def test_reaching_a_place_or_holding_a_thing_can_be_enough() -> None:
+def test_reaching_a_place_can_be_enough() -> None:
     quest = w.layered_quest()
     quest["layers"][0]["clues"][0]["sources"] = [{"kind": "place", "id": w.HERE, "way": "reach"}]
+    assert "seen" in found(w.world(quest))
+
+
+def test_holding_a_thing_can_be_enough() -> None:
+    quest = w.layered_quest()
+    quest["layers"][0]["clues"][0]["sources"] = [{"kind": "thing", "id": "clue:note", "way": "hold"}]
     document = w.world(quest)
-    assert "seen" in found(document) or "seen" in found(w.play(document, c.QuestStatusChanged(
-        quest_id=w.QUEST, status="active"))[0])
+    note = {**quest["layers"][0]["clues"][2]["gives"], "spot": ""}
+    document["simulation_state"]["world_items"]["by_location"].setdefault(w.HERE, []).append(note)
+    assert "seen" not in found(w.play(document)[0]), "lying there isn't holding it"
+    assert "seen" in found(w.play(document, c.ItemPickedUp(item_id=note["item_id"], location_id=w.HERE))[0])
 
 
 def test_the_giver_is_told_the_question_and_never_where_its_answer_is() -> None:

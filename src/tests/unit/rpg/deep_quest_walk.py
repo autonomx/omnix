@@ -8,6 +8,7 @@ import random
 from typing import Any
 
 from app.apps.rpg.foundation.state import changes as c, quest_layers as rows
+from app.apps.rpg.rules.party.members import all_members, member
 from app.apps.rpg.rules.player.requests import manage_quest
 from app.apps.rpg.rules.quest import layers as L, searching, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_fact
@@ -16,9 +17,9 @@ from app.apps.rpg.rules.quest.settling import closed_by_world, let_lie, settle, 
 from .deep_quest_world import HERE, of, play, quest_of, world
 
 # How often each act of ``Walk.anything`` comes, for a hero who does anything, one who digs, and one who kills first.
-WEIGHTS = {"any": (6, 1, 9, 2, 3, 2, 1, 1, 1, 8, 4, 5, 1, 2, 0.2, 0.2, 0.3, 0.6, 0.6),
-           "patient": (9, 2, 14, 3, 2, 0.3, 0.1, 0.1, 1, 3, 2, 7, 0.3, 2, 0.1, 0, 0.2, 0.5, 0.8),
-           "violent": (3, 1, 3, 1, 3, 4, 6, 3, 0.5, 2, 2, 3, 1, 2, 0.1, 0.1, 5, 1, 0.5)}
+WEIGHTS = {"any": (6, 1, 9, 2, 3, 2, 1, 1, 1, 8, 4, 5, 1, 2, 0.2, 0.2, 0.3, 0.6, 0.6, 0.5, 0.5),
+           "patient": (9, 2, 14, 3, 2, 0.3, 0.1, 0.1, 1, 3, 2, 7, 0.3, 2, 0.1, 0, 0.2, 0.5, 0.8, 0.5, 0.6),
+           "violent": (3, 1, 3, 1, 3, 4, 6, 3, 0.5, 2, 2, 3, 1, 2, 0.1, 0.1, 5, 1, 0.5, 0.4, 0.4)}
 HEROS_OWN = {"take_up", "again"}  # the acts that may put a quest that finished, or was set aside, under way again
 
 
@@ -116,9 +117,10 @@ class Walk:
             assert L.left_to_follow(simulation, quest), f"the bottom went by: {trail}"
 
     def what_is_kept_is_there(self, trail: str) -> None:
-        """A thing in the pack or the evidence chest is never one that is gone, read from the rows themselves: no
+        """A thing in the pack, the evidence chest or a friend's keeping is never one that is gone, read from the rows themselves: no
         question is lost that it answers, and no ending is beyond the hero that wants only it."""
-        rows_kept = [*spots.carried(self.simulation), *((self.simulation.get("law") or {}).get("held") or ())]
+        rows_kept = [*spots.carried(self.simulation), *((self.simulation.get("law") or {}).get("held") or ()),
+                     *self.lent()]
         kept = {str(row["clue"]) for row in rows_kept if row.get("clue")}
         for layer in self.quest["layers"]:
             told = {part for clue in layer["clues"] if not clue.get("false") and (clue.get("found") is not None or any(
@@ -206,6 +208,26 @@ class Walk:
         elif not taken:
             self.step("let out", [c.HeldReturned(law_id="law:watch")])
 
+    def lent(self) -> list[dict[str, Any]]:
+        return [item for row in all_members(self.simulation) for item in (row.get("inventory") or {}).get("items") or ()
+                if item.get("owner") == "hero"]
+
+    def lend(self, npc: str, key: str) -> None:
+        """One of the quest's things handed to somebody who travels with the hero, who joins for it if need be."""
+        row = next((row for row in spots.carried(self.simulation) if row.get("clue") == key), None)
+        if row is None:
+            return
+        joins = [] if member(self.simulation, npc) else [c.CompanionJoined(npc_id=npc, name=npc.rsplit(":", 1)[1])]
+        self.step(f"lend {key}", [*joins, c.CompanionEquipped(npc_id=npc, item_id=row["item_id"], slot="trinket")])
+
+    def part_company(self) -> None:
+        """Whoever holds something of the hero's gives it back: they are asked for it, or they leave."""
+        row = next((row for row in all_members(self.simulation) if (row.get("inventory") or {}).get("equipment")), None)
+        if row is not None:
+            npc = row["npc_id"]
+            self.step("given back", [self.random.choice((c.CompanionGearReturned(npc_id=npc, slot="trinket"),
+                                                         c.CompanionLeft(npc_id=npc)))])
+
     def answer(self, at: int) -> None:
         """Finds out one question by its plainest clues."""
         for clue in self.ANSWERS[at]:
@@ -225,7 +247,7 @@ class Walk:
         act = self.random.choices(
             ("search", "notice", "told", "look", "take", "part", "kill", "dies", "regard", "settle", "lie", "follow",
              "aside", "again", "closes", "abandon", "taken down", "jailed",
-             "let out"),
+             "let out", "lend", "given back"),
             WEIGHTS[self.mood])[0]
         if act == "search":
             here = [spot["id"] for spot in spots.spots_here(self.simulation)]
@@ -261,6 +283,10 @@ class Walk:
             self.taken_down(pick(self.SPOTS))
         elif act in {"jailed", "let out"}:
             self.held_by_the_law(act == "jailed")
+        elif act == "lend" and alive:
+            self.lend(pick(alive), pick(self.THINGS))
+        elif act == "given back":
+            self.part_company()
         elif act == "closes" and quest["status"] in {*L.RUNNING, "completed"}:
             self.closes()
 

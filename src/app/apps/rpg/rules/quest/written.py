@@ -299,7 +299,7 @@ def _price(work: _Work, silver: Any) -> dict[str, int]:
     level = max(1, int(_d(_sections.player_state_of(work.simulation)).get("level") or 1))
     most = max(1, budget(work.simulation, level).quest_reward.copper.high // 10)
     if not isinstance(silver, int) or isinstance(silver, bool) or not 0 < silver <= most:
-        raise _Refused(f"a price is a whole number under \"silver\", 1 to {most}: not {silver!r}")
+        raise _Refused(f"a price is a whole number under \"price\", 1 to {most}: not {silver!r}")
     return {"silver": silver}
 
 
@@ -313,7 +313,7 @@ def _source(work: _Work, row: Mapping[str, Any], line: str) -> dict[str, Any]:
             trust = row.get("trust")
             source["trust_needed"] = max(TRUST[0], min(TRUST[1], trust if isinstance(trust, int) else 20))
         if shares == "for_price":
-            source["price"] = _price(work, next((row[key] for key in ("silver", "price", "for_price") if key in row), None))
+            source["price"] = _price(work, next((row[key] for key in ("price", "silver", "for_price") if key in row), None))
         if opens := _d(row.get("opens")):
             source["opens"] = {"pressed": True} if opens.get("pressed") is True else {"clues": opens.get("clues")}
         return source
@@ -377,6 +377,9 @@ def _read_clue(work: _Work, key: str, row: Mapping[str, Any]) -> None:
             raise _Refused("it needs its line and where it comes from")
         _retold(work, line)
         clue = {"id": clue_id, "line": line, "sources": [_source(work, source, line) for source in sources]}
+        come = [tuple(_s(source.get(key)) for key in ("kind", "id", "way", "shares")) for source in clue["sources"]]
+        if len(set(come)) < len(come):
+            raise _Refused("it comes from the same source twice: name each once")
         if _s(row.get("log")):
             clue["log"] = _text(row.get("log"))
         topics = [_text(topic, 60) for topic in _l(row.get("topics"))[:4] if _s(topic)]
@@ -511,7 +514,7 @@ def _minds(work: _Work, raw: Any) -> list[dict[str, Any]]:
         moves.append({"id": f"{work.layer_id}-{at + 1}", "do": _s(move["do"]), "line": _text(move.get("line"), 400),
                       **({"at": work.package.ref(move["at"], "place")} if _s(move.get("at")) else {}),
                       **({"whom": work.package.ref(move["whom"], "person")} if _s(move.get("whom")) else {}),
-                      **(_price(work, move.get("silver")) if move["do"] == "offer" else {})})
+                      **(_price(work, move.get("price", move.get("silver"))) if move["do"] == "offer" else {})})
     return [{"npc": work.package.ref(row.get("npc"), "person"), "aside": _text(row.get("aside"), 300), "moves": moves}]
 
 
