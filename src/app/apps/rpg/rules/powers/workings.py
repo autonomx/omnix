@@ -244,12 +244,18 @@ def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> str:
     from app.apps.rpg.rules.interactions.items import inventory_items
     from app.apps.rpg.rules.powers.learning import sellers_of
 
-    if any(things.is_it(row, item_id) for row in inventory_items(simulation)):
+    packs = [_d(row) for each in companions(simulation) for row in _l(_d(_d(each).get("inventory")).get("items"))]
+    if any(things.is_it(row, item_id) for row in (*inventory_items(simulation), *packs)):
         return hero_location(simulation)
     lying = _d(_d(simulation.get("world_items")).get("by_location"))
     place = next((place for place, rows in sorted(lying.items()) if any(things.is_it(_d(row), item_id) for row in _l(rows))), "")
-    seller = next(iter(sellers_of(_d(_sections.world_model_of(simulation)), item_id)), "")
-    return place or (_whereabouts(simulation, seller) if seller else "")
+    if place:
+        return place
+    world = _d(_sections.world_model_of(simulation))
+    people, stalls = _d(world.get("npcs")), _d(world.get("providers"))
+    sold = (_whereabouts(simulation, seller) if seller in people else _s(_d(stalls.get(seller)).get("location_id"))
+            for seller in sellers_of(world, item_id))
+    return next((where for where in sold if where), "")
 
 
 def _found(simulation: Mapping[str, Any], work: Working) -> str:

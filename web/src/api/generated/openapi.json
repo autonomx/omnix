@@ -21,7 +21,8 @@
               "rested",
               "ran_out",
               "spent",
-              "silenced"
+              "silenced",
+              "shock"
             ],
             "title": "Cause",
             "type": "string"
@@ -18251,6 +18252,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "mundane",
                   "martial",
                   "magic",
                   "technology",
@@ -18519,6 +18521,7 @@
           },
           "power": {
             "enum": [
+              "mundane",
               "martial",
               "magic",
               "technology",
@@ -99454,6 +99457,7 @@
             "default": [],
             "items": {
               "enum": [
+                "mundane",
                 "martial",
                 "magic",
                 "technology",

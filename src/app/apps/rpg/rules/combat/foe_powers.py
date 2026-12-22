@@ -66,7 +66,7 @@ def joined(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, A
         prepared = in_the_open(power, row, most)[0]
         powers.append({**{key: value for key, value in power.items() if key != "resting"}, "prepared": prepared,
                        "points": price_of(power), "rest": max(int(prepared), int(power.get("rest") or 0)),
-                       **({"strength": int(power.get("strength") or strength)} if power.get("condition") else {})})
+                       "strength": int(power.get("strength") or strength)})
     return {**row, "powers": powers}
 
 

@@ -320,7 +320,8 @@ class TacticalField:
         for actor in distance.in_turn_order(combat):
             row = _d(_d(combat.get("participants")).get(actor))
             at = foes.get(actor)
-            if at is None or afflictions.has(row, "pinned") or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
+            held = afflictions.has(row, "pinned") and not row.get("owed_a_turn")  # owed a turn, the pin ends as it comes
+            if at is None or held or distance.ranged_foe(row) or self.touches(at, self.hero) or at not in toward:
                 continue
             counted = self._counted(combat, actor, row)
             if counted is None:  # it is to prepare a power, and stays; its walk is worked out if it doesn't

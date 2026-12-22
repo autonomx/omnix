@@ -169,6 +169,8 @@ def _power_record(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
     landed = [] if stance == "untouched" else [
         {"kind": kind, "result": afflictions.land(combat, target_id, kind, source_id=actor_id, strength=power.strength, aside=used.aside)}
         for kind in dict.fromkeys(kinds) if kind]
+    if target_id == "player" and mark == "jolted":  # the shock breaks what the hero holds (powers.md, 4)
+        held_abilities.lose_hold(combat, "shock")
     if target_id == "player" and any(row["kind"] == "silenced" and row["result"] == "landed" for row in landed):
         held_abilities.silenced(simulation, combat)
     return {"power": power.ability_id, "power_name": power.name, "carried_by": power.carrier,

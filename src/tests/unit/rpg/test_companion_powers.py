@@ -256,6 +256,16 @@ def test_an_order_has_her_use_it_on_her_next_turn_and_is_then_done() -> None:
     assert again.refused and "already in this fight" in again.lines[0]
 
 
+def test_companions_and_the_hero_go_by_their_own_names() -> None:
+    from app.apps.rpg.rules.combat.hero_acts import called
+
+    play = _party(HAG, _heal(), others=(BRAM,))
+    play.who(BRAM).update(hp=2)
+    told = _told(play, "mend", BRAM)
+    assert not told.refused and told.lines == [f"Mira will use Mend on {play.who(BRAM)['name']}."]
+    assert called(play.combat, "player") == "you" and called(play.combat, ONE).startswith("the ")
+
+
 def test_what_an_order_is_refused_for() -> None:
     play = _party({**HAG, "harm": {"untouched": ["heat"]}}, DART, FIND)
     assert "no power like that" in _told(play, "nothing").lines[0]

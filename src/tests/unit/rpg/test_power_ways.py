@@ -195,3 +195,8 @@ def test_a_companion_uses_up_what_the_party_carries_and_goes_without_when_it_is_
     names = [bool([row for row in _used(play.turn()) if row.get("power")]) for _turn in range(4)]
     assert names.count(True) == 1 and _left(play.document, "item:bone") == 1
     assert member(play.document["simulation_state"], MIRA)
+
+
+def test_a_modern_world_may_call_its_training_mundane() -> None:
+    training = [{"source": "mundane", "name": "Training", "had_by": ["gear"], "risk": "none", "shows": "open"}]
+    assert not [error for error in contract.power_errors({**_tree(), "powers": training}) if "source" in error]

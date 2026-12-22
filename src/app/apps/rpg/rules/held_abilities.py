@@ -33,7 +33,7 @@ CHECK_WORDS = {  # what an ability's help to a check is called
 ENDED_WORDS = {
     "let_go": "You let go of {}.", "replaced": "{} ends as you turn to another.", "stunned": "You lose hold of {}, stunned.",
     "downed": "{} ends as you fall.", "heavy_blow": "The blow is too heavy: {} ends.", "fight_over": "The fight is over, and {} with it.",
-    "silenced": "You are silenced, and lose {}.", "rested": "{} ends as you rest.", "ran_out": "{} runs out.", "spent": "{} is spent."}
+    "silenced": "You are silenced, and lose {}.", "shock": "The shock breaks your hold: {} ends.", "rested": "{} ends as you rest.", "ran_out": "{} runs out.", "spent": "{} is spent."}
 
 
 @dataclass(frozen=True)

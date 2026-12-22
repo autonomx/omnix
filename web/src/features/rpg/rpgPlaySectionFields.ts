@@ -331,7 +331,8 @@ const ATTACKS: PlayRows = {
 };
 
 // Its powers (powers.md, 7): one prepared where the hero sees it when it is strong, takes an area or lays them low.
-const SOURCES: Array<[string, string]> = [['martial', 'Martial'], ['magic', 'Magic'], ['technology', 'Technology'],
+const SOURCES: Array<[string, string]> = [['mundane', 'Mundane'], ['martial', 'Martial'], ['magic', 'Magic'],
+  ['technology', 'Technology'],
   ['psionic', 'Psionic'], ['divine', 'Divine'], ['occult', 'Occult'], ['mutation', 'Mutation'], ['mythic', 'Mythic'],
   ['social_power', 'Social power'], ['scrap', 'Scrap'], ['custom', 'The world’s own']];
 const HARMS: Array<[string, string]> = [['heat', 'Heat'], ['cold', 'Cold'], ['shock', 'Shock'], ['blast', 'Blast'],

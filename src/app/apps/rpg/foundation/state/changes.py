@@ -654,7 +654,7 @@ class WorkingDone(_Change):
 
 # Why a held or readied ability ended (edge-reactions-and-sustain.md, 4.4): each start has exactly one end.
 EndedBy = Literal["let_go", "replaced", "stunned", "downed", "heavy_blow", "fight_over", "rested", "ran_out", "spent",
-                  "silenced"]
+                  "silenced", "shock"]
 
 
 class AbilityHeld(_Change):

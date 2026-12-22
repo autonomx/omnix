@@ -4134,7 +4134,7 @@ export interface components {
              * Cause
              * @enum {string}
              */
-            cause: "let_go" | "replaced" | "stunned" | "downed" | "heavy_blow" | "fight_over" | "rested" | "ran_out" | "spent" | "silenced";
+            cause: "let_go" | "replaced" | "stunned" | "downed" | "heavy_blow" | "fight_over" | "rested" | "ran_out" | "spent" | "silenced" | "shock";
             /**
              * Counted
              * @default false
@@ -7238,7 +7238,7 @@ export interface components {
             /** Points */
             points?: number | null;
             /** Power User */
-            power_user?: ("martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom") | null;
+            power_user?: ("mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom") | null;
             /**
              * Powers
              * @default []
@@ -7307,7 +7307,7 @@ export interface components {
              * Power
              * @enum {string}
              */
-            power: "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom";
+            power: "mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom";
             /** Range */
             range?: number | null;
             /**
@@ -22066,7 +22066,7 @@ export interface components {
              * Forbids
              * @default []
              */
-            forbids: ("martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom")[];
+            forbids: ("mundane" | "martial" | "magic" | "technology" | "psionic" | "divine" | "occult" | "mutation" | "mythic" | "social_power" | "scrap" | "custom")[];
             /**
              * Group Id
              * @default

@@ -17,8 +17,8 @@ from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.powers import harm as harms
 
 # The sources a world's powers may have: what its hero's are called is the world's own (``name`` on the row).
-SOURCES = ("martial", "magic", "technology", "psionic", "divine", "occult", "mutation", "mythic", "social_power", "scrap",
-           "custom")
+SOURCES = ("mundane", "martial", "magic", "technology", "psionic", "divine", "occult", "mutation", "mythic",
+           "social_power", "scrap", "custom")
 ITSELF, WEAPON = "itself", "weapon"
 CARRIERS = (ITSELF, WEAPON)
 SHAPES = ("one", "burst", "line", "around")

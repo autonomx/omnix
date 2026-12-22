@@ -9,6 +9,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules.combat import offers
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.powers import contract, harm
 from app.apps.rpg.rules.powers.blow import PowerBlow, damage, left_by
@@ -222,6 +223,14 @@ def test_a_plain_power_is_used_as_often_as_the_points_allow_and_leaves_nothing()
         turn = _cast(play, **{**row, "harm": "shock"})
         assert not turn.refused and not _hits(turn)[-1].get("mark")
     assert not _cast(play, name="Spark").refused
+    document = play.document  # the turn's one power is used, and only the plain one is still offered
+    document["state"] = {**document.get("state", {}), "ability_tree": _tree(row, _ability("Spark")),
+                         "ability_state": {"unlocked": ["dart", "spark"]}}
+    fresh = _grid((3, 3), (6, 3))
+    fresh.document["state"] = document["state"]
+    assert set(offers.ability_prices(fresh.document)) == {"dart", "spark"} and set(offers.ability_prices(document)) <= {"dart"}
+    _cast(fresh, name="Spark")
+    assert set(offers.ability_prices(fresh.document)) == {"dart"}
     spent = ability_use.spend({"state": {"ability_tree": _tree(row)}}, row)
     assert [change.ready_at_turn for change in spent if change.type == "ability_used"] == [0]
 

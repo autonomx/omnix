@@ -278,6 +278,23 @@ def test_only_who_the_hero_knows_of_can_be_sought() -> None:
     assert "met or heard of" in workings.begin(document, _working(kind="seek"), unknown)[1]
 
 
+def test_a_thing_is_sought_at_every_seller_and_in_every_pack(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.rules.powers import learning
+
+    simulation = _town()["simulation_state"]
+    world, thing = simulation["world_model"], "item:odd_lens"
+    monkeypatch.setattr(learning, "sellers_of", lambda model, item: [ORIK, "stall:lenses", HILDE])
+    world["npcs"][ORIK]["dead"] = True
+    world.setdefault("providers", {})["stall:lenses"] = {"location_id": SQUARE}
+    assert workings._whereabouts_of_thing(simulation, thing) == SQUARE  # the dead sell nothing; a stall is where it stands
+    world["providers"].pop("stall:lenses")
+    assert workings._whereabouts_of_thing(simulation, thing) == workings._whereabouts(simulation, HILDE) != ""
+    monkeypatch.setattr(learning, "sellers_of", lambda model, item: [])
+    assert workings._whereabouts_of_thing(simulation, thing) == ""
+    monkeypatch.setattr(workings, "companions", lambda state: [{"npc_id": HILDE, "inventory": {"items": [{"item_id": thing}]}}])
+    assert workings._whereabouts_of_thing(simulation, thing) == workings.hero_location(simulation)
+
+
 # -- what an author writes ----------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(("change", "said"), [
     ({"working": {"kind": "dance", "hours": 2}}, "working"), ({"working": {"kind": "ward", "hours": 9}}, "hours"),

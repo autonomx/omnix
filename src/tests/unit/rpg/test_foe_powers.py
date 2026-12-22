@@ -89,7 +89,7 @@ def test_which_are_prepared_and_which_are_quick() -> None:
     row = _met(_hag(SPARK, STORM, {**SPARK, "condition": "pinned"}, {**SPARK, "condition": "dimmed"},
                     {**COLD, "damage_max": 30}))["simulation_state"]["combat_state"]["participants"][ONE]
     assert [power["prepared"] for power in row["powers"]] == [False, True, True, False, True]
-    assert [power.get("strength") for power in row["powers"]] == [None, None, 2, 2, None]  # by its level, 3
+    assert [power.get("strength") for power in row["powers"]] == [2] * 5  # by its level, 3, whether or not a condition is written on it
     assert all(power["rest"] >= 1 for power in row["powers"] if power["prepared"])
 
 

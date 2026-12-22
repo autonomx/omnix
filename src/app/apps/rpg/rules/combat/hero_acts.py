@@ -18,6 +18,7 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers, hero_turn, lost_turns, nerve, points, shots
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
+from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_terms, rearmed, weapon_skill
 from app.apps.rpg.rules.combat.others import settle, strikes_early
 from app.apps.rpg.rules.combat.tactics import guard_of
@@ -102,10 +103,7 @@ def held_fast(scene: Scene) -> bool:
 
 
 def called(combat: Mapping[str, Any], actor_id: str, *, subject: bool = False) -> str:
-    row = participant(dict(combat), actor_id)
-    name = _s(row.get("name")) or "your foe"
-    name = name if _s(row.get("kind")) == "person" or name.casefold().startswith("the ") else f"the {name}"
-    return name[:1].upper() + name[1:] if subject else name
+    return fighter_name(dict(combat), actor_id, subject=subject)
 
 
 # -- whom a blow gets to -------------------------------------------------------------------------------------------------

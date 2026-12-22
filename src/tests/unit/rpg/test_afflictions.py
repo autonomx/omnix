@@ -237,6 +237,15 @@ def test_no_mix_of_conditions_costs_a_foe_two_turns_running(most: int, attacks: 
         assert all(later - earlier > 1 for earlier, later in zip(lost, lost[1:])), (pair, lost)
 
 
+def test_a_foe_owed_a_turn_walks_though_pinned_on_the_map() -> None:
+    play = _grid((2, 4), (12, 4), foe=STURDY)
+    play.who(T1)["owed_a_turn"] = True  # it lost its last one
+    afflictions.land(play.combat, T1, "pinned", source_id="player")
+    turn = play.do("end_turn")
+    assert not [row for row in turn.report["other_turns"] if row.get("kind") == "lost_turn"]
+    assert list(play.who(T1)["cell"]) != [12, 4] and not afflictions.has(play.who(T1), "pinned")
+
+
 def test_one_pinned_with_nobody_in_reach_loses_its_turn_and_one_beside_the_hero_strikes() -> None:
     away = _grid((2, 4), (12, 4), foe=STURDY)
     afflictions.land(away.combat, T1, "pinned", source_id="player")
