@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretRevealed,
     StateChange,
 )
+from app.apps.rpg.rules import later
 
 MINUTES_PER_DAY = 24 * 60
 MAX_PEOPLE, MAX_PLACES, MAX_ITEMS, MAX_CREATURES = 3, 2, 2, 1  # a package's new entries (Q-13: stored in parts)
@@ -978,16 +979,15 @@ def ending_reached(quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, An
     return any(_d(row.get("when")) and _facts_hold(_d(row.get("when")), facts) for row in _l(quest.get("endings")))
 
 
-def ending_changes(quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]) -> tuple[list[StateChange], list[str]]:
+def ending_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]]
+                   ) -> tuple[list[StateChange], list[str]]:
     """A story's ending taken: the fact naming it (its effects hold on it), the facts it sets, and its line."""
     quest_id = _s(quest.get("quest_id"))
     ending = ending_of(quest, facts)
     told = _s(ending.get("told"))
-    changes: list[StateChange] = [FactSet(fact_id=ending_fact(quest_id), value=_s(ending.get("key")) or "e1",
-                                          source=quest_id, known=True, told=told)]
-    changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=quest_id,
-                        told=_s(row.get("told"))) for row in map(_d, _l(ending.get("sets"))) if _s(row.get("fact"))]
-    return changes, [told] if told else []
+    named, _ = later.write(simulation, ending_fact(quest_id), _s(ending.get("key")) or "e1", source=quest_id, told=told)
+    made, said = later.sort_rows(simulation, map(_d, _l(ending.get("sets"))), source=quest_id, known=True)
+    return [*named, *made], [*([told] if told else []), *later.claims_told(made, said)]
 
 
 def reveal_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
@@ -1000,7 +1000,7 @@ def reveal_changes(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> l
     fact_id = f"story:{quest_id}:truth"
     return [SecretRevealed(npc_id=keeper, secret=truth, quest_id=quest_id, fact_id=fact_id),
             KnowledgeShared(npc_id=keeper, fact_id=fact_id),
-            FactSet(fact_id=revealed_fact(quest_id), value=True, source=quest_id, known=True, told=truth)]
+            *later.write(simulation, revealed_fact(quest_id), True, source=quest_id, told=truth)[0]]
 
 
 def is_reveal_way(quest: Mapping[str, Any], stage: int) -> bool:
@@ -1067,7 +1067,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
             changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))  # no regard lost (Q-24)
         elif status == "awaiting_chapter" and quest.get("awaiting_since_minute") is not None \
                 and now >= int(quest["awaiting_since_minute"]) + CHAPTER_DAYS * MINUTES_PER_DAY:
-            ending, said = ending_changes(quest, facts)
+            ending, said = ending_changes(simulation, quest, facts)
             paid, reward_line = reward(quest)
             changes += [*ending, QuestStatusChanged(quest_id=quest_id, status="completed"), *paid,
                         *giver_thanks(simulation, quest)]

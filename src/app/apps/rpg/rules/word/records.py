@@ -208,8 +208,8 @@ def hear(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: s
                                             settlement=settlement, how=how, line=said[:600])]  # type: ignore[arg-type]
     facts = _d(_sections.world_facts_of(simulation))
     for fact in Tl.facts_carried(row, band):
-        if fact in facts and _d(facts[fact]).get("known") is not True:
-            changes.append(FactLearned(fact_id=fact, source=f"word:{word_id}"))
+        if fact in facts:  # what it teaches is the reducer's to say (delayed-consequences.md, 3)
+            changes.append(FactLearned(fact_id=fact, source=f"word:{word_id}", word_id=word_id))
     if heard is not None:
         heard[word_id] = {"band": band, "named": named}  # type: ignore[index]
     return changes, said

@@ -28,7 +28,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
-from app.apps.rpg.foundation.state.changes import FactSet, InventionAdded, StateChange
+from app.apps.rpg.foundation.state.changes import InventionAdded, StateChange
+from app.apps.rpg.rules import later
 
 FAMILIES = ("person", "place", "item", "creature", "quest")
 MAX_TEXT = 600
@@ -307,8 +308,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
                   "turn": _sections.turn_count_of(document), "reason": _s(payload.get("reason"))[:500]}
     changes: list[StateChange] = [InventionAdded(entry_id=entry_id, family=family, name=name, row=row, play=played,  # type: ignore[arg-type]
                                                  provenance=provenance)]
-    changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=entry_id, known=False)
-                for row in sets]
+    changes += later.sort_rows(simulation, sets, source=entry_id, known=False)[0]
     return Folded([*changes, counted(simulation, "invention", answering=_s(payload.get("direction")))] if limited else changes)
 
 

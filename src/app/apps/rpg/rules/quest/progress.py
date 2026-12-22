@@ -22,7 +22,6 @@ from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
     DialogueExchanged,
-    FactSet,
     ItemRemoved,
     PersonDelivered,
     QuestProgressed,
@@ -31,7 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import later, routines
 from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
@@ -183,7 +182,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         failed = _failed(quest, steps, now, facts)
         if failed:
             if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
-                ended, said_end = story.ending_changes(quest, facts)
+                ended, said_end = story.ending_changes(simulation, quest, facts)
                 changes.extend(ended)
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
@@ -219,7 +218,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 way = _l(steps[stage].get("any_of"))
                 taken = _d(way[branch]) if way and branch < len(way) else steps[stage]
                 facts.update({_s(_d(row).get("fact")): {"value": _d(row).get("value", True)}
-                              for row in _l(taken.get("sets")) if _s(_d(row).get("fact"))})
+                              for row in _l(taken.get("sets")) if _s(_d(row).get("fact")) and not later.is_later(_d(row))})
                 if story.is_reveal_way(quest, stage):
                     revealing = story.reveal_changes(simulation, quest)
                     changes.extend(revealing)
@@ -256,7 +255,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                                          "What comes next is still to be seen."))
                 continue
             if quest.get("story") is True:  # the ending the facts select, its facts and its line (section 5)
-                ended, said_end = story.ending_changes(quest, facts)
+                ended, said_end = story.ending_changes(simulation, quest, facts)
                 changes.extend(ended)
                 lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
@@ -311,8 +310,10 @@ def _failed_forward(quest: Mapping[str, Any], step: Mapping[str, Any], simulatio
                      if not condition.get("check"))
         if not matched or not others:
             continue
-        changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=f"{quest_id}:on_failure",
-                            told=_s(row.get("told"))) for row in map(_d, _l(failing.get("sets"))) if _s(row.get("fact"))]
+        made, said = later.sort_rows(simulation, map(_d, _l(failing.get("sets"))), source=f"{quest_id}:on_failure",
+                                     known=True)
+        changes += made
+        lines += later.claims_told(made, said)
         if _s(failing.get("told")):
             lines.append(_s(failing["told"]))
     return changes, lines

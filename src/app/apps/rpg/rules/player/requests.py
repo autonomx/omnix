@@ -131,7 +131,7 @@ def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list
         return []
     endings = list(quest.get("endings") or [])
     last = {**dict(quest), "endings": endings[-1:]}  # the last (no-condition) ending, whatever the facts
-    return ending_changes(last, world_facts(simulation))[0]
+    return ending_changes(simulation, last, world_facts(simulation))[0]
 
 
 def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> RequestOutcome:

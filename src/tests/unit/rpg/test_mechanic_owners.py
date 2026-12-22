@@ -77,7 +77,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.brokers.board",  # boards refilled each day crossed (guilds-and-fixers.md, 7)
                "app.apps.rpg.rules.family.news",  # kin's news landing on its day, feuds ending (family.md, 5)
                "app.apps.rpg.rules.word.day",  # held word, releases due, lies exposed (news-and-reputation.md, 13)
-               "app.apps.rpg.rules.belief.day")  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
+               "app.apps.rpg.rules.belief.day",  # sanctuary's term, lapses, the section's bounds (belief, 6, 15)
+               "app.apps.rpg.rules.later")  # facts whose day has come (delayed-consequences.md, 3)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -146,6 +147,8 @@ CHANGE_WRITES = {
     "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "estate_settled": {"economy", "family"},  # the coin moved by the economy, the estate recorded (family.md, 5)
     "child_born": {"family", "world"},  # a new person of the world, then family's record (family.md, 8)
+    # a fact's write takes the next number, kept beside the rows that wait (delayed-consequences.md, 3)
+    "fact_set": {"facts", "later_facts"}, "fact_claimed": {"facts", "later_facts"},
     "hero_kin_made": {"family", "world"},  # the hero's own kin, new people of the world (family.md, 9)
     "child_named": {"world"},  # the hero names their child: the person's own row (family.md, 8)
     "person_born": {"family", "world"},  # a world child, a new person, then family's record (living-world.md, 4)
@@ -185,7 +188,7 @@ CHANGE_WRITES = {
     # a rewind puts back the game of an earlier revision: the sheet and the simulation whole (paths above any one
     # section), and every section in them
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
-                          "world", "economy", "narrative", "knowledge", "facts", "direction", "arc", "meta",
+                          "world", "economy", "narrative", "knowledge", "facts", "later_facts", "direction", "arc", "meta",
                           "(no section)"},
 }
 
@@ -454,6 +457,11 @@ def _examples(doc: dict) -> list:
         (c.FactSet(fact_id="fact:engine_fate", value="council", source="quest"), doc),
         (c.FactLearned(fact_id="fact:engine_fate"), reduce(doc, [c.FactSet(fact_id="fact:engine_fate", value="council",
                                                                           known=False)])[0]),
+        (c.FactClaimed(fact_id="fact:engine_fate", value="council", source="quest"),
+         reduce(doc, [c.FactSet(fact_id="fact:engine_fate", value="council")])[0]),
+        (later := c.LaterFactSet(row_id="quest:q#guild", source="quest:q", fact_id="fact:guild", value=True, due=5,
+                                 told="The guild came.", told_at="hero"), doc),
+        (c.LaterFactSettled(row_id="quest:q#guild", outcome="landed", day=5), reduce(doc, [later])[0]),
         (c.StandingChanged(group_id="faction:glass-synod", delta=-10), doc),
         (c.PhaseEntered(actor_id="enemy:a", phase=1, told="It splits."), fighting),
         (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x", idle_run=2, last_peak_turn=4,

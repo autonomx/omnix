@@ -18,6 +18,7 @@ from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.later import changed_by, known_all
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.foundation.state import access as _sections
@@ -76,33 +77,38 @@ def lever_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *
     felled = victories(applied)
     completed = {change.quest_id for change in applied
                  if isinstance(change, QuestStatusChanged) and change.status == "completed"}
-    # A fact a decision wrote (rules/consequences.py, EV-1): "fact:<id>" pulls on any value, "fact:<id>=<value>" on one.
-    written = {(change.fact_id, str(change.value)) for change in applied if isinstance(change, FactSet)}
     pulls: dict[str, float] = {}
     for pressure in pressures:
         for lever in map(_d, _l(pressure.get("levers"))):
             kind, _, subject = _s(lever.get("action")).partition(":")
             local = _pressure_region(world_model, pressure) in {here, ""}
-            fact, _, value = subject.partition("=")
             times = (felled.get(subject, 0) if kind == "defeat" and local
-                     else int(subject in completed) if kind == "quest"
-                     else int(any(row[0] == fact and (not value or row[1] == value) for row in written))
-                     if kind == "fact" else 0)
+                     else int(subject in completed) if kind == "quest" else 0)  # "fact:" levers: ``fact_pulls``
             if times:
                 key = _s(pressure["pressure_id"])
                 pulls[key] = pulls.get(key, 0.0) + _amount(lever) * times
     moved, event = pull(runtime, pulls, "hero")
     if event is None:
         return changes, lines
-    thresholds = {_s(row["pressure_id"]): float(row.get("resolution_threshold") or 15) for row in pressures}
-    moves = []
-    for pressure_id, delta in sorted(pulls.items()):
-        before, after = _severity(runtime, pressure_id), _severity(moved, pressure_id)
-        moves.append({"pressure_id": pressure_id, "severity_before": before, "severity_after": after})
-        name = names[pressure_id]
-        lines.append(f"{name}: it is nearly over." if after <= thresholds[pressure_id] and delta < 0
+    return ([*changes, PressuresMoved(moves=_moves(runtime, moved, pulls), runtime=moved, cause=event.event_id)],
+            [*lines, *_hero_lines(pressures, moved, pulls)])
+
+
+def _moves(runtime: Mapping[str, Any], moved: Mapping[str, Any], pulls: Mapping[str, float]) -> list[dict[str, Any]]:
+    return [{"pressure_id": key, "severity_before": _severity(runtime, key), "severity_after": _severity(moved, key)}
+            for key in sorted(pulls)]
+
+
+def _hero_lines(pressures: Sequence[Mapping[str, Any]], moved: Mapping[str, Any], pulls: Mapping[str, float]
+                ) -> list[str]:
+    """How the hero is told of what their deeds did to the pressures."""
+    rows = {_s(row["pressure_id"]): row for row in pressures}
+    lines = []
+    for key, delta in sorted(pulls.items()):
+        name, over = _s(rows[key].get("name")) or key, float(rows[key].get("resolution_threshold") or 15)
+        lines.append(f"{name}: it is nearly over." if _severity(moved, key) <= over and delta < 0
                      else f"{name}: it eases." if delta < 0 else f"{name}: it grows worse.")
-    return [*changes, PressuresMoved(moves=moves, runtime=moved, cause=event.event_id)], lines
+    return lines
 
 
 OTHERS_CAUSE = "others"  # a hunt others took from a broker's board (guilds-and-fixers.md, 7)
@@ -128,8 +134,7 @@ def _others_pushes(simulation: Mapping[str, Any], runtime: dict[str, Any], names
     moved, event = pull(runtime, pulls, OTHERS_CAUSE) if pulls else (runtime, None)
     if event is None:
         return changes, [], runtime
-    moves = [{"pressure_id": key, "severity_before": _severity(runtime, key), "severity_after": _severity(moved, key)}
-             for key in sorted(pulls)]
+    moves = _moves(runtime, moved, pulls)
     lines = [f"{names[key]}: others have been at it; it eases." for key in sorted(pulls)]
     return [*changes, PressuresMoved(moves=moves, runtime=moved, cause=OTHERS_CAUSE)], lines, moved
 
@@ -152,44 +157,61 @@ def cause_source(cause: str) -> dict[str, str]:
     return {"quest_id": parts[1], **({"thread_id": parts[2]} if len(parts) > 2 and parts[2] else {})}
 
 
-def fact_effect_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *,
-                      pull: Callable[[Mapping[str, Any], Mapping[str, float], str], tuple[dict[str, Any], Any]],
-                      held_before: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
-    """The ``pressure`` fact effects whose condition came to hold this turn (main-story.md, State section): each
-    moves its pressure once, with the cause ``fact_effect`` and the package's source when a package wrote it.
-    ``pull(runtime, pulls, cause)`` moves them (``world.causal_runtime.pull_levers``). ``held_before`` is the
-    facts that held before the turn's steps, so a fact written again with the value it had (a repeated failure's
-    ``on_failure``) moves nothing; without it, every fact written this turn counts as new."""
+def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, before: Mapping[str, Mapping[str, Any]],
+               pull: CausedPull) -> tuple[list[StateChange], list[str]]:
+    """What the facts changed since the last pass do to the pressures (delayed-consequences.md, 3; ``FactPass``): the
+    ``fact:`` levers first ("fact:<id>" pulls on any new value, "fact:<id>=<value>" on one), then the ``pressure``
+    fact effects whose condition came to hold (main-story.md, State section), each with the cause ``fact_effect`` and
+    its package's source. ``since``: the changes since that pass; ``before``: the facts as it left them, so a value
+    written again moves nothing. A line is said only to a hero who knows the facts that moved it as they are."""
     from app.apps.rpg.rules.consequences import fact_effects, world_facts
 
-    written = {change.fact_id for change in applied if isinstance(change, FactSet)}
-    if not written:
-        return [], []
     runtime = _runtime(simulation)
-    names = {_s(row["pressure_id"]): _s(row.get("name")) or _s(row["pressure_id"]) for row in _pressures(runtime)}
+    pressures = _pressures(runtime)
+    if not pressures:
+        return [], []
+    names = {_s(row["pressure_id"]): _s(row.get("name")) or _s(row["pressure_id"]) for row in pressures}
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    picture = {str(fact): {"value": _d(row).get("value")} for fact, row in before.items()}
+    written = [(change.fact_id, str(change.value)) for change in since
+               if isinstance(change, FactSet) and changed_by(change, picture)]
+    pulls: dict[str, float] = {}
+    told: dict[str, bool] = {}
+    for pressure in pressures:
+        for lever in map(_d, _l(pressure.get("levers"))):
+            kind, _, subject = _s(lever.get("action")).partition(":")
+            fact, _, value = subject.partition("=")
+            if kind == "fact" and any(row[0] == fact and (not value or row[1] == value) for row in written):
+                key = _s(pressure["pressure_id"])
+                pulls[key] = pulls.get(key, 0.0) + _amount(lever)
+                told[key] = told.get(key, True) and known_all(simulation, [fact])
+    moved, event = pull(runtime, pulls, "hero")
+    if event is not None:
+        changes.append(PressuresMoved(moves=_moves(runtime, moved, pulls), runtime=moved, cause=event.event_id))
+        lines += _hero_lines(pressures, moved, {key: delta for key, delta in pulls.items() if told[key]})
+        runtime = moved
     now = world_facts(simulation)
-    before = {str(fact): _d(row) for fact, row in held_before.items()} if held_before is not None else {
-        fact: row for fact, row in now.items() if fact not in written}
     by_cause: dict[str, dict[str, float]] = {}
+    unknown: set[tuple[str, str]] = set()
     for row in fact_effects(simulation):
         effect, when = _d(row.get("pressure")), _d(row.get("when"))
         holds = all(fact in now and now[fact].get("value") == value for fact, value in when.items())
-        held = all(fact in before and before[fact].get("value") == value for fact, value in when.items())
+        held = all(fact in before and _d(before[fact]).get("value") == value for fact, value in when.items())
         if not effect or not when or not holds or held or _s(effect.get("id")) not in names:
             continue
         cause = effect_cause(_d(row.get("source")))
-        pulls = by_cause.setdefault(cause, {})
-        pulls[_s(effect["id"])] = pulls.get(_s(effect["id"]), 0.0) + float(effect.get("delta") or 0)
-    changes: list[StateChange] = []
-    lines: list[str] = []
-    for cause, pulls in sorted(by_cause.items()):
-        moved, event = pull(runtime, pulls, cause)
+        moves = by_cause.setdefault(cause, {})
+        moves[_s(effect["id"])] = moves.get(_s(effect["id"]), 0.0) + float(effect.get("delta") or 0)
+        if not known_all(simulation, when):
+            unknown.add((cause, _s(effect["id"])))
+    for cause, moves in sorted(by_cause.items()):
+        moved, event = pull(runtime, moves, cause)
         if event is None:
             continue
-        moves = [{"pressure_id": key, "severity_before": _severity(runtime, key), "severity_after": _severity(moved, key)}
-                 for key in sorted(pulls)]
-        changes.append(PressuresMoved(moves=moves, runtime=moved, cause=cause))
-        lines += [f"{names[key]}: it {'grows worse' if delta > 0 else 'eases'}." for key, delta in sorted(pulls.items())]
+        changes.append(PressuresMoved(moves=_moves(runtime, moved, moves), runtime=moved, cause=cause))
+        lines += [f"{names[key]}: it {'grows worse' if delta > 0 else 'eases'}." for key, delta in sorted(moves.items())
+                  if (cause, key) not in unknown]
         runtime = moved
     return changes, lines
 

@@ -9,7 +9,7 @@ the turn row, and replay folds exactly that set in again (``fold_in``), whatever
 from __future__ import annotations
 
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import importlib
 import logging
 from typing import Any, Callable, Iterable, Mapping
@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.proposals import Folded, Proposal
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.rules.later import FactPass
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +95,15 @@ class FoldRecord:
     dropped: tuple[tuple[Proposal, str], ...] = ()
     changes: tuple[StateChange, ...] = field(default=())
     replayed: bool = False  # folded from a turn row's recorded set, not from the store (``replay_folded``)
+    session_id: str = ""
+    # the facts as the turn found them, before anything folded in, with what was (delayed-consequences.md, 3)
+    facts: FactPass | None = None
+
+    def facts_of(self, session_id: str, document: Mapping[str, Any]) -> FactPass:
+        """The turn's pass over its facts: the load's own, or one from ``document`` for a turn no load began."""
+        if self.facts is not None and self.session_id == session_id:
+            return self.facts
+        return FactPass.after(_d(_sections.simulation_state_of(document)), self.changes)
 
     def reported(self) -> dict[str, Any]:
         return {"folded": [proposal.recorded() for proposal in self.folded],
@@ -210,10 +220,10 @@ def fold_at_load(session_id: str, document: dict[str, Any]) -> dict[str, Any]:
     none_pending = hint is not None and hint == (session_id, False)
     proposals = (replayed if replayed is not None else [] if none_pending
                  else pending_proposals(session_id, document) if session_id else [])
+    facts = FactPass(_d(_sections.simulation_state_of(document)))
     document, record = fold_in(document, proposals) if proposals else (document, FoldRecord())
-    if replayed is not None:
-        record = FoldRecord(folded=record.folded, dropped=record.dropped, changes=record.changes, replayed=True)
-    _FOLDED.set(record)
+    facts.note(record.changes)
+    _FOLDED.set(replace(record, replayed=replayed is not None, session_id=session_id, facts=facts))
     return document
 
 

@@ -247,19 +247,20 @@ def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: s
     whose way is taken: the stage's changes as ``rules/quest/progress.py`` makes them for the first way (the hidden
     truth told at the reveal stage, the way's ``gives``, the step completed with its ``branch`` and next objective;
     at the last stage the ending, completion, rewards and the giver's thanks), then the turn's own steps on them:
-    ``consequences`` (the way's facts, an ending's one-time effects), ``lever_pulls`` (a quest completed, a ``fact:``
-    lever the act's facts wrote), ``fact_effect_pulls`` and ``arc_turn`` (the way's reveals, the act's end, the next
-    act asked for). Not played: time passing (opposition beats, deadlines), ``fail_when``, creatures felled,
+    ``turn_facts`` (the way's facts), the pass over them (``rules/later.py``: one-time effects, ``fact:`` levers),
+    ``lever_pulls`` (a quest completed) and ``arc_turn`` (the way's reveals, the act's end, the next act asked for). Not played: time passing (opposition beats, deadlines), ``fail_when``, creatures felled,
     pressure offers and what people saw. The player's view is checked for the hidden truth while it is hidden (on
     offer, and after each stage before the reveal stage), and the story's cards for an unrevealed name after every
     stage. Returns the document, the leak checks and the last turn's revision."""
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.rules.arc.turn import arc_turn
-    from app.apps.rpg.rules.consequences import consequences, world_facts
-    from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls
+    from app.apps.rpg.rules.consequences import turn_facts, world_facts
+    from app.apps.rpg.rules.later import FactPass
+    from app.apps.rpg.rules.pressures import lever_pulls
     from app.apps.rpg.rules.quest import story
     from app.apps.rpg.rules.quest.arrival import quest_rewards
     from app.apps.rpg.rules.quest.progress import _given, giver_thanks
+    from app.apps.rpg.session.turn.world_tick import facts_lead_on
     from app.apps.rpg.world.causal_runtime import pull_levers
 
     def quest() -> dict[str, Any]:
@@ -267,19 +268,19 @@ def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: s
 
     def turn(made: list[Any]) -> None:  # the turn's steps after quest progress, each on what came before it
         nonlocal document
-        held_before = {fact: row for fact, row in world_facts(_sim(document)).items()}
+        facts = FactPass(_sim(document))
         document = _apply(document, made)
+        facts.note(made)
         changes = list(made)
-        for step in (lambda simulation: consequences(simulation, changes),
+        for step in (lambda simulation: turn_facts(simulation, changes),
+                     lambda simulation: facts_lead_on(facts, simulation),
                      lambda simulation: lever_pulls(simulation, changes, pull=lambda runtime, pulls, cause: pull_levers(
                          runtime, pulls, cause=cause)),
-                     lambda simulation: fact_effect_pulls(simulation, changes, held_before=held_before,
-                                                          pull=lambda runtime, pulls, cause: pull_levers(
-                                                              runtime, pulls, cause=cause)),
                      lambda simulation: arc_turn(simulation, changes, revision=revision)):
             more, _ = step(_sim(document))
             if more:
                 document = _apply(document, list(more))
+                facts.note(more)
                 changes += list(more)
 
     truth = str(quest().get("truth") or "")
@@ -313,7 +314,7 @@ def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: s
             facts = {**world_facts(_sim(document)), **{str(_d(row).get("fact")): {"value": _d(row).get("value", True)}
                                                       for row in taken.get("sets") or () if _d(row).get("fact")},
                      **({story.revealed_fact(quest_id): {"value": True}} if revealing else {})}
-            ended, _ = story.ending_changes(quest(), facts)
+            ended, _ = story.ending_changes(_sim(document), quest(), facts)
             made += [*ended, c.QuestStatusChanged(quest_id=quest_id, status="completed"),
                      *quest_rewards(_sim(document), quest())[0], *giver_thanks(_sim(document), quest())]
         turn(made)

@@ -14,11 +14,12 @@ import logging
 from typing import Any, Iterator, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
+from app.apps.rpg.foundation.state.changes import DialogueExchanged, EconomyAdvanced, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, TurnCounted, TurnPlayed, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import known as known_abilities
+from app.apps.rpg.rules.later import FactPass, causes_learned
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
@@ -26,7 +27,7 @@ from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, f
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, members_said
-from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
+from app.apps.rpg.session.turn.world_tick import clock_minute, facts_lead_on, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 
 # Each mechanic as the turn's outcome names it: its action type and family.
@@ -130,7 +131,7 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
 
 def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                       player: bool = True, seen: dict[str, Any] | None = None, start: int | None = None,
-                      ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+                      facts: FactPass | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
@@ -149,13 +150,15 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     (rules/word/deeds.py, news-and-reputation.md, 3), with ``seen``: who was present after the resolution, captured
     before the world's tick moved anyone (none where the hero did nothing, or was away); the talk follows it, so a
     deed's word is about before anyone talks. ``start``: the turn-start clock minute, where the hero's chosen eating
-    falls against a fast's day (belief-and-culture.md, 6.2)."""
+    falls against a fast's day (belief-and-culture.md, 6.2). ``facts``: the turn's pass over its facts (rules/later.py),
+    whose last run is here, once the hero's own facts are written: what they lead to fires once, however many days the
+    turn took. Why a fact the hero learned came about is said last."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.belief.course import course as belief_course
     from app.apps.rpg.rules.belief.judging import judging as belief_judging
     from app.apps.rpg.rules.belief.taboos import taboos_broken
     from app.apps.rpg.rules.combat.yielded import let_go
-    from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
+    from app.apps.rpg.rules.consequences import epilogue, turn_facts
     from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
@@ -173,7 +176,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
-    from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
+    from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.progress import quest_progress
@@ -186,11 +189,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     changes: list[StateChange] = []
     lines: list[str] = []
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
-    # The facts that held before the turn's steps (those the turn's mechanic wrote count as new), so a ``pressure``
-    # fact effect moves its pressure once, when its condition comes to hold, not each time a fact is written again.
-    written_first = {change.fact_id for change in applied if isinstance(change, FactSet)}
-    held_before = {fact: row for fact, row in world_facts(_d(_sections.simulation_state_of(document))).items()
-                   if fact not in written_first}
+    facts = facts or FactPass.after(_d(_sections.simulation_state_of(document)), applied)
     for step in (lambda simulation: settle_wayside(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
@@ -202,17 +201,14 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
-                 lambda simulation: consequences(simulation, [*applied, *changes]),
+                 lambda simulation: turn_facts(simulation, [*applied, *changes]),
+                 # what the facts changed since the last pass lead to (delayed-consequences.md, 3)
+                 lambda simulation: facts_lead_on(facts, simulation),
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  # the hero's deeds, after the hunts others took from a broker's board (guilds-and-fixers.md, 7)
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
                                                 pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
                                                                                                cause=cause)),
-                 # a ``pressure`` fact effect come to hold, with its package's source (main-story.md, State section)
-                 lambda simulation: fact_effect_pulls(simulation, [*applied, *changes],
-                                                      pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
-                                                                                                     cause=cause),
-                                                      held_before=held_before),
                  pressure_offers,
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  haul_offers,
@@ -265,10 +261,12 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # the talk within the hero's earshot, after every other step, so a deed done this turn can be
                  # talked of and the turn's banter is a thread (ambient-talk.md, 8)
                  lambda simulation: conversations(simulation, [*applied, *changes], revision=revision,
-                                                  player=player)):
+                                                  player=player),
+                 lambda simulation: ([], causes_learned(simulation, [*applied, *changes]))):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)
+            facts.note(made)
         changes += made
         lines += said
     return document, changes, lines
@@ -326,8 +324,10 @@ def run_planned_turn(
     from app.apps.rpg.session.turn.proposals import take_folded
 
     folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
+    facts = folded.facts_of(request.session_id, session)  # as the turn found them, and what was written since
     resolution = _paced(session, resolution)
     document, _ = reduce(session, resolution.changes)
+    facts.note(resolution.changes)
     open_turn = turn_still_open(session, document)
     if not open_turn and any(isinstance(change, TurnCounted) for change in resolution.changes):
         resolution = replace(resolution, changes=[*resolution.changes, TurnPlayed(
@@ -345,6 +345,7 @@ def run_planned_turn(
                           changes=resolution.changes, now=clock_minute(session), turn_key=turn_id)
     if lived.changes:
         document, _ = reduce(document, lived.changes)
+        facts.note(lived.changes)
     minutes = resolution.minutes + lived.minutes
     # who saw the turn's deeds, before the world's tick moves anyone (news-and-reputation.md, section 3)
     from app.apps.rpg.rules.word.deeds import presence as word_presence
@@ -352,7 +353,8 @@ def run_planned_turn(
     witnessed_by = word_presence(_d(_sections.simulation_state_of(document)))
     if minutes:  # the world moves on only when time passed
         road = resolution.stepped if planned.mechanic == "travel" else 0  # the journey's minutes (undertakings, 11)
-        tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road)
+        tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id, on_road=road,
+                                                facts=facts)
         document, _ = reduce(document, tick_changes)
     # a settlement left or come back to: what the hero sees had changed among people they met (npc-lives.md, 8)
     from app.apps.rpg.rules.aspirations.back import moved as came_and_went
@@ -361,12 +363,14 @@ def run_planned_turn(
                                     _d(_sections.simulation_state_of(document)))
     if back:
         document, _ = reduce(document, back)
+        facts.note(back)
         tick_changes, seen = [*tick_changes, *back], [*seen, *back_seen]
     # what the hero held or had ready, when the turn's time, a rest or a fall ended it (edge-reactions-and-sustain.md, 4)
     slipped = held_abilities.lived(_d(_sections.simulation_state_of(document)), [*resolution.changes, *lived.changes],
                                    resting=planned.mechanic == "rest" and not resolution.refused, counted=not open_turn)
     if slipped:
         document, _ = reduce(document, slipped)
+        facts.note(slipped)
     seen = [*lived.lines, *held_abilities.told(slipped), *body_said(session, document), *members_said(session, document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *tick_changes]
     quested: list[StateChange] = []
@@ -374,10 +378,12 @@ def run_planned_turn(
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
     if seen_taken:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by,
-                                                           start=clock_minute(session))
-    elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere;
-        # no one's talk is overheard on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        document, quested, quest_lines = turn_consequences(document, list(folded.changes), player=False)
+                                                           start=clock_minute(session), facts=facts)
+    elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *tick_changes]):
+        # the hero did nothing in the world, but what the load folded in and the turn's hours brought still lead
+        # somewhere (delayed-consequences.md, 3); a game put back had its effects already. No one's talk is overheard
+        # on such a turn (ambient-talk.md, 3: the player's turn in the world only)
+        document, quested, quest_lines = turn_consequences(document, went_on, player=False, facts=facts)
     applied += quested
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
@@ -527,6 +533,7 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     from app.apps.rpg.session.turn.proposals import take_folded
 
     folded = take_folded()
+    facts = folded.facts_of(request.session_id, session)
     seconds = int(request.action.get("elapsed_seconds") or request.elapsed_minutes * 60)
     asked = int(request.action.get("ticks") or 0)
     ticks = min(MAX_WORLD_TICKS, max(0, asked or seconds // SECONDS_PER_WORLD_TICK))
@@ -551,7 +558,9 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
                           now=clock_minute(session), away=True)  # away, no need rises; effects still run out
         document, _ = reduce(document, lived.changes)
         changes.extend(lived.changes)
-        tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id)
+        facts.note(lived.changes)
+        tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id,
+                                                facts=facts)
         document, _ = reduce(document, tick_changes)
         changes.extend(tick_changes)
         tick_changes = [*lived.changes, *tick_changes]
@@ -559,9 +568,12 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
         if slipped:  # what the hero held ran out while the player was away
             document, _ = reduce(document, slipped)
             changes.extend(slipped)
+            facts.note(slipped)
+            tick_changes = [*tick_changes, *slipped]
             seen = [*held_abilities.told(slipped), *seen]
     if ticks or folded.changes:  # a deadline may run out away; what the load folded in leads where it leads
-        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False)
+        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False,
+                                                           facts=facts)
         changes.extend(quested)
         seen = [*seen, *quest_lines]
     document, known = _knowledge(document, changes)

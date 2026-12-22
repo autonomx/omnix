@@ -865,14 +865,62 @@ class FactSet(_Change):
     source: str = ""
     known: bool = True
     told: str = ""  # the author's line for it, which "What has changed" shows while the hero knows it
+    because: str = ""  # its cause, for the hero's own journal (delayed-consequences.md, section 3)
+    order: int | None = None  # only a landing gives one, its deed's; else the reducer takes the next
+
+
+class FactClaimed(_Change):
+    """A write of the value a fact holds already (delayed-consequences.md, section 3): a newer deed about it, which
+    changes nothing in the world. It may teach the hero (``known``), and gives ``told`` and ``because`` to a fact
+    that has no line. ``rules/later.py`` makes it."""
+
+    type: Literal["fact_claimed"] = "fact_claimed"
+    fact_id: str = Field(min_length=1)
+    value: str | int | bool
+    source: str = ""
+    known: bool = False
+    told: str = ""
+    because: str = ""
+    order: int | None = None
+
+
+class LaterFactSet(_Change):
+    """A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,
+    with the order of the deed that wrote it, which the reducer gives. ``told_at``: ``"hero"``, or the places it is
+    told at; nothing for a ``silent`` row. An id is made once in a campaign."""
+
+    type: Literal["later_fact_set"] = "later_fact_set"
+    row_id: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    fact_id: str = Field(min_length=1)
+    value: str | int | bool
+    due: int = Field(ge=0)
+    told: str = ""
+    because: str = ""
+    told_at: Literal["hero"] | list[str] = Field(default_factory=list)
+    silent: bool = False
+    unless: dict[str, Any] = Field(default_factory=dict)
+    needs_alive: str = ""
+
+
+class LaterFactSettled(_Change):
+    """A waiting fact's day came: it ``landed``, only ``claimed`` a value that held, or was ``dropped``, and why."""
+
+    type: Literal["later_fact_settled"] = "later_fact_settled"
+    row_id: str = Field(min_length=1)
+    outcome: Literal["landed", "claimed", "dropped"]
+    reason: str = ""
+    day: int = Field(default=0, ge=0)
 
 
 class FactLearned(_Change):
-    """The hero comes to know a fact that holds, by seeing it or being told."""
+    """The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches
+    what it tells and no more; without one they learn what is so."""
 
     type: Literal["fact_learned"] = "fact_learned"
     fact_id: str = Field(min_length=1)
     source: str = ""
+    word_id: str = ""
 
 
 class StandingChanged(_Change):
@@ -1038,7 +1086,7 @@ class WordHushed(_Change):
 
 class WordHeard(_Change):
     """The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and
-    how; ``line`` is what they heard, for the journal."""
+    how; ``line`` is what they heard, for the journal. ``own_deed``: they learned what it tells by doing it again."""
 
     type: Literal["word_heard"] = "word_heard"
     word_id: str = Field(min_length=1)
@@ -1046,7 +1094,7 @@ class WordHeard(_Change):
     named: bool = False
     day: int = Field(default=0, ge=0)
     settlement: str = ""
-    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller"] = "asked"
+    how: Literal["asked", "paid", "there", "overheard", "messenger", "traveller", "own_deed"] = "asked"
     line: str = Field(default="", max_length=600)
 
 
@@ -4060,7 +4108,8 @@ StateChange = Annotated[
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
-    | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
+    | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | FactLearned
+    | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
     | WordHeard | LieExposed | BoastTried | WordDropped | WordCaravansRead | ChallengerMet | LivesSeason | LivesExpected
     | PersonBorn | LivesNamed | PersonDied | InventionAdded | AreaDetailed | SiteFound

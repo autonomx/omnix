@@ -606,7 +606,9 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
         from app.apps.rpg.session.turn.body import lived_through
         from app.apps.rpg.session.turn.world_tick import clock_minute
         from app.apps.rpg.foundation.state.access import state_revision_of
+        from app.apps.rpg.rules.later import FactPass
 
+        facts = FactPass(_d(session.get("simulation_state")))
         document, _ = reduce(session, resolution.changes)
         key = f"sim:{_d(document.get('state')).get('turn_count')}"
         body = lived_through(document, minutes=resolution.minutes, stepped=resolution.stepped,
@@ -616,8 +618,9 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
         extra = body.minutes
         if lived:
             document, _ = reduce(document, lived)
+        facts.note([*resolution.changes, *lived])
         if resolution.minutes + extra:
-            ticked, _, _ = world_tick(document, minutes=resolution.minutes + extra, turn_key=key)
+            ticked, _, _ = world_tick(document, minutes=resolution.minutes + extra, turn_key=key, facts=facts)
             document, _ = reduce(document, ticked)
         else:
             ticked = []
@@ -625,7 +628,8 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
         # 3), so a simulation that never saves would make the same one again and lose the turn to its rejection.
         runtime = _d(document.get("runtime_state"))
         document = {**document, "runtime_state": {**runtime, "state_revision": int(state_revision_of(runtime) or 0) + 1}}
-        document, _, _ = turn_consequences(document, [*resolution.changes, *lived, *ticked])  # step 5: what it led to
+        document, _, _ = turn_consequences(document, [*resolution.changes, *lived, *ticked],
+                                           facts=facts)  # step 5: what it led to
     except ChangeRejected:
         return session, False
     return document, True

@@ -520,6 +520,20 @@ class FactsSection(Section):
                    standing={str(group): _int(value) for group, value in standing.items()})
 
 
+class LaterFactsSection(Section):
+    """The facts that wait for their day (docs/rpg/design/delayed-consequences.md, section 7): the waiting rows by id,
+    the ids made so far and the last order number given; written by its changes alone
+    (``foundation/state/facts_book.py``)."""
+
+    PATHS = (("simulation_state", "later_facts"),)
+
+    later_facts: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LaterFactsSection:
+        return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
+
+
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
     a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
@@ -816,6 +830,7 @@ SECTIONS: dict[str, type[Section]] = {
     "social": SocialSection,
     "aspirations": AspirationsSection,
     "homes": HomesSection,
+    "later_facts": LaterFactsSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}
