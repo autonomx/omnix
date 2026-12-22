@@ -543,6 +543,10 @@
     "sha256": "c8a85667e16a7f454687221333195e027870f90709f9f25723b3a9c6270ea8c1",
     "version": "1"
   },
+  "rpg.narration_odd_check": {
+    "sha256": "35dc82810f19a0235bd96c7db08f2199fb804b2b1f2f772251df77d4e4555fca",
+    "version": "1"
+  },
   "rpg.narration_runtime_narration_legacy.prompt": {
     "sha256": "cbb935b7024b585cb4bd4f935ae3120f42ea351eb2af0bf8a2964022db6c9145",
     "version": "1"

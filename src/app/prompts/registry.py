@@ -93,6 +93,7 @@ PROMPT_MODULES: tuple[str, ...] = (
     "app.apps.rpg.narration.game_master.layer_call",
     "app.apps.rpg.narration.game_master.telling_call",
     "app.apps.rpg.narration.chatter_lines",
+    "app.apps.rpg.narration.odd_check",
     "app.apps.rpg.narration.talk_lines",
     "app.apps.rpg.narration.lives_names",
     "app.apps.rpg.genesis.worlds.providers.single_pass",

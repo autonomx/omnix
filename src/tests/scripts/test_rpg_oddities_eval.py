@@ -129,3 +129,13 @@ def test_a_second_try_told_what_was_odd_is_never_what_the_narrator_was_given() -
     summary = odd.report(rows)
     assert summary["sets"]["juno"]["checked"] == {"scenes": 2, "written_again": 1, "median_added_ms": 11001}
     assert "of which 1 were written again" in odd.readable(rows, summary, argparse.Namespace(model="haiku"))
+
+
+def test_a_scene_told_in_the_rules_own_words_is_no_narrated_scene() -> None:
+    assert odd.by_rules({"generation": {"source": "deterministic_writer"}})
+    assert not odd.by_rules({"generation": {"source": "structured_provider"}}) and not odd.by_rules(None)
+    rows = [scene(read={"counted": []}, by_rules=False), scene(by_rules=True)]
+    summary = odd.report(rows)
+    juno = summary["sets"]["juno"]
+    assert (juno["scenes"], juno["unread"], juno["in_the_rules_own_words"], juno["off_record"]["n"]) == (1, 0, 1, 1)
+    assert "1 more told in the rules' own words" in odd.readable(rows, summary, argparse.Namespace(model="haiku"))

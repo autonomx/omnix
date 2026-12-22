@@ -270,6 +270,11 @@ def checked(calls: list[dict[str, Any]]) -> dict[str, Any]:
             "again": len(again), "again_ms": round(sum(call.get("ms") or 0 for call in again))}
 
 
+def by_rules(told: Any) -> bool:
+    """Whether the player was shown the rules' own words, the narrator's having failed twice: no narrated scene."""
+    return ((told or {}).get("generation") or {}).get("source") == "deterministic_writer"
+
+
 class Player:
     def __init__(self, args: argparse.Namespace) -> None:
         self.runner = narration.Runner(args.provider, False, model=args.model, effort=args.effort)
@@ -297,6 +302,7 @@ class Player:
                 scenes += 1
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
                        "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:], "checked": checked(calls),
+                       "by_rules": by_rules(body.get("canonical_narrative_response")),
                        **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
                 print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code}) for {step['command']!r}, "
@@ -340,14 +346,16 @@ class Player:
 def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for kind in SCENES:
-        scenes = [row for row in rows if row["kind"] == kind]
+        played = [row for row in rows if row["kind"] == kind]
+        scenes = [row for row in played if not row.get("by_rules")]
         read = [row for row in scenes if "counted" in row.get("read", {})]
 
         def with_one(charge: str, by: str = "") -> dict[str, Any]:
             return proportion(sum(any(odd["charge"] == charge and by in ("", odd["told_by"]) for odd in row["read"]["counted"])
                                   for row in read), len(read))
-        if scenes:
-            out[kind] = {"scenes": len(scenes), "unread": len(scenes) - len(read), "leaks": with_one("leak"),
+        if played:
+            out[kind] = {"scenes": len(scenes), "in_the_rules_own_words": len(played) - len(scenes),
+                         "unread": len(scenes) - len(read), "leaks": with_one("leak"),
                          "off_record": with_one("off_record"), "by_the_narrator": with_one("off_record", "narrator"),
                          "by_a_person": with_one("off_record", "a person")}
             looked = [row["checked"] for row in scenes if row.get("checked", {}).get("reads")]
@@ -379,7 +387,8 @@ def readable(rows: list[dict[str, Any]], summary: dict[str, Any], args: argparse
     """Every scene with an odd thing that counted, and what was let go, for a person to read."""
     out = [f"# Odd things told by {args.model or 'the scripted model'}", ""]
     for kind, row in summary["sets"].items():
-        out.append(f"- {kind}: {row['scenes']} scenes ({row['unread']} unread), {row['off_record']['successes']} with an odd "
+        out.append(f"- {kind}: {row['scenes']} scenes ({row['unread']} unread, and {row['in_the_rules_own_words']} more "
+                   f"told in the rules' own words, which don't count), {row['off_record']['successes']} with an odd "
                    f"thing not on the record ({row['by_the_narrator']['successes']} told by the narrator, "
                    f"{row['by_a_person']['successes']} by a person), {row['leaks']['successes']} with a leak.")
         if "checked" in row:
@@ -447,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
     for kind, asked_for in (("juno", args.juno), ("ordinary", args.ordinary)):
         wanted = asked_for - sum(row["kind"] == kind for row in rows)
         for row in getattr(player, kind)(wanted, SEED + len(rows)):
-            if judge is not None:
+            if judge is not None and not row["by_rules"]:
                 try:
                     row["read"] = read_scene(judge, row)
                 except Exception as exc:  # a scene that couldn't be read is reported as unread, never as clean

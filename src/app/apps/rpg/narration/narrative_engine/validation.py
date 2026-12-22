@@ -241,6 +241,11 @@ def _word_count(blocks: Sequence[NarrativeBlock]) -> int:
     return sum(len(block.text.split()) for block in blocks)
 
 
+TOO_LONG = "word_budget_exceeded"
+# The writer is asked for the budget; a little over it is no fault worth writing the scene again for.
+_LENGTH_SLACK = 1.25
+
+
 class NarrativeValidator:
     """Validate structure, evidence, knowledge, claims, agency, and output quality."""
 
@@ -379,8 +384,9 @@ class NarrativeValidator:
         sequences = [block.sequence for block in blocks]
         if sequences != sorted(sequences) or len(sequences) != len(set(sequences)):
             issues.append(ValidationIssue("invalid_sequence", "Blocks are not in a unique ascending sequence."))
-        if _word_count(blocks) > plan.word_budget[1]:
-            issues.append(ValidationIssue("word_budget_exceeded", "Response exceeds the configured maximum word budget."))
+        words = _word_count(blocks)
+        if words > plan.word_budget[1] * _LENGTH_SLACK:
+            issues.append(ValidationIssue(TOO_LONG, f"It is {words} words long; at most {plan.word_budget[1]} are wanted."))
         return ValidationReport(
             passed=not issues,
             issues=tuple(issues),
@@ -593,6 +599,19 @@ def revision_feedback(report: ValidationReport) -> dict[str, Any]:
     return {"reason": "validation_failed", "failed_checks": issues, "instructions": guidance}
 
 
+class _AnyLength(NarrativeValidator):
+    """Another validator, which lets a scene's length be."""
+
+    def __init__(self, validator: NarrativeValidator) -> None:
+        self._validator = validator
+
+    def validate(self, *args: Any, **kwargs: Any) -> ValidationReport:
+        report = self._validator.validate(*args, **kwargs)
+        issues = tuple(issue for issue in report.issues if issue.code != TOO_LONG)
+        return replace(report, passed=not issues, issues=issues,
+                       metadata={**dict(report.metadata), "grounding_passed": not issues})
+
+
 def _validate_and_repair(
     request: TurnPresentationRequest,
     plan: NarrativePlan,
@@ -600,8 +619,13 @@ def _validate_and_repair(
     result: WriterResult,
     validator: NarrativeValidator,
     repairer: NarrativeRepairer,
+    *,
+    any_length: bool = False,
 ) -> tuple[ValidatedWriterResult | None, ValidationReport]:
-    """The validated result after deterministic and claim repair, or the last failing report."""
+    """The validated result after deterministic and claim repair, or the last failing report. ``any_length``: a scene
+    already written again is shown however long it is, since what stands in for it is the rules' own words."""
+    if any_length:
+        validator = _AnyLength(validator)
     report = validator.validate(request, plan, evidence, result.blocks)
     if report.passed:
         return ValidatedWriterResult(result, report, False), report
@@ -656,7 +680,8 @@ def _revise_with_feedback(
     except Exception:
         logger.warning("rpg narrative revision call failed", exc_info=True)
         return None
-    validated, still_failing = _validate_and_repair(request, plan, evidence, revised, validator, repairer)
+    validated, still_failing = _validate_and_repair(
+        request, plan, evidence, revised, validator, repairer, any_length=True)
     _record_outcome(validated, still_failing)
     if validated is None:
         logger.info(
@@ -678,8 +703,8 @@ def _revise_with_feedback(
 
 def _read_for_odd(request: TurnPresentationRequest) -> bool:
     """Whether the scene is a deep quest's, which is read once more before it is shown (deep-quests.md, 6; Q-848). A
-    speaker's answer was read where it was written (``session/turn/dialogue.py``)."""
-    return request.metadata.get("read_for_odd") is True and not request.metadata.get("dialogue_quality_context")
+    speaker's answer is read where it is written (``session/turn/dialogue.py``) and is adopted, never written here."""
+    return request.metadata.get("read_for_odd") is True
 
 
 def _draft_of(request: TurnPresentationRequest) -> Any:
@@ -725,7 +750,7 @@ def _nothing_odd(
     cut = [block if text == block.text else replace(block, text=text, claims=(), metadata=_reanchored(block, text))
            for block in written.writer_result.blocks if (text := without(block.text, odd))]
     blocks = infer_claims(request, plan, evidence, cut)
-    report = validator.validate(request, plan, evidence, blocks)
+    report = _AnyLength(validator).validate(request, plan, evidence, blocks)
     if not report.passed:
         return None, told
     history = (*written.validation.repair_history, "odd_thing_left_out")

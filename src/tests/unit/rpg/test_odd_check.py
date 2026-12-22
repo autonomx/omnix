@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
 
 import pytest
 
@@ -178,14 +177,39 @@ def test_a_scene_with_nothing_left_falls_back_to_the_rules_own_words(monkeypatch
     assert "Bran looks up." not in _text(result) and _text(result) and result.fallback_used
 
 
-@pytest.mark.parametrize("metadata", [{"read_for_odd": False}, {"dialogue_quality_context": {"x": 1}}])
-def test_other_scenes_and_a_speakers_answer_are_not_read_here(monkeypatch, metadata) -> None:
-    request, plan, evidence = _setup()
-    request = replace(request, metadata={**request.metadata, **metadata})
+def test_a_scene_of_no_deep_quest_is_not_read(monkeypatch) -> None:
+    request, plan, evidence = _setup(read_for_odd=False)
     read, writer = _reads(monkeypatch, "A latch hangs loose."), _Writer("A latch hangs loose.")
     with narration_draft_context("session:odd", "submit:odd"):
         write_validate_repair(request, plan, evidence, writer=writer)
     assert not read and all(writer.drafts)
+
+
+def test_a_scene_is_read_whatever_talk_it_is_told_with(monkeypatch) -> None:
+    """Every scene of the game's carries a dialogue context: it is no sign of an answer already read."""
+    request, plan, evidence = _setup(dialogue_quality_context={"mode": "general", "speaker_ids": []})
+    read = _reads(monkeypatch)
+    write_validate_repair(request, plan, evidence, writer=_Writer(""))
+    assert len(read) == 1
+
+
+def test_a_little_over_the_budget_is_no_fault(monkeypatch) -> None:
+    request, plan, evidence = _setup(read_for_odd=False)
+    most = plan.word_budget[1]
+    writer = _Writer(" ".join(f"Rain{at} falls." for at in range(most // 2)))
+    result = write_validate_repair(request, plan, evidence, writer=writer)
+    assert most < len(_text(result).split()) <= most * 1.25 and len(writer.requests) == 1
+
+
+def test_a_scene_far_too_long_is_written_once_more_and_then_shown(monkeypatch) -> None:
+    """What would stand in for it is the rules' own words, dice and all."""
+    request, plan, evidence = _setup(read_for_odd=False)
+    most = plan.word_budget[1]
+    writer = _Writer(" ".join(f"Rain{at} falls." for at in range(most)))
+    result = write_validate_repair(request, plan, evidence, writer=writer)
+    assert len(writer.requests) == 2 and not result.fallback_used and len(_text(result).split()) > most
+    told = json.dumps(writer.requests[1].metadata["narrative_revision_feedback"])
+    assert f"at most {most} are wanted" in told
 
 
 def test_the_flag_reaches_the_narrator() -> None:

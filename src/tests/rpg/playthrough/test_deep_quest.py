@@ -2,12 +2,18 @@
 Docks, from its first answer to its last, through the production routes."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pytest
 
+from app.apps.rpg.narration.narrative_engine import service as narrative_service
+from app.apps.rpg.narration.narrative_engine.writer import StructuredNarrativeWriter
 from app.apps.rpg.rules import checks
+from tests.rehearsal.rpg.recording import recorded_writer
 from tests.rpg.playthrough.campaigns import POSTGRES, Playthrough
+from tests.rpg.playthrough.scripted_model import Role
 
 pytestmark = POSTGRES
 QUEST = "ent:quests:a-shift-nobody-worked"
@@ -78,6 +84,18 @@ def unsaid(play: Playthrough) -> dict[str, str]:
         if not row.get("state"):
             out[f"{at}.question"] = row["question"]
     return {where: text for where, text in out.items() if len(text) > 24}
+
+
+@contextmanager
+def narrated_by(write: Any) -> Iterator[None]:
+    """The scenes of the turns within are written by ``write``."""
+    writer = narrative_service._production_writer
+    narrative_service._production_writer = lambda: StructuredNarrativeWriter(
+        recorded_writer(write), provider="scripted", model="scripted")
+    try:
+        yield
+    finally:
+        narrative_service._production_writer = writer
 
 
 @pytest.fixture
@@ -230,3 +248,34 @@ def test_following_up_what_nobody_put_there_costs_nothing(launch, quiet, recorde
     assert shown(play) == log and play.inventory() == pack
     assert len(quest(play)["layers"]) == 3 and found(play, 0) == {"his-account"}
     quiet(play)
+
+
+def test_a_scene_the_narrator_tells_is_read_before_it_is_shown(launch) -> None:
+    """Q-848, through the turn itself: read while a question of Juno's is on, and what is odd in it is not shown."""
+    play = launch("vesper", opening="black-rain-rising")
+    extra = "A fresh scratch runs across the door."
+    write = play.model.write_narrative
+
+    def with_a_scratch(payload: dict[str, Any]) -> dict[str, Any]:
+        answer = write(payload)
+        answer["blocks"][-1]["text"] += f" {extra}"
+        return answer
+
+    def looked(odd: list[str]) -> tuple[str, list[str]]:
+        play.model.answer(Role.AUDIT, {"odd": odd})
+        before = len(play.model.calls)
+        with narrated_by(with_a_scratch):
+            body = play.turn("I look around.")
+        return body["visible_response"]["plain_text"], play.model.roles(before)
+
+    told, roles = looked([])
+    assert extra in told and roles.count("audit") == 1 and roles.count("narration") == 1
+    told, roles = looked([extra])
+    assert told.strip() and extra not in told, "left out when it is written twice"
+    assert roles.count("narration") == 2 and roles.count("audit") == 2
+
+
+def test_a_scene_of_no_deep_quest_is_not_read(launch) -> None:
+    play = launch("aurelia")
+    play.turn("I look around.")
+    assert "narration" in play.model.roles() and "audit" not in play.model.roles()
