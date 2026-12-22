@@ -225,7 +225,7 @@ class _Turn:
         """Whether it is what an open step of a running quest wants given, or the favour an ask of theirs takes: a
         thing done for something, not a gift."""
         from app.apps.rpg.rules.dialogue.asks import payable_asks
-        from app.apps.rpg.rules.quest.progress import step_ways
+        from app.apps.rpg.rules.quest.progress import hero_ways
 
         named = {change.item_id, change.definition_id} - {""}
         if any(_s(_d(_d(row.get("ways")).get("favour")).get("item")) in named
@@ -236,7 +236,7 @@ class _Turn:
             stage = int(_d(quest.get("progress")).get("stage") or 0)
             if quest.get("status") not in _RUNNING or stage >= len(steps):
                 continue
-            for conditions, _told in step_ways(_d(steps[stage])):
+            for _, conditions, _told in hero_ways(self.before, _d(steps[stage])):
                 if any(_s(row.get("give")) in named and _s(row.get("target")) in {"", change.to_npc}
                        for row in conditions if row.get("give")):
                     return True

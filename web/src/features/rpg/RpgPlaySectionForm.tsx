@@ -1,4 +1,5 @@
 import type { RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
+import { CONDUCT_WORDS, conductChoice, conductMark } from './rpgConductSectionFields';
 import { CHECK_KINDS, CONDITION_SUBJECTS, priceTotal, storedPrice, type CoinUnit, type NameOf, type PlayField, type PlayRow, type PlayRows, type RefKind } from './rpgPlaySectionFields';
 
 /** A play section's rows as a form (RQ-4.1): each row a collapsible card of its fields; lists within lists. */
@@ -71,6 +72,22 @@ function LeverInput({ value, onChange, context }: { value: unknown; onChange: (n
         {refs.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select>
     </span>
+  );
+}
+
+function ConductSelect({ value, onChange }: { value: unknown; onChange: (next: PlayRow) => void }) {
+  const current = conductChoice(value);
+  const known = CONDUCT_WORDS.some(([scale, , words]) => words.some((word) => `${scale}:${word.toLowerCase()}` === current));
+  return (
+    <select value={current} onChange={(event) => onChange(conductMark(event.currentTarget.value))}>
+      <option value="">Anyone</option>
+      {current && !known ? <option value={current}>{current} (no word of the hero’s conduct)</option> : null}
+      {CONDUCT_WORDS.map(([scale, label, words]) => (
+        <optgroup key={scale} label={label}>
+          {words.map((word) => <option key={word} value={`${scale}:${word.toLowerCase()}`}>{word}</option>)}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 
@@ -193,6 +210,8 @@ function FieldInput({ field, value, row, onChange, context }: {
       return <PriceInput nullable={field.nullable} value={value} onChange={onChange} coins={context.coins} />;
     case 'lever':
       return <LeverInput value={value} onChange={onChange} context={context} />;
+    case 'conduct':
+      return <ConductSelect value={value} onChange={onChange} />;
     case 'subject':
       return <SubjectInput kind={row[field.by]} value={value} onChange={onChange} context={context} />;
     case 'group':

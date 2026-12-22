@@ -6906,6 +6906,27 @@ export interface components {
             target: string;
         };
         /**
+         * ConductLabel
+         * @description A world's own single scale for what the hero's deeds say of them (conduct-and-character.md, 5; Q-794): its two
+         *     ends, the low one first, up to three words on each side, the mildest first, and how much each of the four scales
+         *     counts in it (below 0: the other way). Worked out from the four each time, never stored.
+         */
+        ConductLabel: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Ends */
+            ends: [
+                string,
+                string
+            ];
+            /** High */
+            high: string[];
+            /** Low */
+            low: string[];
+        };
+        /**
          * ConductMoved
          * @description What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order
          *     they were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the
@@ -12526,6 +12547,7 @@ export interface components {
              * @default []
              */
             budgets: components["schemas"]["LevelBudget"][];
+            conduct?: components["schemas"]["ConductLabel"] | null;
             /**
              * @default {
              *       "providers": []
@@ -13472,7 +13494,7 @@ export interface components {
          *     it leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to
          *     (who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or
          *     someone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears
-         *     on (``concerns``).
+         *     on (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5).
          */
         QuestWay: {
             /**
@@ -13487,6 +13509,10 @@ export interface components {
             concerns: string[];
             /** Conditions */
             conditions: components["schemas"]["QuestCondition"][];
+            /** Conduct */
+            conduct?: {
+                [key: string]: string;
+            };
             /**
              * Gives
              * @default []
@@ -15051,6 +15077,8 @@ export interface components {
         RpgConductWord: {
             /** Acts */
             acts: components["schemas"]["RpgConductAct"][];
+            /** Ends */
+            ends?: string[];
             /** Word */
             word: string;
         };
@@ -21048,6 +21076,11 @@ export interface components {
              * @default
              */
             quest: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
             /**
              * Refused
              * @default

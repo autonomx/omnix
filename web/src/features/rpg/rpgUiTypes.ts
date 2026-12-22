@@ -29,6 +29,8 @@ export interface RpgHeroSummaryPreview {
 export interface RpgCharacterWord {
   word: string;
   acts: { text: string; when: string }[];
+  /** A world's own scale (conduct-and-character.md, 5): what it runs between, the low end first. */
+  ends?: string[];
 }
 
 export interface RpgYourCharacterPreview {
@@ -246,6 +248,8 @@ export interface RpgQuickActionPreview {
   group?: '' | 'story' | 'go' | 'more';
   /** The quest a story card serves (its title), shown beside it in the Story menu. */
   quest?: string;
+  /** Why a story card is there at all: the hero's conduct opened it ("Because you are merciful"). */
+  reason?: string;
   /** In a fight, what it takes of the hero's points, and why they can't pay it (action-points.md, 8). */
   price?: number;
   refused?: string;

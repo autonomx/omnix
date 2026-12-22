@@ -11,7 +11,9 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.contracts import step_address, step_ways
+from app.apps.rpg.rules.conduct import ways as conduct_ways
+from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
 
 _LOGGER = logging.getLogger(__name__)
@@ -20,15 +22,15 @@ MAX_STORY = 8
 
 
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
-         group: str = "", quest: str = "", **slots: Any) -> Suggestion:
-    """A card: what it shows, the command its log keeps, the reading it plays, and where the play screen files it
-    (``Suggestion.group``)."""
+         group: str = "", quest: str = "", reason: str = "", **slots: Any) -> Suggestion:
+    """A card: what it shows, the command its log keeps, the reading it plays, where the play screen files it
+    (``Suggestion.group``), and why it is there when that is the hero's conduct (``reason``: no model reads it)."""
     action: dict[str, Any] = {"family": family, **({"target_id": target_id} if target_id else {}),
                               **({"second_target_id": second_target_id} if second_target_id else {}),
                               **({"check": check} if check else {}),
                               **({"slots": {key: value for key, value in slots.items() if value}}
                                  if any(slots.values()) else {})}
-    return Suggestion(label=label, command=command, action=action, group=group, quest=quest)
+    return Suggestion(label=label, command=command, action=action, group=group, quest=quest, reason=reason)
 
 
 def dealt(document: Mapping[str, Any], rows: list[Suggestion]) -> list[dict[str, Any]]:
@@ -49,9 +51,23 @@ def offered_now(document: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _once(offered: list[Suggestion]) -> list[Suggestion]:
-    """Each command once, the first that offers it kept: a road a quest asks for stays filed under the story."""
-    seen: set[str] = set()
-    return [row for row in offered if not (row.command in seen or seen.add(row.command))]
+    """Each command once, the first that offers it kept: a road a quest asks for stays filed under the story. Two that
+    each answer a way of a step (``step``), and not the same one, are both kept, for what is said is told apart by it.
+    Of others alike, one with a reason takes the first one's place (conduct-and-character.md, 5)."""
+    kept: list[Suggestion] = []
+    for row in offered:
+        alike = [at for at, one in enumerate(kept) if one.command == row.command]
+        step = _step_of(row)
+        same = next((at for at in alike if not step or _step_of(kept[at]) in {"", step}), None)
+        if same is None:
+            kept.append(row)
+        elif row.reason and not kept[same].reason and _step_of(kept[same]) == step:
+            kept[same] = row
+    return kept
+
+
+def _step_of(row: Suggestion) -> str:
+    return _s(_d(row.action.get("slots")).get("step"))
 
 
 def standing_cards(fighting: bool) -> list[Suggestion]:
@@ -218,51 +234,56 @@ class _QuestCards:
         found = self._where.get(npc_id)
         return found.location_id if found else ""
 
-    def go(self, place_id: str, title: str, quest_places: set[str]) -> None:
+    def go(self, place_id: str, title: str, quest_places: set[str], reason: str = "") -> None:
         """Set out for a place, when it is elsewhere and the hero knows of it (or the quest names it)."""
         name = _s(_d(self.places.get(place_id)).get("name"))
         if name and place_id != self.here and (place_id in self.known or place_id in quest_places):
-            self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title))
+            self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title,
+                                     reason=reason))
 
-    def seek(self, npc_id: str, title: str, quest_places: set[str]) -> str:
+    def seek(self, npc_id: str, title: str, quest_places: set[str], reason: str = "") -> str:
         """Someone a step names: their name when they are here, else the road to where they are."""
         if npc_id in self.present:
             return self.present[npc_id]
-        self.go(self.where(npc_id), title, quest_places)
+        self.go(self.where(npc_id), title, quest_places, reason)
         return ""
 
     def step(self, quest: Mapping[str, Any]) -> None:
-        """What a quest's open step asks now, each way of it."""
+        """What a quest's open step asks now, each way of it open to this hero."""
         steps, stage = [_d(step) for step in _l(quest.get("steps"))], int(_d(quest.get("progress")).get("stage") or 0)
         if quest.get("status") != "active" or stage >= len(steps):
             return
         title, quest_id = _s(quest.get("title")), _s(quest.get("quest_id") or quest.get("id"))
         quest_places = {_s(place) for place in _l(quest.get("locations"))}
-        for index, (way, _) in enumerate(step_ways(steps[stage])):
+        for index, way, _ in hero_ways(self.simulation, steps[stage]):
+            why = conduct_ways.reason(self.simulation, way_marks(steps[stage], index).get(conduct_ways.MARK))
             for condition in way:
-                self.condition(condition, title, quest_places, step_address(quest_id, _s(steps[stage].get("id")), index))
+                self.condition(condition, title, quest_places,
+                               step_address(quest_id, _s(steps[stage].get("id")), index), why)
 
-    def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str) -> None:
+    def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str,
+                  why: str = "") -> None:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
             if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
                 self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
-                                         group="story", quest=title))
+                                         group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
-                self.go(sorted(quest_places)[0], title, quest_places)
+                self.go(sorted(quest_places)[0], title, quest_places, why)
         elif condition.get("reach"):  # the step names it: the hero sets out for it
-            self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])})
+            self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])}, why)
         elif condition.get("talk"):
-            name = self.seek(_s(condition["talk"]), title, quest_places)
+            name = self.seek(_s(condition["talk"]), title, quest_places, why)
             if name:  # the step answered by what is said to them (EV-3): the card names it
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
-                                         _s(condition["talk"]), group="story", quest=title, step=address))
+                                         _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
-            name = self.seek(target, title, quest_places) if target else ""
+            name = self.seek(target, title, quest_places, why) if target else ""
             if name:
                 self.offered.append(card(f"Give {item} to {name}", f"I give {item} to {name}.", "give",
-                                         _s(condition["give"]), second_target_id=target, group="story", quest=title))
+                                         _s(condition["give"]), second_target_id=target, group="story", quest=title,
+                                         reason=why))
 
 
 def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> list[Suggestion]:

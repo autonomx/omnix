@@ -193,6 +193,7 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
     """What is wrong with the real people's marks (real-people.md, 1 and 3): a way's marks by the rule a package's
     fold also uses (``rules/quest/marks.marks_problem``); a quest's item that is also someone's ware; a fact's or way's
     ``concerns`` naming nothing of the world; and an authored profile that cannot stand."""
+    from app.apps.rpg.rules.conduct import ways as conduct_ways
     from app.apps.rpg.rules.dialogue.profiles import checked_profile
     from app.apps.rpg.rules.quest.marks import marks_problem, people_named
 
@@ -220,6 +221,8 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
                           if marks.get("needs") == "item" and item in wares]
                 found += [f"play_section_unknown_concern:quests:{row}" for row in _rows(marks.get("concerns"))
                           if row not in concerned]
+            found += [f"play_section_bad_marks:quests:{quest.get('id')}:{step_index}:{index}:{problem}"
+                      for index, problem in conduct_ways.problems(step)]
             earlier |= named
     for knowledge in sections.knowledge:
         for fact in knowledge.facts:

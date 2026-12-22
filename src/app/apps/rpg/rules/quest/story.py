@@ -1103,9 +1103,10 @@ def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
 def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     """A quest row as it may leave the server (section 4): an authored quest as it is; a story quest with only its
     title, premise, giver, places, the stages done and the current one (its summary and its ways' labels), and a
-    deadline once it runs; a held one not at all."""
+    deadline once it runs; a held one not at all. An authored quest's ways marked with a conduct stay behind: the
+    player hears of one by its card, and nobody else does (conduct-and-character.md, 5)."""
     if row.get("story") is not True:
-        return dict(row)
+        return _without_marked_ways(row)
     if row.get("status") == "held":
         if _s(row.get("director")):  # a director's quest waits for its giver in the log (director-quests.md)
             from app.apps.rpg.rules.quest.director import held_row
@@ -1134,6 +1135,32 @@ def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     return shown
 
 
+def _without_marked_ways(row: Mapping[str, Any]) -> dict[str, Any]:
+    """An authored quest without the ways its author marked with a conduct; the branches taken are numbered as the ways
+    left are, and one taken by a marked way isn't among them."""
+    quest = dict(row)
+    left: dict[int, list[int]] = {}  # by step: the ways that stay
+    steps = []
+    for stage, step in enumerate(map(_d, _l(row.get("steps")))):
+        ways = _l(step.get("any_of"))
+        stay = [index for index, way in enumerate(ways) if "conduct" not in _d(way)]
+        if len(stay) < len(ways):
+            left[stage] = stay
+            step = {**step, "any_of": [ways[index] for index in stay]}
+        steps.append(step)
+    if not left:
+        return quest
+    quest["steps"] = steps
+    progress = _d(row.get("progress"))
+    if _l(progress.get("branches")):
+        quest["progress"] = {**progress, "branches": [
+            {**taken, "branch": left[stage].index(branch)} if stage in left else taken
+            for taken in map(_d, _l(progress["branches"]))
+            for stage, branch in [(int(taken.get("stage") or 0), int(taken.get("branch") or 0))]
+            if stage not in left or branch in left[stage]]}
+    return quest
+
+
 # An overheard conversation's plan as a turn's report carries it: its speakers, kind and gist, not its lists.
 _HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 
@@ -1141,8 +1168,10 @@ _HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard
+    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard, QuestOffered
 
+    if isinstance(change, QuestOffered):  # a quest that comes with its offer
+        return change.model_copy(update={"quest": public_row(change.quest) or {}}) if change.quest else change
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
     if isinstance(change, QuestChapterAdded):

@@ -195,6 +195,12 @@ def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, mo
         simulation["conduct"] = conduct_book.part_of({
             "scales": {**dict.fromkeys(conduct_book.SCALES, 390), "generosity": 120}, "words": dict.fromkeys(conduct_book.SCALES, 1),
             "acts": {scale: {"up": [act], "down": []} for scale in conduct_book.SCALES}})
+        # An author's way that such a hero alone may take (section 5): its card carries the reason, in the same words.
+        simulation["quest_state"].setdefault("quests", []).append({
+            "quest_id": "quest:marked", "title": "The Lost Ledger", "status": "active", "progress": {"stage": 0},
+            "steps": [{"id": "s1", "summary": "Find who hid the ledger", "any_of": [
+                {"all_of": [{"talk": person, "about": ["ledger"]}], "conduct": {"mercy": "inclined to mercy"}},
+                {"all_of": [{"talk": "npc:nobody"}]}]}]})
 
     watched.edit(of_every_word)
     assert card().count(f"{trace} mercy") == 1 and f"{trace} let_go" in card()
@@ -202,7 +208,10 @@ def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, mo
     # a theft costs the hero a word: the line is in the player's own field
     taken = watched.turn("I slip my hand into a pocket", family="steal", target_id=person)
     assert taken["your_character"]["line"].startswith(f"Your character: no longer {trace} generosity")
-    assert trace not in json.dumps({key: value for key, value in taken.items() if key != "your_character"})
+    [reason] = [row["reason"] for row in taken["outcome"]["presentation"]["suggestions"] if row.get("reason")]
+    assert reason == f"Because you are {trace} mercy inclined to mercy"
+    assert json.dumps({key: value for key, value in taken.items() if key != "your_character"}).count(trace) == 1
+    assert '"conduct"' not in json.dumps(taken)
     watched.turn(f"I ask {watched.name(person)} whether I am a good person", family="talk", target_id=person)
     for command in ("look around", "I tell a joke to the room", "wait an hour", "rest until morning",
                     "go to Starfall Village", "look around"):

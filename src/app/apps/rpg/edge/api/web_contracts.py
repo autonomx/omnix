@@ -1029,6 +1029,7 @@ class RpgConductWord(TypedDict, total=True):
 
     word: str
     acts: list[RpgConductAct]
+    ends: NotRequired[list[str]]  # a world's own scale's two ends (section 5)
 
 
 class RpgChronicleResponse(TypedDict, total=True):

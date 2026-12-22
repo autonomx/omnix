@@ -27,6 +27,13 @@ describe('RpgYourCharacter', () => {
     expect(characterWords([{ acts: [] }, 'x', null])).toEqual([]);
   });
 
+  it('shows a world’s own word with what it runs between, the low end first', () => {
+    const row = { word: 'Kindled', acts: [], ends: ['the dark', 'the light'] };
+    expect(characterWords([row, { ...row, ends: ['one'] }])).toEqual([row, { word: 'Kindled', acts: [] }]);
+    render(<RpgYourCharacterCard card={{ words: [row], since: 'day 1' }} />);
+    expect(screen.getByText('Kindled').closest('li')).toHaveTextContent('Kindled between the dark and the light');
+  });
+
   it('is an entry of its own in the turn that moved a word, and the last page in the one that ended the tale', () => {
     const payload = { your_character: { line: 'Your character: Merciful.', page: words } } as unknown as RpgTurnResponseV2;
     const entries = rpgTurnEntriesFromPayload('s', 'sub', 'i1', payload).filter((entry) => entry.messageKind === 'your_character');

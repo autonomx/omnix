@@ -40,9 +40,14 @@ DEEDS: dict[str, tuple[str, str]] = {
 
 
 def held(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The words that hold, each ``{"word", "acts": [{"text", "when"}]}``, the acts weightiest first."""
+    """The words that hold, each ``{"word", "acts": [{"text", "when"}]}``, the acts weightiest first; before them the
+    world's own word, where its author wrote a scale (``ways.label``: with its two ``ends``, and no acts)."""
+    from app.apps.rpg.rules.conduct.ways import label
+
+    own = label(simulation)
     part = _book.part_of(_sections.conduct_of(simulation))
-    return [{"word": _book.word(scale, level),
+    return [*([own] if own else [])] + [
+            {"word": _book.word(scale, level),
              "acts": [_act(simulation, row) for row in part["acts"][scale]["up" if level > 0 else "down"]]}
             for scale in _book.SCALES if (level := part["words"][scale])]
 

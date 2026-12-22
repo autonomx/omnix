@@ -107,6 +107,14 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(screen.getByRole('option', { name: 'npc:ghost (not in this world)' })).toBeInTheDocument();
   });
 
+  it('says what is wrong with a way open only to one conduct, and where', async () => {
+    renderPanel(() => jsonResponse(view({ findings: [
+      'play_section_bad_marks:quests:quest:gate:0:1:conduct_shares_its_act',
+      'play_section_bad_marks:quests:quest:gate:2:0:conduct_word_in_its_text merciful'] })));
+    expect(await screen.findByText(/^Quests quest:gate, step 1, way 2: another way of the step is done by the same act/)).toBeInTheDocument();
+    expect(screen.getByText(/^Quests quest:gate, step 3, way 1: “merciful” stands in its text/)).toBeInTheDocument();
+  });
+
   it('shows each error of a wrongly shaped draft, and a newer save made elsewhere', async () => {
     let attempt = 0;
     renderPanel((_url, init) => {
@@ -146,11 +154,17 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(within(condition).getByRole('option', { name: 'Anyone' })).toBeInTheDocument();
     fireEvent.change(asks, { target: { value: 'check' } });  // a check names its kind
     fireEvent.change(within(condition).getByRole('combobox', { name: 'Check' }), { target: { value: 'persuade' } });
+    // Whom the way is open to (conduct-and-character.md, 5): anyone, or a hero of whom one of the words holds.
+    const open = screen.getByRole('combobox', { name: 'Open only to a hero who is' });
+    expect(open).toHaveDisplayValue('Anyone');
+    fireEvent.change(open, { target: { value: 'mercy:merciful' } });
+    expect(open).toHaveDisplayValue('Merciful');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await screen.findByText(/Saved with the world/);
     const put = calls.find((call) => call.init?.method === 'PUT');
     const [saved] = JSON.parse(String(put?.init?.body)).document.quests;
     expect(saved.steps[0].ways[0].conditions[0]).toMatchObject({ kind: 'check', subject: 'persuade' });
+    expect(saved.steps[0].ways[0].conduct).toEqual({ mercy: 'merciful' });
   });
 
   it("writes prices in the world's own coins and saves them as the internal total (world-economy.md, 3)", async () => {

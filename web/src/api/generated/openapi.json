@@ -15997,6 +15997,77 @@
         "title": "ConductDeed",
         "type": "object"
       },
+      "ConductLabel": {
+        "additionalProperties": false,
+        "description": "A world's own single scale for what the hero's deeds say of them (conduct-and-character.md, 5; Q-794): its two\nends, the low one first, up to three words on each side, the mildest first, and how much each of the four scales\ncounts in it (below 0: the other way). Worked out from the four each time, never stored.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "maximum": 10,
+              "minimum": -10,
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "mercy",
+                "honesty",
+                "generosity",
+                "loyalty"
+              ]
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "ends": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            ],
+            "title": "Ends",
+            "type": "array"
+          },
+          "high": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "High",
+            "type": "array"
+          },
+          "low": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Low",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ends",
+          "low",
+          "high",
+          "counts"
+        ],
+        "title": "ConductLabel",
+        "type": "object"
+      },
       "ConductMoved": {
         "additionalProperties": false,
         "description": "What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order\nthey were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the\nhero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are\nsent. Never sent to a player, a companion or a model.",
@@ -52788,6 +52859,16 @@
             "title": "Budgets",
             "type": "array"
           },
+          "conduct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConductLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "economy": {
             "$ref": "#/components/schemas/EconomyDraft",
             "default": {
@@ -58355,7 +58436,7 @@
       },
       "QuestWay": {
         "additionalProperties": false,
-        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``).",
+        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``), and which word of the hero's conduct opens it (``conduct``: conduct-and-character.md, 5).",
         "properties": {
           "arranged": {
             "default": false,
@@ -58379,6 +58460,14 @@
             "minItems": 1,
             "title": "Conditions",
             "type": "array"
+          },
+          "conduct": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 1,
+            "title": "Conduct",
+            "type": "object"
           },
           "gives": {
             "default": [],
@@ -64577,6 +64666,13 @@
               "$ref": "#/components/schemas/RpgConductAct"
             },
             "title": "Acts",
+            "type": "array"
+          },
+          "ends": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ends",
             "type": "array"
           },
           "word": {
@@ -87059,6 +87155,11 @@
             "title": "Quest",
             "type": "string"
           },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
           "refused": {
             "default": "",
             "title": "Refused",
@@ -87080,6 +87181,7 @@
           "command",
           "group",
           "quest",
+          "reason",
           "reply_to",
           "refused",
           "uses"

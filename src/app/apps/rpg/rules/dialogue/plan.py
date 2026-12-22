@@ -294,7 +294,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     """Where a quest of steps goes on now: the places its stage's ways send the hero to (a place to reach, where the
     one to talk to is at this hour, the quest's own places for a creature), "here" for the hero's own place (the
     playtest: a quest's unvisited places said "come to Valecourt" to a hero standing in it)."""
-    from app.apps.rpg.rules.quest.progress import ANYONE, step_ways
+    from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
 
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
@@ -303,7 +303,7 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     places, people, hero = _d(world.get("locations")), _d(world.get("npcs")), routines.hero_location(simulation)
     found: list[str] = []
     now = routines.whereabouts(simulation, routines.clock(simulation))
-    for way, _ in step_ways(steps[stage]):
+    for _, way, _told in hero_ways(simulation, steps[stage]):
         for condition in way:
             if condition.get("reach"):
                 found.append(_s(condition["reach"]))
@@ -364,7 +364,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
         # Only a quest they are part of: theirs, one whose step now names them, or any for a companion (real-people.md,
         # 4: an inspector who never met the hero knew their errand).
         if not (speaker_id in companions or _s(quest.get("giver_id") or quest.get("offered_by")) == speaker_id
-                or _names_in_step(quest, speaker_id)):
+                or _names_in_step(simulation, quest, speaker_id)):
             continue
         if quest.get("status") == "completed":  # done: a line does not send the hero back to it
             found.append({"title": _s(quest.get("title")), "done": True})
@@ -382,9 +382,9 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     return tuple(found[:3])
 
 
-def _names_in_step(quest: Mapping[str, Any], speaker_id: str) -> bool:
-    """Whether a way of the quest's current step names ``speaker_id`` (whom to talk to, give to, have along)."""
-    from app.apps.rpg.rules.quest.progress import step_ways
+def _names_in_step(simulation: Mapping[str, Any], quest: Mapping[str, Any], speaker_id: str) -> bool:
+    """Whether a way of the quest's current step, open to the hero, names ``speaker_id`` (whom to talk to, give to, have along)."""
+    from app.apps.rpg.rules.quest.progress import hero_ways
 
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
@@ -392,7 +392,7 @@ def _names_in_step(quest: Mapping[str, Any], speaker_id: str) -> bool:
         return False
     return any(speaker_id in {_s(value) for key, value in condition.items() if key in {"talk", "give", "target",
                                                                                        "companion", "regard"}}
-               for way, _ in step_ways(steps[stage]) for condition in way)
+               for _, way, _told in hero_ways(simulation, steps[stage]) for condition in way)
 
 
 def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapping[str, Any],

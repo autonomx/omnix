@@ -11,7 +11,8 @@ export function characterWords(value: unknown): RpgCharacterWord[] {
       const text = firstString(recordValue(act)?.text);
       return text ? [{ text, when: firstString(recordValue(act)?.when) ?? '' }] : [];
     });
-    return [{ word, acts }];
+    const ends = firstArray(recordValue(row)?.ends).filter((end): end is string => typeof end === 'string');
+    return [{ word, acts, ...(ends.length === 2 ? { ends } : {}) }];
   });
 }
 
@@ -26,8 +27,9 @@ export function RpgCharacterWords({ words }: { words: RpgCharacterWord[] }) {
   return (
     <ul className="rpg-character-words">
       {words.map((row) => (
-        <li key={row.word}>
+        <li key={`${row.word}:${row.ends ? 'world' : ''}`}>
           <strong>{row.word}</strong>
+          {row.ends ? <small> between {row.ends[0]} and {row.ends[1]}</small> : null}
           {row.acts.length ? (
             <ul aria-label={`What did most for ${row.word}`}>
               {row.acts.map((act, index) => (

@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
+import { conductProblem } from './rpgConductSectionFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
 
@@ -26,6 +27,7 @@ export type PlayField =
   | { key: string; label: string; kind: 'bool' }
   | { key: string; label: string; kind: 'price'; nullable?: boolean }
   | { key: string; label: string; kind: 'lever' }
+  | { key: string; label: string; kind: 'conduct' }
   | { key: string; label: string; kind: 'subject'; by: string }
   | { key: string; label: string; kind: 'list'; rows: PlayRows }
   | { key: string; label: string; kind: 'group'; fields: PlayField[]; blank: () => PlayRow };
@@ -366,6 +368,7 @@ const WAYS: PlayRows = {
   fields: [
     { key: 'conditions', label: 'All of', kind: 'list', rows: CONDITIONS },
     { key: 'told', label: 'What came of it, told when it is done this way (an ending, a choice)', kind: 'textarea' },
+    { key: 'conduct', label: 'Open only to a hero who is', kind: 'conduct' },
     { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
   ],
   blank: () => ({ conditions: [CONDITIONS.blank([])] }),
@@ -561,6 +564,10 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';
+  // ``play_section_bad_marks:quests:<quest>:<step>:<way>:<problem>``, both counted from 0.
+  const [, quest, step, way, problem = ''] = /^(.+):(\d+):(\d+):([^:]+)$/.exec(subject) ?? [];
+  const conduct = code === 'play_section_bad_marks' ? conductProblem(problem) : '';
+  if (conduct) return `${label} ${name(quest)}, step ${Number(step) + 1}, way ${Number(way) + 1}: ${conduct}`;
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;
   return finding.replace(/^play_section_invalid:/, 'Not valid: ');
 }

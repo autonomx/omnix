@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.conduct import ways as conduct_ways
 from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
@@ -156,6 +157,14 @@ def step_ways(step: Mapping[str, Any]) -> list[tuple[list[dict[str, Any]], str]]
     return [([_d(row) for row in _l(step.get("all_of") or step.get("conditions"))], _s(step.get("told")))]
 
 
+def hero_ways(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> list[tuple[int, list[dict[str, Any]], str]]:
+    """The ways of a step open to this hero, each with its place in the step's whole list (``step_address`` finds a way
+    by it): every one, but those marked for a conduct that isn't theirs (conduct-and-character.md, 5). Whatever asks
+    what can be done now asks this; ``step_ways`` is for what looks back at a way taken, or ahead."""
+    return [(index, conditions, told) for index, (conditions, told) in enumerate(step_ways(step))
+            if conduct_ways.open_to(simulation, way_marks(step, index).get(conduct_ways.MARK))]
+
+
 class QuestNotice(str):
     """A quest's progress in the game's own words ("A step: done. Next: …", "Quest complete: …"): the narrator and
     the journal are told it, and the turn's What changed card shows it, so the chat's story leaves it out
@@ -206,7 +215,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
             gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
-            branch = next((index for index, (way, _) in enumerate(ways)
+            branch = next((index for index, way, _ in hero_ways(simulation, steps[stage])
                            if way and all(_holds(condition, simulation, applied, counts,
                                                  step_address(quest_id, step_id, index), gated[index])
                                           for condition in way)), None)
@@ -382,7 +391,7 @@ def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str
         if quest.get("status") not in _RUNNING or stage >= len(steps) or not quest_id:
             continue
         labels = [_s(_d(row).get("label")) for row in (_l(steps[stage].get("any_of")) or [steps[stage]])]
-        for index, (way, told) in enumerate(step_ways(steps[stage])):
+        for index, way, told in hero_ways(simulation, steps[stage]):
             if quest.get("story") is True:  # a story's ways are read by their labels; their tellings stay hidden
                 told = labels[index] if index < len(labels) else ""
             talk = next((condition for condition in way if _s(condition.get("talk")) == speaker_id), None)
@@ -401,5 +410,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "giver_failed", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "giver_failed", "fold_quest_offer", "giver_thanks", "hero_ways", "open_steps", "QuestNotice", "quest_progress",
            "step_address", "step_ways", "victories"]
