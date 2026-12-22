@@ -265,11 +265,16 @@ def offered(simulation: Mapping[str, Any], quest: Mapping[str, Any], chronicle: 
 
 def known_facts(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """What the hero has already learned, word for word as they learned it, by the fact's own id: the clues of this
-    quest found so far, and what the people of its cast told them. One of these can become a clue."""
+    quest found so far, and what the people of its cast told them. One of these can become a clue. A false clue isn't
+    one of them, whichever quest it is in: it was heard, and it isn't so."""
+    from app.apps.rpg.rules.quest.layer_steps import clue_fact
+
     out: dict[str, dict[str, Any]] = {}
+    untrue = {clue_fact(L.quest_id_of(row), _s(layer.get("id")), _s(clue.get("id"))) for row in L.quests(simulation)
+              for layer in L.layers_of(row) for clue in L.clues_of(layer) if clue.get("false") is True}
     for layer in L.layers_of(quest):
         for clue in L.clues_of(layer):
-            if L.found(clue):
+            if L.found(clue) and clue.get("false") is not True:
                 out[_s(clue.get("id"))] = {"text": _s(clue.get("line")), "from": _s(clue.get("from")),
                                            "said_by": _s(clue.get("said_by"))}
     told = _d(_d(_sections.dialogue_of(simulation)).get("known_facts"))
@@ -277,7 +282,7 @@ def known_facts(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict
     for entry in map(_d, _l(world_of(simulation).get("knowledge"))):
         npc = _s(entry.get("npc_id"))
         for fact in map(_d, _l(entry.get("facts")) if npc in people else ()):
-            if _s(fact.get("fact_id")) in map(_s, _l(told.get(npc))) and _s(fact.get("text")):
+            if _s(fact.get("fact_id")) in set(map(_s, _l(told.get(npc)))) - untrue and _s(fact.get("text")):
                 out.setdefault(_s(fact["fact_id"]), {"text": _s(fact["text"]), "from": npc, "said_by": npc})
     return out
 

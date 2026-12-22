@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import LayerAdded, LayerWriting, LeadUsed, QuestAdded, StateChange
 from app.apps.rpg.foundation.state.quest_layers import TAKEN, loose_state, writing_under
 from app.apps.rpg.rules.quest import layers as L
-from app.apps.rpg.rules.quest.deeper import may_write, written_here
+from app.apps.rpg.rules.quest.deeper import kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.story import MINUTES_PER_DAY, _lead_quest_id, _Refused, _reward, _text
 from app.apps.rpg.rules.quest.written import check
 
@@ -37,6 +37,8 @@ def _deepest(quest: Mapping[str, Any]) -> dict[str, Any]:
 def wanted(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     """Whether the layer under this quest's deepest one should be written now."""
     layer = _deepest(quest)
+    if kept_short(simulation):  # nobody is shown a loose end, so nothing is written under one
+        return False
     if not layer or not may_write(simulation, quest, layer) or not _s(_d(layer.get("loose_end")).get("line")):
         return False
     kept, taken = writing_under(quest, _s(layer.get("id"))), loose_state(layer) == TAKEN

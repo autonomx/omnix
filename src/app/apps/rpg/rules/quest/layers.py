@@ -15,6 +15,7 @@ An ending: ``id``, ``label``, ``needs`` (``people``, ``here``, ``things``, ``sho
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
+import re
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -32,6 +33,7 @@ from app.apps.rpg.foundation.state.quest_layers import (
     standing,
 )
 from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules.secrets import meaning_words
 
 RUNNING = frozenset({"active", "inactive"})  # set aside by the player, it still runs (Q-19)
 AGAINST = -50  # regard as low as this is against the hero, as a hostile group is (section 8)
@@ -82,10 +84,15 @@ def _sentences(value: Any) -> list[str]:
     return [value] if isinstance(value, str) and value.count(" ") > 1 else []
 
 
+def _telling(texts: Iterable[Any], least: int) -> list[str]:
+    """The sentences that say something: with fewer words of their own than ``least``, they turn up in any talk."""
+    return [part for text in texts for part in re.split(r"(?<=[.!?])\s+", _s(text)) if len(meaning_words(part)) >= least]
+
+
 def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
     """Every line of a layered quest that the hero hasn't come to: the clues not found, the answers not reached, the
-    questions not asked, the loose ends not in the log, and a next layer written and waiting. For whoever must not say
-    them."""
+    questions not asked, what came of endings not taken, what somebody who minds would say, the loose ends not in the
+    log, and a next layer written and waiting. For whoever must not say them."""
     out: list[str] = []
     for quest in quests(simulation):
         draft = _d(_d(quest.get("writing")).get("draft"))
@@ -98,9 +105,15 @@ def withheld_lines(simulation: Mapping[str, Any]) -> list[str]:
             seen = {_s(_d(push).get("move")) for push in _l(layer.get("pushed")) if _d(push).get("seen") is not None}
             out += [_s(_d(move).get("line")) for minder in _l(layer.get("minds")) for move in _l(_d(minder).get("moves"))
                     if _s(_d(move).get("id")) not in seen]
+            out += [_s(_d(minder).get("aside")) for minder in _l(layer.get("minds")) if not _l(layer.get("pushed"))]
             if not _s(layer.get("state")):
                 out.append(_s(layer.get("question")))
+            if _s(layer.get("state")) not in {SETTLED, CLOSED}:
+                out += _telling((_s(row.get("told")) for ending in endings_of(layer)
+                                 for row in (ending, _d(ending.get("failure")))), 4)
             if layer.get("answered_at") is None:
+                out += _telling(_d(layer.get("parts")).values(), 2)
+                out += _telling((ending.get("label") for ending in endings_of(layer)), 4)
                 out += [_s(layer.get("answer")), *(_s(_d(line).get("line")) for line in _l(layer.get("new_lines")))]
             out.append(_s(_d(layer.get("loose_end")).get("because")))
             if not loose_state(layer):
@@ -136,11 +149,12 @@ class Reach:
             not _s(spot.get("with")) or self.person(_s(spot.get("with"))))
 
     def thing(self, quest: Mapping[str, Any], key: str) -> bool:
-        """A thing that is somewhere, or is still inside what hides it."""
-        row = spots.thing(self.simulation, key)[1]
+        """A thing that is somewhere, or is still inside what hides it. What the hero carries, and what the law keeps
+        for them, is out of the spot it came from, whatever became of that since."""
+        where, row = spots.thing(self.simulation, key)
         if key and key == self.lost:
             return False
-        if key in self.undone or (row and (not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
+        if key in self.undone or where in {spots.CARRIED, spots.HELD} or (row and (not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
             return True
         return any(_s(_d(clue.get("gives")).get("clue")) == key and not found(clue) and key not in _d(layer.get("gone"))
                    and any(self.source(quest, layer, source) for source in _l(clue.get("sources")))
@@ -234,6 +248,8 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
             proof = _s(clue.get("proof"))
             if proof not in reach.undone and _d(_d(layer.get("gone")).get(proof)).get("act") == "forgot":
                 continue
+            if now and spots.thing(simulation, proof)[0] == spots.HELD:  # to be shown again once it is given back
+                continue
             if reach.person(proof) if proof in people else (
                     reach.thing(quest, proof) or reach.spot(proof)):
                 return True
@@ -274,7 +290,7 @@ def missing_for(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: 
     needs = _d(ending.get("needs"))
     if not _shows(simulation, quest, ending, Reach(simulation), True):
         return "show"
-    if any(spots.thing(simulation, _s(key))[0] != "carried" for key in _l(needs.get("things"))):
+    if any(spots.thing(simulation, _s(key))[0] != spots.CARRIED for key in _l(needs.get("things"))):
         return "things"
     if any(trust_of(simulation, _s(npc)) < int(least) for npc, least in _d(needs.get("regard")).items()):
         return "trust"

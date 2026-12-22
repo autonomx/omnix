@@ -110,6 +110,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
         **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
+        # Someone who keeps to a wild place and lives nowhere (encounters.md): nobody's settlement.
+        **({"roams": entity["roams"]} if "roams" in entity else {}),
         # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.

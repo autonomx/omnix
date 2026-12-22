@@ -16,9 +16,9 @@ from app.apps.rpg.rules.quest.settling import closed_by_world, let_lie, settle, 
 from .deep_quest_world import HERE, of, play, quest_of, world
 
 # How often each act of ``Walk.anything`` comes, for a hero who does anything, one who digs, and one who kills first.
-WEIGHTS = {"any": (6, 1, 9, 2, 3, 2, 1, 1, 1, 8, 4, 5, 1, 2, 0.2, 0.2, 0.3),
-           "patient": (9, 2, 14, 3, 2, 0.3, 0.1, 0.1, 1, 3, 2, 7, 0.3, 2, 0.1, 0, 0.2),
-           "violent": (3, 1, 3, 1, 3, 4, 6, 3, 0.5, 2, 2, 3, 1, 2, 0.1, 0.1, 5)}
+WEIGHTS = {"any": (6, 1, 9, 2, 3, 2, 1, 1, 1, 8, 4, 5, 1, 2, 0.2, 0.2, 0.3, 0.6, 0.6),
+           "patient": (9, 2, 14, 3, 2, 0.3, 0.1, 0.1, 1, 3, 2, 7, 0.3, 2, 0.1, 0, 0.2, 0.5, 0.8),
+           "violent": (3, 1, 3, 1, 3, 4, 6, 3, 0.5, 2, 2, 3, 1, 2, 0.1, 0.1, 5, 1, 0.5)}
 HEROS_OWN = {"take_up", "again"}  # the acts that may put a quest that finished, or was set aside, under way again
 
 
@@ -91,6 +91,7 @@ class Walk:
                 assert L.answerable(simulation, quest, layer) is (layer["state"] == "open"), f"{layer['id']}: {trail}"
             if layer.get("state") in {"answered", "settled"}:
                 assert known, f"{layer['id']} was never known: {trail}"
+        self.what_is_kept_is_there(trail)
         moved = [row for row in of(changes, c.QuestStatusChanged) if row.quest_id == self.QUEST]
         if before["status"] in {"completed", "inactive"} and quest["status"] == "active":
             assert act in HEROS_OWN, f"{act} put it under way: {trail}"
@@ -113,6 +114,21 @@ class Walk:
             assert quest["status"] == "completed" and not L.left_to_follow(simulation, quest), f"not the bottom: {trail}"
         elif quest["status"] == "completed":
             assert L.left_to_follow(simulation, quest), f"the bottom went by: {trail}"
+
+    def what_is_kept_is_there(self, trail: str) -> None:
+        """A thing in the pack or the evidence chest is never one that is gone, read from the rows themselves: no
+        question is lost that it answers, and no ending is beyond the hero that wants only it."""
+        rows_kept = [*spots.carried(self.simulation), *((self.simulation.get("law") or {}).get("held") or ())]
+        kept = {str(row["clue"]) for row in rows_kept if row.get("clue")}
+        for layer in self.quest["layers"]:
+            told = {part for clue in layer["clues"] if not clue.get("false") and (clue.get("found") is not None or any(
+                source["kind"] == "thing" and source["id"] in kept for source in clue["sources"])) for part in clue.get("shows") or ()}
+            assert layer.get("state") != "lost" or not set(layer["parts"]) <= told, f"{layer['id']} lost, and in hand: {trail}"
+            for ending in layer["endings"]:
+                needs = {key: value for key, value in (ending.get("needs") or {}).items() if value}
+                if (set(needs) == {"things"} and set(needs["things"]) <= kept and not ending.get("rules_out")
+                        and ending["id"] not in (layer.get("shut") or ()) and L.settleable(self.quest, layer)):
+                    assert L.missing_for(self.simulation, self.quest, layer, ending) != "never", f"{ending['id']}: {trail}"
 
     # -- what the hero and the world do --
 
@@ -182,6 +198,14 @@ class Walk:
                 row["gone"] = True
         self.step(f"{spot.rsplit(':', 1)[1]} taken down", [])
 
+    def held_by_the_law(self, taken: bool) -> None:
+        """Everything the hero carries into the evidence chest, or everything in it given back."""
+        ids = [row["item_id"] for row in spots.carried(self.simulation) if row.get("clue")]
+        if taken and ids:
+            self.step("jailed", [c.ItemsHeld(item_ids=ids, law_id="law:watch")])
+        elif not taken:
+            self.step("let out", [c.HeldReturned(law_id="law:watch")])
+
     def answer(self, at: int) -> None:
         """Finds out one question by its plainest clues."""
         for clue in self.ANSWERS[at]:
@@ -200,7 +224,8 @@ class Walk:
         alive = [npc for npc in self.PEOPLE if not L.out_of_world(self.simulation, npc)]
         act = self.random.choices(
             ("search", "notice", "told", "look", "take", "part", "kill", "dies", "regard", "settle", "lie", "follow",
-             "aside", "again", "closes", "abandon", "taken down"),
+             "aside", "again", "closes", "abandon", "taken down", "jailed",
+             "let out"),
             WEIGHTS[self.mood])[0]
         if act == "search":
             here = [spot["id"] for spot in spots.spots_here(self.simulation)]
@@ -234,6 +259,8 @@ class Walk:
             self.log({"aside": "inactive", "again": "active", "abandon": "abandon"}[act])
         elif act == "taken down":
             self.taken_down(pick(self.SPOTS))
+        elif act in {"jailed", "let out"}:
+            self.held_by_the_law(act == "jailed")
         elif act == "closes" and quest["status"] in {*L.RUNNING, "completed"}:
             self.closes()
 

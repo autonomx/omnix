@@ -180,9 +180,10 @@ def _quest_so_far(quest: Mapping[str, Any]) -> dict[str, Any]:
         asked.append({
             "id": f"quest/{_s(layer.get('id'))}", "question": layer.get("question"), "scope": layer.get("scope"),
             "answer": layer.get("answer"), "the_hero_knows_it": answered,
-            "found": [{"line": clue.get("line"), "from": _s(clue.get("said_by") or clue.get("from"))}
+            "found": [{"line": clue.get("line"), "from": _s(clue.get("said_by") or clue.get("from")),
+                       **({"but_it_is_false": True} if clue.get("false") is True else {})}
                       for clue in clues if L.found(clue)],
-            "not_found_yet": [clue.get("line") for clue in clues if not L.found(clue)],
+            "not_found_yet": [clue.get("line") for clue in clues if not L.found(clue) and clue.get("false") is not True],
             **({"done_about_it": _d(ending.get("failure")).get("told") if layer.get("settled_failed") else
                 ending.get("told")} if ending else {})})
     return {key: value for key, value in {

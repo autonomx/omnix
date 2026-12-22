@@ -9,8 +9,9 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.quest_layers import writing_under
+from app.apps.rpg.narration.game_master.layer_call import _quest_so_far
 from app.apps.rpg.rules.quest import layers as L
-from app.apps.rpg.rules.quest import writing
+from app.apps.rpg.rules.quest import record, writing
 from app.apps.rpg.rules.quest.deeper import DAYS_TRIED
 from app.apps.rpg.rules.quest.settling import settle, take_up
 from app.apps.rpg.rules.quest.story import _Refused
@@ -118,6 +119,24 @@ def test_a_layer_is_asked_for_once_the_first_clue_is_found_and_only_where_it_may
     closed = _open_quest()
     closed.pop("open")
     assert writing.jobs_wanted(find(_on(world(closed)), "who", "seen")["simulation_state"]) == []
+
+
+def test_nothing_is_written_while_stories_are_kept_short() -> None:
+    short = play(_on(world(_open_quest())), c.SettingsChanged(settings={"story_depth": "short"}))[0]
+    short = find(short, "who", "seen")
+    assert writing.jobs_wanted(short["simulation_state"]) == [] and not _kept(short)
+    full = play(short, c.SettingsChanged(settings={"story_depth": "full"}))[0]
+    assert writing.jobs_wanted(play(full)[0]["simulation_state"]), "and it is once they aren't"
+
+
+def test_a_false_clue_isnt_something_the_hero_knows() -> None:
+    quest = _open_quest()
+    quest["layers"][0]["clues"][0]["false"] = True
+    document = find(world(quest), "who", "seen", "note")
+    known = record.known_facts(document["simulation_state"], quest_of(document))
+    assert "note" in known and not any(row["text"] == quest["layers"][0]["clues"][0]["line"] for row in known.values())
+    found = _quest_so_far(quest_of(document))["asked"][0]["found"]
+    assert [row.get("but_it_is_false") for row in found] == [True, None]
 
 
 def test_a_draft_waits_told_to_nobody_and_joins_whole_when_its_question_opens() -> None:

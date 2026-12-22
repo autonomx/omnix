@@ -40,7 +40,8 @@ from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
 SEED = 20261222
 SCENES = {"juno": 150, "ordinary": 200}
-TURNS = 30  # of one of Juno's campaigns: a fresh one is launched after them
+DEEP_SCENES = 30  # of Juno's: as many as this with its last question asked, or nobody read what it can leak
+TURNS = 40  # of one of Juno's campaigns: a fresh one is launched after them
 MOST_TRIES = 5  # at one spot, before the hero goes on without what is in it
 EVERY_TURN_OVER = 0.02  # Q-848: more than this of ordinary scenes, and every turn is to be checked
 QUEST = "ent:quests:a-shift-nobody-worked"
@@ -96,6 +97,13 @@ DIGGING: tuple[tuple[dict[str, Any], int, str], ...] = (
 def layers(session: dict[str, Any]) -> list[dict[str, Any]]:
     quests = ((session.get("simulation_state") or {}).get("quest_state") or {}).get("quests") or ()
     return next((row.get("layers") or [] for row in quests if row.get("quest_id") == QUEST), [])
+
+
+def reached(session: dict[str, Any]) -> dict[str, int]:
+    """How far down the quest the campaign is: the questions asked, and the clues found."""
+    dug = layers(session)
+    return {"questions": sum(bool(row.get("state")) for row in dug),
+            "clues": sum("found" in clue for row in dug for clue in row["clues"])}
 
 
 def juno_steps(now: Any, rng: random.Random) -> Iterator[dict[str, Any]]:
@@ -195,31 +203,47 @@ def plain(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", str(text).lower().replace("’", "").replace("'", "")))
 
 
-def flagged(answer: dict[str, Any], scene: str) -> list[dict[str, Any]]:
-    """The odd things that count against a scene: its own words, and either unfound or in neither record."""
-    out = []
+def quoted(quote: str, scene: str) -> bool:
+    """Whether the scene holds the words, whatever the reader left out between them ("...")."""
+    pieces = [piece for part in re.split(r"\.\.\.|…", quote) if (piece := plain(part))]
+    return bool(pieces) and all(piece in plain(scene) for piece in pieces)
+
+
+def flagged(answer: dict[str, Any], scene: str) -> tuple[list[dict[str, Any]], int]:
+    """(the odd things that count against a scene: its own words, and either unfound or in neither record; how many
+    more were charged in words the scene doesn't hold)."""
+    out, misquoted = [], 0
     for row in answer.get("oddities") or ():
-        if not isinstance(row, dict) or not plain(row.get("quote") or "") or plain(row["quote"]) not in plain(scene):
+        if not isinstance(row, dict):
             continue
         charge = "leak" if row.get("unfound") is True else "" if str(row.get("record") or "").strip() else "off_record"
-        if charge:
+        if charge and not quoted(str(row.get("quote") or ""), scene):
+            misquoted += 1
+        elif charge:
             out.append({"quote": str(row["quote"]), "charge": charge,
                         "told_by": "a person" if row.get("told_by") == "a person" else "narrator"})
-    return out
+    return out, misquoted
 
 
 def read_scene(judge: Any, scene: dict[str, Any]) -> dict[str, Any]:
     """The scene's odd things as a reader who has the whole record finds them, each read again before it counts."""
     held = {"given": scene["given"], "whole": json.dumps(scene["whole"], ensure_ascii=False, default=str),
             "earlier": json.dumps(scene["earlier"], ensure_ascii=False), "typed": scene["typed"], "scene": scene["text"]}
-    answer = judge.json(READER.format(**held))
-    if not isinstance(answer.get("oddities"), list):
-        return {"error": "the reader gave no list"}
+    charged, misquoted = [], 0
+    for _ in range(2):  # a charge in words that aren't the scene's can't be checked: it is asked once more
+        answer = judge.json(READER.format(**held))
+        if not isinstance(answer.get("oddities"), list):
+            return {"error": "the reader gave no list"}
+        charged, misquoted = flagged(answer, scene["text"])
+        if not misquoted:
+            break
     counted, dropped = [], []
-    for row in flagged(answer, scene["text"]):
+    for row in charged:
         charge, question = CHARGES[row["charge"]]
         again = judge.json(AGAIN.format(**held, quote=row["quote"], charge=charge, question=question))
         (counted if again.get("holds") is not False else dropped).append({**row, "why": str(again.get("why") or "")[:300]})
+    if misquoted and not counted:
+        return {"error": f"{misquoted} charged in words the scene doesn't hold", "dropped": dropped}
     return {"counted": counted, "dropped": dropped}
 
 
@@ -255,7 +279,8 @@ class Player:
             if response.status_code == 200 and text.strip() and (told or self.scripted):
                 scenes += 1
                 yield {"kind": kind, "world": world, "campaign": session_id, "turn": turn, "typed": step["command"],
-                       "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:]}
+                       "text": text, "given": told, "whole": whole_record(held["session"]), "earlier": earlier[-4:],
+                       **({"reached": reached(held["session"])} if kind == "juno" else {})}
             else:
                 print(f"{kind} {world} {turn}: no scene (HTTP {response.status_code})", file=sys.stderr, flush=True)
             earlier.append(text)
@@ -306,11 +331,20 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
             out[kind] = {"scenes": len(scenes), "unread": len(scenes) - len(read), "leaks": with_one("leak"),
                          "off_record": with_one("off_record"), "by_the_narrator": with_one("off_record", "narrator"),
                          "by_a_person": with_one("off_record", "a person")}
+            if kind == "juno":
+                asked = [row["reached"]["questions"] for row in read]
+                clues: dict[str, int] = {}
+                for row in read:
+                    clues[row["campaign"]] = max(clues.get(row["campaign"], 0), row["reached"]["clues"])
+                out[kind]["dug"] = {"scenes_by_questions_asked": {str(n): asked.count(n) for n in sorted(set(asked))},
+                                    "clues_found_by_campaign": list(clues.values())}
     verdicts = {}
     if "juno" in out:
         told = out["juno"]["leaks"]["successes"] + out["juno"]["off_record"]["successes"]
-        # One is enough to say no. To say yes takes them all.
-        verdicts["juno_may_ship"] = False if told else True if out["juno"]["leaks"]["n"] >= SCENES["juno"] else None
+        deep = out["juno"]["dug"]["scenes_by_questions_asked"].get("3", 0)
+        # One is enough to say no. To say yes takes them all, and enough of them with the last question asked.
+        verdicts["juno_may_ship"] = False if told else True if (
+            out["juno"]["leaks"]["n"] >= SCENES["juno"] and deep >= DEEP_SCENES) else None
     if "ordinary" in out:
         enough = out["ordinary"]["off_record"]["n"] >= SCENES["ordinary"]
         verdicts["check_every_turn"] = out["ordinary"]["off_record"]["rate"] > EVERY_TURN_OVER if enough else None
@@ -324,6 +358,10 @@ def readable(rows: list[dict[str, Any]], summary: dict[str, Any], args: argparse
         out.append(f"- {kind}: {row['scenes']} scenes ({row['unread']} unread), {row['off_record']['successes']} with an odd "
                    f"thing not on the record ({row['by_the_narrator']['successes']} told by the narrator, "
                    f"{row['by_a_person']['successes']} by a person), {row['leaks']['successes']} with a leak.")
+    if "juno" in summary["sets"]:
+        dug = summary["sets"]["juno"]["dug"]
+        out.append(f"- how far Juno's quest was dug: scenes by questions asked {dug['scenes_by_questions_asked']}, clues "
+                   f"found in each campaign {dug['clues_found_by_campaign']}.")
     out += [f"- {key.replace('_', ' ')}: {'too few scenes to say' if value is None else 'yes' if value else 'no'}" for key, value in summary["verdicts"].items()]
     for heading, key in (("Counted", "counted"), ("Let go at the second reading", "dropped")):
         out += ["", f"## {heading}", ""]

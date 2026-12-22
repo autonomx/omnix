@@ -467,6 +467,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "recruitable": clean_text(character.get("recruitable")) if clean_text(character.get("recruitable"))
                 in RECRUITABLE else "",
                 "personal_story": clean_text(character.get("personal_story")),
+                # keeps to a wild place and lives nowhere: the place stays wild (encounters.md; routines.is_wild)
+                "roams": character.get("roams") is True,
                 # the law that wants them, and its reward (crime-and-law.md, 14)
                 "wanted_by": dict(_mapping(character.get("wanted_by"))),
                 # the creed and devotion its author gave them (belief-and-culture.md, section 4, step 1.2): "none" is

@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 
+CARRIED, HELD = "carried", "held"  # where a thing is that lies nowhere: with the hero, or in a law's evidence chest
 NOTHING = "Nothing stands out."  # in a place with spots, whether something is waiting there or not
 _NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked"})  # kept on a thing's row, and never sent to anyone
 
@@ -136,13 +137,17 @@ def carried(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def thing(simulation: Mapping[str, Any], key: str) -> tuple[str, dict[str, Any]]:
-    """Where the thing a clue is in is now, and its row: "carried", a place's id, or ("", {}) when it is nowhere the
-    hero could reach."""
+    """Where the thing a clue is in is now, and its row: ``CARRIED``, ``HELD`` (the law has it, and gives it back), a
+    place's id, or ("", {}) when it is nowhere the hero could reach."""
+    from app.apps.rpg.foundation.state import law_book
+    from app.apps.rpg.rules.crime import law
+
     if not key:
         return "", {}
-    held = next((row for row in carried(simulation) if _s(row.get("clue")) == key), None)
-    if held is not None:
-        return "carried", held
+    for where, rows in ((CARRIED, carried(simulation)), (HELD, map(_d, _l(law.state(simulation).get(law_book.HELD))))):
+        held = next((row for row in rows if _s(row.get("clue")) == key), None)
+        if held is not None:
+            return where, held
     return next(((_s(place), _d(row)) for place, rows in _by_location(simulation).items() for row in _l(rows)
                  if _s(_d(row).get("clue")) == key), ("", {}))
 
@@ -160,6 +165,6 @@ def owner_of_thing(simulation: Mapping[str, Any], location_id: str, row: Mapping
     return owner_of(_world(simulation), location_id)
 
 
-__all__ = ["NOTHING", "carried", "every_spot", "ground", "in_spot", "in_the_open", "keeps_spots", "owner_of_thing",
+__all__ = ["CARRIED", "HELD", "NOTHING", "carried", "every_spot", "ground", "in_spot", "in_the_open", "keeps_spots", "owner_of_thing",
            "spot_here", "spot_named", "spots_here", "thing", "told", "unsearched",
            "within_reach"]

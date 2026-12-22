@@ -8,19 +8,21 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules.quest import layers as L, minding, spots
 from app.apps.rpg.rules.quest.settling import NOBODY_KNOWS_MORE, closed_by_world, let_lie, settle, take_up
 from tests.unit.rpg.deep_quest_world import (
     CULPRIT,
     GIVER,
     HERE,
     QUEST,
+    SHED,
     WITNESS,
     done,
     find,
     killed,
     layer,
     layered_quest,
+    minded,
     of,
     play,
     quest_of,
@@ -293,3 +295,74 @@ def test_a_roll_over_a_thing_in_reach_says_its_name_and_never_its_id() -> None:
     ground.setdefault(HERE, []).append({"item_id": "legacy:thing-7", "name": "red mitten", "quantity": 1})
     rolled = check(document["simulation_state"], "steal", "legacy:thing-7", turn_key="t:1")
     assert "red mitten" in rolled.lines[0] and "legacy:" not in rolled.lines[0]
+
+
+# -- what the hero has, and what the law has of theirs ------------------------------------------------------------------
+
+
+def _with_the_note() -> dict:
+    document = _answered()
+    document = play(document, c.SpotSearched(location_id=HERE, spot_id=SHED))[0]
+    return play(document, c.ItemPickedUp(item_id="item:a-torn-note", location_id=HERE))[0]
+
+
+def _stands_in_the_way(document: dict, ending: str) -> str:
+    who = layer(document, "who")
+    return L.missing_for(document["simulation_state"], quest_of(document), who,
+                         next(row for row in who["endings"] if row["id"] == ending))
+
+
+def test_a_thing_in_the_pack_outlives_the_spot_it_came_from() -> None:
+    document = _with_the_note()
+    for spot in document["simulation_state"]["world_model"]["locations"][HERE]["spots"]:
+        spot["gone"] = True
+    after = play(document)[0]
+    assert _stands_in_the_way(after, "burn") == "" and _stands_in_the_way(after, "judge") == ""
+
+
+def test_what_the_law_takes_can_be_got_back() -> None:
+    document = _with_the_note()
+    held = play(document, c.ItemsHeld(item_ids=["item:a-torn-note"], law_id="law:watch"))[0]
+    simulation = held["simulation_state"]
+    assert _stands_in_the_way(held, "burn") == "things" and _stands_in_the_way(held, "judge") == "show"
+    assert not minding.spared(simulation, "clue:note"), "nobody puts away what is in the evidence chest"
+    back = play(held, c.HeldReturned(law_id="law:watch"))[0]
+    assert _stands_in_the_way(back, "burn") == "" and _stands_in_the_way(back, "judge") == ""
+
+
+def test_a_question_whose_last_clue_the_law_holds_is_still_open() -> None:
+    quest = layered_quest()
+    who = quest["layers"][0]
+    who["clues"] = [who["clues"][0], {**who["clues"][2], "sources": [{"kind": "thing", "id": "clue:note", "way": "look"}],
+                                      "gives": {}}]
+    document = world(quest)
+    note = {**layered_quest()["layers"][0]["clues"][2]["gives"], "spot": ""}
+    document["simulation_state"]["world_items"]["by_location"].setdefault(HERE, []).append(note)
+    document = play(document, c.ItemPickedUp(item_id=note["item_id"], location_id=HERE))[0]
+    held, changes, _ = play(document, c.ItemsHeld(item_ids=[note["item_id"]], law_id="law:watch"))
+    assert layer(held, "who")["state"] == "open" and not [row for row in changes if isinstance(row, c.QuestionLost)]
+
+
+def test_a_thing_given_back_goes_where_it_lay_or_on_the_floor_when_that_is_gone() -> None:
+    def returned(document: dict) -> dict:
+        after = play(document, c.ItemsReturned(act_id="act:1", item_ids=["item:a-torn-note"], to="floor", place_id=HERE))[0]
+        return spots.thing(after["simulation_state"], "clue:note")[1]
+
+    document = _with_the_note()
+    assert returned(document)["spot"] == SHED
+    for spot in document["simulation_state"]["world_model"]["locations"][HERE]["spots"]:
+        spot["gone"] = True
+    assert "spot" not in returned(document)
+
+
+def test_what_waits_in_a_quest_is_withheld_until_it_is_come_to() -> None:
+    quest = minded(aside="Ask me about something other than the shed.")
+    quest["layers"][0]["parts"]["A"] = "Liora carried the ledger away."
+    quest["layers"][0]["endings"][1]["failure"]["told"] = "She laughs until the lender's lamp goes out."
+    document = world(quest)
+    lines = L.withheld_lines(document["simulation_state"])
+    for line in ("Liora carried the ledger away.", "Ask me about something other than the shed.",
+                 "She laughs until the lender's lamp goes out."):
+        assert line in lines
+    known = L.withheld_lines(_answered(document)["simulation_state"])
+    assert "Liora carried the ledger away." not in known and "She laughs until the lender's lamp goes out." in known

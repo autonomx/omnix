@@ -15,7 +15,7 @@ AUTHORED_CANON = "published_world"
 # told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
 # from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
 # they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"})
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "roams", "ties", "trades"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:

@@ -603,7 +603,7 @@ usually minutes to write it. It is never on the turn.
   changes.
 - **What code can't judge:** whether the new truth contradicts an old one, whether a clue really shows the part it
   lists, whether a secret has slipped through reworded, and whether any of it surprises. A second, small call looks for
-  the first two and may refuse. It is given each new line about an existing person beside that person's whole record,
+  the first two and may refuse. It reads the answer part by part, each beside only the clues said to show it. It is given each new line about an existing person beside that person's whole record,
   secrets left out, and asked whether both can be true. For the third, the rule on what a new truth may name is the real
   guard, since the model can't reword what it was never shown. **Its silence proves nothing.** It lowers the number of
   bad layers, and the quality gate measures how many are left.
@@ -1077,6 +1077,20 @@ What the plan left open, or the code settled another way.
   refused unless `may_use` names them. Otherwise the writer would be asked to explain something it isn't told, and would
   have to be refused every time.
 - Aurelia's *A Page Cut from the Registry* keeps its steps.
+
+**A thing somebody holds (`rules/quest/spots.py`, `layers.py`):**
+
+- A proof in the hero's pack doesn't depend on the spot it came from. The spot can burn down and the thing still counts.
+- What the law holds as evidence isn't gone, since it can be got back. A question that needs it stays open, and an ending
+  that needs it reads as *not now* and not as shut. Whoever minds can't take it from the chest.
+- A thing given back goes into the spot it was taken from, or onto the ground there if the spot is gone.
+
+**What must not be said early (`withheld_lines`):** besides unfound clues, the lines checked against everything told
+hold each part of the answer, each ending's name, what each ending or failed try would say, and a minder's first words.
+
+**A guard in the brush.** *The Missing Guards* put a person, Wenna, in the Brushland. A place somebody lives in isn't
+wild, so for a while no beast, stranger or bounty hunter was met there. She is marked `roams` now
+([encounters.md](encounters.md)).
 
 **Ordinary quests, when somebody they need dies (Q-838, `rules/quest/progress.py`):** the rule and its limits are in
 [quests.md](quests.md), under *Somebody the quest needs dies*.

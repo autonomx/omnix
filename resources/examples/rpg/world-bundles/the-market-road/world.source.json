@@ -430,6 +430,7 @@
     {
      "id": "npc:wenna",
      "name": "Wenna",
+     "roams": true,
      "species": "human",
      "role": "shepherd at the old fold in the brush",
      "location_id": "location:market-road:brushland",

@@ -410,7 +410,7 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "deduction": {"layers": len(read), "every_set_whole": sum(gate["whole"] == len(gate["read"]) for gate in read),
                       "sets_read": len(sets), "sets_whole": sum(one["whole"] for one in sets)},
         "quality": {"judged": len(judged), "means": means,
-                    "passed": bool(judged) and all(means[key] >= 4 for key in SCORES)},
+                    "passed": bool(judged) and len(judged) == len(taken) and all(means[key] >= 4 for key in SCORES)},
         "giver_in_the_answer": sum(row["giver_in_it"] for row in taken),
         "unjudged": [f"{row['quest']} {row['time']}: {row['unjudged']}" for row in taken if row.get("unjudged")],
     }

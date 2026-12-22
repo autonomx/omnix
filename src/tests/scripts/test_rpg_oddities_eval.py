@@ -30,7 +30,8 @@ class Judge:
 
 def scene(**more: Any) -> dict[str, Any]:
     return {"kind": "juno", "world": "vesper-9", "turn": 3, "typed": "I look at the {door}.", "text": SCENE,
-            "given": "GIVEN {in_sight}", "whole": {"quests": [{"layers": ["the page in the mitten"]}]}, "earlier": [], **more}
+            "given": "GIVEN {in_sight}", "whole": {"quests": [{"layers": ["the page in the mitten"]}]}, "earlier": [],
+            "campaign": "s1", "reached": {"questions": 3, "clues": 9}, **more}
 
 
 def found(quote: str = "cut a small cross into the door", **more: Any) -> dict[str, Any]:
@@ -38,9 +39,19 @@ def found(quote: str = "cut a small cross into the door", **more: Any) -> dict[s
 
 
 def test_only_the_scenes_own_words_count_and_only_off_the_record_or_unfound() -> None:
-    rows = [found(), found("Someone's cut a small cross"), found("a bell with no rope"), found(record="the cross on the door"),
-            found(record="a clue not found", unfound=True), found(""), "nonsense"]
-    assert [row["charge"] for row in odd.flagged({"oddities": rows}, SCENE)] == ["off_record", "off_record", "leak"]
+    rows = [found(), found("Someone's cut ... into the door"), found("a bell with no rope"), found(record="the cross on the door"),
+            found(record="a clue not found", unfound=True), found(""), found("a bell", record="the bell"), "nonsense"]
+    counted, misquoted = odd.flagged({"oddities": rows}, SCENE)
+    assert [row["charge"] for row in counted] == ["off_record", "off_record", "leak"]
+    assert misquoted == 2, "the bell with no rope, and the one with no words"
+
+
+def test_a_charge_in_words_the_scene_doesnt_hold_is_asked_again_and_never_makes_it_clean() -> None:
+    bell = {"oddities": [found("a bell with no rope")]}
+    assert odd.read_scene(Judge(bell, {"oddities": []}), scene()) == {"counted": [], "dropped": []}
+    assert "error" in odd.read_scene(Judge(bell, bell), scene())
+    both = {"oddities": [found("a bell with no rope"), found()]}
+    assert odd.read_scene(Judge(both, both, {"holds": True, "why": ""}), scene())["counted"]
 
 
 def test_a_scene_is_read_beside_the_whole_record_and_each_charge_twice() -> None:
@@ -70,6 +81,9 @@ def test_what_the_counts_decide() -> None:
 
     assert verdict(rows("juno", 150)) == {"juno_may_ship": True}
     assert verdict(rows("juno", 149)) == {"juno_may_ship": None}, "too few to say yes"
+    shallow = [{**row, "reached": {"questions": 1, "clues": 0}} for row in rows("juno", 150)]
+    assert verdict(shallow) == {"juno_may_ship": None}, "a quest nobody dug into says nothing"
+    assert odd.report(shallow)["sets"]["juno"]["dug"] == {"scenes_by_questions_asked": {"1": 150}, "clues_found_by_campaign": [0]}
     assert verdict(rows("juno", 20, "off_record")) == {"juno_may_ship": False}, "one is enough to say no"
     assert verdict(rows("juno", 150, "leak")) == {"juno_may_ship": False}
     assert verdict(rows("ordinary", 196, *["off_record"] * 4)) == {"check_every_turn": False}, "1 in 50 is not more than that"

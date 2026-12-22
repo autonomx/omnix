@@ -73,6 +73,15 @@ def test_the_quest_can_be_played_as_it_is_written() -> None:
     assert row["open"] is True and row["may_use"] == [BRAN]  # as the campaign has it
 
 
+def test_the_brush_stays_wild_with_a_guard_hiding_in_it() -> None:
+    """Whoever lives in a place makes it a settlement, with no beast, hunter or stranger met there."""
+    world = revision()
+    towns = {"region:market-road:town"}
+    regions = {row["id"]: row["region_id"] for row in world["topology"]["locations"]}
+    wenna = next(row for row in world["canon"]["characters"] if row["id"] == WENNA)
+    assert regions[wenna["location_id"]] not in towns and wenna["roams"] is True
+
+
 def test_an_open_quest_leaves_its_writer_something_it_may_explain() -> None:
     world = revision()
     places, quest = world["topology"]["locations"], next(row for row in world["canon"]["quests"] if row["id"] == QUEST)
