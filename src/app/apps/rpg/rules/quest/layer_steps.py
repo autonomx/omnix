@@ -55,13 +55,14 @@ def _title(quest: Mapping[str, Any]) -> str:
 
 
 def clue_met(quest: Mapping[str, Any], layer: Mapping[str, Any], clue: Mapping[str, Any], *, said_by: str = "",
-             from_id: str = "", at: str = "") -> tuple[ClueFound, QuestNotice]:
-    """A clue the hero comes on, and its line in the log. ``at``: the place it lies at from now on, when it is a thing."""
+             from_id: str = "", at: str = "", shown: bool = False) -> tuple[ClueFound, QuestNotice]:
+    """A clue the hero comes on, and what the log says of it. ``at``: the place it lies at from now on, when it is a
+    thing. ``shown``: the act that found it tells it in full, so the notice doesn't tell it again."""
     given = {key: value for key, value in _d(clue.get("gives")).items()}
     log = _s(clue.get("log")) or _s(clue.get("line"))
     return (ClueFound(quest_id=L.quest_id_of(quest), layer_id=_s(layer.get("id")), clue_id=_s(clue.get("id")), line=log,
                       said_by=said_by or _s(clue.get("said_by")), from_id=from_id, gives=given, at=at if given else ""),
-            QuestNotice(f"{_title(quest)}: {log}"))
+            QuestNotice(f"{_title(quest)}: {'you make a note of it.' if shown else log}"))
 
 
 # -- the turn ----------------------------------------------------------------------------------------------------------
@@ -118,9 +119,10 @@ def _at_hand(simulation: Mapping[str, Any], layer: Mapping[str, Any]) -> Iterato
                 break
 
 
-def _names(layer: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether a question or one of its endings needs somebody."""
-    if any(_s(_d(source).get("id")) == npc_id for clue in L.clues_of(layer) for source in _l(clue.get("sources"))):
+def _names(simulation: Mapping[str, Any], layer: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a question or one of its endings needs somebody, or what they carry about with them."""
+    theirs = {npc_id, *(_s(spot.get("id")) for _, spot in spots.every_spot(simulation) if _s(spot.get("with")) == npc_id)}
+    if any(_s(_d(source).get("id")) in theirs for clue in L.clues_of(layer) for source in _l(clue.get("sources"))):
         return True
     if any(_s(clue.get("proof")) == npc_id for clue in L.clues_of(layer)):
         return True
@@ -136,7 +138,7 @@ def _killed(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> li
             for change in applied if isinstance(change, PersonFinished)
             for quest in L.quests(simulation) if L.layered(quest)
             for layer in L.layers_of(quest)
-            if change.npc_id not in _d(layer.get("gone")) and _names(layer, change.npc_id)]
+            if change.npc_id not in _d(layer.get("gone")) and _names(simulation, layer, change.npc_id)]
 
 
 class _Working:

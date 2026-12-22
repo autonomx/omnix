@@ -796,8 +796,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
 
-    rewards = {_s(reward) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
-               for reward in _l(_d(quest).get("rewards"))}
+    from app.apps.rpg.rules.quest.arrival import reward_item_id
+
+    rewards = {reward_item_id(simulation, _s(reward)) or _s(reward)
+               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")) for reward in _l(_d(quest).get("rewards"))}
     item_id, definition_id = _s(item.get("item_id") or item.get("id")), definition_id_of(item)
     if item_id in rewards or definition_id in rewards:  # a reward made at the quest's level is still its reward
         return TradeOutcome(lines=[f"{buyer} will not buy the {name}: it was earned, not bought."], refused=True,

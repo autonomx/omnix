@@ -1021,6 +1021,13 @@ def group_ids_of(canon: Mapping[str, Any]) -> set[str]:
     return (_ids(canon, "groups") | {str(_mapping(row).get("id") or "") for row in _rows(canon.get("factions"))}) - {""}
 
 
+def _lore_pressures(canon: Mapping[str, Any]) -> tuple[WorldPressure, ...]:
+    """The pressures a world with no section of its own plays, its lore's: a fact may move those too."""
+    from .published_pressures import world_pressures
+
+    return world_pressures(canon)
+
+
 def play_section_findings(
     canon: Mapping[str, Any],
     *,
@@ -1086,6 +1093,7 @@ def play_section_findings(
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"),
              "member": ({broker.id for broker in sections.brokers}, "broker")}
     group_ids = group_ids_of(canon)
+    pressure_ids = {pressure.pressure_id for pressure in sections.pressures or _lore_pressures(canon)}
     for effect in sections.fact_effects:
         seller = next((getattr(effect, kind).provider for kind in ("price", "waive", "closes")
                        if getattr(effect, kind) is not None and getattr(effect, kind).provider), "")
@@ -1101,7 +1109,7 @@ def play_section_findings(
                 unknown.append(f"play_section_unknown_person:fact_effects:{effect.whereabouts.npc}")
         if effect.standing is not None and effect.standing.group not in group_ids:
             unknown.append(f"play_section_unknown_group:fact_effects:{effect.standing.group}")
-        if effect.pressure is not None and effect.pressure.id not in {pressure.pressure_id for pressure in sections.pressures}:
+        if effect.pressure is not None and effect.pressure.id not in pressure_ids:
             unknown.append(f"play_section_unknown_pressure:fact_effects:{effect.pressure.id}")
         if effect.quest is not None and (effect.quest.opens or effect.quest.closes) not in quest_ids:
             unknown.append(f"play_section_unknown_quest:fact_effects:{effect.quest.opens or effect.quest.closes}")

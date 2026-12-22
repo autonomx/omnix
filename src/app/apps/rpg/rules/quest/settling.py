@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    ClueLost,
     EndingShut,
     ItemRemoved,
     KnowledgeAdded,
@@ -100,7 +101,16 @@ def finished(simulation: Mapping[str, Any], quest: Mapping[str, Any], *, served:
 # -- an ending's effects on people --------------------------------------------------------------------------------------
 
 
-def _effects(simulation: Mapping[str, Any], outcome: Mapping[str, Any], cause: str) -> list[StateChange]:
+def _forgotten(quest: Mapping[str, Any], npc: str) -> list[StateChange]:
+    """What a person knew of this quest, gone from their head: the hero's act, whatever the ending called it."""
+    return [ClueLost(quest_id=L.quest_id_of(quest), layer_id=_s(layer.get("id")), source_id=npc, act="forgot", by_hero=True)
+            for layer in L.layers_of(quest)
+            if npc not in _d(layer.get("gone"))
+            and any(_s(_d(source).get("id")) == npc for clue in L.clues_of(layer) for source in _l(clue.get("sources")))]
+
+
+def _effects(simulation: Mapping[str, Any], quest: Mapping[str, Any], outcome: Mapping[str, Any],
+             cause: str) -> list[StateChange]:
     """What an ending does to the people it names, for those who are there to feel it."""
     from app.apps.rpg.rules.people_memory import MAX_TEXT, today
     from app.apps.rpg.rules.settings import memory_per_person
@@ -117,8 +127,10 @@ def _effects(simulation: Mapping[str, Any], outcome: Mapping[str, Any], cause: s
             elif kind == "learns" and _s(row.get("text")):
                 changes.append(KnowledgeAdded(npc_id=npc, facts=[{
                     "shares": "freely", "weight": 3, **row, "fact_id": _s(row.get("fact")) or f"{cause}:{npc}:{n}"}]))
-            elif kind == "forgets" and _l(row.get("facts")):
-                changes.append(KnowledgeForgotten(npc_id=npc, fact_ids=[_s(fact) for fact in _l(row["facts"])]))
+            elif kind == "forgets":
+                changes += _forgotten(quest, npc) if row.get("quest") is True else []
+                if _l(row.get("facts")):
+                    changes.append(KnowledgeForgotten(npc_id=npc, fact_ids=[_s(fact) for fact in _l(row["facts"])]))
             elif kind == "remembers" and _s(row.get("line")):
                 changes.append(MemoryNoted(
                     npc_id=npc, memory_id=f"{cause}:{npc}:{n}"[:200], day=today(simulation), kind=_s(row.get("kind")) or "did",  # type: ignore[arg-type]
@@ -186,14 +198,14 @@ def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_i
     given_up = _given_up(simulation, ending)
     if failed and _s(outcome.get("as")) == "shut":
         changes.append(EndingShut(quest_id=quest_id, layer_id=layer_id, ending_id=ending_id, label=label, told=told))
-        return Settled([*changes, *given_up, *_effects(simulation, outcome, cause)], [*lines, *([told] if told else [])],
+        return Settled([*changes, *given_up, *_effects(simulation, quest, outcome, cause)], [*lines, *([told] if told else [])],
                        minutes=MINUTES, rolls=rolls)
     served = outcome.get("served") is not False
     changes.append(LayerSettled(quest_id=quest_id, layer_id=layer_id, ending_id=ending_id, label=label, told=told,
                                 band=band, failed=failed, served=served))
     pay, pay_lines = paid(simulation, quest, _s(outcome.get("pays")) or "full")
     changes += [*given_up, *finished(simulation, {**quest, "served": served}, served=served), *pay,
-                *_effects(simulation, outcome, cause)]
+                *_effects(simulation, quest, outcome, cause)]
     return Settled(changes, [*lines, *([told] if told else []), *pay_lines], minutes=MINUTES, rolls=rolls)
 
 

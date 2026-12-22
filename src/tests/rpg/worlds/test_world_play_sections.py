@@ -399,3 +399,18 @@ def test_vesper_9s_people_know_each_other_and_want_things_the_world_allows() -> 
     assert len(written) == 26 and all(written[two, one]["how"] == written[one, two]["how"] for one, two in written)
     assert ("ent:actors:selene-kade", "ent:actors:mara-vey") not in written
     assert written["ent:actors:tamsin-rho", "ent:actors:ilya-sorn"]["warmth"] == 0
+
+
+def test_a_fact_may_move_a_pressure_the_worlds_lore_plays_and_no_other() -> None:
+    def findings(pressure: str, **sections) -> list[str]:
+        canon = _canon(fact_effects=[{"when": {"mill": "burned"}, "pressure": {"id": pressure, "delta": 10}, "told": "x"}],
+                       **sections)
+        found = play_section_findings(canon, location_ids={"loc:hearth", "loc:market"}, region_ids={"region:vale"})
+        assert not [row for row in found if "invalid" in row], found
+        return [row for row in found if "unknown_pressure" in row]
+
+    unknown = "play_section_unknown_pressure:fact_effects:pressure:"
+    assert not findings("pressure:roads:vale")
+    assert findings("pressure:nothing") == [f"{unknown}nothing"]
+    assert not findings("pressure:wolves", pressures=_PRESSURES)
+    assert findings("pressure:roads:vale", pressures=_PRESSURES) == [f"{unknown}roads:vale"]

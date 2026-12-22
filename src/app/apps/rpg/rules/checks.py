@@ -70,7 +70,7 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "creature", _d(creatures.get(target_id))
     if target_id in _d(world.get("locations")):
         return "place", _d(_d(world.get("locations")).get(target_id))
-    from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here
+    from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here, within_reach
 
     spot = spot_here(simulation, target_id)
     if spot:  # a part of the place the hero is at, at its own difficulty (deep-quests.md, 2)
@@ -78,7 +78,10 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
     here = routines.hero_location(simulation)
     if not target_id and keeps_spots(simulation, here):  # the place as a whole, at its own
         return "", {"check_difficulty": _d(_d(world.get("locations")).get(here)).get("check_difficulty")}
-    return ("item", {}) if target_id else ("", {})
+    if not target_id:
+        return "", {}
+    lying = next((row for _, row in within_reach(simulation) if target_id in {row.get("item_id"), row.get("id")}), {})
+    return "item", {"name": _s(lying.get("name"))} if _s(lying.get("name")) else {}  # its name, never its id
 
 
 def _difficulty(record: Mapping[str, Any], kind: str) -> int:

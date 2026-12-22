@@ -84,7 +84,7 @@ def search_spot(simulation: Mapping[str, Any], spot_id: str, band: str) -> Found
         if L.found(clue):
             seen.append(_s(clue.get("log")) or _s(clue.get("line")))
         elif band in WON and _open(quest, layer, opened):
-            met, line = clue_met(quest, layer, clue, from_id=spot_id, at=place)
+            met, line = clue_met(quest, layer, clue, from_id=spot_id, at=place, shown=True)
             if met.gives:
                 met = met.model_copy(update={"gives": {**met.gives, "spot": spot_id}})
             changes.append(met)
@@ -115,7 +115,7 @@ def look_around(simulation: Mapping[str, Any], location_id: str, band: str, *, n
             lines += _questions(simulation, followed)
             for quest, layer, clue, source in _sources(simulation, "place", location_id):
                 if _s(source.get("way")) == "notice" and not L.found(clue) and _open(quest, layer, opened):
-                    met, line = clue_met(quest, layer, clue, from_id=location_id, at=location_id)
+                    met, line = clue_met(quest, layer, clue, from_id=location_id, at=location_id, shown=True)
                     changes.append(met)
                     seen.append(_s(source.get("line")) or _s(clue.get("line")))
                     lines.append(line)
@@ -144,7 +144,7 @@ def look_closely(simulation: Mapping[str, Any], item_id: str) -> Found | None:
         if L.found(clue):
             seen.append(_s(clue.get("log")) or _s(clue.get("line")))
         elif _open(quest, layer, opened):
-            met, line = clue_met(quest, layer, clue, from_id=key, at="" if where == "carried" else where)
+            met, line = clue_met(quest, layer, clue, from_id=key, at="" if where == "carried" else where, shown=True)
             if met.gives and _s(row.get("spot")):
                 met = met.model_copy(update={"gives": {**met.gives, "spot": _s(row.get("spot"))}})
             changes.append(met)

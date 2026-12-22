@@ -112,9 +112,15 @@ class Reach:
     def person(self, npc_id: str) -> bool:
         return bool(npc_id) and (npc_id in self.undone or not out_of_world(self.simulation, npc_id))
 
+    def spot(self, spot_id: str) -> bool:
+        """A spot still standing; one somebody carries about with them is gone when they are."""
+        spot = spots.spot_named(self.simulation, spot_id)[1]
+        return bool(spot) and (not _s(spot.get("with")) or self.person(_s(spot.get("with"))))
+
     def thing(self, quest: Mapping[str, Any], key: str) -> bool:
         """A thing that is somewhere, or is still inside what hides it."""
-        if key in self.undone or spots.thing(self.simulation, key)[1]:
+        row = spots.thing(self.simulation, key)[1]
+        if key in self.undone or (row and (not _s(row.get("spot")) or self.spot(_s(row.get("spot"))))):
             return True
         return any(_s(_d(clue.get("gives")).get("clue")) == key and not found(clue) and key not in _d(layer.get("gone"))
                    and any(self.source(quest, layer, source) for source in _l(clue.get("sources")))
@@ -129,7 +135,7 @@ class Reach:
         if kind == "person":
             return self.person(source_id) and (_s(source.get("shares")) != "never" or bool(_d(source.get("opens"))))
         if kind == "spot":
-            return bool(spots.spot_named(self.simulation, source_id)[1])
+            return self.spot(source_id)
         if kind == "thing":
             return self.thing(quest, source_id)
         return source_id in _d(_d(_sections.world_model_of(self.simulation)).get("locations"))
@@ -197,8 +203,10 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
             if _s(clue.get("id")) not in names or (now and not found(clue)):
                 continue
             proof = _s(clue.get("proof"))
+            if proof not in reach.undone and _d(_d(layer.get("gone")).get(proof)).get("act") == "forgot":
+                continue
             if reach.person(proof) if proof in people else (
-                    reach.thing(quest, proof) or bool(spots.spot_named(simulation, proof)[1])):
+                    reach.thing(quest, proof) or reach.spot(proof)):
                 return True
     return False
 

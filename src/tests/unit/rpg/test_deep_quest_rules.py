@@ -244,3 +244,52 @@ def test_an_ending_waits_for_whoever_it_is_done_with() -> None:
     document["simulation_state"]["present_npc_state"]["present_npc_ids"] = [WITNESS]
     assert "isn't here" in _ending(document, "tell").lines[0]
     assert CULPRIT and not L.can_let_lie(document["simulation_state"], quest_of(document), layer(document, "who"))
+
+
+def test_a_person_an_ending_makes_forget_can_tell_none_of_it_and_stands_witness_to_nothing() -> None:
+    from app.apps.rpg.rules.quest.asking import _sources
+    from app.apps.rpg.rules.quest.layers import missing_for
+
+    quest = layered_quest()
+    first = quest["layers"][0]
+    first["endings"][0]["effects"] = [{"forgets": {"npc": WITNESS, "quest": True}}]
+    first["clues"][3]["proof"] = WITNESS
+    first["endings"][3]["needs"] = {"show": ["owl"]}
+    known = find(world(quest), "who", "seen", "note", "owl")
+    row = layer(known, "who")
+    assert list(_sources(row, WITNESS)) and not missing_for(known["simulation_state"], quest_of(known), row, row["endings"][3])
+
+    after = done(known, settle(known["simulation_state"], QUEST, "who", "tell", turn_key="t"))[0]
+
+    row = layer(after, "who")
+    assert not list(_sources(row, WITNESS)) and row["gone"][WITNESS]["by_hero"] is True
+    assert missing_for(after["simulation_state"], quest_of(after), row, row["endings"][3]) == "never"
+
+
+def test_a_reward_named_as_the_world_names_an_item_is_that_item() -> None:
+    from app.apps.rpg.rules.quest.arrival import reward_item_id
+
+    simulation = {"world_model": {"items": [{"id": "ent:items:chit", "name": "Union Meal Chit"}]}}
+    assert reward_item_id(simulation, "union meal chit") == "ent:items:chit"
+    assert reward_item_id(simulation, "item:lantern") == "item:lantern", "a line that is an id is that item"
+    assert reward_item_id(simulation, "Brother Static's trust") == "" == reward_item_id(simulation, "")
+
+
+def test_a_quest_under_way_from_the_opening_has_its_first_question_asked() -> None:
+    from app.apps.rpg.foundation.state.quest_layers import begun
+
+    row = begun(copy.deepcopy(layered_quest()), 480)
+    assert [part.get("state") for part in row["layers"]] == ["open", *[None] * (len(row["layers"]) - 1)]
+    assert row["layers"][0]["opened_at"] == 480
+    assert begun(row, 600) == row, "asked once"
+    assert begun({"quest_id": "q", "title": "Fetch"}, 480) == {"quest_id": "q", "title": "Fetch"}
+
+
+def test_a_roll_over_a_thing_in_reach_says_its_name_and_never_its_id() -> None:
+    from app.apps.rpg.rules.checks import check
+
+    document = world()
+    ground = document["simulation_state"].setdefault("world_items", {}).setdefault("by_location", {})
+    ground.setdefault(HERE, []).append({"item_id": "legacy:thing-7", "name": "red mitten", "quantity": 1})
+    rolled = check(document["simulation_state"], "steal", "legacy:thing-7", turn_key="t:1")
+    assert "red mitten" in rolled.lines[0] and "legacy:" not in rolled.lines[0]

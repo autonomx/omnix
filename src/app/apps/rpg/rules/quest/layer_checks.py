@@ -303,6 +303,9 @@ def _effect_problems(of: _Quest, outcome: Mapping[str, Any]) -> list[str]:
         found += [f"{kind} is no effect" for kind in effect if kind not in EFFECTS]
         found += [f"it changes {_s(_d(row).get('npc'))}, who is nobody" for kind, row in effect.items()
                   if kind in EFFECTS and _s(_d(row).get("npc")) not in of.known.people]
+        forgets = _d(effect.get("forgets"))
+        if forgets and forgets.get("quest") is not True and not _l(forgets.get("facts")):
+            found.append(f"{_s(forgets.get('npc'))} forgets nothing it names")
     return found
 
 

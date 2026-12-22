@@ -68,6 +68,15 @@ def _reward_xp(quest: Mapping[str, Any]) -> int:
     return named + max(0, stored)
 
 
+def reward_item_id(simulation: Mapping[str, Any], reward: str) -> str:
+    """The item a reward line gives: one it names by its id, or the world's own, named exactly as the world names it;
+    "" for a line that is only told ("Brother Static's trust")."""
+    if reward.startswith("item:"):
+        return reward
+    items = (_d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items")))
+    return next((_s(row.get("id")) for row in items if reward and _s(row.get("name")).casefold() == reward.casefold()), "")
+
+
 def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str],
                   given: set[str] | None = None) -> list[ItemAdded]:
     """A quest's reward items, made at the quest's level, else the hero's (gear-and-items.md section 3); a unique
@@ -77,8 +86,8 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
 
     level = int(quest.get("level") or 0) if isinstance(quest.get("level"), int) else 0
     items: list[ItemAdded] = []
-    for reward in rewards:
-        if not reward.startswith("item:") or not unmade(simulation, reward) or reward in given:
+    for reward in (reward_item_id(simulation, line) for line in rewards):
+        if not reward or not unmade(simulation, reward) or reward in given:
             continue
         added = make(simulation, reward, level=level, fallback={
             "name": reward.rsplit(":", 1)[-1].replace("-", " ").title(), "type": "misc"})
@@ -182,4 +191,4 @@ def rewarder(simulation_state: Mapping[str, Any]):
     return lambda quest: quest_rewards(simulation_state, quest, given=given, spent=spent)
 
 
-__all__ = ["arrival_changes", "quest_rewards", "rewarder"]
+__all__ = ["arrival_changes", "quest_rewards", "reward_item_id", "rewarder"]

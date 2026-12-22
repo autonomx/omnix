@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import ca
 from app.persistence.unit_of_work import unit_of_work
 
 from app.apps.rpg.foundation.state.bond import tier
+from app.apps.rpg.foundation.state.quest_layers import begun
 from app.apps.rpg.rules.player.growth import seat_state, world_tree
 
 from .author_stories import fold_author_stories
@@ -449,7 +450,8 @@ def _apply_published_opening_state(
             "current_location_name": location_name,
             "summary": description,
             # The quest the opening starts on is taken up now: a deadline it has runs from the opening's clock.
-            "quests": [{**quest, "accepted_at_minute": int(environment.get("absolute_minutes") or 0)}
+            "quests": [begun({**quest, "accepted_at_minute": int(environment.get("absolute_minutes") or 0)},
+                             int(environment.get("absolute_minutes") or 0))
                        if quest["status"] == "active" else quest
                        for quest in opening_quests(revision, scenario, lead_seed_id=lead_seed_id,
                                                    story_running=story_running, arc_opening=arc_opening)],

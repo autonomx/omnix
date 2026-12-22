@@ -46,6 +46,16 @@ def layers_of(row: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(layer) for layer in _l(row.get("layers")) if isinstance(layer, Mapping)]
 
 
+def begun(row: dict[str, Any], minute: int) -> dict[str, Any]:
+    """A quest under way from the opening, with its first question asked: no turn opens it, and the hero's first line
+    may already be about it."""
+    first = next(iter(layers_of(row)), {})
+    if not first or _s(first.get("state")):
+        return row
+    opened = QuestionOpened(quest_id=_s(row.get("quest_id")), layer_id=_s(first.get("id")), question=_s(first.get("question")))
+    return apply(row, opened, minute=minute, turn=0)
+
+
 def layered(row: Mapping[str, Any]) -> bool:
     return bool(layers_of(row))
 
@@ -211,5 +221,5 @@ def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int
 
 
 __all__ = ["ANSWERED", "CLOSED", "COLD", "FOLLOWED", "GONE", "LAYER_CHANGES", "LOST", "LayerRefused", "MOST_LAYERS", "OPEN",
-           "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "closed_down", "layer_index", "layered", "layers_of",
+           "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "begun", "closed_down", "layer_index", "layered", "layers_of",
            "loose_state", "named_things", "standing", "thing_gone"]
