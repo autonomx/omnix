@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field as made
+from dataclasses import dataclass, field as made, replace
 from typing import Any, Literal, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -194,7 +194,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, quickens: bool = False, rearms: bool = False, harm: Mapping[str, int] | None = None,
-          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
+          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "",
+          settled: Sequence[str] = ()) -> FightTurn | None:
     """One command of the hero's in a fight, or its opening; ``None`` when the target is neither a creature the world
     knows nor a person present (the older path's).
 
@@ -219,7 +220,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it. A party that
-    saw the foe first (``seen_first``) starts with no one beside them."""
+    saw the foe first (``seen_first``) starts with no one beside them.
+
+    Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
+    over the last one's (``yielded.left_over``); ``settled`` names those the same answer has settled already."""
+    from app.apps.rpg.rules.combat import yielded as gave_up_in
+
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = conditions_of(simulation)
@@ -258,11 +264,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["room"] = room_of
     elif not fighting:
         if action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
-            from app.apps.rpg.rules.combat.yielded import finish, yielded
-
             gave_up = person_here(simulation, target_ref)[0]
-            if gave_up and gave_up in yielded(simulation):
-                changes, lines, minutes = finish(simulation, gave_up, turn_key=turn_key)
+            if gave_up and gave_up in gave_up_in.yielded(simulation):
+                changes, lines, minutes = gave_up_in.finish(simulation, gave_up, turn_key=turn_key)
                 return FightTurn(changes, lines, minutes=minutes, report={"reason": "finished"})
         room_of = _s(_d(encounter).get("room"))  # a room's own encounter (rules/exploration.rooms_cleared)
         enemy = encounter_foe(simulation, encounter) if encounter else instantiate_campaign_creature(simulation, target_ref)
@@ -285,7 +289,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 return _refused(f"You will not turn on {name}.")
             enemy = person_foe(npc_id, person)
             people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked")]
+            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked",
+                                                                 danger=npc_id in gave_up_in.left_standing(simulation))]
             regard += [RegardChanged(npc_id=other, name=_s(_d(people.get(other)).get("name")) or other,
                                      delta=WITNESS_REGARD, reason="saw_an_attack")
                        for other in routines.present_now(simulation)[1]
@@ -350,8 +355,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         scene.read()
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
-    return _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
+    told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
                  guards=guards, fighting=fighting, started_by_them=started_by_them)
+    if fighting:
+        return told
+    struck = [change.npc_id for change in regard if isinstance(change, RegardChanged) and change.reason == "attacked"]
+    let, lines = gave_up_in.left_over(simulation, but=[*settled, *struck])  # before the record is written over
+    return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
 
 
 def _refused(line: str) -> FightTurn:

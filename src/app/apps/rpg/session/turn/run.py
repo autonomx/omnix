@@ -42,7 +42,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
                 "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
-                "undertaking": "undertaking"}
+                "undertaking": "undertaking", "spare": "spare"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -54,7 +54,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
            "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith", "undertaking": "social"}
+           "rite": "faith", "undertaking": "social", "spare": "combat"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -130,7 +130,7 @@ def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[di
 
 def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                       player: bool = True, seen: dict[str, Any] | None = None, start: int | None = None,
-                      ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+                      before: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
@@ -149,12 +149,15 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     (rules/word/deeds.py, news-and-reputation.md, 3), with ``seen``: who was present after the resolution, captured
     before the world's tick moved anyone (none where the hero did nothing, or was away); the talk follows it, so a
     deed's word is about before anyone talks. ``start``: the turn-start clock minute, where the hero's chosen eating
-    falls against a fast's day (belief-and-culture.md, 6.2)."""
+    falls against a fast's day (belief-and-culture.md, 6.2). Right after the members judged the deeds, the hero's own
+    conduct (rules/conduct/counting.py, conduct-and-character.md, 3), with ``before``: the campaign as the turn began,
+    where who was wanted, who was a danger and what the quests asked for are read."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.belief.course import course as belief_course
     from app.apps.rpg.rules.belief.judging import judging as belief_judging
     from app.apps.rpg.rules.belief.taboos import taboos_broken
     from app.apps.rpg.rules.combat.yielded import let_go
+    from app.apps.rpg.rules.conduct.counting import conduct_moved
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
@@ -253,6 +256,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  lambda simulation: belief_course(simulation, [*applied, *changes], start=start),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
+                 # what the hero's own deeds say of them, seen or not (conduct-and-character.md, 3)
+                 lambda simulation: conduct_moved(simulation, [*applied, *changes], before=before, player=player),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
                  lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision),
                  # family (family.md, 3): the ties that follow from romance's vows and endings, after romance
@@ -374,10 +379,12 @@ def run_planned_turn(
     seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
     if seen_taken:  # step 5: what it led to
         document, quested, quest_lines = turn_consequences(document, applied, seen=witnessed_by,
-                                                           start=clock_minute(session))
+                                                           start=clock_minute(session),
+                                                           before=_d(_sections.simulation_state_of(session)))
     elif folded.changes:  # the hero did nothing in the world, but what the load folded in still leads somewhere;
         # no one's talk is overheard on such a turn (ambient-talk.md, 3: the player's turn in the world only)
-        document, quested, quest_lines = turn_consequences(document, list(folded.changes), player=False)
+        document, quested, quest_lines = turn_consequences(document, list(folded.changes), player=False,
+                                                           before=_d(_sections.simulation_state_of(session)))
     applied += quested
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
@@ -561,7 +568,8 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
             changes.extend(slipped)
             seen = [*held_abilities.told(slipped), *seen]
     if ticks or folded.changes:  # a deadline may run out away; what the load folded in leads where it leads
-        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False)
+        document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes], player=False,
+                                                           before=_d(_sections.simulation_state_of(session)))
         changes.extend(quested)
         seen = [*seen, *quest_lines]
     document, known = _knowledge(document, changes)
@@ -811,6 +819,25 @@ def _let_go_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
         return {"ok": False, "error": "let_go_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
     planned = PlannedAction(mechanic="let_go", target_id=_s(action.get("ability")), ticks=0, reason="button")
     reading = IntentCandidate(family="status", confidence=1.0, reason="let_go")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
+def _spare_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], npc_id: str) -> dict[str, Any]:
+    """Someone who yielded let go by choice, from their card (conduct-and-character.md, 3): a minute, and only them.
+    One who hasn't yielded, or isn't here, refuses the request, with no turn taken."""
+    from app.apps.rpg.rules.combat.yielded import spare
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+    done = spare(_d(_sections.simulation_state_of(session)), npc_id)
+    if done is None:
+        return {"ok": False, "error": "card_refused", "status_code": 409, "detail": "That cannot be done now."}
+    changes, lines, minutes = done
+    resolution = Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
+                            paced=True, action_result={"kind": "spare", "target_id": npc_id,
+                                                       "detail": " ".join(lines)})
+    planned = PlannedAction(mechanic="spare", target_id=npc_id, ticks=1, reason="card")
+    reading = IntentCandidate(family="status", confidence=1.0, reason="spare")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
@@ -1152,6 +1179,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         return {"ok": False, "error": "stale_card", "status_code": 409,
                 "detail": "That choice was offered before your last turn; choose again."}
     simulation = _d(_sections.simulation_state_of(session))
+    if _s(card.get("family")) == "spare":  # its own turn: not a reading, so no scene has it
+        return _spare_turn(ctx, session, action, _s(card.get("target_id")))
     abilities = tuple((_s(row.get("ability_id")), _s(row.get("name"))) for row in known_abilities(session))
     scene = scene_view(simulation, _d(_sections.runtime_state_of(session)), abilities)
     readings = valid_readings([{**card, "confidence": 1.0}], scene)

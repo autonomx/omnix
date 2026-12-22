@@ -180,13 +180,15 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         if not steps or (quest.get("status") not in _RUNNING and not waiting) or not quest_id:
             continue
         title = _s(quest.get("title")) or quest_id
-        failed = _failed(quest, steps, now, facts)
+        failed, late = _failed(quest, steps, now, facts)
         if failed:
             if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
                 ended, said_end = story.ending_changes(quest, facts)
                 changes.extend(ended)
                 lines.extend(said_end)
-            changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
+            # a deadline that passed while its next chapter was awaited was nobody's to keep (conduct-and-character.md, 3)
+            changes.append(QuestStatusChanged(quest_id=quest_id, status="failed",
+                                              cause="time" if late and not waiting else ""))
             lines.append(f"{title} has failed: {failed}.")
             changes.extend(giver_failed(simulation, quest, "failed"))
             continue
@@ -323,22 +325,23 @@ def _story_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _failed(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], now: int,
-            facts: Mapping[str, Mapping[str, Any]]) -> str:
-    """Why the quest fails now ("" when it does not): its time ran out (a quest's deadline from when it was taken;
-    a story's stage's from its chapter's start), or its ``fail_when`` facts hold (dynamic-quests.md, 5)."""
+            facts: Mapping[str, Mapping[str, Any]]) -> tuple[str, bool]:
+    """Why the quest fails now ("" when it does not), and whether that is its time run out: a quest's deadline from
+    when it was taken, a story's stage's from its chapter's start; else its ``fail_when`` facts hold
+    (dynamic-quests.md, 5)."""
     accepted = quest.get("accepted_at_minute")
     deadline = quest.get("deadline_hours")
     if deadline and accepted is not None and now >= int(accepted) + int(float(deadline) * 60):
-        return "the time for it ran out"
+        return "the time for it ran out", True
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     started = quest.get("chapter_started_at_minute", accepted)
     hours = _d(steps[stage]).get("deadline_hours") if stage < len(steps) else None
     if quest.get("story") is True and hours and started is not None and now >= int(started) + int(float(hours) * 60):
-        return "the time for it ran out"
+        return "the time for it ran out", True
     when = _d(quest.get("fail_when"))
     if when and all(fact in facts and facts[fact].get("value") == value for fact, value in when.items()):
-        return "the chance for it is gone"
-    return ""
+        return "the chance for it is gone", False
+    return "", False
 
 
 def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):

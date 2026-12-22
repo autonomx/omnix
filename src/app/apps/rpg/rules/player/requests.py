@@ -171,7 +171,8 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
     from app.apps.rpg.rules.quest.progress import giver_failed
 
     changes: list[StateChange] = [*_act_ending(simulation, quest),
-                                  QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
+                                  QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True,
+                                                     cause="given_up")]
     # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends
     changes.extend(giver_failed(simulation, quest, "abandoned"))
     return RequestOutcome(changes, [f"You give up {title}."], minutes=0)

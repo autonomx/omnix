@@ -277,6 +277,19 @@ def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -
     return _once(cards.offered)
 
 
+def _yielded(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """*Let them go*, for each who yielded in the fight just won and is here (conduct-and-character.md, 3). Of people
+    with the same name, one at a time: the next card comes once this one is settled."""
+    from app.apps.rpg.rules.combat.yielded import yielded
+    from app.apps.rpg.rules.routines import present_now
+
+    waiting = yielded(simulation)
+    present = present_now(simulation)[1] if waiting else []
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    named = [(npc_id, _s(_d(people.get(npc_id)).get("name")) or "them") for npc_id in waiting if npc_id in present]
+    return _once([card(f"Let {name} go", f"I let {name} go.", "spare", npc_id) for npc_id, name in named])
+
+
 def _talking_to(document: Mapping[str, Any], people: list[tuple[str, str]]) -> tuple[str, str]:
     """Whom the hero is talking to (the conversation's focus), when they are here: their id and name."""
     focus = _s(_d(_d(_sections.runtime_state_of(document)).get("dialogue_focus")).get("target_id"))
@@ -305,6 +318,7 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
 
         return [*fight_cards(document, written), *standing_cards(True)]
     people = _people_here(simulation)
+    spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
@@ -348,7 +362,7 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         roads += (travel_choices(document, places.get(place, ""), memo=memo)
                   or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
-    return _once([*story, *scene, *roads, *standing_cards(False)])
+    return _once([*spared, *story, *scene, *roads, *standing_cards(False)])
 
 
 MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")

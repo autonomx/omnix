@@ -130,6 +130,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     and standing lowered (``source`` says why)."""
     from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
+    from app.apps.rpg.rules.combat.yielded import settled_in
     from app.apps.rpg.rules.crime import law as crime_law
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank, toll_for
@@ -144,7 +145,8 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
     fine = toll_for(simulation)
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True)
+    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True,
+                settled=settled_in(pending))
     if met is None or met.refused:
         return None
     reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group and not law_id else []

@@ -65,6 +65,7 @@ MECHANIC_OWNERS = {
     "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
     "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
     "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
+    "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -87,6 +88,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.conduct.counting",  # the hero's own deeds (conduct-and-character.md, 3)
                       "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
                       "app.apps.rpg.rules.family.outcomes",  # ties from vows and endings (family.md, 3)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
@@ -404,6 +406,7 @@ def _examples(doc: dict) -> list:
         (c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3), joined),
         (c.UltimatumAnswered(kept=npc, leaving="npc:a"),
          reduce(joined, [c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3)])[0]),
+        (c.ConductMoved(day=3, deeds=[c.ConductDeed(kind="attacked", target=npc)], attacked=[npc]), doc),
         (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
         (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
         (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
@@ -1027,6 +1030,7 @@ HARMLESS = frozenset({
     # a burglary's plan moved and its case worked name no child as doer or victim: those are refused (``HARMS``)
     "plan_changed", "other_act_moved", "undertaking_learned", "hero_part_changed", "doubt_raised", "doubt_answered",
     "doubt_acted", "window_opened",
+    "conduct_moved",  # what the hero's own deeds say of them: it names whom a deed was done to and moves nobody else
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)

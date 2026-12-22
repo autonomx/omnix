@@ -250,6 +250,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "settlement_left": "aspirations",
     "changes_seen": "aspirations",
     "home_moved": "homes", "goods_held": "homes",
+    "conduct_moved": "conduct",
     "other_act_committed": "law", "other_act_moved": "law", "other_doer_moved": "law",
     "venture_opened": "economy", "venture_closed": "economy",
     "conditions_changed": "player",

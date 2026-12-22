@@ -54,6 +54,9 @@ class ItemRemoved(_Change):
     quantity: int = Field(default=1, ge=1)
     to_npc: str = ""  # whom it was given to, when it was (a quest's ``give`` step; dynamic-quests.md, 8)
     definition_id: str = ""  # what it was made from: a quest's give, a favour and a gift read it (the row may be gone)
+    # What was given is worth in copper, all of it, read before the stack goes (conduct-and-character.md, 3): 0 for a
+    # thing the world has no definition of, and for a stolen one handed to the one it was taken from.
+    worth: int = Field(default=0, ge=0)
 
 
 class ItemDropped(_Change):
@@ -281,6 +284,8 @@ class QuestStatusChanged(_Change):
     quest_id: str = Field(min_length=1)
     status: QuestStatus
     by_log: bool = False  # the player's own management of the quest log, not an event of the story
+    # Why it ended, where the hero answers for it (conduct-and-character.md, 3): its time ran out, or they gave it up.
+    cause: Literal["", "time", "given_up"] = ""
 
 
 class QuestArchived(_Change):
@@ -415,11 +420,13 @@ class PersonFinished(_Change):
 
 class YieldedSettled(_Change):
     """What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
-    later turn does anything else). Kept on the fight's record, so each is settled once."""
+    later turn does anything else). Kept on the fight's record, so each is settled once. ``chosen``: let go by the
+    player's own card, not by walking on (conduct-and-character.md, 3)."""
 
     type: Literal["yielded_settled"] = "yielded_settled"
     npc_id: str = Field(min_length=1)
     finished: bool = False
+    chosen: bool = False
 
 
 class CompanionKindChanged(_Change):
@@ -767,6 +774,9 @@ class RegardChanged(_Change):
     reason: str = ""
     deed: str = ""
     leaning: str = ""
+    # With reason ``attacked``: they were left standing in the hero's last fight, neither beaten nor yielded
+    # (conduct-and-character.md, 3), so striking first at them was no attack on someone harmless.
+    danger: bool = False
 
 
 RomanceStage = Literal["none", "interested", "courting", "together", "committed"]
@@ -1057,6 +1067,7 @@ class LieExposed(_Change):
     lie_id: str = Field(min_length=1)
     settlement: str = Field(min_length=1)
     day: int = Field(default=0, ge=0)
+    at_once: bool = False  # a denial that failed as it was told, not one found out later (conduct-and-character.md, 3)
 
 
 class BoastTried(_Change):
@@ -4044,6 +4055,31 @@ class VentureClosed(_Change):
     profile: dict[str, Any] = Field(default_factory=dict)
 
 
+class ConductDeed(BaseModel):
+    """One deed of the hero's as conduct counts it (conduct-and-character.md, section 3): the table's row (``kind``),
+    whom and where, and the theft behind it."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(min_length=1)
+    target: str = ""  # a person: whom it was done to, or who was promised
+    place: str = ""
+    act_id: str = ""  # a theft's own id: what giving it back undoes
+    share: int = Field(default=0, ge=0, le=1000)  # of a theft given back: thousandths of all it took
+
+
+class ConductMoved(_Change):
+    """What this turn's deeds did to the hero's conduct (conduct-and-character.md, section 3): the deeds in the order
+    they were committed, worked out by the part's own arithmetic; ``attacked`` who is now remembered as someone the
+    hero struck or threatened first, and ``settled`` who no longer is. With the setting off only the last two are
+    sent. Never sent to a player, a companion or a model."""
+
+    type: Literal["conduct_moved"] = "conduct_moved"
+    day: int = Field(default=0, ge=0)
+    deeds: list[ConductDeed] = Field(default_factory=list)
+    attacked: list[str] = Field(default_factory=list)
+    settled: list[str] = Field(default_factory=list)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -4104,6 +4140,7 @@ StateChange = Annotated[
        | TieMoved | MeetingsPlanned | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld)
+    | (ConductMoved)  # the hero's conduct (conduct-and-character.md, section 3)
     # belief and culture's changes, grouped: one level deeper in the union, not nineteen (the lint walks it)
     | (CreedTaken | CreedLeft | RiteObserved | PenanceSet | PilgrimageBegun | PilgrimageEnded | PenanceDone
        | PenanceLapsed | Forgiven | SanctuaryTaken | SanctuaryLeft | TabooBroken | BeliefPruned | AnathemaDeclared

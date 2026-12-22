@@ -158,9 +158,10 @@ def stop_due(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
     return (law_id, guards) if guards else ("", [])
 
 
-def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[str], *, turn_key: str
-                   ) -> tuple[list[StateChange], list[str], int] | None:
-    """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly."""
+def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[str], *, turn_key: str,
+                   settled: Sequence[str] = ()) -> tuple[list[StateChange], list[str], int] | None:
+    """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly.
+    ``settled``: who yielded and is settled already by the same answer (``fight``)."""
     from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
@@ -171,7 +172,8 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
                  if guard in people)
     if not rows:
         return None
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, started_by_them=True, law=law_id)
+    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, started_by_them=True, law=law_id,
+                settled=settled)
     if met is None or met.refused:
         return None
     return list(met.changes), ["The watch knows you, and draws steel.", *met.lines], met.minutes

@@ -36,6 +36,7 @@ from .changes import (
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
+    ConductMoved,
     BriefLapsed,
     BriefPending,
     BriefRefused,
@@ -1397,6 +1398,20 @@ def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+_CONDUCT = ("simulation_state", "conduct")
+
+
+def _conduct(writer: _Writer, change: ConductMoved) -> None:
+    """What the hero's deeds did to their conduct (conduct-and-character.md, section 3): the ``conduct`` part's, by
+    its own arithmetic."""
+    from app.apps.rpg.foundation.state import conduct_book as _conduct_book
+
+    try:
+        writer.set(_CONDUCT, _conduct_book.apply(writer.get(_CONDUCT) or {}, change))
+    except _conduct_book.ConductRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -2111,6 +2126,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _aspirations(writer, change)
     elif isinstance(change, (HomeMoved, GoodsHeld)):
         _homes(writer, change)
+    elif isinstance(change, ConductMoved):
+        _conduct(writer, change)
     elif isinstance(change, (VentureOpened, VentureClosed)):
         _venture(writer, change)
     elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
