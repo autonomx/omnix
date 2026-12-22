@@ -8,6 +8,7 @@ import drawnFixture from './mapArt/drawnMaps.fixture.json';
 import fixture from './rpgTacticalGrid.fixture.json';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import type { RpgGridView } from './rpgTacticalGridModel';
+import { getRpgTurnUiEntries, resetRpgTurnUiStoreForTests } from './rpgTurnUiStore';
 
 const PLAYER = 'player:rpg_fixture';
 const MAP = 'rpg_fixture:map:map:aurelia:arrival-grove:1';
@@ -40,6 +41,17 @@ describe('RpgTacticalGrid', () => {
     const selected = screen.getByRole('region', { name: 'Selected cell' });
     expect(within(selected).getByText('To Starfall Village')).toBeInTheDocument();
     expect(within(selected).queryByRole('button', { name: 'Move here' })).toBeNull();
+  });
+
+  it('says in the story what a blow off the grid changed of the hero’s character', async () => {
+    resetRpgTurnUiStoreForTests();
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
+    vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.'], your_character: { line: 'Your character: Shifty.' } });
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} sessionId="s1" />);
+    await screen.findByText('Your turn');
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Move here, 1 point' }));
+    await waitFor(() => expect(getRpgTurnUiEntries('s1').map((entry) => entry.text)).toEqual(['Your character: Shifty.']));
   });
 
   it('lights the squares the points reach, apart those to strike from, says what leaving draws, and moves', async () => {

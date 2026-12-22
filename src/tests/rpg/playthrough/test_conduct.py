@@ -171,17 +171,39 @@ def test_nobody_in_the_room_is_told_that_a_lie_that_worked_was_one(launch, monke
         _without("".join(watched.told), *lines)
 
 
+TRACE = "zqconductz"
+
+
+def _in_traced_words(monkeypatch) -> None:
+    """Every word and deed of the hero's conduct said as nothing else in the world would say it."""
+    from app.apps.rpg.foundation.state import conduct_book
+    from app.apps.rpg.rules.conduct import telling
+
+    words = {scale: tuple(tuple(f"{TRACE} {scale} {word}" for word in end) for end in ends)
+             for scale, ends in conduct_book.WORDS.items()}
+    monkeypatch.setattr(conduct_book, "WORDS", words)
+    monkeypatch.setattr(telling, "DEEDS", {kind: (f"{TRACE} {kind} {{whom}}", f"{TRACE} {kind}") for kind in telling.DEEDS})
+
+
+def _no_model_was_told(play: Any) -> None:
+    """No prompt of the campaign so far, nor anything a later one is built from: the turn's event, the journal, the
+    recap."""
+    for prompt in [call.text for call in play.model.calls] + [json.dumps(row) for row in play.model.writer_payloads]:
+        assert TRACE not in prompt
+        for key in ('"conduct"', '"your_character"', '"scales"'):
+            assert key not in prompt
+    stored = play.stored()
+    stored["simulation_state"].pop("conduct")
+    assert TRACE not in json.dumps(stored, default=str)
+
+
 def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, monkeypatch) -> None:
     """The most important one (section 8): a hero with every word there is, in words nothing else in the world would
     write; whatever the game asks a model for in play, none of it, and nothing of its shape, is there."""
     from app.apps.rpg.foundation.state import conduct_book
-    from app.apps.rpg.rules.conduct import telling
 
-    trace = "zqconductz"
-    words = {scale: tuple(tuple(f"{trace} {scale} {word}" for word in end) for end in ends)
-             for scale, ends in conduct_book.WORDS.items()}
-    monkeypatch.setattr(conduct_book, "WORDS", words)
-    monkeypatch.setattr(telling, "DEEDS", {kind: (f"{trace} {kind} {{whom}}", f"{trace} {kind}") for kind in telling.DEEDS})
+    trace = TRACE
+    _in_traced_words(monkeypatch)
     watched = _Watched(launch("aurelia"))
     play = watched.play
     person = play.present()[0]
@@ -193,7 +215,8 @@ def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, mo
     def of_every_word(simulation: dict[str, Any]) -> None:
         act = {"kind": "let_go", "whom": person, "place": simulation["player_state"]["location_id"], "weight": 50, "day": 0}
         simulation["conduct"] = conduct_book.part_of({
-            "scales": {**dict.fromkeys(conduct_book.SCALES, 390), "generosity": 120}, "words": dict.fromkeys(conduct_book.SCALES, 1),
+            "scales": {**dict.fromkeys(conduct_book.SCALES, 390), "generosity": 120, "honesty": -140},
+            "words": {**dict.fromkeys(conduct_book.SCALES, 1), "honesty": 0},
             "acts": {scale: {"up": [act], "down": []} for scale in conduct_book.SCALES}})
         # An author's way that such a hero alone may take (section 5): its card carries the reason, in the same words.
         simulation["quest_state"].setdefault("quests", []).append({
@@ -205,9 +228,10 @@ def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, mo
     watched.edit(of_every_word)
     assert card().count(f"{trace} mercy") == 1 and f"{trace} let_go" in card()
     watched.talks_to(person)
-    # a theft costs the hero a word: the line is in the player's own field
+    # a theft costs the hero one word and earns them another: the line is in the player's own field
     taken = watched.turn("I slip my hand into a pocket", family="steal", target_id=person)
-    assert taken["your_character"]["line"].startswith(f"Your character: no longer {trace} generosity")
+    assert taken["your_character"]["line"] == (
+        f"Your character: {trace} honesty Shifty. No longer {trace} generosity Open-handed.")
     [reason] = [row["reason"] for row in taken["outcome"]["presentation"]["suggestions"] if row.get("reason")]
     assert reason == f"Because you are {trace} mercy inclined to mercy"
     assert json.dumps({key: value for key, value in taken.items() if key != "your_character"}).count(trace) == 1
@@ -220,14 +244,66 @@ def test_no_prompt_of_any_kind_holds_what_the_heros_deeds_say_of_them(launch, mo
                              json={"question": "Am I a good person?"})
     assert asked.status_code == 200, asked.text[:300]
     assert trace in card()
-    prompts = [call.text for call in play.model.calls] + [json.dumps(payload) for payload in play.model.writer_payloads]
     roles = set(play.model.roles())
     assert {"dialogue", "game_master"} <= roles and play.model.writer_payloads, roles
-    for prompt in prompts:
-        assert trace not in prompt
-        for key in ('"conduct"', '"your_character"', '"scales"'):
-            assert key not in prompt
-    # nor in anything a later prompt is built from: the turn's event, the journal, the recap
-    stored = play.stored()
-    stored["simulation_state"].pop("conduct")
-    assert trace not in json.dumps(stored, default=str)
+    _no_model_was_told(play)
+
+
+def test_the_last_page_of_a_story_that_ends_is_the_players_alone(launch, monkeypatch) -> None:
+    """The turn that ends the campaign carries the page; no model is told of it then, or asked about it after."""
+    from app.apps.rpg.foundation.state import conduct_book
+
+    _in_traced_words(monkeypatch)
+    watched = _Watched(launch("aurelia", gameplay={"permadeath": True}))
+    play = watched.play
+    play.to_the_wild()
+
+    def at_the_end(simulation: dict[str, Any]) -> None:
+        simulation["player_state"]["hp"] = simulation["player_state"]["resources"]["hp"]["current"] = 2
+        act = {"kind": "let_go", "whom": "", "place": "", "weight": 50, "day": 0}
+        simulation["conduct"] = conduct_book.part_of({
+            "scales": {"mercy": 390}, "words": {"mercy": 1}, "acts": {"mercy": {"up": [act], "down": []}}})
+
+    watched.edit(at_the_end)
+    last = watched.turn("I attack the Sky Manta.")
+    for _ in range(60):
+        if play.simulation().get("campaign_end"):
+            break
+        last = watched.turn("I end my turn.")
+    assert play.simulation()["campaign_end"]["reason"] == "defeated"
+    [word] = last["your_character"]["page"]
+    assert word["word"] == f"{TRACE} mercy Inclined to mercy" and word["acts"][0]["text"] == f"{TRACE} let_go"
+    assert TRACE not in json.dumps({key: value for key, value in last.items() if key != "your_character"})
+    asked = play.client.post(f"/api/rpg/sessions/{play.session_id}/game-master",
+                             json={"question": "Was I a good person?"})
+    assert asked.status_code == 200, asked.text[:300]
+    assert play.post_turn("look around").status_code == 409  # nothing is played after it
+    _no_model_was_told(play)
+
+
+def test_a_turn_taken_off_the_grid_the_map_or_the_pack_says_it_too(launch, monkeypatch) -> None:
+    """The routes that answer a turn in a shape of their own carry what it says of the hero's conduct."""
+    from app.apps.rpg.session.turn import run
+
+    said = {"line": "Your character: Merciful.", "page": [{"word": "Merciful", "acts": []}]}
+    play = launch("aurelia")
+    map_id = play.stored()["state"]["map_state"]["current_map_id"]
+    shown = play.client.get(f"/api/rpg/sessions/{play.session_id}/maps/{map_id}/overlay").json()
+    way = next(row for row in shown["overlay"]["capabilities"] if row["type"] == "travel" and row["enabled"])
+    quiet = play.loadout("drop", "Lantern Bread")
+    assert quiet.status_code == 200 and "your_character" not in quiet.json()  # a turn that says nothing of them
+    monkeypatch.setattr(run, "_your_character", lambda *_: {"your_character": said})
+    packed = play.loadout("drop", "Lantern Bread")
+    assert packed.status_code == 200 and packed.json()["your_character"] == said, packed.text[:300]
+    went = play.client.post(f"/api/rpg/sessions/{play.session_id}/maps/{map_id}/map-actions", json={
+        "action": "travel", "target_object_id": way["target_object_id"], "route_id": way.get("route_id"),
+        "definition_revision": shown["definition_revision"], "overlay_revision": shown["overlay_revision"]})
+    assert went.status_code == 200 and went.json()["your_character"] == said, went.text[:300]
+
+    play = launch("aurelia")
+    play.to_the_wild()
+    play.turn("I attack the Echo Wolf.")
+    play.turn("I end my turn.")
+    foe = next(actor for actor in play.combat()["participants"] if actor.startswith("enemy:"))
+    struck = play.tactical_attack(foe)
+    assert struck.status_code == 200 and struck.json()["your_character"] == said, struck.text[:300]

@@ -9,7 +9,7 @@ import json
 import pytest
 
 from app.apps.rpg.foundation.state import conduct_book as book
-from app.apps.rpg.foundation.state.changes import QuestOffered
+from app.apps.rpg.foundation.state.changes import DialogueExchanged, QuestOffered, QuestStepCompleted
 from app.apps.rpg.genesis.worlds.play_section_checks import people_findings
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
@@ -149,6 +149,15 @@ def test_a_quest_that_comes_with_its_offer_leaves_them_behind_too() -> None:
     assert "conduct" not in public_change(offered).model_dump_json()
     empty = QuestOffered(quest_id="q", npc_id=JUNO)
     assert public_change(empty) == empty
+
+
+def test_a_turns_report_never_says_which_way_of_a_step_it_was() -> None:
+    """A number with a gap before it would tell of the marked way there."""
+    done = QuestStepCompleted(quest_id="q", stage=1, step_id="s1", branch=1, next_objective="Go on")
+    assert public_change(done) == done.model_copy(update={"branch": None})
+    said = DialogueExchanged(npc_id=JUNO, npc_line="Aye.", step="q|s1|1")
+    assert public_change(said).step == "q|s1"
+    assert public_change(DialogueExchanged(npc_id=JUNO)).step == ""
 
 
 # -- what a world's check refuses ------------------------------------------------------------------------------------

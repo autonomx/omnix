@@ -21,6 +21,7 @@ import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArt
 import { RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import { recordRpgTurnOffers } from './rpgTurnOffers';
+import { showRpgTurnCharacter } from './rpgTurnUiStore';
 import type { RpgDiceRollPreview, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgTacticalGrid.css';
 
@@ -97,6 +98,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
     setMessage(text);
     setAsked(null);
     if (done?.suggestions && sessionId) recordRpgTurnOffers(sessionId, { suggestions: done.suggestions });
+    showRpgTurnCharacter(sessionId, done?.your_character ?? null);
     void queryClient.invalidateQueries({ queryKey });
     void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'session'] });
   };

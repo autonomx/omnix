@@ -13,6 +13,7 @@ import {
   mergeRpgTurnUiMessages,
   refreshPathsForChangedDomains,
   resetRpgTurnUiStoreForTests,
+  showRpgTurnCharacter,
   storyMessageIdentity,
   turnFailureMessage,
 } from './rpgTurnUiStore';
@@ -25,6 +26,19 @@ afterEach(() => {
 });
 
 describe('rpgTurnUiStore', () => {
+  it('shows what a turn off the story said of the hero after the story kept for it, which stays', () => {
+    showRpgTurnCharacter('s1', null);
+    showRpgTurnCharacter('s1', {});
+    expect(getRpgTurnUiEntries('s1')).toEqual([]);
+    showRpgTurnCharacter('s1', { line: 'Your character: Shifty.', page: [{ word: 'Shifty', acts: [] }] });
+    const told = [{ avatar: 'O', speaker: 'Omnix', text: 'You strike.', tone: 'narrator' as const, interactionId: 'i1', messageKind: 'narration', messageIndex: 0 }];
+    expect(mergeRpgTurnUiMessages(told, getRpgTurnUiEntries('s1')).map((entry) => entry.text))
+      .toEqual(['You strike.', 'Your character: Shifty.', 'Shifty']);
+    // The next one is its own, beside the first.
+    showRpgTurnCharacter('s1', { line: 'No longer said of you: Shifty.' });
+    expect(new Set(getRpgTurnUiEntries('s1').map((entry) => entry.id)).size).toBe(3);
+  });
+
   it('creates stable server idempotency keys', () => {
     expect(createRpgSubmissionId()).toMatch(/^submit:[a-z0-9]+$/i);
   });

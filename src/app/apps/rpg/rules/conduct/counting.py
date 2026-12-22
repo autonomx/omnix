@@ -257,18 +257,18 @@ class _Turn:
 
     def promise(self, npc_id: str, change: Any) -> None:
         """A promise the rules settled, once a quest: kept; or broken, where the hero gave the quest up or let its time
-        run out."""
-        for ended in self.changes:
-            if not isinstance(ended, QuestStatusChanged):
+        run out. Of two quests of theirs on one topic, it is the one that ended as the promise did."""
+        kind = {"kept": "kept_promise", "broken": "broke_promise"}.get(change.status, "")
+        ended = [row for row in self.changes if isinstance(row, QuestStatusChanged)]
+        for row in sorted(ended, key=lambda row: row.quest_id != change.subject):  # the quest it names, before its topic
+            quest = self.quests.get(row.quest_id, {})
+            if (_s(quest.get("giver_id") or quest.get("offered_by")) != npc_id
+                    or change.subject not in {row.quest_id, _s(quest.get("lead_topic"))}):
                 continue
-            quest = self.quests.get(ended.quest_id, {})
-            if (_s(quest.get("giver_id") or quest.get("offered_by")) == npc_id
-                    and change.subject in {ended.quest_id, _s(quest.get("lead_topic"))}):
-                if change.status == "kept" and self.player and ended.status == "completed":
-                    self.add("kept_promise", npc_id, once=ended.quest_id)
-                elif (change.status == "broken" and ended.cause in _BROKEN
-                        and (self.player or ended.cause == "time")):
-                    self.add("broke_promise", npc_id, once=ended.quest_id)
+            answers = (row.status == "completed" and self.player if kind == "kept_promise" else
+                       row.status != "completed" and row.cause in _BROKEN and (self.player or row.cause == "time"))
+            if kind and answers and (kind, row.quest_id) not in self.done:
+                self.add(kind, npc_id, once=row.quest_id)
                 return
 
     def story(self, quest_id: str) -> None:

@@ -53,7 +53,7 @@ import { buildRpgFight } from './rpgCombatState';
 import { createRpgWorkspaceState } from './rpgUiState';
 import './RpgWorkspace.css';
 import { RPG_TURN_QUEUE_TIMEOUT_MS, RPG_TURN_RECOVERY_WINDOW_MS, buildSubmittedTurnStoryMessages, isRpgTurnJobType, readStoredDeveloperTools, rpgTurnJobRequest, readStoredRpgSessionId, timestampMs, writeStoredDeveloperTools, writeStoredRpgSessionId } from './rpgWorkspaceSupport';
-import { useRpgFailureInLog } from './rpgTurnUiStore';
+import { showRpgTurnCharacter, useRpgFailureInLog } from './rpgTurnUiStore';
 import type { PendingRpgTurnSubmission, RpgFormValues } from './rpgWorkspaceSupport';
 import type { RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
@@ -348,7 +348,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   }, [jobsQuery, queryClient, refetchInventory, refetchSelectedSession, selectedLiveSessionId, submittedTurnJobFromQuery]);
   const loadoutActionMutation = useMutation({
     mutationFn: ({ sessionId, request }: { sessionId: string; request: RpgLoadoutActionRequest }) => rpgSessionClient.applyRpgLoadoutAction(sessionId, request),
-    onSuccess: refreshAfterTurn, // a pack action is a turn
+    onSuccess: (done, { sessionId }) => { showRpgTurnCharacter(sessionId, done.your_character ?? null); refreshAfterTurn(); }, // a turn
   });
   const createCampaignMutation = useMutation({
     mutationFn: (request: RpgNewGameRequest) => rpgSessionClient.createRpgNewGame(request),

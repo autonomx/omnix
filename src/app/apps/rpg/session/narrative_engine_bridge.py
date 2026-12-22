@@ -467,11 +467,11 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     if quiet:
         told["quiet_members"] = quiet
     reaction = member_reaction(simulation)
-    if reaction:
+    if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction
     scene = family_scene(simulation)  # family.md, 8: the home's evening or a wedding, committed state only
-    if scene:
-        told["family_scene"] = scene
+    if scene:  # who sleeps, or noticed nothing, is in it but has no words
+        told["family_scene"] = {**scene, "speaker_ids": [who for who in scene["speaker_ids"] if who not in quiet]}
     romances = member_romances(simulation)  # party.md, 10: where each stands, never more
     if romances:
         told["member_romances"] = romances

@@ -15280,6 +15280,8 @@ export interface components {
             text: string;
             /** When */
             when: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RpgConductWord
@@ -15292,6 +15294,8 @@ export interface components {
             ends?: string[];
             /** Word */
             word: string;
+        } & {
+            [key: string]: unknown;
         };
         /** RpgCreateScenarioRequestBody */
         RpgCreateScenarioRequestBody: {
@@ -16036,6 +16040,7 @@ export interface components {
             /** Suggestions */
             suggestions?: components["schemas"]["Suggestion"][];
             table?: components["schemas"]["RpgTableLook"];
+            your_character?: components["schemas"]["RpgTurnCharacter"];
         };
         /** RpgLocalDialogueFixtureRequestBody */
         RpgLocalDialogueFixtureRequestBody: {
@@ -16594,6 +16599,7 @@ export interface components {
             session_id: string;
             /** Session Turn Index */
             session_turn_index: number;
+            your_character: components["schemas"]["RpgTurnCharacter"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -18398,6 +18404,7 @@ export interface components {
             turn_id?: string;
             /** Turn Taken */
             turn_taken?: boolean;
+            your_character?: components["schemas"]["RpgTurnCharacter"];
         };
         /**
          * RpgTalkLinesResponse
@@ -18462,6 +18469,19 @@ export interface components {
             ok: boolean;
             /** Session Id */
             session_id: string;
+        };
+        /**
+         * RpgTurnCharacter
+         * @description What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the
+         *     line when a word is gained or lost, and the last page when the campaign ends on it.
+         */
+        RpgTurnCharacter: {
+            /** Line */
+            line?: string;
+            /** Page */
+            page?: components["schemas"]["RpgConductWord"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RpgTurnDraftResponse

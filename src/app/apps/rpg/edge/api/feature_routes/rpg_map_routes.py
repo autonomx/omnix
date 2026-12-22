@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+from app.apps.rpg.edge.api.web_contracts import RpgTurnCharacter
 from fastapi import APIRouter
 
 import json
@@ -160,6 +161,7 @@ class RpgMapActionResponse(BaseModel):
     session: dict[str, Any]
     game: dict[str, Any]
     overlay: dict[str, Any]
+    your_character: RpgTurnCharacter | None = None
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_map_routes_registered"
@@ -303,16 +305,15 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         # The places the travel rule can take the hero to; on a drawn map, a move anywhere else is refused below.
         world_places = ((session.get("simulation_state") or {}).get("world_model") or {}).get("locations") or {}
         destination = str(action_result.get("current_location_id") or action_result.get("target_location_id") or "")
+        said: dict[str, Any] = {}  # what a journey's turn says of the hero's conduct
         if (action_request.action in {"travel", "enter"} and not result.get("idempotent") and destination in world_places):
             # A journey in the campaign's own world is a turn (the travel rule moves the hero; the map follows).
-            saved = _map_travel_turn(session_id, destination, action_request,
-                                     confirm_supplies=request_body.confirm_supplies,
-                                     means={key: value for key, value in (("means", request_body.means),
-                                                                          ("ride_id", request_body.ride_id),
-                                                                          ("ride_act", request_body.ride_act),
-                                                                          ("line_id", request_body.line_id),
-                                                                          ("trip_act", request_body.trip_act))
-                                            if value})
+            means = {key: value for key, value in (("means", request_body.means), ("ride_id", request_body.ride_id),
+                                                   ("ride_act", request_body.ride_act),
+                                                   ("line_id", request_body.line_id),
+                                                   ("trip_act", request_body.trip_act)) if value}
+            saved, said = _map_travel_turn(session_id, destination, action_request,
+                                           confirm_supplies=request_body.confirm_supplies, means=means)
             from app.apps.rpg.foundation.state.access import simulation_state_of
             from app.apps.rpg.rules.routines import hero_location
 
@@ -344,6 +345,7 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
             "session": (viewed := player_session_view(saved)),
             "game": viewed.get("state", {}),  # the projected sheet: a story's quests redacted
             "overlay": overlay_payload,
+            **said,
         }, headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
 
     @router.post(
@@ -520,12 +522,14 @@ def _atlas_call(call: Any) -> Any:
 
 
 def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
-                     confirm_supplies: bool = False, means: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The journey as a structured-action turn; the campaign as it stands after it. A journey the pack will not see
-    through is refused first (409 ``travel_supplies_confirm``, with what to buy here), unless ``confirm_supplies``."""
+                     confirm_supplies: bool = False,
+                     means: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The journey as a structured-action turn; the campaign as it stands after it, and what the turn says of the
+    hero's conduct (``character_of_turn``). A journey the pack will not see through is refused first (409
+    ``travel_supplies_confirm``, with what to buy here), unless ``confirm_supplies``."""
     import uuid
 
-    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
 
     payload = submit_rpg_turn(
         session_id=session_id, command=f"I travel to {destination} by the map.",
@@ -535,7 +539,7 @@ def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
     if payload.get("ok") is False:
         detail = {key: value for key, value in payload.items() if key != "status_code"}
         raise HTTPException(status_code=int(payload.get("status_code") or 409), detail=detail)
-    return load_session(session_id)
+    return load_session(session_id), character_of_turn(payload)
 
 
 def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: Any) -> dict[str, Any]:

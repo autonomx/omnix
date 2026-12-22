@@ -23,6 +23,7 @@ from .web_contracts import (
     RpgMapBlueprintRevision,
     RpgScenarioRevision,
     RpgScenarioSummary,
+    RpgTurnCharacter,
     RpgWorldGenerationMutationResponse,
     RpgWorldGenerationReviewDecision,
     RpgWorldGenerationRun,
@@ -607,6 +608,7 @@ class RpgTacticalResponse(TypedDict, total=False):
     rolls: NotRequired[list[dict[str, Any]]]
     roll_offer: NotRequired[dict[str, Any]]
     turn_taken: NotRequired[bool]
+    your_character: NotRequired[RpgTurnCharacter]
 
 
 # -- map geometry and grid performance -----------------------------------------

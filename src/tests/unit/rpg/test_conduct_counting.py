@@ -294,6 +294,21 @@ def test_a_promise_counts_once_a_quest_and_broken_only_when_the_hero_answers_for
     assert _kinds(simulation, _promised("broken")) == []  # nothing ended: a line of talk says so
 
 
+def test_of_two_quests_on_one_topic_each_promise_is_its_own_quests() -> None:
+    two = [{"quest_id": quest_id, "lead_topic": "lead:1", "giver_id": MARA, "status": "active"} for quest_id in ("q1", "q2")]
+    simulation = _simulation(quest_state={"quests": two})
+    kept = QuestStatusChanged(quest_id="q1", status="completed")
+    broken = QuestStatusChanged(quest_id="q2", status="failed", cause="time")
+    lapsed = QuestStatusChanged(quest_id="q2", status="failed")  # nobody's fault
+    assert _kinds(simulation, kept, broken, _promised("broken", "lead:1")) == [("broke_promise", MARA)]
+    assert _kinds(simulation, broken, kept, _promised("kept", "lead:1")) == [("kept_promise", MARA)]
+    assert _kinds(simulation, kept, broken, _promised("broken", "q1")) == []  # it names the one that was kept
+    assert _kinds(simulation, kept, lapsed, _promised("broken", "lead:1")) == []
+    done = [QuestStatusChanged(quest_id=quest_id, status="completed") for quest_id in ("q1", "q2")]
+    named, topic = _promised("kept", "q2"), _promised("kept", "lead:1")
+    assert _kinds(simulation, *done, topic, named) == [("kept_promise", MARA)] * 2
+
+
 def test_a_companions_own_story_is_seen_through_with_them_along() -> None:
     simulation = _simulation(quest_state=_log(giver_id="", personal_of=DACE))
     done = QuestStatusChanged(quest_id="q1", status="completed")

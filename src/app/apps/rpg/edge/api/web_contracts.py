@@ -1032,6 +1032,14 @@ class RpgConductWord(TypedDict, total=True):
     ends: NotRequired[list[str]]  # a world's own scale's two ends (section 5)
 
 
+class RpgTurnCharacter(TypedDict, total=False):
+    """What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the
+    line when a word is gained or lost, and the last page when the campaign ends on it."""
+
+    line: NotRequired[str]
+    page: NotRequired[list[RpgConductWord]]
+
+
 class RpgChronicleResponse(TypedDict, total=True):
     """The journal's *Chronicle*: what the hero knows of what happened, by season, newest first; ``ended``: the
     campaign has ended, and the whole chronicle is open (living-world.md, section 5, Q-460); ``your_character``: its
@@ -1053,6 +1061,7 @@ class RpgTurnDraftResponse(TypedDict, total=True):
 
 class RpgLoadoutActionResponse(RpgLaunchResponse, total=False):
     event: NotRequired[dict[str, Any]]
+    your_character: NotRequired[RpgTurnCharacter]
 
 
 class RpgSessionMutationResponse(TypedDict, total=False):

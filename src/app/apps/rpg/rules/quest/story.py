@@ -1168,8 +1168,16 @@ _HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard, QuestOffered
+    from app.apps.rpg.foundation.state.changes import (
+        BeatAdvanced, ConversationHeard, DialogueExchanged, QuestOffered, QuestStepCompleted,
+    )
 
+    # Which way of a step it was goes unsaid: a number with a gap before it would tell of a way the author marked with
+    # a conduct (conduct-and-character.md, section 5). The quest's own row carries the ways left, numbered as shown.
+    if isinstance(change, QuestStepCompleted):
+        return change.model_copy(update={"branch": None})
+    if isinstance(change, DialogueExchanged):
+        return change.model_copy(update={"step": change.step.rpartition("|")[0]}) if change.step else change
     if isinstance(change, QuestOffered):  # a quest that comes with its offer
         return change.model_copy(update={"quest": public_row(change.quest) or {}}) if change.quest else change
     if isinstance(change, QuestAdded):

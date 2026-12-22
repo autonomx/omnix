@@ -231,21 +231,7 @@ export function rpgTurnEntriesFromPayload(
       messageKind: 'outcome', facts: facts.map((fact) => ({ kind: fact.kind, text: fact.text, tone: fact.tone })),
     });
   }
-  const conductLine = payload.your_character?.line?.trim();
-  const lastPage = characterWords(payload.your_character?.page);
-  if (conductLine) {
-    entries.push({
-      id: `${interactionId}:your-character`, sessionId, submissionId, interactionId, status: 'complete',
-      avatar: 'O', speaker: 'Omnix', text: conductLine, tone: 'narrator', messageKind: 'your_character',
-    });
-  }
-  if (lastPage.length) {
-    entries.push({
-      id: `${interactionId}:last-page`, sessionId, submissionId, interactionId, status: 'complete',
-      avatar: 'O', speaker: 'Your character, as the tale ends', tone: 'narrator', messageKind: 'your_character',
-      text: lastPage.map((row) => row.word).join(', '), characterWords: lastPage,
-    });
-  }
+  entries.push(...rpgCharacterEntries({ id: interactionId, sessionId, submissionId, interactionId }, payload.your_character));
   for (const [index, notice] of (payload.notices || []).entries()) {
     const text = notice.message?.trim();
     if (!text) continue;
@@ -264,4 +250,22 @@ export function rpgTurnEntriesFromPayload(
     });
   }
   return entries;
+}
+
+/** What the turn says of the hero's character (conduct-and-character.md): the words that changed, and the last page. */
+export function rpgCharacterEntries(
+  turn: { id: string; sessionId: string; submissionId: string; interactionId?: string },
+  said: RpgTurnResponseV2['your_character'],
+): RpgTurnUiEntry[] {
+  const { id, ...of } = turn;
+  const line = said?.line?.trim();
+  const page = characterWords(said?.page);
+  const entry = { ...of, status: 'complete' as const, avatar: 'O', tone: 'narrator' as const, messageKind: 'your_character' };
+  return [
+    ...(line ? [{ ...entry, id: `${id}:your-character`, speaker: 'Omnix', text: line }] : []),
+    ...(page.length ? [{
+      ...entry, id: `${id}:last-page`, speaker: 'Your character, as the tale ends',
+      text: page.map((row) => row.word).join(', '), characterWords: page,
+    }] : []),
+  ];
 }

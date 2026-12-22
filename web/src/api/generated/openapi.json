@@ -65021,6 +65021,7 @@
         "type": "object"
       },
       "RpgConductAct": {
+        "additionalProperties": true,
         "description": "One of the hero's own deeds as *Your character* tells it: what they did, and where and when.",
         "properties": {
           "text": {
@@ -65040,6 +65041,7 @@
         "type": "object"
       },
       "RpgConductWord": {
+        "additionalProperties": true,
         "description": "A word that holds of the hero, and the deeds that did most for it (conduct-and-character.md, section 4).",
         "properties": {
           "acts": {
@@ -66558,6 +66560,9 @@
           },
           "table": {
             "$ref": "#/components/schemas/RpgTableLook"
+          },
+          "your_character": {
+            "$ref": "#/components/schemas/RpgTurnCharacter"
           }
         },
         "required": [
@@ -67884,6 +67889,16 @@
           "session_turn_index": {
             "title": "Session Turn Index",
             "type": "integer"
+          },
+          "your_character": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTurnCharacter"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67897,7 +67912,8 @@
           "action_result",
           "session",
           "game",
-          "overlay"
+          "overlay",
+          "your_character"
         ],
         "title": "RpgMapActionResponse",
         "type": "object"
@@ -72045,6 +72061,9 @@
           "turn_taken": {
             "title": "Turn Taken",
             "type": "boolean"
+          },
+          "your_character": {
+            "$ref": "#/components/schemas/RpgTurnCharacter"
           }
         },
         "required": [
@@ -72176,6 +72195,25 @@
           "means"
         ],
         "title": "RpgTravelMeansResponse",
+        "type": "object"
+      },
+      "RpgTurnCharacter": {
+        "additionalProperties": true,
+        "description": "What a turn says of the hero's own conduct, to the player alone (conduct-and-character.md, section 4): the\nline when a word is gained or lost, and the last page when the campaign ends on it.",
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "page": {
+            "items": {
+              "$ref": "#/components/schemas/RpgConductWord"
+            },
+            "title": "Page",
+            "type": "array"
+          }
+        },
+        "title": "RpgTurnCharacter",
         "type": "object"
       },
       "RpgTurnDraftResponse": {
