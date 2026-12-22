@@ -105,3 +105,13 @@ def test_the_quest_is_dug_in_order_and_a_search_repeats_until_it_finds() -> None
     assert [step["card"]["target_id"] for step in dug[:3]] == [
         "ent:actors:dell-lomax", "spot:tidebreak:crane-four-cab", "ent:actors:wil-tarrow"]
     assert dug[3]["matter"]["matter_id"] == f"settle|{odd.QUEST}|hand|close"
+
+
+def test_what_was_read_is_kept_after_every_scene_and_can_be_gone_on_from(tmp_path: Path) -> None:
+    args = argparse.Namespace(output=tmp_path / "odd.json", model="haiku", effort="low", judge="sonnet", judge_effort="low")
+    read = rows("juno", 1, "off_record")
+    odd.keep(args, read, odd.report(read), 12.0)
+    held = odd.json.loads(args.output.read_text(encoding="utf-8"))
+    assert held["elapsed_s"] == 12.0 and "a cross" in args.output.with_suffix(".md").read_text(encoding="utf-8")
+    assert not {"given", "whole", "earlier"} & set(held["scenes"][0]), "only what the player was told is kept"
+    assert odd.report(held["scenes"]) == odd.report(read), "a run gone on from it counts the same"

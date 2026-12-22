@@ -289,8 +289,8 @@ class Player:
             if scenes >= most:
                 return
 
-    def juno(self, wanted: int) -> Iterator[dict[str, Any]]:
-        rng = random.Random(SEED)
+    def juno(self, wanted: int, seed: int = SEED) -> Iterator[dict[str, Any]]:
+        rng = random.Random(seed)
         while wanted > 0:
             before = wanted
             session_id = self.runner.worlds.launch("vesper-9", scenario_hint="black-rain-rising")
@@ -300,10 +300,10 @@ class Player:
             if wanted == before:
                 raise SystemExit("a whole campaign of Juno's was played without one narrated scene")
 
-    def ordinary(self, wanted: int) -> Iterator[dict[str, Any]]:
-        rng = random.Random(SEED)
+    def ordinary(self, wanted: int, seed: int = SEED) -> Iterator[dict[str, Any]]:
+        rng = random.Random(seed)
         for at, world in enumerate(narration.WORLDS):
-            share = wanted // len(narration.WORLDS) + (at < wanted % len(narration.WORLDS))
+            share = max(0, wanted) // len(narration.WORLDS) + (at < max(0, wanted) % len(narration.WORLDS))
             if not share:
                 continue
             catalog = narration.intent.Catalog(self.runner.catalog["worlds"][world])
@@ -375,6 +375,21 @@ def readable(rows: list[dict[str, Any]], summary: dict[str, Any], args: argparse
     return "\n".join(out).rstrip() + "\n"
 
 
+def keep(args: argparse.Namespace, rows: list[dict[str, Any]], summary: dict[str, Any], elapsed: float) -> None:
+    """What was read so far, written after every scene: a run that is cut short keeps what it paid for."""
+    if not args.output:
+        return
+    result = {"schema_version": 1, "measurement": "RPG odd things told that the record doesn't hold (deep quests, 6)",
+              "measured_on": date.today().isoformat(), "narrator": {"model": args.model, "effort": args.effort},
+              "judge": {"model": args.judge, "effort": args.judge_effort}, "elapsed_s": round(elapsed, 1), **summary,
+              "scenes": [{key: value for key, value in row.items() if key not in {"given", "whole", "earlier"}}
+                         for row in rows]}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8",
+                           newline="\n")
+    args.output.with_suffix(".md").write_text(readable(rows, summary, args), encoding="utf-8", newline="\n")
+
+
 @gate_recorded
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
@@ -386,7 +401,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--juno", type=int, default=SCENES["juno"], help="scenes of Juno's quest")
     parser.add_argument("--ordinary", type=int, default=SCENES["ordinary"], help="scenes of ordinary play")
     parser.add_argument("--allow-database", default="")
-    parser.add_argument("--output", type=Path, help="the JSON; the text goes beside it, as .md")
+    parser.add_argument("--output", type=Path, help="the JSON; the text goes beside it, as .md. Written after every scene")
+    parser.add_argument("--resume", action="store_true", help="go on from the scenes --output holds, of the same prompts")
     add_recording_options(parser)
     args = parser.parse_args(argv)
     os.environ.setdefault("OMNIX_RPG_TURNS_PER_HOUR", "0")
@@ -399,28 +415,23 @@ def main(argv: list[str] | None = None) -> int:
     from rpg_layer_eval import Other
 
     judge = None if args.provider == "scripted" else Other(args.judge, args.judge_effort)
-    player, rows, started = Player(args), [], time.perf_counter()
-    for kind, wanted in (("juno", args.juno), ("ordinary", args.ordinary)):
-        for row in getattr(player, kind)(wanted):
+    held = json.loads(args.output.read_text(encoding="utf-8")) if args.resume and args.output and args.output.exists() else {}
+    rows: list[dict[str, Any]] = list(held.get("scenes") or ())
+    player, started = Player(args), time.perf_counter() - float(held.get("elapsed_s") or 0)
+    summary = report(rows)
+    for kind, asked_for in (("juno", args.juno), ("ordinary", args.ordinary)):
+        wanted = asked_for - sum(row["kind"] == kind for row in rows)
+        for row in getattr(player, kind)(wanted, SEED + len(rows)):
             if judge is not None:
                 try:
                     row["read"] = read_scene(judge, row)
                 except Exception as exc:  # a scene that couldn't be read is reported as unread, never as clean
                     row["read"] = {"error": f"{type(exc).__name__}: {str(exc)[:160]}"}
             rows.append(row)
-            print(f"{kind} {len([r for r in rows if r['kind'] == kind])}/{wanted}: {row['typed'][:50]} | "
+            summary = report(rows)
+            keep(args, rows, summary, time.perf_counter() - started)
+            print(f"{kind} {len([r for r in rows if r['kind'] == kind])}/{asked_for}: {row['typed'][:50]} | "
                   f"{[odd['quote'] for odd in row.get('read', {}).get('counted') or ()]}", file=sys.stderr, flush=True)
-    summary = report(rows)
-    result = {"schema_version": 1, "measurement": "RPG odd things told that the record doesn't hold (deep quests, 6)",
-              "measured_on": date.today().isoformat(), "narrator": {"model": args.model, "effort": args.effort},
-              "judge": {"model": args.judge, "effort": args.judge_effort}, "elapsed_s": round(time.perf_counter() - started, 1),
-              **summary, "scenes": [{key: value for key, value in row.items() if key not in {"given", "whole", "earlier"}}
-                                    for row in rows]}
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8",
-                               newline="\n")
-        args.output.with_suffix(".md").write_text(readable(rows, summary, args), encoding="utf-8", newline="\n")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 

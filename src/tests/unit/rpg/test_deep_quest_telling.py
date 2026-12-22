@@ -65,7 +65,7 @@ def test_the_writer_is_held_to_it_in_the_scene_and_a_speaker_is_not_told() -> No
     told = payload(looked_into={"odd": ["Liora was by the press."], "in_sight": ["a lamp"]})
     assert told["looked_into"] == {"odd": ["Liora was by the press."], "in_sight": ["a lamp"]}
     assert any("hides nothing" in rule for rule in told["forbidden_rules"])
-    assert len(payload()["forbidden_rules"]) == len(told["forbidden_rules"]) - 4
+    assert len(payload()["forbidden_rules"]) == len(told["forbidden_rules"]) - 5
     talk = payload(looked_into={"odd": ["x"]}, dialogue_quality_context={"llm_prose_required": True})
     assert "looked_into" not in talk
 

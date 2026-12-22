@@ -39,7 +39,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "29",
+    "rpg.ai_compact_dialogue.plan", "30",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -114,7 +114,9 @@ _LINE_PROMPT = prompt_template(
     "take, eat, drink or use such a thing, the speaker does not go along with it (no \"eat it while it's hot\"): "
     "they stop the hero, or say it is not the hero's to have. About "
     "anything else, answer from their role and "
-    "background or say they do not know. In PLAYER, words in quotation marks are the hero's own, said to them word "
+    "background or say they do not know. Asked about a mark, a light, a sound, a thing out of place, or what "
+    "happened or who did it, when the PLAN does not hold it, they know nothing of it and say so plainly, in a few "
+    "words: they make up no event, sighting, date or cause, and never hint at more to it. In PLAYER, words in quotation marks are the hero's own, said to them word "
     "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
