@@ -609,7 +609,7 @@ usually minutes to write it. It is never on the turn.
   bad layers, and the quality gate measures how many are left.
 - A detail that was only ever in the narrator's prose isn't in the record, so neither check can see it. Section 6 says
   how few of those there should be and what becomes of them.
-- **Two tries,** the second told why the first was refused. After that, a new try the next campaign day if the hero is
+- **Three tries,** each told why the one before was refused, all of it at once. After that, a new try the next campaign day if the hero is
   still asking. **After three such days the loose end is cold for good,** and no more is asked for. If the hero had
   taken a finished quest up again to follow it, and nothing else in it is left to do, the quest is finished again.
 
@@ -1066,3 +1066,14 @@ What the plan left open, or the code settled another way.
 - A layer brings at most two people and one place, and all of a quest's layers together at most five and two.
 - `rests_on` takes the ids of facts the writer was given: a row of somebody's record, a clue already found, or the
   answer of a layer above it.
+
+**Growth, and a second shipped quest (step 4, `rules/arc/growth.py`):**
+
+- A quest with layers is asked once, at its bottom, whether it grows into a thread. An author's quest may, the same as a
+  story from the hero's talk. A quest finished short of its bottom isn't asked.
+- The Market Road's *The Missing Guards* has two layers. It is marked `open`, and its writer may use Bran's secret, since
+  its last loose end is about him.
+- **An author's check that the plan didn't have:** an open quest whose last loose end is about somebody with a secret is
+  refused unless `may_use` names them. Otherwise the writer would be asked to explain something it isn't told, and would
+  have to be refused every time.
+- Aurelia's *A Page Cut from the Registry* keeps its steps.

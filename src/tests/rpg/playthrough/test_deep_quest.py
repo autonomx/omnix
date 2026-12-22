@@ -15,6 +15,11 @@ JUNO, LOMAX, TARROW, SEFA, IMRE = (f"ent:actors:{name}" for name in
                                    ("juno-rask", "dell-lomax", "wil-tarrow", "sefa-hask", "imre"))
 
 
+def asked(play: Playthrough) -> str:
+    """The quest a playthrough is about: Juno's, unless it says another."""
+    return getattr(play, "deep_quest", QUEST)
+
+
 def card(play: Playthrough, line: str, family: str, target: str = "", **more: Any) -> dict[str, Any]:
     response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={
         "command": line, "card": {"family": family, "target_id": target, **more}})
@@ -24,12 +29,12 @@ def card(play: Playthrough, line: str, family: str, target: str = "", **more: An
 
 def matter(play: Playthrough, move: str, layer: str, ending: str = "") -> Any:
     """A button of the log's, pressed."""
-    named = "|".join(part for part in (move, QUEST, layer, ending) if part)
+    named = "|".join(part for part in (move, asked(play), layer, ending) if part)
     return play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={"command": "Settle it.", "matter": {"matter_id": named}})
 
 
 def quest(play: Playthrough) -> dict[str, Any]:
-    return next(row for row in play.simulation()["quest_state"]["quests"] if row["quest_id"] == QUEST)
+    return next(row for row in play.simulation()["quest_state"]["quests"] if row["quest_id"] == asked(play))
 
 
 def layer(play: Playthrough, at: int) -> dict[str, Any]:
@@ -41,7 +46,7 @@ def found(play: Playthrough, at: int) -> set[str]:
 
 
 def ask(play: Playthrough, npc: str, at: str, kind: str = "ask") -> dict[str, Any]:
-    return card(play, "What do you know about it?", "talk", npc, slots={"topics": [f"{kind}|{QUEST}|{at}"]})
+    return card(play, "What do you know about it?", "talk", npc, slots={"topics": [f"{kind}|{asked(play)}|{at}"]})
 
 
 def shown(play: Playthrough) -> dict[str, Any]:

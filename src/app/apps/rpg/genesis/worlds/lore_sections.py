@@ -214,7 +214,8 @@ def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
             # Its kind, as the lore names it: an intro quest at an opening's place leads that opening's log.
             **({"tier": tier} if tier else {}),
             # A question with layers under it, as its author wrote them (deep-quests.md): never read as public lore.
-            **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {})}
+            **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {}),
+                **({"may_use": may_use} if (may_use := _listed_texts(entity.get("may_use"))) else {})}
                if isinstance(entity.get("layers"), list) and entity["layers"] else {})}
 
 

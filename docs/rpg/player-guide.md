@@ -105,6 +105,12 @@ The journal shows each quest's current step, sometimes with two ways forward. Qu
 someone dies, or you side against the giver. The world's troubles make their own quests ("the roads are dangerous:
 clear the wolves from Skybridge Pass"), and dealing with them eases the trouble.
 
+Some quests are a **question** instead of a list of steps: what happened to somebody, or who did it. The journal keeps
+the question and what you have found out. Nobody tells you where to go: ask people, look at things closely, and tell
+people what you think happened. When you have worked it out, the journal shows the answer and the ways to settle it. You
+can stop there. If something still doesn't add up, the journal says that too, and you can look into it now, later or
+never. If you are stuck for a long while, a hint appears in the quest, closed until you open it.
+
 ## Undo and save points
 
 **Undo** (beside the submit button) takes back your last turn and restores the game as it was before it. Make a

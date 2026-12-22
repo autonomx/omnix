@@ -269,9 +269,25 @@ def layer_findings(canon: Mapping[str, Any], locations: Iterable[Mapping[str, An
     ids = [str(_mapping(spot).get("id") or "") for row in rows for spot in _rows(row.get("spots"))]
     found += [f"play_section_bad_spot:places:{spot_id}: another place has a spot of that id"
               for spot_id in sorted(set(ids)) if ids.count(spot_id) > 1]
+    groups = {_s_id(row) for row in lore_rows(canon, "groups")}
+    keeping = {_s_id(row) for row in lore_rows(canon, "characters") if row.get("secrets")}
     return found + [f"play_section_bad_layers:quests:{_s_id(quest)}: {problem}"
                     for quest in map(_mapping, lore_rows(canon, "quests")) if quest.get("layers")
-                    for problem in layer_problems(quest, known)]
+                    for problem in [*layer_problems(quest, known),
+                                    *_writing_problems(quest, {*npc_ids, *location_ids, *groups}, keeping)]]
+
+
+def _writing_problems(quest: Mapping[str, Any], known: set[str], keeping: set[str]) -> list[str]:
+    """What would leave a layer written in play nothing true to say. Its writer isn't told what somebody keeps, unless
+    the author lets it (``may_use``), and so may not explain what is odd about them."""
+    allowed = [str(entry_id) for entry_id in quest.get("may_use") or ()]
+    found = [f"its writer may use {entry_id}, who is nobody" for entry_id in allowed if entry_id not in known]
+    if quest.get("open") is True:
+        end = _mapping(_mapping(quest["layers"][-1]).get("loose_end"))
+        found += [f"it is open and its last loose end is about {who}, who keeps a secret its writer isn't told: name "
+                  "them in may_use, or leave another loose end" for who in map(str, end.get("about") or ())
+                  if who in keeping and who not in allowed]
+    return found
 
 
 def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:

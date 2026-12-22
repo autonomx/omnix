@@ -1103,9 +1103,11 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
         **({"objective": _to_the_hero(clean_text(_mapping(quest["steps"][0]).get("summary")) or clean_text(quest.get("objective")))}
            if quest.get("steps") else {}),
         # A question with layers under it (deep-quests.md): what the log shows of it is the question it is on, and its
-        # words are kept as its author wrote them. ``open``: a layer may be written under its last.
+        # words are kept as its author wrote them. ``open``: a layer may be written under its last, and its writer may
+        # use the secrets of whoever ``may_use`` names.
         **({"layers": copy.deepcopy(list(quest["layers"])), "objective": clean_text(_mapping(quest["layers"][0]).get("question")),
-            **({"open": True} if quest.get("open") is True else {})} if quest.get("layers") else {}),
+            **({"open": True} if quest.get("open") is True else {}),
+            **({"may_use": list(quest["may_use"])} if quest.get("may_use") else {})} if quest.get("layers") else {}),
         "source": "published_world",
     }
 
