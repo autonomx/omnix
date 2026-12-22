@@ -1,0 +1,214 @@
+"""A deep quest's layers on its row, and how each change moves them (docs/rpg/design/deep-quests.md, sections 2 and 8).
+
+The state machine of section 2's table, on the quest's row alone: a layer is undisclosed (""), ``open``, ``answered``,
+``settled``, ``lost`` or ``closed``. The reducer calls ``apply`` for every one of these changes and refuses what the
+table refuses; the rule that decides them is ``rules/quest/layers.py``. Pure: rows in, rows out.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.changes import (
+    ClueFound,
+    ClueLost,
+    EndingShut,
+    LayerAdded,
+    LayerSettled,
+    LooseEndCold,
+    LooseEndTaken,
+    QuestBottomReached,
+    QuestionAnswered,
+    QuestionLetLie,
+    QuestionLost,
+    QuestionOpened,
+    QuestPaid,
+    StateChange,
+)
+
+MOST_LAYERS = 4
+OPEN, ANSWERED, SETTLED, LOST, CLOSED = "open", "answered", "settled", "lost", "closed"
+STANDING = frozenset({OPEN, ANSWERED, LOST})  # a question in the log that nothing has closed
+# A loose end: ``shown`` in the log, ``taken`` up and waiting for its layer, ``followed`` (its layer opened), ``cold``
+# (nobody knows more) or ``gone`` (its way down closed, by an ending or the world).
+SHOWN, TAKEN, FOLLOWED, COLD, GONE = "shown", "taken", "followed", "cold", "gone"
+
+LAYER_CHANGES = (QuestionOpened, ClueFound, ClueLost, QuestionAnswered, QuestionLost, QuestionLetLie, LooseEndTaken,
+                 LooseEndCold, LayerAdded, LayerSettled, EndingShut, QuestBottomReached, QuestPaid)
+
+
+class LayerRefused(ValueError):
+    """A change section 2's table doesn't allow."""
+
+
+def layers_of(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [_d(layer) for layer in _l(row.get("layers")) if isinstance(layer, Mapping)]
+
+
+def layered(row: Mapping[str, Any]) -> bool:
+    return bool(layers_of(row))
+
+
+def layer_index(row: Mapping[str, Any], layer_id: str) -> int:
+    """Where the layer is, from the top; -1 when the quest has none of that name."""
+    return next((at for at, layer in enumerate(layers_of(row)) if _s(layer.get("id")) == layer_id), -1)
+
+
+def loose_state(layer: Mapping[str, Any]) -> str:
+    return _s(_d(layer.get("loose_end")).get("state"))
+
+
+def standing(row: Mapping[str, Any]) -> bool:
+    """Whether a question of the quest is still open, answered or lost, or one taken up is still to come."""
+    return any(_s(layer.get("state")) in STANDING or loose_state(layer) == TAKEN for layer in layers_of(row))
+
+
+def _loose(layer: dict[str, Any], state: str) -> dict[str, Any]:
+    end = _d(layer.get("loose_end"))
+    return {**layer, "loose_end": {**end, "state": state}} if end else layer
+
+
+def closed_down(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The row with every unsettled question closed and every loose end gone: the quest given up, or failed."""
+    layers = []
+    for layer in layers_of(row):
+        if _s(layer.get("state")) in STANDING:
+            layer = {**layer, "state": CLOSED}
+        layers.append(_loose(layer, GONE) if loose_state(layer) in {SHOWN, TAKEN} else layer)
+    return {**row, "layers": layers}
+
+
+def thing_gone(row: Mapping[str, Any], key: str, act: str, by_hero: bool, minute: int, name: str = "") -> dict[str, Any]:
+    """The row with the thing ``key`` recorded as out of reach, in every layer that names it."""
+    layers = [_gone(layer, key, act, by_hero, minute, name) if key in named_things(layer) else layer
+              for layer in layers_of(row)]
+    return {**row, "layers": layers}
+
+
+def named_things(layer: Mapping[str, Any]) -> set[str]:
+    """The things a layer's clues and endings name, by the key each carries on its own row."""
+    clues = [_d(clue) for clue in _l(layer.get("clues"))]
+    found = {_s(_d(source).get("id")) for clue in clues for source in _l(clue.get("sources"))
+             if _s(_d(source).get("kind")) == "thing"}
+    found |= {_s(clue.get("proof")) for clue in clues}
+    found |= {_s(_d(clue.get("gives")).get("clue")) for clue in clues}
+    for ending in _l(layer.get("endings")):
+        needs = _d(_d(ending).get("needs"))
+        found |= {_s(key) for key in [*_l(needs.get("things")), *_l(_d(ending).get("gives_up"))]}
+    return found - {""}
+
+
+def _gone(layer: dict[str, Any], source_id: str, act: str, by_hero: bool, minute: int, name: str = "") -> dict[str, Any]:
+    gone = {key: dict(_d(value)) for key, value in _d(layer.get("gone")).items()}
+    gone[source_id] = {"act": act, "by_hero": by_hero, "minute": minute, "opened": bool(_s(layer.get("state"))),
+                       **({"name": name} if name else {})}
+    return {**layer, "gone": gone}
+
+
+def _finished(row: dict[str, Any]) -> dict[str, Any]:
+    """Finishing again: a quest that has finished before goes back to ``completed`` without a word."""
+    return {**row, "status": "completed"} if row.get("finished") is True else row
+
+
+def apply(row: Mapping[str, Any], change: StateChange, *, minute: int, turn: int) -> dict[str, Any]:
+    """The quest's row after one of its layers' changes; ``LayerRefused`` for what the table doesn't allow."""
+    row = dict(row)
+    layers = layers_of(row)
+    if isinstance(change, LayerAdded):
+        if len(layers) >= MOST_LAYERS or not layers:
+            raise LayerRefused(f"{change.quest_id} takes no further layer")
+        if layer_index(row, _s(change.layer.get("id"))) >= 0 or not _s(change.layer.get("id")):
+            raise LayerRefused("a layer needs an id of its own")
+        if _s(change.layer.get("state")):
+            raise LayerRefused("a layer joins undisclosed")
+        if loose_state(layers[-1]) != TAKEN:
+            raise LayerRefused(f"nobody took up what is under {_s(layers[-1].get('id'))}")
+        return {**row, "layers": [*layers, dict(change.layer)]}
+    if isinstance(change, QuestBottomReached):
+        if row.get("bottom"):
+            raise LayerRefused(f"{change.quest_id} reached its bottom before")
+        return {**row, "bottom": change.reason}
+    if isinstance(change, QuestPaid):
+        if row.get("paid"):
+            raise LayerRefused(f"{change.quest_id} was paid before")
+        if change.profile == "none":
+            raise LayerRefused("paying nothing isn't paying")
+        return {**row, "paid": change.profile}
+    at = layer_index(row, change.layer_id)
+    if at < 0:
+        raise LayerRefused(f"{change.quest_id} has no layer {change.layer_id}")
+    layer, state = dict(layers[at]), _s(layers[at].get("state"))
+
+    def put(new: dict[str, Any]) -> dict[str, Any]:
+        return {**row, "layers": [*layers[:at], new, *layers[at + 1:]]}
+
+    if isinstance(change, QuestionOpened):
+        if state or (at and loose_state(layers[at - 1]) not in {SHOWN, TAKEN}):
+            raise LayerRefused(f"{change.layer_id} can't open now")
+        layers[at] = {**layer, "state": OPEN, "opened_at": minute}
+        if at:
+            layers[at - 1] = _loose(layers[at - 1], FOLLOWED)
+        return {**row, "layers": layers, "clue_turn": turn}
+    if isinstance(change, ClueFound):
+        clues = [_d(clue) for clue in _l(layer.get("clues"))]
+        found = next((n for n, clue in enumerate(clues) if _s(clue.get("id")) == change.clue_id), -1)
+        if found < 0 or state not in STANDING | {SETTLED, CLOSED}:
+            raise LayerRefused(f"{change.clue_id} can't be found now")
+        if clues[found].get("found") is not None:
+            raise LayerRefused(f"{change.clue_id} was found before")
+        clues[found] = {**clues[found], "found": minute, "said_by": change.said_by or _s(clues[found].get("said_by")),
+                        "from": change.from_id}
+        return {**put({**layer, "clues": clues}), "clue_turn": turn}
+    if isinstance(change, ClueLost):
+        if change.source_id in _d(layer.get("gone")):
+            raise LayerRefused(f"{change.source_id} was lost before")
+        return put(_gone(layer, change.source_id, change.act, change.by_hero, minute, change.name))
+    if isinstance(change, QuestionAnswered):
+        if state not in {OPEN, LOST}:
+            raise LayerRefused(f"{change.layer_id} isn't open")
+        new = {**layer, "state": ANSWERED, "answered_at": minute}
+        return put(_loose(new, SHOWN))
+    if isinstance(change, QuestionLost):
+        if state != (LOST if change.back else OPEN):
+            raise LayerRefused(f"{change.layer_id} isn't {'lost' if change.back else 'open'}")
+        return put({**layer, "state": OPEN if change.back else LOST})
+    if isinstance(change, QuestionLetLie):
+        if state not in (STANDING if change.by_world else {LOST, ANSWERED}):
+            raise LayerRefused(f"{change.layer_id} can't be let lie")
+        new = {**layer, "state": CLOSED, "let_lie_at": minute, "answered": state == ANSWERED}
+        if change.by_world and loose_state(new) in {SHOWN, TAKEN}:
+            new = _loose(new, GONE)
+        after = put(new)
+        return after if standing(after) else _finished(after)
+    if isinstance(change, LooseEndTaken):
+        if loose_state(layer) != SHOWN:
+            raise LayerRefused(f"nothing is left to take up under {change.layer_id}")
+        return put(_loose(layer, TAKEN))
+    if isinstance(change, LooseEndCold):
+        if loose_state(layer) not in {SHOWN, TAKEN}:
+            raise LayerRefused(f"nothing was taken up under {change.layer_id}")
+        after = put(_loose(layer, GONE if change.by_world else COLD))
+        return after if standing(after) else _finished(after)
+    ending = next((_d(end) for end in _l(layer.get("endings")) if _s(_d(end).get("id")) == change.ending_id), None)
+    if ending is None or change.ending_id in _l(layer.get("shut")):
+        raise LayerRefused(f"{change.ending_id} can't be taken")
+    if state != ANSWERED or any(_s(below.get("state")) == SETTLED for below in layers[at:]):
+        raise LayerRefused(f"{change.layer_id} can't be settled now")
+    if isinstance(change, EndingShut):
+        return put({**layer, "shut": [*(_s(end) for end in _l(layer.get("shut"))), change.ending_id]})
+    assert isinstance(change, LayerSettled)
+    new = {**layer, "state": SETTLED, "settled_by": change.ending_id, "settled_at": minute,
+           **({"settled_failed": True} if change.failed else {})}
+    if ending.get("closes_way") is True and loose_state(new) in {SHOWN, TAKEN}:
+        new = _loose(new, GONE)
+    layers[at] = new
+    for above in range(at):  # section 2: a deeper ending closes what was left unsettled above it
+        if _s(layers[above].get("state")) in STANDING:
+            layers[above] = {**layers[above], "state": CLOSED, "passed_over": True}
+    return _finished({**row, "layers": layers, "served": change.served})
+
+
+__all__ = ["ANSWERED", "CLOSED", "COLD", "FOLLOWED", "GONE", "LAYER_CHANGES", "LOST", "LayerRefused", "MOST_LAYERS", "OPEN",
+           "SETTLED", "SHOWN", "STANDING", "TAKEN", "apply", "closed_down", "layer_index", "layered", "layers_of",
+           "loose_state", "named_things", "standing", "thing_gone"]

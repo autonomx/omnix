@@ -300,6 +300,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         for npc_id in dict.fromkeys([*companions, *routines.present_now(simulation)[1]]):
             if names and npc_id and npc_id not in beaten:
                 note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.", assault=assault)
+    from app.apps.rpg.rules.quest.layers import served
+
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     for change in changes:
@@ -309,7 +311,8 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         giver = _s(quest.get("giver_id") or quest.get("offered_by"))
         if giver not in people:
             continue
-        if change.status == "completed":
+        helped = served(quest)  # a deep quest's ending may finish it against its giver (deep-quests.md, 8)
+        if change.status == "completed" and helped:
             note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
         on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
         for row in memories_of(simulation, giver):
@@ -319,7 +322,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     npc_id=giver, memory_id=memory_id(revision, giver, f"{SETTLED_TAG}{_s(row.get('subject'))}"),
                     day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
-                    status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
+                    status=_PROMISE_SETTLED[change.status] if helped else "broken", keep=keep))  # type: ignore[arg-type]
     _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     _profaned_seen(simulation, changes, note)
     _strangers_saw(simulation, changes, note, revision=revision)

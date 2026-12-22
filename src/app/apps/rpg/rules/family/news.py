@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.rules.family.kin import lineage_of
+from app.apps.rpg.rules.quest.layers import served
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -146,7 +147,7 @@ def _events(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             quests = _d(_sections.quest_state_of(simulation)).get("quests") or ()
             quest = next((_d(row) for row in quests if _s(_d(row).get("quest_id")) == change.quest_id), {})
-            giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+            giver = _s(quest.get("giver_id") or quest.get("offered_by")) if served(quest) else ""
             if giver and giver in _people(simulation) and giver not in found:
                 found[giver] = ("quest", True)
     return [(person, event, blamed) for person, (event, blamed) in found.items() if person]

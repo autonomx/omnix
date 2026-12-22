@@ -211,10 +211,11 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
 
 
 def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn_key: str = "",
-          difficulty: int | None = None, ask_id: str = "", subject: str = "") -> CheckOutcome:
+          difficulty: int | None = None, ask_id: str = "", subject: str = "", bare: bool = False) -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
     it leads to. ``ask_id`` and ``subject``: the person's ask it is aimed at, or the subject whose ask it makes
-    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``."""
+    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``. ``bare``: the roll leads to
+    nothing of its own (an ending's check: only the ending's outcome does or says anything; deep-quests.md, 2)."""
     from app.apps.rpg.rules.settings import check_shift
 
     target_kind, record = _target(simulation, target_id)
@@ -235,7 +236,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     total = natural + bonus
     margin = total - difficulty
     band = _band(margin, natural)
-    changes, lines, extra = _consequence(simulation, kind, band, target_kind, target_id, record)
+    changes, lines, extra = ([], [], 0) if bare else _consequence(simulation, kind, band, target_kind, target_id, record)
     changes = [*held.spent, *changes]  # pass or fail, the readied ability that helped is spent (Q-632)
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     roll_line = (f"You try to {kind.replace('_', ' ')}"

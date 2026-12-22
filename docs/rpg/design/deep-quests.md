@@ -18,7 +18,7 @@ what each ending changes. The model writes the next truth when the author hasn't
 played.
 
 Section 3 works one shipped quest through in full: Juno Rask's *A Shift Nobody Worked*. **It spoils that quest and one
-of Juno's secrets.** The next free question number is Q-864. The numbers missing here belong to
+of Juno's secrets.** The next free question number is Q-865. The numbers missing here belong to
 [conduct-and-character.md](conduct-and-character.md).
 
 ## 0. Why: what the engine has today

@@ -160,6 +160,10 @@ CHANGE_WRITES = {
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
+    # a deep quest's clue may be a thing, put where it lay or in the pack; a thing given away, sold or used is kept on
+    # the quest it was a clue of, and a thing looked at closely is marked where it is (deep-quests.md, section 8)
+    "clue_found": {"quests", "world", "inventory"}, "item_removed": {"inventory", "quests"},
+    "sight_seen": {"inventory", "world"},
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
@@ -526,6 +530,42 @@ def _examples(doc: dict) -> list:
         (c.WorkChanged(npc_id=npc, row=None), reduce(doc, [c.WorkChanged(
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
+        *_deep_quest_examples(),
+    ]
+
+
+def _deep_quest_examples() -> list:
+    """A quest's questions (deep-quests.md, section 8): from its first one opened to its bottom."""
+    from tests.unit.rpg import deep_quest_world as deep
+
+    row = {"quest_id": deep.QUEST, "layer_id": "who"}
+    untaken, _ = reduce(deep.world(taken=False), [c.QuestStatusChanged(quest_id=deep.QUEST, status="active")])
+    opened = deep.world()
+    note = next(clue["gives"] for clue in deep.layer(opened, "who")["clues"] if clue["id"] == "note")
+    found, _ = reduce(opened, [c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE)])
+    answered = deep.find(opened, "who", "seen", "note")
+    lost, _ = reduce(opened, [c.QuestionLost(**row)])
+    taken, _ = reduce(answered, [c.LooseEndTaken(**row)])
+    last = deep.layered_quest()
+    last["layers"] = last["layers"][:1]
+    alone, _ = reduce(deep.find(deep.world(last), "who", "seen", "note"), [c.LooseEndTaken(**row)])
+    picked, _ = reduce(found, [c.ItemPickedUp(item_id=note["item_id"], location_id=deep.HERE)])
+    return [
+        (c.QuestionOpened(**row), untaken), (c.ClueFound(**row, clue_id="seen", said_by=deep.WITNESS), opened),
+        (c.ClueFound(**row, clue_id="note", gives=note, at=deep.HERE), opened),
+        (c.ClueFound(**row, clue_id="note", gives=note), opened),
+        (c.ClueLost(**row, source_id=deep.WITNESS, act="killed", by_hero=True), opened),
+        (c.QuestionAnswered(**row), opened), (c.QuestionLost(**row), opened), (c.QuestionLetLie(**row), lost),
+        (c.LooseEndTaken(**row), answered), (c.LooseEndCold(**row), taken),
+        (c.LayerAdded(quest_id=deep.QUEST, layer={"id": "next", "question": "And then?"}), alone),
+        (c.LayerSettled(**row, ending_id="tell"), answered), (c.EndingShut(**row, ending_id="press"), answered),
+        (c.QuestBottomReached(quest_id=deep.QUEST, reason="last"), answered),
+        (c.QuestPaid(quest_id=deep.QUEST, profile="full"), answered),
+        (c.SpotSearched(location_id=deep.HERE, spot_id=deep.SHED), opened),
+        (c.SightSeen(item_id=note["item_id"]), found), (c.SightSeen(item_id=note["item_id"]), picked),
+        (c.ItemRemoved(item_id=note["item_id"], act="destroyed"), picked),
+        (c.KnowledgeForgotten(npc_id=deep.WITNESS, fact_ids=["x"]), reduce(opened, [c.KnowledgeAdded(
+            npc_id=deep.WITNESS, facts=[{"fact_id": "x", "text": "The door was open."}])])[0]),
     ]
 
 
@@ -1013,6 +1053,8 @@ HARMLESS = frozenset({
     "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
+    # a deep quest's (deep-quests.md): a line learnt, a person put out of reach by another change, a memory taken
+    "clue_found", "clue_lost", "knowledge_forgotten",
     "lives_expected", "person_born", "lives_named",  # the world's lives: a term, a birth, a name (living-world.md)
     "hero_name_heard", "kin_tied", "kin_untied", "knowledge_added", "knowledge_shared", "lead_noted", "manner_landed",
     "member_needs_changed", "memory_noted", "pair_regard_changed", "party_reacted", "person_deepened",

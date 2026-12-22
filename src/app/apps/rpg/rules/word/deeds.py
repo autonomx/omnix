@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     YieldedSettled,
 )
+from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import travel as T
@@ -197,7 +198,7 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
         elif isinstance(change, QuestStatusChanged) and change.status == "completed" and not change.by_log:
             quest = _quest(simulation, change.quest_id)
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
-            if giver:
+            if giver and served(quest):
                 origins, due = _giver_release(maker, giver)
                 maker.make(f"quest:{change.quest_id}:{maker.day}", "helped", subjects=[giver],
                            witnesses=[*maker.present, giver], onlookers=maker.present, origins=origins, due_at=due)

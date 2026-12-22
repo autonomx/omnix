@@ -36,8 +36,11 @@ from typing import TYPE_CHECKING, Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
+    EndingShut,
     FactSet,
+    LayerSettled,
     MarketGoodsMoved,
+    QuestionLetLie,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -199,6 +202,28 @@ def _sets_of_way(quest: Mapping[str, Any], step_id: str, branch: int | None) -> 
     return [_d(row) for row in _l(way.get("sets")) if _s(_d(row).get("fact"))]
 
 
+def _of_a_layer(fact: FactSet, applied: Sequence[StateChange]) -> bool:
+    """Whether a deep quest's ending, or a question let lie, wrote the fact: its own line was said then."""
+    return any(fact.source.startswith(f"{change.quest_id}:{change.layer_id}:") for change in applied
+               if isinstance(change, (LayerSettled, EndingShut, QuestionLetLie)))
+
+
+def _layer_sets(quest: Mapping[str, Any], change: LayerSettled | EndingShut | QuestionLetLie) -> tuple[list[dict[str, Any]], str]:
+    """What a deep quest's ending writes, one whose check failed by its failure's outcome, or a question let lie; the
+    world's own closing of one writes nothing. Their lines were told where they happened (deep-quests.md, 8)."""
+    from app.apps.rpg.rules.quest.layers import endings_of, layer_named
+
+    layer = layer_named(quest, change.layer_id)
+    if isinstance(change, QuestionLetLie):
+        fact = "" if change.by_world else _s(_d(layer.get("let_lie")).get("fact"))
+        told = _s(_d(layer.get("let_lie")).get("line"))
+        return [{"fact": fact, "told": told}] if fact else [], f"{change.quest_id}:{change.layer_id}:let_lie"
+    ending = next((row for row in endings_of(layer) if _s(row.get("id")) == change.ending_id), {})
+    failed = isinstance(change, EndingShut) or change.failed
+    rows = _l((_d(ending.get("failure")) if failed else ending).get("sets"))
+    return [_d(row) for row in rows if _s(_d(row).get("fact"))], f"{change.quest_id}:{change.layer_id}:{change.ending_id}"
+
+
 def facts_written(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[FactSet]:
     """The facts the turn's quest steps and endings write."""
     quests = _quest_rows(simulation)
@@ -210,6 +235,8 @@ def facts_written(simulation: Mapping[str, Any], applied: Sequence[StateChange])
         elif isinstance(change, QuestStatusChanged) and change.status == "completed":
             rows = [_d(row) for row in _l(quests.get(change.quest_id, {}).get("sets")) if _s(_d(row).get("fact"))]
             source = change.quest_id
+        elif isinstance(change, (LayerSettled, EndingShut, QuestionLetLie)):
+            rows, source = _layer_sets(quests.get(change.quest_id, {}), change)
         else:
             continue
         written += [FactSet(fact_id=_s(row["fact"]), value=row.get("value", True), source=source,
@@ -262,7 +289,8 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     before = {fact: row for fact, row in now.items() if fact not in earlier}
     after = {**now, **{change.fact_id: {"value": change.value} for change in written if isinstance(change, FactSet)}}
     changes: list[StateChange] = list(written)
-    lines = [change.told for change in written if isinstance(change, FactSet) and change.told]
+    lines = [change.told for change in written if isinstance(change, FactSet) and change.told
+             and not _of_a_layer(change, applied)]
     standing = {str(group): int(value) for group, value in _d(_sections.group_standing_of(simulation)).items()}
     names = {str(group): _s(_d(row).get("name")) or str(group)
              for group, row in _d(groups if groups is not None else _d(_sections.world_model_of(simulation)).get("groups")).items()}
@@ -293,6 +321,14 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
             act = isinstance(logged.get(closes, {}).get("arc"), Mapping)
             if act and closing in {"active", "inactive"}:
                 pass  # an act the hero has taken up is theirs: no effect closes it (main-story.md, 3; Q-120)
+            elif _l(logged.get(closes, {}).get("layers")) and closing in {"active", "inactive", "completed"}:
+                from app.apps.rpg.rules.quest.settling import closed_by_world
+
+                # One that never finished fails; one that has keeps what it settled (deep-quests.md, 8).
+                ended = closed_by_world(logged[closes])
+                changes += ended
+                if any(isinstance(change, QuestStatusChanged) for change in ended):
+                    lines.append(f"{_s(logged[closes].get('title')) or closes} is closed to you now.")
             elif act and closing in {"held", "available"}:  # closed: its thread writes a replacement (Q-120)
                 changes.append(QuestStatusChanged(quest_id=closes, status="expired"))
             elif closes in logged and closing in {"available", "active", "inactive", "awaiting_chapter"}:

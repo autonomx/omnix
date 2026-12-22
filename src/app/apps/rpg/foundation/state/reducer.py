@@ -25,6 +25,7 @@ from . import belief_book as _belief_book
 from . import jobs_book as _jobs_book
 from . import aspirations_book as _aspirations_book
 from . import social_book as _social_book
+from . import quest_layers as _quest_layers
 from . import undertakings_book as _undertakings_book
 from . import kinship as _kinship
 from .sections import Purse, copper_in
@@ -33,6 +34,7 @@ from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
+    ClueFound, KnowledgeForgotten, SightSeen, SpotSearched,
     AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded,
     BoardLapsed,
     BoardPosted,
@@ -552,6 +554,83 @@ def _quest_rows(writer: _Writer, quest_id: str) -> tuple[list[dict[str, Any]], i
         if quest_id in (row.get("quest_id"), row.get("id")):
             return rows, index
     raise ChangeRejected(f"no quest {quest_id}")
+
+
+def _minute(writer: _Writer) -> int:
+    environment = writer.get(("simulation_state", "environment"))
+    return int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
+
+
+def _clue_thing_gone(writer: _Writer, key: str, act: str, name: str) -> None:
+    """A thing a quest's clue is in left the hero for good, by whatever rule: kept on every layer that names it
+    (deep-quests.md, section 8)."""
+    quests = writer.get(("simulation_state", "quest_state", "quests"))
+    rows = [dict(row) for row in quests if isinstance(row, dict)] if isinstance(quests, list) else []
+    if any(row.get("layers") for row in rows):
+        _write_quests(writer, [_quest_layers.thing_gone(row, key, act, True, _minute(writer), name) if row.get("layers")
+                               else row for row in rows])
+
+
+def _layered_status(row: dict[str, Any], change: QuestStatusChanged) -> dict[str, Any]:
+    """The quest's row with its new status. A layered one is finished once in its life, and is neither failed nor
+    given up after (deep-quests.md, section 2)."""
+    after = {**row, "status": change.status}
+    if not _quest_layers.layered(row):
+        return after
+    if change.status in QUEST_ENDED and row.get("finished") is True:
+        raise ChangeRejected(f"{change.quest_id} has finished: it can't end again")
+    if change.status == "completed":
+        return {**after, "finished": True}
+    return _quest_layers.closed_down(after) if change.status in QUEST_ENDED else after
+
+
+def _deep_quest(writer: _Writer, change: StateChange) -> None:
+    """A layered quest's own changes, a spot searched, a thing looked at closely, a memory taken out of somebody
+    (deep-quests.md, section 8)."""
+    if isinstance(change, SpotSearched):
+        place = _world_place(writer, change.location_id)
+        spots = [dict(spot) for spot in place.get("spots") or () if isinstance(spot, dict)]
+        if not any(spot.get("id") == change.spot_id for spot in spots):
+            raise ChangeRejected(f"{change.location_id} has no spot {change.spot_id}")
+        writer.set(_WORLD + ("locations", change.location_id), {**place, "spots": [
+            {**spot, "searched": True} if spot.get("id") == change.spot_id else spot for spot in spots]})
+        return
+    if isinstance(change, SightSeen):
+        items = _items(writer)
+        if any(_key(item) == change.item_id for item in items):
+            _write_items(writer, [{**item, "looked": True} if _key(item) == change.item_id else item for item in items])
+            return
+        here = str(writer.get(_PLAYER + ("location_id",)) or "")
+        ground = _ground(writer, here)
+        if not any(_key(item) == change.item_id for item in ground):
+            raise ChangeRejected(f"nothing called {change.item_id} is here to look at")
+        writer.set(("simulation_state", "world_items", "by_location", here),
+                   [{**item, "looked": True} if _key(item) == change.item_id else item for item in ground])
+        return
+    if isinstance(change, KnowledgeForgotten):
+        known = [dict(row) for row in writer.get(_WORLD + ("knowledge",)) or () if isinstance(row, dict)]
+        writer.set(_WORLD + ("knowledge",), [
+            {**row, "facts": [fact for fact in row.get("facts") or ()
+                              if str(fact.get("fact_id") or "") not in change.fact_ids]}
+            if row.get("npc_id") == change.npc_id else row for row in known])
+        return
+    rows, index = _quest_rows(writer, change.quest_id)
+    try:
+        rows[index] = _quest_layers.apply(rows[index], change, minute=_minute(writer),
+                                          turn=int(writer.get(("state", "played_turns")) or 0))
+    except _quest_layers.LayerRefused as error:
+        raise ChangeRejected(str(error)) from error
+    _write_quests(writer, rows)
+    if isinstance(change, ClueFound) and change.gives:  # what was hidden is a thing from now on
+        stack = {"qty": 1, **change.gives}
+        if change.at:
+            ground = _ground(writer, change.at)
+            _put(ground, stack)
+            writer.set(("simulation_state", "world_items", "by_location", change.at), ground)
+        else:
+            items = _items(writer)
+            _put(items, stack)
+            _write_items(writer, items)
 
 
 def _lead_revision(lead_id: str) -> int:
@@ -1518,13 +1597,17 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _write_items(writer, items)
     elif isinstance(change, ItemRemoved):
         items = _items(writer)
-        _take(items, change.item_id, change.quantity)
+        taken = _take(items, change.item_id, change.quantity)
         _write_items(writer, items)
         _water_held(writer, change.item_id, items)
+        if _s(taken.get("clue")):
+            _clue_thing_gone(writer, _s(taken["clue"]), change.act or ("gave" if change.to_npc else "used"),
+                             str(taken.get("name") or ""))
     elif isinstance(change, ItemDropped):
         items = _items(writer)
         taken = _take(items, change.item_id, change.quantity)
         ground = _ground(writer, change.location_id)
+        taken = {key: value for key, value in taken.items() if key != "spot"}  # it lies in the open now
         _put(ground, {**taken, "owner": change.owner} if change.owner else taken)
         _write_items(writer, items)
         writer.set(("simulation_state", "world_items", "by_location", change.location_id), ground)
@@ -1948,7 +2031,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, QuestStatusChanged):
         rows, index = _quest_rows(writer, change.quest_id)
         before = rows[index].get("status")
-        rows[index] = {**rows[index], "status": change.status}
+        rows[index] = _layered_status(rows[index], change)
         environment = writer.get(("simulation_state", "environment"))
         minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
         if change.status == "active" and rows[index].get("accepted_at_minute") is None:
@@ -1963,6 +2046,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
             rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
         _write_quests(writer, rows)
+    elif isinstance(change, (*_quest_layers.LAYER_CHANGES, SpotSearched, SightSeen, KnowledgeForgotten)):
+        _deep_quest(writer, change)
     elif isinstance(change, QuestAdded):
         quests = writer.get(("simulation_state", "quest_state", "quests"))
         rows = [dict(row) for row in quests] if isinstance(quests, list) else []

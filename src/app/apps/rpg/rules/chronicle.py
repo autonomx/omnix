@@ -222,6 +222,10 @@ def _quests(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
             title = _s(quests.get(change.quest_id, {}).get("title")) or "A quest"
             rows.append(_row(simulation, "quest", change.status, f"{title}: {change.status}.", weight=2,
                              source="quest", witnessed=True))
+        elif isinstance(change, (c.LayerSettled, c.EndingShut)):  # a deep quest's ending taken, or one tried and shut
+            title = _s(quests.get(change.quest_id, {}).get("title")) or "A quest"
+            rows.append(_row(simulation, "quest", "settled" if isinstance(change, c.LayerSettled) else "shut",
+                             f"{title}: {change.told or change.label}", weight=2, source="quest", witnessed=True))
         elif isinstance(change, c.ArcActLinked):
             title = change.title or f"Act {change.act}"
             rows.append(_row(simulation, "story", "act", f"{title} began.", weight=2, source="story",

@@ -285,6 +285,11 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lead_noted": "direction", "lead_used": "direction", "quest_added": "quests", "quest_chapter_added": "quests",
     "secret_added": "world", "secret_revealed": "world", "goal_added": "world", "knowledge_added": "world",
     "fact_effects_added": "world",
+    # A quest's layers (deep-quests.md): its own row, the spots and things its clues lie in, what a person knows.
+    "question_opened": "quests", "clue_found": "quests", "clue_lost": "quests", "question_answered": "quests",
+    "question_lost": "quests", "question_let_lie": "quests", "loose_end_taken": "quests", "loose_end_cold": "quests",
+    "layer_added": "quests", "layer_settled": "quests", "ending_shut": "quests", "quest_bottom_reached": "quests",
+    "quest_paid": "quests", "spot_searched": "world", "sight_seen": "inventory", "knowledge_forgotten": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
     "person_profiled": "npcs", "profile_extended": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",

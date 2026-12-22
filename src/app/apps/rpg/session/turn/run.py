@@ -176,6 +176,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
+    from app.apps.rpg.rules.quest.layer_steps import bottoms, judged, layer_turn
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.undertakings.moves import told as undertakings_told
@@ -200,6 +201,9 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),
                  lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
+                 # quests with layers (deep-quests.md, 8): what the turn did to them, then every question judged
+                 lambda simulation: layer_turn(simulation, applied),
+                 judged,
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),
@@ -228,6 +232,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                  # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
                  # crime-and-law.md, 0b)
                  law_turn,
+                 # a quest with layers that has nothing left in it, after the turn's last change to any quest
+                 bottoms,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the

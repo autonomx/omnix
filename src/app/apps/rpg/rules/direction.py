@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.kinship import minors  # re-exported: the set itself (family.md, section 4)
 from app.apps.rpg.foundation.state.changes import (
     ArcEnded,
+    ClueFound,
     CombatEnded,
     CombatStarted,
     CombatAdvanced,
@@ -39,11 +40,15 @@ from app.apps.rpg.foundation.state.changes import (
     DirectionGiven,
     DirectionTracked,
     DirectionWithdrawn,
+    EndingShut,
     FactSet,
     ItemAdded,
+    LayerSettled,
     PreferenceNoted,
     PresenceChanged,
     PurseChanged,
+    QuestionAnswered,
+    QuestionOpened,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -92,7 +97,8 @@ def meaningful(applied: Iterable[StateChange], *, before_present: Iterable[str] 
     """Whether a turn's changes hold a meaningful event (EV-0's stall)."""
     present_before = set(before_present)
     for change in applied:
-        if isinstance(change, (FactSet, QuestOffered, QuestStepCompleted, CombatStarted)) or _beat(change):
+        if isinstance(change, (FactSet, QuestOffered, QuestStepCompleted, CombatStarted, ClueFound, QuestionOpened,
+                               QuestionAnswered, LayerSettled, EndingShut)) or _beat(change):
             return True
         if isinstance(change, QuestStatusChanged) and change.status in {"active", "completed", "failed"} and not change.by_log:
             return True
