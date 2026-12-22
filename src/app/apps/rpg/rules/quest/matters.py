@@ -92,4 +92,15 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, confirm
     return settle(simulation, quest_id, layer_id, ending_id, turn_key=turn_key)
 
 
-__all__ = ["MOVES", "act", "choices", "matter_id", "named", "warning"]
+def out_of_reach(simulation: Mapping[str, Any], target_id: str) -> bool:
+    """Whether an id names an ending that can't be taken now: the player is never told that there is one."""
+    asked = named(target_id)
+    if asked is None or asked[0] != "settle":
+        return False
+    quest = L.quest_named(simulation, asked[1])
+    layer = L.layer_named(quest, asked[2])
+    ending = next((row for row in L.endings_of(layer) if _s(row.get("id")) == asked[3]), {})
+    return not ending or not L.settleable(quest, layer) or bool(L.missing_for(simulation, quest, layer, ending))
+
+
+__all__ = ["MOVES", "act", "choices", "matter_id", "named", "out_of_reach", "warning"]

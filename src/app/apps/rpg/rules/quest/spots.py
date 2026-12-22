@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 
 NOTHING = "Nothing stands out."  # in a place with spots, whether something is waiting there or not
-_NOT_TOLD = frozenset({"clue", "spot", "first_sight"})  # kept on a thing's row, and never sent to anyone
+_NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked"})  # kept on a thing's row, and never sent to anyone
 
 
 def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -105,6 +105,28 @@ def in_spot(simulation: Mapping[str, Any], spot_id: str) -> list[dict[str, Any]]
 def told(row: Mapping[str, Any]) -> dict[str, Any]:
     """A thing's row as anybody outside the engine reads it: nothing says that a clue is in it."""
     return {key: value for key, value in row.items() if key not in _NOT_TOLD}
+
+
+def marked(value: Any) -> bool:
+    """Whether anything in it says that a clue is in a thing."""
+    if isinstance(value, Mapping):
+        return any(key in value for key in ("clue", "first_sight")) or any(marked(inner) for inner in value.values())
+    return isinstance(value, (list, tuple)) and any(marked(inner) for inner in value)
+
+
+def unmarked(value: Any) -> Any:
+    """Whatever is sent to the player, with every thing in it told as ``told`` has it, however deep it lies."""
+    if isinstance(value, Mapping):
+        row = told(value) if any(key in value for key in ("item_id", "clue", "first_sight")) else value
+        return {key: unmarked(inner) for key, inner in row.items()}
+    if isinstance(value, (list, tuple)):
+        return [unmarked(inner) for inner in value]
+    return value
+
+
+def shown_ground(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """What lies on the world's ground as its player may be sent it: nothing that is in a spot not searched yet."""
+    return {_s(place): [told(row) for row in in_the_open(simulation, _s(place))] for place in _by_location(simulation)}
 
 
 def carried(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

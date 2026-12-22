@@ -8,6 +8,7 @@ worked out from the document, so what a background job or a later step changed i
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
@@ -30,17 +31,23 @@ from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.deeper import grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
 
-CLUE_FACT = "clue"  # a clue as something a person knows: ``clue|<quest>|<layer>|<clue>``
+CLUE_FACT = "told:"  # a clue as something a person knows
 
 
 def clue_fact(quest_id: str, layer_id: str, clue_id: str) -> str:
-    return "|".join((CLUE_FACT, quest_id, layer_id, clue_id))
+    """The id of a clue as a fact somebody knows. It reaches the player on what that person asks for it, before the
+    clue is found, so it says nothing of the quest, the layer or the clue (section 6)."""
+    named = "|".join((quest_id, layer_id, clue_id)).encode()
+    return f"{CLUE_FACT}{hashlib.sha256(named).hexdigest()[:16]}"
 
 
-def clue_named(fact_id: str) -> tuple[str, str, str] | None:
-    """The quest, layer and clue a fact's id names, when it is a clue's."""
-    parts = fact_id.split("|")
-    return (parts[1], parts[2], parts[3]) if len(parts) == 4 and parts[0] == CLUE_FACT else None
+def clue_named(simulation: Mapping[str, Any], fact_id: str) -> tuple[str, str, str] | None:
+    """The quest, layer and clue a fact's id is of, when it is a clue's."""
+    if not fact_id.startswith(CLUE_FACT):
+        return None
+    ids = ((L.quest_id_of(quest), _s(layer.get("id")), _s(clue.get("id"))) for quest in L.quests(simulation)
+           if L.layered(quest) for layer in L.layers_of(quest) for clue in L.clues_of(layer))
+    return next((named for named in ids if clue_fact(*named) == fact_id), None)
 
 
 def _title(quest: Mapping[str, Any]) -> str:
@@ -69,7 +76,7 @@ def _told(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tupl
         if not isinstance(shared, KnowledgeShared) or shared.fact_id in seen:
             continue
         seen.add(shared.fact_id)
-        quest_id, layer_id, clue_id = clue_named(shared.fact_id) or ("", "", "")
+        quest_id, layer_id, clue_id = clue_named(simulation, shared.fact_id) or ("", "", "")
         quest = L.quest_named(simulation, quest_id)
         layer = L.layer_named(quest, layer_id)
         clue = next((row for row in L.clues_of(layer) if clue_id and _s(row.get("id")) == clue_id), {})

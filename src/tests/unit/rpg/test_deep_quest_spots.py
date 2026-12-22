@@ -59,7 +59,7 @@ def test_a_bad_roll_shows_the_plain_sight_and_marks_the_spot() -> None:
 def test_a_good_roll_finds_what_is_hidden_and_the_thing_lies_there() -> None:
     document, lines = _searched(world(), SHED)
     assert "Her boot prints are in the shed." in lines and "A note: midnight, the usual." in lines
-    assert "item:clue:note" in _names(document, "item")
+    assert "item:a-torn-note" in _names(document, "item")
     assert layer(document, "who")["state"] == "answered"
 
 

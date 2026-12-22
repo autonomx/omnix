@@ -231,8 +231,26 @@ class _QuestCards:
         self.go(self.where(npc_id), title, quest_places)
         return ""
 
+    def log(self, quest: Mapping[str, Any]) -> None:
+        """What a deep quest's log offers (deep-quests.md, 4): the endings that can be taken now, and what to look
+        into. Never a clue still to be found."""
+        from app.apps.rpg.rules.quest.log import row
+
+        title = _s(quest.get("title"))
+        for asked in _l(row(quest, self.simulation).get("questions")):
+            for ending in _l(_d(asked).get("settle")):
+                self.offered.append(card(_s(ending.get("label")), _s(ending.get("label")), "settle", _s(ending.get("id")),
+                                         group="story", quest=title))
+            loose = _d(_d(asked).get("loose_end"))
+            if _s(loose.get("id")):
+                self.offered.append(card("Look into it", f"I look into it: {_s(loose.get('line'))}", "settle",
+                                         _s(loose.get("id")), group="story", quest=title))
+
     def step(self, quest: Mapping[str, Any]) -> None:
         """What a quest's open step asks now, each way of it."""
+        if _l(quest.get("layers")):
+            self.log(quest)
+            return
         steps, stage = [_d(step) for step in _l(quest.get("steps"))], int(_d(quest.get("progress")).get("stage") or 0)
         if quest.get("status") != "active" or stage >= len(steps):
             return

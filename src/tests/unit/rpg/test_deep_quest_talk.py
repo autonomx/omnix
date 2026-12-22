@@ -7,10 +7,13 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules.dialogue import disposition
 from app.apps.rpg.rules.dialogue.plan import build_plan, plan_changes, speaker_topics
 from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules.quest.asking import early_fact
+from app.apps.rpg.rules.quest.layer_steps import clue_fact
 
 from . import deep_quest_world as w
 
-CLUE = f"clue|{w.QUEST}|who|"
+def clue(clue_id: str, layer_id: str = "who") -> str:
+    return clue_fact(w.QUEST, layer_id, clue_id)
 
 
 def say(document: dict[str, Any], npc_id: str, *topics: str) -> tuple[Any, dict[str, Any]]:
@@ -25,17 +28,17 @@ def found(document: dict[str, Any], layer_id: str = "who") -> set[str]:
 
 
 def share(document: dict[str, Any], layer_id: str, clue_id: str, **terms: Any) -> dict[str, Any]:
-    clue = next(row for row in L.clues_of(w.layer(document, layer_id)) if row["id"] == clue_id)
-    next(row for row in clue["sources"] if row["kind"] == "person").update(terms)
+    row = next(row for row in L.clues_of(w.layer(document, layer_id)) if row["id"] == clue_id)
+    next(row for row in row["sources"] if row["kind"] == "person").update(terms)
     return document
 
 
 def test_a_clue_told_in_talk_is_found_and_said_by_whoever_said_it() -> None:
-    plan, after = say(w.world(), w.WITNESS, CLUE + "seen")
+    plan, after = say(w.world(), w.WITNESS, clue("seen"))
     assert plan.reveals == ("Orik saw Liora by the press.",)
     assert found(after) == {"seen"}
-    clue = next(row for row in L.clues_of(w.layer(after, "who")) if row["id"] == "seen")
-    assert clue["said_by"] == w.WITNESS
+    told = next(row for row in L.clues_of(w.layer(after, "who")) if row["id"] == "seen")
+    assert told["said_by"] == w.WITNESS
 
 
 def test_the_reading_is_told_what_can_be_asked_and_never_an_answer() -> None:
@@ -45,18 +48,18 @@ def test_the_reading_is_told_what_can_be_asked_and_never_an_answer() -> None:
     assert "Who took the ledger?" in told[f"theory|{w.QUEST}|who"]
     assert not any("Liora" in label for topic, label in told.items() if w.QUEST in topic)
     assert not any("why" in topic.split("|") or topic.startswith("loose") for topic in told)
-    assert not any(topic.startswith("clue") for topic, _ in speaker_topics(document["simulation_state"], w.CULPRIT))
+    assert not any(topic.startswith("told:") for topic, _ in speaker_topics(document["simulation_state"], w.CULPRIT))
 
 
 def test_a_question_nobody_asked_yet_is_not_answered_and_what_is_said_early_is_no_clue() -> None:
     document = w.world()
-    early = f"early|{w.QUEST}|why|debt"
+    early = early_fact(w.QUEST, "why", "debt")
     assert early not in dict(speaker_topics(document["simulation_state"], w.CULPRIT))
     share(document, "why", "debt", early="Money's a private thing.")
     plan, after = say(document, w.CULPRIT, early)
     assert plan.reveals == ("Money's a private thing.",)
     assert found(after, "why") == set() and not w.layer(after, "why").get("state")
-    plan, _ = say(document, w.CULPRIT, f"clue|{w.QUEST}|why|debt")
+    plan, _ = say(document, w.CULPRIT, clue("debt", "why"))
     assert plan.reveals == ()
 
 
@@ -95,23 +98,23 @@ def test_an_idea_is_no_bargain_but_the_question_is() -> None:
 def test_somebody_who_would_never_tell_can_be_pressed() -> None:
     document = share(w.world(), "who", "seen", shares="never", opens={"pressed": True}, weight=2)
     simulation = document["simulation_state"]
-    aim = disposition.aim(simulation, "intimidate", w.WITNESS, topics=(CLUE + "seen",))
-    assert aim.subject == CLUE + "seen" and isinstance(aim.difficulty, int)
-    plan, after = say(document, w.WITNESS, CLUE + "seen")
+    aim = disposition.aim(simulation, "intimidate", w.WITNESS, topics=(clue("seen"),))
+    assert aim.subject == clue("seen") and isinstance(aim.difficulty, int)
+    plan, after = say(document, w.WITNESS, clue("seen"))
     assert plan.reveals == () and len(plan.asking) == 1
-    ask = next(row for row in after["simulation_state"]["npc_asks"].values() if row["subject"] == CLUE + "seen")
+    ask = next(row for row in after["simulation_state"]["npc_asks"].values() if row["subject"] == clue("seen"))
     assert set(ask["ways"]) == {"checks"}
     pressed = w.play(document, c.CheckResolved(kind="intimidate", target_id=w.WITNESS, natural=15, total=20,
-                                               difficulty=10, band="success", subject=CLUE + "seen"))[0]
+                                               difficulty=10, band="success", subject=clue("seen")))[0]
     plan, after = say(pressed, w.WITNESS)
     assert plan.reveals == ("Orik saw Liora by the press.",) and found(after) == {"seen"}
 
 
 def test_enough_of_the_other_clues_opens_a_closed_mouth() -> None:
     document = share(w.world(), "who", "owl", shares="never", opens={"clues": 1})
-    plan, _ = say(document, w.WITNESS, CLUE + "owl")
+    plan, _ = say(document, w.WITNESS, clue("owl"))
     assert plan.reveals == ()
-    plan, after = say(w.find(document, "who", "boots"), w.WITNESS, CLUE + "owl")
+    plan, after = say(w.find(document, "who", "boots"), w.WITNESS, clue("owl"))
     assert plan.reveals == ("Orik heard the owl, and the door.",)
     assert "owl" in found(after)
 

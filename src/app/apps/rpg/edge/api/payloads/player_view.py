@@ -44,7 +44,7 @@ def player_session_view(session: Any) -> Any:
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
-    _redact_quests(view)
+    _redact_quests(view, simulation, session)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
@@ -73,6 +73,20 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
+    return _without_marks(view, simulation)
+
+
+def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The view with nothing in it that says which thing holds a clue, nor what lies in a spot the hero hasn't
+    searched (deep-quests.md, 6)."""
+    from app.apps.rpg.rules.quest import spots
+
+    ground = view["simulation_state"].get("world_items")
+    if isinstance(ground, Mapping) and isinstance(ground.get("by_location"), Mapping):
+        view["simulation_state"]["world_items"] = {**ground, "by_location": spots.shown_ground(simulation)}
+    for part in ("state", "simulation_state", "runtime_state"):
+        if part in view and spots.marked(view[part]):
+            view[part] = spots.unmarked(view[part])
     return view
 
 
@@ -189,10 +203,17 @@ def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return said
 
 
-def _redact_quests(view: dict[str, Any]) -> None:
+def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session: Mapping[str, Any]) -> None:
     """Both copies of the quest log, a game master's story as its player may see it: held ones left out, and of the
-    rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4)."""
-    from app.apps.rpg.rules.quest.story import public_rows
+    rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4). A deep quest shows its
+    log, with what can be done about it now (deep-quests.md, 4)."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.quest.story import public_rows as redacted
+
+    played = _sections.played_turns_of(session)
+
+    def public_rows(rows: Any) -> list[Any]:
+        return redacted(rows, simulation, played=played)
 
     state = view.get("state")
     if isinstance(state, Mapping) and isinstance(state.get("quests"), list):

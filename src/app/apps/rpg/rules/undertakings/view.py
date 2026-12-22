@@ -25,6 +25,12 @@ from app.apps.rpg.foundation.state.changes import (
     AspirationLearned,
     AspirationMoved,
     CharacterKept,
+    ClueLost,
+    KnowledgeForgotten,
+    LayerAdded,
+    LooseEndCold,
+    QuestBottomReached,
+    SightSeen,
     LessonsAgreed,
     LessonsCounted,
     LessonsEnded,
@@ -79,6 +85,7 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld)  # and the later kinds' (rob; organize, lives-that-change.md)
+DEEPER = (LayerAdded, QuestBottomReached, ClueLost, LooseEndCold, SightSeen, KnowledgeForgotten)  # deep-quests.md, 6
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -106,7 +113,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     ticked: list[WorldTicked] = []
     tick_at = -1
     for change in changes:
-        if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
+        if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero"):  # another's private thing
             continue
         if isinstance(change, WorldTicked):
@@ -153,4 +160,4 @@ def _one_tick(ticked: Sequence[WorldTicked]) -> WorldTicked:
     return WorldTicked(simulation=simulation, runtime=runtime, summary=summary)
 
 
-__all__ = ["HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]
+__all__ = ["DEEPER", "HIDDEN", "OPENED_BY_OTHERS", "SENT", "reported"]

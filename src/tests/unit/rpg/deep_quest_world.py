@@ -30,7 +30,7 @@ def spot(spot_id: str) -> dict[str, Any]:
 
 
 def _note(key: str, name: str) -> dict[str, Any]:
-    return {"item_id": f"item:{key}", "name": name, "clue": key, "spot": SHED, "qty": 1}
+    return {"item_id": f"item:{name.replace(chr(32), chr(45))}", "name": name, "clue": key, "spot": SHED, "qty": 1}
 
 
 def layered_quest() -> dict[str, Any]:

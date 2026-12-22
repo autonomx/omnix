@@ -83,6 +83,10 @@ class RpgUndertakingMove(_TypedRequestModel):
     choice: str | None = Field(default=None, max_length=20)
     price: bool | None = None
 
+class RpgMatterMove(_TypedRequestModel):
+    # A button of a deep quest in the log (deep-quests.md, section 4): the id the log gave it.
+    matter_id: str = Field(min_length=1, max_length=400)
+
 class RpgApplyTurnRequestBody(_TypedRequestModel):
     command: str | dict[str, Any] | None = None
     # A card the player clicked (evolution roadmap EV-9): the reading it carries, played with no model call.
@@ -107,6 +111,8 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     # A move about what the world's people are up to (undertakings.md, section 8): ``listen`` to a thread's two
     # (``conversation_id``) or to the two chatter showed lowering their voices (``speakers``).
     undertaking: RpgUndertakingMove | None = None
+    # What the hero does about what they found out: an ending taken, a question let lie, a loose end looked into.
+    matter: RpgMatterMove | None = None
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -143,6 +149,8 @@ UNDERTAKING_COMMANDS = {
     "be_there": "You mean to be there.", "act": "You go in with them.", "stop": "You step out to stop them.",
     "take_share": "You take your share.", "take_bag": "You take the whole of it."}
 UNDERTAKING_COMMAND = UNDERTAKING_COMMANDS["listen"]
+# Likewise for what the hero does about a deep quest: by the first part of its id.
+MATTER_COMMANDS = {"settle": "You settle it.", "lie": "You let it lie.", "follow": "You mean to look into it."}
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 
@@ -619,6 +627,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         joining = str(raw_payload.pop("joining", None) or "").strip()
         chatter = raw_payload.pop("chatter", None)
         undertaking = raw_payload.pop("undertaking", None)
+        matter = raw_payload.pop("matter", None)
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
@@ -653,6 +662,12 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                         "step": str(undertaking.get("step") or "")[:40],
                         "choice": str(undertaking.get("choice") or "")[:20],
                         "price": undertaking.get("price") is True})
+        if isinstance(matter, dict) and matter:
+            matter_id = str(matter.get("matter_id") or "")[:400]
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=MATTER_COMMANDS.get(matter_id.partition("|")[0], MATTER_COMMANDS["settle"]),
+                request=http_request,
+                action={"turn_kind": "structured_action", "type": "matter", "matter_id": matter_id})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,

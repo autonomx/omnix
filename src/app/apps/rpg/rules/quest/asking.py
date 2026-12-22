@@ -48,6 +48,10 @@ def _named(topic: str) -> tuple[str, str, str] | None:
     return (parts[0], parts[1], parts[2]) if len(parts) == 3 and parts[0] in {ASK, THEORY, LOOSE} else None
 
 
+def early_fact(quest_id: str, layer_id: str, clue_id: str) -> str:
+    return clue_fact(quest_id, layer_id, f"{clue_id}|{EARLY}")
+
+
 def _sources(layer: Mapping[str, Any], npc_id: str) -> Iterator[tuple[dict[str, Any], dict[str, Any]]]:
     """The clues of a layer a person can tell, with how they would share each. What they no longer know, they can't."""
     if _d(_d(layer.get("gone")).get(npc_id)).get("act") == "forgot":
@@ -97,7 +101,7 @@ def clue_facts(simulation: Mapping[str, Any], npc_id: str,
                 if state or (quest_id, _s(layer.get("id"))) in opening:
                     found.append(_fact(quest, layer, clue, source))
                 elif _s(source.get("early")):
-                    found.append({"fact_id": "|".join((EARLY, quest_id, _s(layer.get("id")), _s(clue.get("id")))),
+                    found.append({"fact_id": early_fact(quest_id, _s(layer.get("id")), _s(clue.get("id"))),
                                   "text": _s(source.get("early")), "shares": "freely",
                                   "topics": _l(source.get("topics")) or _l(clue.get("topics"))})
     return found

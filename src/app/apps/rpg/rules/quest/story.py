@@ -1100,11 +1100,18 @@ def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 # -- what leaves the server --------------------------------------------------------------------------------------
 
-def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
+def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = None, *,
+               played: int = 0) -> dict[str, Any] | None:
     """A quest row as it may leave the server (section 4): an authored quest as it is; a story quest with only its
     title, premise, giver, places, the stages done and the current one (its summary and its ways' labels), and a
-    deadline once it runs; a held one not at all."""
-    if row.get("story") is not True:
+    deadline once it runs; a held one not at all. A quest with layers, whoever wrote it, shows its log and no more
+    (quest/log.py): ``simulation`` is the campaign its buttons are worked out from, ``played`` its turns so far."""
+    from app.apps.rpg.rules.quest import log
+    from app.apps.rpg.rules.quest.layers import layered
+
+    if layered(row) and row.get("status") != "held":
+        return log.row(row, simulation, played=played)
+    if row.get("story") is not True and not layered(row):
         return dict(row)
     if row.get("status") == "held":
         if _s(row.get("director")):  # a director's quest waits for its giver in the log (director-quests.md)
@@ -1142,9 +1149,15 @@ def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     every other change as it is."""
     from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard
+    from app.apps.rpg.rules.quest import log
 
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
+    if isinstance(change, QuestOffered) and change.quest:
+        return change.model_copy(update={"quest": public_row(change.quest) or {}})
+    if isinstance(change, tuple(log.SENT)):
+        return log.change(change)
+    change = log.unmarked(change)  # a thing in it that holds a clue doesn't say so (deep-quests.md, 6)
     if isinstance(change, QuestChapterAdded):
         return change.model_copy(update={"steps": []})
     if isinstance(change, (SecretAdded, SecretRevealed)):
@@ -1178,14 +1191,14 @@ def public_change(change: StateChange) -> StateChange:
     return change
 
 
-def public_rows(rows: Any) -> list[Any]:
+def public_rows(rows: Any, simulation: Mapping[str, Any] | None = None, *, played: int = 0) -> list[Any]:
     """The log's rows as they may leave the server."""
     if not isinstance(rows, list):
         return rows
     shown = []
     for row in rows:
         if isinstance(row, Mapping):
-            public = public_row(row)
+            public = public_row(row, simulation, played=played)
             if public is not None:
                 shown.append(public)
         else:

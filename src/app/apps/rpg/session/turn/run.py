@@ -115,6 +115,19 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
             "choices": answers}
 
 
+def _named_to_the_player(session: Mapping[str, Any], planned: PlannedAction, refused: bool) -> tuple[str, str | None]:
+    """The mechanic and target the turn's report names: its own, but for an ending of a deep quest tried in words
+    before it can be taken. That there is such an ending stays on the server (deep-quests.md, 6): the turn is the
+    hero's own try, at whoever they were speaking to."""
+    from app.apps.rpg.rules.quest.matters import out_of_reach
+
+    if (planned.mechanic != "settle" or not refused
+            or not out_of_reach(_d(_sections.simulation_state_of(session)), planned.target_id or "")):
+        return planned.mechanic, planned.target_id
+    focus = _s(_d(_d(_sections.runtime_state_of(session)).get("dialogue_focus")).get("target_id"))
+    return "act", focus or None
+
+
 def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
     """What the turn showed the hero, in the record of what they know (``rules/hero_knowledge.py``, EV-1)."""
     from app.apps.rpg.rules.exploration import rooms_cleared
@@ -426,13 +439,14 @@ def run_planned_turn(
         applied.append(journal)
 
     outcome = "clarification_required" if planned.mechanic == "clarify" else "refused" if resolution.refused else "success"
+    mechanic, target_id = _named_to_the_player(session, planned, resolution.refused)
     resolved = {
         "ok": True,
         "outcome": outcome,
-        "action_type": _ACTION_TYPE[planned.mechanic],
-        "semantic_action_type": _ACTION_TYPE[planned.mechanic],
-        "semantic_family": _FAMILY[planned.mechanic],
-        "target_id": planned.target_id,
+        "action_type": _ACTION_TYPE[mechanic],
+        "semantic_action_type": _ACTION_TYPE[mechanic],
+        "semantic_family": _FAMILY[mechanic],
+        "target_id": target_id,
         "summary": " ".join(lines),
         "outcome_lines": lines,
         "turn_id": turn_id,
@@ -456,7 +470,7 @@ def run_planned_turn(
         "causal_world_runtime": causal,
         "turn_pipeline": {
             "kind": request.kind,
-            "mechanic": planned.mechanic,
+            "mechanic": mechanic,
             "planned": planned.model_dump(mode="json"),
             "intent": reading_record(reading),
             "changes": _reported(applied),
@@ -1123,6 +1137,13 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
     if model.question:  # its answers are cards for what it asks about (whom to attack, where to go, whom to talk to)
         reason = f"unclear:{model.question_about}" if model.question_about else "unclear"
         return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question), unread
+    if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
+        from app.apps.rpg.rules.quest.matters import out_of_reach
+
+        meant = tuple(row for row in model.between if row.family != "settle"
+                      or not out_of_reach(simulation, row.target_id or ""))
+        model = replace(model, between=meant if len(meant) > 1 else (),
+                        reading=meant[0] if len(meant) == 1 else model.reading if meant else model.between[0])
     if model.between:
         options = tuple(command_for(candidate, scene) for candidate in model.between)
         return PlannedAction(mechanic="clarify", ticks=0, reason="two_readings",
