@@ -5,6 +5,7 @@ memberships a draft from before brokers keeps for the canon's brokers.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Mapping
 
 from app.apps.rpg.rules.quest.marks import way_marks
@@ -253,6 +254,24 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
         if pardon is not None and pardon not in laws:
             found.append(f"play_section_bad_pardon:quests:{_s_id(quest)}")
     return found
+
+
+def layer_findings(canon: Mapping[str, Any], locations: Iterable[Mapping[str, Any]], *, npc_ids: set[str],
+                   location_ids: set[str]) -> list[str]:
+    """What is wrong with the places' spots and the quests' layers (deep-quests.md, sections 2 and 5)."""
+    from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
+
+    rows = [_mapping(row) for row in locations]
+    spots, things = spots_and_things(rows)
+    known = Known(people=frozenset(npc_ids), places=frozenset(location_ids), spots=spots, things=things)
+    found = [f"play_section_bad_spot:places:{problem}" for row in rows if row.get("spots")
+             for problem in spot_problems(_s_id(row), row["spots"], known)]
+    ids = [str(_mapping(spot).get("id") or "") for row in rows for spot in _rows(row.get("spots"))]
+    found += [f"play_section_bad_spot:places:{spot_id}: another place has a spot of that id"
+              for spot_id in sorted(set(ids)) if ids.count(spot_id) > 1]
+    return found + [f"play_section_bad_layers:quests:{_s_id(quest)}: {problem}"
+                    for quest in map(_mapping, lore_rows(canon, "quests")) if quest.get("layers")
+                    for problem in layer_problems(quest, known)]
 
 
 def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:

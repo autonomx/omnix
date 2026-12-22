@@ -1026,10 +1026,10 @@ def play_section_findings(
     *,
     location_ids: set[str],
     region_ids: set[str],
+    locations: Iterable[Mapping[str, Any]] = (),
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
-    from .play_section_checks import broker_findings, creature_findings, gear_findings, people_findings
-
+    from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
 
     sections, findings = parse_play_sections(canon)
     canon = _mapping(canon)
@@ -1135,6 +1135,8 @@ def play_section_findings(
                     unknown.append(f"play_section_unknown_person:quests:{condition.target}")
                 if condition.kind == "fact" and not re.match(_FACT_ID, condition.subject):
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
+    # the places' spots, and the quests that are questions with layers (deep-quests.md, sections 2 and 5)
+    unknown += layer_findings(canon, locations, npc_ids=npc_ids, location_ids=location_ids)
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]

@@ -30,6 +30,7 @@ from .published_world_setup import (
     withheld_seeds,
     picked_starting_items,
     session_world_model,
+    spot_things,
 )
 from .semantic_validation import (
     initialize_starting_map_snapshot,
@@ -554,6 +555,12 @@ def _apply_published_opening_state(
             },
         }
     )
+    lying = spot_things(revision)
+    if lying:  # what the world's spots hold (deep-quests.md, 2): on the ground, each row naming its spot
+        items = _record(simulation.get("world_items"))
+        ground = _record(items.get("by_location"))
+        simulation["world_items"] = {**items, "by_location": {
+            **ground, **{place: [*(ground.get(place) or ()), *rows] for place, rows in lying.items()}}}
     from app.apps.rpg.world.npc_evolution_state import apply_npc_evolution_event
 
     for npc_id, trust in companion_candidates(world_model).items():

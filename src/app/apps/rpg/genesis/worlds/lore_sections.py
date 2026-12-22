@@ -212,7 +212,10 @@ def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
             **({"giver_id": giver} if giver else {}),
             # Its kind, as the lore names it: an intro quest at an opening's place leads that opening's log.
-            **({"tier": tier} if tier else {})}
+            **({"tier": tier} if tier else {}),
+            # A question with layers under it, as its author wrote them (deep-quests.md): never read as public lore.
+            **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {})}
+               if isinstance(entity.get("layers"), list) and entity["layers"] else {})}
 
 
 _SHAPES = {"characters": _character, "regions": _region, "bestiary": _creature, "items": _item, "quests": _quest,
@@ -287,6 +290,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             "name": clean_text(entity.get("name")), "region_id": clean_text(entity.get("region_id")),
             "description": public_text(entity),
         }.items() if value and not clean_text(row.get(key))}
+        if isinstance(entity.get("spots"), list) and not row.get("spots"):  # what can be searched there (deep-quests.md)
+            filled["spots"] = entity["spots"]
         if clean_text(row.get("id")):
             rows.append({**row, **filled})
     return rows

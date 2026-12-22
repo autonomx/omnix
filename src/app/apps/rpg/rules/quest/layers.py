@@ -197,7 +197,8 @@ def _shows(simulation: Mapping[str, Any], quest: Mapping[str, Any], ending: Mapp
             if _s(clue.get("id")) not in names or (now and not found(clue)):
                 continue
             proof = _s(clue.get("proof"))
-            if reach.person(proof) if proof in people else reach.thing(quest, proof):
+            if reach.person(proof) if proof in people else (
+                    reach.thing(quest, proof) or bool(spots.spot_named(simulation, proof)[1])):
                 return True
     return False
 

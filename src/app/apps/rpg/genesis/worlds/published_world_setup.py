@@ -13,6 +13,7 @@ opening instead, so the engine plays in the world that was published:
 """
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any, Iterable, Mapping
 
@@ -551,6 +552,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),
+            # The parts of the place anybody there can see, which can be searched (deep-quests.md, 2).
+            **({"spots": spots} if (spots := place_spots(row)) else {}),
         }
     return {
         "schema_version": WORLD_MODEL_SCHEMA,
@@ -1099,8 +1102,29 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
            if quest.get(key)},
         **({"objective": _to_the_hero(clean_text(_mapping(quest["steps"][0]).get("summary")) or clean_text(quest.get("objective")))}
            if quest.get("steps") else {}),
+        # A question with layers under it (deep-quests.md): what the log shows of it is the question it is on, and its
+        # words are kept as its author wrote them. ``open``: a layer may be written under its last.
+        **({"layers": copy.deepcopy(list(quest["layers"])), "objective": clean_text(_mapping(quest["layers"][0]).get("question")),
+            **({"open": True} if quest.get("open") is True else {})} if quest.get("layers") else {}),
         "source": "published_world",
     }
+
+
+def place_spots(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A place's spots as the campaign keeps them: what lies in them is on the place's ground (``spot_things``)."""
+    return [{key: value for key, value in _mapping(spot).items() if key != "things"} for spot in _rows(row.get("spots"))]
+
+
+def spot_things(revision: Any) -> dict[str, list[dict[str, Any]]]:
+    """What lies in the world's spots on its first day, by the place whose ground holds it."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for row in _locations(revision):
+        things = [{"qty": 1, **_mapping(thing), "item_id": clean_text(_mapping(thing).get("item_id") or _mapping(thing).get("id")),
+                   "spot": clean_text(_mapping(spot).get("id"))}
+                  for spot in _rows(row.get("spots")) for thing in _rows(_mapping(spot).get("things"))]
+        if things:
+            found[clean_text(row.get("id"))] = things
+    return found
 
 
 def _to_the_hero(text: str) -> str:

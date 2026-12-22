@@ -154,7 +154,16 @@ def quest_open(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     if quest_id in {_s(effect.get("closes")) for effect in holding(simulation, "quest")}:
         return False
     requires, forbids = _d(quest.get("requires")), _d(quest.get("forbids"))
-    return _holds(requires, facts) and not (forbids and _holds(forbids, facts))
+    return _holds(requires, facts) and not (forbids and _holds(forbids, facts)) and _askable(simulation, quest)
+
+
+def _askable(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
+    """Whether a deep quest's first question can still be answered: nobody sends the hero after one that can't
+    (deep-quests.md, 2). Every other quest can be asked."""
+    from app.apps.rpg.rules.quest import layers
+
+    rows = layers.layers_of(quest)
+    return not rows or bool(rows[0].get("state")) or layers.answerable(simulation, quest, rows[0])
 
 
 def group_members(simulation: Mapping[str, Any]) -> dict[str, str]:
