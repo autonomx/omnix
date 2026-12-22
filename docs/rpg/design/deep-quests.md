@@ -1108,8 +1108,57 @@ Q-843 is the owner's.
   that needs it reads as *not now* and not as shut. Whoever minds can't take it from the chest.
 - What the hero lent a friend to wear or carry isn't gone either: the friend gives it back when asked, or on leaving.
   It counts as the law's evidence does, *not now* until the hero has it.
+- An ending that needs somebody's trust can't be taken once they are dead or gone, unless they had given that much.
+- One person tells a clue on one set of terms. Two are refused, in a world's quest and in a written one.
 - A thing given back goes into the spot it was taken from, or onto the ground there if the spot is gone.
 - A search of the area for a hidden place says *Nothing stands out* too, where the place has spots.
+
+**A deep quest's scenes are read before they are shown (`narration/odd_check.py`, section 6, Q-848).** Sharper prompts
+brought the made-up oddities down and not to none, so the check for deep quests' scenes was built.
+
+- It runs while one of the quest's questions is on, wherever the hero is, on the turn that closes the last of them, and
+  wherever things are looked for once the hero has a clue. No other scene is read.
+- A second, small call reads the scene beside what its writer was given. It isn't told what the hero hasn't found, so it
+  can't give it away. It names what is odd and wasn't given.
+- The scene is written once more, told what was odd. What is still odd is cut, sentence by sentence. The rules' own words
+  are shown only when too little is left.
+- The answer of somebody the hero talks to is read the same way, and so is the word another person adds to it. A cut
+  never takes what the turn records as told: the plan's own line then tells it.
+- When the reader can't be asked, or gives no list, the scene is shown as it was written.
+- **What it costs:** one more call on each of those turns, and two more when something is odd. The words don't appear as
+  they are written there, since a sentence that may go can't be shown first.
+- **A little too long is no fault any more, in any world.** Before, a scene over its word budget was sent back, and one
+  still over it was replaced by the rules' own words. In the first measured scenes that was the main reason a scene was
+  written again or lost. Up to a quarter over the budget now passes. A longer one is written once more and then shown as
+  it is. If that second writing fails, the first is shown.
+
+**What was measured (`scripts/rpg_oddities_eval.py`, narrator Haiku at low effort, read by Sonnet, 2026-12-22).**
+
+| Run | Model-told scenes read | Odd and not on the record | Leaks | Juno may ship |
+|---|---|---|---|---|
+| Full run, first ([kept](../../measurements/rpg-oddities-haiku-2026-12-22-first.md)) | 160 of 603 | 3 | 1 charged, wrongly | no |
+| Full run, second ([kept](../../measurements/rpg-oddities-haiku-2026-12-22.md)) | 160 of 160 | 0 | 0 | **yes** |
+
+- The first run's count was wrong. It took who told a scene from the reply to the player, which leaves that out once a
+  campaign has grown, so 443 scenes were never read. It now reads the response the game stored.
+- Its three odd things were one kind: Imre said they didn't know, then made up where they were or what their books say.
+  The prompt for people now says to tell nothing of it, and the check looks for it. How a scene is judged wasn't
+  loosened. The charged leak was a loose end the same turn had just put in the player's log, which the reader now sees.
+- In the second run 95 scenes came after the third question was asked (30 were needed). They come from six campaigns, all
+  of Juno's quest. None in 160 still allows a true rate of up to about 1 in 43.
+- The check had 68 of the 160 scenes written again. The median time it added was 3.7 s.
+
+**Ordinary play, and whether every turn is to be checked: no.** In 200 scenes of the three worlds 2 had an odd thing not
+on the record, both told by a person, and none leaked ([kept](../../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)).
+More than 1 in 50 would have called for the check on every turn.
+
+- The reader charged 8. Six were lines the rules put after the scene (*Word comes: The failing ward grows worse.*), which
+  the reader hadn't been given. The response the game stored shows the model wrote none of the six, so they were taken
+  out. The count as it was first read is
+  [kept too](../../measurements/rpg-oddities-ordinary-haiku-2026-12-22-as-read.json). The script now gives the reader
+  such lines; the run wasn't made again.
+- 67 of the 200 were on Vesper-9 with Juno's quest on, where the check already runs. Of the other 133, 2 had one: 1 in 67.
+- It is a small sample. The true rate could be as high as 1 in 28.
 
 **What must not be said early (`withheld_lines`):** besides unfound clues, the lines checked against everything told
 hold each part of the answer, each ending's name, what each ending or failed try would say, and a minder's first words.

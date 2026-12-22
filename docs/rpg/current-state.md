@@ -50,6 +50,9 @@ The four strict xfails in the playthrough suite:
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
+- Deep quests, Q-843: read what the models wrote in step 0's trials
+  ([Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md), the best of three) and say whether layers written in play
+  may be turned on. They are built and off.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -351,6 +354,25 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **Deep quests** (`design/deep-quests.md`, Q-818 to Q-838, Q-842, Q-843 and Q-848 taken on the recommended answers,
+  owner 2026-12-21; built on branch `rpg-deep-quests`, worktree `omnix-deep`, not merged; document version 68, to be
+  renumbered at the merge, since the disease and conduct branches use 68 too). A quest can be a question with a true
+  answer that may have another under it. Step 1, built: authored layers (`rules/quest/layers.py`, `spots.py`,
+  `asking.py`, `telling.py`): parts learnable without any one person or spot, endings that turn on what the hero knows,
+  pay that is full once, a loose end to take up again, the log as questions, the setting *How deep stories go*. Juno's
+  *A Shift Nobody Worked* has three layers. Step 2, built: whoever minds being asked about pushes back
+  (`minding.py`), never past the point where the question could still be answered. Step 3, built and **off**: the next
+  layer written in play (`written.py`, `record.py`, `layer_checks.py`, `narration/game_master/layer_call.py`), read by
+  the rules and by a second call. Step 4, built: a quest at its bottom may grow into a thread, and the Market Road's
+  *The Missing Guards* has two layers. A deep quest's scenes are read
+  by a second call before they are shown (`narration/odd_check.py`): 160 model-told scenes of Juno's quest with nothing
+  odd off the record and no leak ([results](../measurements/rpg-oddities-haiku-2026-12-22.md)), so by Q-848 it may ship;
+  the check adds 3.7 s (median) to such a turn. In 200 ordinary
+  scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
+  have called for the check on every turn. No model passed the trials of written layers (target 4 of
+  5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
+  tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its
