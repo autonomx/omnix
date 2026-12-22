@@ -44,7 +44,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.dice import die
-from app.apps.rpg.rules.combat import distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
+from app.apps.rpg.rules.combat import companion_powers, distance, foe_powers, hero_acts, hero_turn, points, quickened, shots, ways_out
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN, come_round, defeat, taken_in
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE
@@ -340,6 +340,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         # those who act before the hero's turn, and over a hero who is down everyone, to the fight's end
         before, scene.ended = until_hero(simulation, combat, conditions, ground=scene.ground if scene.on_map else None)
         scene.report["earlier_turns"] += before
+        _settled(scene)
     guards: list[StateChange] = []
     if not scene.ended:
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
@@ -359,6 +360,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             others, scene.ended = until_hero(scene.simulation, combat, conditions, walks=walks,
                                              ground=scene.ground if scene.on_map else None)
             begun += others
+        _settled(scene)
         scene.report["other_turns"] = begun
         scene.read()
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
@@ -469,6 +471,14 @@ def _ends_by_itself(scene: Scene, costs: Callable[[Mapping[str, Any]], Sequence[
     if asked == "after_a_blow" or (asked == "no_more_blows" and hero_turn.left(scene.combat) < blow_price(scene.simulation)):
         return True
     return not hero_acts.could_still(scene, costs({**scene.simulation, "combat_state": scene.combat}) if costs else ())
+
+
+def _settled(scene: Scene) -> None:
+    """What the companions' powers took in the turns just played, now the command's own and gone from the pack."""
+    paid = companion_powers.settled(scene.combat)
+    if paid:
+        scene.used.extend(paid)
+        scene.simulation = shots.tried(scene.simulation, paid)
 
 
 def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool, log_start: int,

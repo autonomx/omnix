@@ -9,7 +9,11 @@
           {"offer_key": "stim-patch", "service": "shop_goods", "name": "Stim Patch", "item_id": "ent:equipment_vehicles:stim-patch",
            "description": "A dermal patch that restores health.", "price": {"silver": 1}, "stock": 6, "restock_per_day": 4},
           {"offer_key": "ration-bar", "service": "shop_goods", "name": "Ration Bar", "item_id": "ent:equipment_vehicles:ration-bar",
-           "description": "A dense bar that eases hunger for a shift.", "price": {"copper": 4}, "stock": 10, "restock_per_day": 10}
+           "description": "A dense bar that eases hunger for a shift.", "price": {"copper": 4}, "stock": 10, "restock_per_day": 10},
+          {"offer_key": "dive-manual", "service": "shop_goods", "name": "Burned Dive Manual", "item_id": "ent:equipment_vehicles:burned-dive-manual",
+           "description": "Paper. It leaves no trail.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0},
+          {"offer_key": "overlay-notes", "service": "shop_goods", "name": "Coroner's Overlay Notes", "item_id": "ent:equipment_vehicles:coroners-overlay-notes",
+           "description": "How to read a room in layers, in a night coroner's hand.", "price": {"silver": 6}, "stock": 1, "restock_per_day": 0}
         ],
         "buys": {"item_types": ["potion", "food", "equipment", "consumable", "tool"], "price_fraction": 0.5}
       },
@@ -44,7 +48,9 @@
           {"offer_key": "pistol-rounds", "service": "shop_goods", "name": "Bundle of 40 pistol rounds", "item_id": "ammo:light_round",
            "description": "Caseless, untagged.", "price": {"copper": 6}},
           {"offer_key": "rifle-rounds", "service": "shop_goods", "name": "Bundle of 20 rifle rounds", "item_id": "ammo:heavy_round",
-           "description": "Long and heavy, in a strip.", "price": {"copper": 6}}
+           "description": "Long and heavy, in a strip.", "price": {"copper": 6}},
+          {"offer_key": "ghosthand-notes", "service": "shop_goods", "name": "Ghosthand Field Notes", "item_id": "ent:equipment_vehicles:ghosthand-field-notes",
+           "description": "Exact until the page where they stop.", "price": {"silver": 10}, "stock": 1, "restock_per_day": 0}
         ],
         "buys": {"item_types": ["weapon"], "price_fraction": 0.5}
       },
@@ -336,7 +342,8 @@
      ]}
   ],
   "watch": [
-    {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority"},
+    {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority",
+     "forbids": ["technology"], "licence": {"name": "Mesh-work Permit", "price": 20000}},
     {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
   ],
   "group_members": [

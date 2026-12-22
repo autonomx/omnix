@@ -15,6 +15,7 @@ from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, memb
 from app.apps.rpg.rules.crime import consequences
 from app.apps.rpg.rules.party import member_powers, orders, paths, powers
 from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.rules.powers import things
 from tests.unit.rpg import test_crime_places as places
 from tests.unit.rpg.test_foe_powers import BRAM, HAG, MIRA, ONE, STORM, Play, _met, _of
 from tests.unit.rpg.test_party_growth import _dace, _with_dace
@@ -288,11 +289,11 @@ def test_a_mending_is_theirs_once_a_day_and_is_back_at_dawn() -> None:
     assert _dace(after)["hp"] == 16
     assert after["state"]["party"][0]["powers"][0]["used_today"] is True
     assert "dawn" in powers.use(after, DACE, "mend").lines[0]
-    back = member_powers.dawn_after(_sim(document))
-    assert back % member_powers.DAY == member_powers.DAWN
+    back = things.dawn_after(_sim(document))
+    assert back % things.DAY == things.DAWN
     from app.apps.rpg.rules.routines import clock
 
-    assert 0 < back - clock(_sim(document)) <= member_powers.DAY
+    assert 0 < back - clock(_sim(document)) <= things.DAY
 
 
 def test_the_day_and_the_fight_are_counted_apart() -> None:

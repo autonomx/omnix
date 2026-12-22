@@ -178,6 +178,12 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     if kind == "power_scattered":  # what a foe was preparing, stopped (powers.md, 7)
         power = f"{who}'s {safe_str(entry.get('power_name')) or 'power'}"
         return f"{power} {_STOPPED.get(safe_str(entry.get('why')), 'comes to nothing')}."
+    if kind == "backlash":  # a power turned on whoever used it (powers.md, 9)
+        power, you = safe_str(entry.get("power_name")) or "power", who == "You"
+        if entry.get("drained"):
+            return f"{'Your' if you else who + chr(39) + 's'} {power} turns back, and takes its price {'of you ' if you else ''}once more."
+        return (f"{'Your' if you else who + chr(39) + 's'} {power} turns on {'you' if you else 'its user'} for "
+                f"{safe_int(entry.get('damage_applied'), 0)} ({safe_int(entry.get('target_hp_after'), 0)} left).")
     if kind == "power_spent":
         return f"{who}'s {safe_str(entry.get('power_name')) or 'power'} comes, and catches no one."
     if kind == "carried_off":  # the hero down, and neither side able to end it

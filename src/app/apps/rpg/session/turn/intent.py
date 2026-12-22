@@ -60,7 +60,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                frozenset({""})),
     "ability": ("use one of the hero's abilities", frozenset({"ability"})),
     "grow": ("spend the hero's growth points (a skill's rank, an ability, an attribute), or ask someone here to "
-             "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
+             "install or remove an augment, to retrain the hero (respec) or to teach them a power (learn)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
                 "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
                 "(forecast)", frozenset({"", "creature"})),
@@ -125,7 +125,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "36",
+    "rpg.turn_intent.readings", "37",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -288,12 +288,13 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -> list[str]:
     """What the hero's growth offers a reading to name (ability-trees.md): with points waiting, each skill's next
     rank, each ability not yet known and each attribute (the rule says what one still needs); and the services
-    someone here could do (an augment installed or removed, a respec)."""
+    someone here could do (an augment installed or removed, a respec, a power taught)."""
     from app.apps.rpg.rules.player import tree as growth_tree
     from app.apps.rpg.rules.player.progression import ATTRIBUTES
     from app.apps.rpg.rules.player.services import service_choices
 
     from app.apps.rpg.rules.party.paths import choices as member_choices
+    from app.apps.rpg.rules.powers import learning
 
     player = _d(_sections.player_state_of(simulation))
     state = _d(document.get("state"))
@@ -307,7 +308,7 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
         offered += [f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills")))]
         offered += [f"ability:{ability_id}" for ability_id in growth_tree.abilities(tree) if ability_id not in known]
         offered += [f"attribute:{name}" for name in ATTRIBUTES]
-    return [*offered, *service_choices(document), *members]
+    return [*offered, *service_choices(document), *learning.choices(simulation), *members]
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:

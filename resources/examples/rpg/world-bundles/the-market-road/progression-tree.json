@@ -14,7 +14,12 @@
  "powers": [
   {
    "source": "magic",
-   "name": "Arcana"
+   "name": "Arcana",
+   "had_by": [
+    "study"
+   ],
+   "risk": "backlash",
+   "shows": "open"
   }
  ],
  "harm_kinds": [
@@ -1401,7 +1406,8 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "shows": "quiet"
   },
   {
    "ability_id": "frost_ward",

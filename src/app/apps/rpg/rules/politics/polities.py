@@ -82,6 +82,8 @@ def authored(faction: Mapping[str, Any], *, era: str = "") -> dict[str, Any]:
                if _d(block.get("naming")) else {}),
             # its creed and whether its law honours sanctuary (belief-and-culture.md, 9 and 10.1)
             **({"creed": _s(block.get("creed"))} if _s(block.get("creed")) else {}),
+            # the one source of power it distrusts, which its sittings may forbid (powers.md, section 9)
+            **({"distrusts": _s(block.get("distrusts"))} if _s(block.get("distrusts")) else {}),
             **({"honours_sanctuary": True} if block.get("honours_sanctuary") is True else {})}
 
 

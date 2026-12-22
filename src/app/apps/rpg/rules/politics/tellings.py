@@ -43,7 +43,7 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.law import today
     from app.apps.rpg.rules.politics import government
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 
     if not S.has_politics(simulation):
         return []
@@ -62,7 +62,7 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             continue
         out.append({"id": f"decision:{key}", "kind": "proclamation", "polity": names.get(pid, pid),
                     "issue": ISSUE_WORDS.get(_s(row.get("issue")), _s(row.get("issue"))),
-                    "decided": PROPOSAL_WORDS.get(_s(row.get("proposal")), _s(row.get("proposal")))})
+                    "decided": proposal_words(simulation, pid, _s(row.get("proposal")))})
     for wid, row in sorted(S.part(simulation, S.WARS).items()):
         last = _d(_d(row).get("last"))
         a, b = _s(_d(row).get("a")), _s(_d(row).get("b"))

@@ -210,6 +210,15 @@ def _sold_by(world_model: Mapping[str, Any], seller: str) -> list[dict[str, Any]
     return [row for _, row in sorted(ride_catalogue(world_model).items()) if _s(row.get("seller")) == seller]
 
 
+def _offices(world_model: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The settlements with a permit office, each with the road permits it sells: those that sell any, and those that sell
+    a watch's licences (powers.md, section 9), which are offered only while their law is in force."""
+    from app.apps.rpg.rules.crime import licences
+
+    found = _permits_by_settlement(world_model)
+    return {**{sid: [] for sid in licences.offices(world_model)}, **found}
+
+
 def _permits_by_settlement(world_model: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """The world's resolved permits by the settlement that sells them (``permits.resolved``)."""
     found: dict[str, list[dict[str, Any]]] = {}
@@ -359,7 +368,7 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                 holders[f"{VEHICLES_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                       "owner": _book.households_of(sid), "positions": 0,
                                                       "working": max(_int(row.get("price")) for row in vehicles)}
-    for sid, sold in sorted(_permits_by_settlement(world_model).items()):
+    for sid, sold in sorted(_offices(world_model).items()):
         if sid in places:  # its permit office, the permits sold there: enough to sell one back of each
             holders[f"{PERMITS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                  "owner": _book.households_of(sid), "positions": 0,
@@ -601,12 +610,12 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
         elif holder.startswith(PERMITS_PREFIX):
             providers[holder] = {"provider_id": holder, "provider_name": PERMITS_NAME, "location_id": anchor,
                                  "settlement": sid, "stands": True, "service_kinds": ["shop_goods"]}
-            offers[holder] = [_permit_offer(holder, row) for row in _permits_by_settlement(world_model).get(sid, [])]
+            offers[holder] = [permit_offer(holder, row) for row in _permits_by_settlement(world_model).get(sid, [])]
     return providers, offers
 
 
-def _permit_offer(holder: str, permit: Mapping[str, Any]) -> dict[str, Any]:
-    """A permit to buy (phase 3, Q-338): kept, never used up; the office never runs out."""
+def permit_offer(holder: str, permit: Mapping[str, Any]) -> dict[str, Any]:
+    """A permit to buy (phase 3, Q-338), or a licence: kept, never used up; the office never runs out."""
     permit_id = _s(permit.get("id"))
     return {"offer_id": f"{holder}:{permit_id}", "offer_key": permit_id, "provider_id": holder,
             "label": _s(permit.get("name")), "service_kind": "shop_goods",

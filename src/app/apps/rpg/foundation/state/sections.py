@@ -611,6 +611,24 @@ class PassageSection(Section):
                    extensions=_split(held, {"trip", "next_ride_number"}))
 
 
+class PowersSection(Section):
+    """What the campaign's powers left behind (docs/rpg/design/powers.md, section 12): the ones the party found, the
+    trails its uses left with the owners of places, who knows of them, and the laws against a source the hero knows."""
+
+    PATHS = (("simulation_state", "powers"),)
+
+    found: dict[str, Any] = Field(default_factory=dict)
+    trails: dict[str, Any] = Field(default_factory=dict)
+    known: dict[str, Any] = Field(default_factory=dict)
+    told: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PowersSection:
+        held = _mapping(read_path(document, ("simulation_state", "powers")))
+        named = {key: _mapping(held.get(key)) for key in ("found", "trails", "known", "told")}
+        return cls(**named, extensions=_split(held, set(named)))
+
+
 class BrokersSection(Section):
     """Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, section 15): the opportunity registry, each
     broker's board, the hero's record at each, the jobs taken through them, and their workers."""
@@ -805,6 +823,7 @@ SECTIONS: dict[str, type[Section]] = {
     "arc": ArcSection,
     "law": LawSection,
     "passage": PassageSection,
+    "powers": PowersSection,
     "brokers": BrokersSection,
     "family": FamilySection,
     "politics": PoliticsSection,

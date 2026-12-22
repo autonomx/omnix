@@ -14,7 +14,13 @@
  "powers": [
   {
    "source": "technology",
-   "name": "Netcraft"
+   "name": "Netcraft",
+   "had_by": [
+    "study",
+    "gear"
+   ],
+   "risk": "trail",
+   "shows": "quiet"
   }
  ],
  "harm_kinds": [
@@ -1043,7 +1049,10 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": [],
-   "plain": true
+   "plain": true,
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "ping",
@@ -1081,7 +1090,10 @@
    "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "short_circuit",
@@ -1128,7 +1140,10 @@
    "range": 8,
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "ghost_door",
@@ -1171,7 +1186,10 @@
    ],
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "black_ice",
@@ -1212,7 +1230,10 @@
    "range": 8,
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "ghosthand",
@@ -1261,7 +1282,10 @@
    "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "moth_whisper",
@@ -1310,7 +1334,10 @@
    "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "needs": {
+    "tool": "ent:equipment_vehicles:veiljack-deck"
+   }
   },
   {
    "ability_id": "triage",
@@ -1492,7 +1519,10 @@
    "power": "technology",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "study"
+   ]
   },
   {
    "ability_id": "null_ground",

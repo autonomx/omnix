@@ -94,14 +94,14 @@ def _anathema_word(words: Any, simulation: Mapping[str, Any], change: StateChang
 
 def sitting_line(simulation: Mapping[str, Any], polity_id: str, decision: Mapping[str, Any]) -> str:
     """What a sitting came to, in one line; "" when nothing pressed. Its word's text and the chronicle's."""
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 
     outcome, issue, proposal = (_s(decision.get(key)) for key in ("outcome", "issue", "proposal"))
     if outcome == "nothing pressed":
         return ""
     name = _name(simulation, polity_id)
     if outcome == "passed":
-        return f"{name} decides on {PROPOSAL_WORDS.get(proposal, proposal)}."
+        return f"{name} decides on {proposal_words(simulation, polity_id, proposal)}."
     if outcome == "rejected":
         return f"{name} rejects every answer to {ISSUE_WORDS.get(issue, issue)}."
     return f"{name} has no means to answer {ISSUE_WORDS.get(issue, issue)}."
@@ -111,7 +111,7 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
                   events: Sequence[Mapping[str, Any]], *, day: int) -> list[StateChange]:
     """The day's politics and war as word. ``before``: the campaign as the close began (who held a vacated office);
     ``simulation``: as the close leaves it; ``events``: war's day's (``war.day``)."""
-    from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, ISSUE_WORDS, PROPOSAL_WORDS, WAR_WORDS
+    from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, ISSUE_WORDS, WAR_WORDS, proposal_words
 
     words = _Words(simulation, day)
     world = T.world_of(simulation)
@@ -136,7 +136,7 @@ def politics_word(before: Mapping[str, Any], simulation: Mapping[str, Any], chan
             row = _polity(simulation, change.polity_id)
             words.tell(f"politics:sitting:{change.polity_id}:{change.day}",
                        f"The ruler of {_name(simulation, change.polity_id)} vetoes "
-                       f"{PROPOSAL_WORDS.get(change.proposal, change.proposal)}.", _s(row.get("seat")),
+                       f"{proposal_words(simulation, change.polity_id, change.proposal)}.", _s(row.get("seat")),
                        weight=3 if _sovereign(row) else 2)
         elif isinstance(change, ChallengeResolved):
             row = _polity(simulation, change.polity_id)

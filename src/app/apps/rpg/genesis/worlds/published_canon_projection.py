@@ -15,7 +15,9 @@ AUTHORED_CANON = "published_world"
 # told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
 # from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
 # they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"})
+# What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
+_OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers"})
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"}) | _OF_POWERS
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -161,7 +163,7 @@ def project_published_canon(
         for index, row in enumerate(_rows(bible.get(key)), start=1):
             entry_id = clean_text(row.get("id")) or f"{kind}:{index}"
             title = clean_text(row.get(title_field)) or _label(entry_id.split(":")[-1])
-            safe_row = {field: value for field, value in row.items() if field != "secrets"}
+            safe_row = {field: value for field, value in row.items() if field not in {"secrets", *_OF_POWERS}}
             add(
                 _page(
                     document_id=f"lore:published:{_slug(entry_id)}",

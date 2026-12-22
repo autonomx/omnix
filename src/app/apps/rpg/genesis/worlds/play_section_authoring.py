@@ -23,6 +23,7 @@ from .generation_jobs import canonical_hash
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows
 from .play_section_checks import ammunition_notes, power_notes
+from .power_checks import tree_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
@@ -142,7 +143,8 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> d
          # what a release reports without refusing (belief-and-culture.md, 13): a creed with no observance place
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
-         *power_notes(parse_play_sections(drafted_canon)[0], _tree(world))]
+         *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
+         *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world))]
         if revision is not None else []
     )
     return {

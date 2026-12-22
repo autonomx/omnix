@@ -15,7 +15,7 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 # clarify: the command is unclear whatever is going on, so the turn ends with the game's question (step 3).
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
-                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
+                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
                            "undertaking"]
@@ -146,6 +146,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         if reading.slots.choice.partition(":")[0] in {"install", "remove", "respec"}:
             # An augment installed or taken out, or a respec: a service of someone here, for money and time.
             return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
+        if reading.slots.choice.startswith("learn:"):  # a power taught by someone here (powers.md, section 9)
+            return PlannedAction(mechanic="learn_power", ticks=0, reason="learn_power")
         return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
     if reading.family == "law" and reading.target_id.startswith("law:"):
         # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is

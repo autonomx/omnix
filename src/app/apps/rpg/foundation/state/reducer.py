@@ -143,6 +143,10 @@ from .changes import (
     CompanionLevelled,
     CompanionPicked,
     MemberPowerUsed,
+    DeviceUsed,
+    PowerFound,
+    PowerLawTold,
+    TrailChanged,
     EncounterSpotted,
     MemberNeedsChanged,
     NeedsChanged,
@@ -497,7 +501,15 @@ def _fingerprint(item: dict[str, Any]) -> str:
 
 def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
     """``stack`` onto the stack with its id, else a new one; two different instances never merge (gear-and-items.md
-    section 3: a merge of two fingerprints is refused, whoever built the id)."""
+    section 3: a merge of two fingerprints is refused, whoever built the id). A device never stacks: each is a row of its
+    own, under an id of its own, and keeps its own count of uses (powers.md, 3)."""
+    if stack.get("device_uses"):
+        for _one in range(_quantity(stack)):
+            base, taken = _key(stack).split("#")[0], {_key(item) for item in items}
+            item_id = next(name for name in (_key(stack), base, *(f"{base}#{number}" for number in range(2, len(items) + 3)))
+                           if name not in taken)
+            items.append({**_counted(stack, 1), "item_id": item_id, **({"id": item_id} if "id" in stack else {})})
+        return
     for index, item in enumerate(items):
         if _key(item) == _key(stack) and str(item.get("owner") or "") == str(stack.get("owner") or ""):
             if _fingerprint(item) != _fingerprint(stack):
@@ -1652,7 +1664,29 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         ready = dict(writer.get(("state", "ability_state", "ready_at")) or {})
         ready[change.ability_id] = change.ready_at_turn
         writer.set(("state", "ability_state", "ready_at"), ready)
+        if change.gone:
+            uses = dict(writer.get(("state", "ability_state", "uses")) or {})
+            until = {"back_at": change.until} if isinstance(change.until, int) else {"fight": change.until}
+            writer.set(("state", "ability_state", "uses"), {**uses, change.ability_id: {"gone": change.gone, **until}})
         _show_cooldowns(writer)
+    elif isinstance(change, DeviceUsed):
+        count = {"gone": change.gone, "back_at": change.back_at}
+
+        def spent_one(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            row = next((row for row in rows if _key(row) == change.item_id), {})
+            if change.gone > int(row.get("device_uses") or 0):
+                raise ChangeRejected(f"{change.item_id} has no use of it left")
+            return [{**row, "device": count} if _key(row) == change.item_id else row for row in rows]
+
+        if change.npc_id:
+            party, companions, theirs = _member_row(writer, change.npc_id)
+            theirs["inventory"] = {**_d_inventory(theirs), "items": spent_one(_member_gear(theirs)[0])}
+            writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+            _show_party(writer)
+        else:
+            _write_items(writer, spent_one(_items(writer)))
+    elif isinstance(change, (PowerFound, TrailChanged, PowerLawTold)):
+        _of_powers(writer, change)
     elif isinstance(change, AbilityHeld):
         kept = writer.get(_PLAYER + ("held_abilities",))
         kept = dict(kept) if isinstance(kept, dict) else {}
@@ -2303,7 +2337,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
         if row is None or not any(power["ability_id"] == change.ability_id for power in powers_held(row)):
             raise ChangeRejected(f"{change.npc_id} has no power {change.ability_id}")
-        row["power_uses"] = {**(row.get("power_uses") or {}), change.ability_id: {"back_at": change.back_at}}
+        row["power_uses"] = {**(row.get("power_uses") or {}), change.ability_id: {"back_at": change.back_at,
+                                                                                   **({"turned": True} if change.turned else {})}}
         party["companions"] = companions
         writer.set(_PLAYER + ("party_state",), party)
         _show_party(writer)
@@ -3503,6 +3538,34 @@ def _ambient_talk(writer: _Writer, change: StateChange) -> None:
             talk["recent"] = [*recent, talk_record(change.conversation_id, row)][-RECENT_KEPT:]
     talk["open"] = opened
     writer.set(_TALK, talk)
+
+
+# -- powers (docs/rpg/design/powers.md, section 12) ------------------------------------------------------------------
+
+_POWERS = ("simulation_state", "powers")
+
+
+def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold) -> None:
+    """The powers the party found, the trails left with a place's owner, and the laws against a source the hero knows."""
+    held = writer.get(_POWERS)
+    powers = dict(held) if isinstance(held, dict) else {}
+
+    def rows(key: str, of: str) -> dict[str, Any]:
+        return dict(dict(powers.get(key) or {}).get(of) or {})
+
+    if isinstance(change, PowerFound):
+        powers["found"] = {change.ability_id: change.at, **dict(powers.get("found") or {})}
+    elif isinstance(change, PowerLawTold):
+        powers["told"] = {**dict(powers.get("told") or {}),
+                          change.place_id: {change.source: change.at, **rows("told", change.place_id)}}
+    else:
+        trails = {**rows("trails", change.user_id), change.owner_id: copy_state(change.entries)}
+        powers["trails"] = {**dict(powers.get("trails") or {}),
+                            change.user_id: {owner: entries for owner, entries in trails.items() if entries}}
+        if change.learned_at is not None:
+            powers["known"] = {**dict(powers.get("known") or {}),
+                               change.owner_id: {**rows("known", change.owner_id), change.user_id: change.learned_at}}
+    writer.set(_POWERS, powers)
 
 
 # -- travel modes (docs/rpg/design/travel-modes.md, sections 9, 10 and 12) -------------------------------------------

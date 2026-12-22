@@ -60,7 +60,8 @@ PROPOSAL_WORDS = {"relief": "relief for the households", "tax_cut": "a lighter m
                   "alliance": "an alliance", "tribute": "tribute offered for peace", "demand_tribute": "demanding tribute",
                   "vassalage": "offering vassalage", "sovereignty_sale": "an offer to buy ground", "revoke":
                   "revoking a vassal's ground", "appease": "appeasing a vassal", "war": "war", "levy": "raising a levy",
-                  "excommunicate": "an anathema", "pardon": "lifting an anathema"}
+                  "excommunicate": "an anathema", "pardon": "lifting an anathema",
+                  "forbid_power": "forbidding a power", "allow_power": "allowing a power again"}
 ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbour", "loyalty": "a restless vassal",
                     "faith": "a matter of the faith"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
@@ -75,8 +76,38 @@ def _kit(row: Mapping[str, Any]) -> K.Kit:
     return K.KITS.get(_s(row.get("kit"))) or K.kit_of({}, "")
 
 
-def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposal) -> dict[str, dict[str, Any]]:
+def proposal_words(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> str:
+    """A proposal as it is told: one about a source of power names it, in the world's own word."""
+    from app.apps.rpg.rules.powers import world as powers_world
+
+    source = _s(S.polity(simulation, polity_id).get("distrusts")) if proposal in I.OF_POWER else ""
+    if not source:
+        return PROPOSAL_WORDS.get(proposal, proposal)
+    name = _s(powers_world.source(simulation, source).get("name")) or source
+    return f"forbidding {name}" if proposal == "forbid_power" else f"allowing {name} again"
+
+
+def _forbidden_power(simulation: Mapping[str, Any], polity_id: str, proposal: str, day: int) -> dict[str, dict[str, Any]]:
+    """The list of forbidden sources each place gets: the one in force there with the distrusted source, or without it. The
+    word of the sitting that forbade a source is kept beside it: whoever hears it knows that law."""
+    from app.apps.rpg.rules.crime import forbidden
+
+    source, kept = I.distrusted(simulation, polity_id), S.policies(simulation)
+    out: dict[str, dict[str, Any]] = {}
+    for place in I.power_places(simulation, polity_id, proposal):
+        words = {key: value for key, value in _d(_d(_d(kept.get(place)).get(forbidden.POLICY)).get("words")).items()
+                 if key != source}
+        now = [name for name in forbidden.forbids(simulation, place) if name != source]
+        if proposal == "forbid_power":
+            now, words = [*now, source], {**words, source: f"politics:sitting:{polity_id}:{day}"}
+        out[place] = {forbidden.POLICY: {"sources": sorted(now), "words": dict(sorted(words.items()))}}
+    return out
+
+
+def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposal, day: int = 0) -> dict[str, dict[str, Any]]:
     """What the proposal sets, scope by scope, where the polity holds its authority."""
+    if proposal.name in I.OF_POWER:
+        return _forbidden_power(simulation, polity_id, proposal.name, day)
     world = _d(_sections.world_model_of(simulation))
     out: dict[str, dict[str, Any]] = {}
     law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == A.LAW}
@@ -133,7 +164,8 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     if outcome.vetoed:
         return [PolicyVetoed(polity_id=polity_id, day=day, proposal=outcome.vetoed, votes=dict(outcome.votes),
                              next_sitting=next_sitting)], \
-            f"The ruler of {row.get('name') or polity_id} vetoes {PROPOSAL_WORDS.get(outcome.vetoed, outcome.vetoed)}."
+            f"The ruler of {row.get('name') or polity_id} vetoes "\
+            f"{proposal_words(simulation, polity_id, outcome.vetoed)}."
     if not outcome.passed:
         return [PolicyDecided(polity_id=polity_id, day=day, decision={"issue": issue, "outcome": "rejected",
                                                                       "votes": dict(outcome.votes)},
@@ -147,7 +179,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     decision = {"issue": issue, "outcome": "passed", "proposal": outcome.passed, "votes": dict(outcome.votes),
                 **({"defied": list(outcome.defied)} if outcome.defied else {}), **({"target": target} if target else {})}
     policies, carried = (R.carried(simulation, polity_id, outcome.passed, target, day, issue) if proposal.diplomatic
-                         else (_policies(simulation, polity_id, proposal), []))
+                         else (_policies(simulation, polity_id, proposal, day), []))
     if issue == "faith":  # an anathema declared or lifted (belief-and-culture.md, 10.2)
         from app.apps.rpg.rules.politics.anathema import carried as faith_carried
 
@@ -155,7 +187,7 @@ def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], 
     return [PolicyDecided(polity_id=polity_id, day=day, decision=decision, policies=policies,
                           obligations=_relief(simulation, polity_id, day) if proposal.relief else {},
                           legitimacy=moved, next_sitting=next_sitting), *carried], \
-        f"{row.get('name') or polity_id} decides on {PROPOSAL_WORDS.get(outcome.passed, outcome.passed)}."
+        f"{row.get('name') or polity_id} decides on {proposal_words(simulation, polity_id, outcome.passed)}."
 
 
 class _Folded:
@@ -314,4 +346,4 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
     return out
 
 
-__all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close"]
+__all__ = ["CHALLENGE_WORDS", "ISSUE_WORDS", "PROPOSAL_WORDS", "close", "proposal_words"]

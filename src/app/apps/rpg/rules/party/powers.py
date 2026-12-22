@@ -12,7 +12,7 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp
 from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.party.members import member
-from app.apps.rpg.rules.powers import contract, finding
+from app.apps.rpg.rules.powers import contract, finding, things
 
 
 def _health(simulation: Mapping[str, Any]) -> dict[str, tuple[int, int, str]]:
@@ -43,6 +43,9 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
         return refused(f"{name} has used {called} today: it comes back to them at dawn.")
     if _health(simulation).get(npc_id, (1, 1, ""))[0] <= 0:
         return refused(f"{name} is in no state to use {called}.")
+    wanting = things.missing(simulation, ability, npc_id)
+    if wanting:
+        return refused(wanting)
     opens = contract.LOCKS in power.opens
     if not effect.heal and not power.finds and not opens:
         return refused(f"{called} is for a fight: there is nobody here for {name} to use it on.")
@@ -55,8 +58,8 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
     if found.refused and alone and not lock:
         return refused(found.refused)
 
-    changes: list[StateChange] = [MemberPowerUsed(npc_id=npc_id, ability_id=ability_id, back_at=member_powers.dawn_after(simulation)),
-                                  *found.changes]
+    changes: list[StateChange] = [MemberPowerUsed(npc_id=npc_id, ability_id=ability_id, back_at=things.dawn_after(simulation)),
+                                  *things.payment(simulation, ability, npc_id), *found.changes]
     lines = [f"{name} uses {called}."]
     if effect.heal:
         party = _health(simulation)
@@ -71,12 +74,15 @@ def use(document: Mapping[str, Any], npc_id: str, ability_id: str, *, target: st
             changes.append(HpChanged(delta=healed) if whom == "player" else CompanionHpChanged(npc_id=whom, hp=hp + healed))
             lines[0] = f"{name} uses {called}, and {healed} health comes back to {'them' if whom == npc_id else whose}."
     lines += [found.refused] if found.refused else found.lines
+    used = ability_use.as_used(simulation, npc_id, power, found=bool(power.finds) and not found.refused and not found.nothing,
+                               lock=lock, turn_key=turn_key)
     if not lock:
-        return ability_use.Outcome(changes, lines)
+        return ability_use.Outcome(changes, lines, used=used)
     from app.apps.rpg.rules.crime.locks import pick
 
     picked = pick(simulation, lock, turn_key=turn_key, by_power=called, doer=npc_id)
-    return ability_use.Outcome([*changes, *picked.changes], [*lines, *picked.lines], arrest=picked.arrest, attacker=picked.attacker)
+    return ability_use.Outcome([*changes, *picked.changes], [*lines, *picked.lines], arrest=picked.arrest, attacker=picked.attacker,
+                               used=used)
 
 
 def _only_mends(power: contract.Power) -> bool:

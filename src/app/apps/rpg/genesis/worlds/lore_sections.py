@@ -123,6 +123,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
+        # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers") if entity.get(key)},
     }
 
 
@@ -172,8 +174,11 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             # What a weapon shoots, where it isn't what its kind shoots (ammunition.md, 2).
             **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
             # How many it is loaded with, what reloading costs, and how often a turn holds it (ammunition.md, 3 and 8).
-            **{key: entity[key] for key in ("holds", "reload", "a_turn")
+            # And the uses a device holds in a day (powers.md, 3).
+            **{key: entity[key] for key in ("holds", "reload", "a_turn", "device_uses")
                if isinstance(entity.get(key), int) and not isinstance(entity.get(key), bool)},
+            # The powers a writing holds (powers.md, 9).
+            **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

@@ -290,6 +290,7 @@ _PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take 
 _GROWTH_WORDS = {"skill": ("I put a point in {}.", "Rank up {}"), "ability": ("I learn {}.", "Learn {}"),
                  "attribute": ("I raise my {}.", "Raise {}"), "install": ("I have the {} installed.", "Install {}"),
                  "remove": ("I have the {} taken out.", "Remove {}"), "respec": ("I ask to be retrained.", "Respec"),
+                 "learn": ("I ask to be taught {}.", "Be taught {}"),
                  "member": ("{}.", "{}")}  # a member's path pick, worded whole by the card (party.md, 5)
 
 

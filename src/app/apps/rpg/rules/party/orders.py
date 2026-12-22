@@ -86,6 +86,7 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
     from app.apps.rpg.rules.combat import afflictions, companion_powers
     from app.apps.rpg.rules.combat.hero_acts import called
     from app.apps.rpg.rules.party import member_powers
+    from app.apps.rpg.rules.powers import things
 
     def refused(line: str) -> RequestOutcome:
         return RequestOutcome([], [line], refused=True, minutes=0)
@@ -103,6 +104,11 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
         return refused(f"{name} is silenced: no power of theirs can be used until that is over.")
     if ability_id in (row.get("powers_used") or ()):
         return refused(f"{name} has used {power} already in this fight.")
+    if member_powers.turned_on_them(simulation, npc_id, ability_id):
+        return refused(f"{power} turned on {name} today: it comes back to them at dawn.")
+    wanting = things.missing(simulation, ability, npc_id)
+    if wanting:
+        return refused(wanting)
     use = next((use for use in companion_powers.left_to_them(simulation, fight, npc_id) if use.ability_id == ability_id), None)
     if use is None:
         return refused(f"{power} does nothing in the middle of a fight.")

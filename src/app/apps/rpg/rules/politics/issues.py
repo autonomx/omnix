@@ -56,6 +56,9 @@ class Proposal:
 
 
 PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
+    # a source of power forbidden, or allowed again (powers.md, section 9): first, which settles ties their way
+    Proposal("forbid_power", A.LAW, {"order": 2}, {"forbidden_power": True}),
+    Proposal("allow_power", A.LAW, {"order": 2}, {"forbidden_power": False}),
     Proposal("relief", A.SOVEREIGN, {"scarcity": 3, "order": 2}, {}, relief=True),
     Proposal("tax_cut", A.MARKET, {"scarcity": 1}, {"tax": "light"}),
     Proposal("export_ban", A.MARKET, {"scarcity": 2}, {"export_ban": "staples"}),
@@ -97,6 +100,7 @@ PREFERENCE: dict[str, dict[str, int]] = {
     "feudal": {"tax_up": 1, "crackdown": 1},
     "imperial": {"crackdown": 1, "export_ban": 1},
 }
+OF_POWER = ("forbid_power", "allow_power")  # brought only by a polity whose author wrote which source it distrusts
 ISSUE_CAUSE = {"scarcity": "scarcity", "order": "unrest", "treasury": "unpaid"}
 
 
@@ -194,11 +198,40 @@ def affordable(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal
     return cash >= 7 * sum(relief_daily(simulation, G.ground_settlements(simulation, polity_id)).values())
 
 
+def distrusted(simulation: Mapping[str, Any], polity_id: str) -> str:
+    """The one source of power a polity distrusts, by its author's word; "" for one the world doesn't use, or one written
+    before a source said how it is come by (a campaign that began then gains no such law)."""
+    from app.apps.rpg.rules.powers import contract, world
+
+    source = _s(S.polity(simulation, polity_id).get("distrusts"))
+    row = world.source(simulation, source) if source else {}
+    return source if any(key in row for key in contract.SOURCE_FIELDS) else ""
+
+
+def power_places(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> list[str]:
+    """Where ``forbid_power`` or ``allow_power`` would change what the law forbids now: of the places whose law it keeps."""
+    from app.apps.rpg.rules.crime import forbidden
+
+    source = distrusted(simulation, polity_id)
+    return [place for place in law_places(simulation, polity_id)
+            if (source in forbidden.forbids(simulation, place)) == (proposal == "allow_power")] if source else []
+
+
+def _powers_open(simulation: Mapping[str, Any], polity_id: str, proposal: str) -> bool:
+    """They don't take turns: neither is brought while one that passed is still among the decisions kept (60 days)."""
+    if any(_s(row.get("polity")) == polity_id and _s(row.get("outcome")) == "passed" and _s(row.get("proposal")) in OF_POWER
+           for row in map(_d, S.part(simulation, S.DECISIONS).values())):
+        return False
+    return bool(power_places(simulation, polity_id, proposal))
+
+
 def available(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal, target: str = "") -> bool:
     """It may be brought: its authority held, its kit allowed, and a diplomatic one's condition on its target."""
     if proposal.kits and _s(S.polity(simulation, polity_id).get("kit")) not in proposal.kits:
         return False
     if not may_bring(simulation, polity_id, proposal):
+        return False
+    if proposal.name in OF_POWER and not _powers_open(simulation, polity_id, proposal.name):
         return False
     return not proposal.diplomatic or R.bringable(simulation, polity_id, proposal.name, target)
 
@@ -217,7 +250,7 @@ def ranked(simulation: Mapping[str, Any], polity_id: str, issue: str, target: st
         if not affordable(simulation, polity_id, proposal):
             continue
         expected = abs(K.CAUSES[cause]) * kit.weight(cause) * F.K // 5 if cause and proposal.effects[issue] else 0
-        score = proposal.effects[issue] * F.K + preference.get(name, 0) * F.K + expected
+        score = proposal.effects[issue] * F.K + (1 if name in OF_POWER else preference.get(name, 0)) * F.K + expected
         scored.append((-score, index, name))
     return [name for _, _, name in sorted(scored)]
 
@@ -262,5 +295,5 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
 
 
 __all__ = ["ANNOUNCE_DAYS", "ISSUES", "MATTER_AT", "ORDER", "PETITION_PRESSURE", "PREFERENCE", "PROPOSALS", "Proposal", "RELIEF_DAYS",
-           "affordable", "available", "eligible", "law_places", "matter", "may_bring", "ranked", "relief_daily", "signals",
+           "affordable", "available", "distrusted", "eligible", "law_places", "matter", "may_bring", "power_places", "ranked", "relief_daily", "signals",
            "weekly_obligations"]

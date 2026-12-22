@@ -216,12 +216,12 @@ def begin(combat: dict[str, Any], ground: Any, foe_id: str, target_id: str, numb
                         **_locks(combat, ground, foe_id, target_id, power)}
 
 
-def rests(combat: dict[str, Any], foe_id: str, number: int) -> None:
+def rests(combat: dict[str, Any], foe_id: str, number: int, *, times: int = 1) -> None:
     """A power is used, or lost: its rest begins with its user's next own turn. One ended in a turn of its own has
-    that turn's end still before it."""
+    that turn's end still before it. ``times``: so many of its rests, for one that turned on its user (section 9)."""
     row = participant(combat, foe_id)
     powers = powers_of(row)
-    rest = int(powers[number].get("rest") or 0)
+    rest = int(powers[number].get("rest") or 0) * times
     if rest:
         powers[number]["resting"] = rest + (1 if current_actor_id(combat) == foe_id else 0)
     row["powers"] = powers

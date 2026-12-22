@@ -44,6 +44,19 @@
         "location_id": "location:aurelia:starfall-village",
         "sells": [
           {
+            "offer_key": "rootsong-primer",
+            "service": "shop_goods",
+            "name": "Rootsong Primer",
+            "item_id": "item:rootsong-primer",
+            "description": "A covenant child's songbook, for whoever has the ear to follow it.",
+            "price": {
+              "silver": 8,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
+          {
             "offer_key": "lantern-bread",
             "service": "shop_goods",
             "name": "Lantern Bread",
@@ -133,6 +146,19 @@
         "provider_id": "npc:captain-rhea-sunward",
         "location_id": "location:aurelia:starfall-village",
         "sells": [
+          {
+            "offer_key": "drill-roll",
+            "service": "shop_goods",
+            "name": "Sunward Drill-roll",
+            "item_id": "item:sunward-drill-roll",
+            "description": "The watch's own drill for carrying brandfire along a blade.",
+            "price": {
+              "silver": 8,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
           {
             "offer_key": "shortsword",
             "service": "shop_goods",
@@ -232,6 +258,19 @@
         "provider_id": "npc:miri-kestrel",
         "location_id": "location:aurelia:wayfarer-guild",
         "sells": [
+          {
+            "offer_key": "step-notes",
+            "service": "shop_goods",
+            "name": "Wayfarer's Step-notes",
+            "item_id": "item:wayfarers-step-notes",
+            "description": "A courier's drawings of where to put your feet when the ground is not all there.",
+            "price": {
+              "silver": 12,
+              "copper": 0
+            },
+            "stock": 1,
+            "restock_per_day": 0
+          },
           {
             "offer_key": "information",
             "service": "paid_information",

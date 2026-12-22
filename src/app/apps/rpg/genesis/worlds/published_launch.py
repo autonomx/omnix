@@ -400,12 +400,17 @@ def _apply_published_opening_state(
     # What the hero's abilities and weapons shoot, and the stalls that sell it (ammunition.md, 4 and 5).
     from app.apps.rpg.rules import ability_use
     from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
+    from app.apps.rpg.genesis.worlds.power_kit import with_things
+    from app.apps.rpg.rules.player.progression import growth_of
     from app.apps.rpg.rules.player.tree import abilities
     from app.apps.rpg.rules.powers.world import with_powers
 
     pack = [*pack, *outfitted(world_model, pack, ability_use.known(session), level=max(1, int(player.get("level") or 1)))]
     world_model = with_ammunition(world_model, pack=pack, abilities=abilities(_record(state.get("ability_tree"))).values())
     world_model = with_powers(world_model, _record(state.get("ability_tree")))  # what a foe's own power is called
+    world_model, tools = with_things(world_model, _record(state.get("ability_tree")), path_id=growth_of(player)["path_id"],
+                                     known=ability_use.known(session), pack=pack)  # what powers ask to have to hand
+    pack = [*pack, *tools]
     kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]
@@ -600,6 +605,13 @@ def _apply_published_opening_state(
 
     model = _record(simulation.get("world_model"))
     simulation["world_model"] = {**model, "travel": resolved(world, model)}
+    # Where the licences for a forbidden power are sold (powers.md, section 9): an office is made with the economy.
+    from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
+    from app.apps.rpg.rules.crime.licences import with_offices
+
+    simulation["world_model"] = with_offices(simulation["world_model"], distrusting=any(
+        _record({**row, **_record(row.get("metadata"))}.get("polity")).get("distrusts")
+        for row in map(_record, polity_rows(_record(getattr(revision, "canon", None))))))
     # The simulation has no clock of its own yet; its economy is founded on the opening's (the world's own year).
     simulation["world_model"], simulation["world_economy"] = founded(
         _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),

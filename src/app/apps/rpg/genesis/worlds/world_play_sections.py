@@ -719,11 +719,19 @@ class GroupMembers(_Section):
     members: tuple[str, ...] = Field(min_length=1, max_length=50)
 
 
+class Licence(_Section):
+    """What a watch sells leave to use a forbidden power under, and for how much (meals x1000; two meals for none)."""
+
+    name: str = Field(default="", max_length=80)
+    price: int | None = Field(default=None, ge=1, le=1_000_000)
+
+
 class Watch(_Section):
     """Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
     the guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):
     ``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``
-    whether its guards take bribes."""
+    whether its guards take bribes. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the
+    leave it sells for them, or "none" where nobody may."""
 
     location_id: str = Field(min_length=1)
     npc_ids: tuple[str, ...] = Field(min_length=1, max_length=8)
@@ -731,6 +739,8 @@ class Watch(_Section):
     jail_id: str = ""
     strictness: Literal["lax", "normal", "strict"] = "normal"
     corrupt: bool = False
+    forbids: tuple[Literal[*SOURCES], ...] = Field(default=(), max_length=4)
+    licence: Licence | Literal["none"] | None = None
 
 
 # Brokers of paid work (docs/rpg/design/guilds-and-fixers.md, sections 4 and 5): a world's guild, fixer, sheriff's office.

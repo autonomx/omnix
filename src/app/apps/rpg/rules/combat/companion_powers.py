@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.changes import MemberPowerUsed, StateChange
 from app.apps.rpg.rules import ability_use, rolls
 from app.apps.rpg.rules.combat import afflictions, areas, distance, foe_powers
 from app.apps.rpg.rules.combat.blows import strike
@@ -17,9 +18,10 @@ from app.apps.rpg.rules.combat.fighters import blow_price, member_accuracy, memb
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.combat.tactics import HURT_SHARE, guard_of, most_hurt
 from app.apps.rpg.rules.party import member_powers
-from app.apps.rpg.rules.powers import harm
+from app.apps.rpg.rules.powers import harm, risk, things
 from app.apps.rpg.rules.powers.blow import PowerBlow
 
+PAID = "companions_paid"  # on the fight, only while a command is worked out: the changes their powers made
 BREAKS = ("silenced", "stunned")  # what stops a power being prepared (powers.md, 7)
 
 
@@ -51,10 +53,26 @@ def left_to_them(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor
     if afflictions.has(row, "silenced"):
         return []
     spent, weapon = set(map(_s, _l(row.get("powers_used")))), blow_price(simulation, actor_id)
+    simulation = as_paid(simulation, combat)
     uses = [Use(ability, ability_use.in_fight(ability), ability_use.price(ability, weapon))
-            for ability in member_powers.held(simulation, actor_id)]
+            for ability in member_powers.held(simulation, actor_id)
+            if not member_powers.turned_on_them(simulation, actor_id, _s(ability.get("ability_id")))
+            and not things.missing(simulation, ability, actor_id)]
     return [use for use in uses if use.ability_id not in spent and (use.aimed or use.mends)
             and (points is None or use.price <= points)]
+
+
+def as_paid(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The campaign with what the companions' powers have taken in the command under way already gone (``PAID``)."""
+    from app.apps.rpg.rules.combat.shots import tried
+
+    return tried(simulation, combat[PAID]) if combat.get(PAID) else simulation
+
+
+def settled(combat: dict[str, Any]) -> list[StateChange]:
+    """What the companions' powers took of what is carried, and left them without: the command's own changes, handed
+    over once, so that the fight's section never keeps them."""
+    return combat.pop(PAID, [])
 
 
 def can_strike(combat: Mapping[str, Any], actor_id: str, target_id: str, use: Use) -> bool:
@@ -143,7 +161,20 @@ def chosen(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id: s
         whom = on_whom(combat, actor_id, ordered, _s(order.get("target")), target_id)
         if whom:
             return ordered, whom
-    return next(_by_themselves(combat, actor_id, role, target_id, uses), None)
+    return next(_by_themselves(combat, actor_id, role, target_id, _unhesitating(simulation, combat, uses)), None)
+
+
+def _unhesitating(simulation: Mapping[str, Any], combat: Mapping[str, Any], uses: list[Use]) -> list[Use]:
+    """Those they would use unasked: none that the law here forbids while somebody watches, and none that takes the
+    party's last of a supply. An order sets both aside (section 8)."""
+    from app.apps.rpg.rules.crime import forbidden
+    from app.apps.rpg.rules.routines import hero_location
+
+    here, paid = hero_location(simulation), as_paid(simulation, combat)
+    unlawful = forbidden.forbidden_at(simulation, here)
+    return [use for use in uses if not things.last_of_it(paid, use.ability)
+            and not (use.effect.power is not None and use.effect.power.source in unlawful
+                     and forbidden.watched(simulation, use.effect.power, here))]
 
 
 def act(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]], actor_id: str,
@@ -156,8 +187,11 @@ def act(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[
     use, whom = choice
     row, power = participant(combat, actor_id), use.effect.power
     row["powers_used"] = [*_l(row.get("powers_used")), use.ability_id]
+    taken = things.payment(as_paid(simulation, combat), use.ability, actor_id)
+    if taken:
+        combat[PAID] = [*combat.get(PAID, ()), *taken]
     log: dict[str, Any] = {"kind": "ability", "round": int(combat.get("round") or 1), "actor_id": actor_id,
-                           "ability": _s(use.ability.get("name"))}
+                           "ability": _s(use.ability.get("name")), "ability_id": use.ability_id}
     # Whom its heal is for: the one it mends, and its user when it goes at a foe.
     mended = participant(combat, whom if use.mends else actor_id)
     before = int(mended.get("hp") or 0)
@@ -182,6 +216,7 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
     caught = areas.caught(combat, None, power, target_id, user=actor_id) if power.area else areas.Caught(aimed=target_id)
     low, high = member_power_dice(simulation, actor_id)
     terms = [rolls.term("Accuracy", member_accuracy(simulation, actor_id))]
+    first = True
     for foe in caught.struck:
         if not distance.in_the_fight(participant(combat, foe)):  # its nerve broke at what the power did to another
             continue
@@ -195,10 +230,17 @@ def _let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: 
             struck["hindered"] = {"accuracy": use.effect.hinder, "turns": use.effect.hinder_turns}
             blow["hindered"] = True
         blows.append({**blow, **({"guarded_by": guard} if guard else {})})
+        turned = risk.backlash(simulation, combat, actor_id, power, blow, low=low, high=high, price=use.price) if first else None
+        first = False
+        if turned:
+            blows.append(turned)
+        if turned and turned.get("drained"):  # nothing of theirs pays twice: it is gone until dawn (powers.md, 9)
+            combat[PAID] = [*combat.get(PAID, ()), MemberPowerUsed(npc_id=actor_id, ability_id=use.ability_id, turned=True,
+                                                                  back_at=things.dawn_after(simulation))]
         ended = after()
         if ended:
             return ended
     return ""
 
 
-__all__ = ["Use", "act", "can_strike", "chosen", "left_to_them", "on_whom", "weakens"]
+__all__ = ["PAID", "Use", "act", "as_paid", "can_strike", "chosen", "left_to_them", "on_whom", "settled", "weakens"]

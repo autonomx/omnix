@@ -74,7 +74,7 @@ def provider_here(simulation: Mapping[str, Any], kinds: list[str]) -> tuple[str,
     return "", ""
 
 
-def _purse(player: Mapping[str, Any]) -> int:
+def purse_of(player: Mapping[str, Any]) -> int:
     return copper(_d(_d(_sections.inventory_state_of(player)).get("currency") or player.get("currency")))
 
 
@@ -147,7 +147,7 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
                         augment_id=augment_id, needs="capacity")
     item_id = _carried(player, augment_id, name)
     price = price_to_install(tree, augment) + (0 if item_id else int(augment.get("value") or 0))
-    purse = _purse(player)
+    purse = purse_of(player)
     if purse < price:
         supplied = "" if item_id else f" ({who} would supply it too)"
         return _refused(f"{who} asks {coins(price, simulation)} to install {name}{supplied}; you have {coins(purse, simulation)}.",
@@ -175,7 +175,7 @@ def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     if not who_id:
         return _refused(f"Taking out {name} needs a {_s((kinds or ['specialist'])[0])} here.", choice="remove",
                         augment_id=augment_id, needs="installer")
-    price, purse = price_to_install(tree, augment), _purse(player)
+    price, purse = price_to_install(tree, augment), purse_of(player)
     if purse < price:
         return _refused(f"{who} asks {coins(price, simulation)} to take out {name}; you have {coins(purse, simulation)}.", choice="remove",
                         augment_id=augment_id, needs="money")
@@ -234,7 +234,7 @@ def respec(document: Mapping[str, Any]) -> ServiceOutcome:
     refunded = refund(document)
     if refunded is None:
         return _refused("You have spent no points to take back.", choice="respec", needs="nothing")
-    price, purse = respec_price(tree, player, refunded.points), _purse(player)
+    price, purse = respec_price(tree, player, refunded.points), purse_of(player)
     if purse < price:
         return _refused(f"{who} asks {coins(price, simulation)} to retrain you; you have {coins(purse, simulation)}.", choice="respec",
                         needs="money")

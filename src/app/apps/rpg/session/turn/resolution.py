@@ -32,6 +32,7 @@ from app.apps.rpg.rules.interactions.items import (
 )
 from app.apps.rpg.rules.party.join import join, leave
 from app.apps.rpg.rules.party.orders import POWER, can_use_now, order
+from app.apps.rpg.rules.powers import noticed, paying
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import wait_for
@@ -94,8 +95,14 @@ def _used_out_of_fight(session: Mapping[str, Any], used: ability_use.Outcome, tu
     if used.refused:
         return Resolution([next_turn(session)], used.lines, refused=True, told=False)
     changes, lines, minutes = list(used.changes), list(used.lines), ABILITY_MINUTES
-    # Whoever saw it open a lock may act on it, as on a pick (crime-and-law.md, 9).
-    reacted = _crime_reaction(session, changes, arrest=used.arrest, attacker=used.attacker, turn_key=turn_key)
+    # Whoever owns the place and whoever saw it: a trail, and a law against such powers (powers.md, 9). Whoever saw it
+    # open a lock may act on it too, as on a pick (crime-and-law.md, 9).
+    after, _ = reduce(dict(session), changes)
+    seen = noticed.after(_d(_sections.simulation_state_of(after)), used.used)
+    changes, lines = [*changes, *seen.changes], [*lines, *seen.lines]
+    guards = list(dict.fromkeys(_s(npc) for by in (used.arrest, seen.arrest) for npc in _l(by.get("npc_ids"))))
+    arrest = {"law_id": _s(used.arrest.get("law_id") or seen.arrest.get("law_id")), "npc_ids": guards} if guards else {}
+    reacted = _crime_reaction(session, changes, arrest=arrest, attacker=used.attacker or seen.attacker, turn_key=turn_key)
     if reacted is not None:
         changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
     return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn")
@@ -120,13 +127,13 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     refusal = ability_use.not_ready(session, ability) or (ability_use.gives_nothing(session, ability) if fighting else "")
     if refusal:
         return Resolution([next_turn(session)], [refusal], refused=True, told=False)
-    spent = ability_use.spend(session, ability)
+    spent = ability_use.spend(session, ability, turn_key=str(next_turn(session).turn_count))
     paid, _ = reduce(dict(session), spent)
     gives = ability_use.restored(paid, ability)
     if gives is not None:
         spent = [*spent, gives]
         paid, _ = reduce(paid, [gives])
-    begun = [*([ability_use.restored_words(gives, _d(_d(session.get("state")).get("ability_tree")))] if gives else []),
+    begun = [*paying.told(spent), *([ability_use.restored_words(gives, _d(_d(session.get("state")).get("ability_tree")))] if gives else []),
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
     done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
                   ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
@@ -693,15 +700,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         grown = progression.spend(session, slots.choice)
         return Resolution([next_turn(session), *grown.changes], grown.lines, refused=grown.refused, told=False,
                           action_result={"kind": "growth", **grown.detail})
-    if mechanic == "growth_service":  # an augment, or a respec, from someone here (ability-trees.md)
-        from app.apps.rpg.rules.player.services import resolve as serve
+    if mechanic in ("growth_service", "learn_power"):  # an augment, or a respec, from someone here (ability-trees.md);
+        from app.apps.rpg.rules.player.services import resolve as serve  # a power they teach (powers.md, section 9)
+        from app.apps.rpg.rules.powers.learning import learn
 
-        served = serve(session, slots.choice)
+        served = (learn if mechanic == "learn_power" else serve)(session, slots.choice)
         if served.refused:
             return Resolution([next_turn(session)], served.lines, refused=True, told=False,
-                              action_result={"kind": "growth_service", **served.detail})
+                              action_result={"kind": mechanic, **served.detail})
         return Resolution(timed_changes(session, served.changes, served.minutes), served.lines, minutes=served.minutes,
-                          needs="standard_turn", action_result={"kind": "growth_service", **served.detail})
+                          needs="standard_turn", action_result={"kind": mechanic, **served.detail})
     if mechanic == "check" and planned.reason == "pick_lock" and planned.target_id:
         from app.apps.rpg.rules.crime.locks import lock_of, pick
 

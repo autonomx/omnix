@@ -1195,6 +1195,12 @@ spent, and rounds.
   every source a watch forbids or a polity distrusts is one the world uses; every ward has a source and one job, and one that sees has an owner;
   another way to the same end if the main story needs it, and holds no secret; a world whose foes include machines or the undead gives each path
   something that touches them.
+- **As built (step 4).** `genesis/worlds/power_checks.py` holds a tree against its world. It *refuses* one that names a tool, supply,
+  device, creed or patron the world hasn't got: the Forge's draft goes back with the reasons, and such a tree can't be adopted. It only
+  *notes* what play itself puts right or what bars nothing: a `study` power nobody teaches or sells a writing of (play sells a plain one at the
+  nearest stall), a watch or a polity that names a source the tree lacks, a teacher of a power it lacks, a path none of whose kinds
+  touches a machine or an undead the world has. A campaign keeps the powers to be found in its world model (`powers.to_find`), beside
+  the offices that sell a licence (`licence_offices`).
 - **The three bundles** (Q-777) are rewritten by hand, ability by ability, for the owner to read: the Market Road (magic; `study` and
   `backlash` from step 4), Aurelia (Aether, `study` or `gift`) and Vesper-9 (Netcraft, `study` with a deck, `trail`; today Short Circuit is
   its only attack paid in Bandwidth). The 25 drafted creatures get kinds of harm when they go in.

@@ -30,10 +30,23 @@ OWN_PRICE = 4  # what a power that carries itself costs in action points, when i
 DAMAGE_PER_BONUS = 4  # health damage is written on the hero's 100-point scale: every 4 is +1 to the blow
 
 # What an ability gains with this contract, which a tree keeps.
-ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain", "opens")
-# What later steps add (section 12). Until its step a tree that names one is refused, by name.
-LATER_ABILITY_FIELDS = ("needs", "takes", "uses", "had_by", "risk", "shows", "working")
-LATER_SOURCE_FIELDS = ("had_by", "risk", "shows", "beyond_pool")
+ABILITY_FIELDS = ("power", "harm", "shape", "range", "carried_by", "rolls_with", "plain", "opens", "needs", "takes", "uses",
+                  "had_by", "risk", "shows")
+SOURCE_FIELDS = ("had_by", "risk", "shows", "beyond_pool")  # a source's row, beside its name and kinds of harm (section 9)
+# What a later step adds (section 12). Until its step a tree that names one is refused, by name.
+LATER_ABILITY_FIELDS = ("working",)
+
+# How a power is had, what it risks, whether it shows (section 9): the source's own answer, or the power's in its place.
+DRILL, STUDY, GEAR, BOND, GIFT = "drill", "study", "gear", "bond", "gift"
+WAYS = (DRILL, STUDY, GEAR, BOND, GIFT)
+NO_RISK, BACKLASH, TRAIL = "none", "backlash", "trail"
+RISKS = (NO_RISK, BACKLASH, TRAIL)
+OPEN, QUIET = "open", "quiet"
+SHOWS = (OPEN, QUIET)
+OPEN_HARMS = {"heat", "cold", "shock", "blast"}  # nobody misses these, whatever the world says
+NEEDS = ("tool", "creed", "patron")
+SUPPLY_MOST, USES_MOST = 5, 10
+CREED_SOURCE = "divine"  # the only source a creed can stand behind
 
 _FOE = {"target", "enemy"}
 
@@ -69,6 +82,8 @@ class Power:
     condition: str = ""  # what it leaves on whoever it hits (section 5)
     finds: tuple[str, ...] = ()
     opens: tuple[str, ...] = ()
+    risk: str = ""  # its own answer of section 9, in place of its source's; "" for one that gives none
+    shows: str = ""
 
     def can_open(self, difficulty: int) -> bool:
         """Whether its tier is enough for a lock or a ward this hard."""
@@ -95,6 +110,38 @@ class Power:
     def ranged(self) -> bool:
         """What a foe beside the user makes less true: a range above two, a burst and a line."""
         return self.own and (self.shape in {"burst", "line"} or self.shape == "one" and self.squares > BY_HAND)
+
+
+def ways_of(row: Mapping[str, Any]) -> tuple[str, ...]:
+    """The ways a row (a source's, or a power's own) names; () for one that says nothing."""
+    named = row.get("had_by")
+    return tuple(_s(way) for way in (named if isinstance(named, (list, tuple)) else [named]) if _s(way))
+
+
+def had_by(ability: Mapping[str, Any], source: Mapping[str, Any]) -> tuple[str, ...]:
+    """How a power is had: by its own answer, else its ``source`` row's, else points alone."""
+    return (ways_of(ability) or ways_of(source) or (DRILL,)) if is_power(ability) else (DRILL,)
+
+
+def tool_of(ability: Mapping[str, Any]) -> str:
+    return _s(_d(ability.get("needs")).get("tool"))
+
+
+def supply_of(ability: Mapping[str, Any]) -> tuple[str, int]:
+    """What a use of it uses up, a kind of thing or a thing of the world, and how many; ("", 0) for nothing."""
+    takes = _d(ability.get("takes"))
+    supply = _s(takes.get("supply"))
+    return (supply, max(1, number(takes.get("count")) or 1)) if supply else ("", 0)
+
+
+def device_of(ability: Mapping[str, Any]) -> str:
+    return _s(_d(ability.get("takes")).get("device"))
+
+
+def uses_of(ability: Mapping[str, Any]) -> tuple[str, int]:
+    """How often it is used: ("fight", so many), ("day", so many), or ("", 0) for as often as it can be paid."""
+    uses = _d(ability.get("uses"))
+    return next(((per, number(uses.get(per)) or 0) for per in ("fight", "day") if number(uses.get(per))), ("", 0))
 
 
 def number(value: Any) -> int | None:
@@ -124,7 +171,8 @@ def power_of(ability: Mapping[str, Any]) -> Power | None:
                  ability.get("plain") is True, max(1, min(afflictions.STRENGTH_MOST, number(ability.get("tier")) or 1)),
                  next((name for name in statuses(ability, "apply_status") if name in afflictions.KINDS), ""),
                  tuple(dict.fromkeys(tag for tag in _clues(ability) if tag in FINDS)),
-                 tuple(_s(name) for name in _l(ability.get("opens"))) if _opens(ability) else ())
+                 tuple(_s(name) for name in _l(ability.get("opens"))) if _opens(ability) else (),
+                 _s(ability.get("risk")), _s(ability.get("shows")))
 
 
 def statuses(ability: Mapping[str, Any], op: str) -> list[str]:
@@ -240,8 +288,7 @@ def later_fields(tree: Mapping[str, Any]) -> list[str]:
     """The fields a tree names that no rule reads yet: refused by name, never quietly dropped."""
     errors = [f"ability {_s(row.get('ability_id'))}: {field} can't be used yet" for row in map(_d, _l(tree.get("abilities")))
               for field in LATER_ABILITY_FIELDS if row.get(field) not in (None, "", [], {})]
-    return errors + [f"powers {_s(row.get('source'))}: {field} can't be used yet" for row in map(_d, _l(tree.get("powers")))
-                     for field in LATER_SOURCE_FIELDS if row.get(field) not in (None, "", [], {})]
+    return errors
 
 
 def world_errors(tree: Mapping[str, Any]) -> list[str]:
@@ -255,6 +302,9 @@ def world_errors(tree: Mapping[str, Any]) -> list[str]:
             errors.append(f"powers {_s(row.get('source'))}: missing the world's name for it")
         errors += [f"powers {_s(row.get('source'))}: harm kind {_s(kind) or '?'} is not one of the world's (harm_kinds)"
                    for kind in _l(row.get("harm_kinds")) if _s(kind) not in harm_names(tree)]
+        errors += _answer_errors(row, f"powers {_s(row.get('source'))}")
+        if row.get("beyond_pool") not in (None, True):
+            errors.append(f"powers {_s(row.get('source'))}: beyond_pool is true, or left out")
     if len(sources(tree)) != len(rows):
         errors.append("powers: each source once")
     kinds = [_s(_d(row).get("kind")) for row in _l(tree.get("harm_kinds"))]
@@ -267,6 +317,52 @@ def world_errors(tree: Mapping[str, Any]) -> list[str]:
         errors.append("harm_kinds: each kind once")
     if kinds and not harms.IN_A_WORLD[0] <= len(kinds) <= harms.IN_A_WORLD[1]:
         errors.append(f"harm_kinds: a world uses {harms.IN_A_WORLD[0]} to {harms.IN_A_WORLD[1]} kinds")
+    return errors
+
+
+def _answer_errors(row: Mapping[str, Any], where: str) -> list[str]:
+    """What is wrong with a row's own answers of section 9: a source's, or a power's in their place."""
+    errors, ways = [], ways_of(row)
+    if any(way not in WAYS for way in ways) or len(ways) > 2 or len(set(ways)) != len(ways):
+        errors.append(f"{where}: had_by is one or two of {', '.join(WAYS)}")
+    elif GIFT in ways and len(ways) > 1:
+        errors.append(f"{where}: a gift is had by nothing else: leave its other way out")
+    if row.get("risk") not in (None, "", *RISKS):
+        errors.append(f"{where}: risk is one of {', '.join(RISKS)}")
+    if row.get("shows") not in (None, "", *SHOWS):
+        errors.append(f"{where}: shows is one of {', '.join(SHOWS)}")
+    return errors
+
+
+def _step_errors(row: Mapping[str, Any], source: Mapping[str, Any], where: str) -> list[str]:
+    """What is wrong with how a power is had, what it needs, what a use takes and how often (sections 3 and 9)."""
+    errors, ways = _answer_errors(row, where), had_by(row, source)
+    needs, takes, uses = _d(row.get("needs")), _d(row.get("takes")), _d(row.get("uses"))
+    tool, (supply, _count), device = tool_of(row), supply_of(row), device_of(row)
+    creed, patron = _s(needs.get("creed")), _s(needs.get("patron"))
+    if row.get("needs") not in (None, "", {}) and (not needs or set(needs) - set(NEEDS) or not all(_s(value) for value in needs.values())):
+        errors.append(f"{where}: needs names a tool, a creed or a patron, each by its id")
+    if row.get("takes") not in (None, "", {}) and (set(takes) - {"supply", "count", "device"} or bool(supply) == bool(device)):
+        errors.append(f"{where}: takes is a supply with its count, or one use of a device")
+    if takes.get("count") is not None and not (supply and 1 <= (number(takes.get("count")) or 0) <= SUPPLY_MOST):
+        errors.append(f"{where}: a supply's count is from 1 to {SUPPLY_MOST}")
+    if tool and tool in {supply, device}:
+        errors.append(f"{where}: one thing is its tool or what it takes, never both")
+    if row.get("uses") not in (None, "", {}) and (len(uses) != 1 or set(uses) - {"fight", "day"}
+                                                or not 1 <= (number(next(iter(uses.values()), 0)) or 0) <= USES_MOST):
+        errors.append(f"{where}: uses is so many a fight or so many a day (1 to {USES_MOST}), never both")
+    if row.get("plain") is True and (takes or uses or _s(row.get("risk")) not in ("", NO_RISK)):
+        errors.append(f"{where}: a plain power takes nothing, is never counted and risks nothing")
+    if GEAR in ways and not (tool or supply or device):
+        errors.append(f"{where}: had by gear, so it names its tool (needs) or its supply or device (takes)")
+    if BOND in ways and bool(creed) == bool(patron):
+        errors.append(f"{where}: had by a bond, so it names one creed or one patron (needs)")
+    if BOND not in ways and (creed or patron):
+        errors.append(f"{where}: a creed or a patron is for a power had by a bond (had_by)")
+    if creed and _s(row.get("power")) != CREED_SOURCE:
+        errors.append(f"{where}: only a {CREED_SOURCE} power has a creed: name a person as its patron")
+    if GIFT in ways and next((risk for risk in (_s(row.get("risk")), _s(source.get("risk"))) if risk), NO_RISK) == NO_RISK:
+        errors.append(f"{where}: a gift always risks something: {BACKLASH} or {TRAIL}")
     return errors
 
 
@@ -288,8 +384,9 @@ def _ability_errors(row: Mapping[str, Any], known: Mapping[str, Any], kinds: Map
     where = f"ability {_s(row.get('ability_id')) or '?'}"
     if not is_power(row):
         return [f"{where}: {field} is a power's: say which of the world's powers it belongs to (power)"
-                for field in ("harm", "shape", "carried_by", "rolls_with", "plain", "opens") if row.get(field) not in (None, "")]
-    errors: list[str] = []
+                for field in ("harm", "shape", "carried_by", "rolls_with", "plain", "opens", "needs", "takes", "uses", "had_by",
+                              "risk", "shows") if row.get(field) not in (None, "", [], {})]
+    errors = _step_errors(row, _d(known.get(_s(row.get("power")))), where)
     source, carrier, shape = _s(row.get("power")), _s(row.get("carried_by")), _s(row.get("shape")) or "one"
     harm, reach = _s(row.get("harm")), row.get("range")
     if source not in known:
@@ -378,6 +475,8 @@ def one_kind_errors(tree: Mapping[str, Any]) -> list[str]:
     return errors
 
 
-__all__ = ["ABILITY_FIELDS", "CARRIERS", "DAMAGE_PER_BONUS", "FINDS", "ITSELF", "LATER_ABILITY_FIELDS", "LATER_SOURCE_FIELDS",
-           "LOCKS", "OPENING_OPS", "Power", "REACH", "SHAPES", "SOURCES", "WEAPON", "aimed_at_a_foe", "clears", "effect_errors", "harm_names", "harm_written", "is_power", "kept_effect",
+__all__ = ["ABILITY_FIELDS", "BACKLASH", "BOND", "CARRIERS", "DAMAGE_PER_BONUS", "DRILL", "FINDS", "GEAR", "GIFT", "ITSELF",
+           "LATER_ABILITY_FIELDS", "LOCKS", "NO_RISK", "OPENING_OPS", "Power", "REACH", "RISKS", "SHAPES", "SHOWS", "SOURCES",
+           "SOURCE_FIELDS", "STUDY", "TRAIL", "WAYS", "WEAPON", "device_of", "had_by", "supply_of",
+           "tool_of", "uses_of", "ways_of", "aimed_at_a_foe", "clears", "effect_errors", "harm_names", "harm_written", "is_power", "kept_effect",
            "later_fields", "one_kind_errors", "power_errors", "power_of", "sources", "strikes", "told", "world_errors"]

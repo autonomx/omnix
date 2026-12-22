@@ -176,6 +176,49 @@
           "rarity": "uncommon",
           "image_prompt": "Cyberpunk RPG item art of a Seawall Coil Rifle: a long two-piece rifle with exposed copper coils along a carbon barrel, salt-stained and patched with marine tape, leaning against a crane cab window in rain at Tidebreak Docks. Grounded industrial design, visible wear, no text or logos.",
           "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:burned-dive-manual",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Burned Dive Manual",
+          "short_summary": "A Ghostline training file, printed because paper leaves no trail.",
+          "description": "A Ghostline training file, printed because paper leaves no trail.\n\nHalf the pages are scorched and the rest are diagrams of locks that no longer exist, but the reasoning holds. Anyone who can already run a deck can work out how a Ghost Door is opened and how Black Ice is laid.",
+          "rarity": "common",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of a Burned Dive Manual: a scorched spiral-bound booklet of circuit diagrams with taped pages and grease-pencil notes, lying on a wet vendor's tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:coroners-overlay-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Coroner's Overlay Notes",
+          "short_summary": "A night coroner's handwritten method for reading a scene in layers.",
+          "description": "A night coroner's handwritten method for reading a scene in layers.\n\nIt was never meant to leave the clinic. It shows a trained medic how to lay a Forensic Overlay over blood, heat and dust until the last hour of a room stands up on its own.",
+          "rarity": "common",
+          "teaches_powers": [
+            "iris_overlay"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Coroner's Overlay Notes: a clipboard of waterproof pages with layered translucent anatomical sketches and coffee rings, on a steel tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:ghosthand-field-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Ghosthand Field Notes",
+          "short_summary": "A dead diver's notes on moving a machine without touching it.",
+          "description": "A dead diver's notes on moving a machine without touching it.\n\nThe diver was good and then was not careful. The notes stop in the middle of a page, but everything before that is exact, and Ghostline divers have learned the Ghosthand from worse.",
+          "rarity": "uncommon",
+          "teaches_powers": [
+            "ghosthand"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Ghosthand Field Notes: a small waterproof notebook with a cracked cover, hand drawings of a skeletal robotic hand and a trailing wire bookmark, on an anti-static cloth under magenta neon at Saint Voltage Night Market. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
         }
       ]
     },
@@ -379,6 +422,9 @@
               "trade": "smithing",
               "level": "able"
             }
+          ],
+          "teaches_powers": [
+            "iris_overlay"
           ]
         },
         {
@@ -609,6 +655,13 @@
               ],
               "warmth": 1
             }
+          ],
+          "power_user": "technology",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice",
+            "ghosthand",
+            "moth_whisper"
           ]
         }
       ]

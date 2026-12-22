@@ -14,7 +14,12 @@
  "powers": [
   {
    "source": "magic",
-   "name": "Aether"
+   "name": "Aether",
+   "had_by": [
+    "study"
+   ],
+   "risk": "backlash",
+   "shows": "open"
   }
  ],
  "harm_kinds": [
@@ -1165,7 +1170,8 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "shows": "quiet"
   },
   {
    "ability_id": "make_camp",
@@ -1557,7 +1563,8 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "shows": "quiet"
   },
   {
    "ability_id": "deep_mending",
@@ -1744,7 +1751,10 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": [],
-   "plain": true
+   "plain": true,
+   "had_by": [
+    "gift"
+   ]
   },
   {
    "ability_id": "remembered_tool",
@@ -1783,7 +1793,10 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "gift"
+   ]
   },
   {
    "ability_id": "earth_knowledge",
@@ -1824,7 +1837,11 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "gift"
+   ],
+   "shows": "quiet"
   },
   {
    "ability_id": "named_promise",
@@ -1907,7 +1924,10 @@
    ],
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "gift"
+   ]
   },
   {
    "ability_id": "shared_resonance",
@@ -1955,7 +1975,11 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "gift"
+   ],
+   "shows": "quiet"
   },
   {
    "ability_id": "first_echo",
@@ -2004,7 +2028,10 @@
    "power": "magic",
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "had_by": [
+    "gift"
+   ]
   }
  ],
  "augments": [

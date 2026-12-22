@@ -115,6 +115,11 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether your shots are counted. Counted: a bow uses up an arrow a shot, and a thrown weapon itself. Not "
             "counted: nothing is used up, and no ability needs a weapon that shoots.",
             (Option("not_counted", "Not counted", 0), Option("counted", "Counted", 1)), default="counted"),
+    # Powers.md, 13: the world's own risks, never its laws nor how a power is found.
+    Setting("power_dangers", "fights", "Dangers of power",
+            "Whether what powers risk in this world can happen: one that turns on its user, a trail its owner follows, "
+            "health paid for power you haven't got. None: a power costs what it costs, and nothing more.",
+            (Option("none", "None", 0), Option("as_the_world_says", "As the world says", 1)), default="as_the_world_says"),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
             (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
@@ -383,6 +388,11 @@ def end_turn(simulation: Mapping[str, Any]) -> str:
 def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero's shots are counted (ammunition.md, 9)."""
     return settings(simulation)["ammunition"] == "counted"
+
+
+def power_dangers(simulation: Mapping[str, Any]) -> bool:
+    """Whether a power's risks can happen (powers.md, 13)."""
+    return settings(simulation)["power_dangers"] != "none"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:

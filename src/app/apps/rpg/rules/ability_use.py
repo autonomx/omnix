@@ -21,8 +21,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import (
     AbilityUsed,
     CompanionHpChanged,
+    DeviceUsed,
     HotbarChanged,
     HpChanged,
+    ItemRemoved,
     ResourcesChanged,
     StateChange,
 )
@@ -32,7 +34,8 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import points, quickened
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import contract, finding
+from app.apps.rpg.rules.powers import contract, finding, paying, things
+from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.survival import boost_gained
 
@@ -125,7 +128,7 @@ def _turn(document: Mapping[str, Any]) -> int:
     return _sections.played_turns_of(document) + 1  # the turn being played (action-points.md, 7)
 
 
-def _pools(document: Mapping[str, Any]) -> dict[str, Any]:
+def pools(document: Mapping[str, Any]) -> dict[str, Any]:
     return {**_d(_d(_d(document.get("state")).get("player")).get("resources")),
             **_d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("resources"))}
 
@@ -145,16 +148,21 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     missing = _augment_missing(document, ability)
     if missing:
         return f"{name} needs your {missing} installed."
-    shot = _no_shot(_d(_sections.simulation_state_of(document)), ability)
-    if shot:
-        return shot
-    resources = _pools(document)
+    simulation = _d(_sections.simulation_state_of(document))
+    asked = _no_shot(simulation, ability) or paying.used_up(document, ability) or things.missing(simulation, ability)
+    if asked:
+        return asked
+    resources = pools(document)
     tree = _d(_d(document.get("state")).get("ability_tree"))
     for resource, amount in costs(ability, document).items():
         have = int(_d(resources.get(resource)).get("current") or 0)
         if have < amount:
+            health = paying.beyond(document, ability, amount - have) if resource == "mana" else None
+            if health is not None and paying.survives(document, health):
+                continue
             label = growth_tree.pool_label(tree, resource) if growth_tree.is_growth_tree(tree) else resource
-            return f"{name} needs {amount} {label}; you have {have}."
+            return f"{name} needs {amount} {label}; you have {have}" + (
+                "." if health is None else ", and it would take more health than you have to make that up.")
     return ""
 
 
@@ -179,24 +187,34 @@ def _quickened(document: Mapping[str, Any], amount: int) -> list[StateChange]:
     return boost_gained(simulation, quickened.TARGET, amount, now=clock(simulation)) if amount else []
 
 
-def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[StateChange]:
-    """Using it: its cost paid, its cooldown begun (a sustained one's only as it ends), what it readies or holds begun,
-    and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone."""
-    paid = costs(ability, document)
-    changes: list[StateChange] = []
-    if paid:
+def health_owed(document: Mapping[str, Any], ability: Mapping[str, Any]) -> int:
+    """The health a use of it would take now, where its source goes beyond the pool (powers.md, 9); 0 for none."""
+    short = costs(ability, document).get("mana", 0) - int(_d(pools(document).get("mana")).get("current") or 0)
+    return (paying.beyond(document, ability, short) or 0) if short > 0 else 0
+
+
+def spend(document: Mapping[str, Any], ability: Mapping[str, Any], *, turn_key: str = "") -> list[StateChange]:
+    """Using it: its cost paid, with the things it takes and one of its uses (powers.md, 3), its cooldown begun (a
+    sustained one's only as it ends), what it readies or holds begun, and practice in the skill it hangs off (ability-trees.md), none for one that costs nothing: the story's alone."""
+    paid, health = costs(ability, document), health_owed(document, ability)
+    simulation = _d(_sections.simulation_state_of(document))
+    changes: list[StateChange] = [*(paying.paid_in_health(document, health) if health else ()), *things.payment(simulation, ability)]
+    if health:  # all there is of the pool, and the rest is paid in health
+        paid = {**paid, "mana": int(_d(pools(document).get("mana")).get("current") or 0)}
+    if any(paid.values()):
         changes.append(ResourcesChanged(stamina=-paid.get("stamina", 0), mana=-paid.get("mana", 0),
                                         reason=_s(ability.get("ability_id"))))
     plain = ability.get("plain") is True  # used like a weapon's blow: ready again at once, and practice when it lands
     changes.append(AbilityUsed(ability_id=_s(ability.get("ability_id")), name=_s(ability.get("name")),
                                ready_at_turn=0 if plain or held_abilities.uses(ability).sustained
-                               else _turn(document) + cooldown(ability, document) + 1))
-    changes += held_abilities.started(_d(_sections.simulation_state_of(document)), ability,
+                               else _turn(document) + cooldown(ability, document) + 1,
+                               **paying.one_use(document, ability, turn_key)))
+    changes += held_abilities.started(simulation, ability,
                                       cooldown=cooldown(ability, document))
     changes += _quickened(document, in_fight(ability).quickens)
     skill_id = _skill_of(document, ability)[0]
     if skill_id and not plain and not held_abilities.story_only(ability):
-        changes += progression.practice(_d(_sections.simulation_state_of(document)), skill_id, PRACTICE_PER_USE)[0]
+        changes += progression.practice(simulation, skill_id, PRACTICE_PER_USE)[0]
     return changes
 
 
@@ -277,9 +295,9 @@ def restored(document: Mapping[str, Any], ability: Mapping[str, Any]) -> Resourc
         resource, amount = _s(op.get("resource")), int(op.get("amount") or 0)
         if _s(op.get("op")) == "resource_delta" and _s(op.get("target")) == "self" and resource in given and amount > 0:
             given[resource] += amount
-    pools = _pools(document)
+    held = pools(document)
     for resource, amount in given.items():
-        pool = _d(pools.get(resource))
+        pool = _d(held.get(resource))
         if amount and pool.get("max") is not None:
             given[resource] = max(0, min(amount, int(pool.get("max") or 0) - int(pool.get("current") or 0)))
     return ResourcesChanged(**given, reason=f"{_s(ability.get('ability_id'))}:restored") if any(given.values()) else None
@@ -310,13 +328,29 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
 @dataclass(frozen=True)
 class Outcome:
     """A use, or a hotbar change: the changes, the game's lines, and whether it was refused (nothing changes);
-    ``arrest`` and ``attacker``: what whoever saw it open a lock does about it (``rules/crime/locks.py``)."""
+    ``arrest`` and ``attacker``: what whoever saw it open a lock does about it (``rules/crime/locks.py``); ``used``: the
+    power as the place's owner and its law take it (``rules/powers/noticed.py``)."""
 
     changes: list[StateChange]
     lines: list[str]
     refused: bool = False
     arrest: Mapping[str, Any] = field(default_factory=dict)
     attacker: str = ""
+    used: tuple[Use, ...] = ()
+
+
+def as_used(simulation: Mapping[str, Any], user_id: str, power: contract.Power | None, *, found: bool = False, lock: str = "",
+            turn_key: str = "") -> tuple[Use, ...]:
+    """A power used outside a fight, as the place it did its work in takes it: the place it opened, else where they stand."""
+    if power is None:
+        return ()
+    from app.apps.rpg.rules.crime import places
+    from app.apps.rpg.rules.crime.locks import lock_of
+    from app.apps.rpg.rules.crime.steal import act_id_for
+    from app.apps.rpg.rules.routines import hero_location
+
+    place = (places.strongbox_place(lock) or lock) if lock and lock_of(simulation, lock) else hero_location(simulation)
+    return (Use(user_id, power, place, on_owner=found or bool(lock), act_id=act_id_for(turn_key, 0) if lock else ""),)
 
 
 def _refused(line: str) -> Outcome:
@@ -369,10 +403,13 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
     found = finding.find(document, finds, target=target, turn_key=turn_key) if finds else finding.Found()
     if found.refused and alone and not lock:
         return _refused(found.refused)
-    if finds and found.nothing and alone and not lock:  # an answer all the same: what it cost comes back
-        return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}) if isinstance(change, AbilityUsed)],
-                       [f"You use {name}.", *found.lines, "What it would have cost you stays with you."])
-    changes = [*spend(document, ability), *found.changes]
+    if finds and found.nothing and alone and not lock:  # an answer all the same: its pool comes back, not what it used up
+        return Outcome([change for change in spend(document, {**ability, "resource_cost": {}}, turn_key=turn_key)
+                        if isinstance(change, (AbilityUsed, ItemRemoved, DeviceUsed))],
+                       [f"You use {name}.", *found.lines, *(["What it would have cost you stays with you."] if costs(ability, document) else [])],
+                       used=as_used(simulation, "player", power))
+    spent = spend(document, ability, turn_key=turn_key)
+    changes = [*spent, *found.changes]
     if mended:
         maximum, current = int(mended.get("max_hp") or 16), int(mended.get("hp") or 0)
     else:
@@ -388,7 +425,7 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
         changes.append(CompanionHpChanged(npc_id=_s(mended.get("npc_id")), hp=current + healed) if mended
                        else HpChanged(delta=healed))
         lines[0] = f"You use {name}, and {healed} health comes back to {_s(mended.get('name')) or 'you'}."
-    lines += [found.refused] if found.refused else found.lines
+    lines += [*paying.told(spent), *([found.refused] if found.refused else found.lines)]
     picked = None
     if lock:
         from app.apps.rpg.rules.crime.locks import pick
@@ -401,7 +438,9 @@ def out_of_fight(document: Mapping[str, Any], ability: Mapping[str, Any], *, tar
         changes.append(gives)
         lines.append(restored_words(gives, _d(_d(document.get("state")).get("ability_tree"))))
     return Outcome(changes, [*lines, *held_abilities.told(changes)], arrest=picked.arrest if picked else {},
-                   attacker=picked.attacker if picked else "")
+                   attacker=picked.attacker if picked else "",
+                   used=as_used(simulation, "player", power, found=bool(finds) and not found.refused and not found.nothing,
+                                lock=lock, turn_key=turn_key))
 
 
 def set_hotbar(document: Mapping[str, Any], slot: str, ability_ref: str = "") -> Outcome:
@@ -426,7 +465,7 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     return effect.strikes or effect.aimed or effect.heal > 0 or effect.hinder > 0 or effect.quickens > 0 or effect.restores or bool(effect.clears)
 
 
-__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "in_fight", "known", "lock_for",
+__all__ = ["FightEffect", "Outcome", "STORY_ONLY", "acts_in_a_fight", "cooldown", "costs", "find", "gives_nothing", "health_owed", "in_fight", "known", "lock_for",
            "needs_a_shooter", "not_ready",
-           "out_of_fight", "powered", "price", "restored", "restored_words",
+           "out_of_fight", "pools", "powered", "price", "restored", "restored_words",
            "set_hotbar", "spend"]

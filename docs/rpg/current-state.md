@@ -367,6 +367,12 @@ The four strict xfails in the playthrough suite:
   ones that rest), whose creatures of ranks and marks get one of the world's own without being written, and companions with
   powers: picked on their path, used by themselves by one table, or ordered, in a fight and once a day out of one. The map
   marks the squares a gathered power will strike.
+  Step 4, built: each world's own way of having powers. What a power needs, takes and counts; pools paid beyond in health;
+  backlash, trails and who notices; a town that forbids a source, its warning, its licence and the polity's vote on it;
+  powers found from a teacher or a writing, told of by whoever would know; bonds with a creed or a person that hold or don't;
+  the setting "Dangers of power". The Forge writes it all (`progression_authoring` prompt version 6), and a tree that asks
+  for what its world hasn't got is sent back. The three bundles have their teachers, writings, sources and one law
+  (Vesper-9's Saint Voltage Market), for the owner to read; two small test worlds, modern and medieval without magic, play the same rules.
 
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).

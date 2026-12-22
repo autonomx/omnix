@@ -25,7 +25,7 @@ The Town Council is the town's polity (politics.md, section 23; its `polity` blo
 
 What its people believe (belief-and-culture.md, section 13; its `belief` block in `world.source.json`): the Keeping of the Hill, the road's small faith, kept on Hillday at the stones in the market square and on Lantern Night, with its first cairn at Frostpine Hollow the place of pilgrimage; the road towns' culture (guest right, burial, the Founding Day fair) and the northfolk's in the pass and the north (cold to strangers, the pyre, First Thaw). The creed, the cultures and the places' shares are Claude's, and wait for the owner's review.
 
-Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arcana, whose force, fire, frost and lightning the mage's path throws, with Arcane Dart as its plain power. The creatures of the Icefang are weak to fire and resist cold. The rewritten abilities are Claude's, and wait for the owner's review.
+Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arcana, whose force, fire, frost and lightning the mage's path throws, with Arcane Dart as its plain power. The creatures of the Icefang are weak to fire and resist cold. It is studied: casting past the pool turns on the caster, and its use is plain to everyone who sees it, but for Detect Magic. What a mage is not born knowing has to be found: Elandra in Glimmerdeep Pass teaches Frost Ward and Fireball, Elara sells the hedge mage's primer that holds both, and Marta in Frost Haven the storm folio that makes an archmage. The rewritten abilities, the teaching and the two writings are Claude's, and wait for the owner's review.
 
 ## Included content
 

@@ -13,6 +13,7 @@ from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import numbers_of
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.combat.tactics import guard_of
+from app.apps.rpg.rules.powers import risk
 from app.apps.rpg.rules.powers.blow import PowerBlow
 
 
@@ -25,6 +26,7 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     power = foe_powers.as_power(written, number)
     foe_powers.rests(combat, foe_id, number)
     accuracy = rolls.term("Accuracy", numbers_of(simulation, combat, foe_id)["accuracy_bonus"])
+    first = True
     for target_id, aside in struck:
         if not distance.in_the_fight(participant(combat, target_id)):
             continue
@@ -35,6 +37,13 @@ def let_off(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
                       power=PowerBlow(used, int(written.get("damage_min") or 0), int(written.get("damage_max") or 0),
                                       terms=[accuracy], aside=aside))
         blows.append({**blow, **({"guarded_by": guard} if guard else {})})
+        turned = risk.backlash(simulation, combat, foe_id, power, blow, low=int(written.get("damage_min") or 0),
+                               high=int(written.get("damage_max") or 0)) if first else None
+        first = False
+        if turned:
+            blows.append(turned)
+            if turned.get("drained"):
+                foe_powers.rests(combat, foe_id, number, times=2)
         ended = after()
         if ended:
             return ended

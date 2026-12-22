@@ -22,7 +22,8 @@ from app.apps.rpg.rules.combat.fighters import blow_price, power_dice, power_ter
 from app.apps.rpg.rules.combat.others import settle, strikes_early
 from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.interactions.gear import kind_of
-from app.apps.rpg.rules.powers import harm
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.powers import harm, risk
 from app.apps.rpg.rules.powers.blow import WEAKNESS, PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
 from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_enemy_ids, living_party_ids, participant
@@ -349,6 +350,7 @@ def ability(scene: Scene, target_ref: str, effect: FightEffect, *, name: str, pr
             blow = _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus,
                          power=PowerBlow(effect.power, weakness=weak))
             _landed(scene, taker, effect, blow, used)
+            _turned(scene, effect.power, blow)
         else:
             _blow(scene, target, how=how, price=price, cover=cover, sharper=effect.accuracy_bonus, once=effect.damage_bonus)
     else:
@@ -392,6 +394,18 @@ def _landed(scene: Scene, target: str, effect: FightEffect, blow: Mapping[str, A
         _hindered(scene, target, effect)
 
 
+def _turned(scene: Scene, power: Power, blow: Mapping[str, Any], *, low: int = 0, high: int = 0, price: int = 0) -> None:
+    """What the hero's power does to them when it turns (powers.md, 9), told with the rest, with its own die."""
+    row = risk.backlash(scene.simulation, scene.combat, "player", power, blow, low=low, high=high, price=price)
+    if row is None:
+        return
+    scene.did(row)
+    if row.get("drained"):  # its price once more, taken by whoever keeps the pools (session/turn/fighting)
+        scene.report["drained_again"] = True
+    elif "rolled" in row:
+        scene.rolls.append(die(f"{power.name} turns on you", int(row["rolled"]), low=low, high=max(low, high)))
+
+
 def _kind_weakness(scene: Scene, target: str, power: Power) -> tuple[dict[str, Any] | None, int]:
     """The weakness to its kind of harm a power sets off in the one it is aimed at, and what that adds: the turn's one
     try, blows and powers together."""
@@ -431,8 +445,10 @@ def _own_power(scene: Scene, target_ref: str, effect: FightEffect, power: Power,
                       power=PowerBlow(power, low, high, adds, terms, weakness=weak if whole else 0, aside=not whole))
         scene.rolls.extend(blow.pop("dice", ()))
         scene.did(blow)
-        first = first or blow
         _landed(scene, foe, effect, blow, used if whole else None)
+        if not first:
+            _turned(scene, power, blow, low=low + adds, high=high + adds, price=price)
+        first = first or blow
         if power.plain and blow["hit"]:
             hero_turn.landed(combat, power.rolls_with)
     scene.struck = True

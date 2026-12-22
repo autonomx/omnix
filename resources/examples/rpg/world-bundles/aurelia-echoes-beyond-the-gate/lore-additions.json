@@ -378,6 +378,38 @@
           "rarity": "uncommon",
           "effect": "a bridge guard's crossbow, its string waxed against the cloud; slow to load and hard to argue with",
           "points": 8
+        },
+        {
+          "id": "item:rootsong-primer",
+          "name": "Rootsong Primer",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a covenant child's songbook, its margins full of someone's careful corrections",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending"
+          ]
+        },
+        {
+          "id": "item:wayfarers-step-notes",
+          "name": "Wayfarer's Step-notes",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a courier's drawings of where to put your feet when the ground is not all there",
+          "teaches_powers": [
+            "waystep_blink",
+            "far_step"
+          ]
+        },
+        {
+          "id": "item:sunward-drill-roll",
+          "name": "Sunward Drill-roll",
+          "type": "book",
+          "rarity": "common",
+          "effect": "the watch's own drill for carrying brandfire along a blade",
+          "teaches_powers": [
+            "searing_arc"
+          ]
         }
       ]
     }
@@ -422,7 +454,42 @@
               "honesty": "for",
               "mercy": "for"
             }
-          }
+          },
+          "teaches_powers": [
+            "waystep_blink"
+          ]
+        },
+        {
+          "id": "npc:captain-rhea-sunward",
+          "power_user": "magic",
+          "teaches_powers": [
+            "searing_arc"
+          ]
+        },
+        {
+          "id": "npc:elyra-moonroot",
+          "power_user": "magic",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending",
+            "thornwall",
+            "living_weave"
+          ]
+        },
+        {
+          "id": "npc:cassia-venn",
+          "power_user": "magic",
+          "teaches_powers": [
+            "gatebearer"
+          ]
+        },
+        {
+          "id": "npc:naia-of-the-open-hand",
+          "power_user": "magic",
+          "teaches_powers": [
+            "far_step",
+            "road_between"
+          ]
         }
       ]
     },

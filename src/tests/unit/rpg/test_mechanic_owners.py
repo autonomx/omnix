@@ -45,6 +45,7 @@ MECHANIC_OWNERS = {
     "check": "app.apps.rpg.rules.checks",
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
+    "learn_power": "app.apps.rpg.rules.powers.learning",  # a power learned from a teacher (powers.md, 9)
     "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
     "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
@@ -413,6 +414,11 @@ def _examples(doc: dict) -> list:
         (c.CompanionPicked(npc_id=npc, level=3, pick="power:a:sting", power=A_POWER), seasoned),
         (c.MemberPowerUsed(npc_id=npc, ability_id="a:sting", back_at=99_999),
          reduce(seasoned, [c.CompanionPicked(npc_id=npc, level=3, pick="power:a:sting", power=A_POWER)])[0]),
+        (c.DeviceUsed(item_id="item:deck", name="Deck", gone=1, back_at=99_999),
+         reduce(doc, [c.ItemAdded(item_id="item:deck", name="Deck", fields={"device_uses": 2})])[0]),
+        (c.PowerFound(ability_id="quell", at=600), doc),
+        (c.TrailChanged(user_id="player", owner_id="npc:Aldric", entries=[{"at": 600, "place": "loc_square", "power": "Quell"}]), doc),
+        (c.PowerLawTold(place_id="loc_square", source="magic", at=600), doc),
         (c.CompanionEquipped(npc_id=npc, item_id=compass, slot="trinket"), joined),
         (c.CompanionGearReturned(npc_id=npc, slot="trinket"), lent),
         (c.CompanionReturned(npc_id=npc, limit=3),
@@ -1040,7 +1046,7 @@ HARMLESS = frozenset({
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
     "aspiration_moved", "trade_level_moved", "lessons_agreed", "lessons_counted", "lessons_ended", "aspiration_learned",
     "settlement_left", "changes_seen",
-    "home_moved", "goods_held",  # a move and goods held (lives-that-change.md, 3; Q-720): no child moves or holds
+    "home_moved", "goods_held", "trail_changed",  # a move and goods held (lives-that-change.md, 3; Q-720): no child moves or holds
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",

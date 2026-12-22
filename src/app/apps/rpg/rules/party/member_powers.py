@@ -14,10 +14,9 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.party.callings import calling
 from app.apps.rpg.rules.party.members import member
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.powers import contract
+from app.apps.rpg.rules.powers import bond, contract, learning
 from app.apps.rpg.rules.routines import clock
 
-DAY, DAWN = 24 * 60, 6 * 60
 # calling: what a power does that they may learn; none of the five trades is a mage's or a healer's (Q-765)
 FITS: dict[str, frozenset[str]] = {
     "guard": frozenset({"strikes", "weakens"}),
@@ -58,6 +57,9 @@ def open_to(simulation: Mapping[str, Any], row: Mapping[str, Any], tree: Mapping
     source, fits, level = _s(person.get("power_user")), FITS.get(calling(row), FITS[""]), max(1, contract.number(row.get("level")) or 1)
 
     def allowed(ability: Mapping[str, Any]) -> bool:
+        # What the party hasn't found nobody picks; nor a power lent by a faith not theirs, or by a person (Q-816).
+        if learning.needs(simulation, _s(ability.get("ability_id"))) or not bond.holds(simulation, ability, _s(row.get("npc_id"))):
+            return False
         tier = growth_tree.TIER_LEVEL.get(contract.number(ability.get("tier")) or 1, 1)
         return (_theirs_to_use(ability) and max(tier, contract.number(ability.get("level_required")) or 1) <= level
                 and (bool(source) and _s(ability.get("power")) == source or bool(does(ability) & fits)))
@@ -70,13 +72,14 @@ def held(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     return powers_held(member(simulation, npc_id) or {})
 
 
-def dawn_after(simulation: Mapping[str, Any]) -> int:
-    """The minute of the campaign the next dawn comes."""
-    return clock(simulation) + DAY - (clock(simulation) - DAWN) % DAY
+def turned_on_them(simulation: Mapping[str, Any], npc_id: str, ability_id: str) -> bool:
+    """Whether a power of theirs turned on them today, so that it is gone in a fight and out of one (powers.md, 9)."""
+    uses = _d(_d(member(simulation, npc_id) or {}).get("power_uses"))
+    return _d(uses.get(ability_id)).get("turned") is True and used_today(simulation, npc_id, ability_id)
 
 
 def used_today(simulation: Mapping[str, Any], npc_id: str, ability_id: str) -> bool:
     return power_back_at(member(simulation, npc_id) or {}, ability_id) > clock(simulation)
 
 
-__all__ = ["DAWN", "FITS", "dawn_after", "does", "held", "open_to", "used_today"]
+__all__ = ["FITS", "does", "held", "open_to", "turned_on_them", "used_today"]

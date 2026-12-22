@@ -198,6 +198,7 @@ def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]]
     """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price; a power aimed at foes
     where it would do the most, with whom it catches (powers.md, 4)."""
     from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.rules.powers import card as power_card
     from app.apps.rpg.session.turn.fighting import ground_of
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -207,18 +208,20 @@ def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]]
     for ability_id, price in [(key, price) for key, price in prices.items() if key][:MAX_ABILITIES]:
         name, effect = _s(known[ability_id].get("name")), ability_use.in_fight(known[ability_id])
         ways = aims.ways_to_aim(simulation, effect, ground[0] if ground else None)
-        offered += [_aimed(price, combat, ability_id, name, effect, aim) for aim in ways] or [_at(
-            price, combat, f"Use {name}", f"I use {name}.", "ability", ability_id,
+        uses = power_card.words(document, known[ability_id])
+        offered += [_aimed(price, combat, ability_id, name, effect, aim, uses) for aim in ways] or [_at(
+            price, combat, f"Use {name}", f"I use {name}.", "ability", ability_id, uses=uses,
             second_target_id=_s(foes[0].get("definition_id")) if foes else "")]
     return offered
 
 
-def _aimed(price: int, combat: Mapping[str, Any], ability_id: str, name: str, effect: FightEffect, aim: aims.Aim) -> Suggestion:
+def _aimed(price: int, combat: Mapping[str, Any], ability_id: str, name: str, effect: FightEffect, aim: aims.Aim,
+           uses: str) -> Suggestion:
     """A power's card: at whom, or over which square, whom it catches, and why it can't be let off."""
     assert effect.power is not None
     at = ("" if effect.power.shape == "around" else f" on {hero_acts.called(combat, aim.target)}" if aim.target
           else " between them")
-    row = _at(price, combat, f"Use {name}{at}", f"I use {name}{at}.", "ability", ability_id, second_target_id=aim.target,
+    row = _at(price, combat, f"Use {name}{at}", f"I use {name}{at}.", "ability", ability_id, uses=uses, second_target_id=aim.target,
               square=",".join(map(str, aim.to)) if aim.to else "")
     return row.model_copy(update={"catches": aims.caught_words(combat, effect.power, aim.caught),
                                   "refused": aim.caught.refused or row.refused})

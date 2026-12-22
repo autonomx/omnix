@@ -522,7 +522,7 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                                 "rank": _d(row.get("requires_skill")).get("rank")}
                                if _d(row.get("requires_skill")) else {}),
             "requires_augment": _s(row.get("requires_augment")),
-            **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "")
+            **{key: row[key] for key in ("points", "a_turn", *contract.ABILITY_FIELDS) if row.get(key) not in (None, "", {}, [])
                and (key != "range" or contract.is_power(row))},  # an ordinary ability goes as far as its weapon
             "targeting": {}, "effect_ops": ops, "hooks": [_s(item) for item in _l(row.get("hooks")) if _s(item)],
             "influence_tags": [_s(item) for item in _l(row.get("influence_tags")) if _s(item)], "flavor_tags": [],
@@ -554,7 +554,8 @@ def normalized_tree(raw: Mapping[str, Any], *, source: str, power_source: str = 
                   **({"power": {"label": power}} if power else {})},
         # The world's powers and its kinds of harm, when it has any (docs/rpg/design/powers.md, section 3).
         **({"powers": [{"source": _s(row.get("source")), "name": _s(row.get("name")),
-                        **({"harm_kinds": _words(row.get("harm_kinds"))} if _l(row.get("harm_kinds")) else {})}
+                        **({"harm_kinds": _words(row.get("harm_kinds"))} if _l(row.get("harm_kinds")) else {}),
+                        **{key: row[key] for key in contract.SOURCE_FIELDS if row.get(key) not in (None, "", [])}}
                        for row in map(_d, _l(raw.get("powers")))]}
            if _l(raw.get("powers")) else {}),
         **({"harm_kinds": [{"kind": _s(row.get("kind")), "name": _s(row.get("name"))}

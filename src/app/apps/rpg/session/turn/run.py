@@ -38,7 +38,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "order": "companion_order", "talk": "npc_interpretive_dialogue", "fight": "attack",
                 "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "let_go": "let_go_of_ability", "hotbar": "hotbar_slot",
                 "check": "skill_check",
-                "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
+                "grow": "growth", "growth_service": "growth_service", "learn_power": "learn_power", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
                 "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
@@ -50,7 +50,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "quest": "quest", "practice": "progression", "status": "status", "party": "party", "order": "party",
            "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat", "let_go": "combat",
            "hotbar": "loadout",
-           "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
+           "check": "check", "grow": "progression", "growth_service": "progression", "learn_power": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
            "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
@@ -846,6 +846,7 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
     from app.apps.rpg.foundation.state.changes import TurnCounted
     from app.apps.rpg.rules.player.progression import spend
     from app.apps.rpg.rules.player.services import resolve as serve
+    from app.apps.rpg.rules.powers.learning import learn
     from app.apps.rpg.session.turn.resolution import Resolution, timed_changes
 
     if _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True:
@@ -853,23 +854,24 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
         return {"ok": False, "error": "growth_in_a_fight", "status_code": 409,
                 "detail": "Not in the middle of a fight: finish it first."}
     choice = _s(action.get("choice")) or (f"ability:{_s(action.get('ability'))}" if action.get("ability") else "")
-    service = choice.partition(":")[0] in {"install", "remove", "respec"}
+    learnt = choice.startswith("learn:")  # a power taught by someone here (powers.md, section 9)
+    service = learnt or choice.partition(":")[0] in {"install", "remove", "respec"}
     if service:
-        served = serve(session, choice)
+        served = (learn if learnt else serve)(session, choice)
         refused, lines, detail = served.refused, served.lines, served.detail
     else:
         grown = spend(session, choice)
         refused, lines, detail = grown.refused, grown.lines, grown.detail
     if refused:
         return {"ok": False, "error": "growth_refused", "status_code": 409, "detail": " ".join(lines), "growth": detail}
-    kind = "growth_service" if service else "growth"
+    kind = "learn_power" if learnt else "growth_service" if service else "growth"
     if service:
         resolution = Resolution(timed_changes(session, served.changes, served.minutes), lines, minutes=served.minutes,
                                 told=False, action_result={"kind": kind, **detail, "detail": " ".join(lines)})
     else:
         resolution = Resolution([TurnCounted(turn_count=count), *grown.changes], lines, told=False,
                                 action_result={"kind": kind, **detail, "detail": " ".join(lines)})
-    planned = PlannedAction(mechanic="growth_service" if service else "grow", ticks=0, reason=kind)
+    planned = PlannedAction(mechanic="learn_power" if learnt else "growth_service" if service else "grow", ticks=0, reason=kind)
     reading = IntentCandidate(family="grow", confidence=1.0, reason=kind)
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)

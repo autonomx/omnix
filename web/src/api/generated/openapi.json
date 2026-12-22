@@ -150,6 +150,12 @@
             "title": "Ability Id",
             "type": "string"
           },
+          "gone": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Gone",
+            "type": "integer"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -165,13 +171,27 @@
             "default": "ability_used",
             "title": "Type",
             "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Until"
           }
         },
         "required": [
           "ability_id",
           "ready_at_turn",
           "type",
-          "name"
+          "name",
+          "gone",
+          "until"
         ],
         "title": "AbilityUsed",
         "type": "object"
@@ -21616,6 +21636,53 @@
         "title": "DesktopObservedValue",
         "type": "object"
       },
+      "DeviceUsed": {
+        "additionalProperties": false,
+        "description": "One use of a device, a thing with so many a day (powers.md, 3): how many are ``gone`` until ``back_at``. It is the\nhero's, or ``npc_id``'s own.",
+        "properties": {
+          "back_at": {
+            "minimum": 1,
+            "title": "Back At",
+            "type": "integer"
+          },
+          "gone": {
+            "minimum": 1,
+            "title": "Gone",
+            "type": "integer"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "device_used",
+            "default": "device_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "gone",
+          "back_at",
+          "type",
+          "npc_id",
+          "name"
+        ],
+        "title": "DeviceUsed",
+        "type": "object"
+      },
       "DiagnosticsPayload": {
         "properties": {
           "device_permits": {
@@ -37963,6 +38030,36 @@
         "title": "LevelReached",
         "type": "object"
       },
+      "Licence": {
+        "additionalProperties": false,
+        "description": "What a watch sells leave to use a forbidden power under, and for how much (meals x1000; two meals for none).",
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Licence",
+        "type": "object"
+      },
       "LicenceBought": {
         "additionalProperties": false,
         "description": "The hero bought a market's licence (world-economy.md, section 12): trading its goods there no longer asks for\none. The fee is the ``PurseChanged`` beside it, paid to the market's treasury.",
@@ -42621,7 +42718,7 @@
       },
       "MemberPowerUsed": {
         "additionalProperties": false,
-        "description": "A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign.",
+        "description": "A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign.\n``turned``: it turned on them, in a fight, and until then is gone in one too (9).",
         "properties": {
           "ability_id": {
             "minLength": 1,
@@ -42638,6 +42735,11 @@
             "title": "Npc Id",
             "type": "string"
           },
+          "turned": {
+            "default": false,
+            "title": "Turned",
+            "type": "boolean"
+          },
           "type": {
             "const": "member_power_used",
             "default": "member_power_used",
@@ -42649,7 +42751,8 @@
           "npc_id",
           "ability_id",
           "back_at",
-          "type"
+          "type",
+          "turned"
         ],
         "title": "MemberPowerUsed",
         "type": "object"
@@ -54517,6 +54620,70 @@
           "scorecard"
         ],
         "title": "PostcloseRunResult",
+        "type": "object"
+      },
+      "PowerFound": {
+        "additionalProperties": false,
+        "description": "The party found a power that has to be found (powers.md, 9): one finding is enough for all of them, and a respec\ndoesn't take it back.",
+        "properties": {
+          "ability_id": {
+            "minLength": 1,
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "at": {
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "type": {
+            "const": "power_found",
+            "default": "power_found",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ability_id",
+          "at",
+          "type"
+        ],
+        "title": "PowerFound",
+        "type": "object"
+      },
+      "PowerLawTold": {
+        "additionalProperties": false,
+        "description": "The hero knows of a law against a source (powers.md, 9), by the place of the watch's row that forbids it.",
+        "properties": {
+          "at": {
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "power_law_told",
+            "default": "power_law_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "source",
+          "at",
+          "type"
+        ],
+        "title": "PowerLawTold",
         "type": "object"
       },
       "PredictionEvidenceQuality": {
@@ -92382,6 +92549,54 @@
         "title": "TradingStrategyConfigDocument",
         "type": "object"
       },
+      "TrailChanged": {
+        "additionalProperties": false,
+        "description": "What an owner has on whoever used a power in their places (powers.md, 9): the uses that still count, each with its\nminute, its place and the act it was, if one. ``learned_at``: they know now who it was, and the uses are cleared.",
+        "properties": {
+          "entries": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "learned_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learned At"
+          },
+          "owner_id": {
+            "minLength": 1,
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trail_changed",
+            "default": "trail_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "owner_id",
+          "type"
+        ],
+        "title": "TrailChanged",
+        "type": "object"
+      },
       "TranscribeRequest": {
         "properties": {
           "asset_id": {
@@ -93332,6 +93547,7 @@
                   "day_began": "#/components/schemas/DayBegan",
                   "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
+                  "device_used": "#/components/schemas/DeviceUsed",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
                   "diplomacy_moved": "#/components/schemas/DiplomacyMoved",
                   "direction_answered": "#/components/schemas/DirectionAnswered",
@@ -93493,6 +93709,8 @@
                   "polity_dissolved": "#/components/schemas/PolityDissolved",
                   "polity_founded": "#/components/schemas/PolityFounded",
                   "population_folded": "#/components/schemas/PopulationFolded",
+                  "power_found": "#/components/schemas/PowerFound",
+                  "power_law_told": "#/components/schemas/PowerLawTold",
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
                   "pressures_moved": "#/components/schemas/PressuresMoved",
@@ -93565,6 +93783,7 @@
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_level_moved": "#/components/schemas/TradeLevelMoved",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
+                  "trail_changed": "#/components/schemas/TrailChanged",
                   "treasury_requested": "#/components/schemas/TreasuryRequested",
                   "trip_closed": "#/components/schemas/TripClosed",
                   "trip_event_resolved": "#/components/schemas/TripEventResolved",
@@ -93744,6 +93963,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/MemberPowerUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/DeviceUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/PowerFound"
+                },
+                {
+                  "$ref": "#/components/schemas/TrailChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PowerLawTold"
                 },
                 {
                   "$ref": "#/components/schemas/CompanionEquipped"
@@ -99169,12 +99400,34 @@
       },
       "Watch": {
         "additionalProperties": false,
-        "description": "Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for\nthe guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):\n``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``\nwhether its guards take bribes.",
+        "description": "Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for\nthe guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):\n``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``\nwhether its guards take bribes. ``forbids``: the sources of power its law bars (powers.md, 9), and ``licence`` the\nleave it sells for them, or \"none\" where nobody may.",
         "properties": {
           "corrupt": {
             "default": false,
             "title": "Corrupt",
             "type": "boolean"
+          },
+          "forbids": {
+            "default": [],
+            "items": {
+              "enum": [
+                "martial",
+                "magic",
+                "technology",
+                "psionic",
+                "divine",
+                "occult",
+                "mutation",
+                "mythic",
+                "social_power",
+                "scrap",
+                "custom"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Forbids",
+            "type": "array"
           },
           "group_id": {
             "default": "",
@@ -99185,6 +99438,21 @@
             "default": "",
             "title": "Jail Id",
             "type": "string"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Licence"
+              },
+              {
+                "const": "none",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence"
           },
           "location_id": {
             "minLength": 1,
@@ -99217,7 +99485,8 @@
           "group_id",
           "jail_id",
           "strictness",
-          "corrupt"
+          "corrupt",
+          "forbids"
         ],
         "title": "Watch",
         "type": "object"

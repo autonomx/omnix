@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `7c0729eac5991f2eed5a1f93e74497889a13a3aa7fbebcb2b045bf6518bc40e1`
+Bundle SHA-256: `433706f1b4d2affaca39efb536576b099e932c266e7d0c9bc0b49e464c90eaac`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -58,6 +58,7 @@ The central campaign asks whether the way home should be closed, opened, or tran
 - 10 named characters with biographies, goals, secrets, relationships, and speaking styles;
 - 6 political factions;
 - 3 creeds and 2 cultures (belief-and-culture.md, section 13; `play-sections.json`'s `belief`, and the polities' `creed` and devout blocs in `lore-additions.json`): the Choir of the Glass behind the Glass Synod, sung in Hollow Meridian; the Rootbound Remembrance of the Covenant, with its pilgrimage to the Moonroot Ruins; the Ashen Oath of the old legion at Cinderhold; the Free Marches' culture and the Crown's lands'. They are Claude's, and wait for the owner's review;
+- the ways of its Aether (powers.md; `powers` in `progression-tree.json`, with `lore-additions.json` and `play-sections.json`): the schools are studied, turn on the caster past the pool and are plain to whoever sees them; the Echoes are a gift of the Earthborn. Liora Fen, Captain Rhea Sunward, Elyra Moonroot, Cassia Venn and Naia of the Open Hand teach, and Brindle, Rhea and Miri sell three writings. They are Claude's, and wait for the owner's review;
 - 5 regions and a connected travel topology;
 - 7 certified square-grid maps with portals, spawn points, zones, objects, and hazards (Valecourt and Cinderhold
   added by the evolution roadmap's EV-8, as grids without artwork yet);

@@ -329,6 +329,8 @@
      "name": "Elandra",
      "species": "elf",
      "role": "mage and companion",
+     "power_user": "magic",
+     "teaches_powers": ["frost_ward", "fireball"],
      "location_id": "location:market-road:glimmerdeep-pass",
      "biography": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays.",
      "personality": [
@@ -429,6 +431,22 @@
     }
    ],
    "items": [
+    {
+     "id": "item:hedge-mages-primer",
+     "name": "Hedge Mage's Primer",
+     "type": "book",
+     "rarity": "common",
+     "effect": "a water-stained schoolbook of frost and fire, for whoever already has the skill to follow it",
+     "teaches_powers": ["frost_ward", "fireball"]
+    },
+    {
+     "id": "item:storm-folio",
+     "name": "Storm Folio",
+     "type": "book",
+     "rarity": "rare",
+     "effect": "a dead archmage's working notes, left at the Frosted Flagon against an unpaid bill",
+     "teaches_powers": ["archmage"]
+    },
     {
      "id": "item:healing-potion",
      "name": "Healing Potion",
@@ -675,6 +693,18 @@
       "location_id": "location:market-road:market-square",
       "sells": [
        {
+        "offer_key": "hedge-mages-primer",
+        "service": "shop_goods",
+        "name": "Hedge Mage's Primer",
+        "description": "A schoolbook of frost and fire, for whoever has the skill to follow it.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:hedge-mages-primer",
+        "stock": 1,
+        "restock_per_day": 0
+       },
+       {
         "offer_key": "healing-potion",
         "service": "shop_goods",
         "name": "Healing Potion",
@@ -844,6 +874,18 @@
         "item_id": "item:mana-potion",
         "stock": 4,
         "restock_per_day": 1
+       },
+       {
+        "offer_key": "storm-folio",
+        "service": "shop_goods",
+        "name": "Storm Folio",
+        "description": "A dead archmage's working notes, left against an unpaid bill.",
+        "price": {
+         "gold": 6
+        },
+        "item_id": "item:storm-folio",
+        "stock": 1,
+        "restock_per_day": 0
        }
       ],
       "buys": {

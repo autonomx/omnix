@@ -236,6 +236,9 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
     return ""
 
 
+LICENCE_PREFIX = "forbidden_power:"  # leave to use a power the law forbids (rules/crime/forbidden.py): it opens no road
+
+
 def held_access(state: Mapping[str, Any]) -> set[str]:
     """The permits and other access the hero holds (travel-modes.md, phase 3): each carried item's ``permit``."""
     from app.apps.rpg.foundation.state import access as _sections
@@ -243,7 +246,8 @@ def held_access(state: Mapping[str, Any]) -> set[str]:
     player = _sections.player_state_of(state) if isinstance(state, Mapping) else None
     inventory = _sections.inventory_state_of(player) if isinstance(player, Mapping) else None
     items = inventory.get("items") if isinstance(inventory, Mapping) else None
-    return {str(row.get("permit")) for row in items or () if isinstance(row, Mapping) and row.get("permit")}
+    held = {str(row.get("permit")) for row in items or () if isinstance(row, Mapping) and row.get("permit")}
+    return {permit for permit in held if not permit.startswith(LICENCE_PREFIX)}
 
 
 

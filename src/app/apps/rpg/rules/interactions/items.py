@@ -98,6 +98,8 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
 
 
 def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "") -> ItemOutcome:
+    from app.apps.rpg.rules.powers import learning
+
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
@@ -112,6 +114,9 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
                            [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
                                      if part)], minutes=5)
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
+    if learning.writing_of(simulation, item):  # a writing of a power, read once and used up (powers.md, section 9)
+        read, told = learning.read(simulation, item)
+        return ItemOutcome([*used, *read], told, minutes=learning.READ_MINUTES) if read else ItemOutcome(lines=told, refused=True)
     use = _use_of(simulation, item)
     effect, _, target = _s(use.get("effect")).partition(":")
     from app.apps.rpg.rules.combat.offers import item_price
@@ -488,6 +493,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     works now; a bomb in a fight), put it on or away (it has a place), drop it, or
     offer it for sale (the trade rule finds the buyer, or says there is none)."""
     from app.apps.rpg.rules.interactions.gear import used_up
+    from app.apps.rpg.rules.powers import learning
 
     kind, slot = _kind(simulation, item), _slot(simulation, item)
     usable = ("use",) if kind in _EDIBLE or _id(item) == survival.WATERSKIN or used_up(kind) and _s(
@@ -496,6 +502,8 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if _d(_sections.combat_state_of(simulation)).get("active") is True:  # only what a fight allows (Q-648)
         return (*usable, *(("equip",) if slot in {"main_hand", "off_hand"} and not is_worn(simulation, item) else ()))
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
+    if not usable and learning.writing_of(simulation, item):
+        usable = ("use",)  # read it
     return (*usable, *wearable, "drop", "sell")
 
 

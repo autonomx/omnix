@@ -94,6 +94,32 @@ function renderTree(props: Partial<Parameters<typeof RpgGrowthTree>[0]> = {}) {
 }
 
 describe('the growth tree', () => {
+  it('offers the lessons somebody here gives, for their price', () => {
+    const teaches = [{ ability_id: 'veil', name: 'Veil', teacher: 'Orla', choice: 'learn:veil', price: '8 silver', hours: 4 }];
+    const growth = { ...payload.growth, services: { ...payload.growth.services, teaches } };
+    const { onApplyLoadoutAction } = renderTree({ tree: parseGrowthTree({ growth }) });
+    const lessons = screen.getByRole('region', { name: 'Lessons' });
+    expect(lessons).toHaveTextContent('Orla teaches it in 4 hours');
+    fireEvent.click(within(lessons).getByRole('button', { name: 'Learn · 8 silver' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'learn:veil' });
+  });
+
+  it('shows the traces left with whom and when each is gone, and nothing when there are none', () => {
+    const trail = [{ who: 'You', owner: 'Orik', entries: [{ place: 'The smithy', power: 'Veil', gone: 'in 5 days' }] }];
+    renderTree({ tree: parseGrowthTree({ growth: { ...payload.growth, trail } }) });
+    expect(screen.getByRole('region', { name: 'Traces' })).toHaveTextContent('You · with OrikVeil, The smithy: gone in 5 days');
+    expect(parseGrowthTree(payload)?.trail).toEqual([]);
+  });
+
+  it('says what a power asks for, what is left of it, and what it risks', () => {
+    const power = { source: 'Magic', harm: 'fire', law: 'Forbidden here.', tool: 'focus', has_tool: false, supply: 'herb', takes: 2, supply_left: 3, uses_per: 'day', uses_most: 2, uses_left: 1, health: 6, had_by: ['Found and studied'], risks: 'It can turn back.' };
+    const ability = parseGrowthTree({ growth: { paths: [{ abilities: [{ ability_id: 'a', power }] }] } })!.paths[0].abilities[0];
+    expect(abilityPowerLines(ability).slice(-7)).toEqual([
+      'Forbidden here.', 'Needs: focus (you have none).', 'Uses up 2 herb (3 left).', '1 of 2 uses left today.',
+      'Takes 6 of your health as things stand.', 'Found and studied.', 'It can turn back.',
+    ]);
+  });
+
   it('lays abilities off their skill rank, their parent, or the path', () => {
     const tree = parseGrowthTree(payload)!;
     const layout = layoutPath(tree.paths[1]);

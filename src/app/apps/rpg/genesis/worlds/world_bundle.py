@@ -21,10 +21,11 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 4 (action-points.md, 3): its things may name what they cost in points and how often a turn holds them, and
 # its creatures their attacks; an older install refuses it, rather than dropping what it doesn't know.
 # Version 5 (powers.md, 15): it may have sources of powers, abilities that are powers, creatures and people who use
-# them, and creatures that stand in their own way to a kind of harm.
+# them, and creatures that stand in their own way to a kind of harm; people who teach powers and writings that hold them,
+# devices that hold uses, and laws and polities against a source.
 WORLD_BUNDLE_VERSION = 5
 SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
-_OF_POWERS = frozenset({"power_user", "harm_kinds", "harm"})
+_OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses"})
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
@@ -248,6 +249,8 @@ def _uses_powers(value: Any) -> bool:
         return False
     # An ability that is a power names its source as "power"; a tree's pools have a row by the same key, a mapping.
     if any(value.get(key) for key in _OF_POWERS) or "ability_id" in value and value.get("power"):
+        return True
+    if isinstance(value.get("forbids"), list) and value["forbids"]:  # a watch's law; a quest's is a mapping of facts
         return True
     rows = value.get("powers")  # a tree's sources or a creature's powers; a world's lore may have a chapter by the name
     if isinstance(rows, list) and any(isinstance(row, Mapping) and {"source", "power"} & set(row) for row in rows):

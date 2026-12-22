@@ -449,12 +449,14 @@ class CompanionOrdered(_Change):
 
 
 class MemberPowerUsed(_Change):
-    """A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign."""
+    """A member's power used outside a fight (powers.md, 8): theirs again at ``back_at``, in minutes of the campaign.
+    ``turned``: it turned on them, in a fight, and until then is gone in one too (9)."""
 
     type: Literal["member_power_used"] = "member_power_used"
     npc_id: str = Field(min_length=1)
     ability_id: str = Field(min_length=1)
     back_at: int = Field(ge=1)
+    turned: bool = False
 
 
 class CompanionLevelled(_Change):
@@ -578,6 +580,50 @@ class AbilityUsed(_Change):
     ability_id: str = Field(min_length=1)
     name: str = ""
     ready_at_turn: int = Field(ge=0)
+    # One whose uses are counted (powers.md, 3): how many are gone, until which minute or in which fight.
+    gone: int = Field(default=0, ge=0)
+    until: int | str = ""
+
+
+class DeviceUsed(_Change):
+    """One use of a device, a thing with so many a day (powers.md, 3): how many are ``gone`` until ``back_at``. It is the
+    hero's, or ``npc_id``'s own."""
+
+    type: Literal["device_used"] = "device_used"
+    item_id: str = Field(min_length=1)
+    npc_id: str = ""
+    name: str = ""
+    gone: int = Field(ge=1)
+    back_at: int = Field(ge=1)
+
+
+class PowerFound(_Change):
+    """The party found a power that has to be found (powers.md, 9): one finding is enough for all of them, and a respec
+    doesn't take it back."""
+
+    type: Literal["power_found"] = "power_found"
+    ability_id: str = Field(min_length=1)
+    at: int = Field(ge=0)
+
+
+class TrailChanged(_Change):
+    """What an owner has on whoever used a power in their places (powers.md, 9): the uses that still count, each with its
+    minute, its place and the act it was, if one. ``learned_at``: they know now who it was, and the uses are cleared."""
+
+    type: Literal["trail_changed"] = "trail_changed"
+    user_id: str = Field(min_length=1)
+    owner_id: str = Field(min_length=1)
+    entries: list[dict[str, Any]] = Field(default_factory=list)
+    learned_at: int | None = None
+
+
+class PowerLawTold(_Change):
+    """The hero knows of a law against a source (powers.md, 9), by the place of the watch's row that forbids it."""
+
+    type: Literal["power_law_told"] = "power_law_told"
+    place_id: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    at: int = Field(ge=0)
 
 
 # Why a held or readied ability ended (edge-reactions-and-sustain.md, 4.4): each start has exactly one end.
@@ -4095,7 +4141,7 @@ StateChange = Annotated[
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled | CompanionPicked | MemberPowerUsed | CompanionEquipped | CompanionGearReturned
+    | CompanionLevelled | CompanionPicked | MemberPowerUsed | (DeviceUsed | PowerFound | TrailChanged | PowerLawTold) | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

@@ -436,6 +436,13 @@ def _stands_to_harm(value: Any) -> dict[str, Any]:
         return {}
 
 
+def _teaches(value: Any) -> list[Any]:
+    """The powers a person teaches or a writing holds: ids, or rows with their author's price (meals x1000) and hours."""
+    rows = [value] if isinstance(value, (str, Mapping)) else value if isinstance(value, list) else []
+    return [{key: row[key] for key in ("power", "price", "hours") if row.get(key)} if isinstance(row, Mapping) else clean_text(row)
+            for row in rows if (clean_text(row.get("power")) if isinstance(row, Mapping) else clean_text(row))]
+
+
 def session_world_model(revision: Any, scenario: Any, *, present_at_start: Iterable[str] = ()) -> dict[str, Any]:
     """The per-session world the location registry and travel graph read for a published campaign."""
 
@@ -490,6 +497,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 # (npc-lives.md, 5): publication refuses a breach
                 **{key: [dict(row) for row in _rows_or_texts(character.get(key)) if isinstance(row, Mapping)]
                    for key in ("ties", "trades")},
+                # the powers they teach, each with its author's own price and hours or none (powers.md, section 9)
+                "teaches_powers": _teaches(character.get("teaches_powers")),
             }.items() if value},
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
@@ -581,14 +590,17 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              # what its kind, rarity, level and value are read from (gear-and-items.md section 10): a unique stays one
              **{key: item[key] for key in ("rarity", "kind", "level", "price", "price_copper")
                 if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
-             # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3)
-             **{key: item[key] for key in ("points", "a_turn")
+             # what one blow, shot or use costs in a fight, and how often a turn holds it (action-points.md, 3); how
+             # many uses a device holds (powers.md, section 3)
+             **{key: item[key] for key in ("points", "a_turn", "device_uses")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool) and item.get(key)},
              # how many shots a weapon is loaded with (0: it isn't), and what reloading it costs (ammunition.md, 3)
              **{key: item[key] for key in ("holds", "reload")
                 if isinstance(item.get(key), int) and not isinstance(item.get(key), bool)},
              # what a weapon shoots, and which type shots are (ammunition.md, 2)
              **({"ammunition": clean_text(item.get("ammunition"))} if clean_text(item.get("ammunition")) else {}),
+             # the powers a writing holds (powers.md, section 9)
+             **({"teaches_powers": _teaches(item.get("teaches_powers"))} if _teaches(item.get("teaches_powers")) else {}),
              # what using it does, where its author says so (gear-and-items.md section 8)
              **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
                 if clean_text(_mapping(item.get("use")).get("effect")) else {}),
@@ -639,7 +651,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"word_words": sections.word.model_dump(mode="json", exclude_none=True, exclude_defaults=True)}
            if sections.word and sections.word.written() else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
-        **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
+        **({"watch": [{key: value for key, value in row.model_dump(mode="json", exclude_none=True).items()
+                       if value or key not in {"forbids", "licence"}} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
