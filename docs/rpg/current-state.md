@@ -577,8 +577,8 @@ The four strict xfails in the playthrough suite:
   setting at the gateway's start would move (`gc.freeze` once it is up; every subsystem's, so not decided here). For the
   statements: the features since October read and write their own rows; the budget of 20 or those reads need a decision.
 - Ratchets in `resources/architecture/metrics-baseline.json` the feature work has passed (2026-12-22): contract-bypass imports
-  2,904 against 929, word-list constants 167 against 116, Python files over 1,200 lines 7 against 1 (with one test file, 8 fail
-  `check_rpg_file_lines.py`; `changes.py` 4,412 and `reducer.py` 4,231 are the largest). Not raised; the splits are to come.
+  2,904 against 929, word-list constants 167 against 116. Not raised. The files too long are split: every RPG file is under
+  1,000 lines, and `check_rpg_file_lines.py` fails on one that is not.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).
 - EV-9's idiom set: 11 of 844 lines acted on, upper 2.3%, against ≤ 0.5%. A prompt rule for reported advice brought it

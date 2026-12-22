@@ -8,7 +8,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import HEARD_KEPT, RECENT_KEPT, reduce
-from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules import ambient_talk as talk, ambient_talk_topics as topics
 from app.apps.rpg.rules.party import voice
 from app.apps.rpg.rules.settings import DEFAULTS, preset, settings
 from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, upcast_campaign_document
@@ -452,9 +452,9 @@ def test_the_journal_lists_what_gave_the_hero_something_first_newest_first() -> 
 def test_a_pointer_marks_work_only_while_its_quest_is_still_offerable(monkeypatch: pytest.MonkeyPatch) -> None:
     simulation = _sim(_room())
     record = {"id": "talk:1:x", "speakers": [LIORA, ORIK], "lead_speaker": LIORA, "pointer": "quest:a"}
-    monkeypatch.setattr(talk, "offerable_ids", lambda _simulation, npc: ["quest:a"] if npc == LIORA else [])
+    monkeypatch.setattr(topics, "offerable_ids", lambda _simulation, npc: ["quest:a"] if npc == LIORA else [])
     assert talk.marks(simulation, record) == {"work": True, "lead": ""}
-    monkeypatch.setattr(talk, "offerable_ids", lambda _simulation, npc: [])
+    monkeypatch.setattr(topics, "offerable_ids", lambda _simulation, npc: [])
     assert talk.marks(simulation, record) == {"work": False, "lead": ""}  # offered, taken or gone: the mark is gone
 
 

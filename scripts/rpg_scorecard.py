@@ -54,8 +54,8 @@ Patterns (Python is parsed with ``ast`` unless a regex is named):
   module or package. Contexts come from ``[rpg_contexts]`` with AL017's
   longest-entry match. Counted as distinct (importing module, imported module)
   pairs.
-- ``python_files_over_1200_lines``: RPG Python files with more than 1,200
-  lines (``str.splitlines``).
+- ``python_files_over_999_lines``: RPG Python files of 1,000
+  lines or more (``str.splitlines``).
 - ``web_files_over_600_lines``: RPG web files with more than 600 lines.
 
 The shrink-only metrics are also ratchets in ``scripts/architecture_metrics.py``
@@ -106,7 +106,7 @@ WORLD_NAMES: dict[str, re.Pattern[str]] = {
 CLOCK_CALLS = frozenset({
     "time.time", "datetime.now", "datetime.utcnow", "datetime.datetime.now", "datetime.datetime.utcnow",
 })
-PYTHON_LINE_LIMIT = 1200
+PYTHON_LINE_LIMIT = 999  # scripts/check_rpg_file_lines.py enforces it
 WEB_LINE_LIMIT = 600
 # Metric name in architecture_metrics -> (scorecard key, target). Each may only shrink.
 RATCHETS: dict[str, tuple[str, int | str]] = {
@@ -119,7 +119,7 @@ RATCHETS: dict[str, tuple[str, int | str]] = {
     "rpg_word_list_constants": ("word_list_constants", 0),
     "rpg_nondeterminism_calls": ("nondeterminism", "0 reachable from the turn path"),
     "rpg_contract_bypass_imports": ("contract_bypass_imports", "ratchet"),
-    "rpg_python_files_over_1200_lines": ("python_files_over_1200_lines", 0),
+    "rpg_python_files_over_999_lines": ("python_files_over_999_lines", 0),
     "rpg_web_files_over_600_lines": ("web_files_over_600_lines", 0),
 }
 
@@ -412,7 +412,7 @@ def measure(sources: dict[str, str], config: dict) -> dict[str, Any]:
                           else "unavailable: no [rpg_turn_path] in layers.toml"),
         },
         "contract_bypass_imports": {"pairs": len(bypass), "by_context_pair": _sorted_counts(bypass_pairs)},
-        "python_files_over_1200_lines": {"files": len(big_python), "list": [f"{path}:{lines}" for path, lines in big_python]},
+        "python_files_over_999_lines": {"files": len(big_python), "list": [f"{path}:{lines}" for path, lines in big_python]},
         "web_files_over_600_lines": {"files": len(big_web), "list": [f"{path}:{lines}" for path, lines in big_web]},
     }
     return {
@@ -438,7 +438,7 @@ def ratchet_values_from(metrics: dict[str, Any]) -> dict[str, int]:
         "word_list_constants": lambda item: item["constants"],
         "nondeterminism": lambda item: item["calls"],
         "contract_bypass_imports": lambda item: item["pairs"],
-        "python_files_over_1200_lines": lambda item: item["files"],
+        "python_files_over_999_lines": lambda item: item["files"],
         "web_files_over_600_lines": lambda item: item["files"],
     }
     return {name: headline[key](metrics[key]) for name, (key, _) in RATCHETS.items()}
@@ -453,7 +453,7 @@ def ratchet_metrics(sources: dict[str, str], config: dict) -> tuple[dict[str, in
         "world_specific_name_files": metrics["world_specific_names"]["file_list"],
         "word_list_constants": metrics["word_list_constants"]["sites"],
         "nondeterminism": metrics["nondeterminism"]["sites"],
-        "python_files_over_1200_lines": metrics["python_files_over_1200_lines"]["list"],
+        "python_files_over_999_lines": metrics["python_files_over_999_lines"]["list"],
         "web_files_over_600_lines": metrics["web_files_over_600_lines"]["list"],
         "contract_bypass_by_context_pair": metrics["contract_bypass_imports"]["by_context_pair"],
     }

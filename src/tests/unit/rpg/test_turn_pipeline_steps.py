@@ -160,7 +160,7 @@ def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(m
     """The first reduction copies the document; the later ones change that copy, which only the turn holds."""
     from copy import deepcopy
 
-    from app.apps.rpg.session.turn import run
+    from app.apps.rpg.session.turn import consequences, run
 
     campaign = _campaign()
     before = deepcopy(campaign)
@@ -170,12 +170,15 @@ def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(m
         owned.append(bool(how.get("owned")))
         return reduce(document, changes, **({} if copying else how))
 
-    monkeypatch.setattr(run, "reduce", noted)
+    for module in (run, consequences):
+        monkeypatch.setattr(module, "reduce", noted)
     result = _run(campaign, "I look around.", IntentCandidate("look"))
     assert campaign == before
     assert owned[0] is False and sum(owned) >= 3
 
-    monkeypatch.setattr(run, "reduce", lambda document, changes, **how: noted(document, changes, copying=True, **how))
+    for module in (run, consequences):
+        monkeypatch.setattr(
+            module, "reduce", lambda document, changes, **how: noted(document, changes, copying=True, **how))
     copied = _run(deepcopy(before), "I look around.", IntentCandidate("look"))
     assert copied["session"] == result["session"]
     assert copied["turn_pipeline"]["changes"] == result["turn_pipeline"]["changes"]

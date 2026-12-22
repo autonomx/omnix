@@ -487,7 +487,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and what the hero now knows follow; then the commit stage. Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and what the hero now knows follow (consequences.py); then the commit stage. Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -502,6 +502,8 @@
         "src/app/apps/rpg/session/turn/resolvers.py",
         "src/app/apps/rpg/session/turn/proposals.py",
         "src/app/apps/rpg/session/turn/world_tick.py",
+        "src/app/apps/rpg/session/turn/consequences.py",
+        "src/app/apps/rpg/session/turn/told.py",
         "src/app/apps/rpg/session/turn/body.py",
         "src/app/apps/rpg/session/turn/local_map.py",
         "src/app/apps/rpg/session/pipeline.py"
@@ -1203,7 +1205,8 @@
         "src/app/apps/rpg/rules/groups.py",
         "src/app/apps/rpg/rules/loot.py",
         "src/app/apps/rpg/rules/ranks.py",
-        "src/app/apps/rpg/rules/wayside.py"
+        "src/app/apps/rpg/rules/wayside.py",
+        "src/app/apps/rpg/rules/wayside_cards.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/combat/fight.py",
@@ -1550,7 +1553,8 @@
         "src/app/apps/rpg/rules/rumours.py",
         "src/app/apps/rpg/rules/population.py",
         "src/app/apps/rpg/rules/routines.py",
-        "src/app/apps/rpg/rules/ambient_talk.py"
+        "src/app/apps/rpg/rules/ambient_talk.py",
+        "src/app/apps/rpg/rules/ambient_talk_topics.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/dialogue/plan.py",
@@ -1856,6 +1860,7 @@
         "src/app/apps/rpg/rules/interactions/",
         "src/app/apps/rpg/rules/rest.py",
         "src/app/apps/rpg/rules/survival.py",
+        "src/app/apps/rpg/rules/survival_body.py",
         "src/app/apps/rpg/rules/budgets.py"
       ],
       "key_files": [
@@ -1879,7 +1884,7 @@
       "id": "state",
       "label": "Campaign state & reducer",
       "layer": "foundation",
-      "summary": "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state changes), the typed sections and CampaignStateView, section accessors named once, proposals, and the reducer's books (coin, law, gear, affection, bond).",
+      "summary": "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state changes), the typed sections and CampaignStateView, section accessors named once, proposals, and the reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their union is changes.py) and reduce_*.py how each is written (reducer.py calls each subject's apply_*).",
       "paths": [
         "src/app/apps/rpg/foundation/state/"
       ],
@@ -4693,6 +4698,7 @@
     "src/app/apps/rpg/rules/ability_use.py": "combat",
     "src/app/apps/rpg/rules/acquaintance.py": "undertakings",
     "src/app/apps/rpg/rules/ambient_talk.py": "people_rules",
+    "src/app/apps/rpg/rules/ambient_talk_topics.py": "people_rules",
     "src/app/apps/rpg/rules/arc/": "quests",
     "src/app/apps/rpg/rules/aspirations/": "aspirations",
     "src/app/apps/rpg/rules/belief/": "belief",
@@ -4735,8 +4741,10 @@
     "src/app/apps/rpg/rules/secrets.py": "people_rules",
     "src/app/apps/rpg/rules/social/": "social_life",
     "src/app/apps/rpg/rules/survival.py": "hero",
+    "src/app/apps/rpg/rules/survival_body.py": "hero",
     "src/app/apps/rpg/rules/undertakings/": "undertakings",
     "src/app/apps/rpg/rules/wayside.py": "combat",
+    "src/app/apps/rpg/rules/wayside_cards.py": "combat",
     "src/app/apps/rpg/rules/weather.py": "environment",
     "src/app/apps/rpg/rules/word/": "word",
     "src/app/apps/rpg/session/": "session_support",

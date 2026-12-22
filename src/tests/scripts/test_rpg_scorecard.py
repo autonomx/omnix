@@ -136,15 +136,15 @@ def test_contract_bypass_counts_distinct_cross_context_pairs():
 
 def test_file_size_limits_and_web_exclusions():
     sources = {
-        RPG + "session/a.py": "pass\n" * 1201,
-        RPG + "session/b.py": "pass\n" * 1200,
+        RPG + "session/a.py": "pass\n" * 1000,
+        RPG + "session/b.py": "pass\n" * 999,
         "web/src/features/rpg/Big.tsx": "x;\n" * 601,
         "web/src/features/rpg/Big.test.tsx": "x;\n" * 900,
         "web/src/features/rpg/api/generated.ts": "x;\n" * 900,
         "web/src/features/trading/Big.tsx": "x;\n" * 900,
     }
     metrics = measured(sources)
-    assert metrics["python_files_over_1200_lines"]["list"] == [RPG + "session/a.py:1201"]
+    assert metrics["python_files_over_999_lines"]["list"] == [RPG + "session/a.py:1000"]
     assert metrics["web_files_over_600_lines"]["list"] == ["web/src/features/rpg/Big.tsx:601"]
 
 

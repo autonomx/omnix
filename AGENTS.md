@@ -73,13 +73,16 @@ The RPG lives in `src/app/apps/rpg` (web: `web/src/features/rpg`). Before changi
 `docs/rpg/design/`. `docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md` is the plan and its history: §4 architecture,
 §6 gate set, §7 owner decisions, §11 status log. `python scripts/system_map.py --map rpg owner <path>` names a file's
 node, its invariants and tests; every Python file under `src/app/apps/rpg` must have one, so a new package needs a
-node or a path in `scripts/rpg_system_map_data.py`.
+node or a path in `scripts/rpg_system_map_data.py` (the rules' nodes: `rpg_system_map_rules.py`).
 
 Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/architecture_metrics.py`; keep them at 0):
 
 - Every state change is a turn through one pipeline (`session/turn/run.py`). A rule is pure: it reads the campaign
-  and returns `StateChange` values (`foundation/state/changes.py`). Only the reducer (`foundation/state/reducer.py`)
-  changes the document (AL019), and only the turn's commit saves it (AL018).
+  and returns `StateChange` values (`foundation/state/changes.py`, the types in its `changes_*.py` siblings). Only the
+  reducer (`foundation/state/reducer.py`, its writes in `reduce_*.py`) changes the document (AL019), and only the turn's
+  commit saves it (AL018).
+- Every RPG file is under 1,000 lines: source, tests, web feature and scripts (`scripts/check_rpg_file_lines.py`). Split
+  by subject before a file gets there. Only generated files and data fixtures are exempt.
 - One owning rule per mechanic. A new mechanic or change type goes into `PipelineMechanic`
   (`session/turn/planning.py`) and into `MECHANIC_OWNERS` and `CHANGE_WRITES`
   (`src/tests/unit/rpg/test_mechanic_owners.py`).
