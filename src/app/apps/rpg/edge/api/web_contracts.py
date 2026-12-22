@@ -878,7 +878,7 @@ class RpgPlaySectionsReferences(TypedDict):
 class RpgPlaySectionsResponse(TypedDict):
     """How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),
     the hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,
-    the references the next publication would refuse, and what the sections may name."""
+    the references the next publication would refuse, what it only notes, and what the sections may name."""
 
     ok: bool
     world_id: str
@@ -889,6 +889,7 @@ class RpgPlaySectionsResponse(TypedDict):
     published_revision: int | None
     readiness: RpgPlaySectionsReadinessView
     findings: list[str]
+    notes: list[str]
     references: RpgPlaySectionsReferences
 
 
@@ -1008,6 +1009,7 @@ class RpgChronicleRow(TypedDict, total=True):
     kind: str
     act: str
     text: str
+    cause: str  # why a fact came about, as the hero knows it (delayed-consequences.md, section 3); "" for others
 
 
 class RpgChronicleSeason(TypedDict, total=True):

@@ -2,6 +2,7 @@
 
 - ``omnix_rpg_chronicle``: one row per notable committed event, written by ``commit_turn`` after its conditional
   ``UPDATE`` of the campaign succeeded, in the turn's transaction (``insert_rows``);
+  ``cause`` (migration 0236) is why a world fact came about, the hero's alone: no digest or prompt reads it;
 - ``omnix_rpg_chronicle_lines``: each revision's parent, written by ``record_revision`` wherever a campaign's revision
   moves, in the same transaction as its ``UPDATE omnix_rpg_campaigns`` (a persistence invariant, held by a gate).
 
@@ -20,8 +21,8 @@ from app.persistence.tenant import TenantContext
 LINE_MOST = 2000  # the most rows a read returns, newest first
 TEXT_MOST = 400
 _COLUMNS = ("revision", "ordinal", "day", "minute", "kind", "act", "subjects", "settlement", "text", "weight",
-            "word_id", "source", "witnessed")
-_KINDS = frozenset({"word", "death", "wedding", "birth", "match", "politics", "quest", "story", "economy"})
+            "word_id", "source", "witnessed", "cause")
+_KINDS = frozenset({"word", "death", "wedding", "birth", "match", "politics", "quest", "story", "economy", "fact"})
 
 
 def _int(value: Any, *, low: int = 0, high: int | None = None) -> int:
@@ -45,7 +46,8 @@ def clean_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
             "act": _text(row.get("act"), 40), "subjects": sorted(dict.fromkeys(subjects))[:12],
             "settlement": _text(row.get("settlement"), 200), "text": _text(row.get("text"), TEXT_MOST),
             "weight": _int(row.get("weight"), high=9), "word_id": _text(row.get("word_id"), 300),
-            "source": _text(row.get("source"), 40), "witnessed": row.get("witnessed") is True}
+            "source": _text(row.get("source"), 40), "witnessed": row.get("witnessed") is True,
+            "cause": _text(row.get("cause"), TEXT_MOST)}
 
 
 def record_revision(connection: Any, workspace_id: str, campaign_id: str, revision: int, parent: int) -> None:
@@ -68,12 +70,12 @@ def insert_rows(connection: Any, workspace_id: str, campaign_id: str, revision: 
     for ordinal, row in enumerate(cleaned for raw in rows if (cleaned := clean_row(raw)) is not None):
         cursor = connection.execute(
             "INSERT INTO omnix_rpg_chronicle (workspace_id, campaign_id, revision, ordinal, day, minute, kind, act,"
-            " subjects, settlement, text, weight, word_id, source, witnessed)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)"
+            " subjects, settlement, text, weight, word_id, source, witnessed, cause)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)"
             " ON CONFLICT (workspace_id, campaign_id, revision, ordinal) DO NOTHING",
             (workspace_id, campaign_id, int(revision), ordinal, row["day"], row["minute"], row["kind"], row["act"],
              json.dumps(row["subjects"]), row["settlement"], row["text"], row["weight"], row["word_id"],
-             row["source"], row["witnessed"]),
+             row["source"], row["witnessed"], row["cause"]),
         )
         written += int(getattr(cursor, "rowcount", 0) or 0)
     return written

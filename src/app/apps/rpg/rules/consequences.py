@@ -319,12 +319,12 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
 
 
 def _fact_keys(value: Any) -> Iterable[str]:
-    """Every fact a quest's or an effect's structure names: a ``fact`` written, a ``requires``/``forbids``/``when``
-    condition's keys."""
+    """Every fact a quest's, a goal's or an effect's structure names: a ``fact`` written, the keys of a
+    ``requires``/``forbids``/``when``/``unless`` condition."""
     if isinstance(value, Mapping):
         if isinstance(value.get("fact"), str):
             yield value["fact"]
-        for key in ("requires", "forbids", "when"):
+        for key in ("requires", "forbids", "when", "unless"):
             if isinstance(value.get(key), Mapping):
                 yield from (str(fact) for fact in value[key])
         for item in value.values():
@@ -336,14 +336,15 @@ def _fact_keys(value: Any) -> Iterable[str]:
 
 def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
     """Whether ``fact_id`` is one the world's author ties to the hero's deeds: written by a quest's way or ending,
-    or read by a quest's offer or a fact effect, or one of a game master's story's own facts (its ways, endings and
+    or by a beat of a person's goal, or read by a quest's offer, a beat, a later fact's ``unless`` or a fact effect, or one of a game master's story's own facts (its ways, endings and
     failure read them: dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
     world = _d(_sections.world_model_of(simulation))
     stories = {_s(_d(row).get("quest_id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                if _d(row).get("story") is True and _s(_d(row).get("quest_id"))}
     if any(fact_id.startswith(f"quest:{quest_id}:") for quest_id in stories):
         return True
-    return fact_id in set(_fact_keys([_d(world.get("quests")), _l(world.get("fact_effects"))]))
+    goals = [_d(routine).get("goals") for routine in _l(world.get("routines"))]
+    return fact_id in set(_fact_keys([_d(world.get("quests")), goals, _l(world.get("fact_effects"))]))
 
 
 def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":

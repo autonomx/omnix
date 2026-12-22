@@ -406,7 +406,8 @@ def run_planned_turn(
     from app.apps.rpg.rules.direction import pace_tracked
 
     paced = pace_tracked(_d(_sections.simulation_state_of(document)), turn_count=_sections.played_turns_of(document),
-                         mechanic=planned.mechanic, refused=resolution.refused, applied=applied, open_turn=open_turn)
+                         mechanic=planned.mechanic, refused=resolution.refused, applied=applied, open_turn=open_turn,
+                         facts=facts.first)
     if paced:
         document, _ = reduce(document, paced)
         applied += paced

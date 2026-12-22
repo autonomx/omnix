@@ -22,6 +22,7 @@ from typing import Any
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.facts_book import facts_as_known
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 
@@ -77,8 +78,7 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     view = {
         "known": met, "told": told, "quests": quests,
         "roads": roads,  # the places the roads from here lead to, as the scene shows them
-        "learned": [row.get("told") for row in world_facts(simulation).values()
-                    if row.get("known") is True and row.get("told")],
+        "learned": [row["told"] for row in facts_as_known(world_facts(simulation)).values() if row["told"]],
         "at": hero_location(simulation), "present": [npc for npc in present_now(simulation)[1] if npc in known],
         "companions": companions(simulation), "wishes": wishes(simulation),
     }

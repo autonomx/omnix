@@ -221,6 +221,8 @@ class _Package:
         rows = []
         _most(self, _l(value), SETS_MOST, "facts a way or a beat sets")
         for row in map(_d, _l(value)[:SETS_MOST]):
+            if later.is_later(row):  # an author's alone (delayed-consequences.md, 4): cut to the rest, it would come at once
+                raise _Refused("a story's fact comes at once: leave after_days out")
             fact = self.fact(row.get("fact"))
             held = self.held.get(fact)
             written = _value(row.get("value", True))
@@ -1140,8 +1142,14 @@ _HEARD_PUBLIC = ("speakers", "lead_speaker", "kind", "gist", "gave", "hushed")
 
 def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
+    what the hero hasn't heard of without what it says;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import BeatAdvanced, ConversationHeard
+    from app.apps.rpg.foundation.state.changes import (
+        BeatAdvanced,
+        ConversationHeard,
+        FactClaimed,
+        RevisionRestored,
+    )
 
     if isinstance(change, QuestAdded):
         return change.model_copy(update={"quest": {}})
@@ -1160,8 +1168,10 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"row": {}, "play": {}, "provenance": {}})
     if isinstance(change, BeatAdvanced) and change.goal_id.startswith("story-"):
         return change.model_copy(update={"location_id": "", "activity": ""})
-    if isinstance(change, FactSet) and change.fact_id.startswith(("quest:gm:", "arc:")) and not change.known:
-        return change.model_copy(update={"value": "", "told": ""})  # a story's or a thread's own fact (main-story.md)
+    if isinstance(change, (FactSet, FactClaimed)) and not change.known:  # what the hero hasn't heard of
+        return change.model_copy(update={"value": "", "told": "", "because": ""})
+    if isinstance(change, RevisionRestored):  # the whole earlier game, the world's private parts with it
+        return change.model_copy(update={"document": {}})
     if isinstance(change, ConversationHeard):  # who talked of what, never what each may say (ambient-talk.md, 5)
         return change.model_copy(update={"plan": {key: change.plan[key] for key in _HEARD_PUBLIC if key in change.plan}})
     if change.type == "population_folded":  # a made town's people, their jobs and wants with them: ids only

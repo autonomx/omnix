@@ -27,6 +27,7 @@ from .sections import (
     SocialSection,
     AspirationsSection,
     HomesSection,
+    LaterFactsSection,
     UndertakingsSection,
     KnowledgeSection,
     LawSection,
@@ -175,6 +176,10 @@ class CampaignStateView:
     @cached_property
     def homes(self) -> HomesSection:
         return HomesSection.from_document(self.document)
+
+    @cached_property
+    def later_facts(self) -> LaterFactsSection:
+        return LaterFactsSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

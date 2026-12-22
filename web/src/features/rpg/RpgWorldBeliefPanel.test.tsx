@@ -7,7 +7,8 @@ import { RpgWorldBeliefPanel } from './RpgWorldBeliefPanel';
 const response = {
   ok: true, world_id: 'world:1', content_hash: 'sha256:abc', saved: true, unpublished: false, published_revision: 2,
   document: { routines: [{ npc_id: 'npc:a' }], belief: { creeds: [{ id: 'hill', name: 'The Hill' }] } },
-  findings: ['belief_release:creeds.hill:no_observance_place', 'play_section_invalid:routines:x'],
+  findings: ['play_section_invalid:routines:x'],
+  notes: ['belief_release:creeds.hill:no_observance_place'],
   readiness: {}, references: {},
 };
 

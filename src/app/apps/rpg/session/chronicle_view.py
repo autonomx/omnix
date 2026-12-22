@@ -43,12 +43,12 @@ def grouped(simulation: Mapping[str, Any], rows: list[dict[str, Any]]) -> list[d
         index, label = _season(simulation, int(row.get("day") or 0))
         seasons.setdefault(index, {"label": label, "rows": []})["rows"].append(
             {"day": int(row.get("day") or 0), "kind": _s(row.get("kind")), "act": _s(row.get("act")),
-             "text": _s(row.get("text"))})
+             "text": _s(row.get("text")), "cause": _s(row.get("cause"))})
     return [seasons[index] for index in sorted(seasons, reverse=True)]
 
 
 def chronicle(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
-    """The page: ``{"ended", "seasons": [{"label", "rows": [{"day", "kind", "act", "text"}]}]}``."""
+    """The page: ``{"ended", "seasons": [{"label", "rows": [{"day", "kind", "act", "text", "cause"}]}]}``."""
     from app.apps.rpg.rules.chronicle import as_read, known
     from app.apps.rpg.rules.word import state as word_state
     from app.persistence.unit_of_work import unit_of_work

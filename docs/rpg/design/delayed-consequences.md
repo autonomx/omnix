@@ -450,7 +450,8 @@ a `fact:` lever or by `fact_effect_pulls`.
 - `LaterFactSet` and `LaterFactSettled` go into `HIDDEN` (`rules/undertakings/view.py`), which keeps a change out.
 - A `FactSet` or `FactClaimed` the hero doesn't know goes out without value, line or cause. `public_change` in
   `rules/quest/story.py` does that today, but only for a model's story and a story thread.
-- A `WordMade` goes out without what the reducer added to its facts.
+- A `WordMade` goes out without what the reducer added to its facts. One that carries a fact and that the hero hasn't
+  heard is left out, since its text is the fact's line and its id holds the row's. That holds for a beat's word too.
 - A `StandingChanged` goes out without its `source` when it comes from a fact the hero doesn't know as it is.
 - A `RevisionRestored` goes out with an empty `document`. That is the whole earlier game, and it goes out with it today;
   with this plan it would hold every row that waits.

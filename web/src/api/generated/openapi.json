@@ -24664,6 +24664,79 @@
         "title": "ExportDefinitionRequestBody",
         "type": "object"
       },
+      "FactClaimed": {
+        "additionalProperties": false,
+        "description": "A write of the value a fact holds already (delayed-consequences.md, section 3): a newer deed about it, which\nchanges nothing in the world. It may teach the hero (``known``), and gives ``told`` and ``because`` to a fact\nthat has no line. ``rules/later.py`` makes it.",
+        "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "type": {
+            "const": "fact_claimed",
+            "default": "fact_claimed",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "fact_id",
+          "value",
+          "type",
+          "source",
+          "known",
+          "told",
+          "because"
+        ],
+        "title": "FactClaimed",
+        "type": "object"
+      },
       "FactEffect": {
         "additionalProperties": false,
         "description": "What the world's facts change (EV-1): while ``when`` holds (every fact at its value; empty, always), one effect,\nread by the rule that owns it (``rules/consequences.py``); ``told`` is said when it comes to hold.",
@@ -24811,7 +24884,7 @@
       },
       "FactLearned": {
         "additionalProperties": false,
-        "description": "The hero comes to know a fact that holds, by seeing it or being told.",
+        "description": "The hero comes to know a fact, by seeing it or being told. ``word_id``: the word that told it, which teaches\nwhat it tells and no more; without one they learn what is so.",
         "properties": {
           "fact_id": {
             "minLength": 1,
@@ -24828,12 +24901,18 @@
             "default": "fact_learned",
             "title": "Type",
             "type": "string"
+          },
+          "word_id": {
+            "default": "",
+            "title": "Word Id",
+            "type": "string"
           }
         },
         "required": [
           "fact_id",
           "type",
-          "source"
+          "source",
+          "word_id"
         ],
         "title": "FactLearned",
         "type": "object"
@@ -24842,6 +24921,11 @@
         "additionalProperties": false,
         "description": "A world fact's value (EV-1, ``rules/consequences.py``): what a decision, an ending or an outcome left\nbehind. ``known``: the hero saw it happen.",
         "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
           "fact_id": {
             "minLength": 1,
             "title": "Fact Id",
@@ -24851,6 +24935,17 @@
             "default": true,
             "title": "Known",
             "type": "boolean"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
           },
           "source": {
             "default": "",
@@ -24889,15 +24984,52 @@
           "type",
           "source",
           "known",
-          "told"
+          "told",
+          "because"
         ],
         "title": "FactSet",
         "type": "object"
       },
       "FactWrite": {
         "additionalProperties": false,
-        "description": "A world fact a way or an ending leaves (EV-1), and the author's line for it (\"What has changed\").",
+        "description": "A world fact a way, an ending or a beat leaves (EV-1), and the author's line for it (\"What has changed\").\n\nWith ``after_days`` it waits for its day (delayed-consequences.md, 3): it has an ``id``, says what the hero hears\n(``told``), where (``told_at``: places, or ``hero``) and why (``because``), or is ``silent``; ``hint`` foreshadows\nit, and it is dropped when one of ``unless`` holds that day or ``needs_alive`` is dead.",
         "properties": {
+          "after_days": {
+            "anyOf": [
+              {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Days"
+          },
+          "because": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Because",
+            "type": "string"
+          },
           "fact": {
             "maxLength": 120,
             "minLength": 1,
@@ -24905,11 +25037,55 @@
             "title": "Fact",
             "type": "string"
           },
+          "hint": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Hint",
+            "type": "string"
+          },
+          "id": {
+            "default": "",
+            "maxLength": 120,
+            "pattern": "^([a-z0-9][a-z0-9_:.-]*)?$",
+            "title": "Id",
+            "type": "string"
+          },
+          "needs_alive": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Needs Alive",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "title": "Silent",
+            "type": "boolean"
+          },
           "told": {
             "default": "",
             "maxLength": 600,
             "title": "Told",
             "type": "string"
+          },
+          "told_at": {
+            "anyOf": [
+              {
+                "const": "hero",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 6,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told At"
           },
           "told_to": {
             "anyOf": [
@@ -24927,6 +25103,23 @@
               }
             ],
             "title": "Told To"
+          },
+          "unless": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Unless",
+            "type": "object"
           },
           "value": {
             "anyOf": [
@@ -24947,7 +25140,12 @@
         "required": [
           "fact",
           "value",
-          "told"
+          "told",
+          "id",
+          "because",
+          "silent",
+          "hint",
+          "needs_alive"
         ],
         "title": "FactWrite",
         "type": "object"
@@ -36974,6 +37172,152 @@
           "type"
         ],
         "title": "KnowledgeShared",
+        "type": "object"
+      },
+      "LaterFactSet": {
+        "additionalProperties": false,
+        "description": "A fact that comes on a later day (delayed-consequences.md): the row waits in ``later_facts`` until ``due``,\nwith the order of the deed that wrote it, which the reducer gives. ``told_at``: ``\"hero\"``, or the places it is\ntold at; nothing for a ``silent`` row. An id is made once in a campaign.",
+        "properties": {
+          "because": {
+            "default": "",
+            "title": "Because",
+            "type": "string"
+          },
+          "due": {
+            "minimum": 0,
+            "title": "Due",
+            "type": "integer"
+          },
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "needs_alive": {
+            "default": "",
+            "title": "Needs Alive",
+            "type": "string"
+          },
+          "row_id": {
+            "minLength": 1,
+            "title": "Row Id",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "title": "Silent",
+            "type": "boolean"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "told": {
+            "default": "",
+            "title": "Told",
+            "type": "string"
+          },
+          "told_at": {
+            "anyOf": [
+              {
+                "const": "hero",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Told At"
+          },
+          "type": {
+            "const": "later_fact_set",
+            "default": "later_fact_set",
+            "title": "Type",
+            "type": "string"
+          },
+          "unless": {
+            "additionalProperties": true,
+            "title": "Unless",
+            "type": "object"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "row_id",
+          "source",
+          "fact_id",
+          "value",
+          "due",
+          "type",
+          "told",
+          "because",
+          "silent",
+          "needs_alive"
+        ],
+        "title": "LaterFactSet",
+        "type": "object"
+      },
+      "LaterFactSettled": {
+        "additionalProperties": false,
+        "description": "A waiting fact's day came: it ``landed``, only ``claimed`` a value that held, or was ``dropped``, and why.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "landed",
+              "claimed",
+              "dropped"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "row_id": {
+            "minLength": 1,
+            "title": "Row Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "later_fact_settled",
+            "default": "later_fact_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_id",
+          "outcome",
+          "type",
+          "reason",
+          "day"
+        ],
+        "title": "LaterFactSettled",
         "type": "object"
       },
       "LawRecorded": {
@@ -64356,6 +64700,10 @@
             "title": "Act",
             "type": "string"
           },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
           "day": {
             "title": "Day",
             "type": "integer"
@@ -64373,7 +64721,8 @@
           "day",
           "kind",
           "act",
-          "text"
+          "text",
+          "cause"
         ],
         "title": "RpgChronicleRow",
         "type": "object"
@@ -69299,7 +69648,7 @@
         "type": "object"
       },
       "RpgPlaySectionsResponse": {
-        "description": "How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),\nthe hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,\nthe references the next publication would refuse, and what the sections may name.",
+        "description": "How a world plays, in the world editor (RQ-4.1): the author's draft (else what the latest revision carries),\nthe hash a save must name, whether a draft is kept and not yet published, readiness as published and as drafted,\nthe references the next publication would refuse, what it only notes, and what the sections may name.",
         "properties": {
           "content_hash": {
             "title": "Content Hash",
@@ -69313,6 +69662,13 @@
               "type": "string"
             },
             "title": "Findings",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
             "type": "array"
           },
           "ok": {
@@ -69359,6 +69715,7 @@
           "published_revision",
           "readiness",
           "findings",
+          "notes",
           "references"
         ],
         "title": "RpgPlaySectionsResponse",
@@ -92859,6 +93216,7 @@
                   "estate_settled": "#/components/schemas/EstateSettled",
                   "expecting_home_chosen": "#/components/schemas/ExpectingHomeChosen",
                   "experience_gained": "#/components/schemas/ExperienceGained",
+                  "fact_claimed": "#/components/schemas/FactClaimed",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
@@ -92922,6 +93280,8 @@
                   "kin_untied": "#/components/schemas/KinUntied",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
+                  "later_fact_set": "#/components/schemas/LaterFactSet",
+                  "later_fact_settled": "#/components/schemas/LaterFactSettled",
                   "law_recorded": "#/components/schemas/LawRecorded",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
@@ -93387,6 +93747,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/FactSet"
+                },
+                {
+                  "$ref": "#/components/schemas/FactClaimed"
+                },
+                {
+                  "$ref": "#/components/schemas/LaterFactSet"
+                },
+                {
+                  "$ref": "#/components/schemas/LaterFactSettled"
                 },
                 {
                   "$ref": "#/components/schemas/FactLearned"
@@ -99127,7 +99496,7 @@
       },
       "WordHeard": {
         "additionalProperties": false,
-        "description": "The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and\nhow; ``line`` is what they heard, for the journal.",
+        "description": "The hero hears a better telling of a word (section 6): its band, whether it named the actor, where, when and\nhow; ``line`` is what they heard, for the journal. ``own_deed``: they learned what it tells by doing it again.",
         "properties": {
           "band": {
             "enum": [
@@ -99153,7 +99522,8 @@
               "there",
               "overheard",
               "messenger",
-              "traveller"
+              "traveller",
+              "own_deed"
             ],
             "title": "How",
             "type": "string"

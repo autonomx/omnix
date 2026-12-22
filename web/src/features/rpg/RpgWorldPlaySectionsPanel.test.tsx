@@ -153,6 +153,38 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(saved.steps[0].ways[0].conditions[0]).toMatchObject({ kind: 'check', subject: 'persuade' });
   });
 
+  it('writes a fact that comes days later, one way of hearing of it, and lists what is worth a look', async () => {
+    const quest = { id: 'quest:gate', giver_id: 'npc:mara', deadline_hours: null, steps: [{ id: 'step-1', summary: 'Ask', ways: [{
+      conditions: [{ kind: 'talk', subject: 'npc:mara', about: [], count: 1, target: '' }],
+      sets: [{ fact: 'bread', value: 'dear', told: 'Bread is dear.', told_to: 'far' }] }] }] };
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({
+      document: { ...EMPTY, quests: [quest] }, unpublished: true, saved: true,
+      notes: ['play_section_later_fact_unnoticed:quest:gate:step-1#dear'],
+    }))));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    expect(screen.getByRole('list', { name: 'Worth a look before publishing' }))
+      .toHaveTextContent('Nothing reads this fact and nobody tells of it, so no one would notice (a note): quest:gate:step-1#dear');
+    expect(screen.getByRole('button', { name: /Publish/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole('tab', { name: /Quests/ }));
+    expect(screen.queryByLabelText('How the hero hears of it')).not.toBeInTheDocument();
+    const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill('When it comes', 'later');
+    fill(/^After how many days/, '6');
+    fill(/or at most/, '10');
+    fill(/^Its name/, 'dear');
+    fill(/^How the hero hears of it/, 'places');
+    fill(/^Told at/, 'loc:inn,');
+    expect(screen.getByLabelText(/^Told at/)).toHaveValue('loc:inn,');  // the comma stays for the next place
+    fireEvent.change(within(screen.getByRole('group', { name: /^Why, for the hero alone/ })).getByRole('textbox'),
+      { target: { value: 'You let it go.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
+    const saved = () => JSON.parse(String(calls.filter((call) => call.init?.method === 'PUT').at(-1)?.init?.body))
+      .document.quests[0].steps[0].ways[0].sets[0];
+    expect(saved()).toEqual({ fact: 'bread', value: 'dear', told: 'Bread is dear.', after_days: [6, 10], id: 'dear',
+      told_at: ['loc:inn'], because: 'You let it go.' });
+  });
+
   it("writes prices in the world's own coins and saves them as the internal total (world-economy.md, 3)", async () => {
     const credits = { units: [{ id: 'credit', name: 'credit', plural: 'credits', worth: 1 }] };
     const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({

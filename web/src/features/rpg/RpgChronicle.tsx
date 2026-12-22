@@ -26,6 +26,7 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
               {season.rows.map((row, index) => (
                 <li className={`rpg-chronicle-row rpg-chronicle-${row.kind}`} key={`${row.day}:${index}`}>
                   {row.text}
+                  {row.cause ? <span className="rpg-chronicle-cause">{row.cause}</span> : null}
                 </li>
               ))}
             </ul>

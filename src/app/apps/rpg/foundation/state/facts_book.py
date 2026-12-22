@@ -125,7 +125,8 @@ def learned(held: Any, change: FactLearned, word: Any) -> dict[str, Any]:
 
 def carried(word: Mapping[str, Any], facts: Any) -> dict[str, Any]:
     """A word as it is made, each of its facts with what it tells: the fact's value, line, cause and order as they
-    stand now. Nothing of a fact with no row."""
+    stand now. Nothing of a fact with no row. In the document only: the change, and so the turn's report, goes
+    without them."""
     rows = _d(facts)
     entries = []
     for entry in _l(word.get("facts")):
@@ -136,13 +137,6 @@ def carried(word: Mapping[str, Any], facts: Any) -> dict[str, Any]:
                     "fact_order_at_creation": _int(row.get("order"))}
         entries.append(kept)
     return {**word, "facts": entries} if entries else dict(word)
-
-
-def untold(word: Mapping[str, Any]) -> dict[str, Any]:
-    """A word without what the reducer added to its facts, for the turn's report."""
-    return {**word, "facts": [{key: value for key, value in _d(entry).items()
-                               if key not in (*_TOLD_BY, "fact_order_at_creation")}
-                              for entry in _l(word.get("facts"))]} if word.get("facts") else dict(word)
 
 
 def part_of(part: Any) -> dict[str, Any]:

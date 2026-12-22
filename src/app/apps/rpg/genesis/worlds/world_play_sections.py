@@ -215,8 +215,21 @@ FactValue = Annotated[bool | int | str, BeforeValidator(_fact_value)]
 _FACT_ID = r"^[a-z0-9][a-z0-9_:.-]*$"
 
 
+LATER_DAYS = 120  # the longest a fact may wait for its day (delayed-consequences.md, Q-866)
+_Days = Annotated[int, Field(strict=True, ge=1, le=LATER_DAYS)]
+_LATER_FIELDS = ("id", "told_at", "because", "silent", "hint", "unless", "needs_alive")
+
+
+def _is_empty(value: Any) -> bool:
+    return not value
+
+
 class FactWrite(_Section):
-    """A world fact a way or an ending leaves (EV-1), and the author's line for it ("What has changed")."""
+    """A world fact a way, an ending or a beat leaves (EV-1), and the author's line for it ("What has changed").
+
+    With ``after_days`` it waits for its day (delayed-consequences.md, 3): it has an ``id``, says what the hero hears
+    (``told``), where (``told_at``: places, or ``hero``) and why (``because``), or is ``silent``; ``hint`` foreshadows
+    it, and it is dropped when one of ``unless`` holds that day or ``needs_alive`` is dead."""
 
     fact: str = Field(min_length=1, max_length=120, pattern=_FACT_ID)
     value: FactValue = True
@@ -224,6 +237,43 @@ class FactWrite(_Section):
     # a beat's fact: how far its word carries the fact (news-and-reputation.md, 6 and 12); None: ``near``
     told_to: Literal["here", "near", "far", "distant"] | None = Field(default=None,
                                                                       exclude_if=lambda band: band is None)
+    after_days: _Days | tuple[_Days, _Days] | None = Field(default=None, exclude_if=lambda days: days is None)
+    id: str = Field(default="", max_length=120, pattern=r"^([a-z0-9][a-z0-9_:.-]*)?$", exclude_if=_is_empty)
+    told_at: Literal["hero"] | Annotated[tuple[str, ...], Field(min_length=1, max_length=6)] | None = Field(
+        default=None, exclude_if=lambda places: places is None)
+    because: str = Field(default="", max_length=300, exclude_if=_is_empty)
+    silent: bool = Field(default=False, exclude_if=_is_empty)
+    hint: str = Field(default="", max_length=300, exclude_if=_is_empty)
+    unless: dict[str, FactValue] = Field(default_factory=dict, exclude_if=_is_empty)
+    needs_alive: str = Field(default="", max_length=120, exclude_if=_is_empty)
+
+    @property
+    def waits(self) -> tuple[int, int]:
+        """The least and the most days it waits; none, for one written at once."""
+        if self.after_days is None:
+            return 0, 0
+        return self.after_days if isinstance(self.after_days, tuple) else (self.after_days, self.after_days)
+
+    @model_validator(mode="after")
+    def _one_shape(self) -> "FactWrite":
+        if self.after_days is None:
+            if any(getattr(self, field) for field in _LATER_FIELDS):
+                raise ValueError("only_a_later_fact_has_these_fields")
+            return self
+        if not self.id:
+            raise ValueError("a_later_fact_needs_an_id")
+        if self.waits[0] > self.waits[1]:
+            raise ValueError("after_days_out_of_order")
+        if self.told_to is not None:
+            raise ValueError("a_later_fact_has_no_told_to")
+        said = (bool(self.told.strip()), self.told_at is not None, bool(self.because.strip()))
+        if self.silent and any(said):
+            raise ValueError("a_silent_fact_is_not_told")
+        if not self.silent and not all(said):
+            raise ValueError("a_later_fact_says_told_told_at_and_because")
+        if len(self.told) > 400:
+            raise ValueError("a_later_fact_line_too_long")
+        return self
 
 
 class BeatMove(_Section):
@@ -250,6 +300,12 @@ class GoalBeat(_Section):
     told_at: tuple[str, ...] = Field(default=(), max_length=6)
     # how far its word travels, by weight (news-and-reputation.md, 4 and 12); None: 2
     reach: int | None = Field(default=None, ge=1, le=5, exclude_if=lambda reach: reach is None)
+
+    @model_validator(mode="after")
+    def _no_hints(self) -> "GoalBeat":
+        if any(row.hint for row in self.sets):
+            raise ValueError("a_beats_fact_has_no_hint")  # a beat has no scene to say it in
+        return self
 
 
 class GoalHire(_Section):
@@ -1029,7 +1085,7 @@ def play_section_findings(
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, people_findings
-
+    from .play_section_later import later_findings
 
     sections, findings = parse_play_sections(canon)
     canon = _mapping(canon)
@@ -1135,6 +1191,7 @@ def play_section_findings(
                     unknown.append(f"play_section_unknown_person:quests:{condition.target}")
                 if condition.kind == "fact" and not re.match(_FACT_ID, condition.subject):
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
+    unknown += later_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids)
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]

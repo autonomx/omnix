@@ -33,6 +33,8 @@ from app.apps.rpg.foundation.state.changes import (
     ChangesSeen,
     GoodsHeld,
     HomeMoved,
+    LaterFactSet,
+    LaterFactSettled,
     OthersPetitioned,
     TradeLevelMoved,
     DoubtActed,
@@ -46,6 +48,7 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     PlanChanged,
     SettlementWoke,
+    StandingChanged,
     StateChange,
     StepPlanned,
     StepTaken,
@@ -64,10 +67,13 @@ from app.apps.rpg.foundation.state.changes import (
     VentureOpened,
     WhereaboutsChanged,
     WindowOpened,
+    WordMade,
     WorkChanged,
     WorldTicked,
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
+from app.apps.rpg.foundation.state.facts_book import known_as_it_is
+from app.apps.rpg.rules.word.state import heard
 
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
@@ -78,7 +84,8 @@ HIDDEN = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlanned, StepTaken
           WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
-          CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld)  # and the later kinds' (rob; organize, lives-that-change.md)
+          CaravanRobbed, OthersPetitioned, HomeMoved, GoodsHeld,  # and the later kinds' (rob; organize, lives-that-change.md)
+          LaterFactSet, LaterFactSettled)  # and what waits for its day (delayed-consequences.md, section 3)
 OPENED_BY_OTHERS = (StrongboxRolled, StrongboxTaken)  # left out when ``others`` says somebody else opened it
 SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned)  # the hero has them (section 14)
 
@@ -102,6 +109,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
              after: Mapping[str, Any] | None) -> list[StateChange]:
     """The turn's changes as its report may carry them, in order; the world's time once, where the first was."""
     places = {place for place in (_here(before), _here(after)) if place}
+    told = _d(_sections.simulation_state_of(_d(after)))
+    facts = _d(_sections.world_facts_of(told))
     out: list[StateChange] = []
     ticked: list[WorldTicked] = []
     tick_at = -1
@@ -109,6 +118,12 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, HIDDEN) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero"):  # another's private thing
             continue
+        if isinstance(change, StandingChanged) and any(
+                fact in facts and not known_as_it_is(facts[fact]) for fact in change.source.split(",")):
+            out.append(change.model_copy(update={"source": ""}))  # the number moves on the day, the reason waits
+            continue
+        if isinstance(change, WordMade) and change.word.get("facts") and not heard(told, _s(change.word.get("id"))):
+            continue  # word of a fact is its line, and the hero hasn't heard it (delayed-consequences.md, section 3)
         if isinstance(change, WorldTicked):
             if tick_at < 0:
                 tick_at = len(out)

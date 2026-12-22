@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { CHECK_KINDS, CONDITION_SUBJECTS, priceTotal, storedPrice, type CoinUnit, type NameOf, type PlayField, type PlayRow, type PlayRows, type RefKind } from './rpgPlaySectionFields';
 
@@ -160,6 +161,25 @@ function GroupInput({ field, value, onChange, context }: {
   );
 }
 
+const tagsText = (value: unknown): string => (Array.isArray(value) ? value.join(', ') : '');
+const parseTags = (text: string): string[] => text.split(',').map((part) => part.trim()).filter(Boolean);
+
+/** A value written as text. What was typed stays as typed while it means the same (a comma before the next name). */
+function ParsedInput({ value, text, parse, onChange, placeholder }: {
+  value: unknown;
+  text: (value: unknown) => string;
+  parse: (typed: string) => unknown;
+  onChange: (next: unknown) => void;
+  placeholder?: string;
+}) {
+  const [typed, setTyped] = useState('');
+  const shown = text(parse(typed)) === text(value) ? typed : text(value);
+  return <input placeholder={placeholder} value={shown} onChange={(event) => {
+    setTyped(event.currentTarget.value);
+    onChange(parse(event.currentTarget.value));
+  }} />;
+}
+
 function FieldInput({ field, value, row, onChange, context }: {
   field: PlayField;
   value: unknown;
@@ -184,9 +204,9 @@ function FieldInput({ field, value, row, onChange, context }: {
     case 'ref':
       return <RefSelect field={field} value={value} onChange={onChange} context={context} />;
     case 'tags':
-      return <input value={Array.isArray(value) ? value.join(', ') : ''} onChange={(event) => onChange(event.currentTarget.value.split(',').map((part) => part.trim()).filter(Boolean))} />;
+      return <ParsedInput value={value} text={tagsText} parse={parseTags} onChange={onChange} />;
     case 'facts':
-      return <input placeholder="fact=value, …" value={factsText(value)} onChange={(event) => onChange(parseFacts(event.currentTarget.value))} />;
+      return <ParsedInput placeholder="fact=value, …" value={value} text={factsText} parse={parseFacts} onChange={onChange} />;
     case 'bool':
       return <input checked={value === true} type="checkbox" onChange={(event) => onChange(event.currentTarget.checked)} />;
     case 'price':
@@ -210,9 +230,9 @@ function FieldGrid({ fields, row, onChange, context }: {
 }) {
   return (
     <div className="rpg-play-fields">
-      {fields.map((field) => {
+      {fields.filter((field) => field.shown?.(row) ?? true).map((field) => {
         const wide = field.kind === 'list' || field.kind === 'group' || field.kind === 'textarea';
-        const control = <FieldInput field={field} value={row[field.key]} row={row} onChange={(next) => onChange({ ...row, [field.key]: next })} context={context} />;
+        const control = <FieldInput field={field} value={field.read ? field.read(row) : row[field.key]} row={row} onChange={(next) => onChange(field.edit ? field.edit(row, next) : { ...row, [field.key]: next })} context={context} />;
         return wide || field.kind === 'price' || field.kind === 'lever'
           ? <div className={wide ? 'rpg-play-field is-wide' : 'rpg-play-field'} key={field.key} role="group" aria-label={field.label}><span>{field.label}</span>{control}</div>
           : <label className="rpg-play-field" key={field.key}><span>{field.label}</span>{control}</label>;

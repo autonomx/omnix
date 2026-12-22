@@ -261,6 +261,8 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
 
     facts = world_facts(simulation)
     sets = [_d(row) for row in _l(payload.get("sets"))[:4] if _s(_d(row).get("fact"))]
+    if any(later.is_later(row) for row in sets):
+        return refused("an invention's fact holds from now: leave after_days out")
     for row in sets:
         held = facts.get(_s(row.get("fact")))
         if held is not None and held.get("value") != row.get("value", True):
