@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import coin_book as book
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fight import FightTurn, fight
 from app.apps.rpg.rules.crime import bounties as B, cells, dealings, hunters as H, law as L, record as R, wanted as W
 from app.apps.rpg.rules.crime.consequences import crime_consequences
 from app.apps.rpg.rules.crime.tick import law_tick
@@ -272,10 +272,102 @@ def test_wanted_people_are_on_the_board_and_fighting_them_is_no_assault() -> Non
     assert any("Vell" in line and "alive." in line for line in read.lines)
     from app.apps.rpg.rules.crime.acts import assault, killing
 
-    assert assault(sim, OUTLAW, turn_key="1") == []
+    assert assault(sim, OUTLAW, turn_key="1") == ([], [])
     assert _of(killing(sim, OUTLAW, turn_key="1"), c.ActCommitted)  # alive only: finishing is a killing
     dead_or_alive = _sim(_outlaw(_at(), alive_only=False))
     assert killing(dead_or_alive, OUTLAW, turn_key="1") == []
+
+
+TOMAS, ELARA, ALDRIC = "npc:tomas", "npc:elara", "npc:aldric"
+
+
+def _in_the_square(*others: str, victim: str = TOMAS, asleep: str = "") -> dict:
+    """The market square at ten, with ``victim`` and ``others`` there, and ``asleep`` sleeping there."""
+    doc = _at()
+    if asleep:
+        world = _sim(doc)["world_model"]
+        world["routines"] = [*(row for row in world["routines"] if row["npc_id"] != asleep), {
+            "npc_id": asleep, "schedule": [{"from_hour": 0, "to_hour": 24, "location_id": SQUARE, "state": "asleep"}]}]
+    return _apply(doc, [c.PresenceChanged(location_id=SQUARE, present_npc_ids=(victim, *others))])
+
+
+def _opened(doc: dict, *, target: str = "Tomas", **more) -> FightTurn:
+    turn = fight(_sim(doc), action=more.pop("action", "attack"), target_ref=target, turn_key="7", **more)
+    assert turn is not None and not turn.refused, turn
+    return turn
+
+
+def test_attacking_a_townsperson_is_an_assault_the_watch_knows_of_when_a_guard_saw_it() -> None:
+    from app.apps.rpg.rules.crime.reach import law_first
+
+    doc = _in_the_square(ELARA, ALDRIC)
+    turn = _opened(doc)
+    changes = turn.changes
+    act, = _of(changes, c.ActCommitted)
+    assert (act.kind, act.law_id, act.victim_id, act.outcome) == ("assault", TOWN, TOMAS, "done")
+    assert {row["npc_id"]: row["decision"] for row in act.decisions}[ALDRIC] == "arrest"
+    assert TOMAS not in {row["npc_id"] for row in act.decisions}  # in the fight: they decide nothing
+    assert len(_of(changes, c.OffenceIdentified)) == 1
+    assert "Captain Aldric saw the attack." in " ".join(turn.lines)
+    assert sorted(row.npc_id for row in _of(changes, c.RegardChanged) if row.reason == "saw_an_attack") == [ALDRIC, ELARA]
+    doc = _apply(doc, changes)
+    status = L.legal_status(_sim(doc), TOWN)
+    assert status.warrant == "wanted" and status.fine_due == 20 * _meal(doc)
+
+    assert _sim(doc)["combat_state"]["charged"] is True and law_first(_sim(doc), turn_key="8") is None  # still fighting
+    again = fight(_sim(doc), action="attack", target_ref="Tomas", turn_key="8")
+    assert again is not None and _of(again.changes, c.ActCommitted) == []  # one fight, one charge
+
+    _sim(doc)["combat_state"].update(active=False, ended_reason="enemy_side_defeated")
+    stopped = law_first(_sim(doc), turn_key="9")
+    assert stopped is not None and _of(stopped[0], c.StopMade)  # and once it is over the watch stops the hero
+
+
+def test_an_assault_no_guard_saw_waits_for_whoever_reports_it() -> None:
+    doc = _in_the_square(ELARA)
+    changes = _opened(doc).changes
+    act, = _of(changes, c.ActCommitted)
+    assert act.kind == "assault" and [row["npc_id"] for row in act.decisions] == [ELARA]
+    assert _of(changes, c.OffenceIdentified) == []
+    assert L.legal_status(_sim(_apply(doc, changes)), TOWN).warrant != "wanted"
+
+
+def test_an_attack_is_an_assault_however_it_is_made() -> None:
+    from app.apps.rpg.rules.ability_use import FightEffect
+
+    for more in ({"action": "charge"}, {"action": "throw", "thing": "Firepot", "harm": {"damage_min": 1, "damage_max": 2}},
+                 {"action": "ability", "ability": FightEffect(strikes=True), "ability_name": "Heavy Blow"}):
+        act, = _of(_opened(_in_the_square(ELARA), **more).changes, c.ActCommitted)
+        assert act.kind == "assault", more
+
+
+def test_no_assault_where_the_hero_did_not_open_the_fight_on_a_townsperson_under_a_law() -> None:
+    begun = _in_the_square(ALDRIC)
+    assert _of((theirs := _opened(begun, action="confront", started_by_them=True)).changes, c.ActCommitted) == []
+    met = fight(_sim(_apply(begun, theirs.changes)), action="attack",
+                target_ref="Tomas", turn_key="8")
+    assert met is not None and _of(met.changes, c.ActCommitted) == []  # self-defence
+    stranger = _in_the_square(ALDRIC)
+    _sim(stranger)["world_model"]["npcs"][TOMAS]["stranger"] = "encounter:1"
+    assert _of(_opened(stranger).changes, c.ActCommitted) == []  # someone met on the road
+    wanted = _outlaw(_in_the_square(ALDRIC, victim=OUTLAW), alive_only=True)
+    assert _of(_opened(wanted, target="Vell").changes, c.ActCommitted) == []
+    lawless = _at(FAR)
+    _sim(lawless)["world_model"]["npcs"][TOMAS]["location_id"] = FAR
+    lawless = _apply(lawless, [c.PresenceChanged(location_id=FAR, present_npc_ids=(TOMAS,))])
+    assert L.law_at(_sim(lawless), FAR) == "" and _of(_opened(lawless).changes, c.ActCommitted) == []
+
+
+def test_an_assault_wakes_whoever_slept_there_and_they_think_of_it_as_anyone_awake_does() -> None:
+    from app.apps.rpg.rules import people_memory
+
+    doc = _in_the_square(ELARA, asleep=ELARA)
+    changes = _opened(doc).changes
+    act, = _of(changes, c.ActCommitted)
+    assert [row["npc_id"] for row in act.decisions] == [ELARA]
+    assert [row.npc_id for row in _of(changes, c.RegardChanged) if row.reason == "saw_an_attack"] == [ELARA]
+    kept = people_memory.witnessed(_sim(_apply(doc, changes)), changes, revision=2)
+    assert (ELARA, people_memory.SAW_ATTACK) in [(row.npc_id, row.event) for row in kept]
 
 
 def test_a_killing_under_a_law_wakes_whoever_reports_it_and_they_keep_it_as_a_witness_does() -> None:

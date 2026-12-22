@@ -360,6 +360,6 @@ small points one was fixed, after which it hasn't read the branch again:
 
 It also found a bug older than this branch: **opening a fight on a person is never charged as an assault**.
 `fight_offences` (`rules/crime/acts.py`) returns early for any fight with an `encounter_id`, and every fight has one.
-Conduct isn't touched by it, since it reads the attack itself. It needs a change of its own.
+Conduct isn't touched by it, since it reads the attack itself. It was fixed on 2026-12-22, in a commit of its own.
 
 **Not checked by it:** the full suites, the golden, the model gates, and anything in a running browser.

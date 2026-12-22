@@ -17,6 +17,7 @@ from typing import Any, Literal, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
     CombatAdvanced,
     CompanionHpChanged,
     CompanionOrdered,
@@ -358,12 +359,29 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
     told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
-                 guards=guards, fighting=fighting, started_by_them=started_by_them)
+                 guards=guards, fighting=fighting)
     if fighting:
         return told
-    struck = [change.npc_id for change in regard if isinstance(change, RegardChanged) and change.reason == "attacked"]
-    let, lines = gave_up_in.left_over(simulation, but=[*settled, *struck])  # before the record is written over
+    let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over
     return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
+
+
+def _struck(regard: Sequence[StateChange]) -> list[str]:
+    """Whom the hero opened this fight on, a person of the world: no one in a fight the other side started."""
+    return [change.npc_id for change in regard if isinstance(change, RegardChanged) and change.reason == "attacked"]
+
+
+def _woken(simulation: Mapping[str, Any], offences: Sequence[StateChange], regard: Sequence[StateChange]
+           ) -> list[StateChange]:
+    """What those an attack woke think of the hero, where a law made a crime of it: they saw it as anyone awake did
+    (``noticing.onlookers``; ``yielded.finish`` does the same for a killing)."""
+    from app.apps.rpg.rules.noticing import deciders
+
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told = {change.npc_id for change in regard if isinstance(change, RegardChanged)}
+    saw = {npc_id for act in offences if isinstance(act, ActCommitted) and act.kind == "assault" for npc_id in deciders(act)}
+    return [RegardChanged(npc_id=npc_id, name=_s(_d(people.get(npc_id)).get("name")) or npc_id, delta=WITNESS_REGARD,
+                          reason="saw_an_attack") for npc_id in sorted(saw - told) if npc_id in people]
 
 
 def _refused(line: str) -> FightTurn:
@@ -470,14 +488,16 @@ def _ends_by_itself(scene: Scene, costs: Callable[[Mapping[str, Any]], Sequence[
 
 
 def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool, log_start: int,
-          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool,
-          started_by_them: bool) -> FightTurn:
+          regard: list[StateChange], recorded: list[StateChange], guards: list[StateChange], fighting: bool
+          ) -> FightTurn:
     """What the command comes to: its changes, what is told of it, and what the fight's end brings."""
     from app.apps.rpg.rules.crime.acts import fight_offences
 
     simulation, combat, conditions, report, ended = scene.simulation, scene.combat, scene.conditions, scene.report, scene.ended
-    recorded.extend(fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
-                                   started_by_them=started_by_them, fighting=fighting))
+    offences, charged = fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,
+                                       attacked=next(iter(_struck(regard)), ""), fighting=fighting)
+    recorded.extend(offences)
+    regard = [*regard, *_woken(simulation, offences, regard)]
     changes: list[StateChange] = [*scene.used]  # the shots fired leave the pack first (ammunition.md, 4)
     standing = still_open and action == "confront"  # a foe has come: the minute it took is gone, and it is told
     minutes = 0 if still_open and not standing and hero_turn.acted(combat) else MINUTES_PER_TURN
@@ -557,7 +577,7 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
         entries.append(f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its weakness.")
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
                 *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
-                *practice_lines, *taken_lines]
+                *practice_lines, *taken_lines, *charged]
     entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else
                 f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} fights on, more fiercely."
